@@ -7,13 +7,14 @@ A multi-tenant education portal for schools, built as an MVP.
 - **Campuses** hold the day-to-day data: students, teachers, parents, courses, enrolments and grades.
 - Staff access = modules enabled for their school ∩ their roles' rights per module (View/Create/Edit/Delete/Approve/Export) ∩ the campuses assigned to them.
 
-> **Status (2026-11-09):** step 1 of 4 (baseline) is done. Step 2 (schools, campuses and permissions) is in progress. See the [roadmap](#roadmap).
+> **Status (2026-11-30):** step 1 (baseline) and most of step 2 (schools, subscriptions, campuses, roles and staff accounts) are built. Step 3 (academics) has its API and screens in progress. Multi-factor sign-in and production hosting are still open. See the [roadmap](#roadmap).
 
 ## Contents
 
 - [Tech stack](#tech-stack) and [repository layout](#repository-layout)
 - [Run it locally](#run-it-locally)
 - [User guide](docs/user-guide/README.md) for school staff: sign in, schools, campuses, users and roles
+- [User flows](#user-flows): who signs in where, what each person sees, and how access is decided
 - [Architecture overview](#architecture-overview), starting with the end-to-end [architecture flow diagram](#architecture-flow-diagram) and its step-by-step walkthrough, then a [flow diagram for each technology](#technology-flows) (all listed in the [diagram index](#diagram-index), kept current by [CI](#keeping-the-diagrams-current))
 - [Development process](#development-process), including the [security and compliance rules](#security-and-compliance-rules) and the [engineering rules](#engineering-rules)
 - [Configuration and ports](#configuration-and-ports)
@@ -129,7 +130,7 @@ Then:
    All use the Development-only password `Local-Dev-Only-2026!`. They exist only in your local database, and only in Development. `*.localhost` names point to your own machine in every current browser, so no hosts-file change is needed. An account only works on its own school's address.
 4. API docs (Scalar) are at `/scalar` on the **webapi** URL.
 
-In Development the database is dropped, recreated and re-seeded on every start, so local data does not survive a restart.
+In Development the database is migrated on every start (nothing is dropped), and the start-up seed (modules, plans, price books and the master tenant) is idempotent. Schools and people you create locally stay in the database until you delete them or reset the `dbserver` container.
 
 ### Run the tests
 
@@ -403,7 +404,7 @@ Step 2 adds a permission check after authorization: the module is switched on fo
 
 ### Multi-tenancy and permissions (step 2, in progress)
 
-Built so far: schools with their own domains, exactly one master tenant, tenant resolution from the host, sign-in scoped to the school, per-school branding, the sellable module catalogue (core and paid modules with dependencies) with paid modules switched on per school, and campuses with contact and registration details, their principal chosen from the school's people (UserDetails, with a user type). A school request is approved by the master tenant, which registers the school with a 30-day free trial of the Full plan and the modules that are on by default (ADR-017). Roles come next.
+Built so far: schools with their own domains, exactly one master tenant, tenant resolution from the host, sign-in scoped to the school, per-school branding, the sellable module catalogue (core and paid modules with dependencies), plans, price books, subscriptions with their modules, invoices and manual payments, campuses with contact and registration details (their principal chosen from the school's people, UserDetails, with a user type), school roles with rights per module, staff accounts with campus assignment, and self-service school registration (ADR-020). A school request approved by the master tenant registers the school with a 30-day free trial of the Full plan and the modules that are on by default (ADR-017). Open items: multi-factor sign-in and production provisioning.
 
 The rules live in [AGENTS.md, section 2](AGENTS.md#2-multi-tenancy-and-permissions). This is how they fit together.
 
@@ -444,11 +445,11 @@ flowchart TB
     sameSchool -- yes --> rights{"Module on and<br/>role allows it?"}
     rights -- no --> forbidden["403"]
     rights -- yes --> campus{"Campus assigned<br/>to the user?"}
-    campus -- no --> hidden["404"]
+    campus -- no --> hidden["403"]
     campus -- yes --> handler["Handler runs, and query filters<br/>limit rows to the school and campuses"]
 ```
 
-A record from another school or campus returns 404 rather than 403, so ids can't be used to probe other tenants.
+A record from another school returns 404, because the tenant filter hides it, so ids can't be used to probe other tenants. A campus the user is not assigned to is refused with 403 (`ICampusAccess.EnsureCampusAsync`).
 
 **Ids on the API** (decided 2026-11-11, [ADR-008](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-008-Guid-Public-Ids-And-Numeric-Enums.md), [identifiers-enums skill](docs/ai/engineering/identifiers-enums/SKILL.md)). Every entity has an internal `int Id` (PostgreSQL `integer`) for keys, joins and query filters, and a `Guid PublicId` (version 7, an alternate key). The API only ever shows the `Guid`: routes are `{id:guid}`, DTOs carry `Guid` ids, and an internal number in a route or query string is refused. Handlers turn the `Guid` into the `int` before any business logic (`ResolveIdAsync`), through the tenant query filters, so another school's id is simply not found. Enums travel by name (`"Logo"`, never `2`), are stored as their number, and each enum column has a seeded lookup table (for example `SchoolRequestStatuses`, `SecurityAuditEventTypes`) so SQL reports can read the names.
 
@@ -484,24 +485,113 @@ flowchart LR
     sadmin["School administrator<br/>administrator@&lt;school&gt;.localhost"]
     staff["School users<br/>principals, teachers, other staff"]
     campus["Campuses of one school<br/>chosen in the top bar when there are several"]
-    family["Students and parents<br/>planned, MVP step 3"]
+    family["Students and parents<br/>read only"]
 
     master -->|"adds and approves schools, sets modules, prices, invoices"| sadmin
     master -->|"dashboard: every school and its campuses"| campus
     sadmin -->|"campuses, campus codes, branding, roles"| campus
     sadmin -->|"adds, edits and deletes users"| staff
     staff -->|"campus data, within the role's rights"| campus
-    family -.->|"read only, own children only (planned)"| campus
+    family -.->|"read only, own children only"| campus
 ```
 
 | User | Sees | Changes | Limited by |
 |---|---|---|---|
 | Master administrator | Every school and its campuses (the dashboard), the master portal menus | Schools, modules per school, plans and prices, invoices, approvals | Nothing in a school's modules; it has no school menus of its own |
 | School administrator | Its own school only, on its own domain | Its campuses, campus codes, users, roles, branding | The school's modules and the campuses it is assigned to |
-| School user (principal, teacher, staff) | Its school's data for the modules its role allows | Within its role's View, Create, Edit and Delete rights | Role rights per module; campus assignment (planned) |
-| Student and parent | Their own record and their children (planned) | Read only | Fixed rules: parents see only their children (AGENTS.md section 2) |
+| School user (principal, teacher, staff) | Its school's data for the modules its role allows | Within its role's View, Create, Edit, Delete, Approve and Export rights | Role rights per module; the campuses assigned to them |
+| Student and parent | Their own record and, for a parent, their children | Read only | Fixed rules: parents see only their children (AGENTS.md section 2) |
 
-A campus switcher in the top bar appears to a school administrator when the school has more than one campus. It narrows the campus list to the chosen campus. Users are not yet linked to campuses, so the switcher does not narrow them.
+A campus switcher in the top bar appears to a school administrator when the school has more than one campus. It narrows the campus list to the chosen campus. Other users see only the campuses assigned to them (`ICampusAccess`).
+
+### User flows
+
+The routes below are the real Angular routes in `src/Web/ClientApp/src/app/app.routes.ts`. The server makes every access decision again, so these diagrams show what each person is offered, not what they are allowed to call.
+
+**1. Sign-in: which address, then which account.** The address picks the school before the login page shows, so each school signs in with its own name, logo and colours. A school without its own domain signs in on the master domain.
+
+```mermaid
+flowchart TB
+    open(["Open the address"]) --> which{"Which address?"}
+    which -- "localhost (master domain)" --> login["/login, master look"]
+    which -- "school1.com (own domain)" --> slogin["/login, school's own look<br/>(logo, colours, name)"]
+    which -- "school without a domain" --> mlogin["/login on the master domain<br/>with the school's email"]
+    which -- "unknown address" --> nf["404, nothing is served"]
+    login --> cred{"Email and password correct,<br/>not locked out?"}
+    slogin --> cred
+    mlogin --> cred
+    cred -- "no" --> fail["Same message for every failure<br/>(lockout after repeated tries)"]
+    cred -- yes --> otp{"Still on the one-time<br/>password?"}
+    otp -- yes --> change["/change-password<br/>choose own password"]
+    otp -- no --> role{"Which account?"}
+    change --> role
+    role -- "master administrator" --> mhome["/schools: every school and its campuses,<br/>plans, invoices, approvals, audit"]
+    role -- "school administrator" --> shome["Home: school settings, campuses,<br/>users and roles, subscription"]
+    role -- "principal, teacher, other staff" --> thome["Home: only the modules the role allows"]
+    role -- "student or parent" --> fhome["Home: own record; parents also<br/>/my-children"]
+```
+
+**2. Getting a school onto the portal.** Both forms are on the master domain and create nothing until they are approved (the request form) or create the school at once (the registration form).
+
+```mermaid
+flowchart LR
+    visitor(["Visitor on the master domain"]) --> reg["/register-school<br/>school name, country, admin email and password"]
+    visitor --> req["/request-school<br/>submit a request for a school"]
+    reg --> made["School created at once<br/>90-day trial of the Full plan,<br/>administrator signs in on the master domain"]
+    req --> pending["Pending request<br/>no account, no domain"]
+    pending --> review["Master reviews it on /school-requests"]
+    review -- approve --> approved["School created with the domain the<br/>master sets; master adds the first administrator<br/>(one-time password, must change it)"]
+    review -- reject --> closed["Request closed"]
+```
+
+**3. Administrator, teacher and staff.** A school administrator sets up the school, then gives people accounts and roles. Staff then work inside the modules and campuses their roles allow.
+
+```mermaid
+flowchart TB
+    sadmin(["School administrator"]) --> settings["Settings: school details, branding,<br/>campus codes"]
+    sadmin --> campuses["/campuses and /campuses/new<br/>add campuses"]
+    sadmin --> people["/people: add a person and their account,<br/>assign campuses"]
+    sadmin --> roles["/roles and /roles/new: rights per module"]
+    sadmin --> sub["/subscription: plan, modules,<br/>add-on requests"]
+    people --> assign["Give the person roles and campuses"]
+    roles --> assign
+    assign --> staff(["Teacher or other staff signs in"])
+    staff --> menu{"For each menu item:<br/>module on, role right, campus?"}
+    menu -- yes --> work["Screen: academics, admissions,<br/>exams, timetable, events, calendar"]
+    menu -- no --> hidden["Item not shown; a direct call<br/>still gets 403 from the server"]
+```
+
+**4. Student and parent (several campuses).** Students and parents are read only. A parent sees only their own children, and a person who belongs to several campuses picks one in the app.
+
+```mermaid
+flowchart LR
+    staffer(["Staff with the Staff module"]) --> add["People: add a student or parent,<br/>with a one-time password"]
+    add --> link{"Parent?"}
+    link -- yes --> kids["Link the parent to each child<br/>(People, children)"]
+    link -- no --> own["Own record only"]
+    kids --> login(["Student or parent signs in"])
+    own --> login
+    login --> camp{"Belongs to several campuses?"}
+    camp -- yes --> pick["Campus picked in the app,<br/>carried in the route"]
+    camp -- no --> single["Its one campus is used"]
+    pick --> view["Read only; parents see only<br/>their own children (/my-children)"]
+    single --> view
+```
+
+**5. Branch and module permissions for one request.** The three rules multiply: a module must be on for the school, a role must give the right, and the record must be in a campus the user has. This is the same check as in [Every request to a school's domain](#multi-tenancy-and-permissions-step-2-in-progress), shown per action.
+
+```mermaid
+flowchart LR
+    req(["One request to a module"]) --> mod{"Module on for this school?<br/>core always; paid by subscription"}
+    mod -- no --> e1["403 MODULE_NOT_ENABLED"]
+    mod -- yes --> right{"A role gives the right<br/>(View, Create, Edit, Delete,<br/>Approve, Export)?"}
+    right -- no --> e2["403"]
+    right -- yes --> camp{"Campus assigned to the user?"}
+    camp -- no --> e3["403"]
+    camp -- yes --> ok["Allowed; query filters limit rows<br/>to the school and campuses"]
+```
+
+The same diagrams are in [docs/user-flow-diagram.md](docs/user-flow-diagram.md) as a standalone file.
 
 ### Data and database
 
@@ -708,7 +798,7 @@ flowchart TB
     hasRight -- yes --> next
 ```
 
-Role rights are checked here ([ADR-018](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-018-Role-Rights-Checking.md)). Campus checks are still to come.
+Role rights are checked here ([ADR-018](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-018-Role-Rights-Checking.md)). Campus checks run in the use case, through `ICampusAccess`, because they need the record's campus.
 
 ### EF Core and PostgreSQL flow
 
@@ -988,27 +1078,28 @@ All engineering skills in the repository (generated from `docs/ai/engineering/` 
 | Step | Scope | Status |
 |---|---|---|
 | 1. Baseline | Turn the template into the `EducationPortal` solution: Angular and PostgreSQL only, samples removed, build and tests green | Done (PR #1) |
-| 2. Schools, campuses and permissions | Schools and their domains, module switches in the master portal, campuses, roles and staff, plus tests that schools and campuses can't see each other's data | In progress |
-| 3. Academics | Students, teachers, parents, courses, enrolments and grades (several scored assessments per enrolment), all respecting modules and campuses | Next |
+| 2. Schools, campuses and permissions | Schools and their domains, module switches and subscriptions in the master portal, campuses, roles, staff accounts and campus assignment, plus tests that schools and campuses can't see each other's data | Built, with open items: multi-factor sign-in (AGENTS.md section 9) and production provisioning |
+| 3. Academics | Students, teachers, parents, courses, enrolments, grades (several scored assessments per enrolment), timetable and academic calendar, all respecting modules and campuses | In progress: API and screens exist, more screens and tests to come |
 | 4. Master overview and polish | Cross-school dashboard, demo data, smoke tests per role | Planned |
 
-Out of scope for the MVP: fees, attendance, timetables, billing schools, microservices and database-per-school.
+Out of scope for the MVP: card or gateway billing, microservices and database-per-school. Manual invoices and payments exist (ADR-013); fees, attendance and HR are not built.
 
 ### Campuses and pull requests
 
-`main` holds released work. `development` is the integration branch, so check it out for the latest code. Nobody pushes to `main` or `development` directly.
+Work reaches the released code in three steps: `development`, then `staging`, then `main`. Each step only moves forward, and nobody commits straight to `staging` or `main`.
 
 ```mermaid
 flowchart LR
-    feature["Feature branch<br/>one per piece of work"] -->|"pull request"| development["development<br/>integration branch"]
-    development -->|"pull request when a step is tested"| main["main<br/>released work"]
+    feature["Work branch<br/>named after the change"] -->|"pull request"| development["development<br/>integration branch"]
+    development -->|"after QA"| staging["staging<br/>pre-release checks"]
+    staging -->|"after checks pass"| main["main<br/>released work (default branch)"]
 ```
 
-1. Start from the latest `development` and create a short-lived branch, for example `feature/school-domains`.
+1. Start from the latest `development` and create a branch named after the change, in lower-case words joined by hyphens, for example `self-service-school-registration` or `fix-password-change-session`. Do not use generated names.
 2. Build the change in layers (see [Adding a feature](#adding-a-feature)). One roadmap step is one reviewable pull request, or a few if the step is big.
 3. Run the checks in the [definition of done](#definition-of-done), including updating this README for any change to technologies, flows, features, setup or configuration. The compliance guards also run in CI on every pull request, and the README guard fails a pull request that changes those without touching `README.md` (see `AGENTS.md` section 7, rule 8). The review checklist guard fails a pull request whose description does not answer and tick the six review questions (see `AGENTS.md` section 7, rule 9).
 4. Open a pull request into `development`. Someone other than the author reviews and approves it. Changes to sign-in, permissions, tenant resolution, query filters, cryptography, logging and audit, or CI need the maintainer's review.
-5. When a roadmap step is complete and tested, open a pull request from `development` into `main`.
+5. When `development` has passed QA, promote it to `staging`; when `staging` has passed its pre-release checks, promote it to `main`. Each promotion is a fast-forward or a reviewed merge, and a branch is deleted once its work is merged.
 
 Record new or changed decisions in `AGENTS.md` in the same pull request, and write an ADR in `docs/decisions/` for security-relevant design decisions.
 
@@ -1016,7 +1107,7 @@ Record new or changed decisions in `AGENTS.md` in the same pull request, and wri
 
 Work from the inside out. Using a `Courses` feature as the example:
 
-1. **Domain:** add `src/Domain/Entities/Course.cs`, inheriting `BaseAuditableEntity` (which brings the `int Id` and the `Guid PublicId`). Give tenant-owned entities an `int SchoolId`, and also a `CampusId` if they belong to a campus. Label personal data fields with their data class.
+1. **Domain:** add `src/Domain/Entities/Course.cs`, inheriting `BaseAuditableEntity` (which brings the `int Id` and the `Guid PublicId`). Give tenant-owned entities an `int SchoolId` and implement `ITenantOwned`, which turns on the tenant filter and the `TenantId` column. Campus-scoped rows also get a required `int CampusId`. Label personal data fields with their data class.
 2. **Application:** add the use case by hand under `src/Application/Courses/`, copying an existing one such as `Academics/Commands/CreateCourse` (ADR-025 removed MediatR; the `ca-usecase` template was written for that design and is not used, not checked against the installed template). Put the request, its validator and the service class (a `...Handler` class with one `Handle(request, ct)` method) under `Courses/Commands/` or `Courses/Queries/`. Validate every input in the validator. Mark the request with `[Authorize]` and, from step 2, the module and right it needs. Requests are explicit DTOs and never carry a `SchoolId`. Ids in requests and DTOs are the `Guid` public id; the service resolves them to the `int` key.
 3. **Infrastructure:** add `DbSet<Course>` to `IApplicationDbContext` and `ApplicationDbContext`, and a `CourseConfiguration` in `Data/Configurations/`. Check that the tenant query filter covers the new entity.
 4. **Web:** add a controller, `src/Web/Controllers/CoursesController.cs`, derived from `ApiControllerBase`. It is served under `/api/Courses`. Each action builds the final request, calls `IRequestRules.CheckAsync` on it, then calls the use case service. An excerpt of the real `CoursesController.cs`:
@@ -1106,7 +1197,7 @@ Run these from the `Education Portal Full Stack App` folder unless the row says 
 | Certificate warning in the browser, or the dashboard won't open | Run `dotnet dev-certs https --trust` once and restart the app. |
 | Angular can't find `web-api-client`, or a new endpoint has no client method | Run `dotnet build` (it writes `openapi/v1.json` in `src/Web`), then restart the app or run `npm run generate-api`. |
 | Acceptance tests fail with "Executable doesn't exist" | Install the Playwright browsers (see the [command cheat sheet](#command-cheat-sheet)). |
-| Data is gone after a restart | Expected in Development: the database is recreated on every start. |
+| Data is gone after a restart | Development migrates the database on every start and never drops it, so data should survive a restart. If it is missing, the `dbserver` container was probably removed or recreated in Docker. |
 | `npm install` reports vulnerabilities | Run `npm audit --audit-level=high`. High and critical findings must be fixed before merging, or documented as an approved exception. Use `npm audit fix` without `--force`, which could move Angular to another major version. |
 
 ## Data sources and licences
