@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "plan": {
+      "type": "http",
+      "url": "https://itsplan.duckdns.org/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${PLAN_MCP_TOKEN}"
+      }
+    }
+  }
+}
