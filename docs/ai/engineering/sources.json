@@ -19,8 +19,8 @@
       "tracked_version": "angular/skills, built 2026-11-16 from angular/angular 567ae3e",
       "skills": ["angular-material-ui"],
       "watch": {"type": "github-path", "repo": "angular/skills", "path": "angular-developer"},
-      "last_seen_sha": "ab3d98995ca3bd3905dcc716fa9bb78b927edb55",
-      "last_reviewed": "2026-11-22"
+      "last_seen_sha": "cc8825d628a800d87cab7d7c7971f9d7f5d5c259",
+      "last_reviewed": "2026-12-08"
     },
     {
       "id": "angular-best-practices",
@@ -126,8 +126,8 @@
       "tracked_version": "C# 14 / .NET 10 coding conventions",
       "skills": ["code-quality-process", "csharp-entities"],
       "watch": {"type": "github-path", "repo": "dotnet/docs", "path": "docs/csharp/fundamentals/coding-style"},
-      "last_seen_sha": "1305b6668958bac14f1ef97e2b8c154094258b36",
-      "last_reviewed": "2026-11-22"
+      "last_seen_sha": "71a138d976268bfc9d248bf502dbfa48ade184ed",
+      "last_reviewed": "2026-12-08"
     },
     {
       "id": "dotnet-skills-testing",
@@ -156,8 +156,8 @@
       "tracked_version": "OWASP GenAI LLM Top 10 2026 (published 2026-08-04)",
       "skills": ["ai-agents"],
       "watch": {"type": "github-path", "repo": "GenAI-Security-Project/GenAI-LLM-Top10", "path": "2026/final"},
-      "last_seen_sha": "7e144e05142b2105faa1603178a1163a2a34df24",
-      "last_reviewed": "2026-11-22"
+      "last_seen_sha": "eb87ba80e0698de911dcdb8af60830e97723e3fc",
+      "last_reviewed": "2026-12-08"
     },
     {
       "id": "nist-ai-rmf",
