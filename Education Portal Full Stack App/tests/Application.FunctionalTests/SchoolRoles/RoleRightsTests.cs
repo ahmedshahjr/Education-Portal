@@ -72,7 +72,7 @@ public class RoleRightsTests : TestBase
     private static async Task GiveRoleAsync(int schoolId, string userId, bool canView, bool canEdit, bool canDelete, bool canApprove = false, bool canExport = false)
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        scope.ServiceProvider.GetRequiredService<CurrentTenant>().Set(new ResolvedTenant(TestApp.MasterSchoolId, IsMaster: true));
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         var role = SchoolRole.Create(schoolId, "Grader");
@@ -80,7 +80,8 @@ public class RoleRightsTests : TestBase
         await context.SaveChangesAsync();
 
         var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Exams);
-        context.RolePermissions.Add(RolePermission.Create(role, module, canView, canCreate: false, canEdit, canDelete, canApprove, canExport));
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView, canCreate: false, canEdit, canDelete, canApprove, canExport, canViewHistory: false));
         context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
         await context.SaveChangesAsync();
     }
@@ -89,7 +90,7 @@ public class RoleRightsTests : TestBase
     private static async Task<bool> CheckAsync(int schoolId, string userId, AccessRight right)
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
-        scope.ServiceProvider.GetRequiredService<CurrentTenant>().Set(new ResolvedTenant(schoolId, IsMaster: false));
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId, isMaster: false));
         var rights = scope.ServiceProvider.GetRequiredService<IRoleRights>();
 
         return await rights.HasRightAsync(userId, schoolId, ModuleCode.Exams, right, CancellationToken.None);

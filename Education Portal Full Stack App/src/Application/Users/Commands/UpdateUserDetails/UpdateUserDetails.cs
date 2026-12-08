@@ -15,7 +15,7 @@ namespace EducationPortal.Application.Users.Commands.UpdateUserDetails;
 /// Audited (SEC-LOG-03) with the person's id only, not the name.
 /// </summary>
 [Authorize(Roles = Roles.Administrator, Module = ModuleCode.Staff)]
-public record UpdateUserDetailsCommand : UserDetailsFields, IRequest
+public record UpdateUserDetailsCommand : UserDetailsFields
 {
     /// <summary>The person's public id.</summary>
     public Guid Id { get; init; }
@@ -29,7 +29,7 @@ public class UpdateUserDetailsCommandValidator : UserDetailsFieldsValidator<Upda
     }
 }
 
-public class UpdateUserDetailsCommandHandler : IRequestHandler<UpdateUserDetailsCommand>
+public class UpdateUserDetailsCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ISecurityAuditLog _auditLog;
@@ -44,7 +44,7 @@ public class UpdateUserDetailsCommandHandler : IRequestHandler<UpdateUserDetails
 
     public async Task Handle(UpdateUserDetailsCommand request, CancellationToken cancellationToken)
     {
-        _ = _tenant.SchoolId ?? throw new ForbiddenAccessException();
+        _ = _tenant.SchoolId;
 
         // The tenant filter hides another school's people, so they are not found here.
         var person = await _context.UserDetails.FirstOrDefaultAsync(u => u.PublicId == request.Id, cancellationToken);

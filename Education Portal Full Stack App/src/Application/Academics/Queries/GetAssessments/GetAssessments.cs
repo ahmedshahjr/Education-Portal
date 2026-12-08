@@ -12,7 +12,7 @@ namespace EducationPortal.Application.Academics.Queries.GetAssessments;
 /// View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Exams, Right = AccessRight.View)]
-public record GetAssessmentsQuery(Guid CourseId) : IRequest<IReadOnlyList<AssessmentDto>>;
+public record GetAssessmentsQuery(Guid CourseId);
 
 public class GetAssessmentsQueryValidator : AbstractValidator<GetAssessmentsQuery>
 {
@@ -22,7 +22,7 @@ public class GetAssessmentsQueryValidator : AbstractValidator<GetAssessmentsQuer
     }
 }
 
-public class GetAssessmentsQueryHandler : IRequestHandler<GetAssessmentsQuery, IReadOnlyList<AssessmentDto>>
+public class GetAssessmentsQueryHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
@@ -37,7 +37,10 @@ public class GetAssessmentsQueryHandler : IRequestHandler<GetAssessmentsQuery, I
     {
         var courseId = await _context.Courses.ResolveIdAsync(request.CourseId, cancellationToken);
         var campusId = await _context.Courses.Where(c => c.Id == courseId).Select(c => c.CampusId).SingleAsync(cancellationToken);
-        await _campusAccess.EnsureCampusAsync(campusId, cancellationToken);
+        if (campusId is { } campusIdToCheck)
+        {
+            await _campusAccess.EnsureCampusAsync(campusIdToCheck, ModuleCode.Exams, AccessRight.View, cancellationToken);
+        }
 
         return await _context.Assessments
             .AsNoTracking()

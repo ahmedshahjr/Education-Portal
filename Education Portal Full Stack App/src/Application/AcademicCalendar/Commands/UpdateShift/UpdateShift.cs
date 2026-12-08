@@ -1,3 +1,4 @@
+using EducationPortal.Domain.Enums;
 using System.Globalization;
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
@@ -9,7 +10,7 @@ namespace EducationPortal.Application.AcademicCalendar.Commands.UpdateShift;
 
 /// <summary>Changes a shift's name and times. Its campus does not change. Needs the Academic setup module. Audited (SEC-LOG-03).</summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Edit)]
-public record UpdateShiftCommand : IRequest
+public record UpdateShiftCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
     public Guid? SchoolId { get; init; }
@@ -33,7 +34,7 @@ public class UpdateShiftCommandValidator : AbstractValidator<UpdateShiftCommand>
     }
 }
 
-public class UpdateShiftCommandHandler : IRequestHandler<UpdateShiftCommand>
+public class UpdateShiftCommandHandler
 {
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
@@ -55,7 +56,7 @@ public class UpdateShiftCommandHandler : IRequestHandler<UpdateShiftCommand>
         var shift = await _context.Shifts.FirstOrDefaultAsync(s => s.SchoolId == schoolId && s.PublicId == request.ShiftId, cancellationToken);
         Guard.Against.NotFound(request.ShiftId, shift);
 
-        await _campusAccess.EnsureCampusAsync(shift.CampusId, cancellationToken);
+        await _campusAccess.EnsureCampusAsync(shift.CampusId, ModuleCode.AcademicSetup, AccessRight.Edit, cancellationToken);
         await ShiftRules.EnsureNameFreeAsync(_context, shift.CampusId, shift.Id, request.Name, cancellationToken);
 
         shift.Change(request.Name, request.StartTime, request.EndTime);

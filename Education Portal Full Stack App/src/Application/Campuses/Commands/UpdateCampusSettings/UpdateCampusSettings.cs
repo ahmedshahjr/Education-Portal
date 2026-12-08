@@ -15,7 +15,7 @@ namespace EducationPortal.Application.Campuses.Commands.UpdateCampusSettings;
 /// Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Roles = Roles.Administrator, Module = ModuleCode.Campus)]
-public record UpdateCampusSettingsCommand : IRequest
+public record UpdateCampusSettingsCommand
 {
     public bool PrefixEnabled { get; init; }
 
@@ -39,7 +39,7 @@ public class UpdateCampusSettingsCommandValidator : AbstractValidator<UpdateCamp
     }
 }
 
-public class UpdateCampusSettingsCommandHandler : IRequestHandler<UpdateCampusSettingsCommand>
+public class UpdateCampusSettingsCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ISecurityAuditLog _auditLog;
@@ -54,7 +54,7 @@ public class UpdateCampusSettingsCommandHandler : IRequestHandler<UpdateCampusSe
 
     public async Task Handle(UpdateCampusSettingsCommand request, CancellationToken cancellationToken)
     {
-        var schoolId = _tenant.SchoolId ?? throw new ForbiddenAccessException();
+        var schoolId = _tenant.SchoolId;
         var school = await _context.Schools.FirstOrDefaultAsync(s => s.Id == schoolId, cancellationToken);
         Guard.Against.NotFound(schoolId, school);
 

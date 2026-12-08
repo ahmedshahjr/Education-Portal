@@ -12,12 +12,12 @@ namespace EducationPortal.Application.Timetable.Queries.GetTimetableSlots;
 /// View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Timetable, Right = AccessRight.View)]
-public record GetTimetableSlotsQuery : IRequest<IReadOnlyList<TimetableSlotDto>>
+public record GetTimetableSlotsQuery
 {
     public Guid? CourseId { get; init; }
 }
 
-public class GetTimetableSlotsQueryHandler : IRequestHandler<GetTimetableSlotsQuery, IReadOnlyList<TimetableSlotDto>>
+public class GetTimetableSlotsQueryHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
@@ -33,14 +33,14 @@ public class GetTimetableSlotsQueryHandler : IRequestHandler<GetTimetableSlotsQu
         int? courseId = request.CourseId is { } publicId
             ? await _context.Courses.ResolveIdAsync(publicId, cancellationToken)
             : null;
-        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(cancellationToken);
+        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Timetable, AccessRight.View, cancellationToken);
         var allowedIds = allowed?.ToList();
 
         return await (
             from slot in _context.TimetableSlots.AsNoTracking()
             join course in _context.Courses.AsNoTracking() on slot.CourseId equals course.Id
             where (!courseId.HasValue || slot.CourseId == courseId.Value)
-                && (allowedIds == null || slot.CampusId == null || allowedIds.Contains(slot.CampusId.Value))
+                && (allowedIds == null || allowedIds.Contains(slot.CampusId))
             orderby slot.Day, slot.Start, slot.Id
             select new TimetableSlotDto(
                 slot.PublicId,

@@ -1,3 +1,4 @@
+using EducationPortal.Domain.Enums;
 using System.Globalization;
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
@@ -9,7 +10,7 @@ namespace EducationPortal.Application.AcademicCalendar.Commands.UpdateCalendarEv
 
 /// <summary>Changes an event on the school calendar. Needs the Academic setup module. Audited (SEC-LOG-03).</summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Edit)]
-public record UpdateCalendarEventCommand : IRequest, ICalendarEventInput
+public record UpdateCalendarEventCommand : ICalendarEventInput
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
     public Guid? SchoolId { get; init; }
@@ -44,7 +45,7 @@ public class UpdateCalendarEventCommandValidator : AbstractValidator<UpdateCalen
     }
 }
 
-public class UpdateCalendarEventCommandHandler : IRequestHandler<UpdateCalendarEventCommand>
+public class UpdateCalendarEventCommandHandler
 {
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
@@ -66,10 +67,27 @@ public class UpdateCalendarEventCommandHandler : IRequestHandler<UpdateCalendarE
         var item = await _context.CalendarEvents.FirstOrDefaultAsync(h => h.SchoolId == schoolId && h.PublicId == request.EventId, cancellationToken);
         Guard.Against.NotFound(request.EventId, item);
 
-        await _campusAccess.EnsureCampusAsync(item.CampusId, cancellationToken);
+        // A whole-school event is one row per campus: every copy changes together. The campus of an event never changes.
+        var rows = item.WholeSchoolKey is { } key
+            ? await _context.CalendarEvents.Where(h => h.SchoolId == schoolId && h.WholeSchoolKey == key).ToListAsync(cancellationToken)
+            : [item];
+
         var campusId = await CalendarRules.ResolveOptionalCampusAsync(_context, schoolId, request.CampusId, cancellationToken);
-        await _campusAccess.EnsureCampusAsync(campusId, cancellationToken);
-        item.Change(campusId, request.Title, request.Description, request.EventDate, request.StartTime, request.EndTime, request.Type, request.Audience);
+        if (item.WholeSchoolKey is null ? campusId != item.CampusId : campusId is not null)
+        {
+            throw CalendarRules.Invalid("CampusId", "The campus of an event cannot be changed. Delete it and add it again.");
+        }
+
+        foreach (var row in rows)
+        {
+            await _campusAccess.EnsureCampusAsync(row.CampusId, ModuleCode.AcademicSetup, AccessRight.Edit, cancellationToken);
+        }
+
+        foreach (var row in rows)
+        {
+            row.Change(row.CampusId, request.Title, request.Description, request.EventDate, request.StartTime, request.EndTime, request.Type, request.Audience);
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(

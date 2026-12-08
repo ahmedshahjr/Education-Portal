@@ -13,7 +13,7 @@ namespace EducationPortal.Application.SchoolPublicPage.Commands.UpdateSchoolPhot
 /// kind of a photo do not change: delete it and upload again. Needs the School module. Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
-public record UpdateSchoolPhotoCommand : IRequest
+public record UpdateSchoolPhotoCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
     public Guid? SchoolId { get; init; }
@@ -42,12 +42,12 @@ public class UpdateSchoolPhotoCommandValidator : AbstractValidator<UpdateSchoolP
 
         RuleFor(c => c.Content)
             .Must(SchoolPhotoRules.IsAcceptable)
-            .WithMessage("The photo must be a PNG, JPEG or WebP image of at most 2 MB.")
+            .WithMessage(_ => ValidationMessages.PhotoNotAcceptable)
             .When(c => c.Content is not null);
     }
 }
 
-public class UpdateSchoolPhotoCommandHandler : IRequestHandler<UpdateSchoolPhotoCommand>
+public class UpdateSchoolPhotoCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ISecurityAuditLog _auditLog;
@@ -67,10 +67,18 @@ public class UpdateSchoolPhotoCommandHandler : IRequestHandler<UpdateSchoolPhoto
         var photo = await _context.SchoolPhotos.FirstOrDefaultAsync(p => p.SchoolId == schoolId && p.PublicId == request.PhotoId, cancellationToken);
         Guard.Against.NotFound(request.PhotoId, photo);
 
-        photo.Describe(request.Caption, request.SortOrder);
-        if (request.Content is not null)
+        // A whole-school photo is one row per campus: every copy changes together.
+        var rows = photo.WholeSchoolKey is { } key
+            ? await _context.SchoolPhotos.Where(p => p.SchoolId == schoolId && p.WholeSchoolKey == key).ToListAsync(cancellationToken)
+            : [photo];
+
+        foreach (var row in rows)
         {
-            photo.Replace(request.Content);
+            row.Describe(request.Caption, request.SortOrder);
+            if (request.Content is not null)
+            {
+                row.Replace(request.Content);
+            }
         }
 
         await _context.SaveChangesAsync(cancellationToken);

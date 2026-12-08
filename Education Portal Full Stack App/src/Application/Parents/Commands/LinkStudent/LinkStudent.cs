@@ -14,7 +14,7 @@ namespace EducationPortal.Application.Parents.Commands.LinkStudent;
 /// first a parent and the second a student. Needs the Staff module. Recorded by the change audit (ADR-016).
 /// </summary>
 [Authorize(Roles = Roles.Administrator, Module = ModuleCode.Staff)]
-public record LinkStudentCommand : IRequest
+public record LinkStudentCommand
 {
     public Guid ParentId { get; init; }
 
@@ -30,7 +30,7 @@ public class LinkStudentCommandValidator : AbstractValidator<LinkStudentCommand>
     }
 }
 
-public class LinkStudentCommandHandler : IRequestHandler<LinkStudentCommand>
+public class LinkStudentCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -43,7 +43,7 @@ public class LinkStudentCommandHandler : IRequestHandler<LinkStudentCommand>
 
     public async Task Handle(LinkStudentCommand request, CancellationToken cancellationToken)
     {
-        var schoolId = _tenant.SchoolId ?? throw new ForbiddenAccessException();
+        var schoolId = _tenant.SchoolId;
 
         var parentId = await _context.UserDetails.ResolveIdAsync(request.ParentId, cancellationToken);
         var studentId = await _context.UserDetails.ResolveIdAsync(request.StudentId, cancellationToken);

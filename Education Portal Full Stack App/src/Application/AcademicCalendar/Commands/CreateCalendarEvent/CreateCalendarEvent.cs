@@ -1,3 +1,4 @@
+using EducationPortal.Domain.Enums;
 using System.Globalization;
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
@@ -12,7 +13,7 @@ namespace EducationPortal.Application.AcademicCalendar.Commands.CreateCalendarEv
 /// Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Create)]
-public record CreateCalendarEventCommand : IRequest<Guid>, ICalendarEventInput
+public record CreateCalendarEventCommand : ICalendarEventInput
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
     public Guid? SchoolId { get; init; }
@@ -43,7 +44,7 @@ public class CreateCalendarEventCommandValidator : AbstractValidator<CreateCalen
     }
 }
 
-public class CreateCalendarEventCommandHandler : IRequestHandler<CreateCalendarEventCommand, Guid>
+public class CreateCalendarEventCommandHandler
 {
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
@@ -62,18 +63,33 @@ public class CreateCalendarEventCommandHandler : IRequestHandler<CreateCalendarE
     {
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
         var campusId = await CalendarRules.ResolveOptionalCampusAsync(_context, schoolId, request.CampusId, cancellationToken);
+        var campusIds = await WholeSchoolCopies.CampusIdsAsync(_context, schoolId, campusId, cancellationToken);
+        foreach (var id in campusIds)
+        {
+            await _campusAccess.EnsureCampusAsync(id, ModuleCode.AcademicSetup, AccessRight.Create, cancellationToken);
+        }
 
-        await _campusAccess.EnsureCampusAsync(campusId, cancellationToken);
-        var item = CalendarEvent.Create(schoolId, campusId, request.Title, request.Description, request.EventDate, request.StartTime, request.EndTime, request.Type, request.Audience);
-        _context.CalendarEvents.Add(item);
+        var key = campusId is null ? Guid.CreateVersion7() : (Guid?)null;
+        var items = campusIds.Select(id =>
+        {
+            var calendarEvent = CalendarEvent.Create(schoolId, id, request.Title, request.Description, request.EventDate, request.StartTime, request.EndTime, request.Type, request.Audience);
+            if (key is { } groupKey)
+            {
+                calendarEvent.JoinWholeSchool(groupKey);
+            }
+
+            return calendarEvent;
+        }).ToList();
+
+        _context.CalendarEvents.AddRange(items);
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(
             SecurityAuditEventType.SchoolCalendarChanged,
             SecurityAuditOutcome.Success,
             targetType: nameof(CalendarEvent),
-            targetId: item.Id.ToString(CultureInfo.InvariantCulture));
+            targetId: items[0].Id.ToString(CultureInfo.InvariantCulture));
 
-        return item.PublicId;
+        return items[0].PublicId;
     }
 }

@@ -19,9 +19,9 @@ public sealed record CampusLocationsDto(string? CountryName, IReadOnlyList<Campu
 /// host (SEC-AUTHZ-04). Needs the Campuses module. A school without a country has no states.
 /// </summary>
 [Authorize(Roles = Roles.Administrator, Module = ModuleCode.Campus)]
-public record GetCampusLocationsQuery : IRequest<CampusLocationsDto>;
+public record GetCampusLocationsQuery;
 
-public class GetCampusLocationsQueryHandler : IRequestHandler<GetCampusLocationsQuery, CampusLocationsDto>
+public class GetCampusLocationsQueryHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -34,7 +34,7 @@ public class GetCampusLocationsQueryHandler : IRequestHandler<GetCampusLocations
 
     public async Task<CampusLocationsDto> Handle(GetCampusLocationsQuery request, CancellationToken cancellationToken)
     {
-        var schoolId = _tenant.SchoolId ?? throw new ForbiddenAccessException();
+        var schoolId = _tenant.SchoolId;
 
         var countryId = await _context.Schools
             .AsNoTracking()

@@ -1,3 +1,4 @@
+using EducationPortal.Domain.Enums;
 using System.Globalization;
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
@@ -12,7 +13,7 @@ namespace EducationPortal.Application.AcademicCalendar.Commands.CreateShift;
 /// Needs the Academic setup module. Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Create)]
-public record CreateShiftCommand : IRequest<Guid>
+public record CreateShiftCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
     public Guid? SchoolId { get; init; }
@@ -36,7 +37,7 @@ public class CreateShiftCommandValidator : AbstractValidator<CreateShiftCommand>
     }
 }
 
-public class CreateShiftCommandHandler : IRequestHandler<CreateShiftCommand, Guid>
+public class CreateShiftCommandHandler
 {
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
@@ -56,7 +57,10 @@ public class CreateShiftCommandHandler : IRequestHandler<CreateShiftCommand, Gui
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
         var campusId = await _context.Campuses.Where(c => c.SchoolId == schoolId).ResolveIdAsync(request.CampusId, cancellationToken);
 
-        await _campusAccess.EnsureCampusAsync(campusId, cancellationToken);
+        if (campusId is { } campusIdToCheck)
+        {
+            await _campusAccess.EnsureCampusAsync(campusIdToCheck, ModuleCode.AcademicSetup, AccessRight.Create, cancellationToken);
+        }
         await ShiftRules.EnsureNameFreeAsync(_context, campusId, null, request.Name, cancellationToken);
 
         var shift = Shift.Create(schoolId, campusId, request.Name, request.StartTime, request.EndTime);
