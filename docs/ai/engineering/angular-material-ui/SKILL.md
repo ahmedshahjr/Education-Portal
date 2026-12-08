@@ -55,7 +55,7 @@ This skill is written against the versions below, recorded in [sources.json](../
 | Source | Version tracked | How it is checked | Last reviewed |
 |---|---|---|---|
 | [Angular team's AI rules for coding agents (guidelines.md, AGENTS.md, GEMINI.md)](https://angular.dev/ai/develop-with-ai) | Angular v22 guidelines (adev/src/context) | Automatic: new commits in `angular/angular/adev/src/context` | 2026-11-10 |
-| [Official Angular agent skills (angular-developer)](https://angular.dev/ai/agent-skills) | angular/skills, built 2026-11-16 from angular/angular 567ae3e | Automatic: new commits in `angular/skills/angular-developer` | 2026-11-22 |
+| [Official Angular agent skills (angular-developer)](https://angular.dev/ai/agent-skills) | angular/skills, built 2026-11-16 from angular/angular 567ae3e | Automatic: new commits in `angular/skills/angular-developer` | 2026-12-08 |
 | [Angular style guide and best practices (incl. accessibility)](https://angular.dev/style-guide) | angular.dev best practices for Angular v22 | Automatic: new commits in `angular/angular/adev/src/content/best-practices` | 2026-11-22 |
 | [Angular Material and CDK guides (Material 3 theming)](https://material.angular.dev/guide/theming) | Angular Material 22 (Material 3 theming with mat.theme and system tokens) | Automatic: new commits in `angular/components/guides` | 2026-11-22 |
 | [Google Material Design 3 guidelines (layout, components, accessibility)](https://m3.material.io/) | Material Design 3 | Manual: listed for a portal check | 2026-11-10 |
