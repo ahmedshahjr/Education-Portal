@@ -54,7 +54,7 @@ This skill is written against the versions below, recorded in [sources.json](../
 
 | Source | Version tracked | How it is checked | Last reviewed |
 |---|---|---|---|
-| [OWASP Top 10 for LLM Applications](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/) | OWASP GenAI LLM Top 10 2026 (published 2026-08-04) | Automatic: new commits in `GenAI-Security-Project/GenAI-LLM-Top10/2026/final` | 2026-11-22 |
+| [OWASP Top 10 for LLM Applications](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/) | OWASP GenAI LLM Top 10 2026 (published 2026-08-04) | Automatic: new commits in `GenAI-Security-Project/GenAI-LLM-Top10/2026/final` | 2026-12-08 |
 | [NIST AI Risk Management Framework and Generative AI Profile](https://www.nist.gov/itl/ai-risk-management-framework) | AI RMF 1.0 (NIST AI 100-1) and Generative AI Profile (NIST AI 600-1) | Manual: listed for a portal check | 2026-11-22 |
 | [github/awesome-copilot community instructions: agent safety](https://github.com/github/awesome-copilot) | github/awesome-copilot agent-safety instructions (main) | Automatic: new commits in `github/awesome-copilot/instructions/agent-safety.instructions.md` | 2026-11-22 |
 <!-- END GENERATED: sources -->
