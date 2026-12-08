@@ -16,8 +16,13 @@
   "private": true,
   "dependencies": {
     "@angular/cdk": "^22.2.7",
+<<<<<<< HEAD
+    "@angular/common": "^22.2.2",
+    "@angular/compiler": "^22.3.0",
+=======
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.2.2",
+>>>>>>> origin/development
     "@angular/core": "^22.2.2",
     "@angular/forms": "^22.2.2",
 <<<<<<< HEAD
