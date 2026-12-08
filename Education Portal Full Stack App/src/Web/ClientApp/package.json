@@ -15,44 +15,24 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/cdk": "^22.2.7",
-<<<<<<< HEAD
-    "@angular/common": "^22.2.2",
-    "@angular/compiler": "^22.3.0",
-=======
-    "@angular/common": "^22.3.0",
-    "@angular/compiler": "^22.2.2",
->>>>>>> origin/development
-    "@angular/core": "^22.2.2",
-    "@angular/forms": "^22.2.2",
-<<<<<<< HEAD
-    "@angular/localize": "^22.2.5",
-    "@angular/material": "^22.3.0",
-=======
-    "@angular/localize": "^22.3.0",
-    "@angular/material": "^22.2.7",
->>>>>>> origin/development
-    "@angular/platform-browser": "^22.2.2",
-    "@angular/router": "^22.3.0",
+    "@angular/cdk": "^22.3.2",
+    "@angular/common": "^22.3.2",
+    "@angular/compiler": "^22.3.2",
+    "@angular/core": "^22.3.2",
+    "@angular/forms": "^22.3.2",
+    "@angular/localize": "^22.3.2",
+    "@angular/material": "^22.3.2",
+    "@angular/platform-browser": "^22.3.2",
+    "@angular/router": "^22.3.2",
     "@lucide/angular": "^1.72.0",
     "run-script-os": "^1.1.6",
     "rxjs": "~7.8.1",
     "tslib": "^2.5.0"
   },
   "devDependencies": {
-<<<<<<< HEAD
     "@angular/build": "^22.3.0",
-    "@angular/cli": "^22.2.2",
-=======
-    "@angular/build": "^22.2.2",
-<<<<<<< HEAD
-    "@angular/cli": "^22.2.2",
-    "@angular/compiler-cli": "^22.3.0",
-=======
     "@angular/cli": "^22.3.0",
->>>>>>> origin/development
-    "@angular/compiler-cli": "^22.2.2",
->>>>>>> origin/development
+    "@angular/compiler-cli": "^22.3.0",
     "@types/node": "^24.0.0",
     "jsdom": "^31.0.1",
     "nswag": "latest",
