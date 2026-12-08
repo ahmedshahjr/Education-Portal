@@ -14,7 +14,7 @@ namespace EducationPortal.Application.Calendar.Commands.CreateSchoolEvent;
 /// and the Create right. Audited.
 /// </summary>
 [Authorize(Module = ModuleCode.School, Right = AccessRight.Create)]
-public record CreateSchoolEventCommand : IRequest<Guid>
+public record CreateSchoolEventCommand
 {
     public string Title { get; init; } = string.Empty;
 
@@ -38,7 +38,7 @@ public class CreateSchoolEventCommandValidator : AbstractValidator<CreateSchoolE
     }
 }
 
-public class CreateSchoolEventCommandHandler : IRequestHandler<CreateSchoolEventCommand, Guid>
+public class CreateSchoolEventCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -53,7 +53,7 @@ public class CreateSchoolEventCommandHandler : IRequestHandler<CreateSchoolEvent
 
     public async Task<Guid> Handle(CreateSchoolEventCommand request, CancellationToken cancellationToken)
     {
-        var schoolId = _tenant.SchoolId ?? throw new ForbiddenAccessException();
+        var schoolId = _tenant.SchoolId;
 
         var schoolEvent = SchoolEvent.Create(schoolId, request.Title, request.Description, request.StartsAt, request.EndsAt, request.Audience);
         _context.SchoolEvents.Add(schoolEvent);

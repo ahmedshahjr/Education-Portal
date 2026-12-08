@@ -13,13 +13,13 @@ namespace EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffer
 /// Adds a class offering to a school, for the whole school or one of its campuses. Needs the School module. Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
-public record CreateClassOfferingCommand : IRequest<Guid>
+public record CreateClassOfferingCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
     public Guid? SchoolId { get; init; }
 
     /// <summary>The campus the offering is for, or <c>null</c> for every campus.</summary>
-    public Guid? CampusId { get; init; }
+    public Guid CampusId { get; init; }
 
     public ClassLevel Level { get; init; }
 
@@ -69,20 +69,20 @@ public class CreateClassOfferingCommandValidator : AbstractValidator<CreateClass
 
         RuleFor(c => c.Status).IsInEnum();
 
-        RuleFor(c => c.CampusId)
-            .NotEqual(Guid.Empty)
-            .When(c => c.CampusId.HasValue);
+        RuleFor(c => c.CampusId).NotEmpty();
     }
 }
 
-public class CreateClassOfferingCommandHandler : IRequestHandler<CreateClassOfferingCommand, Guid>
+public class CreateClassOfferingCommandHandler
 {
+    private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ISecurityAuditLog _auditLog;
     private readonly ICurrentTenant _tenant;
 
-    public CreateClassOfferingCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog, ICurrentTenant tenant)
+    public CreateClassOfferingCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog, ICurrentTenant tenant, ICampusAccess campusAccess)
     {
+        _campusAccess = campusAccess;
         _context = context;
         _auditLog = auditLog;
         _tenant = tenant;
@@ -92,9 +92,8 @@ public class CreateClassOfferingCommandHandler : IRequestHandler<CreateClassOffe
     {
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
 
-        int? campusId = request.CampusId is { } campusPublicId
-            ? await _context.Campuses.Where(c => c.SchoolId == schoolId).ResolveIdAsync(campusPublicId, cancellationToken)
-            : null;
+        var campusId = await _context.Campuses.Where(c => c.SchoolId == schoolId).ResolveIdAsync(request.CampusId, cancellationToken);
+        await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.School, AccessRight.Create, cancellationToken);
 
         var offering = ClassOffering.Create(
             schoolId,

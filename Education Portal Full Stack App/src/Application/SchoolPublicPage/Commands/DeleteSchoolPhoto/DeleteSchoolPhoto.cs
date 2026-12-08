@@ -9,7 +9,7 @@ namespace EducationPortal.Application.SchoolPublicPage.Commands.DeleteSchoolPhot
 
 /// <summary>Deletes a gallery photo. The row is kept (soft delete) and hidden everywhere. Needs the School module. Audited (SEC-LOG-03).</summary>
 [Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
-public record DeleteSchoolPhotoCommand : IRequest
+public record DeleteSchoolPhotoCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
     public Guid? SchoolId { get; init; }
@@ -26,7 +26,7 @@ public class DeleteSchoolPhotoCommandValidator : AbstractValidator<DeleteSchoolP
     }
 }
 
-public class DeleteSchoolPhotoCommandHandler : IRequestHandler<DeleteSchoolPhotoCommand>
+public class DeleteSchoolPhotoCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ISecurityAuditLog _auditLog;
@@ -50,7 +50,17 @@ public class DeleteSchoolPhotoCommandHandler : IRequestHandler<DeleteSchoolPhoto
         var photo = await _context.SchoolPhotos.FirstOrDefaultAsync(p => p.SchoolId == schoolId && p.PublicId == request.PhotoId, cancellationToken);
         Guard.Against.NotFound(request.PhotoId, photo);
 
-        photo.Delete(_timeProvider.GetUtcNow(), _user.Id);
+        // A whole-school photo is deleted for every campus at once.
+        var rows = photo.WholeSchoolKey is { } key
+            ? await _context.SchoolPhotos.Where(p => p.SchoolId == schoolId && p.WholeSchoolKey == key).ToListAsync(cancellationToken)
+            : [photo];
+
+        var now = _timeProvider.GetUtcNow();
+        foreach (var row in rows)
+        {
+            row.Delete(now, _user.Id);
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(

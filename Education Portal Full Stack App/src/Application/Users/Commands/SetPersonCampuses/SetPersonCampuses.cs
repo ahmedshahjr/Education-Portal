@@ -15,7 +15,7 @@ namespace EducationPortal.Application.Users.Commands.SetPersonCampuses;
 /// "Campuses per user"). Needs the Users &amp; Roles module. The change is recorded by the change audit.
 /// </summary>
 [Authorize(Roles = Roles.Administrator, Module = ModuleCode.UsersRoles)]
-public record SetPersonCampusesCommand : IRequest
+public record SetPersonCampusesCommand
 {
     public Guid PersonId { get; init; }
 
@@ -38,7 +38,7 @@ public class SetPersonCampusesCommandValidator : AbstractValidator<SetPersonCamp
     }
 }
 
-public class SetPersonCampusesCommandHandler : IRequestHandler<SetPersonCampusesCommand>
+public class SetPersonCampusesCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -51,7 +51,7 @@ public class SetPersonCampusesCommandHandler : IRequestHandler<SetPersonCampuses
 
     public async Task Handle(SetPersonCampusesCommand request, CancellationToken cancellationToken)
     {
-        var schoolId = _tenant.SchoolId ?? throw new ForbiddenAccessException();
+        var schoolId = _tenant.SchoolId;
 
         // The tenant filter hides another school's person, so their id is not found (SEC-AUTHZ-03).
         var personId = await _context.UserDetails.ResolveIdAsync(request.PersonId, cancellationToken);

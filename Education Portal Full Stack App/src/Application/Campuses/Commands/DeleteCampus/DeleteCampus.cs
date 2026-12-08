@@ -16,13 +16,13 @@ namespace EducationPortal.Application.Campuses.Commands.DeleteCampus;
 /// Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Roles = Roles.Administrator, Module = ModuleCode.Campus)]
-public record DeleteCampusCommand : IRequest
+public record DeleteCampusCommand
 {
     /// <summary>The campus's public id, taken from the route (ENG-ID-02).</summary>
     public Guid CampusId { get; init; }
 }
 
-public class DeleteCampusCommandHandler : IRequestHandler<DeleteCampusCommand>
+public class DeleteCampusCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ISecurityAuditLog _auditLog;
@@ -41,7 +41,7 @@ public class DeleteCampusCommandHandler : IRequestHandler<DeleteCampusCommand>
 
     public async Task Handle(DeleteCampusCommand request, CancellationToken cancellationToken)
     {
-        var schoolId = _tenant.SchoolId ?? throw new ForbiddenAccessException();
+        var schoolId = _tenant.SchoolId;
         var campus = await _context.Campuses.FirstOrDefaultAsync(b => b.SchoolId == schoolId && b.PublicId == request.CampusId, cancellationToken);
         Guard.Against.NotFound(request.CampusId, campus);
 

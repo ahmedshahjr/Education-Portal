@@ -1,3 +1,4 @@
+using EducationPortal.Domain.Enums;
 using System.Globalization;
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
@@ -9,7 +10,7 @@ namespace EducationPortal.Application.AcademicCalendar.Commands.UpdateHoliday;
 
 /// <summary>Changes a holiday on the school calendar. Needs the Academic setup module. Audited (SEC-LOG-03).</summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Edit)]
-public record UpdateHolidayCommand : IRequest, IHolidayInput
+public record UpdateHolidayCommand : IHolidayInput
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
     public Guid? SchoolId { get; init; }
@@ -41,7 +42,7 @@ public class UpdateHolidayCommandValidator : AbstractValidator<UpdateHolidayComm
     }
 }
 
-public class UpdateHolidayCommandHandler : IRequestHandler<UpdateHolidayCommand>
+public class UpdateHolidayCommandHandler
 {
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
@@ -63,10 +64,27 @@ public class UpdateHolidayCommandHandler : IRequestHandler<UpdateHolidayCommand>
         var item = await _context.Holidays.FirstOrDefaultAsync(h => h.SchoolId == schoolId && h.PublicId == request.HolidayId, cancellationToken);
         Guard.Against.NotFound(request.HolidayId, item);
 
-        await _campusAccess.EnsureCampusAsync(item.CampusId, cancellationToken);
+        // A whole-school holiday is one row per campus: every copy changes together. The campus of a holiday never changes.
+        var rows = item.WholeSchoolKey is { } key
+            ? await _context.Holidays.Where(h => h.SchoolId == schoolId && h.WholeSchoolKey == key).ToListAsync(cancellationToken)
+            : [item];
+
         var campusId = await CalendarRules.ResolveOptionalCampusAsync(_context, schoolId, request.CampusId, cancellationToken);
-        await _campusAccess.EnsureCampusAsync(campusId, cancellationToken);
-        item.Change(campusId, request.Title, request.StartDate, request.EndDate, request.Type, request.AppliesTo, request.IsTentative);
+        if (item.WholeSchoolKey is null ? campusId != item.CampusId : campusId is not null)
+        {
+            throw CalendarRules.Invalid("CampusId", "The campus of a holiday cannot be changed. Delete it and add it again.");
+        }
+
+        foreach (var row in rows)
+        {
+            await _campusAccess.EnsureCampusAsync(row.CampusId, ModuleCode.AcademicSetup, AccessRight.Edit, cancellationToken);
+        }
+
+        foreach (var row in rows)
+        {
+            row.Change(row.CampusId, request.Title, request.StartDate, request.EndDate, request.Type, request.AppliesTo, request.IsTentative);
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(

@@ -1,3 +1,5 @@
+using System.Reflection;
+using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -6,7 +8,6 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Modules.Common;
 using EducationPortal.Infrastructure.Identity;
 using EducationPortal.Web.Services;
-using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,35 +39,97 @@ public static class TestApp
     /// <summary>The master tenant's public id, for API routes (ENG-ID-02).</summary>
     public static Guid MasterSchoolPublicId { get; private set; }
 
-    /// <summary>Sends a request as the current user, on the tenant chosen by <see cref="UseTenant"/> (the master by default).</summary>
-    public static async Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
+    /// <summary>
+    /// Runs a use case as the current user, on the tenant chosen by <see cref="UseTenant"/> (the master by default). It applies
+    /// the same two rules the controllers' filters apply (ADR-025), the authorisation and the validation, and then calls the
+    /// use case's Handle method, so a denial test sees the same error the API returns.
+    /// </summary>
+    public static async Task<TResponse> SendAsync<TResponse>(object request)
     {
-        using var scope = CreateTenantScope();
-
-        var mediator = scope.ServiceProvider.GetRequiredService<ISender>();
-
-        return await mediator.Send(request);
+        var result = await InvokeAsync(request);
+        return (TResponse)result!;
     }
 
-    public static async Task SendAsync(IBaseRequest request)
+    /// <summary>Runs a use case that returns nothing (see <see cref="SendAsync{TResponse}"/>).</summary>
+    public static async Task SendAsync(object request)
+    {
+        await InvokeAsync(request);
+    }
+
+    private static async Task<object?> InvokeAsync(object request)
     {
         using var scope = CreateTenantScope();
+        var services = scope.ServiceProvider;
+        var requestType = request.GetType();
 
-        var mediator = scope.ServiceProvider.GetRequiredService<ISender>();
+        // The same rules a controller action applies to its request, before the use case runs.
+        await services.GetRequiredService<IRequestRules>().CheckAsync(request, CancellationToken.None);
 
-        await mediator.Send(request);
+        var handlerType = requestType.Assembly.GetType(requestType.FullName + "Handler")
+            ?? throw new InvalidOperationException($"No use case service for {requestType.Name}.");
+        var handler = services.GetRequiredService(handlerType);
+        var method = handlerType.GetMethod("Handle", [requestType, typeof(CancellationToken)])
+            ?? throw new InvalidOperationException($"{handlerType.Name} has no Handle method.");
+
+        try
+        {
+            var task = (Task)method.Invoke(handler, [request, CancellationToken.None])!;
+            await task;
+
+            // A use case that returns a value has a Task<T>; the result is read from it.
+            return task.GetType().IsGenericType ? task.GetType().GetProperty("Result")!.GetValue(task) : null;
+        }
+        catch (TargetInvocationException ex) when (ex.InnerException is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+            throw;
+        }
     }
 
     /// <summary>Makes <see cref="SendAsync{TResponse}"/> run as if the request came to this school's domain.</summary>
-    public static void UseTenant(int schoolId, bool isMaster = false) => _tenant = new ResolvedTenant(schoolId, isMaster);
+    public static void UseTenant(int schoolId, bool isMaster = false) => _tenant = Resolve(schoolId, isMaster);
+
+    /// <summary>The tenant a school belongs to, resolved the way the host resolves it (school and tenant ids, the master flag).</summary>
+    public static ResolvedTenant Resolve(int schoolId, bool isMaster = false)
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var school = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Schools.Single(s => s.Id == schoolId);
+
+        return new ResolvedTenant(schoolId, school.TenantId, isMaster);
+    }
+
+    /// <summary>
+    /// Sets the tenant of a test scope the way the host does, and grants the master bypass for the master tenant, which the
+    /// host grants only after the session check (SEC-AUTHZ-13).
+    /// </summary>
+    public static void SetTenant(IServiceProvider services, ResolvedTenant tenant)
+    {
+        var current = services.GetRequiredService<CurrentTenant>();
+        current.Set(tenant);
+
+        if (tenant.IsMaster)
+        {
+            current.GrantMasterBypass();
+        }
+    }
 
     /// <summary>Adds a school with its own domain and returns its id.</summary>
     public static async Task<EntityIds> AddSchoolAsync(string name, string? domain)
     {
-        var school = School.Create(name, domain);
+        var school = await NewSchoolAsync(name, domain);
         await AddAsync(school);
         await GrantDefaultModulesAsync(school.Id);
         return new EntityIds(school.Id, school.PublicId);
+    }
+
+    /// <summary>A school in its own new customer tenant, as a registration creates them (ADR-021).</summary>
+    private static async Task<School> NewSchoolAsync(string name, string? domain)
+    {
+        var tenant = Tenant.Create(name);
+        await AddAsync(tenant);
+        var school = School.Create(name, domain);
+        school.AssignToTenant(tenant.Id);
+        return school;
     }
 
     /// <summary>Gives a school the modules that are on by default, as a registering school gets them (CreateSchool).</summary>
@@ -89,7 +152,7 @@ public static class TestApp
     /// <summary>Adds a school with its own domain in a country and returns its id.</summary>
     public static async Task<EntityIds> AddSchoolAsync(string name, string? domain, int countryId)
     {
-        var school = School.Create(name, domain);
+        var school = await NewSchoolAsync(name, domain);
         school.AssignCountry(countryId);
         await AddAsync(school);
         await GrantDefaultModulesAsync(school.Id);
@@ -192,7 +255,7 @@ public static class TestApp
     {
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
 
-        scope.ServiceProvider.GetRequiredService<CurrentTenant>().Set(new ResolvedTenant(MasterSchoolId, IsMaster: true));
+        SetTenant(scope.ServiceProvider, Resolve(MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         var book = await context.PriceBooks.FirstOrDefaultAsync(b => b.CountryCode == "XX");
@@ -235,7 +298,11 @@ public static class TestApp
         FunctionalTestSetup.ScopeFactory.CreateScope().ServiceProvider.GetRequiredService<IModuleEntitlementStore>().InvalidateAll();
 
         // Every request needs a tenant, so the master tenant is created again after each reset.
+        // The master school belongs to the master tenant (ADR-021).
+        var masterTenant = Tenant.CreateMaster("Education Portal");
+        await AddAsync(masterTenant);
         var master = School.CreateMaster("Education Portal", MasterDomain);
+        master.AssignToTenant(masterTenant.Id);
         await AddAsync(master);
 
         // The module catalogue and its dependencies are seeded data, so they are added again too.
@@ -277,6 +344,20 @@ public static class TestApp
         return await context.FindAsync<TEntity>(keyValues);
     }
 
+    /// <summary>The internal id of a school's main campus, for a test that adds rows on it directly.</summary>
+    public static async Task<int> MainCampusIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+
+        SetTenant(scope.ServiceProvider, Resolve(MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        return await context.Campuses
+            .Where(b => b.SchoolId == schoolId && b.Kind == EducationPortal.Domain.Enums.CampusKind.Main)
+            .Select(b => b.Id)
+            .SingleAsync();
+    }
+
     public static async Task AddAsync<TEntity>(TEntity entity)
         where TEntity : class
     {
@@ -305,7 +386,7 @@ public static class TestApp
 
         if (_tenant is not null)
         {
-            scope.ServiceProvider.GetRequiredService<CurrentTenant>().Set(_tenant);
+            SetTenant(scope.ServiceProvider, _tenant);
         }
 
         return scope;

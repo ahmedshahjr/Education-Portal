@@ -15,7 +15,7 @@ namespace EducationPortal.Application.Schools.Commands.RegisterSchool;
 /// so it signs in on the master tenant's domain until the master gives it one (ADR-018). It is the one command that creates
 /// a school without authorization, so the endpoint is rate limited and only the master tenant's domain accepts it. Audited (SEC-LOG-03).
 /// </summary>
-public record RegisterSchoolCommand : IRequest<Guid>
+public record RegisterSchoolCommand
 {
     public string SchoolName { get; init; } = string.Empty;
 
@@ -74,21 +74,24 @@ public class RegisterSchoolCommandValidator : AbstractValidator<RegisterSchoolCo
     }
 }
 
-public class RegisterSchoolCommandHandler : IRequestHandler<RegisterSchoolCommand, Guid>
+public class RegisterSchoolCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly ISecurityAuditLog _auditLog;
     private readonly ICurrentTenant _tenant;
     private readonly TimeProvider _timeProvider;
+    private readonly ITenantSystemScope _systemScope;
 
     public RegisterSchoolCommandHandler(
         IApplicationDbContext context,
         IIdentityService identityService,
         ISecurityAuditLog auditLog,
         ICurrentTenant tenant,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        ITenantSystemScope systemScope)
     {
+        _systemScope = systemScope;
         _context = context;
         _identityService = identityService;
         _auditLog = auditLog;
@@ -103,6 +106,10 @@ public class RegisterSchoolCommandHandler : IRequestHandler<RegisterSchoolComman
         {
             throw new NotFoundException("host", nameof(School));
         }
+
+        // The anonymous visitor is not a member of the school being created, so its rows are written under the explicit
+        // system scope (ADR-026). The scope covers this one registration and ends with it.
+        using var systemBypass = _systemScope.Enter();
 
         // One transaction: the school, its grants, its trial and its administrator are saved together or not at all.
         var registered = await _context.ExecuteInTransactionAsync(token => SchoolRegistration.RegisterAsync(

@@ -1,6 +1,6 @@
 ---
 name: secure-compliance
-description: Overview and index of the mandatory Education Portal security and compliance rules (FedRAMP Moderate Rev 5 / NIST SP 800-53, GovRAMP, SOC 2, ISO/IEC 27001:2022, OWASP Top 10:2025, PCI DSS v4.0.1, EU law). Always read first, before any code, config, dependency, test data or pipeline change, then load the matching topic skills.
+description: Overview and index of the mandatory Education Portal security and compliance rules (FedRAMP 20x Class C (Moderate) / NIST SP 800-53, GovRAMP, SOC 2, ISO/IEC 27001:2022, OWASP Top 10:2025, PCI DSS v4.0.1, EU law). Always read first, before any code, config, dependency, test data or pipeline change, then load the matching topic skills.
 ---
 
 # Secure coding and compliance rules: overview (MUST follow)
@@ -16,7 +16,7 @@ The rules are split into one skill per topic and one skill per standard (section
 ## How to use these rules
 
 - **MUST / MUST NOT** are hard rules. **SHOULD** means do it unless there is a documented reason not to (write the reason in the PR).
-- Each section ends with the frameworks it supports. Abbreviations: **800-53** = NIST SP 800-53 Rev 5 control (used by FedRAMP Moderate Rev 5 and GovRAMP, which is built on the same baselines); **SOC 2** = AICPA Trust Services Criteria (2017, revised points of focus 2022); **ISO** = ISO/IEC 27001:2022 Annex A control; **OWASP** = OWASP Top 10:2025 category.
+- Each section ends with the frameworks it supports. Abbreviations: **800-53** = NIST SP 800-53 Rev 5 control (used by FedRAMP 20x Class C (Moderate) and GovRAMP, which is built on the same baselines); **SOC 2** = AICPA Trust Services Criteria (2017, revised points of focus 2022); **ISO** = ISO/IEC 27001:2022 Annex A control; **OWASP** = OWASP Top 10:2025 category.
 - Rule IDs are stable. Reference them in code review comments and PR descriptions.
 - When a rule and convenience conflict, the rule wins. When a rule and AGENTS.md conflict, raise it with the maintainer and fix one of the two files in the same PR.
 
@@ -66,13 +66,14 @@ One skill per standard explains what it asks of this codebase, the parameters we
 
 | Skill | Standard |
 |---|---|
-| [standard-fedramp-moderate](standard-fedramp-moderate/SKILL.md) | FedRAMP Moderate Rev 5 (NIST SP 800-53 Rev 5) |
+| [standard-fedramp-moderate](standard-fedramp-moderate/SKILL.md) | FedRAMP 20x Class C (Moderate) (NIST SP 800-53 Rev 5) |
 | [standard-govramp](standard-govramp/SKILL.md) | GovRAMP (formerly StateRAMP) |
 | [standard-soc2](standard-soc2/SKILL.md) | SOC 2 (AICPA Trust Services Criteria) |
 | [standard-iso27001](standard-iso27001/SKILL.md) | ISO/IEC 27001:2022 |
 | [standard-owasp-top10](standard-owasp-top10/SKILL.md) | OWASP Top 10:2025 |
 | [standard-eu](standard-eu/SKILL.md) | EU: GDPR (incl. children's data), ePrivacy, NIS2, EU AI Act, Cyber Resilience Act, accessibility |
 | [standard-pci-dss](standard-pci-dss/SKILL.md) | PCI DSS v4.0.1 for card payments of fees through a certified processor (SAQ A scope) |
+| [standard-third-party-assurance](standard-third-party-assurance/SKILL.md) | Third-party audit reports, certificates and standards to request from suppliers (SOC 1 and 2, PCI AoC, pen test, iBeta, ETSI, ISO 27001, 22301, 27017, 27018, 31000, 9001, 29115, 29003) |
 
 Every standard skill ends with a generated **Sources and update checks** block naming the official source and the version it is written against (from [sources.json](sources.json)). A new standard skill MUST get a source in `sources.json`; `python3 docs/ai/sync-ai-wrappers.py --check` fails otherwise, so no standard can be added without an update check.
 
@@ -104,7 +105,7 @@ The same checklist is in `.github/pull_request_template.md`, so GitHub pre-fills
 ### Security & compliance checklist (docs/ai/secure-compliance/SKILL.md)
 - [ ] No secrets, credentials or real personal data added (SEC-SECRET-01, SEC-PII-03)
 - [ ] New/changed endpoints require auth; anonymous ones listed: … (SEC-AUTHN-01)
-- [ ] Authorization declared for each new MediatR request (module + right) (SEC-AUTHZ-01/02)
+- [ ] Authorization declared for each new use case request (module + right), checked by `IRequestRules` in its controller action (SEC-AUTHZ-01/02)
 - [ ] New tenant-owned entities have SchoolId/CampusId and query filters; no IgnoreQueryFilters (SEC-AUTHZ-03)
 - [ ] SchoolId never taken from the client; CampusId checked against the user (SEC-AUTHZ-04)
 - [ ] Denial tests: unauthenticated, other school, other campus, disabled module, missing right (SEC-AUTHZ-09)
@@ -122,7 +123,7 @@ The same checklist is in `.github/pull_request_template.md`, so GitHub pre-fills
 ## 6. Keeping these rules current
 
 - The official sources behind these rules are listed in [sources.json](sources.json), each with the version the skills track (`tracked_version`) and the skills that depend on it (`skills`).
-- `.github/workflows/compliance-sources-review.yml` runs on the 1st and 16th of every month (about every 15 days) and on demand. It checks the sources that publish on GitHub (NIST SP 800-53 OSCAL catalog, FedRAMP Rev 5 baselines, OWASP Top 10, NIST SP 800-63) against the last reviewed commit, lists the portals with no feed (GovRAMP, SOC 2, ISO 27001, OMB M-21-31, EU law, PCI DSS) for a manual check with the tracked version and affected skills, and opens or updates one `compliance-review` issue.
+- `.github/workflows/compliance-sources-review.yml` runs on the 1st and 16th of every month (about every 15 days) and on demand. It checks the sources that publish on GitHub (NIST SP 800-53 OSCAL catalog, FedRAMP 20x rules, OWASP Top 10, NIST SP 800-63) against the last reviewed commit, lists the portals with no feed (GovRAMP, SOC 2, ISO 27001, OMB M-21-31, EU law, PCI DSS) for a manual check with the tracked version and affected skills, and opens or updates one `compliance-review` issue.
 - The workflow never edits the rules. Whoever reviews the issue updates the affected standard and topic skills (if needed) and `last_seen_sha` / `last_reviewed` in `sources.json` in a PR into `development`, which goes through normal review (SEC-CHG-01/02).
 - Last full review of this file: **2026-11-10**.
 
@@ -139,7 +140,7 @@ Rules that can be checked by a machine are enforced, so non-compliant changes ca
 | README guard | `docs/ai/readme-guard.py` (CI on PRs; run by hand before pushing) | PRs that change technologies, flows, setup or configuration without updating `README.md` (AGENTS.md section 7, rule 8); a `README: not needed - <reason>` line in the PR description skips it for review |
 | Secret scan | gitleaks in CI (and pre-commit if installed) | Secrets in new commits (SEC-SECRET-01/03) |
 | Dependency audit | CI: `dotnet list package --vulnerable`, `npm audit --audit-level=high` | Known vulnerable packages (SEC-DEP-02/03) |
-| Build and tests | CI: `dotnet build` (warnings are errors), unit, integration and functional tests | Broken builds and failing tenant-isolation tests (SEC-CHG-03) |
+| Build and tests | CI: `dotnet build` (warnings are errors), integration and functional tests | Broken builds and failing tenant-isolation tests (SEC-CHG-03) |
 | Dependabot | `.github/dependabot.yml` | Stale NuGet, npm and Actions dependencies (SEC-DEP-06/07) |
 
 - Workflow: `.github/workflows/compliance-guards.yml`, on every PR and push to `development` and `main`.
@@ -158,9 +159,9 @@ The baseline came from the Clean Architecture template and does not meet every r
 | Development seed password `Local-Dev-Only-2026!` is in code, tests, `Web.http` and the README. It is allowed because the seed runs only in Development; the maintainer decides whether it moves to user-secrets | `src/Infrastructure/Data/DevelopmentDataSeeder.cs`, `src/Web/Web.http`, `tests/Web.AcceptanceTests/StepDefinitions/LoginStepDefinitions.cs`, `../README.md` | SEC-SECRET-01, SEC-SECRET-04, SEC-AI-03 |
 | Lockout counter has no 15-minute window. Three failures lock for 30 minutes, which is stricter (ADR-004) | `src/Infrastructure/DependencyInjection.cs` | SEC-AUTHN-05 |
 | MFA is not implemented. It must exist before any privileged account is created outside Development (ADR-004) | `src/Infrastructure/Identity/IdentityService.cs` | SEC-AUTHN-04 |
-| Password reset, invite links and disabling users are not implemented (step 2b) | `src/Web/Endpoints/Users.cs` | SEC-AUTHN-08, SEC-AUTHN-10 |
+| Password reset, invite links and disabling users are not implemented (step 2b) | `src/Web/Controllers/UsersController.cs` | SEC-AUTHN-08, SEC-AUTHN-10 |
 | The sign-in rate limit is per client address only; the per-account limit is the lockout. Tenant resolution from the request host is in place (`src/Web/Infrastructure/TenantResolution.cs`) | `src/Web` | SEC-AUTHN-09, SEC-WEB-07 |
-| Branding images (school logo and favicon) are not scanned for malware. They are limited in size, checked by file signature (PNG, JPEG, WebP, ICO only; no SVG), stored in the database and served as attachments with `nosniff`; add a scan before any other upload type is accepted | `src/Domain/Entities/BrandingImageRules.cs`, `src/Web/Endpoints/Branding.cs` | SEC-INPUT-04 |
+| Branding images (school logo and favicon) are not scanned for malware. They are limited in size, checked by file signature (PNG, JPEG, WebP, ICO only; no SVG), stored in the database and served as attachments with `nosniff`; add a scan before any other upload type is accepted | `src/Domain/Entities/BrandingImageRules.cs`, `src/Web/Controllers/BrandingController.cs` | SEC-INPUT-04 |
 | Production creation of the master tenant and of school domains is not built: Development seeds them, and other environments need EF Core migrations and a provisioning step first (step 2b) | `src/Infrastructure/Data/DevelopmentDataSeeder.cs` | SEC-CONFIG-03 |
 | No SAST (CodeQL) or SBOM yet; GitHub secret scanning push protection not confirmed | repo settings / CI | SEC-DEP-08, SEC-SECRET-03 |
 

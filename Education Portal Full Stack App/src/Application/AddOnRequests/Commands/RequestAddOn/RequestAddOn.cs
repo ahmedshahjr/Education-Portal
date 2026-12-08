@@ -12,7 +12,7 @@ namespace EducationPortal.Application.AddOnRequests.Commands.RequestAddOn;
 /// request (SEC-AUTHZ-04). Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
-public record RequestAddOnCommand : IRequest<Guid>
+public record RequestAddOnCommand
 {
     public ModuleCode ModuleCode { get; init; } = ModuleCode.None;
 }
@@ -26,7 +26,7 @@ public class RequestAddOnCommandValidator : AbstractValidator<RequestAddOnComman
         RuleFor(c => c.ModuleCode)
             .MustAsync(async (code, cancellationToken) => await context.Modules.AnyAsync(m => m.Code == code && m.IsActive && !m.IsCore, cancellationToken))
             .WithMessage(_ => ValidationMessages.UnknownModules)
-            .MustAsync(async (code, cancellationToken) => tenant.SchoolId is { } schoolId && await context.Subscriptions.AnyAsync(s => s.SchoolId == schoolId && s.Status != SubscriptionStatus.Cancelled, cancellationToken))
+            .MustAsync(async (code, cancellationToken) => await context.Subscriptions.AnyAsync(s => s.SchoolId == tenant.SchoolId && s.Status != SubscriptionStatus.Cancelled, cancellationToken))
             .WithMessage(_ => ValidationMessages.SubscriptionNeededForAddOn)
             .MustAsync(async (code, cancellationToken) => !await (
                     from t in context.TenantModules
@@ -43,7 +43,7 @@ public class RequestAddOnCommandValidator : AbstractValidator<RequestAddOnComman
     }
 }
 
-public class RequestAddOnCommandHandler : IRequestHandler<RequestAddOnCommand, Guid>
+public class RequestAddOnCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -58,7 +58,7 @@ public class RequestAddOnCommandHandler : IRequestHandler<RequestAddOnCommand, G
 
     public async Task<Guid> Handle(RequestAddOnCommand request, CancellationToken cancellationToken)
     {
-        var schoolId = _tenant.SchoolId ?? throw new ForbiddenAccessException();
+        var schoolId = _tenant.SchoolId;
 
         var module = await _context.Modules.FirstAsync(m => m.Code == request.ModuleCode, cancellationToken);
         var addOnRequest = AddOnRequest.Create(schoolId, module);

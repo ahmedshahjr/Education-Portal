@@ -1,3 +1,4 @@
+using EducationPortal.Domain.Enums;
 using System.Globalization;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
@@ -11,7 +12,7 @@ namespace EducationPortal.Application.AcademicCalendar.Commands.DeleteCalendarEv
 /// module. Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Delete)]
-public record DeleteCalendarEventCommand : IRequest
+public record DeleteCalendarEventCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
     public Guid? SchoolId { get; init; }
@@ -28,7 +29,7 @@ public class DeleteCalendarEventCommandValidator : AbstractValidator<DeleteCalen
     }
 }
 
-public class DeleteCalendarEventCommandHandler : IRequestHandler<DeleteCalendarEventCommand>
+public class DeleteCalendarEventCommandHandler
 {
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
@@ -54,8 +55,22 @@ public class DeleteCalendarEventCommandHandler : IRequestHandler<DeleteCalendarE
         var item = await _context.CalendarEvents.FirstOrDefaultAsync(h => h.SchoolId == schoolId && h.PublicId == request.EventId, cancellationToken);
         Guard.Against.NotFound(request.EventId, item);
 
-        await _campusAccess.EnsureCampusAsync(item.CampusId, cancellationToken);
-        item.Delete(_timeProvider.GetUtcNow(), _user.Id);
+        // A whole-school event is deleted for every campus at once.
+        var rows = item.WholeSchoolKey is { } key
+            ? await _context.CalendarEvents.Where(h => h.SchoolId == schoolId && h.WholeSchoolKey == key).ToListAsync(cancellationToken)
+            : [item];
+
+        foreach (var row in rows)
+        {
+            await _campusAccess.EnsureCampusAsync(row.CampusId, ModuleCode.AcademicSetup, AccessRight.Delete, cancellationToken);
+        }
+
+        var now = _timeProvider.GetUtcNow();
+        foreach (var row in rows)
+        {
+            row.Delete(now, _user.Id);
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(

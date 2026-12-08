@@ -1,3 +1,4 @@
+using EducationPortal.Domain.Enums;
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
@@ -8,7 +9,7 @@ namespace EducationPortal.Application.AcademicCalendar.Queries.GetShifts;
 
 /// <summary>Lists the shifts of the school's campuses, or of one campus, by start time. Needs the Academic setup module.</summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.View)]
-public record GetShiftsQuery : IRequest<IReadOnlyList<ShiftDto>>
+public record GetShiftsQuery
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
     public Guid? SchoolId { get; init; }
@@ -17,7 +18,7 @@ public record GetShiftsQuery : IRequest<IReadOnlyList<ShiftDto>>
     public Guid? CampusId { get; init; }
 }
 
-public class GetShiftsQueryHandler : IRequestHandler<GetShiftsQuery, IReadOnlyList<ShiftDto>>
+public class GetShiftsQueryHandler
 {
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
@@ -34,10 +35,13 @@ public class GetShiftsQueryHandler : IRequestHandler<GetShiftsQuery, IReadOnlyLi
     {
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
         var campusId = await CalendarRules.ResolveOptionalCampusAsync(_context, schoolId, request.CampusId, cancellationToken);
-        await _campusAccess.EnsureCampusAsync(campusId, cancellationToken);
+        if (campusId is { } campusIdToCheck)
+        {
+            await _campusAccess.EnsureCampusAsync(campusIdToCheck, ModuleCode.AcademicSetup, AccessRight.View, cancellationToken);
+        }
 
         // A user limited to some campuses sees only their shifts (AGENTS.md section 2, "Campuses per user").
-        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(cancellationToken);
+        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.AcademicSetup, AccessRight.View, cancellationToken);
 
         return await _context.Shifts
             .AsNoTracking()
