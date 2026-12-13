@@ -15,7 +15,7 @@ Framework abbreviations: **800-53** = NIST SP 800-53 Rev 5 (FedRAMP 20x Class C 
 | SEC-CHG-02 | At least one human reviewer who is not the author approves. Changes to authentication, authorization, tenant resolution, query filters, crypto, logging/audit or CI need review by the maintainer. |
 | SEC-CHG-03 | CI must be green (build with warnings-as-errors, tests, dependency audit, scans) before merge. Tests MUST NOT be skipped, deleted or weakened to get green. |
 | SEC-CHG-04 | Security-relevant design decisions get an ADR in `Education Portal Full Stack App/docs/decisions/`. |
-| SEC-CHG-05 | Commits describe what and why; PRs link the issue or request and include the security checklist ([overview](../SKILL.md) section 5). |
+| SEC-CHG-05 | Commits describe what and why; PRs link the issue or request and include the security checklist ([overview](../SKILL.md) section 5). Exception (decided 2026-12-13): PRs opened by `dependabot[bot]` carry no PR-body checklists, and CI skips those checks for them only; SEC-CHG-02 and SEC-CHG-03 still apply. |
 | SEC-CHG-06 | Releases are tagged, traceable to commits, and reversible (rollback plan for migrations). |
 
 Supports: 800-53 CM-3, CM-4, CM-5, SA-10, SA-11; SOC 2 CC8.1; ISO 8.25, 8.32.
