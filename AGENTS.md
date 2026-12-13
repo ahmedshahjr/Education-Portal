@@ -291,6 +291,7 @@ Add a use case by hand (ADR-025): copy an existing one, such as `Academics/Comma
    5. Do the tests cover real failures, or only the happy path? (REVIEW-05)
    6. Is it over-engineered or under-built for the real constraints? (REVIEW-06)
    - **CI enforces this:** `docs/ai/review-checklist-guard.py` runs on every pull request and fails when the Review checklist section is missing, an item is missing or duplicated, or an item is not ticked. It matches the `(REVIEW-0N)` tags, so keep them when copying the list. Run it yourself on a saved description: `python3 docs/ai/review-checklist-guard.py --pr-body-file body.md`.
+   - **Dependabot exemption** (decided 2026-12-13): pull requests opened by `dependabot[bot]` skip the Review checklist and the security and engineering checklist steps, because a bot cannot answer them honestly. The maintainer still reviews them (SEC-CHG-02), and every other CI check still runs. The exemption is matched on the PR author in `.github/workflows/compliance-guards.yml`.
    - A tick is a statement that the question was asked honestly. Do not tick a box to get CI green.
 
 10. **The base branch is always `development`, and branches are named after the work** (decided 2026-11-20, naming and promotion 2026-11-21). Every feature branch starts from the latest `origin/development` and every pull request targets `development`, never `main` or `staging`. Before asking for review, and again whenever GitHub reports a merge conflict, bring the branch up to date and resolve the conflicts yourself.

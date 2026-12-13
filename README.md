@@ -27,7 +27,7 @@ Every technology the portal uses, what it does here, and where its flow diagram 
 
 | Area | Technology | Version | What it does in the portal | Flow |
 |---|---|---|---|---|
-| Runtime | .NET SDK and C# | 10.0.403+ | Runtime and language for every backend project. `Nullable` on, warnings are errors | [Clean Architecture layers](#clean-architecture-layers) |
+| Runtime | .NET SDK and C# | 10.0.405+ | Runtime and language for every backend project. `Nullable` on, warnings are errors | [Clean Architecture layers](#clean-architecture-layers) |
 | Orchestration | .NET Aspire (AppHost) | 13.6 | Starts PostgreSQL, Vault, the observability stack, the API and Angular together, in the right order, and wires their settings | [Aspire](#aspire-orchestration-flow) |
 | API host | ASP.NET Core MVC controllers | 10 | The `webapi` host: middleware, one controller per feature in `Web/Controllers`, global filters in `Web/Filters`, serves the built Angular app in production | [Middleware pipeline](#aspnet-core-middleware-pipeline) |
 | API docs | OpenAPI + Scalar | Scalar 2.19 | OpenAPI document at `/openapi/v1.json` and the Scalar UI at `/scalar`, Development only | [NSwag client](#nswag-api-client-generation-flow) |
@@ -91,7 +91,7 @@ Education Portal Full Stack App/  The .NET solution
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), **10.0.403 or newer** (pinned in `global.json`).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), **10.0.405 or newer** (pinned in `global.json`).
 - [Node.js](https://nodejs.org/) **22.22.3+ or 24.15+**. Older versions make the Angular CLI exit with code 3.
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Podman), **running**, because Aspire starts PostgreSQL in a container.
 - A trusted HTTPS development certificate. Run `dotnet dev-certs https --trust` once (Visual Studio usually does this for you).
@@ -978,7 +978,7 @@ flowchart TB
 
 ### Compliance guards flow
 
-`.githooks/pre-commit`, `.github/workflows/compliance-guards.yml` and `.github/workflows/compliance-sources-review.yml`. The compliance guards run on every pull request, whatever branch it targets, and on pushes to `master`, `development` and `main`.
+`.githooks/pre-commit`, `.github/workflows/compliance-guards.yml` and `.github/workflows/compliance-sources-review.yml`. The compliance guards run on every pull request, whatever branch it targets, and on pushes to `master`, `development` and `main`. Pull requests opened by Dependabot skip only the PR-description checklist checks (review questions, security and engineering checklists); every other check runs (SEC-CHG-05).
 
 ```mermaid
 flowchart TB
@@ -1193,7 +1193,7 @@ Run these from the `Education Portal Full Stack App` folder unless the row says 
 | `dbserver` never becomes healthy | Start Docker Desktop and wait until it says it is running. |
 | A container shows **Failed to start** in the dashboard | Its host port is probably taken by another program. On Windows run `netstat -ano | findstr :<port>` to find it; stop that program or change the port in `src/AppHost/LocalPorts.cs`. |
 | Build fails on a warning | Warnings are errors in this solution; fix the warning. |
-| "A compatible .NET SDK was not found" | Install .NET SDK 10.0.403 or newer (see `global.json`), or update Visual Studio. |
+| "A compatible .NET SDK was not found" | Install .NET SDK 10.0.405 or newer (see `global.json`), or update Visual Studio. |
 | Certificate warning in the browser, or the dashboard won't open | Run `dotnet dev-certs https --trust` once and restart the app. |
 | Angular can't find `web-api-client`, or a new endpoint has no client method | Run `dotnet build` (it writes `openapi/v1.json` in `src/Web`), then restart the app or run `npm run generate-api`. |
 | Acceptance tests fail with "Executable doesn't exist" | Install the Playwright browsers (see the [command cheat sheet](#command-cheat-sheet)). |
