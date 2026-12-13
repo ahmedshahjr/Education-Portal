@@ -76,8 +76,11 @@ jobs:
           jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pr-body.md"
           python3 docs/ai/architecture-diagram-guard.py --base "origin/$GITHUB_BASE_REF" --pr-body-file "$RUNNER_TEMP/pr-body.md"
 
+      # Dependabot PRs are exempt from the two PR-body checklist steps (SEC-CHG-05, decided 2026-12-13): a bot cannot
+      # answer the review questions honestly. Matched on the PR author, so a person pushing to a Dependabot branch does
+      # not change it. Every other rule check, the secret scan, the dependency audit, the build and the tests still run.
       - name: PR answers and ticks the six review questions (AGENTS.md section 7, rule 9)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         shell: bash
         run: |
           set -euo pipefail
@@ -85,7 +88,7 @@ jobs:
           python3 docs/ai/review-checklist-guard.py --pr-body-file "$RUNNER_TEMP/pr-body.md"
 
       - name: PR includes the security and engineering checklists
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         shell: bash
         run: |
           if ! jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | grep -qi 'Security & compliance checklist'; then
