@@ -5,7 +5,6 @@ node_modules/
 
 # Theme Angular: generated and local-only files
 /Theme Angular/.angular/
-/Theme Angular/dist/
 /Theme Angular/build/
 /Theme Angular/out-tsc/
 /Theme Angular/tmp/
