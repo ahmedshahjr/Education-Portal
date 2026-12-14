@@ -70,8 +70,20 @@ Rejected for the MVP, as in AGENTS.md section 2.
 - Easier: a missing filter, a raw SQL statement or an `IgnoreQueryFilters` no longer shows another tenant's rows to the
   application's database role, and a new table without the policy fails `TenantRowLevelSecurityTests`.
 - Harder: a production deployment must connect as a role that is not a superuser and does not bypass row-level security
-  (SEC-CFG-04). The development database is owned by a superuser, so there the database layer is proved by the tests
-  (a dedicated test role), not by the running app. Every new tenant-owned table needs the same migration SQL.
+  (SEC-CFG-04). Every new tenant-owned table needs the same migration SQL.
+- Runtime role (SEC-CFG-04, EDP-3): the application's requests connect as `education_portal_app`, which is created and
+  granted by `DatabaseRoles` after each migration. It is not a superuser, has no `BYPASSRLS` and owns no table, so the
+  policies apply to every request. It has no DDL rights; `audit` is append-only for it and the enum lookup tables are
+  read only. The owner (`ConnectionStrings:EducationPortalMigrations`) runs the migrations, the role provisioning and the
+  development seed only. A deployed host sets `ConnectionStrings:EducationPortalDb` to the runtime role; the migrations
+  identity is separate and never used for requests.
+- Tenant per command: `TenantSessionSync` sets the two session settings when a connection opens and again before a command
+  whenever the request's tenant changed since they were last set (`TenantCommandInterceptor`). Inside a transaction they
+  are set for that transaction only. Without this a request that acts as another school mid-way (a school without a
+  domain signing in on the master domain) would read with the earlier tenant's settings.
+- Test setup writes as the owner (`FunctionalTestSetup.SetupScopeFactory`, `SetupWebApiFactory`), and the isolation tests
+  read as the runtime role. A cross-school read that is deliberate (the module entitlements of a school named by the
+  caller) runs inside a named `ITenantSystemScope`.
 - The module entitlement loader reads a named school's grants with an explicit school predicate, because a sign-in on
   the master domain loads a school's modules before the request acts as that school. Without this, the per-school cache
   held an empty list for five minutes (found by the tests of school-without-domain sign-in).
@@ -83,6 +95,9 @@ Rejected for the MVP, as in AGENTS.md section 2.
 - `TenantRowLevelSecurityTests`: a non-superuser role sees only its tenant's rows, nothing without a tenant, everything
   with the bypass; the trigger refuses another tenant's insert and a move to another school and overwrites a wrong tenant;
   every tenant-owned table has forced row-level security, the policy and the trigger.
+- `RuntimeDatabaseRoleTests`: the application's own `DbContext` connects as the runtime role (not a superuser, no
+  `BYPASSRLS`); the runtime role cannot change the schema or the audit log; a school's `IgnoreQueryFilters` read gets no
+  other school's rows; a tenant changed mid-request on an open connection is followed by the database.
 - `TenantFilterTests`: a school sees only its own rows inside its own tenant; a master host without a session sees its own
   school only; the bypass is refused for a school tenant; the session settings are set on each connection.
 - `MasterBypassAuditTests`: a signed-in master API call is audited; a school session gets no bypass and no audit entry.

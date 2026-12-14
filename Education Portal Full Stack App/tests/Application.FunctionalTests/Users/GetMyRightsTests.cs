@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Users.Queries.GetMyRights;
 using EducationPortal.Domain.Constants;
@@ -132,7 +132,7 @@ public class GetMyRightsTests : TestBase
     /// <summary>Makes the account a person of the school and assigns that person to the main campus (UserCampuses, ADR-022).</summary>
     private static async Task AssignMainCampusAsync(int schoolId, string userId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -152,7 +152,7 @@ public class GetMyRightsTests : TestBase
 
     private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -162,7 +162,7 @@ public class GetMyRightsTests : TestBase
     /// <summary>Gives the user a role of the school whose Exams rights are Edit (and View) on all campuses or on the main campus only.</summary>
     private static async Task GiveRoleAsync(int schoolId, string userId, bool allCampuses, bool canEdit)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
