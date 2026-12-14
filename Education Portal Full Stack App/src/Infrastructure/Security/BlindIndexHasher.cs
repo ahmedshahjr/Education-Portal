@@ -9,7 +9,7 @@ namespace EducationPortal.Infrastructure.Security;
 /// <see cref="ITenantSecretProvider"/>, which takes the school from the host, so a school never shares an index
 /// with another school. A missing salt fails closed.
 /// </summary>
-internal sealed class BlindIndexHasher(ITenantSecretProvider tenantSecrets) : IBlindIndexHasher
+public sealed class BlindIndexHasher(ITenantSecretProvider tenantSecrets) : IBlindIndexHasher
 {
     public const string SaltSecretName = "blind-index-salt";
 
