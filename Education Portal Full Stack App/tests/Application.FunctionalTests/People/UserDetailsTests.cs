@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -52,7 +52,7 @@ public class UserDetailsTests : TestBase
         create.StatusCode.ShouldBe(HttpStatusCode.OK);
 
         var schoolId = (await TestApp.FindSchoolIdAsync(SchoolDomain))!.Id;
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var account = (await users.FindByEmailAsync("bilal@people-account.local")).ShouldNotBeNull();
         account.SchoolId.ShouldBe(schoolId);
@@ -205,7 +205,7 @@ public class UserDetailsTests : TestBase
     /// <summary>A state and a city of the given country, saved directly: the campus form takes them from the location data.</summary>
     private static async Task<(Guid StateId, Guid CityId)> AddSindhKarachiAsync(int countryId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         var state = State.CreateCustom(countryId, "Sindh", null, StateType.Province);

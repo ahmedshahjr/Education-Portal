@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -90,7 +90,7 @@ public class SchoolPlanTests : TestBase
 
     private static async Task<Guid> RegisterAsync()
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var countryId = (await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Countries.SingleAsync(c => c.Code == "PK")).PublicId;
 
         using var response = await TestHttp.CreateDevelopmentSession().PostAsync("/api/SchoolRegistrations", new
@@ -107,7 +107,7 @@ public class SchoolPlanTests : TestBase
 
     private static async Task GiveSchoolADomainAsync(Guid schoolPublicId, string domain)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var school = await context.Schools.SingleAsync(s => s.PublicId == schoolPublicId);
         school.UpdateProfile(school.Name, domain);

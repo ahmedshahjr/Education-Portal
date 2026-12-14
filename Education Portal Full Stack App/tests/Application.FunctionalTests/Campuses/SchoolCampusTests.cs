@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -212,7 +212,7 @@ public class SchoolCampusTests : TestBase
     /// <summary>A school in Pakistan, the country that has the one state and city the tests use.</summary>
     private static async Task<EntityIds> SchoolWithLocationAsync(string name, string domain)
     {
-        using (var existingScope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        using (var existingScope = FunctionalTestSetup.SetupScopeFactory.CreateScope())
         {
             // The second school of a test uses the country, state and city the first one created.
             var existing = existingScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -224,7 +224,7 @@ public class SchoolCampusTests : TestBase
         }
 
         var country = await TestApp.AddCountryAsync("PK", "Pakistan", ["en", "ur"], "en", "Asia/Karachi", "PKR");
-        using (var scope = FunctionalTestSetup.ScopeFactory.CreateScope())
+        using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var state = State.CreateCustom(country.Id, "Sindh", null, StateType.Province);
@@ -240,7 +240,7 @@ public class SchoolCampusTests : TestBase
     /// <summary>A complete, valid set of campus details: the required fields, one phone number, the state and city above.</summary>
     private static async Task<object> DetailsAsync()
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var state = await context.States.AsNoTracking().FirstAsync();
         var city = await context.Cities.AsNoTracking().FirstAsync();
@@ -274,7 +274,7 @@ public class SchoolCampusTests : TestBase
 
     private static async Task<(int SchoolId, int CampusId)> IdsAsync(Guid schoolPublicId, Guid campusPublicId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         // Campuses are tenant-filtered: look them up as the master tenant, which sees every school's rows.
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -56,7 +56,7 @@ internal static class ModuleEntitlementLoader
     /// Reads a school's entitlements. The school is named in the query, so the result is the same whichever tenant asks
     /// (the master tenant reads other schools' rows through the query filter's master bypass).
     /// </summary>
-    public static async Task<ModuleEntitlements> LoadAsync(IApplicationDbContext context, int schoolId, CancellationToken cancellationToken)
+    public static async Task<ModuleEntitlements> LoadAsync(IApplicationDbContext context, ITenantSystemScope systemScope, int schoolId, CancellationToken cancellationToken)
     {
         var order = await context.Modules
             .AsNoTracking()
@@ -71,13 +71,19 @@ internal static class ModuleEntitlementLoader
         // cached copy must hold the school's real grants, so the tenant filter is replaced by the explicit school predicate
         // below. The cache is per school, so no other school's grants are read (compliance-exception: SEC-AUTHZ-03 trusted
         // server code, the school is named by the caller, and every row read is filtered by SchoolId).
-        var grants = await (
-                // compliance-exception: SEC-AUTHZ-03 explicit SchoolId predicate below replaces the tenant filter for this read
-                from t in context.TenantModules.IgnoreQueryFilters().AsNoTracking()
-                join m in context.Modules on t.ModuleId equals m.Id
-                where t.SchoolId == schoolId && t.Status == TenantModuleStatus.Active && m.IsActive
-                select new ModuleGrant(m.Code, t.CampusId, t.IsSchoolWide, t.ValidFrom, t.ValidTo))
-            .ToListAsync(cancellationToken);
+        // The row-level security (ADR-026) hides another tenant's rows from this request, so the read is made inside a named
+        // system scope (SEC-AUTHZ-14). Only this read is in the scope, and it still names the school.
+        List<ModuleGrant> grants;
+        using (systemScope.Enter())
+        {
+            grants = await (
+                    // compliance-exception: SEC-AUTHZ-03 explicit SchoolId predicate below replaces the tenant filter for this read
+                    from t in context.TenantModules.IgnoreQueryFilters().AsNoTracking()
+                    join m in context.Modules on t.ModuleId equals m.Id
+                    where t.SchoolId == schoolId && t.Status == TenantModuleStatus.Active && m.IsActive
+                    select new ModuleGrant(m.Code, t.CampusId, t.IsSchoolWide, t.ValidFrom, t.ValidTo))
+                .ToListAsync(cancellationToken);
+        }
 
         return new ModuleEntitlements(order, grants);
     }

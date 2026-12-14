@@ -1,4 +1,4 @@
-using EducationPortal.Application.AcademicCalendar.Commands.CreateCalendarEvent;
+﻿using EducationPortal.Application.AcademicCalendar.Commands.CreateCalendarEvent;
 using EducationPortal.Application.AcademicCalendar.Commands.CreateHoliday;
 using EducationPortal.Application.AcademicCalendar.Commands.DeleteHoliday;
 using EducationPortal.Application.AcademicCalendar.Commands.UpdateHoliday;
@@ -165,7 +165,7 @@ public class WholeSchoolRowsTests : TestBase
 
     private static async Task<SchoolScope> ScopeOnSchoolAsync(int schoolId)
     {
-        var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId));
         return new SchoolScope(scope, scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
     }

@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data;
 using EducationPortal.Web.Services;
@@ -20,7 +20,7 @@ public class TenantFilterTests : TestBase
     {
         var (one, two, tenantId) = await TwoSchoolsOfOneTenantAsync();
 
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(one.Id));
         var campuses = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Campuses.ToListAsync();
 
@@ -39,7 +39,7 @@ public class TenantFilterTests : TestBase
         // or none (fail closed, SEC-AUTHZ-04).
         await Should.ThrowAsync<InvalidOperationException>(() =>
         {
-            using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+            using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
             return scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Campuses.CountAsync();
         });
     }
@@ -51,7 +51,7 @@ public class TenantFilterTests : TestBase
         var everything = await CountCampusesAsync(null);
 
         // The master domain without a session: its own school only, never every school (SEC-AUTHZ-13).
-        using (var anonymous = FunctionalTestSetup.ScopeFactory.CreateScope())
+        using (var anonymous = FunctionalTestSetup.SetupScopeFactory.CreateScope())
         {
             anonymous.ServiceProvider.GetRequiredService<CurrentTenant>().Set(TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
             var visible = await anonymous.ServiceProvider.GetRequiredService<ApplicationDbContext>().Campuses.ToListAsync();
@@ -59,7 +59,7 @@ public class TenantFilterTests : TestBase
             visible.ShouldAllBe(c => c.SchoolId == TestApp.MasterSchoolId);
         }
 
-        using var master = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var master = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(master.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         (await master.ServiceProvider.GetRequiredService<ApplicationDbContext>().Campuses.CountAsync()).ShouldBe(everything);
     }
@@ -69,7 +69,7 @@ public class TenantFilterTests : TestBase
     {
         var one = await TestApp.AddSchoolAsync("Filter School", "filter-one.localhost");
 
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var current = scope.ServiceProvider.GetRequiredService<CurrentTenant>();
         current.Set(TestApp.Resolve(one.Id));
 
@@ -83,7 +83,7 @@ public class TenantFilterTests : TestBase
         var one = await TestApp.AddSchoolAsync("Session School", "session-one.localhost");
         var tenantId = TestApp.Resolve(one.Id).TenantId;
 
-        using (var school = FunctionalTestSetup.ScopeFactory.CreateScope())
+        using (var school = FunctionalTestSetup.SetupScopeFactory.CreateScope())
         {
             TestApp.SetTenant(school.ServiceProvider, TestApp.Resolve(one.Id));
             var context = school.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -92,7 +92,7 @@ public class TenantFilterTests : TestBase
             (await ReadSettingAsync(context, "app.tenant_bypass")).ShouldBe("off");
         }
 
-        using var master = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var master = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(master.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var masterContext = master.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -104,7 +104,7 @@ public class TenantFilterTests : TestBase
 
     private static async Task<int> CountCampusesAsync(int? schoolId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         // compliance-exception: SEC-AUTHZ-03 test counts every campus across tenants to prove the filter hides the others
         var query = context.Campuses.IgnoreQueryFilters();
@@ -114,7 +114,7 @@ public class TenantFilterTests : TestBase
     /// <summary>Two schools of one new tenant, each with its main campus.</summary>
     private static async Task<(EntityIds One, EntityIds Two, int TenantId)> TwoSchoolsOfOneTenantAsync()
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         var tenant = Tenant.Create("Shared tenant");
