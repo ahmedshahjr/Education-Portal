@@ -31,11 +31,23 @@ body {
   line-height: 1.334rem;
 }
 
-// Preserve Urdu (Nastaliq) and Arabic diacritic legibility in RTL without overriding explicit component sizes
-body:lang(ur),
+// Preserve Urdu (Mehr Nastaliq) and Arabic (Noto Sans Arabic) legibility in RTL without overriding explicit component sizes
+body:lang(ur) {
+  font-size: 16px;
+  line-height: 1.9;
+}
+
 body:lang(ar) {
   font-size: 15.5px;
   line-height: 1.65;
+}
+
+[lang='ur'] {
+  font-family: 'Mehr Nastaliq Web', 'Noto Sans Arabic', var(--mm-font-sans);
+}
+
+[lang='ar'] {
+  font-family: 'Noto Sans Arabic', var(--mm-font-sans);
 }
 
 a {
