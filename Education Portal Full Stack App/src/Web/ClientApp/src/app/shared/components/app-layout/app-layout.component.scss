@@ -1,0 +1,54 @@
+.mm-shell {
+  min-height: 100vh;
+  background-color: var(--mm-bg-canvas);
+}
+
+.mm-shell__sidenav {
+  background-color: var(--mm-sidebar-bg);
+  border-inline-end: 1px solid var(--mm-border-color);
+  box-shadow: none !important;
+  overflow-x: hidden;
+  transition: width var(--mm-duration) var(--mm-ease);
+}
+
+.mm-shell__customizer {
+  background-color: var(--mm-bg-surface);
+  border-inline-start: 1px solid var(--mm-border-color);
+}
+
+.mm-shell__content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--mm-bg-canvas);
+  overflow-x: hidden;
+}
+
+.mm-shell__main {
+  flex: 1;
+  padding: 20px 16px 32px;
+  max-width: 1600px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.mm-customizer-fab {
+  position: fixed;
+  inset-inline-end: 24px;
+  bottom: 24px;
+  z-index: 30;
+  background-color: var(--mm-success) !important;
+  color: var(--mm-text-inverse) !important;
+  box-shadow: 0 8px 20px rgba(0, 206, 182, 0.35) !important;
+}
+
+@media (max-width: 768px) {
+  .mm-shell__main {
+    padding: 16px 14px 28px;
+  }
+
+  .mm-customizer-fab {
+    inset-inline-end: 16px;
+    bottom: 16px;
+  }
+}
