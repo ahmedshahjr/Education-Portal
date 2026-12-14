@@ -52,6 +52,17 @@
   opacity: 0.8;
 }
 
+.mm-auth-illustration {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin-top: 12px;
+  opacity: 0.92;
+  pointer-events: none;
+  user-select: none;
+}
+
 .mm-auth-main {
   position: relative;
   display: flex;

@@ -30,7 +30,7 @@
 }
 
 .mm-person-page__errors {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .mm-person-page__actions {
