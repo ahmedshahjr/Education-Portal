@@ -1,0 +1,30 @@
+.mm-auth-shell {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  background-color: var(--mm-bg-canvas);
+}
+
+.mm-auth-main {
+  width: min(560px, 100%);
+  padding: 24px;
+}
+
+.mm-auth-language {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mm-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mm-auth-success {
+  color: var(--mm-text-primary);
+}
+
+.mm-auth-error {
+  color: var(--mat-sys-error, #b3261e);
+}
