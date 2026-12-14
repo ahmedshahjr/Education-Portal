@@ -1,7 +1,24 @@
 // ============================================================================
-// MaterialM Dashboard 3 - Centralized Design Tokens
-// Extracted & aligned with MaterialM Angular 22 Design System
+// MaterialM Angular 22 - Centralized Design Tokens & Self-Hosted Manrope Font
 // ============================================================================
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/assets/fonts/manrope-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/assets/fonts/manrope-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 // SCSS Breakpoints
 $bp-xl: 1440px;
@@ -33,6 +50,7 @@ $bp-xs: 480px;
 
   --mm-error: #ff6692;
   --mm-error-rgb: 255, 102, 146;
+  --mm-on-error: #ffffff;
 
   --mm-pink-surface-rgb: 247, 68, 86;
   --mm-info: #539bff;
@@ -69,7 +87,7 @@ $bp-xs: 480px;
   --mm-border-pill: rgba(17, 28, 45, 0.35);
 
   // Typography Scale
-  --mm-font-sans: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mm-font-sans: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
   --mm-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --mm-text-xs: 0.75rem;     // 12px
@@ -174,11 +192,11 @@ html.theme-coral {
   --mm-primary-hover: #e47153;
 }
 
-// Dark Mode Tokens (matched to MaterialM Dark Mode)
+// Dark Mode Tokens (matched to MaterialM Angular 22 Dark Mode)
 html.dark-theme {
   color-scheme: dark;
 
-  --mm-bg-canvas: #141d2c;
+  --mm-bg-canvas: #1f2a3d;
   --mm-bg-surface: #1a2537;
   --mm-bg-subtle: #223047;
   --mm-bg-hover: rgba(var(--mm-primary-rgb), 0.12);
@@ -187,16 +205,19 @@ html.dark-theme {
   --mm-bg-pink-bar-muted: rgba(255, 102, 146, 0.2);
   --mm-bg-donut-track: rgba(0, 206, 182, 0.24);
 
-  --mm-text-primary: #f1f5f9;
+  --mm-text-primary: rgba(255, 255, 255, 0.9);
   --mm-text-body: #e2e8f0;
-  --mm-text-secondary: rgba(226, 232, 240, 0.72);
+  --mm-text-secondary: rgba(255, 255, 255, 0.67);
   --mm-text-muted: #94a3b8;
 
-  --mm-border-color: rgba(255, 255, 255, 0.09);
-  --mm-border-subtle: rgba(255, 255, 255, 0.08);
+  --mm-border-color: #2e3f50;
+  --mm-border-subtle: #2e3f50;
+  --mm-border-hover: #465670;
   --mm-border-pill: rgba(226, 232, 240, 0.35);
 
-  --mm-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28);
-  --mm-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
+  --mm-state-hover-dark: #19212a;
+
+  --mm-shadow-card: 0 0 2px 0 rgba(0, 0, 0, 0.2);
+  --mm-shadow-sm: 0px 12px 24px -4px rgba(143, 176, 210, 0.02);
   --mm-scrollbar-thumb: rgba(255, 255, 255, 0.18);
 }
