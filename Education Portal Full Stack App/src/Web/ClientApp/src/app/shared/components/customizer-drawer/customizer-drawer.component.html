@@ -102,6 +102,30 @@
       </div>
     </section>
 
+    <section class="mm-customizer__section">
+      <h3 class="mm-customizer__label" i18n="@@customizer.containerWidth">Container width</h3>
+      <div class="mm-customizer__pair">
+        <button
+          type="button"
+          class="mm-opt-card"
+          [class.is-active]="layout.containerWidth() === 'boxed'"
+          [attr.aria-pressed]="layout.containerWidth() === 'boxed'"
+          (click)="layout.setContainerWidth('boxed')"
+        >
+          <span i18n="@@customizer.boxed">Boxed</span>
+        </button>
+        <button
+          type="button"
+          class="mm-opt-card"
+          [class.is-active]="layout.containerWidth() === 'full'"
+          [attr.aria-pressed]="layout.containerWidth() === 'full'"
+          (click)="layout.setContainerWidth('full')"
+        >
+          <span i18n="@@customizer.fullWidth">Full width</span>
+        </button>
+      </div>
+    </section>
+
     <button
       mat-stroked-button
       type="button"

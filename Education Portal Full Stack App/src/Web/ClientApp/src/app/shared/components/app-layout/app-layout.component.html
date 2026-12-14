@@ -1,7 +1,7 @@
 <mat-sidenav-container class="mm-shell" [dir]="layout.direction" autosize>
   <mat-sidenav
     class="mm-shell__sidenav"
-    [style.width.px]="layout.effectiveSidebarWidth()"
+    [class.is-mini]="layout.isMiniSidebar()"
     [mode]="layout.isMobile() ? 'over' : 'side'"
     [opened]="layout.isMobile() ? layout.mobileDrawerOpen() : true"
     (closedStart)="layout.closeMobileDrawer()"
@@ -22,7 +22,7 @@
   <mat-sidenav-content class="mm-shell__content">
     <app-trial-banner />
     <app-topbar />
-    <main class="mm-shell__main">
+    <main class="mm-shell__main" [class.mm-page-wrapper--boxed]="layout.containerWidth() === 'boxed'">
       <router-outlet />
     </main>
   </mat-sidenav-content>
