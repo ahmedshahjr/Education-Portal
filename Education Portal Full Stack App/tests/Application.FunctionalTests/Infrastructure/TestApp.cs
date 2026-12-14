@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -135,7 +135,7 @@ public static class TestApp
     /// <summary>Gives a school the modules that are on by default, as a registering school gets them (CreateSchool).</summary>
     private static async Task GrantDefaultModulesAsync(int schoolId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         await SchoolDefaultModules.GrantAsync(context, schoolId, DateTimeOffset.UtcNow, CancellationToken.None);
         await context.SaveChangesAsync(CancellationToken.None);
@@ -209,7 +209,7 @@ public static class TestApp
     /// <summary>Creates a user of <paramref name="schoolId"/> and runs as that user, on that school's tenant.</summary>
     public static async Task<string> RunAsUserAsync(int schoolId, string userName, string password, string[] roles)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
 
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
@@ -253,7 +253,7 @@ public static class TestApp
     /// </summary>
     public static async Task<Subscription> SubscribeAsync(int schoolId, ModuleCode[] moduleCodes, DateTimeOffset? start = null, int? campusId = null, int trialDays = 0, decimal amount = 0m)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
 
         SetTenant(scope.ServiceProvider, Resolve(MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -361,7 +361,7 @@ public static class TestApp
     public static async Task AddAsync<TEntity>(TEntity entity)
         where TEntity : class
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
 
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 

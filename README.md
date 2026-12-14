@@ -27,8 +27,8 @@ Every technology the portal uses, what it does here, and where its flow diagram 
 
 | Area | Technology | Version | What it does in the portal | Flow |
 |---|---|---|---|---|
-| Runtime | .NET SDK and C# | 10.0.403+ | Runtime and language for every backend project. `Nullable` on, warnings are errors | [Clean Architecture layers](#clean-architecture-layers) |
-| Orchestration | .NET Aspire (AppHost) | 13.6 | Starts PostgreSQL, Vault, the observability stack, the API and Angular together, in the right order, and wires their settings | [Aspire](#aspire-orchestration-flow) |
+| Runtime | .NET SDK and C# | 10.0.405+ | Runtime and language for every backend project. `Nullable` on, warnings are errors | [Clean Architecture layers](#clean-architecture-layers) |
+| Orchestration | .NET Aspire (AppHost), `Aspire.Hosting.Dotnet` 17.0.1 | 13.6 | Starts PostgreSQL, Vault, the observability stack, the API and Angular together, in the right order, and wires their settings | [Aspire](#aspire-orchestration-flow) |
 | API host | ASP.NET Core MVC controllers | 10 | The `webapi` host: middleware, one controller per feature in `Web/Controllers`, global filters in `Web/Filters`, serves the built Angular app in production | [Middleware pipeline](#aspnet-core-middleware-pipeline) |
 | API docs | OpenAPI + Scalar | Scalar 2.19 | OpenAPI document at `/openapi/v1.json` and the Scalar UI at `/scalar`, Development only | [NSwag client](#nswag-api-client-generation-flow) |
 | Use cases | Plain services, no mediator library (ADR-025) | n/a | Each controller action runs the request rules (sign-in, module, role, rights, campus, validation), then calls the use case service | [How a request flows](#how-a-request-flows), [authorization](#authorization-and-module-check-flow) |
@@ -91,7 +91,7 @@ Education Portal Full Stack App/  The .NET solution
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), **10.0.403 or newer** (pinned in `global.json`).
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), **10.0.405 or newer** (pinned in `global.json`).
 - [Node.js](https://nodejs.org/) **22.22.3+ or 24.15+**. Older versions make the Angular CLI exit with code 3.
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Podman), **running**, because Aspire starts PostgreSQL in a container.
 - A trusted HTTPS development certificate. Run `dotnet dev-certs https --trust` once (Visual Studio usually does this for you).
@@ -600,7 +600,7 @@ The same diagrams are in [docs/user-flow-diagram.md](docs/user-flow-diagram.md) 
 - `AuditableEntityInterceptor` fills `Created`, `CreatedBy`, `LastModified` and `LastModifiedBy` on entities that inherit `BaseAuditableEntity`.
 - Entities do not call services and raise no domain events: MediatR and the interceptor that published them were removed (ADR-025), so nothing reacts to an event.
 - `ChangeAuditInterceptor` runs last and adds a `ChangeAuditEntry` to the same save for every added, changed or removed subscription, tenant module, invoice, invoice line, payment, add-on request, module, module dependency, plan, plan module, price book and price: who (or the system), when, which row, and each changed value before and after, as jsonb ([ADR-016](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-016-Change-Audit-For-Commercial-Records.md)). The table is append-only and filtered by school.
-- Aspire passes the connection string (`ConnectionStrings__EducationPortalDb`) to the API, so there is nothing to configure locally.
+- Aspire passes the owner connection (`ConnectionStrings__EducationPortalMigrations`) and a generated password for the restricted runtime role (`Database__RuntimePassword`, kept in the AppHost's user-secrets) to the API. The API connects as the restricted role `education_portal_app` (not a superuser, no `BYPASSRLS`), so row-level security applies to every request. The owner runs only the migrations, the role provisioning and the development seed (SEC-CFG-04, ADR-026), so there is nothing to configure locally.
 - In Development the EF Core migrations are applied on every start (`MigrateAsync`, nothing is dropped), then the location data is imported and the start-up data is seeded (`DevelopmentDataSeeder`, idempotent: modules, plans, price books, the master tenant and its administrator; no schools or people). The first migration is `InitialCreate`. Tables live in one PostgreSQL schema per feature (`identity`, `access`, `schools`, `modules`, `billing`, `audit`, `lookups`, `admissions`, `academics`; see `Data/DatabaseSchemas.cs`). Every school-owned entity implements `ITenantOwned`, and `ApplicationDbContext` gives all of them the tenant filter in one loop; two tests fail the build when an entity has a `SchoolId` without it. Modules are the fixed `ModuleCode` enum, so the master edits modules but cannot create or delete one. Outside Development the schema must be migrated by a reviewed migration script before the app starts.
 - Location reference data (`Countries`, `States`, `Cities`, and the `StateTypes` lookup) has no `SchoolId`: it is shared by every school. `States` and `Cities` have `IsActive` and `IsCustom` flags; the ISO codes (`Countries.Code`, `Countries.Iso3`, `States.IsoCode`) are unique, and a city name is unique within its state.
 - Student data is treated with the most care: personal fields are labelled by data class, never logged, and only ever synthetic in development and tests ([student-data-privacy skill](docs/ai/secure-compliance/student-data-privacy/SKILL.md)).
@@ -650,7 +650,7 @@ One diagram per technology or major flow, drawn from the code. The end-to-end pi
 
 ### Aspire orchestration flow
 
-`src/AppHost/Program.cs` and `src/AppHost/ObservabilityStack.cs`. In run mode (F5 or `aspire run`) the AppHost starts the containers first and the API only once its dependencies are healthy. In publish mode only the API and the database are described, for Azure Container Apps.
+`src/AppHost/Program.cs` and `src/AppHost/ObservabilityStack.cs`. In run mode (F5 or `aspire run`) the AppHost starts the containers first and the API only once its dependencies are healthy. In publish mode only the API and the database are described, for Azure Container Apps. The API is added from its project path (`AddDotnetProject(..., "../Web/Web.csproj")`, the non-obsolete form of `AddProject<Projects.Web>`), so the AppHost builds without the obsolete API warning.
 
 ```mermaid
 flowchart TB
@@ -660,7 +660,7 @@ flowchart TB
     mode -- yes --> token["vault-dev-token parameter<br/>generated once, kept in user-secrets"]
     token --> vault[("vault: hashicorp/vault 2.2.1<br/>dev mode, port 8200")]
     mode -- yes --> obs["AddObservabilityStack:<br/>prometheus, loki, jaeger, grafana, otel-collector"]
-    db -->|"WaitFor + ConnectionStrings__EducationPortalDb"| api["webapi: ASP.NET Core API"]
+    db -->|"WaitFor + ConnectionStrings__EducationPortalMigrations + Database__RuntimePassword"| api["webapi: ASP.NET Core API"]
     vault -->|"WaitFor + Secrets__Provider=HashiCorp, address, token"| api
     obs -.->|"Observability__OtlpEndpoint, no WaitFor"| api
     api -->|"WaitFor + service reference"| fe["webfrontend: npm start (ng serve)"]
@@ -978,7 +978,7 @@ flowchart TB
 
 ### Compliance guards flow
 
-`.githooks/pre-commit`, `.github/workflows/compliance-guards.yml` and `.github/workflows/compliance-sources-review.yml`. The compliance guards run on every pull request, whatever branch it targets, and on pushes to `master`, `development` and `main`.
+`.githooks/pre-commit`, `.github/workflows/compliance-guards.yml` and `.github/workflows/compliance-sources-review.yml`. The compliance guards run on every pull request, whatever branch it targets, and on pushes to `master`, `development` and `main`. Pull requests opened by Dependabot skip only the PR-description checklist checks (review questions, security and engineering checklists); every other check runs (SEC-CHG-05).
 
 ```mermaid
 flowchart TB
@@ -1176,7 +1176,7 @@ Run these from the `Education Portal Full Stack App` folder unless the row says 
 | API (`webapi`) | `https://localhost:7052` and `http://localhost:5132` |
 | API reference and health (in Development) | Scalar at `/scalar`, the OpenAPI document at `/openapi/v1.json`, health at `/health` and `/alive` |
 | Angular app (`webfrontend`) | `http://localhost:14200` (master tenant) |
-| Database connection | Passed in by Aspire as `ConnectionStrings__EducationPortalDb` |
+| Database connections | Owner (migrations only) as `ConnectionStrings__EducationPortalMigrations`; the API's requests use the restricted role `education_portal_app`, derived from it with `Database__RuntimePassword` in Development, or `ConnectionStrings__EducationPortalDb` when deployed |
 | Development seed account | `administrator@localhost` (master tenant, on `localhost`), password `Local-Dev-Only-2026!` (local database, Development only) |
 | Allowed hosts | `localhost` and `*.localhost` in Development (`AllowedHosts`); each school's domain is added when it is deployed |
 | Observability | `Observability:OtlpEndpoint` (set to the local Collector by Aspire), `TraceSampleRatio` (1.0 in Development, 0.1 elsewhere), `TenantIdAsMetricLabel` (off), `Enabled`. Grafana `http://localhost:13000`, Prometheus `http://localhost:9090`, Jaeger `http://localhost:16686`, Loki `http://localhost:3100`, Collector `localhost:4317`/`4318` ([docs/observability.md](Education%20Portal%20Full%20Stack%20App/docs/observability.md)) |
@@ -1193,7 +1193,7 @@ Run these from the `Education Portal Full Stack App` folder unless the row says 
 | `dbserver` never becomes healthy | Start Docker Desktop and wait until it says it is running. |
 | A container shows **Failed to start** in the dashboard | Its host port is probably taken by another program. On Windows run `netstat -ano | findstr :<port>` to find it; stop that program or change the port in `src/AppHost/LocalPorts.cs`. |
 | Build fails on a warning | Warnings are errors in this solution; fix the warning. |
-| "A compatible .NET SDK was not found" | Install .NET SDK 10.0.403 or newer (see `global.json`), or update Visual Studio. |
+| "A compatible .NET SDK was not found" | Install .NET SDK 10.0.405 or newer (see `global.json`), or update Visual Studio. |
 | Certificate warning in the browser, or the dashboard won't open | Run `dotnet dev-certs https --trust` once and restart the app. |
 | Angular can't find `web-api-client`, or a new endpoint has no client method | Run `dotnet build` (it writes `openapi/v1.json` in `src/Web`), then restart the app or run `npm run generate-api`. |
 | Acceptance tests fail with "Executable doesn't exist" | Install the Playwright browsers (see the [command cheat sheet](#command-cheat-sheet)). |

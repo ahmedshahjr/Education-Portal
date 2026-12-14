@@ -1,4 +1,4 @@
-using EducationPortal.Application.AcademicCalendar.Commands.CreateHoliday;
+﻿using EducationPortal.Application.AcademicCalendar.Commands.CreateHoliday;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -43,7 +43,7 @@ public class CampusRightsDenialTests : TestBase
 
     private static async Task GiveCreateRightAsync(int schoolId, string userId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -60,7 +60,7 @@ public class CampusRightsDenialTests : TestBase
 
     private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 

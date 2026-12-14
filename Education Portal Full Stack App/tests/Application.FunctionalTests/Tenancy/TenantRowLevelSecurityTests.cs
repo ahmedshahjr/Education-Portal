@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data;
@@ -14,8 +14,8 @@ namespace EducationPortal.Application.FunctionalTests.Tenancy;
 /// <summary>
 /// The database's own tenant isolation (ADR-026), tested without the application. The tests connect as a role that is not
 /// a superuser and does not bypass row-level security, because PostgreSQL never applies row-level security to a superuser.
-/// The development database is owned by a superuser, so the application's connection is not checked here by itself; the
-/// role below is the same kind of connection a production deployment must use.
+/// The application's own connection is checked in <see cref="RuntimeDatabaseRoleTests"/>; the role below is the same kind of
+/// connection, so the mechanism itself is tested without the application.
 /// </summary>
 public class TenantRowLevelSecurityTests : TestBase
 {

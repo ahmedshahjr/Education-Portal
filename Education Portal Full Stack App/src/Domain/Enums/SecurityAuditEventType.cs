@@ -188,4 +188,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A signed-in master tenant user used the master bypass of the tenant filters on an API request (ADR-026).</summary>
     MasterTenantAccess = 64,
+
+    /// <summary>A protected personal field was decrypted for one record (SEC-CRYPTO, ADR-004). Never records the value.</summary>
+    FieldUnmasked = 65,
 }

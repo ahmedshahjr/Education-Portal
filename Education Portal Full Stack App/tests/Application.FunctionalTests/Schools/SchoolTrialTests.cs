@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -46,7 +46,7 @@ public class SchoolTrialTests : TestBase
         var schoolPublicId = await response.Content.ReadFromJsonAsync<Guid>();
         var schoolId = await TestApp.FindIdAsync<School>(schoolPublicId);
 
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -64,7 +64,7 @@ public class SchoolTrialTests : TestBase
     /// <summary>Makes sure the Full plan exists and has a monthly price in the test country's price book.</summary>
     private static async Task EnsureFullPlanPricedAsync()
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 

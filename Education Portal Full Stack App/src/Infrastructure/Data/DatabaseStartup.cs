@@ -20,9 +20,21 @@ public static class DatabaseStartupExtensions
             throw new InvalidOperationException("Migrations and the development seed run only in the Development environment.");
         }
 
+        var configuration = app.Configuration;
+        var owner = DatabaseConnections.Owner(configuration)
+            ?? throw new InvalidOperationException("Development start-up needs the owner connection (ConnectionStrings:EducationPortalMigrations).");
+        var runtimePassword = configuration[DatabaseConnections.RuntimePasswordKey]
+            ?? throw new InvalidOperationException($"'{DatabaseConnections.RuntimePasswordKey}' must be set in Development.");
+
         using var scope = app.Services.CreateScope();
 
-        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+        // The migrations, the role provisioning and the seed run as the owner. The application's own requests use the
+        // restricted runtime role (SEC-CFG-04, ADR-026); the context is switched before its first connection opens.
+        var database = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database;
+        database.SetConnectionString(owner);
+
+        await database.MigrateAsync();
+        await DatabaseRoles.ProvisionRuntimeRoleAsync(owner, runtimePassword);
 
         // The location data comes before the demo seed, which assigns its schools to the imported countries.
         await scope.ServiceProvider.GetRequiredService<LocationDataImporter>().ImportAsync();

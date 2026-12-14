@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Net;
 using System.Net.Http.Json;
@@ -277,7 +277,7 @@ public class SchoolRoleTests : TestBase
 
     private static async Task<Guid> AddCampusAsync(int schoolId, string name, string code)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<EducationPortal.Infrastructure.Data.ApplicationDbContext>();
 
@@ -315,7 +315,7 @@ public class SchoolRoleTests : TestBase
 
     private static async Task ChangeGrantsAsync(int subscriptionId, int schoolId, Action<TenantModule> change)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<EducationPortal.Infrastructure.Data.ApplicationDbContext>();
         foreach (var grant in await context.TenantModules.Where(t => t.SubscriptionId == subscriptionId).ToListAsync())
@@ -324,6 +324,9 @@ public class SchoolRoleTests : TestBase
         }
 
         await context.SaveChangesAsync();
-        scope.ServiceProvider.GetRequiredService<IModuleEntitlementStore>().Invalidate(schoolId);
+
+        // The cache of the Development host (the one the requests use), not the setup host's copy.
+        using var app = FunctionalTestSetup.ScopeFactory.CreateScope();
+        app.ServiceProvider.GetRequiredService<IModuleEntitlementStore>().Invalidate(schoolId);
     }
 }

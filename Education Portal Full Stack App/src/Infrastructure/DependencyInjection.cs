@@ -7,6 +7,7 @@ using EducationPortal.Infrastructure.Data.Locations;
 using EducationPortal.Infrastructure.Data.Interceptors;
 using EducationPortal.Infrastructure.Data.Tenancy;
 using EducationPortal.Infrastructure.Identity;
+using EducationPortal.Infrastructure.Security;
 using EducationPortal.Infrastructure.Localization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -25,14 +26,17 @@ public static class DependencyInjection
 {
     public static void AddInfrastructureServices(this IHostApplicationBuilder builder)
     {
-        var connectionString = builder.Configuration.GetConnectionString(Services.Database);
-        Guard.Against.Null(connectionString, message: $"Connection string '{Services.Database}' not found.");
+        // The application connects as the restricted runtime role, never as the owner (SEC-CFG-04, ADR-026).
+        var connectionString = DatabaseConnections.Runtime(builder.Configuration);
+        Guard.Against.NullOrWhiteSpace(connectionString, message: $"Connection string '{Services.Database}' not found.");
 
         builder.Services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
         // Every commercial change with its old and new values, in the same save (ADR-016).
         builder.Services.AddScoped<ISaveChangesInterceptor, ChangeAuditInterceptor>();
         // Sets the tenant of each database connection, which the row-level security policies read (ADR-026).
+        builder.Services.AddScoped<TenantSessionSync>();
         builder.Services.AddScoped<IDbConnectionInterceptor, TenantSessionInterceptor>();
+        builder.Services.AddScoped<IDbCommandInterceptor, TenantCommandInterceptor>();
         builder.Services.AddScoped<TenantSystemScope>();
         builder.Services.AddScoped<ITenantSystemScope>(provider => provider.GetRequiredService<TenantSystemScope>());
 
@@ -40,6 +44,7 @@ public static class DependencyInjection
         {
             options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
             options.AddInterceptors(sp.GetServices<IDbConnectionInterceptor>());
+            options.AddInterceptors(sp.GetServices<IDbCommandInterceptor>());
             options.UseNpgsql(connectionString);
             options.ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.PendingModelChangesWarning));
         });
@@ -61,6 +66,8 @@ public static class DependencyInjection
 
         builder.Services.AddTransient<IIdentityService, IdentityService>();
         builder.Services.AddScoped<ISecurityAuditLog, SecurityAuditLog>();
+        builder.Services.AddScoped<IFieldEncryptor, AeadFieldEncryptor>();
+        builder.Services.AddScoped<IBlindIndexHasher, BlindIndexHasher>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
         builder.Services.AddScoped<ITenantLocaleSettings, TenantLocaleSettings>();
 

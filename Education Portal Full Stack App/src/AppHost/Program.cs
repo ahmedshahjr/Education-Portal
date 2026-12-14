@@ -1,10 +1,10 @@
-using EducationPortal.Shared;
+﻿using EducationPortal.Shared;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 builder.AddAzureContainerAppEnvironment("aca-env");
 
-var databaseServer = builder
+var database = builder
     .AddAzurePostgresFlexibleServer(Services.DatabaseServer)
     .WithPasswordAuthentication()
     .RunAsContainer(container => container
@@ -12,9 +12,11 @@ var databaseServer = builder
         .WithHostPort(LocalPorts.DatabaseServer))
     .AddDatabase(Services.Database);
 
-var web = builder.AddProject<Projects.Web>(Services.WebApi)
-    .WithReference(databaseServer)
-    .WaitFor(databaseServer)
+var web = builder.AddDotnetProject(Services.WebApi, "../Web/Web.csproj")
+    // The owner connection is injected under its own name. The application connects as the restricted runtime role,
+    // which it derives from this connection and a password, so requests never run as the owner (SEC-CFG-04, ADR-026).
+    .WithReference(database, connectionName: Services.DatabaseMigrationsConnection)
+    .WaitFor(database)
     .WithExternalHttpEndpoints()
     .WithAspNetCoreEnvironment()
     .WithUrlForEndpoint("http", url =>
@@ -25,6 +27,16 @@ var web = builder.AddProject<Projects.Web>(Services.WebApi)
 
 if (builder.ExecutionContext.IsRunMode)
 {
+    // Password of the restricted runtime role. Generated once and kept in the AppHost's user-secrets, never in the
+    // repository (SEC-SECRET-04). The application sets the role's password from it on every start (DatabaseRoles).
+    var runtimePassword = builder.AddParameter(
+        Services.DatabaseRuntimePassword,
+        new GenerateParameterDefault { MinLength = 32, Special = false },
+        secret: true,
+        persist: true);
+
+    web.WithEnvironment("Database__RuntimePassword", runtimePassword);
+
     // Local secret store: HashiCorp Vault in dev mode, which serves KV version 2 at "secret/" (ADR-006). Dev mode keeps
     // data in memory, so run scripts/vault-seed after a new container starts. The root token is generated once and
     // kept in the AppHost's user-secrets, never in the repository (SEC-SECRET-01, SEC-SECRET-04). Deployed

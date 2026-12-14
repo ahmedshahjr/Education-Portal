@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { APP_LOCALE } from '../i18n/app-locale';
 import {
   CardSurfaceStyle,
+  ContainerWidth,
   LayoutDirection,
   LayoutPreferences,
   SidebarMode,
@@ -18,6 +19,7 @@ const DEFAULT_PREFERENCES: LayoutPreferences = {
   themeMode: 'light',
   sidebarMode: 'full',
   cardStyle: 'shadow',
+  containerWidth: 'full',
 };
 
 /**
@@ -42,6 +44,7 @@ export class LayoutService {
   readonly themeMode = computed(() => this.preferences().themeMode);
   readonly sidebarMode = computed(() => this.preferences().sidebarMode);
   readonly cardStyle = computed(() => this.preferences().cardStyle);
+  readonly containerWidth = computed(() => this.preferences().containerWidth);
   readonly direction: LayoutDirection = this.locale.isRightToLeft ? 'rtl' : 'ltr';
   readonly isDark = computed(() => this.themeMode() === 'dark');
 
@@ -109,6 +112,10 @@ export class LayoutService {
     this.preferences.update((prev) => ({ ...prev, cardStyle }));
   }
 
+  setContainerWidth(containerWidth: ContainerWidth): void {
+    this.preferences.update((prev) => ({ ...prev, containerWidth }));
+  }
+
   closeMobileDrawer(): void {
     this.mobileDrawerOpen.set(false);
   }
@@ -131,12 +138,13 @@ export class LayoutService {
     try {
       const raw = globalThis.localStorage?.getItem(LAYOUT_STORAGE_KEY);
       if (!raw) return DEFAULT_PREFERENCES;
-      const { themeMode, sidebarMode, cardStyle } = JSON.parse(raw) as Partial<LayoutPreferences>;
+      const { themeMode, sidebarMode, cardStyle, containerWidth } = JSON.parse(raw) as Partial<LayoutPreferences>;
       // Only the known fields are kept; an older version also stored the direction, which now follows the language.
       return {
         themeMode: themeMode ?? DEFAULT_PREFERENCES.themeMode,
         sidebarMode: sidebarMode ?? DEFAULT_PREFERENCES.sidebarMode,
         cardStyle: cardStyle ?? DEFAULT_PREFERENCES.cardStyle,
+        containerWidth: containerWidth ?? DEFAULT_PREFERENCES.containerWidth,
       };
     } catch {
       // Storage can be unavailable (private mode) or hold an old value; the defaults then apply.
