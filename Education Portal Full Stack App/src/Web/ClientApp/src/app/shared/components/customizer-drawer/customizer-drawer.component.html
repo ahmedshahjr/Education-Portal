@@ -1,0 +1,138 @@
+<div class="mm-customizer">
+  <div class="mm-customizer__head">
+    <h2 class="mm-customizer__title" i18n="@@customizer.title">Settings</h2>
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Close display settings"
+      i18n-aria-label="@@customizer.close"
+      (click)="layout.toggleCustomizer(false)"
+    >
+      <app-icon name="x" [size]="18" />
+    </button>
+  </div>
+
+  <div class="mm-customizer__body">
+    <section class="mm-customizer__section">
+      <h3 class="mm-customizer__label" i18n="@@customizer.theme">Theme option</h3>
+      <div class="mm-customizer__pair">
+        <button
+          type="button"
+          class="mm-opt-card"
+          [class.is-active]="layout.themeMode() === 'light'"
+          (click)="layout.setThemeMode('light')"
+        >
+          <app-icon name="sun" [size]="18" />
+          <span i18n="@@customizer.light">Light</span>
+        </button>
+        <button
+          type="button"
+          class="mm-opt-card"
+          [class.is-active]="layout.themeMode() === 'dark'"
+          (click)="layout.setThemeMode('dark')"
+        >
+          <app-icon name="moon" [size]="18" />
+          <span i18n="@@customizer.dark">Dark</span>
+        </button>
+      </div>
+    </section>
+
+    @if (locale.languages.length > 1) {
+      <section class="mm-customizer__section">
+        <h3 class="mm-customizer__label" i18n="@@customizer.language">Language</h3>
+        <div class="mm-customizer__pair">
+          @for (language of locale.languages; track language.code) {
+            <button
+              type="button"
+              class="mm-opt-card"
+              [class.is-active]="language.code === locale.language"
+              [attr.aria-pressed]="language.code === locale.language"
+              [attr.lang]="language.code"
+              [disabled]="locale.changing()"
+              (click)="chooseLanguage(language.code)"
+            >
+              <span>{{ language.nativeName }}</span>
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="mm-customizer__section">
+      <h3 class="mm-customizer__label" i18n="@@customizer.sidebar">Sidebar type</h3>
+      <div class="mm-customizer__pair">
+        <button
+          type="button"
+          class="mm-opt-card"
+          [class.is-active]="layout.sidebarMode() === 'full'"
+          (click)="layout.setSidebarMode('full')"
+        >
+          <span i18n="@@customizer.full">Full</span>
+        </button>
+        <button
+          type="button"
+          class="mm-opt-card"
+          [class.is-active]="layout.sidebarMode() === 'mini'"
+          (click)="layout.setSidebarMode('mini')"
+        >
+          <span i18n="@@customizer.mini">Mini sidebar</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="mm-customizer__section">
+      <h3 class="mm-customizer__label" i18n="@@customizer.card">Card surface</h3>
+      <div class="mm-customizer__pair">
+        <button
+          type="button"
+          class="mm-opt-card"
+          [class.is-active]="layout.cardStyle() === 'shadow'"
+          (click)="layout.setCardStyle('shadow')"
+        >
+          <span i18n="@@customizer.shadow">Shadow</span>
+        </button>
+        <button
+          type="button"
+          class="mm-opt-card"
+          [class.is-active]="layout.cardStyle() === 'border'"
+          (click)="layout.setCardStyle('border')"
+        >
+          <span i18n="@@customizer.border">Border</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="mm-customizer__section">
+      <h3 class="mm-customizer__label" i18n="@@customizer.containerWidth">Container width</h3>
+      <div class="mm-customizer__pair">
+        <button
+          type="button"
+          class="mm-opt-card"
+          [class.is-active]="layout.containerWidth() === 'boxed'"
+          [attr.aria-pressed]="layout.containerWidth() === 'boxed'"
+          (click)="layout.setContainerWidth('boxed')"
+        >
+          <span i18n="@@customizer.boxed">Boxed</span>
+        </button>
+        <button
+          type="button"
+          class="mm-opt-card"
+          [class.is-active]="layout.containerWidth() === 'full'"
+          [attr.aria-pressed]="layout.containerWidth() === 'full'"
+          (click)="layout.setContainerWidth('full')"
+        >
+          <span i18n="@@customizer.fullWidth">Full width</span>
+        </button>
+      </div>
+    </section>
+
+    <button
+      mat-stroked-button
+      type="button"
+      class="mm-reset-btn"
+      (click)="layout.resetPreferences()"
+    >
+      <ng-container i18n="@@customizer.reset">Reset display defaults</ng-container>
+    </button>
+  </div>
+</div>

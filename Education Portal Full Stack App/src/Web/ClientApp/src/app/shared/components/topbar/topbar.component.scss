@@ -4,7 +4,7 @@
   z-index: 20;
   height: var(--mm-header-height) !important;
   min-height: var(--mm-header-height) !important;
-  padding: 0 16px !important;
+  padding-inline: 16px !important;
   background-color: var(--mm-bg-canvas) !important;
   color: var(--mm-text-primary) !important;
   display: flex;
@@ -22,6 +22,11 @@
 .mm-topbar__icon-btn {
   color: var(--mm-text-primary);
   position: relative;
+  transition: color var(--mm-duration) var(--mm-ease);
+
+  &:hover {
+    color: var(--mat-sys-primary);
+  }
 }
 
 .mm-profile-btn {
@@ -68,16 +73,7 @@
     display: none !important;
   }
 
-  .mm-profile-avatar--initials {
-  align-items: center;
-  justify-content: center;
-  background-color: var(--mm-light-primary);
-  color: var(--mm-primary);
-  font-size: var(--mm-text-xs);
-  font-weight: 700;
-}
-
-.mm-show-mobile {
+  .mm-show-mobile {
     display: inline-flex !important;
   }
 }

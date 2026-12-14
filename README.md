@@ -28,7 +28,7 @@ Every technology the portal uses, what it does here, and where its flow diagram 
 | Area | Technology | Version | What it does in the portal | Flow |
 |---|---|---|---|---|
 | Runtime | .NET SDK and C# | 10.0.405+ | Runtime and language for every backend project. `Nullable` on, warnings are errors | [Clean Architecture layers](#clean-architecture-layers) |
-| Orchestration | .NET Aspire (AppHost) | 13.6 | Starts PostgreSQL, Vault, the observability stack, the API and Angular together, in the right order, and wires their settings | [Aspire](#aspire-orchestration-flow) |
+| Orchestration | .NET Aspire (AppHost), `Aspire.Hosting.Dotnet` 17.0.1 | 13.6 | Starts PostgreSQL, Vault, the observability stack, the API and Angular together, in the right order, and wires their settings | [Aspire](#aspire-orchestration-flow) |
 | API host | ASP.NET Core MVC controllers | 10 | The `webapi` host: middleware, one controller per feature in `Web/Controllers`, global filters in `Web/Filters`, serves the built Angular app in production | [Middleware pipeline](#aspnet-core-middleware-pipeline) |
 | API docs | OpenAPI + Scalar | Scalar 2.19 | OpenAPI document at `/openapi/v1.json` and the Scalar UI at `/scalar`, Development only | [NSwag client](#nswag-api-client-generation-flow) |
 | Use cases | Plain services, no mediator library (ADR-025) | n/a | Each controller action runs the request rules (sign-in, module, role, rights, campus, validation), then calls the use case service | [How a request flows](#how-a-request-flows), [authorization](#authorization-and-module-check-flow) |
@@ -650,7 +650,7 @@ One diagram per technology or major flow, drawn from the code. The end-to-end pi
 
 ### Aspire orchestration flow
 
-`src/AppHost/Program.cs` and `src/AppHost/ObservabilityStack.cs`. In run mode (F5 or `aspire run`) the AppHost starts the containers first and the API only once its dependencies are healthy. In publish mode only the API and the database are described, for Azure Container Apps.
+`src/AppHost/Program.cs` and `src/AppHost/ObservabilityStack.cs`. In run mode (F5 or `aspire run`) the AppHost starts the containers first and the API only once its dependencies are healthy. In publish mode only the API and the database are described, for Azure Container Apps. The API is added from its project path (`AddDotnetProject(..., "../Web/Web.csproj")`, the non-obsolete form of `AddProject<Projects.Web>`), so the AppHost builds without the obsolete API warning.
 
 ```mermaid
 flowchart TB

@@ -12,7 +12,7 @@ var database = builder
         .WithHostPort(LocalPorts.DatabaseServer))
     .AddDatabase(Services.Database);
 
-var web = builder.AddProject<Projects.Web>(Services.WebApi)
+var web = builder.AddDotnetProject(Services.WebApi, "../Web/Web.csproj")
     // The owner connection is injected under its own name. The application connects as the restricted runtime role,
     // which it derives from this connection and a password, so requests never run as the owner (SEC-CFG-04, ADR-026).
     .WithReference(database, connectionName: Services.DatabaseMigrationsConnection)
