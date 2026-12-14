@@ -10,7 +10,7 @@ namespace EducationPortal.Infrastructure.Security;
 /// AES-256-GCM field encryption (ADR-006 for the key store). Stored form: base64 of nonce (12 bytes), tag (16 bytes)
 /// and ciphertext. A missing or malformed key fails closed: nothing is stored or read in clear.
 /// </summary>
-internal sealed class AeadFieldEncryptor(
+public sealed class AeadFieldEncryptor(
     ISecretProvider secrets,
     ISecurityAuditLog auditLog) : IFieldEncryptor
 {
