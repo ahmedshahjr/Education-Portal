@@ -32,8 +32,11 @@ html.dark-theme {
 html,
 html.dark-theme {
   --mat-sys-primary: var(--mm-primary);
+  --mat-sys-primary-fixed-dim: var(--mm-light-primary);
   --mat-sys-secondary: var(--mm-secondary);
+  --mat-sys-secondary-fixed-dim: var(--mm-light-secondary);
   --mat-sys-error: var(--mm-error);
+  --mat-sys-error-fixed-dim: var(--mm-light-error);
   --mat-sys-background: var(--mm-bg-canvas);
   --mat-sys-surface: var(--mm-bg-surface);
   --mat-sys-surface-bright: var(--mm-bg-subtle);
@@ -46,7 +49,10 @@ html.dark-theme {
   --mat-sys-outline: var(--mm-border-color);
   --mat-sys-outline-variant: var(--mm-border-subtle);
 
-  --mat-sys-corner-small: var(--mm-radius-sm);
+  --mat-sys-body-medium-size: 14px;
+  --mat-sys-body-large-size: 14px;
+
+  --mat-sys-corner-small: 12px;
   --mat-sys-corner-medium: var(--mm-radius-card);
   --mat-sys-corner-large: var(--mm-radius-lg);
 
@@ -111,6 +117,24 @@ html.dark-theme {
   --mat-tab-active-label-text-color: var(--mm-primary);
   --mat-tab-active-focus-label-text-color: var(--mm-primary);
   --mat-tab-active-hover-label-text-color: var(--mm-primary);
+}
+
+// Dark Mode MaterialM Angular 22 Surface & State-Layer Parity
+html.dark-theme {
+  --mat-sys-background: var(--mm-bg-surface);
+  --mat-sys-surface-container-low: var(--mm-bg-canvas);
+  --mat-form-field-outlined-hover-outline-color: var(--mm-border-hover);
+  --mat-checkbox-unselected-hover-state-layer-color: var(--mm-state-hover-dark);
+  --mat-menu-item-hover-state-layer-color: var(--mm-state-hover-dark);
+  --mat-button-toggle-state-layer-color: var(--mm-state-hover-dark);
+  --mat-option-focus-state-layer-color: var(--mm-state-hover-dark);
+  --mat-option-hover-state-layer-color: var(--mm-state-hover-dark);
+  --mat-slide-toggle-unselected-track-color: var(--mm-state-hover-dark);
+  --mat-stepper-header-focus-state-layer-color: var(--mm-state-hover-dark);
+  --mat-stepper-header-hover-state-layer-color: var(--mm-state-hover-dark);
+  --mat-expansion-header-hover-state-layer-color: var(--mm-state-hover-dark);
+  --mat-card-elevated-container-elevation: var(--mm-shadow-card);
+  --mat-card-subtitle-text-color: var(--mm-text-secondary);
 }
 
 // Card & Border Mode Overrides

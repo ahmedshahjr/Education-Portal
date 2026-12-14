@@ -1,0 +1,43 @@
+<mat-sidenav-container class="mm-shell" [dir]="layout.direction" autosize>
+  <mat-sidenav
+    class="mm-shell__sidenav"
+    [class.is-mini]="layout.isMiniSidebar()"
+    [mode]="layout.isMobile() ? 'over' : 'side'"
+    [opened]="layout.isMobile() ? layout.mobileDrawerOpen() : true"
+    (closedStart)="layout.closeMobileDrawer()"
+  >
+    <app-sidebar />
+  </mat-sidenav>
+
+  <mat-sidenav
+    position="end"
+    mode="over"
+    class="mm-shell__customizer"
+    [opened]="layout.customizerOpen()"
+    (closedStart)="layout.toggleCustomizer(false)"
+  >
+    <app-theme-customizer />
+  </mat-sidenav>
+
+  <mat-sidenav-content class="mm-shell__content">
+    <app-trial-banner />
+    <app-topbar />
+    <main class="mm-shell__main" [class.mm-page-wrapper--boxed]="layout.containerWidth() === 'boxed'">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>
+
+<button
+  mat-fab
+  type="button"
+  class="mm-customizer-fab"
+  aria-label="Open display settings"
+  i18n-aria-label="@@layout.openSettings"
+  matTooltip="Display settings"
+  i18n-matTooltip="@@layout.displaySettings"
+  matTooltipPosition="before"
+  (click)="layout.toggleCustomizer(true)"
+>
+  <app-icon name="settings" [size]="22" />
+</button>
