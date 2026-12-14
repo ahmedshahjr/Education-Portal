@@ -7,6 +7,7 @@ using EducationPortal.Infrastructure.Data.Locations;
 using EducationPortal.Infrastructure.Data.Interceptors;
 using EducationPortal.Infrastructure.Data.Tenancy;
 using EducationPortal.Infrastructure.Identity;
+using EducationPortal.Infrastructure.Security;
 using EducationPortal.Infrastructure.Localization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -61,6 +62,8 @@ public static class DependencyInjection
 
         builder.Services.AddTransient<IIdentityService, IdentityService>();
         builder.Services.AddScoped<ISecurityAuditLog, SecurityAuditLog>();
+        builder.Services.AddScoped<IFieldEncryptor, AeadFieldEncryptor>();
+        builder.Services.AddScoped<IBlindIndexHasher, BlindIndexHasher>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
         builder.Services.AddScoped<ITenantLocaleSettings, TenantLocaleSettings>();
 
