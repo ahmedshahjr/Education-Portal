@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,7 +9,8 @@ import { catchError, map, switchMap } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { phoneValidator } from '../../shared/validation/contact-validators';
-import { identityDocumentLabel, identityNumberValidator, IDENTITY_NUMBER_MAX_LENGTH } from '../../shared/validation/identity-number-validators';
+import { identityNumberValidator } from '../../shared/validation/identity-number-validators';
+import { RegionalIdentityFieldsComponent } from '../../shared/components/regional-identity-fields/regional-identity-fields.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { CountryPacksClient, IdentityDocumentType, UserDetailsClient, UserDetailsDto, UserType } from '../../web-api-client';
 import { buildPersonChanges, needsAdmissionDetails } from './person-changes';
@@ -26,7 +26,7 @@ import { PersonSaverService } from './person-saver.service';
  */
 @Component({
   selector: 'app-person-page',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, RegionalIdentityFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './person-page.component.html',
   styleUrl: './person-page.component.css',
@@ -40,7 +40,6 @@ export class PersonPageComponent {
   private readonly toast = inject(ToastService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly packs = inject(CountryPacksClient);
-  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly types = [UserType.Principal, UserType.Teacher, UserType.Staff, UserType.Student, UserType.Parent];
   protected readonly loading = signal(true);
@@ -62,7 +61,6 @@ export class PersonPageComponent {
 
   /** The identity documents the school's country pack asks for; empty when it asks for none (EDP-27). */
   protected readonly documents = signal<readonly IdentityDocumentType[]>([]);
-  protected readonly identityNumberMaxLength = IDENTITY_NUMBER_MAX_LENGTH;
 
   constructor() {
     this.packs.getCurrentSchoolCountryPack().subscribe({
@@ -137,13 +135,6 @@ export class PersonPageComponent {
       roles: [[...(data?.currentRoleIds ?? [])] as string[]],
       campuses: [[...(data?.currentCampusIds ?? [])] as string[]],
     });
-    // The number's format depends on the chosen document, so the check is rebuilt when the document changes.
-    built.controls.identityDocument.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((document) => {
-        built.controls.identityNumber.setValidators([identityNumberValidator(document)]);
-        built.controls.identityNumber.updateValueAndValidity();
-      });
 
     if (adding) {
       // Adding a person creates their login, so the email and the one-time password are required.
@@ -151,11 +142,6 @@ export class PersonPageComponent {
       built.controls.oneTimePassword.setValidators([Validators.required, Validators.minLength(15), Validators.maxLength(128)]);
     }
     return built;
-  }
-
-  /** The document's name as the form shows it. */
-  protected documentLabel(document: IdentityDocumentType): string {
-    return identityDocumentLabel(document);
   }
 
   protected save(): void {

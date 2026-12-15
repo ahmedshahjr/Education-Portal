@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Enums;
@@ -76,6 +76,17 @@ public class ProblemDetailsExceptionHandler(
                 {
                     ["code"] = ModuleNotEnabledException.ErrorCode,
                     ["module"] = notEnabled.ModuleCode.ToString(),
+                },
+            }),
+            RegionFeatureNotEnabledException regionRefused => (StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = localizer["Forbidden"],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.4",
+                Extensions =
+                {
+                    ["code"] = RegionFeatureNotEnabledException.ErrorCode,
+                    ["feature"] = regionRefused.Feature,
                 },
             }),
             PasswordChangeRequiredException => (StatusCodes.Status403Forbidden, new ProblemDetails

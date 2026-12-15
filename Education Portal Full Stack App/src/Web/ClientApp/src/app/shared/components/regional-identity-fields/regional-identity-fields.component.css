@@ -1,0 +1,8 @@
+:host {
+  display: contents;
+}
+
+/* The two fields sit in the parent form's grid, so the wrapper takes no box of its own. */
+.mm-regional-identity {
+  display: contents;
+}
