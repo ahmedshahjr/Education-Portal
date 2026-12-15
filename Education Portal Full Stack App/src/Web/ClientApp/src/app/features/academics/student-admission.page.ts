@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -13,7 +12,8 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { ToastService } from '../../shared/services/toast.service';
 import { ageOn, dayNumber } from '../../shared/validation/date-validators';
 import { phoneValidator } from '../../shared/validation/contact-validators';
-import { identityDocumentLabel, identityNumberValidator, IDENTITY_NUMBER_MAX_LENGTH } from '../../shared/validation/identity-number-validators';
+import { identityNumberValidator } from '../../shared/validation/identity-number-validators';
+import { RegionalIdentityFieldsComponent } from '../../shared/components/regional-identity-fields/regional-identity-fields.component';
 import { CountryPacksClient, CreateStudentAdmissionCommand, Gender, IdentityDocumentType, StudentAdmissionsClient } from '../../web-api-client';
 
 /** The youngest and oldest a student can be on the admission date (StudentProfile.MinimumAgeYears and MaximumAgeYears). */
@@ -88,6 +88,7 @@ export function genderLabel(gender: Gender): string {
     MatInputModule,
     MatSelectModule,
     PageHeaderComponent,
+    RegionalIdentityFieldsComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,7 +99,6 @@ export class StudentAdmissionPage {
   private readonly client = inject(StudentAdmissionsClient);
   private readonly packs = inject(CountryPacksClient);
   private readonly toast = inject(ToastService);
-  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly genders = Object.values(Gender);
   protected readonly genderLabel = genderLabel;
@@ -125,7 +125,6 @@ export class StudentAdmissionPage {
 
   /** The identity documents the school's country pack asks for; empty when the pack asks for none (EDP-27). */
   protected readonly documents = signal<readonly IdentityDocumentType[]>([]);
-  protected readonly identityNumberMaxLength = IDENTITY_NUMBER_MAX_LENGTH;
 
   protected readonly minAge = MIN_STUDENT_AGE;
   protected readonly maxAge = MAX_STUDENT_AGE;
@@ -138,18 +137,6 @@ export class StudentAdmissionPage {
       next: (pack) => this.documents.set(pack?.identityDocuments ?? []),
       error: (error: unknown) => this.errors.set(problemMessages(error)),
     });
-
-    // The number's format depends on the chosen document, so the check is rebuilt when the document changes.
-    this.form.controls.identityDocument.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((document) => {
-        this.form.controls.identityNumber.setValidators([identityNumberValidator(document)]);
-        this.form.controls.identityNumber.updateValueAndValidity();
-      });
-  }
-
-  protected documentLabel(document: IdentityDocumentType): string {
-    return identityDocumentLabel(document);
   }
 
   protected save(): void {

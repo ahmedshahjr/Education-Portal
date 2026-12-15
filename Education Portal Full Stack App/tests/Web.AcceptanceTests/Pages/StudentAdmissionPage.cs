@@ -12,6 +12,13 @@ public class StudentAdmissionPage(IPage page) : BasePage(page)
         await Page.Keyboard.PressAsync("Escape");
     }
 
+    public async Task AssertDocumentChoiceAbsent(string documentName)
+    {
+        await Page.GetByLabel("Identity document").ClickAsync();
+        await Assertions.Expect(Page.GetByRole(AriaRole.Option, new() { Name = documentName, Exact = true })).ToHaveCountAsync(0);
+        await Page.Keyboard.PressAsync("Escape");
+    }
+
     public async Task ChooseDocumentAndNumber(string documentName, string number)
     {
         await Page.GetByLabel("Identity document").ClickAsync();

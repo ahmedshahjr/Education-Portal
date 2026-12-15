@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -54,7 +54,8 @@ public class CreateStudentAdmissionIdentityTests : TestBase
 
         using var response = await session.PostAsync("/api/StudentAdmissions", Admission(IdentityDocumentType.SaudiNationalId, "1234567890"));
 
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        // A foreign field is a forbidden write, not a wrong value (REGION_FEATURE_NOT_ENABLED).
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await ReadIdentityAsync()).Document.ShouldBeNull();
     }
 

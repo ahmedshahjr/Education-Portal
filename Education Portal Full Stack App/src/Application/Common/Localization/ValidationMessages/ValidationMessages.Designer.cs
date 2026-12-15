@@ -857,14 +857,6 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("CampusPhonesTooMany", resourceCulture);
             }
         }
-        /// <summary>
-        ///   Looks up a localized string similar to This identity document is not used in the school's country.
-        /// </summary>
-        internal static string IdentityDocumentNotInCountry {
-            get {
-                return ResourceManager.GetString("IdentityDocumentNotInCountry", resourceCulture);
-            }
-        }
         
         /// <summary>
         ///   Looks up a localized string similar to The number format for this identity document is not confirmed yet.

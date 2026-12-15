@@ -28,11 +28,11 @@ public sealed class StudentAdmissionStepDefinitions(
         await container.Resolve<IBrowserContext>().DisposeAsync();
     }
 
-    [Given("a school in Pakistan registered by its administrator")]
-    public async Task GivenASchoolInPakistanRegisteredByItsAdministrator()
+    [Given("a school in {string} registered by its administrator")]
+    public async Task GivenASchoolRegisteredByItsAdministrator(string countryName)
     {
         var email = $"admission-{Guid.NewGuid():N}@example.test";
-        await registerSchoolPage.RegisterAsync("Scenario School", "Pakistan", email, AdministratorPassword);
+        await registerSchoolPage.RegisterAsync("Scenario School", countryName, email, AdministratorPassword);
 
         await loginPage.GotoAsync();
         await loginPage.SetEmail(email);
@@ -48,6 +48,10 @@ public sealed class StudentAdmissionStepDefinitions(
     [Then("the identity document choices include {string}")]
     public Task ThenTheIdentityDocumentChoicesInclude(string documentName)
         => studentAdmissionPage.AssertDocumentChoiceOffered(documentName);
+
+    [Then("the identity document choices do not include {string}")]
+    public Task ThenTheIdentityDocumentChoicesDoNotInclude(string documentName)
+        => studentAdmissionPage.AssertDocumentChoiceAbsent(documentName);
 
     [When("the school administrator chooses the identity document {string} with the number {string}")]
     public Task WhenTheSchoolAdministratorChoosesTheIdentityDocumentWithTheNumber(string documentName, string number)
