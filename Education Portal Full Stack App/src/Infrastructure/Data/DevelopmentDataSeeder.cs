@@ -88,6 +88,9 @@ public class DevelopmentDataSeeder
         // Plans and price books: placeholder prices for the master tenant to replace.
         await SeedPricingAsync();
 
+        // Country packs (EDP-26): the identities for AE, SA, PK and GLOBAL_DEFAULT, version 1, add-only.
+        await SeedCountryPacksAsync();
+
         // The master tenant: exactly one, the platform owner.
         if (!await _context.Schools.AnyAsync(s => s.IsMaster))
         {
@@ -112,6 +115,20 @@ public class DevelopmentDataSeeder
         }
 
         await CreateAdministratorAsync("administrator@localhost", master.Id, administratorRole.Name);
+    }
+
+    private async Task SeedCountryPacksAsync()
+    {
+        var known = await _context.CountryPacks.Select(p => new { p.Code, p.Version }).ToListAsync();
+        var missing = CountryPackCatalog.CreatePacks()
+            .Where(p => !known.Any(k => k.Code == p.Code && k.Version == p.Version))
+            .ToList();
+
+        if (missing.Count > 0)
+        {
+            _context.CountryPacks.AddRange(missing);
+            await _context.SaveChangesAsync();
+        }
     }
 
     private async Task CreateAdministratorAsync(string userName, int schoolId, string? roleName)
