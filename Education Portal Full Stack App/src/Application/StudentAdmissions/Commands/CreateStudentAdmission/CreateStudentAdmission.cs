@@ -1,6 +1,7 @@
-using System.Globalization;
+﻿using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.Common.Identity;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
@@ -8,6 +9,7 @@ using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Domain.ValueObjects;
 using FluentValidation;
+using FluentValidation.Results;
 
 namespace EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 
@@ -51,6 +53,15 @@ public record CreateStudentAdmissionCommand
     public string GuardianPhone { get; init; } = string.Empty;
 
     public DateOnly AdmissionDate { get; init; }
+
+    /// <summary>
+    /// The identity document the school's country pack asks for, when the form has one (EDP-27). Optional; given
+    /// together with <see cref="IdentityNumber"/>, or not at all.
+    /// </summary>
+    public IdentityDocumentType? IdentityDocument { get; init; }
+
+    /// <summary>The number of <see cref="IdentityDocument"/>. Encrypted before it is stored, and never returned.</summary>
+    public string? IdentityNumber { get; init; }
 }
 
 public class CreateStudentAdmissionCommandValidator : AbstractValidator<CreateStudentAdmissionCommand>
@@ -95,6 +106,11 @@ public class CreateStudentAdmissionCommandValidator : AbstractValidator<CreateSt
         RuleFor(c => c.GuardianPhone).NotEmpty().MaximumLength(ContactRules.PhoneMaxLength)
             .Must(value => !string.IsNullOrWhiteSpace(value) && ContactRules.IsValidPhone(value.Trim()))
             .WithMessage(_ => ValidationMessages.PhoneInvalid);
+
+        RuleFor(c => c.IdentityNumber).MaximumLength(IdentityDocumentRules.NumberMaxLength);
+        RuleFor(c => c)
+            .Must(c => (c.IdentityDocument is null) == string.IsNullOrWhiteSpace(c.IdentityNumber))
+            .WithMessage(_ => ValidationMessages.IdentityDocumentRequiresNumber);
     }
 }
 
@@ -104,19 +120,25 @@ public class CreateStudentAdmissionCommandHandler
     private readonly ISecurityAuditLog _auditLog;
     private readonly ICurrentTenant _tenant;
     private readonly TimeProvider _timeProvider;
+    private readonly IFieldEncryptor _encryptor;
 
-    public CreateStudentAdmissionCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog, ICurrentTenant tenant, TimeProvider timeProvider)
+    public CreateStudentAdmissionCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog, ICurrentTenant tenant, TimeProvider timeProvider, IFieldEncryptor encryptor)
     {
         _context = context;
         _auditLog = auditLog;
         _tenant = tenant;
         _timeProvider = timeProvider;
+        _encryptor = encryptor;
     }
 
     public async Task<Guid> Handle(CreateStudentAdmissionCommand request, CancellationToken cancellationToken)
     {
         var schoolId = _tenant.SchoolId;
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+
+        // The identity number is checked against the school's country pack, then stored encrypted (EDP-27, EDP-4).
+        var identity = await IdentityDocumentChecks.CheckAsync(
+            _context, schoolId, request.IdentityDocument, request.IdentityNumber, nameof(CreateStudentAdmissionCommand.IdentityNumber), cancellationToken);
 
         var person = UserDetails.Create(schoolId, request.FirstName, request.MiddleName, request.LastName, UserType.Student, request.Phone);
         var profile = StudentProfile.Create(
@@ -133,6 +155,11 @@ public class CreateStudentAdmissionCommandHandler
                 request.GuardianPhone,
                 request.AdmissionDate),
             today);
+
+        if (identity is { } document)
+        {
+            profile.RecordIdentityDocument(document.Type, await _encryptor.EncryptAsync(document.Number, cancellationToken));
+        }
 
         // The profile holds the person, so one save writes both or neither.
         _context.StudentProfiles.Add(profile);

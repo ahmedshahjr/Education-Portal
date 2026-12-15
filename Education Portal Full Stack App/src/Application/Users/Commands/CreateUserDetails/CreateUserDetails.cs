@@ -1,5 +1,6 @@
-using System.Globalization;
+﻿using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Identity;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Localization;
@@ -64,13 +65,15 @@ public class CreateUserDetailsCommandHandler
     private readonly IIdentityService _identityService;
     private readonly ISecurityAuditLog _auditLog;
     private readonly ICurrentTenant _tenant;
+    private readonly IFieldEncryptor _encryptor;
 
-    public CreateUserDetailsCommandHandler(IApplicationDbContext context, IIdentityService identityService, ISecurityAuditLog auditLog, ICurrentTenant tenant)
+    public CreateUserDetailsCommandHandler(IApplicationDbContext context, IIdentityService identityService, ISecurityAuditLog auditLog, ICurrentTenant tenant, IFieldEncryptor encryptor)
     {
         _context = context;
         _identityService = identityService;
         _auditLog = auditLog;
         _tenant = tenant;
+        _encryptor = encryptor;
     }
 
     public async Task<Guid> Handle(CreateUserDetailsCommand request, CancellationToken cancellationToken)
@@ -78,6 +81,13 @@ public class CreateUserDetailsCommandHandler
         var schoolId = _tenant.SchoolId;
 
         var person = UserDetails.Create(schoolId, request.FirstName, request.MiddleName, request.LastName, request.UserType, request.Phone);
+
+        var identity = await IdentityDocumentChecks.CheckAsync(
+            _context, schoolId, request.IdentityDocument, request.IdentityNumber, nameof(CreateUserDetailsCommand.IdentityNumber), cancellationToken);
+        if (identity is { } checkedIdentity)
+        {
+            person.RecordIdentityDocument(checkedIdentity.Type, await _encryptor.EncryptAsync(checkedIdentity.Number, cancellationToken));
+        }
 
         // One transaction: the person and their account are saved together or not at all.
         var accountId = await _context.ExecuteInTransactionAsync(async token =>

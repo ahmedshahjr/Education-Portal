@@ -65,6 +65,31 @@
             <mat-hint i18n="@@people.optional">Optional.</mat-hint>
           }
         </mat-form-field>
+        @if (documents().length > 0) {
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admission.identityDocument">Identity document</mat-label>
+            <mat-select formControlName="identityDocument">
+              <mat-option [value]="null" i18n="@@people.identityDocumentNone">None</mat-option>
+              @for (document of documents(); track document) {
+                <mat-option [value]="document">{{ documentLabel(document) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admission.identityNumber">Identity number</mat-label>
+            <input matInput formControlName="identityNumber" dir="ltr" autocomplete="off" [attr.maxlength]="identityNumberMaxLength" />
+            @if (form.controls.identityNumber.hasError('documentRequired')) {
+              <mat-error i18n="@@admission.identityDocumentRequired">Choose the identity document for this number.</mat-error>
+            } @else if (form.controls.identityNumber.hasError('required')) {
+              <mat-error i18n="@@admission.required">This field is required.</mat-error>
+            } @else if (form.controls.identityNumber.hasError('notConfirmed')) {
+              <mat-error i18n="@@admission.identityFormatNotConfirmed">The number format for this document is not confirmed yet.</mat-error>
+            } @else if (form.controls.identityNumber.invalid) {
+              <mat-error i18n="@@admission.identityNumberInvalid">The number is not in the format of this document.</mat-error>
+            }
+          </mat-form-field>
+        }
       </div>
 
       @if (showAdmissionNote()) {

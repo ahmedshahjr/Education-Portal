@@ -2,6 +2,7 @@ using System.Globalization;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.CountryPacks;
 using EducationPortal.Domain.Constants;
 
 namespace EducationPortal.Application.Schools.Commands.UpdateSchoolCountry;
@@ -55,6 +56,7 @@ public class UpdateSchoolCountryCommandHandler
             : null;
 
         school.AssignCountry(countryId);
+        await CountryPackBinder.BindAsync(_context, school, countryId, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(

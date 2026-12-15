@@ -36,6 +36,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Country> Countries => Set<Country>();
 
+    public DbSet<CountryPack> CountryPacks => Set<CountryPack>();
+
     public DbSet<State> States => Set<State>();
 
     public DbSet<City> Cities => Set<City>();

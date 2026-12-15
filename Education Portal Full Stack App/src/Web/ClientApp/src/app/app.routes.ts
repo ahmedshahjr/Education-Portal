@@ -94,6 +94,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/countries/countries.page').then((m) => m.CountriesPage),
       },
       {
+        path: 'country-packs',
+        canActivate: [masterAdministratorGuard],
+        loadComponent: () => import('./features/country-packs/country-packs.page').then((m) => m.CountryPacksPage),
+      },
+      {
         path: 'modules',
         canActivate: [masterAdministratorGuard],
         loadComponent: () => import('./features/modules/modules.page').then((m) => m.ModulesPage),

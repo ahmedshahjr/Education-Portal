@@ -13,6 +13,9 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
 {
     public const int NameMaxLength = 100;
 
+    /// <summary>Room for the encrypted identity number (the envelope of the field encryption, EDP-4).</summary>
+    public const int IdentityNumberEncryptedMaxLength = 128;
+
     private UserDetails()
     {
         // For EF Core.
@@ -110,4 +113,30 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
     public UserType UserType { get; private set; }
 
     public string? Phone { get; private set; }
+
+    /// <summary>The national identity document of the person, when the school's country asks for one.</summary>
+    public IdentityDocumentType? IdentityDocument { get; private set; }
+
+    /// <summary>The encrypted number of <see cref="IdentityDocument"/>. Never stored in plain text (EDP-4).</summary>
+    public string? IdentityNumberEncrypted { get; private set; }
+
+    /// <summary>Records the identity document and its already encrypted number. Both are set, or both are cleared.</summary>
+    public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber)
+    {
+        if (IsDeleted)
+        {
+            throw new InvalidOperationException("A deleted person cannot be changed.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(encryptedNumber);
+        IdentityDocument = document;
+        IdentityNumberEncrypted = encryptedNumber;
+    }
+
+    /// <summary>Removes the identity document of the person.</summary>
+    public void ClearIdentityDocument()
+    {
+        IdentityDocument = null;
+        IdentityNumberEncrypted = null;
+    }
 }

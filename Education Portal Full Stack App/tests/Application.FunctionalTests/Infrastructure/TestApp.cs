@@ -316,6 +316,12 @@ public static class TestApp
         {
             await AddAsync(ModuleDependency.Create(modules[moduleCode], modules[requiresCode]));
         }
+        // The country packs (EDP-26) are seeded data too.
+        foreach (var pack in CountryPackCatalog.CreatePacks())
+        {
+            await AddAsync(pack);
+        }
+
         MasterSchoolId = master.Id;
         MasterSchoolPublicId = master.PublicId;
         UseTenant(MasterSchoolId, isMaster: true);

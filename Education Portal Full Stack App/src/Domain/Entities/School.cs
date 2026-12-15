@@ -101,6 +101,22 @@ public class School : BaseSoftDeletableEntity
     /// </summary>
     public int? CountryId { get; private set; }
 
+    /// <summary>The country pack code the school is bound to (EDP-26), or <c>null</c> until it is bound.</summary>
+    public string? CountryPackCode { get; private set; }
+
+    /// <summary>The version of the bound country pack (EDP-26), or <c>null</c> until it is bound.</summary>
+    public int? CountryPackVersion { get; private set; }
+
+    /// <summary>Binds the school to a country pack version. Set by the country assignment, never by the client.</summary>
+    public void BindCountryPack(string code, int version)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
+        ArgumentOutOfRangeException.ThrowIfLessThan(version, 1, nameof(version));
+
+        CountryPackCode = code.Trim().ToUpperInvariant();
+        CountryPackVersion = version;
+    }
+
     public void AssignCountry(int? countryId)
     {
         if (countryId is <= 0)
