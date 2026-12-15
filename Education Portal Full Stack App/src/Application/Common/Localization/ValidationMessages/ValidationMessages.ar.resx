@@ -519,4 +519,16 @@
   <data name="DevelopmentDataTooManyPeople" xml:space="preserve">
     <value>لا يمكن أن ينشئ الطلب أكثر من {0} شخص.</value>
   </data>
+  <data name="IdentityDocumentNotInCountry" xml:space="preserve">
+    <value>هذا المستند غير مستخدم في دولة المدرسة.</value>
+  </data>
+  <data name="IdentityFormatNotConfirmed" xml:space="preserve">
+    <value>لم يتم تأكيد صيغة رقم هذا المستند بعد.</value>
+  </data>
+  <data name="IdentityNumberInvalid" xml:space="preserve">
+    <value>رقم الهوية ليس بالصيغة المطلوبة لهذا المستند.</value>
+  </data>
+  <data name="IdentityDocumentRequiresNumber" xml:space="preserve">
+    <value>أدخل نوع المستند ورقمه معاً، أو لا تدخل أيهما.</value>
+  </data>
 </root>

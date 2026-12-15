@@ -858,6 +858,42 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         /// <summary>
+        ///   Looks up a localized string similar to This identity document is not used in the school's country.
+        /// </summary>
+        internal static string IdentityDocumentNotInCountry {
+            get {
+                return ResourceManager.GetString("IdentityDocumentNotInCountry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The number format for this identity document is not confirmed yet.
+        /// </summary>
+        internal static string IdentityFormatNotConfirmed {
+            get {
+                return ResourceManager.GetString("IdentityFormatNotConfirmed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The identity number is not in the format of this document.
+        /// </summary>
+        internal static string IdentityNumberInvalid {
+            get {
+                return ResourceManager.GetString("IdentityNumberInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter both the identity document and its number, or neither.
+        /// </summary>
+        internal static string IdentityDocumentRequiresNumber {
+            get {
+                return ResourceManager.GetString("IdentityDocumentRequiresNumber", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The student must be {0} to {1} years old on the admission date..
         /// </summary>
         internal static string StudentAgeOutOfRange {

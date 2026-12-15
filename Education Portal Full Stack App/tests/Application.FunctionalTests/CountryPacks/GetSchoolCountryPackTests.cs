@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using EducationPortal.Application.CountryPacks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Enums;
 using Shouldly;
 
 namespace EducationPortal.Application.FunctionalTests.CountryPacks;
@@ -15,6 +18,7 @@ public class GetSchoolCountryPackTests : TestBase
 {
     private const string SchoolDomain = "school1.localhost";
     private const string SchoolAdminEmail = "admin@school1.local";
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     [Test]
     public async Task ShouldReturnThePackTheSchoolIsBoundTo()
@@ -33,8 +37,12 @@ public class GetSchoolCountryPackTests : TestBase
         using var response = await session.GetAsync("/api/CountryPacks/current");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var pack = await response.Content.ReadFromJsonAsync<SchoolCountryPackDto>();
-        pack.ShouldBe(new SchoolCountryPackDto("PK", "Pakistan", 1));
+        var pack = await response.Content.ReadFromJsonAsync<SchoolCountryPackDto>(Json);
+        pack.ShouldNotBeNull();
+        pack.Code.ShouldBe("PK");
+        pack.Name.ShouldBe("Pakistan");
+        pack.Version.ShouldBe(1);
+        pack.IdentityDocuments.ShouldBe([IdentityDocumentType.Cnic]);
     }
 
     [Test]

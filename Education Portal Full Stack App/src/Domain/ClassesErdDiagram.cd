@@ -869,5 +869,19 @@
       <FileName>Entities\CountryPackCatalog.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Enum Name="EducationPortal.Domain.Enums.IdentityDocumentType" Collapsed="true">
+    <Position X="0.5" Y="24.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\IdentityDocumentType.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.ValueObjects.IdentityDocumentRules" Collapsed="true">
+    <Position X="2.75" Y="24.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>ValueObjects\IdentityDocumentRules.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

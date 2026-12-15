@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.CountryPacks.Common;
+using EducationPortal.Domain.ValueObjects;
 
 namespace EducationPortal.Application.CountryPacks.Queries.GetSchoolCountryPack;
 
@@ -41,10 +42,14 @@ public class GetSchoolCountryPackQueryHandler
         var code = binding.CountryPackCode;
         var version = binding.CountryPackVersion.Value;
 
-        return await _context.CountryPacks
+        var pack = await _context.CountryPacks
             .AsNoTracking()
             .Where(p => p.Code == code && p.Version == version)
-            .Select(p => new SchoolCountryPackDto(p.Code, p.Name, p.Version))
+            .Select(p => new { p.Code, p.Name, p.Version })
             .SingleOrDefaultAsync(cancellationToken);
+
+        return pack is null
+            ? null
+            : new SchoolCountryPackDto(pack.Code, pack.Name, pack.Version, IdentityDocumentRules.ForCountryPack(pack.Code));
     }
 }

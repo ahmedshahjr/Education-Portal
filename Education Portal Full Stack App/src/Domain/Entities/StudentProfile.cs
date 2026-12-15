@@ -23,6 +23,9 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     public const int ClassMaxLength = 50;
     public const int PreviousSchoolMaxLength = 200;
 
+    /// <summary>The encrypted number: base64 of a 12-byte nonce, a 16-byte tag and the number.</summary>
+    public const int IdentityNumberEncryptedMaxLength = 128;
+
     /// <summary>The youngest and oldest age, in whole years on the admission date, that the portal accepts.</summary>
     public const int MinimumAgeYears = 3;
     public const int MaximumAgeYears = 30;
@@ -189,6 +192,20 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     public string GuardianPhone { get; private set; }
 
     public DateOnly AdmissionDate { get; private set; }
+
+    /// <summary>The identity document the school's country pack asked for, when one was recorded (EDP-27). Optional.</summary>
+    public IdentityDocumentType? IdentityDocument { get; private set; }
+
+    /// <summary>The identity number, encrypted with AES-256-GCM (EDP-4). Never returned by the API.</summary>
+    public string? IdentityNumberEncrypted { get; private set; }
+
+    /// <summary>Records the identity document with its number already encrypted by the caller.</summary>
+    public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(encryptedNumber);
+        IdentityDocument = document;
+        IdentityNumberEncrypted = encryptedNumber;
+    }
 }
 
 /// <summary>The fields of an admission form, as the administrator enters them.</summary>
