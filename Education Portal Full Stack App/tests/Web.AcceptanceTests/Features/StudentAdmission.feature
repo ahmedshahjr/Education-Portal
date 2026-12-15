@@ -1,0 +1,14 @@
+@StudentAdmission
+Feature: Admit a student with an identity document
+
+Scenario: A school in Pakistan can choose the CNIC when it admits a student
+    Given a school in Pakistan registered by its administrator
+    When the school administrator opens the student admission form
+    Then the identity document choices include "CNIC (Pakistan)"
+
+Scenario: A CNIC in the wrong format is refused before the form is sent
+    Given a school in Pakistan registered by its administrator
+    When the school administrator opens the student admission form
+    And the school administrator chooses the identity document "CNIC (Pakistan)" with the number "12345"
+    Then the identity number shows the format error
+    And the admit student button is disabled
