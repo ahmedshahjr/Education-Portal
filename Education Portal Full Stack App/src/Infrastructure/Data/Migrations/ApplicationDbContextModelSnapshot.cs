@@ -2374,6 +2374,12 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int?>("CountryId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("CountryPackCode")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("CountryPackVersion")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("timestamp with time zone");
 
