@@ -79,6 +79,26 @@ html.dark-theme {
 
   --mat-menu-container-color: var(--mm-bg-surface);
   --mat-menu-container-shape: var(--mm-radius-md);
+  --mat-menu-item-hover-state-layer-color: var(--mm-state-hover-light);
+  --mat-menu-item-focus-state-layer-color: var(--mm-state-hover-light);
+  --mat-menu-item-label-text-color: var(--mm-text-primary);
+  --mat-menu-item-icon-color: var(--mm-text-muted);
+
+  --mat-select-panel-background-color: var(--mm-bg-surface);
+  --mat-option-hover-state-layer-color: var(--mm-state-hover-light);
+  --mat-option-focus-state-layer-color: var(--mm-state-hover-light);
+  --mat-option-selected-state-layer-color: var(--mm-light-primary);
+  --mat-option-selected-state-label-text-color: var(--mm-primary);
+  --mat-option-label-text-color: var(--mm-text-primary);
+
+  --mat-button-toggle-state-layer-color: var(--mm-state-hover-light);
+  --mat-checkbox-unselected-hover-state-layer-color: var(--mm-checkbox-hover-light);
+  --mat-stepper-header-focus-state-layer-color: var(--mm-state-hover-light);
+  --mat-stepper-header-hover-state-layer-color: var(--mm-state-hover-light);
+  --mat-expansion-header-hover-state-layer-color: var(--mm-state-hover-light);
+  --mat-icon-button-hover-state-layer-color: var(--mm-primary);
+  --mat-icon-button-focus-state-layer-color: var(--mm-primary);
+  --mat-button-text-hover-state-layer-color: var(--mm-primary);
 
   --mat-dialog-container-color: var(--mm-bg-surface);
   --mat-dialog-container-shape: var(--mm-radius-lg);
@@ -133,6 +153,7 @@ html.dark-theme {
   --mat-form-field-outlined-hover-outline-color: var(--mm-border-hover);
   --mat-checkbox-unselected-hover-state-layer-color: var(--mm-state-hover-dark);
   --mat-menu-item-hover-state-layer-color: var(--mm-state-hover-dark);
+  --mat-menu-item-focus-state-layer-color: var(--mm-state-hover-dark);
   --mat-button-toggle-state-layer-color: var(--mm-state-hover-dark);
   --mat-option-focus-state-layer-color: var(--mm-state-hover-dark);
   --mat-option-hover-state-layer-color: var(--mm-state-hover-dark);
@@ -163,11 +184,33 @@ html.card-bordered .mat-mdc-card.mm-elevated {
   border: 1px solid var(--mm-border-color) !important;
 }
 
-.mat-mdc-menu-panel {
+.mat-mdc-menu-panel,
+.mat-mdc-select-panel {
   border-radius: var(--mm-radius-md) !important;
   box-shadow: var(--mm-shadow-lg) !important;
   border: 1px solid var(--mm-border-color);
   background-color: var(--mm-bg-surface) !important;
+}
+
+.mat-mdc-menu-item .mat-mdc-menu-item-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mat-mdc-menu-item:hover:not([disabled]):not(.mm-signout) {
+  color: var(--mm-primary);
+}
+
+.mm-topbar .mm-language-btn.mat-mdc-button {
+  color: var(--mm-text-primary);
+  border-radius: var(--mm-radius-pill);
+  transition: color var(--mm-duration) var(--mm-ease),
+              background-color var(--mm-duration) var(--mm-ease);
+
+  &:hover {
+    color: var(--mm-primary);
+  }
 }
 
 // School calendar marks (academic calendar page): a dot under each day with a holiday (error colour) or an event (primary).

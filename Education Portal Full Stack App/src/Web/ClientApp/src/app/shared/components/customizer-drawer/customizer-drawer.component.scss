@@ -65,6 +65,12 @@
   cursor: pointer;
   transition: all var(--mm-duration) var(--mm-ease);
 
+  &:hover:not(.is-active) {
+    border-color: var(--mm-primary);
+    background-color: var(--mm-bg-hover);
+    color: var(--mm-primary);
+  }
+
   &.is-active {
     background-color: var(--mm-light-primary);
     border-color: var(--mm-primary);
