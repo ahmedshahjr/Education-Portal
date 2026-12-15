@@ -151,7 +151,7 @@ $bp-xs: 480px;
   --mm-sidebar-width: 265px;
   --mm-sidebar-mini-width: 80px;
   --mm-header-height: 70px;
-  --mm-nav-item-height: 45px;
+  --mm-nav-item-height: 40px;
 
   // Transitions
   --mm-ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -166,8 +166,8 @@ $bp-xs: 480px;
   --mm-sidebar-text: var(--mm-text-primary);
   --mm-sidebar-muted: var(--mm-text-muted);
   --mm-sidebar-hover-bg: var(--mm-bg-hover);
-  --mm-sidebar-active-bg: var(--mm-primary);
-  --mm-sidebar-active-text: var(--mm-text-inverse);
+  --mm-sidebar-active-bg: var(--mm-light-primary);
+  --mm-sidebar-active-text: var(--mm-primary);
   --mm-auth-aside-bg: #111c2d;
   --mm-auth-aside-text: #ffffff;
 }

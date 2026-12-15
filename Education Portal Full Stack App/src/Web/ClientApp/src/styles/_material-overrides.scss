@@ -86,14 +86,21 @@ html.dark-theme {
   --mat-table-background-color: var(--mm-bg-surface);
   --mat-paginator-container-background-color: var(--mm-bg-surface);
 
+  --mat-form-field-container-height: 40px;
+  --mat-form-field-container-vertical-padding: 8px;
+  --mat-form-field-container-text-tracking: unset;
   --mat-form-field-outlined-container-shape: var(--mm-radius-sm);
   --mat-form-field-outlined-outline-color: var(--mm-border-color);
   --mat-form-field-outlined-hover-outline-color: var(--mm-primary);
 
-  --mat-button-filled-container-shape: var(--mm-radius-md);
-  --mat-button-outlined-container-shape: var(--mm-radius-md);
-  --mat-button-protected-container-shape: var(--mm-radius-md);
-  --mat-button-text-container-shape: var(--mm-radius-md);
+  --mat-button-filled-container-shape: var(--mm-radius-pill);
+  --mat-button-outlined-container-shape: var(--mm-radius-pill);
+  --mat-button-protected-container-shape: var(--mm-radius-pill);
+  --mat-button-text-container-shape: var(--mm-radius-pill);
+  --mat-button-filled-container-height: 40px;
+  --mat-button-outlined-container-height: 40px;
+  --mat-button-protected-container-height: 40px;
+  --mat-button-text-container-height: 40px;
 
   // Datepicker and calendar: the theme has no calendar of its own, so Material's is drawn in the theme's tokens.
   --mat-datepicker-calendar-container-background-color: var(--mm-bg-surface);

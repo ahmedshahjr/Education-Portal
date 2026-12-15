@@ -81,19 +81,25 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 4px 18px 28px;
+  padding: 4px 14px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+
+  &:hover {
+    scrollbar-color: var(--mm-scrollbar-thumb) transparent;
+  }
 }
 
 .mm-nav-section {
   & + & {
-    margin-top: 12px;
-    padding-top: 12px;
+    margin-top: 8px;
+    padding-top: 8px;
     border-top: 1px dashed var(--mm-border-color);
   }
 }
 
 .mm-nav-caption {
-  padding-block: 8px 10px;
+  padding-block: 6px;
   padding-inline: 12px;
   font-size: var(--mm-text-xs);
   font-weight: 600;
@@ -138,11 +144,11 @@
   background: transparent;
   width: 100%;
   height: var(--mm-nav-item-height);
-  padding: 0 16px;
+  padding: 0 12px;
   border-radius: var(--mm-radius-card);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   color: var(--mm-sidebar-text);
   font-size: var(--mm-text-sm);
   font-weight: 400;
@@ -151,9 +157,14 @@
   transition: background-color var(--mm-duration) var(--mm-ease),
               color var(--mm-duration) var(--mm-ease);
 
-  &:hover:not(.is-active) {
+  &:hover:not(.is-active),
+  &.is-open:not(.is-active) {
     background-color: var(--mm-sidebar-hover-bg);
     color: var(--mm-sidebar-active-text);
+  }
+
+  &.is-open:not(.is-active) {
+    font-weight: 500;
   }
 
   &.is-active {
@@ -163,7 +174,7 @@
   }
 
   &--child {
-    height: 38px;
+    height: 36px;
     padding: 0 12px;
     font-size: 0.84rem;
   }
