@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.CountryPacks;
 using EducationPortal.Application.Modules.Common;
 using EducationPortal.Application.Subscriptions.Common;
 using EducationPortal.Domain.Entities;
@@ -56,7 +57,9 @@ public static class SchoolRegistration
 
         var school = School.Create(request.Name, request.Domain);
         school.AssignToTenant(tenantId);
-        school.AssignCountry(await context.Countries.ResolveIdAsync(request.CountryId, cancellationToken));
+        var countryId = await context.Countries.ResolveIdAsync(request.CountryId, cancellationToken);
+        school.AssignCountry(countryId);
+        await CountryPackBinder.BindAsync(context, school, countryId, cancellationToken);
         school.AssignDataRegion(request.DataRegion);
 
         context.Schools.Add(school);
