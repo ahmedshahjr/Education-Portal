@@ -4,11 +4,12 @@ namespace EducationPortal.Web.AcceptanceTests.StepDefinitions;
 public sealed class StudentAdmissionStepDefinitions(
     RegisterSchoolPage registerSchoolPage,
     LoginPage loginPage,
-    StudentAdmissionPage studentAdmissionPage)
+    StudentAdmissionPage studentAdmissionPage,
+    PersonPage personPage)
 {
     private const string AdministratorPassword = "Admission-Scenario-Only-2026!";
 
-    [BeforeScenario("StudentAdmission")]
+    [BeforeScenario("StudentAdmission or PeopleIdentity")]
     public static async Task BeforeStudentAdmissionScenario(IObjectContainer container)
     {
         // A fresh browser context per scenario: each school has its own administrator and session.
@@ -18,9 +19,10 @@ public sealed class StudentAdmissionStepDefinitions(
         container.RegisterInstanceAs(new RegisterSchoolPage(page));
         container.RegisterInstanceAs(new LoginPage(page));
         container.RegisterInstanceAs(new StudentAdmissionPage(page));
+        container.RegisterInstanceAs(new PersonPage(page));
     }
 
-    [AfterScenario("StudentAdmission")]
+    [AfterScenario("StudentAdmission or PeopleIdentity")]
     public static async Task AfterStudentAdmissionScenario(IObjectContainer container)
     {
         await container.Resolve<IBrowserContext>().DisposeAsync();
@@ -58,4 +60,20 @@ public sealed class StudentAdmissionStepDefinitions(
     [Then("the admit student button is disabled")]
     public Task ThenTheAdmitStudentButtonIsDisabled()
         => studentAdmissionPage.AssertAdmitButtonDisabled();
+
+    [When("the school administrator opens the add person form")]
+    public Task WhenTheSchoolAdministratorOpensTheAddPersonForm()
+        => personPage.GotoAsync();
+
+    [Then("the person form identity document choices include {string}")]
+    public Task ThenThePersonFormIdentityDocumentChoicesInclude(string documentName)
+        => personPage.AssertDocumentChoiceOffered(documentName);
+
+    [When("the school administrator enters the person identity document {string} with the number {string}")]
+    public Task WhenTheSchoolAdministratorEntersThePersonIdentityDocumentWithTheNumber(string documentName, string number)
+        => personPage.EnterDocumentAndNumber(documentName, number);
+
+    [Then("the person form identity number shows the format error")]
+    public Task ThenThePersonFormIdentityNumberShowsTheFormatError()
+        => personPage.AssertNumberFormatErrorShown();
 }
