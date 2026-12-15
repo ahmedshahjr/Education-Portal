@@ -47,6 +47,18 @@ public class UserDetailsIdentityTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseAForeignDocumentForAPersonAsARegionFeatureNotEnabled()
+    {
+        using var session = await SignInSchoolAsync("PK", "Pakistan");
+
+        using var response = await session.PostAsync("/api/UserDetails", Person(IdentityDocumentType.SaudiNationalId, "1234567890"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        var body = await response.Content.ReadAsStringAsync();
+        body.ShouldContain("REGION_FEATURE_NOT_ENABLED");
+    }
+
+    [Test]
     public async Task ShouldKeepTheStoredNumberWhenAnUpdateDoesNotSendIt()
     {
         using var session = await SignInSchoolAsync("PK", "Pakistan");

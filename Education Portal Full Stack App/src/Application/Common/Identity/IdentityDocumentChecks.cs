@@ -41,7 +41,8 @@ public static class IdentityDocumentChecks
 
         if (!IdentityDocumentRules.ForCountryPack(packCode).Contains(type))
         {
-            throw Refused(propertyName, ValidationMessages.IdentityDocumentNotInCountry);
+            // A foreign field is refused as a forbidden write, not as a wrong value (EDP-5, REGION_FEATURE_NOT_ENABLED).
+            throw new RegionFeatureNotEnabledException(type.ToString());
         }
 
         if (!IdentityDocumentRules.IsFormatConfirmed(type))
