@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -9,8 +10,9 @@ import { catchError, map, switchMap } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { phoneValidator } from '../../shared/validation/contact-validators';
+import { identityDocumentLabel, identityNumberValidator, IDENTITY_NUMBER_MAX_LENGTH } from '../../shared/validation/identity-number-validators';
 import { ToastService } from '../../shared/services/toast.service';
-import { UserDetailsClient, UserDetailsDto, UserType } from '../../web-api-client';
+import { CountryPacksClient, IdentityDocumentType, UserDetailsClient, UserDetailsDto, UserType } from '../../web-api-client';
 import { buildPersonChanges, needsAdmissionDetails } from './person-changes';
 import { PersonFormData, PersonFormResult } from './person-form.models';
 import { PersonFormDataService } from './person-form-data.service';
@@ -37,6 +39,8 @@ export class PersonPageComponent {
   private readonly saver = inject(PersonSaverService);
   private readonly toast = inject(ToastService);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly packs = inject(CountryPacksClient);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly types = [UserType.Principal, UserType.Teacher, UserType.Staff, UserType.Student, UserType.Parent];
   protected readonly loading = signal(true);
@@ -56,7 +60,16 @@ export class PersonPageComponent {
   protected readonly showAdmissionNote = signal(false);
   protected readonly showChildren = signal(false);
 
+  /** The identity documents the school's country pack asks for; empty when it asks for none (EDP-27). */
+  protected readonly documents = signal<readonly IdentityDocumentType[]>([]);
+  protected readonly identityNumberMaxLength = IDENTITY_NUMBER_MAX_LENGTH;
+
   constructor() {
+    this.packs.getCurrentSchoolCountryPack().subscribe({
+      next: (pack) => this.documents.set(pack?.identityDocuments ?? []),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
+    });
+
     const id = this.route.snapshot.paramMap.get('id');
     if (id === null || id === 'new') {
       this.start(null);
@@ -116,18 +129,33 @@ export class PersonPageComponent {
       lastName: [person?.lastName ?? '', [Validators.required, Validators.maxLength(100)]],
       userType: [person?.userType ?? UserType.Teacher, [Validators.required]],
       phone: [person?.phone ?? '', [Validators.maxLength(30), phoneValidator]],
+      identityDocument: [null as IdentityDocumentType | null],
+      identityNumber: ['', [identityNumberValidator(null)]],
       email: ['', [Validators.maxLength(256)]],
       oneTimePassword: ['', [Validators.maxLength(128)]],
       children: [[...(data?.currentChildIds ?? [])] as string[]],
       roles: [[...(data?.currentRoleIds ?? [])] as string[]],
       campuses: [[...(data?.currentCampusIds ?? [])] as string[]],
     });
+    // The number's format depends on the chosen document, so the check is rebuilt when the document changes.
+    built.controls.identityDocument.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((document) => {
+        built.controls.identityNumber.setValidators([identityNumberValidator(document)]);
+        built.controls.identityNumber.updateValueAndValidity();
+      });
+
     if (adding) {
       // Adding a person creates their login, so the email and the one-time password are required.
       built.controls.email.setValidators([Validators.required, Validators.email, Validators.maxLength(256)]);
       built.controls.oneTimePassword.setValidators([Validators.required, Validators.minLength(15), Validators.maxLength(128)]);
     }
     return built;
+  }
+
+  /** The document's name as the form shows it. */
+  protected documentLabel(document: IdentityDocumentType): string {
+    return identityDocumentLabel(document);
   }
 
   protected save(): void {
@@ -137,8 +165,10 @@ export class PersonPageComponent {
     }
 
     const value = this.form.getRawValue();
+    // A stored document is removed only when it was emptied on purpose; an untouched one stays (its number is never shown).
+    const clearIdentityDocument = !this.adding && this.form.controls.identityDocument.dirty && value.identityDocument === null;
     const result: PersonFormResult = {
-      fields: buildPersonChanges(value, this.adding),
+      fields: buildPersonChanges({ ...value, clearIdentityDocument }, this.adding),
       childIds: value.userType === UserType.Parent ? value.children : [],
       roleIds: value.roles,
       campusIds: value.campuses,

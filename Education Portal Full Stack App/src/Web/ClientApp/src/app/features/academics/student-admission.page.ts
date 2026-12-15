@@ -13,7 +13,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { ToastService } from '../../shared/services/toast.service';
 import { ageOn, dayNumber } from '../../shared/validation/date-validators';
 import { phoneValidator } from '../../shared/validation/contact-validators';
-import { identityNumberValidator, IDENTITY_NUMBER_MAX_LENGTH } from '../../shared/validation/identity-number-validators';
+import { identityDocumentLabel, identityNumberValidator, IDENTITY_NUMBER_MAX_LENGTH } from '../../shared/validation/identity-number-validators';
 import { CountryPacksClient, CreateStudentAdmissionCommand, Gender, IdentityDocumentType, StudentAdmissionsClient } from '../../web-api-client';
 
 /** The youngest and oldest a student can be on the admission date (StudentProfile.MinimumAgeYears and MaximumAgeYears). */
@@ -148,20 +148,8 @@ export class StudentAdmissionPage {
       });
   }
 
-  /** The document's name as the form shows it. */
   protected documentLabel(document: IdentityDocumentType): string {
-    switch (document) {
-      case IdentityDocumentType.Cnic:
-        return $localize`:@@admission.doc.cnic:CNIC (Pakistan)`;
-      case IdentityDocumentType.SaudiNationalId:
-        return $localize`:@@admission.doc.saudiNationalId:National ID (Saudi Arabia)`;
-      case IdentityDocumentType.SaudiIqama:
-        return $localize`:@@admission.doc.saudiIqama:Iqama (Saudi Arabia)`;
-      case IdentityDocumentType.EmiratesId:
-        return $localize`:@@admission.doc.emiratesId:Emirates ID (UAE)`;
-      case IdentityDocumentType.UaeIqama:
-        return $localize`:@@admission.doc.uaeIqama:Iqama (UAE)`;
-    }
+    return identityDocumentLabel(document);
   }
 
   protected save(): void {

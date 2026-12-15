@@ -35,3 +35,19 @@ export function identityNumberValidator(document: IdentityDocumentType | null): 
     return format.test(value) ? null : { identityNumber: true };
   };
 }
+
+/** The document's name as the forms show it (the translations are shared by admission and the people forms). */
+export function identityDocumentLabel(document: IdentityDocumentType): string {
+  switch (document) {
+    case IdentityDocumentType.Cnic:
+      return $localize`:@@admission.doc.cnic:CNIC (Pakistan)`;
+    case IdentityDocumentType.SaudiNationalId:
+      return $localize`:@@admission.doc.saudiNationalId:National ID (Saudi Arabia)`;
+    case IdentityDocumentType.SaudiIqama:
+      return $localize`:@@admission.doc.saudiIqama:Iqama (Saudi Arabia)`;
+    case IdentityDocumentType.EmiratesId:
+      return $localize`:@@admission.doc.emiratesId:Emirates ID (UAE)`;
+    case IdentityDocumentType.UaeIqama:
+      return $localize`:@@admission.doc.uaeIqama:Iqama (UAE)`;
+  }
+}

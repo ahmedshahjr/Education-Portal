@@ -41,6 +41,7 @@
     "nav.countryPacks": "حزم الدول",
     "people.deleteUser": "حذف {$INTERPOLATION}",
     "people.editUser": "تعديل {$INTERPOLATION}",
+    "people.identityDocumentNone": "لا شيء",
     "roles.deleteRole": "حذف {$INTERPOLATION}",
     "roles.editRole": "تعديل {$INTERPOLATION}",
     "roles.notFound": "لم يتم العثور على هذا الدور.",
