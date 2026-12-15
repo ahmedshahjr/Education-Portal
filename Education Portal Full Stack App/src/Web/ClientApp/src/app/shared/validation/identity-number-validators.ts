@@ -4,11 +4,12 @@ import { IdentityDocumentType } from '../../web-api-client';
 /** The longest number any identity document is accepted with; mirrors IdentityDocumentRules.NumberMaxLength on the server. */
 export const IDENTITY_NUMBER_MAX_LENGTH = 32;
 
-/** The number formats the server accepts (IdentityDocumentRules). The UAE documents are not listed: their format is TODO. */
+/** The number formats the server accepts (IdentityDocumentRules). The UAE Iqama is not listed: its format is TODO. */
 const FORMATS: Partial<Record<IdentityDocumentType, RegExp>> = {
   [IdentityDocumentType.Cnic]: /^[0-9]{5}-[0-9]{7}-[0-9]$/,
   [IdentityDocumentType.SaudiNationalId]: /^1[0-9]{9}$/,
   [IdentityDocumentType.SaudiIqama]: /^2[0-9]{9}$/,
+  [IdentityDocumentType.EmiratesId]: /^784-?[0-9]{4}-?[0-9]{7}-?[0-9]$/,
 };
 
 /**

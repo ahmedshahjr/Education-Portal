@@ -15,9 +15,9 @@ public enum IdentityDocumentType
     /// <summary>Saudi Arabia's Iqama, the residence ID for foreign residents.</summary>
     SaudiIqama = 3,
 
-    /// <summary>The UAE's Emirates ID. Its number format is not confirmed yet (TODO).</summary>
+    /// <summary>The UAE's Emirates ID: 15 digits, 784-YYYY-NNNNNNN-C.</summary>
     EmiratesId = 4,
 
-    /// <summary>The UAE's Iqama. Its number format is not confirmed yet (TODO).</summary>
+    /// <summary>The UAE's Iqama. Its number format is not confirmed yet (TODO), so it is refused.</summary>
     UaeIqama = 5,
 }

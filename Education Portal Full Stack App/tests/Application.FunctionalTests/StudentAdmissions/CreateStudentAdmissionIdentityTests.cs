@@ -59,11 +59,24 @@ public class CreateStudentAdmissionIdentityTests : TestBase
     }
 
     [Test]
-    public async Task ShouldRefuseAnEmiratesIdWhileItsFormatIsNotConfirmed()
+    public async Task ShouldStoreAnEmiratesIdInItsConfirmedFormat()
     {
         using var session = await SignInSchoolAsync("AE", "United Arab Emirates");
 
         using var response = await session.PostAsync("/api/StudentAdmissions", Admission(IdentityDocumentType.EmiratesId, "784-1990-1234567-1"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var stored = await ReadIdentityAsync();
+        stored.Document.ShouldBe(IdentityDocumentType.EmiratesId);
+        (await DecryptAsync(stored.Cipher!)).ShouldBe("784-1990-1234567-1");
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnUaeIqamaWhileItsFormatIsNotConfirmed()
+    {
+        using var session = await SignInSchoolAsync("AE", "United Arab Emirates");
+
+        using var response = await session.PostAsync("/api/StudentAdmissions", Admission(IdentityDocumentType.UaeIqama, "1234567890"));
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await ReadIdentityAsync()).Document.ShouldBeNull();

@@ -45,7 +45,7 @@ describe('StudentAdmissionPage identity document', () => {
     expect(form.controls.identityNumber.valid).toBe(true);
   });
 
-  it('asks for a document when a number is typed, and refuses the UAE document while its format is not confirmed', async () => {
+  it('asks for a document when a number is typed, and refuses the UAE Iqama while its format is not confirmed', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
     http.expectOne('/api/CountryPacks/current').flush(
@@ -63,6 +63,9 @@ describe('StudentAdmissionPage identity document', () => {
     expect(form.controls.identityNumber.hasError('documentRequired')).toBe(true);
 
     form.controls.identityDocument.setValue(IdentityDocumentType.EmiratesId);
+    expect(form.controls.identityNumber.valid).toBe(true);
+
+    form.controls.identityDocument.setValue(IdentityDocumentType.UaeIqama);
     expect(form.controls.identityNumber.hasError('notConfirmed')).toBe(true);
   });
 
