@@ -19,11 +19,15 @@ public static class IdentityDocumentRules
     private static readonly Regex SaudiNationalIdPattern = new(@"^1[0-9]{9}$", RegexOptions.CultureInvariant);
     private static readonly Regex SaudiIqamaPattern = new(@"^2[0-9]{9}$", RegexOptions.CultureInvariant);
 
+    // 15 digits: 784, the year, a 7-digit sequence and a check digit, with optional hyphens. Source: Microsoft Purview's UAE
+    // identity card definition and the Emirates ID format guide (see the PR). The Luhn check is not applied yet.
+    private static readonly Regex EmiratesIdPattern = new(@"^784-?[0-9]{4}-?[0-9]{7}-?[0-9]$", RegexOptions.CultureInvariant);
+
     /// <summary>
-    /// Whether the number format of the document is confirmed. The Emirates ID and the UAE Iqama are not yet (TODO), so
-    /// no number for them is accepted until the format is given.
+    /// Whether the number format of the document is confirmed. The UAE Iqama is not (TODO: no published format was found),
+    /// so no number for it is accepted until the format is given.
     /// </summary>
-    public static bool IsFormatConfirmed(IdentityDocumentType document) => document is not (IdentityDocumentType.EmiratesId or IdentityDocumentType.UaeIqama);
+    public static bool IsFormatConfirmed(IdentityDocumentType document) => document is not IdentityDocumentType.UaeIqama;
 
     /// <summary>Whether the number has the format of the document. Only for a document whose format is confirmed.</summary>
     public static bool IsValidNumber(IdentityDocumentType document, string number) => document switch
@@ -31,6 +35,7 @@ public static class IdentityDocumentRules
         IdentityDocumentType.Cnic => CnicPattern.IsMatch(number),
         IdentityDocumentType.SaudiNationalId => SaudiNationalIdPattern.IsMatch(number),
         IdentityDocumentType.SaudiIqama => SaudiIqamaPattern.IsMatch(number),
+        IdentityDocumentType.EmiratesId => EmiratesIdPattern.IsMatch(number),
         _ => false,
     };
 
