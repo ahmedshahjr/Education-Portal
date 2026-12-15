@@ -25,5 +25,6 @@ public class StudentProfileConfiguration : IEntityTypeConfiguration<StudentProfi
         builder.Property(s => s.ClassApplied).IsRequired().HasMaxLength(StudentProfile.ClassMaxLength);
         builder.Property(s => s.PreviousSchool).HasMaxLength(StudentProfile.PreviousSchoolMaxLength);
         builder.Property(s => s.GuardianPhone).IsRequired().HasMaxLength(ContactRules.PhoneMaxLength);
+        builder.Property(s => s.IdentityNumberEncrypted).HasMaxLength(StudentProfile.IdentityNumberEncryptedMaxLength);
     }
 }

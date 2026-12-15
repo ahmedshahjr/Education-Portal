@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -12,7 +13,8 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { ToastService } from '../../shared/services/toast.service';
 import { ageOn, dayNumber } from '../../shared/validation/date-validators';
 import { phoneValidator } from '../../shared/validation/contact-validators';
-import { CreateStudentAdmissionCommand, Gender, StudentAdmissionsClient } from '../../web-api-client';
+import { identityNumberValidator, IDENTITY_NUMBER_MAX_LENGTH } from '../../shared/validation/identity-number-validators';
+import { CountryPacksClient, CreateStudentAdmissionCommand, Gender, IdentityDocumentType, StudentAdmissionsClient } from '../../web-api-client';
 
 /** The youngest and oldest a student can be on the admission date (StudentProfile.MinimumAgeYears and MaximumAgeYears). */
 export const MIN_STUDENT_AGE = 3;
@@ -94,7 +96,9 @@ export function genderLabel(gender: Gender): string {
 })
 export class StudentAdmissionPage {
   private readonly client = inject(StudentAdmissionsClient);
+  private readonly packs = inject(CountryPacksClient);
   private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly genders = Object.values(Gender);
   protected readonly genderLabel = genderLabel;
@@ -115,13 +119,50 @@ export class StudentAdmissionPage {
     classApplied: ['', [Validators.required, Validators.maxLength(CLASS_MAX_LENGTH)]],
     previousSchool: ['', Validators.maxLength(PREVIOUS_SCHOOL_MAX_LENGTH)],
     admissionDate: [new Date() as Date | null, Validators.required],
+    identityDocument: [null as IdentityDocumentType | null],
+    identityNumber: ['', [identityNumberValidator(null)]],
   }, { validators: [studentDatesValidator(new Date())] });
+
+  /** The identity documents the school's country pack asks for; empty when the pack asks for none (EDP-27). */
+  protected readonly documents = signal<readonly IdentityDocumentType[]>([]);
+  protected readonly identityNumberMaxLength = IDENTITY_NUMBER_MAX_LENGTH;
 
   protected readonly minAge = MIN_STUDENT_AGE;
   protected readonly maxAge = MAX_STUDENT_AGE;
 
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
+
+  constructor() {
+    this.packs.getCurrentSchoolCountryPack().subscribe({
+      next: (pack) => this.documents.set(pack?.identityDocuments ?? []),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
+    });
+
+    // The number's format depends on the chosen document, so the check is rebuilt when the document changes.
+    this.form.controls.identityDocument.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((document) => {
+        this.form.controls.identityNumber.setValidators([identityNumberValidator(document)]);
+        this.form.controls.identityNumber.updateValueAndValidity();
+      });
+  }
+
+  /** The document's name as the form shows it. */
+  protected documentLabel(document: IdentityDocumentType): string {
+    switch (document) {
+      case IdentityDocumentType.Cnic:
+        return $localize`:@@admission.doc.cnic:CNIC (Pakistan)`;
+      case IdentityDocumentType.SaudiNationalId:
+        return $localize`:@@admission.doc.saudiNationalId:National ID (Saudi Arabia)`;
+      case IdentityDocumentType.SaudiIqama:
+        return $localize`:@@admission.doc.saudiIqama:Iqama (Saudi Arabia)`;
+      case IdentityDocumentType.EmiratesId:
+        return $localize`:@@admission.doc.emiratesId:Emirates ID (UAE)`;
+      case IdentityDocumentType.UaeIqama:
+        return $localize`:@@admission.doc.uaeIqama:Iqama (UAE)`;
+    }
+  }
 
   protected save(): void {
     if (this.form.invalid) {
@@ -145,6 +186,8 @@ export class StudentAdmissionPage {
       previousSchool: value.previousSchool?.trim() || undefined,
       guardianPhone: value.guardianPhone?.trim() ?? '',
       admissionDate: value.admissionDate ?? undefined,
+      identityDocument: value.identityDocument ?? undefined,
+      identityNumber: value.identityNumber?.trim() || undefined,
     });
 
     this.busy.set(true);

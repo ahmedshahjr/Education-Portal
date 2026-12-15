@@ -519,4 +519,16 @@
   <data name="DevelopmentDataTooManyPeople" xml:space="preserve">
     <value>ایک درخواست میں زیادہ سے زیادہ {0} افراد بنائے جا سکتے ہیں۔</value>
   </data>
+  <data name="IdentityDocumentNotInCountry" xml:space="preserve">
+    <value>یہ شناختی دستاویز اس اسکول کے ملک میں استعمال نہیں ہوتی۔</value>
+  </data>
+  <data name="IdentityFormatNotConfirmed" xml:space="preserve">
+    <value>اس شناختی دستاویز کے نمبر کا فارمیٹ ابھی تصدیق شدہ نہیں ہے۔</value>
+  </data>
+  <data name="IdentityNumberInvalid" xml:space="preserve">
+    <value>شناختی نمبر اس دستاویز کے فارمیٹ میں نہیں ہے۔</value>
+  </data>
+  <data name="IdentityDocumentRequiresNumber" xml:space="preserve">
+    <value>شناختی دستاویز اور اس کا نمبر دونوں درج کریں، یا دونوں خالی رکھیں۔</value>
+  </data>
 </root>

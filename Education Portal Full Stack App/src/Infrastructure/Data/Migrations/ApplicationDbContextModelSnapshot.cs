@@ -3327,6 +3327,13 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<int?>("IdentityDocument")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("IdentityNumberEncrypted")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
 
@@ -3359,6 +3366,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasAlternateKey("PublicId");
 
                     b.HasIndex("Gender");
+
+                    b.HasIndex("IdentityDocument");
 
                     b.HasIndex("SchoolId");
 
@@ -4675,6 +4684,48 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 4,
                             Name = "School"
+                        });
+                });
+
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.IdentityDocumentType>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("IdentityDocumentTypes", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Cnic"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "SaudiNationalId"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "SaudiIqama"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "EmiratesId"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "UaeIqama"
                         });
                 });
 
@@ -6935,6 +6986,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("Gender")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.IdentityDocumentType>", null)
+                        .WithMany()
+                        .HasForeignKey("IdentityDocument")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.School", null)
                         .WithMany()
