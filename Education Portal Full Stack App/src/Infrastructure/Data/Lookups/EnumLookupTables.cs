@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +34,7 @@ public static class EnumLookupTables
         Map<UserDetails, UserType>(builder, Tables[14], u => u.UserType);
         Map<StudentProfile, Gender>(builder, Tables[15], s => s.Gender);
         Map<StudentProfile, IdentityDocumentType?>(builder, Tables[37], s => s.IdentityDocument);
+        Reference<UserDetails, IdentityDocumentType?>(builder, u => u.IdentityDocument);
         Map<PortalModule, ModuleCode>(builder, Tables[16], m => m.Code);
         Map<SchoolProfile, SchoolGenderPolicy>(builder, Tables[17], p => p.GenderPolicy);
         Map<SchoolCurriculum, CurriculumKind>(builder, Tables[18], c => c.Kind);

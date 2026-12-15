@@ -15,7 +15,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
  * Answers every request the page makes while it opens with an empty school (no students, roles or campuses). The page
  * makes its next requests only after the first ones answer, so this loops until nothing is waiting.
  */
-async function answerStartUp(http: HttpTestingController): Promise<void> {
+async function answerStartUp(http: HttpTestingController, pack: unknown = null): Promise<void> {
   for (let round = 0; round < 10; round++) {
     await tick();
     const pending: TestRequest[] = http.match(() => true);
@@ -25,6 +25,13 @@ async function answerStartUp(http: HttpTestingController): Promise<void> {
     for (const request of pending) {
       if (request.request.url.includes('/built-in')) {
         request.flush(null, { status: 204, statusText: 'No Content' });
+      } else if (request.request.url.includes('/CountryPacks/current')) {
+        // A school with no country pack answers 204 (EDP-27).
+        if (pack === null) {
+          request.flush(null, { status: 204, statusText: 'No Content' });
+        } else {
+          request.flush(json(pack));
+        }
       } else {
         request.flush(json([]));
       }
@@ -32,7 +39,7 @@ async function answerStartUp(http: HttpTestingController): Promise<void> {
   }
 }
 
-async function render() {
+async function render(pack: unknown = null) {
   TestBed.configureTestingModule({
     imports: [PersonPageComponent],
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
@@ -40,7 +47,7 @@ async function render() {
   const fixture = TestBed.createComponent(PersonPageComponent);
   const http = TestBed.inject(HttpTestingController);
   fixture.detectChanges();
-  await answerStartUp(http);
+  await answerStartUp(http, pack);
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect((fixture.componentInstance as unknown as PersonPageHost).loading()).toBe(false);
@@ -186,5 +193,51 @@ describe('PersonPageComponent, changing a person', () => {
     expect(body).not.toHaveProperty('oneTimePassword');
     request.flush(null, { status: 204, statusText: 'No Content' });
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/people']));
+  });
+});
+
+describe('PersonPageComponent, identity document of a Pakistani school', () => {
+  const pakistan = { code: 'PK', name: 'Pakistan', version: 1, identityDocuments: ['Cnic'] };
+
+  it('sends the CNIC and its number, trimmed, when a person is added', async () => {
+    const { page, http, fixture } = await render(pakistan);
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    page.form.patchValue({
+      firstName: 'Ayesha',
+      lastName: 'Khan',
+      userType: UserType.Teacher,
+      email: 'ayesha@school.local',
+      oneTimePassword: 'a-one-time-password-2026',
+      identityDocument: 'Cnic',
+      identityNumber: '  35202-1234567-1  ',
+    });
+    fixture.detectChanges();
+    page.save();
+
+    const request = http.expectOne('/api/UserDetails');
+    expect(JSON.parse(request.request.body as string)).toMatchObject({ identityDocument: 'Cnic', identityNumber: '35202-1234567-1' });
+    request.flush(json(NEW_PERSON));
+  });
+
+  it('refuses a CNIC in the wrong format and sends nothing', async () => {
+    const { page, http, fixture } = await render(pakistan);
+
+    page.form.patchValue({
+      firstName: 'Ayesha',
+      lastName: 'Khan',
+      userType: UserType.Teacher,
+      email: 'ayesha@school.local',
+      oneTimePassword: 'a-one-time-password-2026',
+      identityDocument: 'Cnic',
+      identityNumber: '3520212345671',
+    });
+    fixture.detectChanges();
+    page.save();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('The number is not in the format of this document.');
+    http.expectNone('/api/UserDetails');
   });
 });

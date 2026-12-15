@@ -39,6 +39,7 @@
     "nav.countryPacks": "Country packs",
     "people.deleteUser": "Delete {$INTERPOLATION}",
     "people.editUser": "Edit {$INTERPOLATION}",
+    "people.identityDocumentNone": "None",
     "roles.deleteRole": "Delete {$INTERPOLATION}",
     "roles.editRole": "Edit {$INTERPOLATION}",
     "roles.notFound": "This role was not found.",

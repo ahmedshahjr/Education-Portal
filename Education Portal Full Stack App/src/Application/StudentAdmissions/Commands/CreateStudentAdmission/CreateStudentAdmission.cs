@@ -1,6 +1,7 @@
-using System.Globalization;
+﻿using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.Common.Identity;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
@@ -136,7 +137,8 @@ public class CreateStudentAdmissionCommandHandler
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
 
         // The identity number is checked against the school's country pack, then stored encrypted (EDP-27, EDP-4).
-        var identity = await CheckIdentityDocumentAsync(request, schoolId, cancellationToken);
+        var identity = await IdentityDocumentChecks.CheckAsync(
+            _context, schoolId, request.IdentityDocument, request.IdentityNumber, nameof(CreateStudentAdmissionCommand.IdentityNumber), cancellationToken);
 
         var person = UserDetails.Create(schoolId, request.FirstName, request.MiddleName, request.LastName, UserType.Student, request.Phone);
         var profile = StudentProfile.Create(
@@ -171,46 +173,4 @@ public class CreateStudentAdmissionCommandHandler
 
         return person.PublicId;
     }
-
-    /// <summary>
-    /// The identity document must be one the school's country pack asks for, its number must have that document's
-    /// format, and a document whose format is not confirmed yet is refused (no guessing).
-    /// </summary>
-    private async Task<(IdentityDocumentType Type, string Number)?> CheckIdentityDocumentAsync(
-        CreateStudentAdmissionCommand request,
-        int schoolId,
-        CancellationToken cancellationToken)
-    {
-        if (request.IdentityDocument is not { } document || string.IsNullOrWhiteSpace(request.IdentityNumber))
-        {
-            return null;
-        }
-
-        var number = request.IdentityNumber.Trim();
-        var packCode = await _context.Schools
-            .AsNoTracking()
-            .Where(s => s.Id == schoolId)
-            .Select(s => s.CountryPackCode)
-            .SingleAsync(cancellationToken);
-
-        if (!IdentityDocumentRules.ForCountryPack(packCode).Contains(document))
-        {
-            throw Refused(ValidationMessages.IdentityDocumentNotInCountry);
-        }
-
-        if (!IdentityDocumentRules.IsFormatConfirmed(document))
-        {
-            throw Refused(ValidationMessages.IdentityFormatNotConfirmed);
-        }
-
-        if (!IdentityDocumentRules.IsValidNumber(document, number))
-        {
-            throw Refused(ValidationMessages.IdentityNumberInvalid);
-        }
-
-        return (document, number);
-    }
-
-    private static EducationPortal.Application.Common.Exceptions.ValidationException Refused(string message) =>
-        new([new ValidationFailure(nameof(CreateStudentAdmissionCommand.IdentityNumber), message)]);
 }

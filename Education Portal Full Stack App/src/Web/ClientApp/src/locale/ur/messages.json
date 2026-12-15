@@ -41,6 +41,7 @@
     "nav.countryPacks": "ملک پیک",
     "people.deleteUser": "حذف کریں {$INTERPOLATION}",
     "people.editUser": "ترمیم کریں {$INTERPOLATION}",
+    "people.identityDocumentNone": "کوئی نہیں",
     "roles.deleteRole": "حذف کریں {$INTERPOLATION}",
     "roles.editRole": "ترمیم کریں {$INTERPOLATION}",
     "roles.notFound": "یہ کردار نہیں ملا۔",
