@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { problemMessages } from '../../core/http/problem-details';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -25,7 +26,7 @@ export interface SchoolCampusRow {
  */
 @Component({
   selector: 'app-master-overview',
-  imports: [MatCardModule, PageHeaderComponent, EmptyStateComponent, DataTableComponent],
+  imports: [MatCardModule, AppIconComponent, PageHeaderComponent, EmptyStateComponent, DataTableComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './master-overview.component.html',
   styleUrl: './master-overview.component.css',
@@ -55,7 +56,11 @@ export class MasterOverviewComponent {
   );
 
   protected readonly schoolCount = computed(() => this.schools()?.length ?? 0);
+  protected readonly activeSchoolCount = computed(() => (this.schools() ?? []).filter((s) => s.isActive).length);
   protected readonly campusCount = computed(() => this.rows().length);
+  protected readonly countryCount = computed(
+    () => new Set((this.schools() ?? []).map((s) => s.countryName).filter((c): c is string => Boolean(c))).size
+  );
 
   /** One sentence with both counts, so a translation can order them. */
   protected readonly subtitle = computed(

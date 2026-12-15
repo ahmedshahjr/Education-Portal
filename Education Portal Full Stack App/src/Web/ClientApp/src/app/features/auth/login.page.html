@@ -2,56 +2,72 @@
   <app-trial-banner [daysRemaining]="trialDays()" />
   <div class="mm-auth-shell">
   <section class="mm-auth-aside">
-    <div class="mm-auth-brand">
-      @if (branding.logoUrl(); as logoUrl) {
-        <img class="mm-auth-logo" [src]="logoUrl" [alt]="branding.schoolName()" />
-      } @else {
-        <span>{{ branding.schoolName() }}</span>
-      }
-    </div>
-
-    <h1 class="mm-auth-hero" i18n="@@login.welcome">Welcome to {{ branding.schoolName() }}</h1>
-    <p class="mm-auth-copy" i18n="@@login.intro">Sign in with the account your school gave you.</p>
     <img class="mm-auth-illustration" src="assets/images/login-bg.svg" alt="" aria-hidden="true" />
+    <div class="mm-auth-aside__content">
+      <div class="mm-auth-brand">
+        @if (branding.logoUrl(); as logoUrl) {
+          <img class="mm-auth-logo" [src]="logoUrl" [alt]="branding.schoolName()" />
+        } @else {
+          <span>{{ branding.schoolName() }}</span>
+        }
+      </div>
+
+      <h1 class="mm-auth-hero" i18n="@@login.welcome">Welcome to {{ branding.schoolName() }}</h1>
+      <p class="mm-auth-copy" i18n="@@login.intro">Sign in with the account your school gave you.</p>
+    </div>
   </section>
 
   <main class="mm-auth-main">
     <div class="mm-auth-language">
       <app-language-menu />
     </div>
-    <mat-card class="mm-card mm-elevated mm-auth-card">
-      <mat-card-content>
-        <h2 class="mm-auth-title" i18n="@@login.title">Sign in</h2>
-        <p class="mm-auth-sub">{{ branding.schoolName() }}</p>
+    <div class="mm-auth-panel">
+      <div class="mm-auth-mark" aria-hidden="true">
+        @if (branding.logoUrl(); as logoUrl) {
+          <img class="mm-auth-mark__logo" [src]="logoUrl" alt="" />
+        } @else {
+          <svg width="36" height="28" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M3.5 23.5L9.2 7.2C10.1 4.6 13.7 4.4 14.9 6.9L18.2 13.8L21.5 6.9C22.7 4.4 26.3 4.6 27.2 7.2L32.8 23.5"
+              stroke="var(--mm-primary)"
+              stroke-width="5.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <circle cx="4.5" cy="23.5" r="2.6" fill="var(--mm-primary)" opacity="0.55" />
+          </svg>
+        }
+      </div>
+      <h2 class="mm-auth-title" i18n="@@login.title">Sign in</h2>
+      <p class="mm-auth-sub">{{ branding.schoolName() }}</p>
 
-        <form [formGroup]="form" (ngSubmit)="submit()" class="mm-auth-form" novalidate>
-          <app-form-input
-            label="Email"
-            i18n-label="@@login.email"
-            type="email"
-            fieldId="email"
-            autocomplete="username"
-            [control]="form.controls.email"
-          />
-          <app-form-input
-            label="Password"
-            i18n-label="@@login.password"
-            type="password"
-            fieldId="password"
-            autocomplete="current-password"
-            [revealable]="true"
-            [control]="form.controls.password"
-          />
+      <form [formGroup]="form" (ngSubmit)="submit()" class="mm-auth-form" novalidate>
+        <app-form-input
+          label="Email"
+          i18n-label="@@login.email"
+          type="email"
+          fieldId="email"
+          autocomplete="username"
+          [control]="form.controls.email"
+        />
+        <app-form-input
+          label="Password"
+          i18n-label="@@login.password"
+          type="password"
+          fieldId="password"
+          autocomplete="current-password"
+          [revealable]="true"
+          [control]="form.controls.password"
+        />
 
-          @if (error(); as message) {
-            <p id="login-error" class="mm-auth-error" role="alert">{{ message }}</p>
-          }
+        @if (error(); as message) {
+          <p id="login-error" class="mm-auth-error" role="alert">{{ message }}</p>
+        }
 
-          <button mat-flat-button type="submit" class="mm-auth-submit" [disabled]="busy()" i18n="@@login.submit">Sign in</button>
-          <a mat-stroked-button routerLink="/register-school" class="mm-auth-register" i18n="@@login.registerSchool">Register school</a>
-        </form>
-      </mat-card-content>
-    </mat-card>
+        <button mat-flat-button type="submit" class="mm-auth-submit" [disabled]="busy()" i18n="@@login.submit">Sign in</button>
+        <a mat-stroked-button routerLink="/register-school" class="mm-auth-register" i18n="@@login.registerSchool">Register school</a>
+      </form>
+    </div>
   </main>
   </div>
 </div>

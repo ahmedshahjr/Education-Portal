@@ -235,6 +235,11 @@ button {
     color: var(--mm-text-inverse);
   }
 
+  &--warning {
+    background-color: var(--mm-warning);
+    color: var(--mm-text-inverse);
+  }
+
   &--error {
     background-color: var(--mm-error);
     color: var(--mm-text-inverse);
