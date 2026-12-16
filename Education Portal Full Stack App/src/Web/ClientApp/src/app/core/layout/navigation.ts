@@ -3,7 +3,7 @@ import { MODULE_CODES } from '../modules/modules.service';
 import { AccessRight, type ModuleCode } from '../../web-api-client';
 
 /** Who sees a menu item. The server enforces the same rule on every request; the menu only hides what would be refused. */
-export type NavAccess = 'everyone' | 'administrator' | 'school-administrator' | 'master-administrator' | 'parent';
+export type NavAccess = 'everyone' | 'administrator' | 'school-administrator' | 'school-user' | 'master-administrator' | 'parent';
 
 export interface AppNavItem extends NavItem {
   readonly access: NavAccess;
@@ -36,13 +36,13 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'git-branch', route: '/campuses', access: 'school-administrator', module: MODULE_CODES.campus },
       { id: 'people', label: $localize`:@@nav.people:Users`, icon: 'users', route: '/people', access: 'school-administrator', module: MODULE_CODES.staff },
       { id: 'roles', label: $localize`:@@nav.roles:Roles`, icon: 'key-round', route: '/roles', access: 'school-administrator', module: MODULE_CODES.usersRoles },
-      { id: 'data-locks', label: $localize`:@@nav.dataLocks:Period data locks`, icon: 'lock', route: '/data-locks', access: 'school-administrator', module: MODULE_CODES.dataLocks },
-      { id: 'academic-calendar', label: $localize`:@@nav.academicCalendar:Academic calendar`, icon: 'calendar', route: '/academic-calendar', access: 'school-administrator', module: MODULE_CODES.academicSetup },
+      { id: 'data-locks', label: $localize`:@@nav.dataLocks:Period data locks`, icon: 'lock', route: '/data-locks', access: 'school-user', module: MODULE_CODES.dataLocks, right: AccessRight.View },
+      { id: 'academic-calendar', label: $localize`:@@nav.academicCalendar:Academic calendar`, icon: 'calendar', route: '/academic-calendar', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },
       { id: 'school-page', label: $localize`:@@nav.schoolPage:School page`, icon: 'file-text', route: '/school-page', access: 'school-administrator', module: MODULE_CODES.school },
-      { id: 'academics', label: $localize`:@@nav.academics:Courses and enrolments`, icon: 'book-open', route: '/academics', access: 'school-administrator', module: MODULE_CODES.academicSetup },
+      { id: 'academics', label: $localize`:@@nav.academics:Courses and enrolments`, icon: 'book-open', route: '/academics', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },
       { id: 'student-admissions', label: $localize`:@@nav.studentAdmissions:Admit a student`, icon: 'user-plus', route: '/student-admissions', access: 'school-administrator', module: MODULE_CODES.students },
-      { id: 'exams', label: $localize`:@@nav.exams:Exams`, icon: 'check-square', route: '/exams', access: 'school-administrator', module: MODULE_CODES.exams },
-      { id: 'timetable', label: $localize`:@@nav.timetable:Timetable`, icon: 'clock', route: '/timetable', access: 'school-administrator', module: MODULE_CODES.timetable },
+      { id: 'exams', label: $localize`:@@nav.exams:Exams`, icon: 'check-square', route: '/exams', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
+      { id: 'timetable', label: $localize`:@@nav.timetable:Timetable`, icon: 'clock', route: '/timetable', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
       { id: 'events', label: $localize`:@@nav.events:Events`, icon: 'calendar', route: '/events', access: 'school-administrator', module: MODULE_CODES.school },
       { id: 'calendar', label: $localize`:@@nav.calendar:Calendar`, icon: 'calendar', route: '/calendar', access: 'everyone', module: MODULE_CODES.school },
       { id: 'class-offerings', label: $localize`:@@nav.classOfferings:Class offerings`, icon: 'book-open', route: '/class-offerings', access: 'school-administrator', module: MODULE_CODES.school },
@@ -106,6 +106,9 @@ export function visibleNavSections(
         return isAdministrator;
       case 'school-administrator':
         return isAdministrator && !isMaster;
+      case 'school-user':
+        // Any signed-in school user; the item's module and right decide the rest (the server checks each request).
+        return !isMaster;
       case 'master-administrator':
         return isAdministrator && isMaster;
     }

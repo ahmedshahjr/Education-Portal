@@ -85,4 +85,46 @@ describe('SidebarComponent with the real sign-in, modules and rights (integratio
     expect(withRight.hrefs()).toContain(routeOf('audit'));
   });
 
+  it('hides operational menus from a school user who holds no right in their modules (no administrator role needed)', async () => {
+    const { hrefs } = await renderSidebar({ administrator: false, master: false, modules: ['Timetable', 'Exams', 'AcademicSetup', 'DataLocks'] });
+    expect(hrefs()).not.toContain(routeOf('timetable'));
+    expect(hrefs()).not.toContain(routeOf('exams'));
+    expect(hrefs()).not.toContain(routeOf('academics'));
+    expect(hrefs()).not.toContain(routeOf('data-locks'));
+  });
+
+  it('shows each operational menu only for its module, when the school user holds View in it', async () => {
+    const { hrefs } = await renderSidebar({
+      administrator: false,
+      master: false,
+      modules: ['Timetable', 'Exams', 'AcademicSetup', 'DataLocks'],
+      rights: [
+        { module: 'Timetable', rights: [{ right: 'View' }] },
+        { module: 'Exams', rights: [{ right: 'Create' }] },
+      ],
+    });
+    expect(hrefs()).toContain(routeOf('timetable'));
+    expect(hrefs()).not.toContain(routeOf('exams'));
+    expect(hrefs()).not.toContain(routeOf('academics'));
+  });
+
+  it('hides an operational menu when its module is switched off, even if the user holds the right', async () => {
+    const { hrefs } = await renderSidebar({
+      administrator: false,
+      master: false,
+      modules: [],
+      rights: [{ module: 'Timetable', rights: [{ right: 'View' }] }],
+    });
+    expect(hrefs()).not.toContain(routeOf('timetable'));
+  });
+
+  it('never shows school operational menus to the master tenant', async () => {
+    const { hrefs } = await renderSidebar({
+      administrator: true,
+      master: true,
+      modules: ['Timetable'],
+      rights: [{ module: 'Timetable', rights: [{ right: 'View' }] }],
+    });
+    expect(hrefs()).not.toContain(routeOf('timetable'));
+  });
 });
