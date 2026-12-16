@@ -1,4 +1,5 @@
 using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
+using EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry;
 using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Commands.RequestCampusVisit;
@@ -20,7 +21,8 @@ public class AdmissionsController(
     CreateAdmissionEnquiryCommandHandler createEnquiry,
     ChangeEnquiryStatusCommandHandler changeStatus,
     AddEnquiryFollowUpCommandHandler addFollowUp,
-    RequestCampusVisitCommandHandler requestVisit) : ApiControllerBase
+    RequestCampusVisitCommandHandler requestVisit,
+    ApproveAndEnrolEnquiryCommandHandler approveAndEnrol) : ApiControllerBase
 {
     [HttpGet("enquiries")]
     [EndpointSummary("List admission enquiries")]
@@ -40,6 +42,18 @@ public class AdmissionsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await createEnquiry.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("enquiries/{id:guid}/enrol")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Approve an enquiry and enrol the child")]
+    [EndpointDescription("Creates the student and the enrolment in a class offering of the enquiry's campus, takes one seat and marks the enquiry Enrolled. Repeat calls return the same student. Needs the Admissions module with the Approve right and the Students module with the Create right.")]
+    public async Task<ActionResult<Guid>> ApproveAndEnrol(Guid id, ApproveAndEnrolEnquiryCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the enquiry; an id in the body is ignored.
+        var request = command with { EnquiryId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await approveAndEnrol.Handle(request, cancellationToken));
     }
 
     [HttpPut("enquiries/{id:guid}/status")]

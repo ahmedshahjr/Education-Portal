@@ -1048,6 +1048,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This class has no free seat.
+        /// </summary>
+        internal static string SectionFull {
+            get {
+                return ResourceManager.GetString("SectionFull", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A closed enquiry cannot be enrolled.
+        /// </summary>
+        internal static string EnquiryClosedCannotEnrol {
+            get {
+                return ResourceManager.GetString("EnquiryClosedCannotEnrol", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Only a phone call or a visit in person is recorded here.
         /// </summary>
         internal static string EnquiryChannelNotRecordedHere {

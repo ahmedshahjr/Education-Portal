@@ -132,11 +132,33 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
     /// <summary>When the enquiry became <see cref="EnquiryStatus.Enrolled"/> or <see cref="EnquiryStatus.Closed"/>.</summary>
     public DateTimeOffset? ClosedAt { get; private set; }
 
+    /// <summary>Counts every change to the row. The save checks it, so two changes at once cannot both win (EDP-29).</summary>
+    public int Version { get; private set; }
+
+    /// <summary>The student (a <see cref="UserDetails"/> of the same school) this enquiry was admitted as (EDP-29).</summary>
+    public int? EnrolledUserDetailsId { get; private set; }
+
     public void AssignTo(int userDetailsId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userDetailsId);
         EnsureOpen();
         AssignedToUserDetailsId = userDetailsId;
+        Version++;
+    }
+
+    /// <summary>
+    /// Admits the enquiry as the given student (EDP-29). Only the enrolment use case calls this, in the same save that creates
+    /// the student, so the enquiry is never Enrolled without a student.
+    /// </summary>
+    public void Enrol(int studentUserDetailsId, DateTimeOffset now)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(studentUserDetailsId);
+        EnsureOpen();
+        ContactedAt ??= now;
+        ClosedAt = now;
+        Status = EnquiryStatus.Enrolled;
+        EnrolledUserDetailsId = studentUserDetailsId;
+        Version++;
     }
 
     /// <summary>
@@ -151,6 +173,12 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
         }
 
         EnsureOpen();
+
+        // Enrolment creates a student, so it goes through Enrol and never through a plain status change.
+        if (next == EnquiryStatus.Enrolled)
+        {
+            throw new InvalidOperationException("An enquiry becomes Enrolled only through its enrolment.");
+        }
 
         if (next != EnquiryStatus.Closed && next <= Status)
         {
@@ -169,6 +197,7 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
         }
 
         Status = next;
+        Version++;
     }
 
     private void EnsureOpen()

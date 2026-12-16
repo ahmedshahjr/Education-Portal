@@ -486,6 +486,12 @@
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>تنتهي الحصة بعد بدايتها.</value>
   </data>
+  <data name="SectionFull" xml:space="preserve">
+    <value>لا يوجد مقعد شاغر في هذا الصف.</value>
+  </data>
+  <data name="EnquiryClosedCannotEnrol" xml:space="preserve">
+    <value>لا يمكن تسجيل استفسار مغلق.</value>
+  </data>
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>لا يُسجَّل هنا إلا مكالمة هاتفية أو زيارة شخصية.</value>
   </data>
