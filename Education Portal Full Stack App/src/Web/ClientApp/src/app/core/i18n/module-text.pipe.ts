@@ -20,6 +20,10 @@ const MODULE_TEXT: Readonly<Partial<Record<ModuleCode, ModuleText>>> = {
     name: $localize`:@@module.campus.name:Campuses`,
     description: $localize`:@@module.campus.description:Create and edit the school's campuses.`,
   },
+  DataLocks: {
+    name: $localize`:@@module.dataLocks.name:Period data locks`,
+    description: $localize`:@@module.dataLocks.description:Cutoff dates that stop backdated edits, with audited temporary unlocks.`,
+  },
   AcademicSetup: {
     name: $localize`:@@module.academicSetup.name:Academic setup`,
     description: $localize`:@@module.academicSetup.description:Academic years, classes, courses and enrolments.`,
