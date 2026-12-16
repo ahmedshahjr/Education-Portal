@@ -1,0 +1,82 @@
+using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
+using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
+using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
+using EducationPortal.Application.Admissions.Commands.RequestCampusVisit;
+using EducationPortal.Application.Admissions.Common;
+using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Web.Filters;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EducationPortal.Web.Controllers;
+
+/// <summary>Admission enquiries of a school's campuses (Admissions module). Each action checks the module and rights first.</summary>
+[Route("api/Admissions")]
+[Microsoft.AspNetCore.Authorization.Authorize]
+public class AdmissionsController(
+    IRequestRules rules,
+    GetAdmissionEnquiriesQueryHandler getEnquiries,
+    CreateAdmissionEnquiryCommandHandler createEnquiry,
+    ChangeEnquiryStatusCommandHandler changeStatus,
+    AddEnquiryFollowUpCommandHandler addFollowUp,
+    RequestCampusVisitCommandHandler requestVisit) : ApiControllerBase
+{
+    [HttpGet("enquiries")]
+    [EndpointSummary("List admission enquiries")]
+    [EndpointDescription("Returns the enquiries on the campuses the user may view, newest first, optionally one status. Needs the Admissions module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<AdmissionEnquiryDto>>> GetEnquiries([FromQuery] EnquiryStatus? status, CancellationToken cancellationToken)
+    {
+        var query = new GetAdmissionEnquiriesQuery { Status = status };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getEnquiries.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("enquiries")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Record a phone or in-person enquiry")]
+    [EndpointDescription("Records an enquiry staff took by phone or in person on a campus the user may create on. Needs the Admissions module and the Create right.")]
+    public async Task<ActionResult<Guid>> CreateEnquiry(CreateAdmissionEnquiryCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await createEnquiry.Handle(command, cancellationToken));
+    }
+
+    [HttpPut("enquiries/{id:guid}/status")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Change an enquiry's status")]
+    [EndpointDescription("Moves the enquiry forward through its status path. Needs the Admissions module and the Edit right.")]
+    public async Task<IActionResult> ChangeStatus(Guid id, ChangeEnquiryStatusCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the enquiry; an id in the body is ignored.
+        var request = command with { EnquiryId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await changeStatus.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("enquiries/{id:guid}/follow-ups")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Record a follow-up")]
+    [EndpointDescription("Records a call, email, visit or note about the enquiry. Needs the Admissions module and the Edit right.")]
+    public async Task<IActionResult> AddFollowUp(Guid id, AddEnquiryFollowUpCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { EnquiryId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await addFollowUp.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("enquiries/{id:guid}/visits")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Book a campus visit")]
+    [EndpointDescription("Books a visit to a campus at a future time for the enquiry. Needs the Admissions module and the Edit right on the campus.")]
+    public async Task<ActionResult<Guid>> RequestVisit(Guid id, RequestCampusVisitCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { EnquiryId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await requestVisit.Handle(request, cancellationToken));
+    }
+}
