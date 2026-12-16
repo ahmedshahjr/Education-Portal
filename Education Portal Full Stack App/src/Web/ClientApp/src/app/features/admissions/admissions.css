@@ -1,0 +1,23 @@
+.mm-adm__heading {
+  margin: 0 0 var(--mm-space-3, 12px);
+}
+
+.mm-adm__form {
+  display: grid;
+  gap: var(--mm-space-2, 8px);
+  max-width: 560px;
+}
+
+.mm-adm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mm-space-2, 8px);
+}
+
+.mm-adm__error {
+  color: var(--mm-error, #b3261e);
+}
+
+.mm-adm__hint {
+  color: var(--mm-on-surface-variant, #49454f);
+}

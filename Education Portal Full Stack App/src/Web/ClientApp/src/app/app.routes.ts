@@ -132,6 +132,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/roles/role-page.component').then((m) => m.RolePageComponent),
       },
       {
+        path: 'admissions',
+        canActivate: [moduleGuard(MODULE_CODES.admissions), rightsGuard(MODULE_CODES.admissions, AccessRight.View)],
+        loadComponent: () => import('./features/admissions/admissions.page').then((m) => m.AdmissionsPage),
+      },
+      {
         path: 'data-locks',
         canActivate: [moduleGuard(MODULE_CODES.dataLocks), rightsGuard(MODULE_CODES.dataLocks, AccessRight.View)],
         loadComponent: () => import('./features/data-locks/data-locks.page').then((m) => m.DataLocksPage),
