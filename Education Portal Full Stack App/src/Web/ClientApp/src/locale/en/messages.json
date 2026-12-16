@@ -1,6 +1,17 @@
 {
   "locale": "en",
   "translations": {
+    "admissions.enrol": "Approve and enrol",
+    "admissions.enrolClass": "Class",
+    "admissions.enrolClassOption": "{$INTERPOLATION} ({$INTERPOLATION_1} seats left)",
+    "admissions.enrolEnquiry": "Enquiry",
+    "admissions.enrolEnquiryOption": "{$INTERPOLATION} ({$INTERPOLATION_1})",
+    "admissions.enrolFirst": "First name",
+    "admissions.enrolHeading": "Approve and enrol",
+    "admissions.enrolLast": "Last name",
+    "admissions.enrolMiddle": "Middle name",
+    "admissions.enrolSubmit": "Enrol student",
+    "admissions.enrolled": "Student enrolled.",
     "academicCalendar.deleteEntry": "Delete {$INTERPOLATION}",
     "academicCalendar.deleteShift": "Delete {$INTERPOLATION}",
     "academicCalendar.deleteTerm": "Delete {$INTERPOLATION}",

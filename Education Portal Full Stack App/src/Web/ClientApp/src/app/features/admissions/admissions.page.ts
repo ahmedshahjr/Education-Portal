@@ -11,11 +11,23 @@ import { DataTableColumn, DataTableComponent } from '../../shared/components/dat
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { phoneValidator, PHONE_MAX_LENGTH } from '../../shared/validation/contact-validators';
 import { ToastService } from '../../shared/services/toast.service';
-import { AdmissionEnquiryDto, AdmissionsClient, CreateAdmissionEnquiryCommand, EnquiryChannel } from '../../web-api-client';
+import {
+  AdmissionEnquiryDto,
+  AdmissionsClient,
+  ApproveAndEnrolEnquiryCommand,
+  ClassOfferingDto,
+  ClassOfferingsClient,
+  CreateAdmissionEnquiryCommand,
+  EnquiryChannel,
+  EnquiryStatus,
+} from '../../web-api-client';
 
 /** The limits the server checks (AdmissionEnquiry), repeated here so the form says what is wrong before it is sent. */
 export const ENQUIRY_NAME_MAX_LENGTH = 100;
 export const ENQUIRY_MESSAGE_MAX_LENGTH = 1000;
+
+/** The name limit of a student's person record (UserDetails), repeated here for the enrol form. */
+export const STUDENT_NAME_MAX_LENGTH = 100;
 
 /** A row of the enquiries table. */
 interface EnquiryRow {
@@ -41,6 +53,7 @@ interface EnquiryRow {
 export class AdmissionsPage implements OnInit {
   private readonly client = inject(AdmissionsClient);
   private readonly toast = inject(ToastService);
+  private readonly offeringsClient = inject(ClassOfferingsClient);
   protected readonly campusScope = inject(CampusScopeService);
 
   protected readonly childMax = ENQUIRY_NAME_MAX_LENGTH;
@@ -55,7 +68,25 @@ export class AdmissionsPage implements OnInit {
     message: ['', [Validators.maxLength(ENQUIRY_MESSAGE_MAX_LENGTH)]],
   });
 
+  protected readonly nameMax = STUDENT_NAME_MAX_LENGTH;
+
+  protected readonly enrolForm = inject(FormBuilder).nonNullable.group({
+    enquiryId: ['', Validators.required],
+    classOfferingId: ['', Validators.required],
+    firstName: ['', [Validators.required, Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
+    middleName: ['', [Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
+    lastName: ['', [Validators.required, Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
+  });
+
   protected readonly enquiries = signal<readonly AdmissionEnquiryDto[]>([]);
+  /** Enquiries that can still be approved: not yet enrolled and not closed. */
+  protected readonly openEnquiries = computed(() =>
+    this.enquiries().filter((e) => e.status !== EnquiryStatus.Enrolled && e.status !== EnquiryStatus.Closed),
+  );
+  protected readonly offerings = signal<readonly ClassOfferingDto[]>([]);
+  protected readonly enrolling = signal(false);
+  protected readonly enrolBusy = signal(false);
+  protected readonly enrolErrors = signal<readonly string[]>([]);
   protected readonly busy = signal(false);
   protected readonly adding = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
@@ -134,6 +165,69 @@ export class AdmissionsPage implements OnInit {
           this.errors.set(problemMessages(err));
         },
       });
+  }
+
+  protected startEnrol(): void {
+    this.errors.set([]);
+    this.enrolErrors.set([]);
+    this.offerings.set([]);
+    this.enrolForm.reset({ enquiryId: '', classOfferingId: '', firstName: '', middleName: '', lastName: '' });
+    this.adding.set(false);
+    this.enrolling.set(true);
+  }
+
+  /** Fills the names from the child's name and lists the campus's classes that still have a seat. */
+  protected pickEnquiry(enquiryId: string): void {
+    const enquiry = this.openEnquiries().find((e) => e.id === enquiryId);
+    if (!enquiry) {
+      return;
+    }
+
+    const [first = '', ...rest] = enquiry.childName.trim().split(/\s+/);
+    this.enrolForm.patchValue({ enquiryId, classOfferingId: '', firstName: first, middleName: '', lastName: rest.join(' ') });
+    this.offeringsClient.getClassOfferings(undefined).subscribe({
+      next: (list) => this.offerings.set(list.filter((o) => o.campusId === enquiry.campusId && o.seatsAvailable > 0)),
+      error: (err) => this.enrolErrors.set(problemMessages(err)),
+    });
+  }
+
+  protected enrol(): void {
+    if (this.enrolForm.invalid) {
+      this.enrolForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.enrolForm.getRawValue();
+    this.enrolBusy.set(true);
+    this.enrolErrors.set([]);
+    this.client
+      .approveAndEnrol(
+        value.enquiryId,
+        new ApproveAndEnrolEnquiryCommand({
+          enquiryId: value.enquiryId,
+          classOfferingId: value.classOfferingId,
+          firstName: value.firstName.trim(),
+          middleName: value.middleName.trim() || undefined,
+          lastName: value.lastName.trim(),
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.enrolBusy.set(false);
+          this.enrolling.set(false);
+          this.toast.success($localize`:@@admissions.enrolled:Student enrolled.`);
+          this.load();
+        },
+        error: (err) => {
+          this.enrolBusy.set(false);
+          this.enrolErrors.set(problemMessages(err));
+        },
+      });
+  }
+
+  protected cancelEnrol(): void {
+    this.enrolling.set(false);
+    this.enrolErrors.set([]);
   }
 
   protected cancel(): void {
