@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Entities;
@@ -37,7 +38,7 @@ public class CreateAdmissionEnquiryCommandValidator : AbstractValidator<CreateAd
     {
         RuleFor(c => c.CampusId).NotEmpty();
         RuleFor(c => c.Channel).Must(c => c is EnquiryChannel.Phone or EnquiryChannel.InPerson)
-            .WithMessage("Only a phone call or a visit in person is recorded here.");
+            .WithMessage(_ => ValidationMessages.EnquiryChannelNotRecordedHere);
         RuleFor(c => c.ChildName).NotEmpty().MaximumLength(AdmissionEnquiry.NameMaxLength);
         RuleFor(c => c.ParentName).NotEmpty().MaximumLength(AdmissionEnquiry.NameMaxLength);
         RuleFor(c => c.Phone).NotEmpty().MaximumLength(ContactRules.PhoneMaxLength);

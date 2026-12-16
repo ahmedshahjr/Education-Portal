@@ -1048,6 +1048,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Only a phone call or a visit in person is recorded here.
+        /// </summary>
+        internal static string EnquiryChannelNotRecordedHere {
+            get {
+                return ResourceManager.GetString("EnquiryChannelNotRecordedHere", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to An event ends after it starts.
         /// </summary>
         internal static string EventEndsAfterStart {
