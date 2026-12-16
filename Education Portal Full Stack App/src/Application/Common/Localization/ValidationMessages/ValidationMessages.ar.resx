@@ -486,6 +486,9 @@
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>تنتهي الحصة بعد بدايتها.</value>
   </data>
+  <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
+    <value>لا يُسجَّل هنا إلا مكالمة هاتفية أو زيارة شخصية.</value>
+  </data>
   <data name="EventEndsAfterStart" xml:space="preserve">
     <value>ينتهي الحدث بعد بدايته.</value>
   </data>

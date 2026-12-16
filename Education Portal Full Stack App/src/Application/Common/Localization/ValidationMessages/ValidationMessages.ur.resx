@@ -486,6 +486,9 @@
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>پیریڈ شروع ہونے کے بعد ختم ہوتا ہے۔</value>
   </data>
+  <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
+    <value>یہاں صرف فون کال یا ذاتی ملاقات ریکارڈ کی جاتی ہے۔</value>
+  </data>
   <data name="EventEndsAfterStart" xml:space="preserve">
     <value>تقریب شروع ہونے کے بعد ختم ہوتی ہے۔</value>
   </data>
