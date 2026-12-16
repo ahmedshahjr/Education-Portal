@@ -528,4 +528,13 @@
   <data name="IdentityDocumentRequiresNumber" xml:space="preserve">
     <value>شناختی دستاویز اور اس کا نمبر دونوں درج کریں، یا دونوں خالی رکھیں۔</value>
   </data>
+  <data name="DataLockCutoffInFuture" xml:space="preserve">
+    <value>قفل کی آخری تاریخ مستقبل میں نہیں ہو سکتی۔</value>
+  </data>
+  <data name="DataLockReasonRequired" xml:space="preserve">
+    <value>اس تبدیلی کی وجہ لکھیں۔</value>
+  </data>
+  <data name="DataLockDurationInvalid" xml:space="preserve">
+    <value>عارضی کھولنے کی مدت 1 سے 72 گھنٹے ہے۔</value>
+  </data>
 </root>

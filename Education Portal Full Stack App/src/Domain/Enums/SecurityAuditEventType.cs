@@ -191,4 +191,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A protected personal field was decrypted for one record (SEC-CRYPTO, ADR-004). Never records the value.</summary>
     FieldUnmasked = 65,
+
+    /// <summary>A period lock's cutoff was set or moved, or a temporary unlock was granted or ended (EDP-6).</summary>
+    PeriodLockChanged = 66,
 }

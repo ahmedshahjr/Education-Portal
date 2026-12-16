@@ -121,6 +121,12 @@ public interface IApplicationDbContext
     /// <summary>Holidays on each school's calendar.</summary>
     DbSet<Holiday> Holidays { get; }
 
+    /// <summary>The cutoff of each operational section per campus (EDP-6).</summary>
+    DbSet<PeriodLock> PeriodLocks { get; }
+
+    /// <summary>The append-only history of period locks (EDP-6).</summary>
+    DbSet<PeriodLockChange> PeriodLockChanges { get; }
+
     /// <summary>Events on each school's calendar.</summary>
     DbSet<CalendarEvent> CalendarEvents { get; }
 

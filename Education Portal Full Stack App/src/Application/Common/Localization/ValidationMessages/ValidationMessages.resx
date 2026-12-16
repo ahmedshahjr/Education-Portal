@@ -528,4 +528,13 @@
   <data name="IdentityDocumentRequiresNumber" xml:space="preserve">
     <value>Enter both the identity document and its number, or neither.</value>
   </data>
+  <data name="DataLockCutoffInFuture" xml:space="preserve">
+    <value>A lock cutoff date cannot be in the future.</value>
+  </data>
+  <data name="DataLockReasonRequired" xml:space="preserve">
+    <value>Give a reason for this change.</value>
+  </data>
+  <data name="DataLockDurationInvalid" xml:space="preserve">
+    <value>A temporary unlock lasts from 1 to 72 hours.</value>
+  </data>
 </root>

@@ -114,6 +114,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Holiday> Holidays => Set<Holiday>();
 
+    public DbSet<PeriodLock> PeriodLocks => Set<PeriodLock>();
+
+    public DbSet<PeriodLockChange> PeriodLockChanges => Set<PeriodLockChange>();
+
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<Course> Courses => Set<Course>();
 

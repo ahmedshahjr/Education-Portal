@@ -54,6 +54,8 @@ public static class DatabaseSchemas
         [typeof(Term)] = Academics,
         [typeof(Shift)] = Academics,
         [typeof(Holiday)] = Academics,
+        [typeof(PeriodLock)] = Academics,
+        [typeof(PeriodLockChange)] = Academics,
         [typeof(CalendarEvent)] = Academics,
 
         [typeof(BrandingImage)] = Schools,
