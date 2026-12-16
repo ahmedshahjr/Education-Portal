@@ -97,7 +97,9 @@ html.dark-theme {
 
   --mat-button-toggle-state-layer-color: var(--mm-state-hover-light);
   --mat-checkbox-unselected-hover-state-layer-color: var(--mm-checkbox-hover-light);
-  --mat-checkbox-unselected-focus-icon-color: var(--mat-checkbox-unselected-hover-state-layer-color);
+  --mat-checkbox-unselected-focus-icon-color: var(
+    --mat-checkbox-unselected-hover-state-layer-color
+  );
   --mat-radio-unselected-icon-color: var(--mat-sys-outline-variant);
   --mat-stepper-header-focus-state-layer-color: var(--mm-state-hover-light);
   --mat-stepper-header-hover-state-layer-color: var(--mm-state-hover-light);
