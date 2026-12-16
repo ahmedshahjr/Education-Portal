@@ -118,7 +118,7 @@
           <ol class="data-locks__history">
             @for (change of changes; track change.at) {
               <li>
-                <span>{{ change.at | date: 'yyyy-MM-dd HH:mm' }}</span>
+                <span>{{ change.at | localDate: 'dateTime' }}</span>
                 <span>{{ changeText(change) }}</span>
                 @if (change.reason) {
                   <span>{{ change.reason }}</span>
