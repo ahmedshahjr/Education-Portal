@@ -101,7 +101,60 @@ html.dark-theme {
   --mat-button-text-hover-state-layer-color: var(--mm-primary);
 
   --mat-dialog-container-color: var(--mm-bg-surface);
-  --mat-dialog-container-shape: var(--mm-radius-lg);
+  --mat-dialog-container-shape: var(--mat-sys-corner-small);
+  --mat-dialog-container-min-width: 300px;
+  --mat-dialog-subhead-size: 18px;
+  --mat-dialog-subhead-weight: 600;
+  --mat-dialog-subhead-tracking: unset;
+  --mat-dialog-supporting-text-tracking: unset;
+  --mat-dialog-supporting-text-color: var(--mm-text-primary);
+  --mat-dialog-content-padding: 20px 24px;
+  --mat-dialog-with-actions-content-padding: 20px 24px;
+  --mat-dialog-actions-padding: 20px 24px;
+
+  --mat-chip-focus-state-layer-color: var(--mat-option-focus-state-layer-color);
+  --mat-chip-outline-color: var(--mm-border-color);
+  --mat-chip-elevated-selected-container-color: var(--mm-light-primary);
+  --mat-chip-selected-label-text-color: var(--mm-primary);
+  --mat-chip-container-shape-radius: var(--mm-radius-pill);
+
+  --mat-checkbox-unselected-focus-icon-color: var(--mat-checkbox-unselected-hover-state-layer-color);
+  --mat-radio-unselected-icon-color: var(--mat-sys-outline-variant);
+
+  --mat-slide-toggle-track-height: 28px;
+  --mat-slide-toggle-with-icon-handle-size: 21px;
+  --mat-slide-toggle-selected-with-icon-handle-horizontal-margin: 0 26px;
+  --mat-slide-toggle-unselected-track-color: var(--mm-state-hover-light);
+
+  --mat-stepper-container-color: var(--mm-bg-surface);
+  --mat-expansion-container-background-color: var(--mm-bg-surface);
+  --mat-expansion-container-shape: var(--mm-radius-md);
+
+  --mat-list-list-item-hover-state-layer-color: var(--mm-primary);
+  --mat-list-list-item-container-shape: var(--mat-sys-corner-small);
+  --mat-list-active-indicator-shape: var(--mat-sys-corner-small);
+  --mat-list-list-item-two-line-container-height: 70px;
+  --mat-list-list-item-three-line-container-height: 100px;
+  --mat-list-list-item-label-text-tracking: 0;
+
+  --mat-divider-color: var(--mm-border-color);
+  --mat-tooltip-container-color: var(--mm-primary);
+  --mat-tooltip-supporting-text-color: var(--mm-text-inverse);
+  --mat-tooltip-container-shape: var(--mm-radius-sm);
+  --mat-badge-background-color: var(--mm-primary);
+  --mat-badge-text-color: var(--mm-text-inverse);
+
+  --mat-tree-container-background-color: var(--mm-bg-surface);
+  --mat-autocomplete-background-color: var(--mm-bg-surface);
+  --mat-autocomplete-container-elevation-shadow: var(--mat-sys-level2);
+
+  --mat-progress-bar-active-indicator-color: var(--mm-primary);
+  --mat-progress-bar-track-color: var(--mm-light-primary);
+  --mat-progress-spinner-active-indicator-color: var(--mm-primary);
+
+  --mat-snack-bar-container-color: var(--mm-bg-card-navy);
+  --mat-snack-bar-supporting-text-color: var(--mm-text-inverse);
+  --mat-snack-bar-button-color: var(--mm-primary);
 
   --mat-table-background-color: var(--mm-bg-surface);
   --mat-paginator-container-background-color: var(--mm-bg-surface);
