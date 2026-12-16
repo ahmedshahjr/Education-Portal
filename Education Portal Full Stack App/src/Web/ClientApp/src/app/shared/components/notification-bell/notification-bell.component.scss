@@ -54,10 +54,11 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: background-color var(--mm-duration) var(--mm-ease);
 }
 
 .mm-bell__item:hover {
-  background-color: var(--mm-bg-canvas);
+  background-color: var(--mm-bg-hover);
 }
 
 .mm-bell__item--unread .mm-bell__item-title {

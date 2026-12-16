@@ -79,21 +79,101 @@ html.dark-theme {
 
   --mat-menu-container-color: var(--mm-bg-surface);
   --mat-menu-container-shape: var(--mm-radius-md);
+  --mat-menu-item-hover-state-layer-color: var(--mm-state-hover-light);
+  --mat-menu-item-focus-state-layer-color: var(--mm-state-hover-light);
+  --mat-menu-item-label-text-color: var(--mm-text-primary);
+  --mat-menu-item-icon-color: var(--mm-text-muted);
+
+  --mat-select-panel-background-color: var(--mm-bg-surface);
+  --mat-option-hover-state-layer-color: var(--mm-state-hover-light);
+  --mat-option-focus-state-layer-color: var(--mm-state-hover-light);
+  --mat-option-selected-state-layer-color: var(--mm-light-primary);
+  --mat-option-selected-state-label-text-color: var(--mm-primary);
+  --mat-option-label-text-color: var(--mm-text-primary);
+
+  --mat-button-toggle-state-layer-color: var(--mm-state-hover-light);
+  --mat-checkbox-unselected-hover-state-layer-color: var(--mm-checkbox-hover-light);
+  --mat-stepper-header-focus-state-layer-color: var(--mm-state-hover-light);
+  --mat-stepper-header-hover-state-layer-color: var(--mm-state-hover-light);
+  --mat-expansion-header-hover-state-layer-color: var(--mm-state-hover-light);
+  --mat-icon-button-hover-state-layer-color: var(--mm-primary);
+  --mat-icon-button-focus-state-layer-color: var(--mm-primary);
+  --mat-button-text-hover-state-layer-color: var(--mm-primary);
 
   --mat-dialog-container-color: var(--mm-bg-surface);
-  --mat-dialog-container-shape: var(--mm-radius-lg);
+  --mat-dialog-container-shape: var(--mat-sys-corner-small);
+  --mat-dialog-container-min-width: 300px;
+  --mat-dialog-subhead-size: 18px;
+  --mat-dialog-subhead-weight: 600;
+  --mat-dialog-subhead-tracking: unset;
+  --mat-dialog-supporting-text-tracking: unset;
+  --mat-dialog-supporting-text-color: var(--mm-text-primary);
+  --mat-dialog-content-padding: 20px 24px;
+  --mat-dialog-with-actions-content-padding: 20px 24px;
+  --mat-dialog-actions-padding: 20px 24px;
+
+  --mat-chip-focus-state-layer-color: var(--mat-option-focus-state-layer-color);
+  --mat-chip-outline-color: var(--mm-border-color);
+  --mat-chip-elevated-selected-container-color: var(--mm-light-primary);
+  --mat-chip-selected-label-text-color: var(--mm-primary);
+  --mat-chip-container-shape-radius: var(--mm-radius-pill);
+
+  --mat-checkbox-unselected-focus-icon-color: var(--mat-checkbox-unselected-hover-state-layer-color);
+  --mat-radio-unselected-icon-color: var(--mat-sys-outline-variant);
+
+  --mat-slide-toggle-track-height: 28px;
+  --mat-slide-toggle-with-icon-handle-size: 21px;
+  --mat-slide-toggle-selected-with-icon-handle-horizontal-margin: 0 26px;
+  --mat-slide-toggle-unselected-track-color: var(--mm-state-hover-light);
+
+  --mat-stepper-container-color: var(--mm-bg-surface);
+  --mat-expansion-container-background-color: var(--mm-bg-surface);
+  --mat-expansion-container-shape: var(--mm-radius-md);
+
+  --mat-list-list-item-hover-state-layer-color: var(--mm-primary);
+  --mat-list-list-item-container-shape: var(--mat-sys-corner-small);
+  --mat-list-active-indicator-shape: var(--mat-sys-corner-small);
+  --mat-list-list-item-two-line-container-height: 70px;
+  --mat-list-list-item-three-line-container-height: 100px;
+  --mat-list-list-item-label-text-tracking: 0;
+
+  --mat-divider-color: var(--mm-border-color);
+  --mat-tooltip-container-color: var(--mm-primary);
+  --mat-tooltip-supporting-text-color: var(--mm-text-inverse);
+  --mat-tooltip-container-shape: var(--mm-radius-sm);
+  --mat-badge-background-color: var(--mm-primary);
+  --mat-badge-text-color: var(--mm-text-inverse);
+
+  --mat-tree-container-background-color: var(--mm-bg-surface);
+  --mat-autocomplete-background-color: var(--mm-bg-surface);
+  --mat-autocomplete-container-elevation-shadow: var(--mat-sys-level2);
+
+  --mat-progress-bar-active-indicator-color: var(--mm-primary);
+  --mat-progress-bar-track-color: var(--mm-light-primary);
+  --mat-progress-spinner-active-indicator-color: var(--mm-primary);
+
+  --mat-snack-bar-container-color: var(--mm-bg-card-navy);
+  --mat-snack-bar-supporting-text-color: var(--mm-text-inverse);
+  --mat-snack-bar-button-color: var(--mm-primary);
 
   --mat-table-background-color: var(--mm-bg-surface);
   --mat-paginator-container-background-color: var(--mm-bg-surface);
 
+  --mat-form-field-container-height: 40px;
+  --mat-form-field-container-vertical-padding: 8px;
+  --mat-form-field-container-text-tracking: unset;
   --mat-form-field-outlined-container-shape: var(--mm-radius-sm);
   --mat-form-field-outlined-outline-color: var(--mm-border-color);
   --mat-form-field-outlined-hover-outline-color: var(--mm-primary);
 
-  --mat-button-filled-container-shape: var(--mm-radius-md);
-  --mat-button-outlined-container-shape: var(--mm-radius-md);
-  --mat-button-protected-container-shape: var(--mm-radius-md);
-  --mat-button-text-container-shape: var(--mm-radius-md);
+  --mat-button-filled-container-shape: var(--mm-radius-pill);
+  --mat-button-outlined-container-shape: var(--mm-radius-pill);
+  --mat-button-protected-container-shape: var(--mm-radius-pill);
+  --mat-button-text-container-shape: var(--mm-radius-pill);
+  --mat-button-filled-container-height: 40px;
+  --mat-button-outlined-container-height: 40px;
+  --mat-button-protected-container-height: 40px;
+  --mat-button-text-container-height: 40px;
 
   // Datepicker and calendar: the theme has no calendar of its own, so Material's is drawn in the theme's tokens.
   --mat-datepicker-calendar-container-background-color: var(--mm-bg-surface);
@@ -126,6 +206,7 @@ html.dark-theme {
   --mat-form-field-outlined-hover-outline-color: var(--mm-border-hover);
   --mat-checkbox-unselected-hover-state-layer-color: var(--mm-state-hover-dark);
   --mat-menu-item-hover-state-layer-color: var(--mm-state-hover-dark);
+  --mat-menu-item-focus-state-layer-color: var(--mm-state-hover-dark);
   --mat-button-toggle-state-layer-color: var(--mm-state-hover-dark);
   --mat-option-focus-state-layer-color: var(--mm-state-hover-dark);
   --mat-option-hover-state-layer-color: var(--mm-state-hover-dark);
@@ -156,11 +237,33 @@ html.card-bordered .mat-mdc-card.mm-elevated {
   border: 1px solid var(--mm-border-color) !important;
 }
 
-.mat-mdc-menu-panel {
+.mat-mdc-menu-panel,
+.mat-mdc-select-panel {
   border-radius: var(--mm-radius-md) !important;
   box-shadow: var(--mm-shadow-lg) !important;
   border: 1px solid var(--mm-border-color);
   background-color: var(--mm-bg-surface) !important;
+}
+
+.mat-mdc-menu-item .mat-mdc-menu-item-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mat-mdc-menu-item:hover:not([disabled]):not(.mm-signout) {
+  color: var(--mm-primary);
+}
+
+.mm-topbar .mm-language-btn.mat-mdc-button {
+  color: var(--mm-text-primary);
+  border-radius: var(--mm-radius-pill);
+  transition: color var(--mm-duration) var(--mm-ease),
+              background-color var(--mm-duration) var(--mm-ease);
+
+  &:hover {
+    color: var(--mm-primary);
+  }
 }
 
 // School calendar marks (academic calendar page): a dot under each day with a holiday (error colour) or an event (primary).
