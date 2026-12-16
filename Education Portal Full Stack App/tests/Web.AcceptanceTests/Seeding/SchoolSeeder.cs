@@ -106,11 +106,11 @@ public static class SchoolSeeder
         {
             _baseUri = webApi;
             _hostHeader = host;
+            // Certificates are validated as usual (SEC-CRYPTO-03): the test host must trust its own endpoint.
             var handler = new HttpClientHandler
             {
                 CookieContainer = _cookies,
                 UseCookies = true,
-                ServerCertificateCustomValidationCallback = (_, _, _, _) => true,
             };
             _http = new HttpClient(handler) { BaseAddress = webApi };
         }
