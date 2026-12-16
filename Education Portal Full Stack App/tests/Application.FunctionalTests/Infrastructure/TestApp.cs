@@ -180,6 +180,13 @@ public static class TestApp
         return await context.Set<TEntity>().Where(e => e.PublicId == publicId).Select(e => e.Id).SingleAsync();
     }
 
+    /// <summary>Ends the sign-in: the next request is anonymous.</summary>
+    public static void SignOut()
+    {
+        _userId = null;
+        _roles = null;
+    }
+
     public static string? GetUserId() => _userId;
 
     public static List<string>? GetRoles() => _roles;

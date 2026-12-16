@@ -1,0 +1,133 @@
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Period locks could not be loaded"
+    i18n-title="@@dataLocks.loadError"
+    [description]="message"
+    actionLabel="Try again"
+    i18n-actionLabel="@@common.tryAgain"
+    (action)="load()"
+  />
+} @else {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <mat-form-field appearance="outline" class="data-locks__campus">
+        <mat-label i18n="@@dataLocks.campus">Campus</mat-label>
+        <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @if (campusId() === null) {
+        <app-empty-state
+          icon="lock"
+          title="Choose a campus"
+          i18n-title="@@dataLocks.chooseCampus"
+          description="Locks are set per campus. Choose one to see its sections."
+          i18n-description="@@dataLocks.chooseCampusDescription"
+        />
+      } @else {
+        <app-data-table
+          [data]="rows()"
+          [columns]="columns()"
+          [loading]="sections() === null"
+          searchPlaceholder="Search sections..."
+          i18n-searchPlaceholder="@@dataLocks.searchSections"
+          emptyTitle="No sections"
+          i18n-emptyTitle="@@dataLocks.noSections"
+          emptyDescription="The campus has no lock sections yet."
+          i18n-emptyDescription="@@dataLocks.noSectionsDescription"
+        />
+      }
+
+      <ng-template #actionsCell let-row>
+        <button mat-button type="button" (click)="startCutoff(row)" i18n="@@dataLocks.setCutoff">Set cutoff</button>
+        <button mat-button type="button" (click)="startUnlock(row)" i18n="@@dataLocks.openForTime">Open for a time</button>
+        @if (row.isUnlocked) {
+          <button mat-button type="button" (click)="relock(row)" [disabled]="busy()" i18n="@@dataLocks.closeAgain">Close again</button>
+        }
+      </ng-template>
+    </mat-card-content>
+  </mat-card>
+
+  @if (editing(); as open) {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        @if (open.mode === 'cutoff') {
+          <h2 class="data-locks__heading" i18n="@@dataLocks.cutoffHeading">Set the cutoff date</h2>
+          <form class="data-locks__form" [formGroup]="cutoffForm" (ngSubmit)="saveCutoff()" novalidate>
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@dataLocks.cutoffDate">Last closed day</mat-label>
+              <input matInput type="date" formControlName="cutoffDate" dir="ltr" />
+              @if (cutoffForm.controls.cutoffDate.hasError('future')) {
+                <mat-error i18n="@@dataLocks.futureCutoff">A cutoff date cannot be in the future.</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@dataLocks.reason">Reason (needed when moving the date back)</mat-label>
+              <input matInput formControlName="reason" [attr.maxlength]="maxReason" autocomplete="off" />
+              @if (cutoffForm.controls.reason.hasError('required')) {
+                <mat-error i18n="@@dataLocks.reasonRequired">Give a reason for this change.</mat-error>
+              }
+            </mat-form-field>
+            <div class="data-locks__actions">
+              <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@common.save">Save</button>
+              <button mat-button type="button" (click)="cancel()" i18n="@@common.cancel">Cancel</button>
+            </div>
+          </form>
+        } @else {
+          <h2 class="data-locks__heading" i18n="@@dataLocks.unlockHeading">Open the section for a time</h2>
+          <form class="data-locks__form" [formGroup]="unlockForm" (ngSubmit)="saveUnlock()" novalidate>
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@dataLocks.reason">Reason</mat-label>
+              <input matInput formControlName="reason" [attr.maxlength]="maxReason" autocomplete="off" />
+              @if (unlockForm.controls.reason.hasError('required')) {
+                <mat-error i18n="@@dataLocks.reasonRequired">Give a reason for this change.</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@dataLocks.hours">Hours open (1 to 72)</mat-label>
+              <input matInput type="number" formControlName="hours" [attr.min]="1" [attr.max]="maxHours" dir="ltr" />
+              @if (unlockForm.controls.hours.invalid) {
+                <mat-error i18n="@@dataLocks.hoursInvalid">A temporary unlock lasts from 1 to 72 hours.</mat-error>
+              }
+            </mat-form-field>
+            <div class="data-locks__actions">
+              <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@dataLocks.open">Open</button>
+              <button mat-button type="button" (click)="cancel()" i18n="@@common.cancel">Cancel</button>
+            </div>
+          </form>
+        }
+
+        @for (message of errors(); track message) {
+          <p class="data-locks__error" role="alert">{{ message }}</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (history(); as changes) {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <h2 class="data-locks__heading" i18n="@@dataLocks.historyHeading">History</h2>
+        @if (changes.length === 0) {
+          <p i18n="@@dataLocks.historyEmpty">No changes yet.</p>
+        } @else {
+          <ol class="data-locks__history">
+            @for (change of changes; track change.at) {
+              <li>
+                <span>{{ change.at | localDate: 'dateTime' }}</span>
+                <span>{{ changeText(change) }}</span>
+                @if (change.reason) {
+                  <span>{{ change.reason }}</span>
+                }
+              </li>
+            }
+          </ol>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+}

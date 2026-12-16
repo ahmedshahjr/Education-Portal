@@ -1298,5 +1298,32 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("CampusListedTwice", resourceCulture);
             }
         }
+        /// <summary>
+        ///   Looks up a localized string similar to A lock cutoff date cannot be in the future..
+        /// </summary>
+        internal static string DataLockCutoffInFuture {
+            get {
+                return ResourceManager.GetString("DataLockCutoffInFuture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Give a reason for this change..
+        /// </summary>
+        internal static string DataLockReasonRequired {
+            get {
+                return ResourceManager.GetString("DataLockReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A temporary unlock lasts from 1 to 72 hours..
+        /// </summary>
+        internal static string DataLockDurationInvalid {
+            get {
+                return ResourceManager.GetString("DataLockDurationInvalid", resourceCulture);
+            }
+        }
+        
     }
 }

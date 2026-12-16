@@ -528,4 +528,13 @@
   <data name="IdentityDocumentRequiresNumber" xml:space="preserve">
     <value>أدخل نوع المستند ورقمه معاً، أو لا تدخل أيهما.</value>
   </data>
+  <data name="DataLockCutoffInFuture" xml:space="preserve">
+    <value>لا يمكن أن يكون تاريخ الإقفال في المستقبل.</value>
+  </data>
+  <data name="DataLockReasonRequired" xml:space="preserve">
+    <value>اذكر سبب هذا التغيير.</value>
+  </data>
+  <data name="DataLockDurationInvalid" xml:space="preserve">
+    <value>يستمر الفتح المؤقت من ساعة إلى 72 ساعة.</value>
+  </data>
 </root>

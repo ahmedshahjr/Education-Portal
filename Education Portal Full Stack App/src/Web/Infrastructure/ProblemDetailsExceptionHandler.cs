@@ -89,6 +89,19 @@ public class ProblemDetailsExceptionHandler(
                     ["feature"] = regionRefused.Feature,
                 },
             }),
+            // A write inside a closed period (EDP-6). 422: the request is well formed but the period is locked.
+            DataLockViolationException locked => (StatusCodes.Status422UnprocessableEntity, new ProblemDetails
+            {
+                Status = StatusCodes.Status422UnprocessableEntity,
+                Title = localizer["The period is closed for this section."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.21",
+                Extensions =
+                {
+                    ["code"] = DataLockViolationException.ErrorCode,
+                    ["section"] = locked.Section.ToString(),
+                    ["cutoffDate"] = locked.CutoffDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                },
+            }),
             PasswordChangeRequiredException => (StatusCodes.Status403Forbidden, new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,

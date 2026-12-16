@@ -132,6 +132,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/roles/role-page.component').then((m) => m.RolePageComponent),
       },
       {
+        path: 'data-locks',
+        canActivate: [moduleGuard(MODULE_CODES.dataLocks)],
+        loadComponent: () => import('./features/data-locks/data-locks.page').then((m) => m.DataLocksPage),
+      },
+      {
         path: 'academic-calendar',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.academicSetup)],
         loadComponent: () =>
