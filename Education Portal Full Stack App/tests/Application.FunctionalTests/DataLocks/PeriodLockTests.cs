@@ -156,6 +156,38 @@ public class PeriodLockTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseTheLocksWhenTheMasterHasSwitchedTheModuleOff()
+    {
+        var school = await SetUpSchoolAsync("Locks Module Off", "locks-module-off.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await SwitchModuleAsync(ModuleCode.DataLocks, active: false);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<PeriodLockDto>>(new GetPeriodLocksQuery { CampusId = campus }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheLocksWithoutASignIn()
+    {
+        var school = await SetUpSchoolAsync("Locks Anonymous", "locks-anonymous.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        TestApp.SignOut();
+
+        await Should.ThrowAsync<UnauthorizedAccessException>(() => TestApp.SendAsync<IReadOnlyList<PeriodLockDto>>(new GetPeriodLocksQuery { CampusId = campus }));
+    }
+
+    private static async Task SwitchModuleAsync(ModuleCode code, bool active)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var module = await context.Modules.SingleAsync(m => m.Code == code);
+        if (active) module.Activate(); else module.Deactivate();
+        await context.SaveChangesAsync();
+    }
+
+    [Test]
     public async Task ShouldNotShowAnotherSchoolsCampus()
     {
         var two = await SetUpSchoolAsync("Locks Isolation Two", "locks-iso-two.localhost");
