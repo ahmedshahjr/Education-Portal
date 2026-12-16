@@ -29,15 +29,15 @@ describe('LoginPage', () => {
     expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Welcome to Demo School');
   });
 
-  it('renders the decorative auth illustration with empty alt and aria-hidden', async () => {
+  it('renders the decorative geometric motif with aria-hidden', async () => {
     const fixture = TestBed.createComponent(LoginPage);
     await fixture.whenStable();
 
-    const img = fixture.nativeElement.querySelector('img.mm-auth-illustration') as HTMLImageElement | null;
-    expect(img).not.toBeNull();
-    expect(img?.getAttribute('src')).toBe('assets/images/login-bg.svg');
-    expect(img?.getAttribute('alt')).toBe('');
-    expect(img?.getAttribute('aria-hidden')).toBe('true');
+    const decor = fixture.nativeElement.querySelector('.mm-auth-decor') as HTMLElement | null;
+    expect(decor).not.toBeNull();
+    expect(decor?.getAttribute('aria-hidden')).toBe('true');
+    expect(decor?.querySelector('.mm-auth-decor__ring')).not.toBeNull();
+    expect(decor?.querySelector('svg.mm-auth-decor__mark')).not.toBeNull();
   });
 
   it('shows the same error for any refused sign-in', async () => {

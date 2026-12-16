@@ -2,15 +2,25 @@
   <app-trial-banner [daysRemaining]="trialDays()" />
   <div class="mm-auth-shell">
   <section class="mm-auth-aside">
-    <img class="mm-auth-illustration" src="assets/images/login-bg.svg" alt="" aria-hidden="true" />
+    <div class="mm-auth-decor" aria-hidden="true">
+      <span class="mm-auth-decor__ring"></span>
+      <svg class="mm-auth-decor__mark" viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path
+          d="M24 156L62 42C68 24 93 23 101 40L110 60L119 40C127 23 152 24 158 42L196 156"
+          stroke="currentColor"
+          stroke-width="28"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <circle cx="30" cy="154" r="14" fill="currentColor" opacity="0.55" />
+      </svg>
+    </div>
     <div class="mm-auth-aside__content">
-      <div class="mm-auth-brand">
-        @if (branding.logoUrl(); as logoUrl) {
+      @if (branding.logoUrl(); as logoUrl) {
+        <div class="mm-auth-brand">
           <img class="mm-auth-logo" [src]="logoUrl" [alt]="branding.schoolName()" />
-        } @else {
-          <span>{{ branding.schoolName() }}</span>
-        }
-      </div>
+        </div>
+      }
 
       <h1 class="mm-auth-hero" i18n="@@login.welcome">Welcome to {{ branding.schoolName() }}</h1>
       <p class="mm-auth-copy" i18n="@@login.intro">Sign in with the account your school gave you.</p>
@@ -26,15 +36,9 @@
         @if (branding.logoUrl(); as logoUrl) {
           <img class="mm-auth-mark__logo" [src]="logoUrl" alt="" />
         } @else {
-          <svg width="36" height="28" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M3.5 23.5L9.2 7.2C10.1 4.6 13.7 4.4 14.9 6.9L18.2 13.8L21.5 6.9C22.7 4.4 26.3 4.6 27.2 7.2L32.8 23.5"
-              stroke="var(--mm-primary)"
-              stroke-width="5.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <circle cx="4.5" cy="23.5" r="2.6" fill="var(--mm-primary)" opacity="0.55" />
+          <svg width="38" height="30" viewBox="0 0 38 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 25L11.5 6.5C12.3 4.2 15.5 4.1 16.5 6.3L19 11.8L21.5 6.3C22.5 4.1 25.7 4.2 26.5 6.5L33 25" stroke="var(--mm-primary)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="5.5" cy="24.5" r="2.8" fill="var(--mm-secondary)" />
           </svg>
         }
       </div>

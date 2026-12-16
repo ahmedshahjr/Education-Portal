@@ -469,6 +469,11 @@ button {
 
   .mm-signout {
     color: var(--mm-error);
+
+    &:hover {
+      background-color: var(--mm-light-error);
+      color: var(--mm-error);
+    }
   }
 }
 

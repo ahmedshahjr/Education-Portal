@@ -27,6 +27,12 @@
   color: var(--mm-error);
 }
 
+.mm-auth-submit {
+  height: 40px;
+  border-radius: var(--mm-radius-pill);
+  font-weight: 600;
+}
+
 .mm-register-country {
   display: flex;
   flex-direction: column;

@@ -28,16 +28,18 @@
   </mat-sidenav-content>
 </mat-sidenav-container>
 
-<button
-  mat-fab
-  type="button"
-  class="mm-customizer-fab"
-  aria-label="Open display settings"
-  i18n-aria-label="@@layout.openSettings"
-  matTooltip="Display settings"
-  i18n-matTooltip="@@layout.displaySettings"
-  matTooltipPosition="before"
-  (click)="layout.toggleCustomizer(true)"
->
-  <app-icon name="settings" [size]="22" />
-</button>
+@if (!layout.customizerOpen() && !layout.mobileDrawerOpen()) {
+  <button
+    mat-fab
+    type="button"
+    class="mm-customizer-fab"
+    aria-label="Open display settings"
+    i18n-aria-label="@@layout.openSettings"
+    matTooltip="Display settings"
+    i18n-matTooltip="@@layout.displaySettings"
+    matTooltipPosition="before"
+    (click)="layout.toggleCustomizer(true)"
+  >
+    <app-icon name="settings" [size]="22" />
+  </button>
+}

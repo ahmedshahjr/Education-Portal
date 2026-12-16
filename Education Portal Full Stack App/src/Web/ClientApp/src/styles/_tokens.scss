@@ -86,6 +86,8 @@ $bp-xs: 480px;
   --mm-bg-surface: #ffffff;
   --mm-bg-subtle: #f2f6fa;
   --mm-bg-hover: rgba(var(--mm-primary-rgb), 0.06);
+  --mm-state-hover-light: #f6f9fc;
+  --mm-checkbox-hover-light: #bdc3cd;
   --mm-bg-card-navy: #1f2a3d;
   --mm-bg-bar-muted: rgba(0, 0, 0, 0.07);
   --mm-bg-pink-bar-muted: rgba(231, 208, 217, 0.85);
@@ -151,7 +153,7 @@ $bp-xs: 480px;
   --mm-sidebar-width: 265px;
   --mm-sidebar-mini-width: 80px;
   --mm-header-height: 70px;
-  --mm-nav-item-height: 45px;
+  --mm-nav-item-height: 40px;
 
   // Transitions
   --mm-ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -166,8 +168,8 @@ $bp-xs: 480px;
   --mm-sidebar-text: var(--mm-text-primary);
   --mm-sidebar-muted: var(--mm-text-muted);
   --mm-sidebar-hover-bg: var(--mm-bg-hover);
-  --mm-sidebar-active-bg: var(--mm-primary);
-  --mm-sidebar-active-text: var(--mm-text-inverse);
+  --mm-sidebar-active-bg: var(--mm-light-primary);
+  --mm-sidebar-active-text: var(--mm-primary);
   --mm-auth-aside-bg: #111c2d;
   --mm-auth-aside-text: #ffffff;
 }
