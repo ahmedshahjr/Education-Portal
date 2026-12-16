@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { administratorGuard, anyRightGuard, authGuard, masterAdministratorGuard, moduleGuard, parentGuard, signedInGuard } from './core/auth/auth.guards';
+import { administratorGuard, anyRightGuard, authGuard, masterAdministratorGuard, moduleGuard, parentGuard, rightsGuard, signedInGuard } from './core/auth/auth.guards';
 import { AccessRight } from './web-api-client';
 import { MODULE_CODES } from './core/modules/modules.service';
 
@@ -133,12 +133,12 @@ export const routes: Routes = [
       },
       {
         path: 'data-locks',
-        canActivate: [moduleGuard(MODULE_CODES.dataLocks)],
+        canActivate: [moduleGuard(MODULE_CODES.dataLocks), rightsGuard(MODULE_CODES.dataLocks, AccessRight.View)],
         loadComponent: () => import('./features/data-locks/data-locks.page').then((m) => m.DataLocksPage),
       },
       {
         path: 'academic-calendar',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.academicSetup)],
+        canActivate: [rightsGuard(MODULE_CODES.academicSetup, AccessRight.View), moduleGuard(MODULE_CODES.academicSetup)],
         loadComponent: () =>
           import('./features/academic-calendar/academic-calendar.page').then((m) => m.AcademicCalendarPage),
       },
@@ -161,7 +161,7 @@ export const routes: Routes = [
       },
       {
         path: 'academics',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.academicSetup)],
+        canActivate: [rightsGuard(MODULE_CODES.academicSetup, AccessRight.View), moduleGuard(MODULE_CODES.academicSetup)],
         loadComponent: () => import('./features/academics/academics.page').then((m) => m.AcademicsPage),
       },
       {
@@ -171,12 +171,12 @@ export const routes: Routes = [
       },
       {
         path: 'exams',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.exams)],
+        canActivate: [rightsGuard(MODULE_CODES.exams, AccessRight.View), moduleGuard(MODULE_CODES.exams)],
         loadComponent: () => import('./features/exams/exams.page').then((m) => m.ExamsPage),
       },
       {
         path: 'timetable',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.timetable)],
+        canActivate: [rightsGuard(MODULE_CODES.timetable, AccessRight.View), moduleGuard(MODULE_CODES.timetable)],
         loadComponent: () => import('./features/timetable/timetable.page').then((m) => m.TimetablePage),
       },
       {

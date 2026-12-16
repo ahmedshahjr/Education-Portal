@@ -1,0 +1,12 @@
+@if (branding.isMaster()) {
+  <app-master-overview />
+} @else {
+  <app-page-header [title]="branding.schoolName()" subtitle="Dashboard" i18n-subtitle="@@home.subtitle" />
+
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-home-title" i18n="@@home.welcome">Welcome back</h2>
+      <p class="mm-home-text" i18n="@@home.signedInAs">You are signed in as <bdi>{{ auth.currentUser()?.email }}</bdi>.</p>
+    </mat-card-content>
+  </mat-card>
+}
