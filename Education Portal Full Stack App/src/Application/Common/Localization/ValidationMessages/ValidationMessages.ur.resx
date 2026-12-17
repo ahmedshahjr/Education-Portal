@@ -603,4 +603,22 @@
   <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
     <value>تبدیلی داخلے کی تاریخ سے پہلے نافذ نہیں ہو سکتی۔</value>
   </data>
+  <data name="ExitReasonRequired" xml:space="preserve">
+    <value>علیحدگی کی وجہ لکھیں، 500 حروف تک۔</value>
+  </data>
+  <data name="ExitRemarksTooLong" xml:space="preserve">
+    <value>ریمارکس 500 حروف سے زیادہ ہیں۔</value>
+  </data>
+  <data name="ExitStaffOnly" xml:space="preserve">
+    <value>صرف پرنسپل، اساتذہ اور دیگر عملہ کا اخراجی کلیئرنس ہو سکتا ہے۔</value>
+  </data>
+  <data name="ExitAlreadyOpen" xml:space="preserve">
+    <value>اس شخص کا پہلے سے کھلا ہوا اخراجی کلیئرنس موجود ہے۔</value>
+  </data>
+  <data name="ExitAlreadyCompleted" xml:space="preserve">
+    <value>یہ اخراج پہلے ہی مکمل ہو چکا ہے۔</value>
+  </data>
+  <data name="ExitDepartmentsNotCleared" xml:space="preserve">
+    <value>اخراج مکمل کرنے سے پہلے تینوں محکموں کو کلیئر کرنا ہوگا۔</value>
+  </data>
 </root>
