@@ -13,7 +13,7 @@ public static class EnumLookupTables
     /// tests (Respawn) leaves them alone.
     /// </summary>
     public static IReadOnlyList<string> Tables { get; } =
-        ["SecurityAuditEventTypes", "SecurityAuditOutcomes", "BrandingImageKinds", "SchoolRequestStatuses", "StateTypes", "BillingCycles", "SubscriptionStatuses", "TenantModuleStatuses", "DataRegions", "InvoiceStatuses", "PaymentMethods", "AddOnRequestStatuses", "ChangeAuditActions", "CampusKinds", "UserTypes", "Genders", "ModuleCodes", "SchoolGenderPolicies", "CurriculumKinds", "FacilityKinds", "ClassLevels", "AdmissionStatuses", "PhotoKinds", "EnquiryChannels", "EnquiryStatuses", "FollowUpKinds", "VisitStatuses", "ReviewStatuses", "ReviewerRelations", "Weekdays", "EventAudiences", "AcademicYearStatuses", "HolidayTypes", "HolidayAudiences", "CalendarEventTypes", "CalendarEventAudiences", "DaysOfWeek", "IdentityDocumentTypes", "DataLockSections", "PeriodLockChangeKinds", "StudentImportOutcomes", "StudentStatuses", "StaffTracks", "StaffContractTypes", "NonTeachingDepartments", "ShiftRosters", "ClearanceTypes", "ClearanceStatuses"];
+        ["SecurityAuditEventTypes", "SecurityAuditOutcomes", "BrandingImageKinds", "SchoolRequestStatuses", "StateTypes", "BillingCycles", "SubscriptionStatuses", "TenantModuleStatuses", "DataRegions", "InvoiceStatuses", "PaymentMethods", "AddOnRequestStatuses", "ChangeAuditActions", "CampusKinds", "UserTypes", "Genders", "ModuleCodes", "SchoolGenderPolicies", "CurriculumKinds", "FacilityKinds", "ClassLevels", "AdmissionStatuses", "PhotoKinds", "EnquiryChannels", "EnquiryStatuses", "FollowUpKinds", "VisitStatuses", "ReviewStatuses", "ReviewerRelations", "Weekdays", "EventAudiences", "AcademicYearStatuses", "HolidayTypes", "HolidayAudiences", "CalendarEventTypes", "CalendarEventAudiences", "DaysOfWeek", "IdentityDocumentTypes", "DataLockSections", "PeriodLockChangeKinds", "StudentImportOutcomes", "StudentStatuses", "StaffTracks", "StaffContractTypes", "NonTeachingDepartments", "ShiftRosters", "ExitTypes", "ClearanceTypes", "ClearanceStatuses"];
 
     internal static void Configure(ModelBuilder builder)
     {
@@ -68,6 +68,9 @@ public static class EnumLookupTables
         Map<StaffProfile, StaffContractType>(builder, Tables[43], s => s.ContractType);
         Map<StaffProfile, NonTeachingDepartment?>(builder, Tables[44], s => s.Department);
         Map<StaffProfile, ShiftRoster?>(builder, Tables[45], s => s.ShiftRoster);
+
+        Map<ExitClearance, ExitType>(builder, Tables[46], e => e.Type);
+
         // The history columns share the lookup table of the status (one seed per enum); the references only point at it.
         Reference<StudentStatusChange, StudentStatus>(builder, c => c.From);
         Reference<StudentStatusChange, StudentStatus>(builder, c => c.To);
@@ -77,8 +80,8 @@ public static class EnumLookupTables
         Reference<AdmissionEnquiry, ClassLevel?>(builder, e => e.Level);
         Reference<Campus, SchoolGenderPolicy>(builder, c => c.GenderPolicy);
 
-        Map<StaffClearance, ClearanceType>(builder, Tables[46], c => c.Type);
-        Map<StaffClearance, ClearanceStatus>(builder, Tables[47], c => c.Status);
+        Map<StaffClearance, ClearanceType>(builder, Tables[47], c => c.Type);
+        Map<StaffClearance, ClearanceStatus>(builder, Tables[48], c => c.Status);
     }
 
     // A nullable enum column (TColumn is TEnum?) is allowed to be empty; its lookup table is the one of TEnum.

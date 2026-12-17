@@ -995,6 +995,7 @@
       <FileName>Enums\StaffTrack.cs</FileName>
     </TypeIdentifier>
   </Enum>
+<<<<<<< HEAD
   <Class Name="EducationPortal.Domain.Entities.StaffClearance" Collapsed="true">
     <Position X="0.5" Y="39.25" Width="1.75" />
     <TypeIdentifier>
@@ -1021,6 +1022,48 @@
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\ClearanceType.cs</FileName>
+=======
+  <Class Name="EducationPortal.Domain.Entities.ExitClearance" Collapsed="true">
+    <Position X="0.5" Y="39.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\ExitClearance.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.ExitClearanceStatus" Collapsed="true">
+    <Position X="2.75" Y="39.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\ExitClearanceStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.ExitDepartment" Collapsed="true">
+    <Position X="5" Y="39.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\ExitDepartment.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.ExitType" Collapsed="true">
+    <Position X="7.25" Y="39.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\ExitType.cs</FileName>
+>>>>>>> origin/development
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Entities.ExitClearance" Collapsed="true">
+    <Position X="0.5" Y="41.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\ExitClearance.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.ExitClearanceStatus" Collapsed="true">
+    <Position X="2.75" Y="41.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\ExitClearanceStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
   <Font Name="Calibri" Size="10" />

@@ -1,4 +1,4 @@
-﻿using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data.Lookups;
 using EducationPortal.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +41,7 @@ public static class DatabaseSchemas
         [typeof(StudentProfile)] = Schools,
         [typeof(StudentStatusChange)] = Schools,
         [typeof(TransferCertificate)] = Schools,
+        [typeof(ExitClearance)] = Schools,
         [typeof(ParentStudent)] = Schools,
         [typeof(Household)] = Schools,
         [typeof(StaffClearance)] = Schools,

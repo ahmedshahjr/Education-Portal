@@ -603,6 +603,24 @@
   <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
     <value>لا يمكن أن يسري التغيير قبل تاريخ القبول.</value>
   </data>
+  <data name="ExitReasonRequired" xml:space="preserve">
+    <value>اكتب سبب إنهاء الخدمة، بحد أقصى 500 حرف.</value>
+  </data>
+  <data name="ExitRemarksTooLong" xml:space="preserve">
+    <value>الملاحظات أطول من 500 حرف.</value>
+  </data>
+  <data name="ExitStaffOnly" xml:space="preserve">
+    <value>يمكن فقط للمديرين والمعلمين والموظفين الآخرين الحصول على إخلاء طرف.</value>
+  </data>
+  <data name="ExitAlreadyOpen" xml:space="preserve">
+    <value>لدى هذا الشخص إخلاء طرف مفتوح بالفعل.</value>
+  </data>
+  <data name="ExitAlreadyCompleted" xml:space="preserve">
+    <value>تم إكمال إنهاء الخدمة هذا بالفعل.</value>
+  </data>
+  <data name="ExitDepartmentsNotCleared" xml:space="preserve">
+    <value>يجب أن تُنهي الأقسام الثلاثة إخلاء طرفها قبل إكمال إنهاء الخدمة.</value>
+  </data>
   <data name="StaffPersonAlreadyOnboarded" xml:space="preserve">
     <value>لدى هذا الشخص ملف موظف بالفعل.</value>
   </data>
