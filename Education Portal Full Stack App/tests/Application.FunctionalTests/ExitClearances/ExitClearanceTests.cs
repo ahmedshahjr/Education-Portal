@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
 using EducationPortal.Application.ExitClearances.Commands.CompleteExitClearance;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
@@ -9,6 +10,8 @@ using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -132,6 +135,43 @@ public class ExitClearanceTests : TestBase
         await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.HrPayrollRuns, CutoffDate = today.AddDays(-30), Reason = "Payroll reopened for a correction" });
         await TestApp.SendAsync(new CompleteExitClearanceCommand { ExitId = exit });
         (await ListAsync(campus)).Single().Status.ShouldBe(ExitClearanceStatus.Completed);
+    }
+
+    [Test]
+    public async Task ShouldEndTheStaffMembersSessionsWhenTheExitIsCompleted()
+    {
+        var school = await SetUpSchoolAsync("Exit Sessions", "exit-sessions.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Ali", "Khan");
+        var accountId = await CreateAccountAsync(school.Id, teacher, "ali.khan@exit-sessions.localhost");
+        var stampBefore = await SecurityStampAsync(accountId);
+
+        var exit = await TestApp.SendAsync<Guid>(Start(campus, teacher));
+        await ClearAllDepartmentsAsync(exit);
+        await TestApp.SendAsync(new CompleteExitClearanceCommand { ExitId = exit });
+
+        // A new security stamp makes the staff member's signed-in cookies invalid (SEC-AUTHN-07).
+        (await SecurityStampAsync(accountId)).ShouldNotBe(stampBefore);
+    }
+
+    private static async Task<string> CreateAccountAsync(int schoolId, Guid person, string email)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var internalId = await context.UserDetails.Where(u => u.PublicId == person).Select(u => u.Id).SingleAsync();
+        var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var (result, userId) = await identity.CreatePersonAccountAsync(schoolId, internalId, email, TestApp.AdministratorPassword);
+        result.Succeeded.ShouldBeTrue();
+        return userId;
+    }
+
+    private static async Task<string?> SecurityStampAsync(string accountId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        return (await users.FindByIdAsync(accountId))?.SecurityStamp;
     }
 
     private static async Task ClearAllDepartmentsAsync(Guid exit)

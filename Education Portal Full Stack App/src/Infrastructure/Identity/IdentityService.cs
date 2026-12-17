@@ -107,6 +107,21 @@ public class IdentityService : IIdentityService
             .FirstOrDefaultAsync();
     }
 
+    public async Task RevokeSessionsOfPersonAsync(int schoolId, int userDetailsId)
+    {
+        var accountId = await FindAccountIdOfPersonAsync(schoolId, userDetailsId);
+        if (accountId is null)
+        {
+            return;
+        }
+
+        var user = await _userManager.FindByIdAsync(accountId)
+            ?? throw new InvalidOperationException("The account of the person is missing.");
+
+        // A new security stamp makes every session cookie of this user invalid on its next request (SEC-AUTHN-07).
+        await _userManager.UpdateSecurityStampAsync(user);
+    }
+
     public async Task<IReadOnlyList<string>> FindAccountIdsAsync(int schoolId, IReadOnlyCollection<int>? personIds)
     {
         var accounts = _userManager.Users.Where(u => u.SchoolId == schoolId);
