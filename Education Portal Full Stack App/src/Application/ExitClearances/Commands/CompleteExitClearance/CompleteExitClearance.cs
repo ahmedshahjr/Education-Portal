@@ -35,12 +35,14 @@ public class CompleteExitClearanceCommandHandler
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
     private readonly TimeProvider _timeProvider;
+    private readonly IIdentityService _identityService;
 
-    public CompleteExitClearanceCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider timeProvider)
+    public CompleteExitClearanceCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider timeProvider, IIdentityService identityService)
     {
         _context = context;
         _campusAccess = campusAccess;
         _timeProvider = timeProvider;
+        _identityService = identityService;
     }
 
     public async Task Handle(CompleteExitClearanceCommand request, CancellationToken cancellationToken)
@@ -56,6 +58,14 @@ public class CompleteExitClearanceCommandHandler
                 [new ValidationFailure(nameof(request.ExitId), ValidationMessages.ExitAlreadyCompleted)]);
         }
 
+        // The courses of the person need another teacher first: a course always has one (EDP-54, timetable duties).
+        var teachesCourses = await _context.Courses.AnyAsync(c => c.TeacherUserDetailsId == exit.StaffUserDetailsId, cancellationToken);
+        if (teachesCourses)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                [new ValidationFailure(nameof(request.ExitId), ValidationMessages.ExitStillTeachesCourses)]);
+        }
+
         if (!exit.AllDepartmentsCleared)
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException(
@@ -64,6 +74,9 @@ public class CompleteExitClearanceCommandHandler
 
         // The final settlement is part of the payroll of the exit date: a closed payroll period refuses it (EDP-6).
         await DataLockRules.EnsureOpenAsync(_context, _timeProvider, exit.CampusId, DataLockSection.HrPayrollRuns, exit.ExitDate, cancellationToken);
+
+        // Sessions end before the exit is saved: if the sign-out fails, the exit stays open and nothing is lost.
+        await _identityService.RevokeSessionsOfPersonAsync(exit.SchoolId, exit.StaffUserDetailsId);
 
         exit.Complete(_timeProvider.GetUtcNow());
         await _context.SaveChangesAsync(cancellationToken);

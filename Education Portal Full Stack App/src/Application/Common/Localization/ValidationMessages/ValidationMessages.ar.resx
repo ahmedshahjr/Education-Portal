@@ -648,4 +648,7 @@
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>تحتاج الرخصة المعتمدة إلى تاريخ انتهاء بعد اليوم.</value>
   </data>
+  <data name="ExitStillTeachesCourses" xml:space="preserve">
+    <value>ما زال هذا الشخص يدرّس مواد. أسند هذه المواد إلى معلم آخر قبل إكمال إنهاء الخدمة.</value>
+  </data>
 </root>
