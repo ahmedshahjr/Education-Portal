@@ -194,4 +194,16 @@ public enum SecurityAuditEventType
 
     /// <summary>A period lock's cutoff was set or moved, or a temporary unlock was granted or ended (EDP-6).</summary>
     PeriodLockChanged = 66,
+
+    /// <summary>A signed licence lease was accepted for an offline school (EDP-21).</summary>
+    LicenseLeaseUploaded = 67,
+
+    /// <summary>A licence lease was refused: bad signature, wrong tenant, replay, clock rollback or malformed (EDP-21).</summary>
+    LicenseLeaseRejected = 68,
+
+    /// <summary>An operational write was refused because the school is in Read-Only Restricted Mode (EDP-21).</summary>
+    LicenseWriteBlocked = 69,
+
+    /// <summary>The master tenant switched a school's offline deployment mode on or off (EDP-21).</summary>
+    OfflineDeploymentChanged = 70,
 }

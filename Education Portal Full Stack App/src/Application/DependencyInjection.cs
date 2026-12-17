@@ -11,6 +11,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<EducationPortal.Application.Common.Interfaces.IRoleRights, EducationPortal.Application.SchoolRoles.Common.RoleRights>();
         builder.Services.AddScoped<EducationPortal.Application.Common.Security.IRequestAuthorizer, EducationPortal.Application.Common.Security.RequestAuthorizer>();
         builder.Services.AddScoped<EducationPortal.Application.Common.Security.IRequestRules, EducationPortal.Application.Common.Security.RequestRules>();
+        builder.Services.AddScoped<EducationPortal.Application.Common.Interfaces.ILicenseGate, EducationPortal.Application.Licensing.Common.LicenseGate>();
+        builder.Services.AddScoped<EducationPortal.Application.Licensing.Common.LicenseLeaseVerifier>();
         builder.Services.AddScoped<EducationPortal.Application.Common.Interfaces.ICampusAccess, EducationPortal.Application.Campuses.Common.CampusAccess>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPaymentProvider, EducationPortal.Application.Invoices.Common.ManualPaymentProvider>();
 

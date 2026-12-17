@@ -12,6 +12,7 @@ namespace EducationPortal.Application.Users.Commands.SignIn;
 /// Only accounts of the school that owns the request's domain can sign in there (AGENTS.md section 2). On success the
 /// answer carries the school's enabled modules, so the app can show its menu without another request.
 /// </summary>
+[AllowWhileRestricted]
 public record SignInCommand
 {
     public string Email { get; init; } = string.Empty;

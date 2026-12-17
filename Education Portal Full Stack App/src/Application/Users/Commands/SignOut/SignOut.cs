@@ -9,6 +9,7 @@ namespace EducationPortal.Application.Users.Commands.SignOut;
 /// user has stops working on its next request (SEC-AUTHN-07).
 /// </summary>
 [Authorize(AllowWhilePasswordChangeRequired = true)]
+[AllowWhileRestricted]
 public record SignOutCommand;
 
 public class SignOutCommandHandler

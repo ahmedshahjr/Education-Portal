@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.DevelopmentData.Common;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Infrastructure.Data;
@@ -71,6 +71,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<ISecurityAuditLog, SecurityAuditLog>();
         builder.Services.AddScoped<IFieldEncryptor, AeadFieldEncryptor>();
         builder.Services.AddScoped<IBlindIndexHasher, BlindIndexHasher>();
+        builder.Services.AddScoped<EducationPortal.Application.Common.Interfaces.ILicenseVerificationKeys, EducationPortal.Infrastructure.Licensing.LicenseVerificationKeys>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
         builder.Services.AddScoped<ITenantLocaleSettings, TenantLocaleSettings>();
 

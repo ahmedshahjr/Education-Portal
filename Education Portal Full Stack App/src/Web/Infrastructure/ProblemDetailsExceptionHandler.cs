@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Enums;
@@ -100,6 +100,30 @@ public class ProblemDetailsExceptionHandler(
                     ["code"] = DataLockViolationException.ErrorCode,
                     ["section"] = locked.Section.ToString(),
                     ["cutoffDate"] = locked.CutoffDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                },
+            }),
+            // A write on an offline school whose licence is missing, expired or rolled back (EDP-21, Read-Only Restricted Mode).
+            LicenseRestrictedException restricted => (StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = localizer["The school is in read-only mode until a valid licence lease is uploaded."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.4",
+                Extensions =
+                {
+                    ["code"] = LicenseRestrictedException.ErrorCode,
+                    ["status"] = restricted.Status.ToString(),
+                },
+            }),
+            // A licence lease that failed verification (EDP-21). 422: well formed, but not a lease this school can use.
+            LicenseLeaseRejectedException rejected => (StatusCodes.Status422UnprocessableEntity, new ProblemDetails
+            {
+                Status = StatusCodes.Status422UnprocessableEntity,
+                Title = localizer["The licence lease was refused."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.21",
+                Extensions =
+                {
+                    ["code"] = LicenseLeaseRejectedException.ErrorCode,
+                    ["reason"] = rejected.Reason.ToString(),
                 },
             }),
             PasswordChangeRequiredException => (StatusCodes.Status403Forbidden, new ProblemDetails

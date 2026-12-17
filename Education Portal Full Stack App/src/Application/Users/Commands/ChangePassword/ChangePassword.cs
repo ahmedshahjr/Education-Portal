@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Enums;
 using FluentValidation.Results;
@@ -11,6 +11,7 @@ namespace EducationPortal.Application.Users.Commands.ChangePassword;
 /// ends the user's other sessions (SEC-AUTHN-07) and is audited (SEC-LOG-03).
 /// </summary>
 [Authorize(AllowWhilePasswordChangeRequired = true)]
+[AllowWhileRestricted]
 public record ChangePasswordCommand
 {
     public string CurrentPassword { get; init; } = string.Empty;

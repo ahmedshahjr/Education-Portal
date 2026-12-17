@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Interfaces;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -29,7 +29,10 @@ public class WebApiFactory(string ownerConnectionString) : WebApplicationFactory
             .UseSetting("RateLimiting:SignInPermitLimit", "1000")
             .UseSetting("RateLimiting:SchoolRequestPermitLimit", "1000")
             // Tests run the lifecycle by hand at a chosen time (SubscriptionLifecycleTests), never on the clock.
-            .UseSetting("SubscriptionLifecycle:Enabled", "false");
+            .UseSetting("SubscriptionLifecycle:Enabled", "false")
+            // The pinned public key that verifies licence leases in tests (EDP-21). The private half signs test leases only.
+            .UseSetting("Licensing:VerificationKeys:0:KeyId", Licensing.LicenseTestKeys.KeyId)
+            .UseSetting("Licensing:VerificationKeys:0:PublicKeyPem", Licensing.LicenseTestKeys.PublicKeyPem);
 
         builder.ConfigureTestServices(services =>
         {

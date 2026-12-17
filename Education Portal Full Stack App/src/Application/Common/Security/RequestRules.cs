@@ -1,3 +1,4 @@
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Validation;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,11 @@ public interface IRequestRules
     Task CheckAsync(object request, CancellationToken cancellationToken);
 }
 
-public sealed class RequestRules(IRequestAuthorizer authorizer, IServiceProvider services) : IRequestRules
+public sealed class RequestRules(
+    IRequestAuthorizer authorizer,
+    ICurrentTenant tenant,
+    ILicenseGate licenseGate,
+    IServiceProvider services) : IRequestRules
 {
     public async Task CheckAsync(object request, CancellationToken cancellationToken)
     {
@@ -23,7 +28,19 @@ public sealed class RequestRules(IRequestAuthorizer authorizer, IServiceProvider
 
         await authorizer.AuthorizeAsync(requestType, cancellationToken);
 
+        // Read-Only Restricted Mode (EDP-21): an offline school whose lease is missing, expired or rolled back refuses
+        // every operational command. The master tenant is never restricted, and a command marked AllowWhileRestricted still runs.
+        if (IsOperationalWrite(requestType) && !tenant.IsMaster && tenant.IsResolved)
+        {
+            await licenseGate.EnsureWritableAsync(tenant.SchoolId, cancellationToken);
+        }
+
         var validators = services.GetServices(typeof(IValidator<>).MakeGenericType(requestType)).Cast<IValidator>();
         await RequestValidation.ValidateAsync(validators, request, cancellationToken);
     }
+
+    /// <summary>Commands live in a <c>Commands</c> folder (ADR-025); the exemption is an explicit attribute, so nothing is exempt by accident.</summary>
+    private static bool IsOperationalWrite(Type requestType) =>
+        requestType.Namespace?.Contains(".Commands.", StringComparison.Ordinal) == true
+        && !requestType.IsDefined(typeof(AllowWhileRestrictedAttribute), inherit: true);
 }

@@ -126,6 +126,10 @@ public interface IApplicationDbContext
     /// <summary>The cutoff of each operational section per campus (EDP-6).</summary>
     DbSet<PeriodLock> PeriodLocks { get; }
 
+    DbSet<LicenseLease> LicenseLeases { get; }
+
+    DbSet<LicenseState> LicenseStates { get; }
+
     /// <summary>The append-only history of period locks (EDP-6).</summary>
     DbSet<PeriodLockChange> PeriodLockChanges { get; }
 
