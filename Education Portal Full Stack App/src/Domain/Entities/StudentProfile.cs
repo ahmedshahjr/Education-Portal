@@ -202,8 +202,16 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     /// <summary>The household the student belongs to, when linked (EDP-31). At most one.</summary>
     public int? HouseholdId { get; private set; }
 
-    /// <summary>Links the student to a household of the same school. Replaces any earlier link.</summary>
-    public void AssignToHousehold(Household household)
+    public const int HouseholdLinkReasonMaxLength = 500;
+
+    /// <summary>Why the student was last moved to a household (EDP-31). Required with every link.</summary>
+    public string? HouseholdLinkReason { get; private set; }
+
+    /// <summary>
+    /// Links the student to a household of the same school, with the reason for the change. Replaces any earlier link. The
+    /// reason is trimmed and required; the change is recorded by the change audit.
+    /// </summary>
+    public void AssignToHousehold(Household household, string reason)
     {
         ArgumentNullException.ThrowIfNull(household);
         if (household.SchoolId != SchoolId)
@@ -211,7 +219,12 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
             throw new ArgumentException("A household of another school cannot hold this student.", nameof(household));
         }
 
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var trimmed = reason.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, HouseholdLinkReasonMaxLength, nameof(reason));
+
         HouseholdId = household.Id;
+        HouseholdLinkReason = trimmed;
     }
 
     /// <summary>Records the identity document with its number already encrypted by the caller.</summary>

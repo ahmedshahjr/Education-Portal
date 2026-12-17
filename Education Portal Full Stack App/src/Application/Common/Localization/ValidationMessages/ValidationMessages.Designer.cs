@@ -976,6 +976,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A household with this code already exists in the school.
+        /// </summary>
+        internal static string HouseholdCodeTaken {
+            get {
+                return ResourceManager.GetString("HouseholdCodeTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This student has no admission form yet, so they cannot join a household.
+        /// </summary>
+        internal static string StudentHasNoAdmissionForm {
+            get {
+                return ResourceManager.GetString("StudentHasNoAdmissionForm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This person has no login account yet. Add the account first.
         /// </summary>
         internal static string PersonHasNoAccount {

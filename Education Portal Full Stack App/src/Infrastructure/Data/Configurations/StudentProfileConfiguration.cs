@@ -30,5 +30,6 @@ public class StudentProfileConfiguration : IEntityTypeConfiguration<StudentProfi
         // A student belongs to at most one household; the household stays when a student leaves (restrict, never cascade).
         builder.HasOne<Household>().WithMany().HasForeignKey(s => s.HouseholdId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(s => s.HouseholdId);
+        builder.Property(s => s.HouseholdLinkReason).HasMaxLength(StudentProfile.HouseholdLinkReasonMaxLength);
     }
 }
