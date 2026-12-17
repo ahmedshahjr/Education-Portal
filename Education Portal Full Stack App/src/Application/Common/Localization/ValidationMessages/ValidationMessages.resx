@@ -642,4 +642,10 @@
   <data name="StaffWeeklyPeriodsOutOfRange" xml:space="preserve">
     <value>The weekly period cap is from 1 to 45.</value>
   </data>
+  <data name="ClearanceAlreadyRecorded" xml:space="preserve">
+    <value>This person already has this clearance recorded.</value>
+  </data>
+  <data name="ClearanceExpiryRequired" xml:space="preserve">
+    <value>A verified clearance needs an expiry date after today.</value>
+  </data>
 </root>

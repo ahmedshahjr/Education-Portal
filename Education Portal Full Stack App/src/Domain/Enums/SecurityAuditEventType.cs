@@ -194,4 +194,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A period lock's cutoff was set or moved, or a temporary unlock was granted or ended (EDP-6).</summary>
     PeriodLockChanged = 66,
+
+    /// <summary>A staff clearance was recorded or its status changed (EDP-53).</summary>
+    StaffClearanceChanged = 67,
 }

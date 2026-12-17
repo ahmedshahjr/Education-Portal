@@ -642,4 +642,10 @@
   <data name="StaffWeeklyPeriodsOutOfRange" xml:space="preserve">
     <value>سقف الحصص الأسبوعية من 1 إلى 45.</value>
   </data>
+  <data name="ClearanceAlreadyRecorded" xml:space="preserve">
+    <value>لدى هذا الشخص هذه الرخصة مسجلة بالفعل.</value>
+  </data>
+  <data name="ClearanceExpiryRequired" xml:space="preserve">
+    <value>تحتاج الرخصة المعتمدة إلى تاريخ انتهاء بعد اليوم.</value>
+  </data>
 </root>
