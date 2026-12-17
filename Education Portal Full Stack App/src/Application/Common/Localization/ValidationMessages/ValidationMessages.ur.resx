@@ -603,6 +603,24 @@
   <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
     <value>تبدیلی داخلے کی تاریخ سے پہلے نافذ نہیں ہو سکتی۔</value>
   </data>
+  <data name="ExitReasonRequired" xml:space="preserve">
+    <value>علیحدگی کی وجہ لکھیں، 500 حروف تک۔</value>
+  </data>
+  <data name="ExitRemarksTooLong" xml:space="preserve">
+    <value>ریمارکس 500 حروف سے زیادہ ہیں۔</value>
+  </data>
+  <data name="ExitStaffOnly" xml:space="preserve">
+    <value>صرف پرنسپل، اساتذہ اور دیگر عملہ کا اخراجی کلیئرنس ہو سکتا ہے۔</value>
+  </data>
+  <data name="ExitAlreadyOpen" xml:space="preserve">
+    <value>اس شخص کا پہلے سے کھلا ہوا اخراجی کلیئرنس موجود ہے۔</value>
+  </data>
+  <data name="ExitAlreadyCompleted" xml:space="preserve">
+    <value>یہ اخراج پہلے ہی مکمل ہو چکا ہے۔</value>
+  </data>
+  <data name="ExitDepartmentsNotCleared" xml:space="preserve">
+    <value>اخراج مکمل کرنے سے پہلے تینوں محکموں کو کلیئر کرنا ہوگا۔</value>
+  </data>
   <data name="StaffPersonAlreadyOnboarded" xml:space="preserve">
     <value>اس شخص کا عملے کا پروفائل پہلے سے موجود ہے۔</value>
   </data>
@@ -624,23 +642,11 @@
   <data name="StaffWeeklyPeriodsOutOfRange" xml:space="preserve">
     <value>ہفتہ وار پیریڈز کی حد 1 سے 45 کے درمیان ہے۔</value>
   </data>
-  <data name="ExitReasonRequired" xml:space="preserve">
-    <value>علیحدگی کی وجہ لکھیں، 500 حروف تک۔</value>
+  <data name="ClearanceAlreadyRecorded" xml:space="preserve">
+    <value>اس شخص کا یہ کلیئرنس پہلے سے درج ہے۔</value>
   </data>
-  <data name="ExitRemarksTooLong" xml:space="preserve">
-    <value>ریمارکس 500 حروف سے زیادہ ہیں۔</value>
-  </data>
-  <data name="ExitStaffOnly" xml:space="preserve">
-    <value>صرف پرنسپل، اساتذہ اور دیگر عملہ کا اخراجی کلیئرنس ہو سکتا ہے۔</value>
-  </data>
-  <data name="ExitAlreadyOpen" xml:space="preserve">
-    <value>اس شخص کا پہلے سے کھلا ہوا اخراجی کلیئرنس موجود ہے۔</value>
-  </data>
-  <data name="ExitAlreadyCompleted" xml:space="preserve">
-    <value>یہ اخراج پہلے ہی مکمل ہو چکا ہے۔</value>
-  </data>
-  <data name="ExitDepartmentsNotCleared" xml:space="preserve">
-    <value>اخراج مکمل کرنے سے پہلے تینوں محکموں کو کلیئر کرنا ہوگا۔</value>
+  <data name="ClearanceExpiryRequired" xml:space="preserve">
+    <value>تصدیق شدہ کلیئرنس کو آج کے بعد کی میعاد ختم ہونے کی تاریخ درکار ہے۔</value>
   </data>
   <data name="ExitStillTeachesCourses" xml:space="preserve">
     <value>یہ شخص ابھی بھی کورسز پڑھاتا ہے۔ اخراج مکمل کرنے سے پہلے یہ کورسز کسی دوسرے استاد کو دیں۔</value>

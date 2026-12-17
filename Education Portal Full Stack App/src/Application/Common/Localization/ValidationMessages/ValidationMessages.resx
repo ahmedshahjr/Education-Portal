@@ -603,6 +603,24 @@
   <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
     <value>The change cannot take effect before the admission date.</value>
   </data>
+  <data name="ExitReasonRequired" xml:space="preserve">
+    <value>Give a reason for the exit, up to 500 characters.</value>
+  </data>
+  <data name="ExitRemarksTooLong" xml:space="preserve">
+    <value>The remarks are longer than 500 characters.</value>
+  </data>
+  <data name="ExitStaffOnly" xml:space="preserve">
+    <value>Only principals, teachers and other staff can have an exit clearance.</value>
+  </data>
+  <data name="ExitAlreadyOpen" xml:space="preserve">
+    <value>This person already has an open exit clearance.</value>
+  </data>
+  <data name="ExitAlreadyCompleted" xml:space="preserve">
+    <value>This exit is already completed.</value>
+  </data>
+  <data name="ExitDepartmentsNotCleared" xml:space="preserve">
+    <value>All three departments must clear before the exit is completed.</value>
+  </data>
   <data name="StaffPersonAlreadyOnboarded" xml:space="preserve">
     <value>This person already has a staff profile.</value>
   </data>
@@ -624,23 +642,11 @@
   <data name="StaffWeeklyPeriodsOutOfRange" xml:space="preserve">
     <value>The weekly period cap is from 1 to 45.</value>
   </data>
-  <data name="ExitReasonRequired" xml:space="preserve">
-    <value>Give a reason for the exit, up to 500 characters.</value>
+  <data name="ClearanceAlreadyRecorded" xml:space="preserve">
+    <value>This person already has this clearance recorded.</value>
   </data>
-  <data name="ExitRemarksTooLong" xml:space="preserve">
-    <value>The remarks are longer than 500 characters.</value>
-  </data>
-  <data name="ExitStaffOnly" xml:space="preserve">
-    <value>Only principals, teachers and other staff can have an exit clearance.</value>
-  </data>
-  <data name="ExitAlreadyOpen" xml:space="preserve">
-    <value>This person already has an open exit clearance.</value>
-  </data>
-  <data name="ExitAlreadyCompleted" xml:space="preserve">
-    <value>This exit is already completed.</value>
-  </data>
-  <data name="ExitDepartmentsNotCleared" xml:space="preserve">
-    <value>All three departments must clear before the exit is completed.</value>
+  <data name="ClearanceExpiryRequired" xml:space="preserve">
+    <value>A verified clearance needs an expiry date after today.</value>
   </data>
   <data name="ExitStillTeachesCourses" xml:space="preserve">
     <value>This person still teaches courses. Give those courses to another teacher before the exit is completed.</value>
