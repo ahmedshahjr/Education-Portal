@@ -555,4 +555,10 @@
   <data name="GuardianNotLinked" xml:space="preserve">
     <value>یہ سرپرست اس طالب علم سے منسلک نہیں ہے۔</value>
   </data>
+  <data name="HouseholdCodeTaken" xml:space="preserve">
+    <value>اس کوڈ کا خاندان اسکول میں پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="StudentHasNoAdmissionForm" xml:space="preserve">
+    <value>اس طالب علم کا ابھی داخلہ فارم نہیں ہے، اس لیے وہ خاندان میں شامل نہیں ہو سکتا۔</value>
+  </data>
 </root>

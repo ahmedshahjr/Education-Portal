@@ -3521,6 +3521,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int?>("HouseholdId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("HouseholdLinkReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<int?>("IdentityDocument")
                         .HasColumnType("integer");
 
