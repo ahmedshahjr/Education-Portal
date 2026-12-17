@@ -68,16 +68,8 @@ public class GetAccountLedgerQueryHandler
             .FirstOrDefaultAsync(cancellationToken);
         Guard.Against.NotFound(request.AccountId, account);
 
-        var campusId = await ResolveCampusAsync(schoolId, request.CampusId, cancellationToken);
-        IQueryable<JournalEntry> entries = _context.JournalEntries.AsNoTracking().Where(e => e.SchoolId == schoolId);
-        if (allowed != null)
-        {
-            entries = entries.Where(e => allowed.Contains(e.CampusId));
-        }
-        if (campusId is { } campus)
-        {
-            entries = entries.Where(e => e.CampusId == campus);
-        }
+        var campusId = await LedgerScope.ResolveCampusAsync(_context, schoolId, request.CampusId, cancellationToken);
+        var entries = LedgerScope.PostedEntries(_context, schoolId, allowed, campusId);
 
         var accountLines = _context.JournalLines
             .AsNoTracking()
@@ -107,18 +99,4 @@ public class GetAccountLedgerQueryHandler
         return new AccountLedgerDto(account.PublicId, account.Code, account.Name, account.Type, request.From, request.To, openingBalance, rows, running);
     }
 
-    private async Task<int?> ResolveCampusAsync(int schoolId, Guid? publicId, CancellationToken cancellationToken)
-    {
-        if (publicId is not { } id)
-        {
-            return null;
-        }
-        var campus = await _context.Campuses
-            .AsNoTracking()
-            .Where(c => c.SchoolId == schoolId && c.PublicId == id)
-            .Select(c => (int?)c.Id)
-            .FirstOrDefaultAsync(cancellationToken);
-        Guard.Against.NotFound(id, campus);
-        return campus;
-    }
 }

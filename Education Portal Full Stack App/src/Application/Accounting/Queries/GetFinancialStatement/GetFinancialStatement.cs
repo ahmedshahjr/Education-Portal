@@ -60,9 +60,9 @@ public class GetFinancialStatementQueryHandler
     {
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
         var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Accounting, AccessRight.View, cancellationToken);
-        var campusId = await ResolveCampusAsync(schoolId, request.CampusId, cancellationToken);
+        var campusId = await LedgerScope.ResolveCampusAsync(_context, schoolId, request.CampusId, cancellationToken);
 
-        var entries = PostedEntries(schoolId, allowed, campusId);
+        var entries = LedgerScope.PostedEntries(_context, schoolId, allowed, campusId);
         entries = request.Kind == FinancialStatementKind.BalanceSheet
             ? entries.Where(e => e.EntryDate <= request.To)
             : entries.Where(e => e.EntryDate >= request.From && e.EntryDate <= request.To);
@@ -94,35 +94,7 @@ public class GetFinancialStatementQueryHandler
         return Build(request, rows, all);
     }
 
-    /// <summary>Posted lines' entries in the school, limited to the campuses the user may view and the chosen campus.</summary>
-    private IQueryable<JournalEntry> PostedEntries(int schoolId, IReadOnlyCollection<int>? allowed, int? campusId)
-    {
-        IQueryable<JournalEntry> entries = _context.JournalEntries.AsNoTracking().Where(e => e.SchoolId == schoolId);
-        if (allowed != null)
-        {
-            entries = entries.Where(e => allowed.Contains(e.CampusId));
-        }
-        if (campusId is { } campus)
-        {
-            entries = entries.Where(e => e.CampusId == campus);
-        }
-        return entries;
-    }
 
-    private async Task<int?> ResolveCampusAsync(int schoolId, Guid? publicId, CancellationToken cancellationToken)
-    {
-        if (publicId is not { } id)
-        {
-            return null;
-        }
-        var campus = await _context.Campuses
-            .AsNoTracking()
-            .Where(c => c.SchoolId == schoolId && c.PublicId == id)
-            .Select(c => (int?)c.Id)
-            .FirstOrDefaultAsync(cancellationToken);
-        Guard.Against.NotFound(id, campus);
-        return campus;
-    }
 
     /// <summary>The account types a statement shows: all with activity for the trial balance, income and expense for the P&amp;L, the balance sheet types otherwise.</summary>
     private static bool Includes(FinancialStatementKind kind, AccountType type) => kind switch
