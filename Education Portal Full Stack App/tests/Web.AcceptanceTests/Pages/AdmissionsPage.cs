@@ -15,6 +15,20 @@ public class AdmissionsPage(IPage page) : BasePage(page)
         await Page.GetByRole(AriaRole.Button, new() { Name = "Record", Exact = true }).ClickAsync();
     }
 
+    /// <summary>Opens the approve-and-enrol panel, picks the child's enquiry and the first class with a free seat, and enrols.</summary>
+    public async Task ApproveAndEnrolInTheFirstClass(string childName)
+    {
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Approve and enrol", Exact = true }).ClickAsync();
+        await Page.GetByLabel("Enquiry", new() { Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Option, new() { Name = childName }).ClickAsync();
+        await Page.GetByLabel("Class", new() { Exact = true }).ClickAsync();
+        await Page.GetByRole(AriaRole.Option).First.ClickAsync();
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Enrol student", Exact = true }).ClickAsync();
+    }
+
+    public Task AssertEnquiryStatusShown(string status)
+        => Assertions.Expect(Page.GetByRole(AriaRole.Cell, new() { Name = status, Exact = true })).ToBeVisibleAsync();
+
     public Task AssertEnquiryListed(string childName)
         => Assertions.Expect(Page.GetByRole(AriaRole.Cell, new() { Name = childName, Exact = true })).ToBeVisibleAsync();
 
