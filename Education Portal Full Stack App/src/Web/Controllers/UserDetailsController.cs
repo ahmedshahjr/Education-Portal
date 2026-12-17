@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Parents.Commands.LinkStudent;
+using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
 using EducationPortal.Application.Parents.Commands.UnlinkStudent;
 using EducationPortal.Application.Parents.Queries.GetChildren;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
@@ -33,6 +34,7 @@ public class UserDetailsController(
     GetChildrenQueryHandler getChildren,
     LinkStudentCommandHandler linkStudent,
     UnlinkStudentCommandHandler unlinkStudent,
+    SetGuardianAuthorityCommandHandler setGuardianAuthority,
     GetAccountRolesQueryHandler getAccountRoles,
     SetAccountRolesCommandHandler setAccountRoles,
     GetPersonCampusesQueryHandler getPersonCampuses,
@@ -107,6 +109,20 @@ public class UserDetailsController(
         var request = command with { ParentId = id };
         await rules.CheckAsync(request, cancellationToken);
         await linkStudent.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("{id:guid}/children/{studentId:guid}/authority")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Set a guardian's authority over a student")]
+    [EndpointDescription("Sets the legal custody, campus pickup, academic notices and financial notices flags of a parent for a linked student. Refused when it would leave the student without a guardian with custody or financial notices. Needs the Students module.")]
+    public async Task<IActionResult> SetGuardianAuthority(Guid id, Guid studentId, SetGuardianAuthorityCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the parent and the student; ids in the body are ignored.
+        var request = command with { ParentId = id, StudentId = studentId };
+        await rules.CheckAsync(request, cancellationToken);
+        await setGuardianAuthority.Handle(request, cancellationToken);
         return NoContent();
     }
 
