@@ -31,6 +31,7 @@ public static class DependencyInjection
         builder.Services.AddHttpContextAccessor();
 
         builder.AddSubscriptionLifecycleJob();
+        builder.AddStaffClearanceAlertJob();
 
         // Each request is answered in one of the languages of its school's country (TenantRequestLocalization).
         builder.Services.AddTenantRequestLocalization();
@@ -132,6 +133,24 @@ public static class DependencyInjection
             options.AddServerHeader = false;
             options.Limits.MaxRequestBodySize = 1024 * 1024;
         });
+    }
+
+    /// <summary>
+    /// The daily staff clearance expiry check (EDP-53), at 01:30 UTC. It always runs: it has no settings, and a run that finds
+    /// no clearance expiring queues nothing.
+    /// </summary>
+    private static void AddStaffClearanceAlertJob(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddQuartz(quartz =>
+        {
+            quartz.AddJob<StaffClearanceAlertJob>(job => job.WithIdentity(StaffClearanceAlertJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(StaffClearanceAlertJob.Key)
+                .WithIdentity(StaffClearanceAlertJob.DailyTrigger)
+                .WithCronSchedule(StaffClearanceAlertJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+
+        builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
     }
 
     /// <summary>
