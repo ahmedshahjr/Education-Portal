@@ -1,0 +1,30 @@
+.mm-students__heading {
+  margin: 0 0 var(--mm-space-3, 12px);
+}
+
+.mm-students__subheading {
+  margin: var(--mm-space-4, 16px) 0 var(--mm-space-2, 8px);
+}
+
+.mm-students__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--mm-space-1, 4px) var(--mm-space-3, 12px);
+  margin: 0;
+}
+
+.mm-students__facts dt {
+  color: var(--mm-on-surface-variant, #49454f);
+}
+
+.mm-students__facts dd {
+  margin: 0;
+}
+
+.mm-students__error {
+  color: var(--mm-error, #b3261e);
+}
+
+.mm-students__hint {
+  color: var(--mm-on-surface-variant, #49454f);
+}

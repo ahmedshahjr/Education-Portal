@@ -7,8 +7,11 @@ using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -114,6 +117,66 @@ public class StudentDirectoryTests : TestBase
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery()));
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(student)));
+    }
+
+    [Test]
+    public async Task ShouldShowOnlyTheStudentsOnCampusesTheUserIsAssignedTo()
+    {
+        var school = await SetUpSchoolAsync("Directory Campus", "directory-campus.localhost");
+        var main = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.AddAsync(Campus.Create(school.Id, "North", "0002"));
+        var north = await CampusPublicIdAsync(school.Id, "North");
+        TestApp.UseTenant(school.Id);
+        var onMain = await AdmitAsync("Sara", "Ahmed");
+        await EnrolAsync(onMain, await ClassOfferingAsync(main));
+        var onNorth = await AdmitAsync("Ali", "Khan");
+        await EnrolAsync(onNorth, await ClassOfferingAsync(north));
+
+        // A teacher whose role gives the Students View right on every campus, but who is assigned to the main campus only.
+        var userId = await TestApp.RunAsUserAsync(school.Id, "teacher@directory-campus.localhost", TestApp.AdministratorPassword, []);
+        await GiveViewRightAndMainCampusAsync(school.Id, userId);
+        TestApp.UseTenant(school.Id);
+
+        (await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery())).Select(s => s.Id).ShouldBe([onMain]);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery { CampusId = north }));
+        (await TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(onMain))).FirstName.ShouldBe("Sara");
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(onNorth)));
+    }
+
+    private static async Task<Guid> CampusPublicIdAsync(int schoolId, string name)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Name == name).Select(c => c.PublicId).SingleAsync();
+    }
+
+    /// <summary>Gives the account a role with the Students View right on every campus, makes it a person of the school and assigns the main campus only.</summary>
+    private static async Task GiveViewRightAndMainCampusAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var role = SchoolRole.Create(schoolId, "Teacher viewer");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Students);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, false, false, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+
+        var person = UserDetails.Create(schoolId, "Teacher", null, "Viewer", UserType.Teacher, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+        context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campus.Id));
+
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
+        await context.SaveChangesAsync();
     }
 
     private static async Task SwitchModuleAsync(ModuleCode code, bool active)

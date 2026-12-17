@@ -154,6 +154,12 @@ export const routes: Routes = [
           import('./features/school-details/school-details.page').then((m) => m.SchoolDetailsPage),
       },
       {
+        path: 'students',
+        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.View)],
+        loadComponent: () =>
+          import('./features/student-directory/student-directory.page').then((m) => m.StudentDirectoryPage),
+      },
+      {
         path: 'class-offerings',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
         loadComponent: () =>

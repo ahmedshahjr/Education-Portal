@@ -29,7 +29,7 @@ public class HouseholdsController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [EndpointSummary("Place a student in a household")]
     [EndpointDescription("Puts a student of the school into the household, with the reason for the change. The student must have an admission form. Needs the Students module and the Edit right.")]
-    public async Task<IActionResult> LinkStudent(Guid id, Guid studentId, LinkStudentToHouseholdCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> PlaceStudentInHousehold(Guid id, Guid studentId, LinkStudentToHouseholdCommand command, CancellationToken cancellationToken)
     {
         // The route names the household and the student; ids in the body are ignored.
         var request = command with { HouseholdId = id, StudentId = studentId };
