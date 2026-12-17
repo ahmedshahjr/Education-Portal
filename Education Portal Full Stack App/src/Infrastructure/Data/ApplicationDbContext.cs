@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using System.Reflection;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Common;
@@ -67,6 +67,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<Household> Households => Set<Household>();
 
     public DbSet<StaffClearance> StaffClearances => Set<StaffClearance>();
+    public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
 
     public DbSet<StaffClearanceAlert> StaffClearanceAlerts => Set<StaffClearanceAlert>();
 
@@ -79,6 +80,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<StudentStatusChange> StudentStatusChanges => Set<StudentStatusChange>();
 
     public DbSet<TransferCertificate> TransferCertificates => Set<TransferCertificate>();
+
+    /// <summary>Staff exits with the 3-department clearance (EDP-54). Covered by the tenant query filter (SEC-AUTHZ-03).</summary>
+    public DbSet<ExitClearance> ExitClearances => Set<ExitClearance>();
 
     public DbSet<SchoolProfile> SchoolProfiles => Set<SchoolProfile>();
 

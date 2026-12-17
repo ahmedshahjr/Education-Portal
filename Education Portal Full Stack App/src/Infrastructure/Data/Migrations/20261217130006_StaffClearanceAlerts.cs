@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -98,14 +98,15 @@ namespace EducationPortal.Infrastructure.Data.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "StaffClearanceAlerts",
-                schema: "schools");
             migrationBuilder.Sql("""
                 DROP TRIGGER IF EXISTS "TenantFromSchool" ON "schools"."StaffClearanceAlerts";
                 DROP POLICY IF EXISTS "TenantIsolation" ON "schools"."StaffClearanceAlerts";
                 ALTER TABLE "schools"."StaffClearanceAlerts" DISABLE ROW LEVEL SECURITY;
                 """);
+
+            migrationBuilder.DropTable(
+                name: "StaffClearanceAlerts",
+                schema: "schools");
         }
     }
 }

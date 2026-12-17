@@ -1,4 +1,4 @@
-﻿using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Entities;
 
 namespace EducationPortal.Application.Common.Interfaces;
 
@@ -56,6 +56,8 @@ public interface IApplicationDbContext
     DbSet<Household> Households { get; }
 
     DbSet<StaffClearance> StaffClearances { get; }
+    /// <summary>Employment records of the school's staff, one per person on one track (EDP-52).</summary>
+    DbSet<StaffProfile> StaffProfiles { get; }
 
     DbSet<StaffClearanceAlert> StaffClearanceAlerts { get; }
 
@@ -88,6 +90,9 @@ public interface IApplicationDbContext
     DbSet<StudentStatusChange> StudentStatusChanges { get; }
 
     DbSet<TransferCertificate> TransferCertificates { get; }
+
+    /// <summary>Staff exits with the 3-department clearance (EDP-54). Covered by the tenant query filter (SEC-AUTHZ-03).</summary>
+    DbSet<ExitClearance> ExitClearances { get; }
     // The public page of a school and its admission enquiries. Owned by the school and filtered by it.
     DbSet<SchoolProfile> SchoolProfiles { get; }
     DbSet<SchoolCurriculum> SchoolCurricula { get; }

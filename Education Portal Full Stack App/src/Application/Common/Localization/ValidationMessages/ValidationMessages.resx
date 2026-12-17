@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -602,6 +602,45 @@
   </data>
   <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
     <value>The change cannot take effect before the admission date.</value>
+  </data>
+  <data name="ExitReasonRequired" xml:space="preserve">
+    <value>Give a reason for the exit, up to 500 characters.</value>
+  </data>
+  <data name="ExitRemarksTooLong" xml:space="preserve">
+    <value>The remarks are longer than 500 characters.</value>
+  </data>
+  <data name="ExitStaffOnly" xml:space="preserve">
+    <value>Only principals, teachers and other staff can have an exit clearance.</value>
+  </data>
+  <data name="ExitAlreadyOpen" xml:space="preserve">
+    <value>This person already has an open exit clearance.</value>
+  </data>
+  <data name="ExitAlreadyCompleted" xml:space="preserve">
+    <value>This exit is already completed.</value>
+  </data>
+  <data name="ExitDepartmentsNotCleared" xml:space="preserve">
+    <value>All three departments must clear before the exit is completed.</value>
+  </data>
+  <data name="StaffPersonAlreadyOnboarded" xml:space="preserve">
+    <value>This person already has a staff profile.</value>
+  </data>
+  <data name="StaffPersonIsNotStaff" xml:space="preserve">
+    <value>A student or a parent cannot have a staff profile.</value>
+  </data>
+  <data name="StaffTooYoung" xml:space="preserve">
+    <value>A staff member must be at least 18 years old.</value>
+  </data>
+  <data name="StaffTeachingFieldsRequired" xml:space="preserve">
+    <value>A teaching profile needs the highest qualification, the weekly period cap and the substitute flag.</value>
+  </data>
+  <data name="StaffNonTeachingFieldsRequired" xml:space="preserve">
+    <value>A non-teaching profile needs the department, the designation and the shift roster.</value>
+  </data>
+  <data name="StaffOtherTrackFieldGiven" xml:space="preserve">
+    <value>A profile has fields of one track only: teaching or non-teaching.</value>
+  </data>
+  <data name="StaffWeeklyPeriodsOutOfRange" xml:space="preserve">
+    <value>The weekly period cap is from 1 to 45.</value>
   </data>
   <data name="ClearanceAlreadyRecorded" xml:space="preserve">
     <value>This person already has this clearance recorded.</value>
