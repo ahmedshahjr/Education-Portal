@@ -66,7 +66,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Household> Households => Set<Household>();
 
+    public DbSet<StaffClearance> StaffClearances => Set<StaffClearance>();
     public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
+
+    public DbSet<StaffClearanceAlert> StaffClearanceAlerts => Set<StaffClearanceAlert>();
 
     public DbSet<AccountRole> AccountRoles => Set<AccountRole>();
 

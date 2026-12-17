@@ -1452,6 +1452,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This person already has this clearance recorded..
+        /// </summary>
+        internal static string ClearanceAlreadyRecorded {
+            get {
+                return ResourceManager.GetString("ClearanceAlreadyRecorded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A verified clearance needs an expiry date after today..
+        /// </summary>
+        internal static string ClearanceExpiryRequired {
+            get {
+                return ResourceManager.GetString("ClearanceExpiryRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A temporary unlock lasts from 1 to 72 hours..
         /// </summary>
         internal static string DataLockDurationInvalid {
