@@ -546,6 +546,39 @@
   <data name="DataLockDurationInvalid" xml:space="preserve">
     <value>يستمر الفتح المؤقت من ساعة إلى 72 ساعة.</value>
   </data>
+  <data name="StudentImportFileInvalid" xml:space="preserve">
+    <value>الملف ليس مصنف Excel (.xlsx) صالحًا.</value>
+  </data>
+  <data name="StudentImportColumnMissing" xml:space="preserve">
+    <value>العمود "{0}" غير موجود في الصف الأول.</value>
+  </data>
+  <data name="StudentImportTooManyRows" xml:space="preserve">
+    <value>يحتوي الملف على أكثر من {0} صفًا للطلاب. قسّمه إلى ملفات أصغر.</value>
+  </data>
+  <data name="StudentImportNoRows" xml:space="preserve">
+    <value>لا توجد صفوف طلاب في الملف.</value>
+  </data>
+  <data name="StudentImportRequired" xml:space="preserve">
+    <value>هذه الخلية مطلوبة.</value>
+  </data>
+  <data name="StudentImportDateInvalid" xml:space="preserve">
+    <value>استخدم تنسيق التاريخ yyyy-MM-dd، مثل 2015-09-01.</value>
+  </data>
+  <data name="StudentImportOptionInvalid" xml:space="preserve">
+    <value>استخدم إحدى القيم المذكورة في النموذج.</value>
+  </data>
+  <data name="StudentImportClassNotOffered" xml:space="preserve">
+    <value>لا يوجد عرض صف لهذا الصف في هذا الفرع.</value>
+  </data>
+  <data name="StudentImportClassAmbiguous" xml:space="preserve">
+    <value>يوجد أكثر من عرض صف واحد لهذا الصف في هذا الفرع.</value>
+  </data>
+  <data name="StudentImportNothingSaved" xml:space="preserve">
+    <value>يحتوي الملف على {0} صف(وف) بها أخطاء. لم يتم حفظ أي شيء.</value>
+  </data>
+  <data name="StudentImportFileTooLarge" xml:space="preserve">
+    <value>حجم الملف أكبر من {0} ميغابايت.</value>
+  </data>
   <data name="GuardianCustodyRequired" xml:space="preserve">
     <value>يجب أن يكون لكل طالب نشط ولي أمر واحد على الأقل له الحضانة القانونية.</value>
   </data>

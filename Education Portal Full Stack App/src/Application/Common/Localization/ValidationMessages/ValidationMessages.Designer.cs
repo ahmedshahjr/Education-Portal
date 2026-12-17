@@ -1397,5 +1397,104 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         
-    }
+            /// <summary>
+        ///   Looks up a localized string similar to The file is not a readable Excel workbook (.xlsx)..
+        /// </summary>
+        internal static string StudentImportFileInvalid {
+            get {
+                return ResourceManager.GetString("StudentImportFileInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The column "{0}" is missing from the first row..
+        /// </summary>
+        internal static string StudentImportColumnMissing {
+            get {
+                return ResourceManager.GetString("StudentImportColumnMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file has more than {0} student rows. Split it into smaller files..
+        /// </summary>
+        internal static string StudentImportTooManyRows {
+            get {
+                return ResourceManager.GetString("StudentImportTooManyRows", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file has no student rows..
+        /// </summary>
+        internal static string StudentImportNoRows {
+            get {
+                return ResourceManager.GetString("StudentImportNoRows", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This cell is required..
+        /// </summary>
+        internal static string StudentImportRequired {
+            get {
+                return ResourceManager.GetString("StudentImportRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use the date format yyyy-MM-dd, for example 2015-09-01..
+        /// </summary>
+        internal static string StudentImportDateInvalid {
+            get {
+                return ResourceManager.GetString("StudentImportDateInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use one of the values listed in the template..
+        /// </summary>
+        internal static string StudentImportOptionInvalid {
+            get {
+                return ResourceManager.GetString("StudentImportOptionInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No class offering for this class exists at this campus..
+        /// </summary>
+        internal static string StudentImportClassNotOffered {
+            get {
+                return ResourceManager.GetString("StudentImportClassNotOffered", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to More than one class offering for this class exists at this campus..
+        /// </summary>
+        internal static string StudentImportClassAmbiguous {
+            get {
+                return ResourceManager.GetString("StudentImportClassAmbiguous", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file has {0} row(s) with errors. Nothing was saved..
+        /// </summary>
+        internal static string StudentImportNothingSaved {
+            get {
+                return ResourceManager.GetString("StudentImportNothingSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file is larger than {0} MB..
+        /// </summary>
+        internal static string StudentImportFileTooLarge {
+            get {
+                return ResourceManager.GetString("StudentImportFileTooLarge", resourceCulture);
+            }
+        }
+        
+}
 }
