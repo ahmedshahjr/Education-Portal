@@ -985,6 +985,69 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This person already has a staff profile.
+        /// </summary>
+        internal static string StaffPersonAlreadyOnboarded {
+            get {
+                return ResourceManager.GetString("StaffPersonAlreadyOnboarded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A student or a parent cannot have a staff profile.
+        /// </summary>
+        internal static string StaffPersonIsNotStaff {
+            get {
+                return ResourceManager.GetString("StaffPersonIsNotStaff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A staff member must be at least 18 years old.
+        /// </summary>
+        internal static string StaffTooYoung {
+            get {
+                return ResourceManager.GetString("StaffTooYoung", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A teaching profile needs the highest qualification, the weekly period cap and the substitute flag.
+        /// </summary>
+        internal static string StaffTeachingFieldsRequired {
+            get {
+                return ResourceManager.GetString("StaffTeachingFieldsRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A non-teaching profile needs the department, the designation and the shift roster.
+        /// </summary>
+        internal static string StaffNonTeachingFieldsRequired {
+            get {
+                return ResourceManager.GetString("StaffNonTeachingFieldsRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A profile has fields of one track only: teaching or non-teaching.
+        /// </summary>
+        internal static string StaffOtherTrackFieldGiven {
+            get {
+                return ResourceManager.GetString("StaffOtherTrackFieldGiven", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The weekly period cap is from 1 to 45.
+        /// </summary>
+        internal static string StaffWeeklyPeriodsOutOfRange {
+            get {
+                return ResourceManager.GetString("StaffWeeklyPeriodsOutOfRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This student has no admission form yet, so they cannot join a household.
         /// </summary>
         internal static string StudentHasNoAdmissionForm {

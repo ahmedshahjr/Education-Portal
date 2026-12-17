@@ -1,0 +1,166 @@
+using EducationPortal.Domain.Common;
+using EducationPortal.Domain.Enums;
+
+namespace EducationPortal.Domain.Entities;
+
+/// <summary>
+/// The employment record of a person of the school (the table <c>StaffProfiles</c>, EDP-52). One profile per person, on
+/// exactly one track: a teaching profile carries the qualification, the weekly period cap and the substitute flag; a
+/// non-teaching profile carries the department, designation and shift roster. The other track's fields stay empty. Owned by
+/// the school (<see cref="SchoolId"/>) and covered by the tenant query filter (SEC-AUTHZ-03).
+/// </summary>
+public class StaffProfile : BaseAuditableEntity, ITenantOwned
+{
+    public const int EmployeeCodeMaxLength = 20;
+    public const int QualificationMaxLength = 100;
+    public const int DesignationMaxLength = 100;
+    public const int MinAge = 18;
+    public const int MinWeeklyPeriodLimit = 1;
+    public const int MaxWeeklyPeriodLimit = 45;
+
+    private StaffProfile()
+    {
+        // For EF Core.
+        EmployeeCode = string.Empty;
+    }
+
+    private StaffProfile(int schoolId, int userDetailsId, int campusId, string employeeCode, StaffTrack track, StaffContractType contractType, DateOnly dateOfBirth, DateOnly joiningDate)
+    {
+        SchoolId = schoolId;
+        UserDetailsId = userDetailsId;
+        CampusId = campusId;
+        EmployeeCode = employeeCode;
+        Track = track;
+        ContractType = contractType;
+        DateOfBirth = dateOfBirth;
+        JoiningDate = joiningDate;
+    }
+
+    /// <summary>
+    /// Creates a teaching profile. The person must be at least 18 on <paramref name="today"/>, and the weekly period cap is
+    /// 1 to 45.
+    /// </summary>
+    public static StaffProfile CreateTeaching(
+        int schoolId,
+        int userDetailsId,
+        int campusId,
+        string employeeCode,
+        StaffContractType contractType,
+        DateOnly dateOfBirth,
+        DateOnly joiningDate,
+        DateOnly today,
+        string highestQualification,
+        int maxWeeklyPeriods,
+        bool substituteEligible)
+    {
+        var profile = Create(schoolId, userDetailsId, campusId, employeeCode, StaffTrack.Teaching, contractType, dateOfBirth, joiningDate, today);
+        ArgumentException.ThrowIfNullOrWhiteSpace(highestQualification);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(highestQualification.Trim().Length, QualificationMaxLength, nameof(highestQualification));
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxWeeklyPeriods, MinWeeklyPeriodLimit, nameof(maxWeeklyPeriods));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxWeeklyPeriods, MaxWeeklyPeriodLimit, nameof(maxWeeklyPeriods));
+
+        profile.HighestQualification = highestQualification.Trim();
+        profile.MaxWeeklyPeriods = maxWeeklyPeriods;
+        profile.SubstituteEligible = substituteEligible;
+        return profile;
+    }
+
+    /// <summary>Creates a non-teaching profile. The person must be at least 18 on <paramref name="today"/>.</summary>
+    public static StaffProfile CreateNonTeaching(
+        int schoolId,
+        int userDetailsId,
+        int campusId,
+        string employeeCode,
+        StaffContractType contractType,
+        DateOnly dateOfBirth,
+        DateOnly joiningDate,
+        DateOnly today,
+        NonTeachingDepartment department,
+        string designation,
+        ShiftRoster shiftRoster)
+    {
+        var profile = Create(schoolId, userDetailsId, campusId, employeeCode, StaffTrack.NonTeaching, contractType, dateOfBirth, joiningDate, today);
+        ArgumentException.ThrowIfNullOrWhiteSpace(designation);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(designation.Trim().Length, DesignationMaxLength, nameof(designation));
+        if (!Enum.IsDefined(department))
+        {
+            throw new ArgumentOutOfRangeException(nameof(department));
+        }
+
+        if (!Enum.IsDefined(shiftRoster))
+        {
+            throw new ArgumentOutOfRangeException(nameof(shiftRoster));
+        }
+
+        profile.Department = department;
+        profile.Designation = designation.Trim();
+        profile.ShiftRoster = shiftRoster;
+        return profile;
+    }
+
+    private static StaffProfile Create(
+        int schoolId,
+        int userDetailsId,
+        int campusId,
+        string employeeCode,
+        StaffTrack track,
+        StaffContractType contractType,
+        DateOnly dateOfBirth,
+        DateOnly joiningDate,
+        DateOnly today)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userDetailsId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(employeeCode);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(employeeCode.Length, EmployeeCodeMaxLength, nameof(employeeCode));
+        if (!Enum.IsDefined(contractType))
+        {
+            throw new ArgumentOutOfRangeException(nameof(contractType));
+        }
+
+        if (dateOfBirth > today.AddYears(-MinAge))
+        {
+            throw new ArgumentException($"A staff member is at least {MinAge} years old.", nameof(dateOfBirth));
+        }
+
+        return new StaffProfile(schoolId, userDetailsId, campusId, employeeCode, track, contractType, dateOfBirth, joiningDate);
+    }
+
+    public int SchoolId { get; private set; }
+
+    /// <summary>The person (<see cref="UserDetails"/>) this profile belongs to. One profile per person.</summary>
+    public int UserDetailsId { get; private set; }
+
+    /// <summary>The primary campus of the staff member.</summary>
+    public int CampusId { get; private set; }
+
+    /// <summary>The employee code, unique within the school, for example <c>EMP-0002-0001</c>.</summary>
+    public string EmployeeCode { get; private set; }
+
+    public StaffTrack Track { get; private set; }
+
+    public StaffContractType ContractType { get; private set; }
+
+    public DateOnly DateOfBirth { get; private set; }
+
+    public DateOnly JoiningDate { get; private set; }
+
+    /// <summary>Teaching track: the highest qualification.</summary>
+    public string? HighestQualification { get; private set; }
+
+    /// <summary>Teaching track: the weekly period cap, 1 to 45.</summary>
+    public int? MaxWeeklyPeriods { get; private set; }
+
+    /// <summary>Teaching track: whether the teacher can cover for absent colleagues.</summary>
+    public bool? SubstituteEligible { get; private set; }
+
+    /// <summary>Non-teaching track: the department.</summary>
+    public NonTeachingDepartment? Department { get; private set; }
+
+    /// <summary>Non-teaching track: the job title.</summary>
+    public string? Designation { get; private set; }
+
+    /// <summary>Non-teaching track: the shift roster.</summary>
+    public ShiftRoster? ShiftRoster { get; private set; }
+}
