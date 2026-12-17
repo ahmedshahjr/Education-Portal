@@ -55,6 +55,8 @@ public interface IApplicationDbContext
 
     DbSet<Household> Households { get; }
 
+    DbSet<StaffClearance> StaffClearances { get; }
+
     DbSet<ChangeAuditEntry> ChangeAuditEntries { get; }
 
     DbSet<AccountRole> AccountRoles { get; }

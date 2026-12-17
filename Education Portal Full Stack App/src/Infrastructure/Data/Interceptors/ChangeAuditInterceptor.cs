@@ -24,6 +24,7 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
     {
         typeof(Subscription),
         typeof(Household),
+        typeof(StaffClearance),
         typeof(StudentProfile),
         typeof(TenantModule),
         typeof(Invoice),
