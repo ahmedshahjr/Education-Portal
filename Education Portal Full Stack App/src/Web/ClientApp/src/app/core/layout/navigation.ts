@@ -99,6 +99,15 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
         right: AccessRight.View,
       },
       {
+        id: 'journal-vouchers',
+        label: $localize`:@@nav.journalVouchers:Journal vouchers`,
+        icon: 'receipt',
+        route: '/journal-vouchers',
+        access: 'school-user',
+        module: MODULE_CODES.accounting,
+        right: AccessRight.View,
+      },
+      {
         id: 'academic-calendar',
         label: $localize`:@@nav.academicCalendar:Academic calendar`,
         icon: 'calendar',

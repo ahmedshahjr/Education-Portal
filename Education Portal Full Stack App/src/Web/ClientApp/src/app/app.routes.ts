@@ -232,6 +232,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'journal-vouchers',
+        canActivate: [
+          moduleGuard(MODULE_CODES.accounting),
+          rightsGuard(MODULE_CODES.accounting, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/accounting/vouchers.page').then(
+            (m) => m.VouchersPage,
+          ),
+      },
+      {
         path: 'academic-calendar',
         canActivate: [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
