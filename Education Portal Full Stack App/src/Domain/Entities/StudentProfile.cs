@@ -266,6 +266,20 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
         HouseholdLinkReason = trimmed;
     }
 
+    /// <summary>
+    /// Takes the student out of their household, with the reason for the change (EDP-31). The reason is trimmed and required,
+    /// the same as a link; the change is recorded by the change audit.
+    /// </summary>
+    public void RemoveFromHousehold(string reason)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var trimmed = reason.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, HouseholdLinkReasonMaxLength, nameof(reason));
+
+        HouseholdId = null;
+        HouseholdLinkReason = trimmed;
+    }
+
     /// <summary>Records the identity document with its number already encrypted by the caller.</summary>
     public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber)
     {
