@@ -603,4 +603,25 @@
   <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
     <value>The change cannot take effect before the admission date.</value>
   </data>
+  <data name="StaffPersonAlreadyOnboarded" xml:space="preserve">
+    <value>This person already has a staff profile.</value>
+  </data>
+  <data name="StaffPersonIsNotStaff" xml:space="preserve">
+    <value>A student or a parent cannot have a staff profile.</value>
+  </data>
+  <data name="StaffTooYoung" xml:space="preserve">
+    <value>A staff member must be at least 18 years old.</value>
+  </data>
+  <data name="StaffTeachingFieldsRequired" xml:space="preserve">
+    <value>A teaching profile needs the highest qualification, the weekly period cap and the substitute flag.</value>
+  </data>
+  <data name="StaffNonTeachingFieldsRequired" xml:space="preserve">
+    <value>A non-teaching profile needs the department, the designation and the shift roster.</value>
+  </data>
+  <data name="StaffOtherTrackFieldGiven" xml:space="preserve">
+    <value>A profile has fields of one track only: teaching or non-teaching.</value>
+  </data>
+  <data name="StaffWeeklyPeriodsOutOfRange" xml:space="preserve">
+    <value>The weekly period cap is from 1 to 45.</value>
+  </data>
 </root>
