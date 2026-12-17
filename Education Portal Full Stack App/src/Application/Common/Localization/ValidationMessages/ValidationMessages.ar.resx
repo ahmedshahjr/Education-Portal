@@ -621,4 +621,25 @@
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>يجب أن تُنهي الأقسام الثلاثة إخلاء طرفها قبل إكمال إنهاء الخدمة.</value>
   </data>
+  <data name="StaffPersonAlreadyOnboarded" xml:space="preserve">
+    <value>لدى هذا الشخص ملف موظف بالفعل.</value>
+  </data>
+  <data name="StaffPersonIsNotStaff" xml:space="preserve">
+    <value>لا يمكن لطالب أو وليّ أمر أن يملك ملف موظف.</value>
+  </data>
+  <data name="StaffTooYoung" xml:space="preserve">
+    <value>يجب ألا يقل عمر الموظف عن 18 عامًا.</value>
+  </data>
+  <data name="StaffTeachingFieldsRequired" xml:space="preserve">
+    <value>يحتاج ملف التدريس إلى أعلى مؤهل وسقف الحصص الأسبوعية وخيار البديل.</value>
+  </data>
+  <data name="StaffNonTeachingFieldsRequired" xml:space="preserve">
+    <value>يحتاج ملف غير التدريس إلى القسم والمسمى الوظيفي وجدول المناوبة.</value>
+  </data>
+  <data name="StaffOtherTrackFieldGiven" xml:space="preserve">
+    <value>يحتوي الملف على حقول مسار واحد فقط: التدريس أو غير التدريس.</value>
+  </data>
+  <data name="StaffWeeklyPeriodsOutOfRange" xml:space="preserve">
+    <value>سقف الحصص الأسبوعية من 1 إلى 45.</value>
+  </data>
 </root>
