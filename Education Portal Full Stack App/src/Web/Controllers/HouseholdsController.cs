@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Households.Commands.AutoLinkSiblings;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
 using EducationPortal.Application.Households.Dtos;
@@ -16,6 +17,7 @@ public class HouseholdsController(
     IRequestRules rules,
     CreateHouseholdCommandHandler createHousehold,
     LinkStudentToHouseholdCommandHandler linkStudentToHousehold,
+    AutoLinkSiblingsCommandHandler autoLinkSiblings,
     GetHouseholdsQueryHandler getHouseholds,
     GetHouseholdProfileQueryHandler getHouseholdProfile) : ApiControllerBase
 {
@@ -61,5 +63,16 @@ public class HouseholdsController(
         await rules.CheckAsync(request, cancellationToken);
         await linkStudentToHousehold.Handle(request, cancellationToken);
         return NoContent();
+    }
+
+    [HttpPost("students/{studentId:guid}/auto-link")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Link a student to a sibling's household")]
+    [EndpointDescription("Places a student with no household into the household of a sibling with the same guardian phone. Links nothing when no sibling has a household, or when several households match. Needs the Students module and the Edit right.")]
+    public async Task<ActionResult<AutoLinkSiblingsResult>> AutoLinkSiblings(Guid studentId, CancellationToken cancellationToken)
+    {
+        var command = new AutoLinkSiblingsCommand { StudentId = studentId };
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await autoLinkSiblings.Handle(command, cancellationToken));
     }
 }
