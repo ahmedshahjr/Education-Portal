@@ -43,6 +43,7 @@ public static class DatabaseSchemas
         [typeof(TransferCertificate)] = Schools,
         [typeof(ParentStudent)] = Schools,
         [typeof(Household)] = Schools,
+        [typeof(StaffProfile)] = Schools,
         [typeof(SchoolProfile)] = Schools,
         [typeof(SchoolCurriculum)] = Schools,
         [typeof(SchoolFacility)] = Schools,
