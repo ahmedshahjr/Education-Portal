@@ -1,0 +1,63 @@
+using EducationPortal.Domain.Enums;
+
+namespace EducationPortal.Application.StaffProfiles.Dtos;
+
+/// <summary>One row of the staff directory (EDP-52). Track-specific fields are filled only for their own track.</summary>
+public record StaffProfileListItemDto
+{
+    public Guid Id { get; init; }
+
+    public string EmployeeCode { get; init; } = string.Empty;
+
+    public string FirstName { get; init; } = string.Empty;
+
+    public string LastName { get; init; } = string.Empty;
+
+    public StaffTrack Track { get; init; }
+
+    public string CampusName { get; init; } = string.Empty;
+
+    public StaffContractType ContractType { get; init; }
+
+    public NonTeachingDepartment? Department { get; init; }
+
+    public int? MaxWeeklyPeriods { get; init; }
+
+    public DateOnly JoiningDate { get; init; }
+}
+
+/// <summary>A staff member's full profile (EDP-52).</summary>
+public record StaffProfileDto
+{
+    public Guid Id { get; init; }
+
+    public string EmployeeCode { get; init; } = string.Empty;
+
+    public string FirstName { get; init; } = string.Empty;
+
+    public string LastName { get; init; } = string.Empty;
+
+    public Guid CampusId { get; init; }
+
+    public string CampusName { get; init; } = string.Empty;
+
+    public StaffTrack Track { get; init; }
+
+    public StaffContractType ContractType { get; init; }
+
+    public DateOnly DateOfBirth { get; init; }
+
+    public DateOnly JoiningDate { get; init; }
+
+    public string? HighestQualification { get; init; }
+
+    public int? MaxWeeklyPeriods { get; init; }
+
+    public bool? SubstituteEligible { get; init; }
+
+    public NonTeachingDepartment? Department { get; init; }
+
+    public string? Designation { get; init; }
+
+    public ShiftRoster? ShiftRoster { get; init; }
+}

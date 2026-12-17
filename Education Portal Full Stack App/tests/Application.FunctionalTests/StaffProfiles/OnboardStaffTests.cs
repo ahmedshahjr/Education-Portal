@@ -1,0 +1,267 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
+using EducationPortal.Application.StaffProfiles.Dtos;
+using EducationPortal.Application.StaffProfiles.Queries.GetStaffProfile;
+using EducationPortal.Application.StaffProfiles.Queries.GetStaffProfiles;
+using EducationPortal.Application.Users.Commands.CreateUserDetails;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace EducationPortal.Application.FunctionalTests.StaffProfiles;
+
+/// <summary>
+/// Onboarding staff on one track and the staff directory (EDP-52). A profile holds the teaching or the non-teaching fields,
+/// never both; the person must be an adult staff member with no profile yet; the employee code comes from the campus. The
+/// other school's people are not found, a campus the user is not assigned to is refused, and the HR &amp; Payroll module must
+/// be on.
+/// </summary>
+public class OnboardStaffTests : TestBase
+{
+    private static readonly DateOnly Dob = new(1990, 5, 1);
+    private static readonly DateOnly Joining = new(2026, 8, 1);
+
+    [Test]
+    public async Task ShouldOnboardATeacherOnTheTeachingTrackWithACampusCode()
+    {
+        var school = await SetUpSchoolAsync("Teaching Track", "teaching-track.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, campusCode) = await MainCampusAsync(school.Id);
+        var teacher = await AddPersonAsync("Hina", "Khan", UserType.Teacher);
+
+        var id = await TestApp.SendAsync<Guid>(TeachingCommand(teacher, campusId));
+
+        var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
+        profile.Track.ShouldBe(StaffTrack.Teaching);
+        profile.EmployeeCode.ShouldBe($"EMP-{campusCode}-0001");
+        profile.HighestQualification.ShouldBe("MSc Mathematics");
+        profile.MaxWeeklyPeriods.ShouldBe(24);
+        profile.SubstituteEligible.ShouldBe(true);
+        profile.Department.ShouldBeNull();
+        profile.Designation.ShouldBeNull();
+        profile.ShiftRoster.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldOnboardNonTeachingStaffWithDepartmentAndShift()
+    {
+        var school = await SetUpSchoolAsync("Non Teaching", "non-teaching.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var clerk = await AddPersonAsync("Ali", "Raza", UserType.Staff);
+
+        var id = await TestApp.SendAsync<Guid>(new OnboardStaffCommand
+        {
+            UserDetailsId = clerk,
+            CampusId = campusId,
+            Track = StaffTrack.NonTeaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = Dob,
+            JoiningDate = Joining,
+            Department = NonTeachingDepartment.Accounts,
+            Designation = "Accounts Clerk",
+            ShiftRoster = ShiftRoster.Morning,
+        });
+
+        var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
+        profile.Track.ShouldBe(StaffTrack.NonTeaching);
+        profile.Department.ShouldBe(NonTeachingDepartment.Accounts);
+        profile.Designation.ShouldBe("Accounts Clerk");
+        profile.ShiftRoster.ShouldBe(ShiftRoster.Morning);
+        profile.HighestQualification.ShouldBeNull();
+        profile.MaxWeeklyPeriods.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAProfileThatMixesTheTwoTracks()
+    {
+        var school = await SetUpSchoolAsync("Mixed Tracks", "mixed-tracks.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var teacher = await AddPersonAsync("Sara", "Ahmed", UserType.Teacher);
+
+        var command = TeachingCommand(teacher, campusId) with { Department = NonTeachingDepartment.Admin };
+        var refused = await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(command));
+
+        refused.Errors.ShouldContainKey(nameof(OnboardStaffCommand.Department));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAStaffMemberUnder18()
+    {
+        var school = await SetUpSchoolAsync("Too Young", "too-young.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var person = await AddPersonAsync("Zain", "Malik", UserType.Teacher);
+
+        var command = TeachingCommand(person, campusId) with { DateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-17) };
+        var refused = await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(command));
+
+        refused.Errors.ShouldContainKey(nameof(OnboardStaffCommand.DateOfBirth));
+    }
+
+    [Test]
+    public async Task ShouldRefuseASecondProfileForTheSamePerson()
+    {
+        var school = await SetUpSchoolAsync("Twice", "twice.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var teacher = await AddPersonAsync("Mariam", "Iqbal", UserType.Teacher);
+        await TestApp.SendAsync<Guid>(TeachingCommand(teacher, campusId));
+
+        var refused = await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(TeachingCommand(teacher, campusId)));
+
+        refused.Errors.ShouldContainKey(nameof(OnboardStaffCommand.UserDetailsId));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAStudentAsStaff()
+    {
+        var school = await SetUpSchoolAsync("Student Not Staff", "student-not-staff.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var student = await AddPersonAsync("Omar", "Farooq", UserType.Student);
+
+        var refused = await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(TeachingCommand(student, campusId)));
+
+        refused.Errors.ShouldContainKey(nameof(OnboardStaffCommand.UserDetailsId));
+    }
+
+    [Test]
+    public async Task ShouldNotFindAnotherSchoolsPerson()
+    {
+        var school = await SetUpSchoolAsync("Own School", "own-school.localhost");
+        var other = await SetUpSchoolAsync("Other School", "other-school.localhost");
+        TestApp.UseTenant(other.Id);
+        var outsider = await AddPersonAsync("Yusuf", "Tariq", UserType.Teacher);
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<Guid>(TeachingCommand(outsider, campusId)));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAStaffMemberOfACampusTheUserIsNotAssignedTo()
+    {
+        var school = await SetUpSchoolAsync("Campus Denial", "campus-denial.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var teacher = await AddPersonAsync("Bilal", "Hassan", UserType.Teacher);
+
+        // The clerk has the right on every campus but is assigned to none; the clerk signs in last.
+        var userId = await TestApp.RunAsUserAsync(school.Id, "clerk@campus-denial.local", TestApp.AdministratorPassword, []);
+        await GiveRightsAsync(school.Id, userId);
+        TestApp.UseTenant(school.Id);
+
+        // The role gives Create on every campus, but the user is assigned to none: the campus is refused.
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(TeachingCommand(teacher, campusId)));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheDirectoryWhenTheHrPayrollModuleIsOff()
+    {
+        var school = await TestApp.AddSchoolAsync("Module Off", "module-off.localhost");
+        await TestApp.RunAsUserAsync(school.Id, "admin@module-off.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await SwitchModuleAsync(ModuleCode.HrPayroll, active: false);
+        TestApp.UseTenant(school.Id);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<StaffProfileListItemDto>>(new GetStaffProfilesQuery()));
+
+        refused.ModuleCode.ShouldBe(ModuleCode.HrPayroll);
+    }
+
+    [Test]
+    public async Task ShouldListTheDirectoryFilteredByTrack()
+    {
+        var school = await SetUpSchoolAsync("Directory", "directory.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        await TestApp.SendAsync<Guid>(TeachingCommand(await AddPersonAsync("Hina", "Zafar", UserType.Teacher), campusId));
+        await TestApp.SendAsync<Guid>(new OnboardStaffCommand
+        {
+            UserDetailsId = await AddPersonAsync("Asad", "Mehmood", UserType.Staff),
+            CampusId = campusId,
+            Track = StaffTrack.NonTeaching,
+            ContractType = StaffContractType.Contractual,
+            DateOfBirth = Dob,
+            JoiningDate = Joining,
+            Department = NonTeachingDepartment.Security,
+            Designation = "Guard",
+            ShiftRoster = ShiftRoster.Night,
+        });
+
+        var teaching = await TestApp.SendAsync<IReadOnlyList<StaffProfileListItemDto>>(new GetStaffProfilesQuery { Track = StaffTrack.Teaching });
+        teaching.Select(s => s.FirstName).ShouldBe(["Hina"]);
+
+        var all = await TestApp.SendAsync<IReadOnlyList<StaffProfileListItemDto>>(new GetStaffProfilesQuery());
+        all.Count.ShouldBe(2);
+    }
+
+    private static OnboardStaffCommand TeachingCommand(Guid person, Guid campusId) => new()
+    {
+        UserDetailsId = person,
+        CampusId = campusId,
+        Track = StaffTrack.Teaching,
+        ContractType = StaffContractType.Permanent,
+        DateOfBirth = Dob,
+        JoiningDate = Joining,
+        HighestQualification = "MSc Mathematics",
+        MaxWeeklyPeriods = 24,
+        SubstituteEligible = true,
+    };
+
+    private static async Task<Guid> AddPersonAsync(string firstName, string lastName, UserType type) =>
+        await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = firstName, LastName = lastName, UserType = type });
+
+    private static async Task<(Guid PublicId, string Code)> MainCampusAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        return (campus.PublicId, campus.Code);
+    }
+
+    /// <summary>A role with the HR &amp; Payroll rights on every campus, but no campus assignment for the user.</summary>
+    private static async Task GiveRightsAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var role = SchoolRole.Create(schoolId, "HR Officer");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.HrPayroll);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, true, true, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SwitchModuleAsync(ModuleCode code, bool active)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var module = await context.Modules.SingleAsync(m => m.Code == code);
+        if (active) module.Activate(); else module.Deactivate();
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>A school with the HR &amp; Payroll and Staff modules and an administrator.</summary>
+    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
+    {
+        var school = await TestApp.AddSchoolAsync(name, domain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll, ModuleCode.Staff]);
+        await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        return school;
+    }
+}
