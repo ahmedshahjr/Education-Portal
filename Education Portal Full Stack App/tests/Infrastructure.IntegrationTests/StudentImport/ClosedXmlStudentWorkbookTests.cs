@@ -78,4 +78,34 @@ public class ClosedXmlStudentWorkbookTests
 
         Should.Throw<ValidationException>(() => new ClosedXmlStudentWorkbook().ReadRows(notExcel));
     }
+
+    [Test]
+    public void AnErrorReportListsEachErrorWithItsRowColumnAndMessage()
+    {
+        var errors = new[]
+        {
+            new StudentImportRowError(3, StudentImportColumns.DateOfBirth, "Use the date format yyyy-MM-dd."),
+            new StudentImportRowError(7, StudentImportColumns.Phone, "Enter a valid phone number."),
+        };
+
+        var bytes = new ClosedXmlStudentWorkbook().CreateErrorReport(errors);
+
+        using var workbook = new XLWorkbook(new MemoryStream(bytes));
+        var sheet = workbook.Worksheet(1);
+        sheet.Cell(1, 1).GetString().ShouldBe("Row");
+        sheet.Cell(1, 3).GetString().ShouldBe("Message");
+        sheet.Cell(2, 1).GetValue<int>().ShouldBe(3);
+        sheet.Cell(2, 2).GetString().ShouldBe(StudentImportColumns.DateOfBirth);
+        sheet.Cell(3, 1).GetValue<int>().ShouldBe(7);
+        sheet.Cell(3, 3).GetString().ShouldBe("Enter a valid phone number.");
+    }
+
+    [Test]
+    public void AnErrorReportWithNoErrorsHasOnlyItsHeader()
+    {
+        var bytes = new ClosedXmlStudentWorkbook().CreateErrorReport([]);
+
+        using var workbook = new XLWorkbook(new MemoryStream(bytes));
+        workbook.Worksheet(1).Cell(2, 1).IsEmpty().ShouldBeTrue();
+    }
 }

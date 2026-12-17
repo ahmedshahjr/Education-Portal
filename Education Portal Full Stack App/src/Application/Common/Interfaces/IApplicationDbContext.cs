@@ -129,6 +129,9 @@ public interface IApplicationDbContext
     /// <summary>The append-only history of period locks (EDP-6).</summary>
     DbSet<PeriodLockChange> PeriodLockChanges { get; }
 
+    /// <summary>The history of bulk student imports (EDP-32): one row per commit.</summary>
+    DbSet<StudentImportBatch> StudentImportBatches { get; }
+
     /// <summary>Events on each school's calendar.</summary>
     DbSet<CalendarEvent> CalendarEvents { get; }
 

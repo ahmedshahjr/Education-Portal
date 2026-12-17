@@ -180,6 +180,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/student-import/student-import.page').then((m) => m.StudentImportPage),
       },
       {
+        path: 'student-import/history',
+        canActivate: [rightsGuard(MODULE_CODES.students, AccessRight.View), moduleGuard(MODULE_CODES.students)],
+        loadComponent: () => import('./features/student-import/student-import-history.page').then((m) => m.StudentImportHistoryPage),
+      },
+      {
         path: 'exams',
         canActivate: [rightsGuard(MODULE_CODES.exams, AccessRight.View), moduleGuard(MODULE_CODES.exams)],
         loadComponent: () => import('./features/exams/exams.page').then((m) => m.ExamsPage),

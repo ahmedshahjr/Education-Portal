@@ -120,6 +120,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<PeriodLockChange> PeriodLockChanges => Set<PeriodLockChange>();
 
+    public DbSet<StudentImportBatch> StudentImportBatches => Set<StudentImportBatch>();
+
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<Course> Courses => Set<Course>();
 

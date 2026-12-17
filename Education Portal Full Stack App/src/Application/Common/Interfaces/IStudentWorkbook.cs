@@ -18,4 +18,10 @@ public interface IStudentWorkbook
 
     /// <summary>A workbook with the column names in the first row and one example row.</summary>
     byte[] CreateTemplate();
+
+    /// <summary>
+    /// A workbook listing each error of a refused import: the row, the column and the message. Only the fixed texts are
+    /// written, never a cell's content, so the report holds no student data.
+    /// </summary>
+    byte[] CreateErrorReport(IReadOnlyList<StudentImportRowError> errors);
 }
