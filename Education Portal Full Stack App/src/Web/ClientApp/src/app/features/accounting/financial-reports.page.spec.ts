@@ -1,0 +1,126 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FinancialReportsPage } from './financial-reports.page';
+
+const json = (body: unknown) =>
+  new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+const TRIAL = {
+  kind: 'TrialBalance',
+  from: '2026-12-01',
+  to: '2026-12-31',
+  rows: [
+    {
+      accountId: 'a-5101',
+      code: '5101',
+      name: 'Utilities',
+      type: 'Expense',
+      tier: 2,
+      debit: 500,
+      credit: 0,
+      balance: 500,
+    },
+    {
+      accountId: 'a-1101',
+      code: '1101',
+      name: 'Cash',
+      type: 'Asset',
+      tier: 2,
+      debit: 1000,
+      credit: 500,
+      balance: 500,
+    },
+  ],
+  totalDebit: 1500,
+  totalCredit: 500,
+  netProfit: undefined,
+  totalAssets: undefined,
+  totalLiabilitiesAndEquity: undefined,
+  balanced: false,
+};
+
+/** Waits for the statement request to leave the page, then takes it so that it is answered once. */
+async function statementRequests(
+  http: HttpTestingController,
+): Promise<TestRequest[]> {
+  let found: TestRequest[] = [];
+  await vi.waitFor(() => {
+    found = http.match((r) => r.url.startsWith('/api/FinancialStatements'));
+    expect(found.length).toBeGreaterThan(0);
+  });
+  return found;
+}
+
+describe('FinancialReportsPage', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<FinancialReportsPage>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(FinancialReportsPage);
+    fixture.detectChanges();
+    http
+      .match((r) => r.url.startsWith('/api/Campuses'))
+      .forEach((r) => r.flush(json([])));
+  });
+
+  afterEach(() => {
+    http.verify();
+  });
+
+  it('shows a trial balance that does not balance, with the warning', async () => {
+    const page = fixture.componentInstance;
+    page['form'].patchValue({
+      kind: 'TrialBalance' as never,
+      from: new Date(2026, 11, 1),
+      to: new Date(2026, 11, 31),
+    });
+    page['run']();
+
+    const pending = await statementRequests(http);
+    pending.forEach((r) => r.flush(json(TRIAL)));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('Utilities');
+      expect(text).toContain('Not balanced');
+    });
+  });
+
+  it('shows the server message when the period is refused', async () => {
+    const page = fixture.componentInstance;
+    page['form'].patchValue({
+      from: new Date(2026, 11, 31),
+      to: new Date(2026, 11, 1),
+    });
+    page['run']();
+
+    const pending = await statementRequests(http);
+    pending.forEach((r) =>
+      r.flush(
+        json({
+          title: 'Validation failed',
+          errors: {
+            To: ['The end date must be on or after the start date.'],
+          },
+        }),
+        { status: 400, statusText: 'Bad Request' },
+      ),
+    );
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page['errors']().length).toBeGreaterThan(0);
+    });
+  });
+});

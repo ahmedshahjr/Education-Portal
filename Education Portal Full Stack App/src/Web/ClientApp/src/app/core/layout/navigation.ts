@@ -108,6 +108,15 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
         right: AccessRight.View,
       },
       {
+        id: 'financial-reports',
+        label: $localize`:@@nav.financialReports:Financial reports`,
+        icon: 'book-open',
+        route: '/financial-reports',
+        access: 'school-user',
+        module: MODULE_CODES.accounting,
+        right: AccessRight.View,
+      },
+      {
         id: 'academic-calendar',
         label: $localize`:@@nav.academicCalendar:Academic calendar`,
         icon: 'calendar',
