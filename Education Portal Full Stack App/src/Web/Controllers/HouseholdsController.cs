@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
+using EducationPortal.Application.Households.Commands.UnlinkStudentFromHousehold;
 using EducationPortal.Application.Households.Dtos;
 using EducationPortal.Application.Households.Queries.GetHouseholdProfile;
 using EducationPortal.Application.Households.Queries.GetHouseholds;
@@ -17,6 +18,7 @@ public class HouseholdsController(
     CreateHouseholdCommandHandler createHousehold,
     LinkStudentToHouseholdCommandHandler linkStudentToHousehold,
     GetHouseholdsQueryHandler getHouseholds,
+    UnlinkStudentFromHouseholdCommandHandler unlinkStudentFromHousehold,
     GetHouseholdProfileQueryHandler getHouseholdProfile) : ApiControllerBase
 {
     [HttpGet]
@@ -60,6 +62,20 @@ public class HouseholdsController(
         var request = command with { HouseholdId = id, StudentId = studentId };
         await rules.CheckAsync(request, cancellationToken);
         await linkStudentToHousehold.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/students/{studentId:guid}/unlink")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Take a student out of a household")]
+    [EndpointDescription("Removes the student from the household, with the reason for the change. Does nothing when the student is not in that household. Needs the Students module and the Edit right.")]
+    public async Task<IActionResult> UnlinkStudentFromHousehold(Guid id, Guid studentId, UnlinkStudentFromHouseholdCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the household and the student; ids in the body are ignored.
+        var request = command with { HouseholdId = id, StudentId = studentId };
+        await rules.CheckAsync(request, cancellationToken);
+        await unlinkStudentFromHousehold.Handle(request, cancellationToken);
         return NoContent();
     }
 }
