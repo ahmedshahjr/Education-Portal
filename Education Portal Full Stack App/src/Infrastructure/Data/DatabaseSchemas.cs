@@ -59,6 +59,8 @@ public static class DatabaseSchemas
         [typeof(CampusVisit)] = Admissions,
 
         [typeof(LedgerAccount)] = Accounting,
+        [typeof(JournalEntry)] = Accounting,
+        [typeof(JournalLine)] = Accounting,
 
         [typeof(AcademicYear)] = Academics,
         [typeof(Term)] = Academics,

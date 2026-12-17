@@ -666,4 +666,19 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>A system control account cannot be deactivated.</value>
   </data>
+  <data name="JournalLinesRequired" xml:space="preserve">
+    <value>A voucher needs at least two lines.</value>
+  </data>
+  <data name="JournalLineOneSide" xml:space="preserve">
+    <value>Each line needs a debit or a credit, and only one of them.</value>
+  </data>
+  <data name="JournalNotBalanced" xml:space="preserve">
+    <value>The debits and credits of a voucher must be equal.</value>
+  </data>
+  <data name="JournalAccountNotPosting" xml:space="preserve">
+    <value>Post only to an active account with no sub-accounts.</value>
+  </data>
+  <data name="JournalAlreadyReversed" xml:space="preserve">
+    <value>This voucher has already been reversed.</value>
+  </data>
 </root>

@@ -666,4 +666,19 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>لا يمكن تعطيل حساب التحكم في النظام.</value>
   </data>
+  <data name="JournalLinesRequired" xml:space="preserve">
+    <value>يحتاج القيد إلى سطرين على الأقل.</value>
+  </data>
+  <data name="JournalLineOneSide" xml:space="preserve">
+    <value>يحتاج كل سطر إلى مدين أو دائن، واحد فقط.</value>
+  </data>
+  <data name="JournalNotBalanced" xml:space="preserve">
+    <value>يجب أن تتساوى المدينات والدائنات في القيد.</value>
+  </data>
+  <data name="JournalAccountNotPosting" xml:space="preserve">
+    <value>لا يُرحَّل إلا إلى حساب نشط بلا حسابات فرعية.</value>
+  </data>
+  <data name="JournalAlreadyReversed" xml:space="preserve">
+    <value>تم عكس هذا القيد بالفعل.</value>
+  </data>
 </root>
