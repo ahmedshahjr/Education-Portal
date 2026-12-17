@@ -648,4 +648,7 @@
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>A verified clearance needs an expiry date after today.</value>
   </data>
+  <data name="ExitStillTeachesCourses" xml:space="preserve">
+    <value>This person still teaches courses. Give those courses to another teacher before the exit is completed.</value>
+  </data>
 </root>
