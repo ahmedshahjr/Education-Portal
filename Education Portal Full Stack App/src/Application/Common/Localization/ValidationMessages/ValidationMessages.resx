@@ -663,4 +663,7 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>The school needs a country before it can set fees.</value>
   </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>Only an issued invoice that has not been split can be split into installments.</value>
+  </data>
 </root>

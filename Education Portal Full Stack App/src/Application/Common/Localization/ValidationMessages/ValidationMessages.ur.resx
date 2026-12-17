@@ -663,4 +663,7 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>فیس مقرر کرنے سے پہلے اسکول کا ملک منتخب کرنا ضروری ہے۔</value>
   </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>صرف وہی فیس انوائس قسطوں میں تقسیم ہو سکتی ہے جو جاری ہو اور پہلے تقسیم نہ ہوئی ہو۔</value>
+  </data>
 </root>

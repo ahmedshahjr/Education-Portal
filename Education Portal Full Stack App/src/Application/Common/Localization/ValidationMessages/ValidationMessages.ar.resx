@@ -663,4 +663,7 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>يجب تحديد دولة للمدرسة قبل تحديد الرسوم.</value>
   </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>لا يمكن تقسيم إلا فاتورة صادرة لم تُقسم بعد إلى أقساط.</value>
+  </data>
 </root>
