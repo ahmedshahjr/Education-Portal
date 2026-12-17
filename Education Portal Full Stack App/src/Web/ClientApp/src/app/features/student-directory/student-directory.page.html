@@ -71,3 +71,56 @@
     </mat-card-content>
   </mat-card>
 }
+
+@if (profile(); as p) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h3 class="mm-students__subheading" i18n="@@students.statusHeading">Change status</h3>
+
+      @if (hasLeft()) {
+        <p class="mm-students__hint" i18n="@@students.leftNote">This student has left the school. The record is kept.</p>
+      } @else if (allowedTargets().length) {
+        <form class="mm-students__form" [formGroup]="statusForm" (ngSubmit)="changeStatus()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@students.statusField">New status</mat-label>
+            <mat-select formControlName="status">
+              @for (target of allowedTargets(); track target) {
+                <mat-option [value]="target">{{ statusLabel(target) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@students.effectiveDate">Takes effect on</mat-label>
+            <input matInput [matDatepicker]="effectivePicker" formControlName="effectiveDate" autocomplete="off" />
+            <mat-datepicker-toggle matIconSuffix [for]="effectivePicker" />
+            <mat-datepicker #effectivePicker />
+            @if (statusForm.controls.effectiveDate.hasError('required')) {
+              <mat-error i18n="@@students.dateRequired">Choose the day the change takes effect.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@students.reason">Reason</mat-label>
+            <textarea matInput formControlName="reason" rows="3" [maxlength]="reasonMax"></textarea>
+            @if (statusForm.controls.reason.hasError('required') || statusForm.controls.reason.hasError('pattern')) {
+              <mat-error i18n="@@students.reasonRequired">Give a reason for the change.</mat-error>
+            }
+          </mat-form-field>
+
+          @if (statusErrors().length) {
+            <div class="mm-students__error" role="alert">
+              @for (message of statusErrors(); track message) {
+                <p>{{ message }}</p>
+              }
+            </div>
+          }
+
+          <div class="mm-students__actions">
+            <button mat-flat-button type="submit" [disabled]="statusBusy()" i18n="@@students.changeStatus">Change status</button>
+          </div>
+        </form>
+      }
+    </mat-card-content>
+  </mat-card>
+}

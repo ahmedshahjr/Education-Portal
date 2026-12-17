@@ -28,3 +28,14 @@
 .mm-students__hint {
   color: var(--mm-on-surface-variant, #49454f);
 }
+
+.mm-students__form {
+  display: grid;
+  gap: var(--mm-space-2, 8px);
+  max-width: 560px;
+}
+
+.mm-students__actions {
+  display: flex;
+  justify-content: flex-end;
+}
