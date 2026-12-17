@@ -13,7 +13,7 @@ public static class EnumLookupTables
     /// tests (Respawn) leaves them alone.
     /// </summary>
     public static IReadOnlyList<string> Tables { get; } =
-        ["SecurityAuditEventTypes", "SecurityAuditOutcomes", "BrandingImageKinds", "SchoolRequestStatuses", "StateTypes", "BillingCycles", "SubscriptionStatuses", "TenantModuleStatuses", "DataRegions", "InvoiceStatuses", "PaymentMethods", "AddOnRequestStatuses", "ChangeAuditActions", "CampusKinds", "UserTypes", "Genders", "ModuleCodes", "SchoolGenderPolicies", "CurriculumKinds", "FacilityKinds", "ClassLevels", "AdmissionStatuses", "PhotoKinds", "EnquiryChannels", "EnquiryStatuses", "FollowUpKinds", "VisitStatuses", "ReviewStatuses", "ReviewerRelations", "Weekdays", "EventAudiences", "AcademicYearStatuses", "HolidayTypes", "HolidayAudiences", "CalendarEventTypes", "CalendarEventAudiences", "DaysOfWeek", "IdentityDocumentTypes", "DataLockSections", "PeriodLockChangeKinds", "StudentImportOutcomes"];
+        ["SecurityAuditEventTypes", "SecurityAuditOutcomes", "BrandingImageKinds", "SchoolRequestStatuses", "StateTypes", "BillingCycles", "SubscriptionStatuses", "TenantModuleStatuses", "DataRegions", "InvoiceStatuses", "PaymentMethods", "AddOnRequestStatuses", "ChangeAuditActions", "CampusKinds", "UserTypes", "Genders", "ModuleCodes", "SchoolGenderPolicies", "CurriculumKinds", "FacilityKinds", "ClassLevels", "AdmissionStatuses", "PhotoKinds", "EnquiryChannels", "EnquiryStatuses", "FollowUpKinds", "VisitStatuses", "ReviewStatuses", "ReviewerRelations", "Weekdays", "EventAudiences", "AcademicYearStatuses", "HolidayTypes", "HolidayAudiences", "CalendarEventTypes", "CalendarEventAudiences", "DaysOfWeek", "IdentityDocumentTypes", "DataLockSections", "PeriodLockChangeKinds", "StudentImportOutcomes", "StudentStatuses"];
 
     internal static void Configure(ModelBuilder builder)
     {
@@ -62,6 +62,10 @@ public static class EnumLookupTables
         Map<PeriodLockChange, PeriodLockChangeKind>(builder, Tables[39], c => c.Kind);
 
         Map<StudentImportBatch, StudentImportOutcome>(builder, Tables[40], b => b.Outcome);
+        Map<StudentProfile, StudentStatus>(builder, Tables[41], s => s.Status);
+        // The history columns share the lookup table of the status (one seed per enum); the references only point at it.
+        Reference<StudentStatusChange, StudentStatus>(builder, c => c.From);
+        Reference<StudentStatusChange, StudentStatus>(builder, c => c.To);
 
         // More columns of an enum that already has its lookup table.
         Reference<Subscription, BillingCycle>(builder, s => s.BillingCycle);

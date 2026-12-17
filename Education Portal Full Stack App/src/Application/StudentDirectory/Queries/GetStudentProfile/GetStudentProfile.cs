@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StudentDirectory.Dtos;
@@ -56,6 +56,7 @@ public class GetStudentProfileQueryHandler
                 s.PreviousSchool,
                 s.GuardianPhone,
                 s.AdmissionDate,
+                s.Status,
             })
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
@@ -91,6 +92,7 @@ public class GetStudentProfileQueryHandler
             row.PreviousSchool,
             row.GuardianPhone,
             row.AdmissionDate,
-            enrolments);
+            enrolments,
+            row.Status);
     }
 }

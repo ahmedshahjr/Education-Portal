@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -593,5 +593,14 @@
   </data>
   <data name="StudentHasNoAdmissionForm" xml:space="preserve">
     <value>اس طالب علم کا ابھی داخلہ فارم نہیں ہے، اس لیے وہ خاندان میں شامل نہیں ہو سکتا۔</value>
+  </data>
+  <data name="StudentStatusNotAllowed" xml:space="preserve">
+    <value>طالب علم کو اس حیثیت میں منتقل نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="StudentStatusReasonRequired" xml:space="preserve">
+    <value>تبدیلی کی وجہ لکھیں، 500 حروف تک۔</value>
+  </data>
+  <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
+    <value>تبدیلی داخلے کی تاریخ سے پہلے نافذ نہیں ہو سکتی۔</value>
   </data>
 </root>

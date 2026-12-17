@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Enums;
+﻿using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.StudentDirectory.Dtos;
 
@@ -29,7 +29,8 @@ public sealed record StudentProfileDto(
     string? PreviousSchool,
     string GuardianPhone,
     DateOnly AdmissionDate,
-    IReadOnlyList<StudentEnrolmentDto> Enrolments);
+    IReadOnlyList<StudentEnrolmentDto> Enrolments,
+    StudentStatus Status);
 
 /// <summary>One enrolment of a student: the class offering and its campus.</summary>
 public sealed record StudentEnrolmentDto(

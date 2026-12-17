@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 
 namespace EducationPortal.Application.Common.Interfaces;
 
@@ -80,6 +80,10 @@ public interface IApplicationDbContext
     DbSet<Notification> Notifications { get; }
     /// <summary>The admission form of each student, one per student person. Owned by the school and filtered by it.</summary>
     DbSet<StudentProfile> StudentProfiles { get; }
+
+    DbSet<StudentStatusChange> StudentStatusChanges { get; }
+
+    DbSet<TransferCertificate> TransferCertificates { get; }
     // The public page of a school and its admission enquiries. Owned by the school and filtered by it.
     DbSet<SchoolProfile> SchoolProfiles { get; }
     DbSet<SchoolCurriculum> SchoolCurricula { get; }

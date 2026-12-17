@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using System.Reflection;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Common;
@@ -71,6 +71,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<UserCampus> UserCampuses => Set<UserCampus>();
 
     public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
+
+    public DbSet<StudentStatusChange> StudentStatusChanges => Set<StudentStatusChange>();
+
+    public DbSet<TransferCertificate> TransferCertificates => Set<TransferCertificate>();
 
     public DbSet<SchoolProfile> SchoolProfiles => Set<SchoolProfile>();
 
