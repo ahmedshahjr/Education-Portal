@@ -1021,6 +1021,8 @@
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\ClearanceType.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Class Name="EducationPortal.Domain.Entities.ExitClearance" Collapsed="true">
     <Position X="0.5" Y="39.25" Width="1.75" />
     <TypeIdentifier>
