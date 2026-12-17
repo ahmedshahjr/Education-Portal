@@ -925,5 +925,19 @@
       <FileName>Entities\Household.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Class Name="EducationPortal.Domain.Entities.StudentImportBatch" Collapsed="true">
+    <Position X="0.5" Y="31.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\StudentImportBatch.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.StudentImportOutcome" Collapsed="true">
+    <Position X="2.75" Y="31.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\StudentImportOutcome.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

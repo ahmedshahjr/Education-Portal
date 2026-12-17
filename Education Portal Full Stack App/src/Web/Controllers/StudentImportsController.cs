@@ -2,6 +2,8 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StudentImport.Commands.CommitStudentImport;
 using EducationPortal.Application.StudentImport.Commands.PreviewStudentImport;
 using EducationPortal.Application.StudentImport.Common;
+using EducationPortal.Application.StudentImport.Queries.GetStudentImportBatches;
+using EducationPortal.Application.StudentImport.Queries.GetStudentImportErrorReport;
 using EducationPortal.Application.StudentImport.Queries.GetStudentImportTemplate;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Http;
@@ -19,7 +21,9 @@ public class StudentImportsController(
     IRequestRules rules,
     PreviewStudentImportCommandHandler preview,
     CommitStudentImportCommandHandler commit,
-    GetStudentImportTemplateQueryHandler template) : ApiControllerBase
+    GetStudentImportTemplateQueryHandler template,
+    GetStudentImportBatchesQueryHandler batches,
+    GetStudentImportErrorReportQueryHandler errorReport) : ApiControllerBase
 {
     private const string WorkbookContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -59,6 +63,29 @@ public class StudentImportsController(
         var command = new CommitStudentImportCommand { CampusId = form.CampusId, Content = await StudentImportForm.ReadAsync(form.File, cancellationToken) };
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await commit.Handle(command, cancellationToken));
+    }
+
+    [HttpGet("batches")]
+    [EndpointSummary("List the student imports")]
+    [EndpointDescription("Returns the school's student imports, newest first, with their counts and outcome. Optionally only one campus. Needs the Students module and the View right.")]
+    [ProducesResponseType(typeof(IReadOnlyList<StudentImportBatchDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<StudentImportBatchDto>>> ListBatches([FromQuery] Guid? campusId, CancellationToken cancellationToken)
+    {
+        var query = new GetStudentImportBatchesQuery { CampusId = campusId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await batches.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("batches/{batchId:guid}/errors")]
+    [EndpointSummary("Download the error report of a student import")]
+    [EndpointDescription("Returns an .xlsx workbook with the row, column and message of each error of the import. Needs the Students module and the Export right.")]
+    [Produces(WorkbookContentType)]
+    public async Task<IActionResult> GetErrorReport(Guid batchId, CancellationToken cancellationToken)
+    {
+        var query = new GetStudentImportErrorReportQuery { BatchId = batchId };
+        await rules.CheckAsync(query, cancellationToken);
+        var bytes = await errorReport.Handle(query, cancellationToken);
+        return File(bytes, WorkbookContentType, "student-import-errors.xlsx");
     }
 }
 

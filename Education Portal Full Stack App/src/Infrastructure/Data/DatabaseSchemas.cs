@@ -57,6 +57,7 @@ public static class DatabaseSchemas
         [typeof(Holiday)] = Academics,
         [typeof(PeriodLock)] = Academics,
         [typeof(PeriodLockChange)] = Academics,
+        [typeof(StudentImportBatch)] = Schools,
         [typeof(CalendarEvent)] = Academics,
 
         [typeof(BrandingImage)] = Schools,

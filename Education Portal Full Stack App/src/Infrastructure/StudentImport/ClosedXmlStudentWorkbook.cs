@@ -104,6 +104,27 @@ public sealed class ClosedXmlStudentWorkbook : IStudentWorkbook
         return output.ToArray();
     }
 
+    public byte[] CreateErrorReport(IReadOnlyList<StudentImportRowError> errors)
+    {
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("Errors");
+        sheet.Cell(1, 1).Value = "Row";
+        sheet.Cell(1, 2).Value = "Column";
+        sheet.Cell(1, 3).Value = "Message";
+        for (var i = 0; i < errors.Count; i++)
+        {
+            sheet.Cell(i + 2, 1).Value = errors[i].RowNumber;
+            sheet.Cell(i + 2, 2).Value = errors[i].Column;
+            sheet.Cell(i + 2, 3).Value = errors[i].Message;
+        }
+
+        sheet.Row(1).Style.Font.Bold = true;
+        sheet.Columns().AdjustToContents();
+        using var output = new MemoryStream();
+        workbook.SaveAs(output);
+        return output.ToArray();
+    }
+
     private static string? ReadCell(IXLCell cell)
     {
         var value = cell.Value;
