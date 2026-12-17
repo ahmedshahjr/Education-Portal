@@ -56,6 +56,8 @@ public interface IApplicationDbContext
     DbSet<Household> Households { get; }
 
     DbSet<StaffClearance> StaffClearances { get; }
+    /// <summary>Employment records of the school's staff, one per person on one track (EDP-52).</summary>
+    DbSet<StaffProfile> StaffProfiles { get; }
 
     DbSet<ChangeAuditEntry> ChangeAuditEntries { get; }
 
