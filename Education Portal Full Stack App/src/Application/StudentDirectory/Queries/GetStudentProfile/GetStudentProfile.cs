@@ -1,0 +1,96 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentDirectory.Dtos;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
+
+/// <summary>
+/// One student's overview (EDP-30): the admission form and the enrolments on campuses the user may view. A student with no
+/// enrolment on such a campus is 404, so a campus-limited user cannot see another campus's student. Needs the Students
+/// module with the View right. The identity number is never returned.
+/// </summary>
+[Authorize(Module = ModuleCode.Students, Right = AccessRight.View)]
+public record GetStudentProfileQuery(Guid Id);
+
+public class GetStudentProfileQueryHandler
+{
+    private readonly IApplicationDbContext _context;
+    private readonly ICurrentTenant _tenant;
+    private readonly ICampusAccess _campusAccess;
+
+    public GetStudentProfileQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    {
+        _context = context;
+        _tenant = tenant;
+        _campusAccess = campusAccess;
+    }
+
+    public async Task<StudentProfileDto> Handle(GetStudentProfileQuery request, CancellationToken cancellationToken)
+    {
+        var schoolId = _tenant.SchoolId;
+        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Students, AccessRight.View, cancellationToken);
+
+        // Looked up through the tenant-filtered query, so another school's student is a 404.
+        var row = await _context.StudentProfiles
+            .AsNoTracking()
+            .Where(s => s.SchoolId == schoolId && s.UserDetails.PublicId == request.Id)
+            .Select(s => new
+            {
+                s.UserDetailsId,
+                Id = s.UserDetails.PublicId,
+                s.UserDetails.FirstName,
+                s.UserDetails.MiddleName,
+                s.UserDetails.LastName,
+                s.UserDetails.Phone,
+                s.DateOfBirth,
+                s.Gender,
+                s.FatherName,
+                s.Nationality,
+                s.Address,
+                s.City,
+                s.ClassApplied,
+                s.PreviousSchool,
+                s.GuardianPhone,
+                s.AdmissionDate,
+            })
+            .FirstOrDefaultAsync(cancellationToken)
+            ?? throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
+
+        var enrolments = await _context.Enrolments
+            .AsNoTracking()
+            .Where(e => e.SchoolId == schoolId && e.StudentUserDetailsId == row.UserDetailsId)
+            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { o.Id, o.CampusId, o.Level, o.AcademicYear, o.PublicId })
+            .Join(_context.Campuses, x => x.CampusId, c => c.Id, (x, c) => new { x.Id, x.PublicId, x.Level, x.AcademicYear, CampusPublicId = c.PublicId, x.CampusId })
+            .Where(x => allowed == null || allowed.Contains(x.CampusId))
+            .OrderByDescending(x => x.AcademicYear)
+            .Select(x => new StudentEnrolmentDto(x.PublicId, x.CampusPublicId, x.Level, x.AcademicYear))
+            .ToListAsync(cancellationToken);
+
+        if (enrolments.Count == 0 && allowed != null)
+        {
+            throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
+        }
+
+        return new StudentProfileDto(
+            row.Id,
+            row.FirstName,
+            row.MiddleName,
+            row.LastName,
+            row.Phone,
+            row.DateOfBirth,
+            row.Gender,
+            row.FatherName,
+            row.Nationality,
+            row.Address,
+            row.City,
+            row.ClassApplied,
+            row.PreviousSchool,
+            row.GuardianPhone,
+            row.AdmissionDate,
+            enrolments);
+    }
+}
