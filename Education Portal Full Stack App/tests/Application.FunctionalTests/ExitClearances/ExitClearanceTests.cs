@@ -5,6 +5,8 @@ using EducationPortal.Application.ExitClearances.Commands.CompleteExitClearance;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.ExitClearances.Queries.GetExitClearances;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
+using EducationPortal.Application.Academics.Commands.CreateCourse;
+using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -138,6 +140,35 @@ public class ExitClearanceTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseCompletingAnExitWhileTheStaffMemberStillTeachesACourse()
+    {
+        var school = await SetUpSchoolAsync("Exit Courses", "exit-courses.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Ali", "Khan");
+        var offering = await TestApp.SendAsync<Guid>(new CreateClassOfferingCommand
+        {
+            CampusId = campus,
+            Level = ClassLevel.Class1,
+            AcademicYear = "2026-27",
+            MonthlyFee = 1000,
+            CurrencyCode = "USD",
+            SeatsTotal = 30,
+            SeatsAvailable = 30,
+            Status = AdmissionStatus.Open,
+            ShowFee = true,
+        });
+        await TestApp.SendAsync<Guid>(new CreateCourseCommand { ClassOfferingId = offering, Name = "Mathematics", TeacherId = teacher });
+
+        var exit = await TestApp.SendAsync<Guid>(Start(campus, teacher));
+        await ClearAllDepartmentsAsync(exit);
+
+        // A course always has a teacher, so the exit waits until the courses are given to another teacher.
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new CompleteExitClearanceCommand { ExitId = exit }));
+        (await ListAsync(campus)).Single().Status.ShouldBe(ExitClearanceStatus.Cleared);
+    }
+
+    [Test]
     public async Task ShouldEndTheStaffMembersSessionsWhenTheExitIsCompleted()
     {
         var school = await SetUpSchoolAsync("Exit Sessions", "exit-sessions.localhost");
@@ -204,7 +235,7 @@ public class ExitClearanceTests : TestBase
     private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Staff, ModuleCode.HrPayroll]);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Staff, ModuleCode.HrPayroll, ModuleCode.AcademicSetup, ModuleCode.Students]);
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         return school;
     }

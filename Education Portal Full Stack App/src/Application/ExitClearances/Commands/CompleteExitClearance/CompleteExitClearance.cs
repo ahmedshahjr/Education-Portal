@@ -58,6 +58,14 @@ public class CompleteExitClearanceCommandHandler
                 [new ValidationFailure(nameof(request.ExitId), ValidationMessages.ExitAlreadyCompleted)]);
         }
 
+        // The courses of the person need another teacher first: a course always has one (EDP-54, timetable duties).
+        var teachesCourses = await _context.Courses.AnyAsync(c => c.TeacherUserDetailsId == exit.StaffUserDetailsId, cancellationToken);
+        if (teachesCourses)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                [new ValidationFailure(nameof(request.ExitId), ValidationMessages.ExitStillTeachesCourses)]);
+        }
+
         if (!exit.AllDepartmentsCleared)
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException(
