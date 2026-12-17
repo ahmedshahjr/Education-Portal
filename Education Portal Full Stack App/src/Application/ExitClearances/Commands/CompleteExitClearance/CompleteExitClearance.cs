@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Enums;
@@ -60,6 +61,9 @@ public class CompleteExitClearanceCommandHandler
             throw new EducationPortal.Application.Common.Exceptions.ValidationException(
                 [new ValidationFailure(nameof(request.ExitId), ValidationMessages.ExitDepartmentsNotCleared)]);
         }
+
+        // The final settlement is part of the payroll of the exit date: a closed payroll period refuses it (EDP-6).
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, exit.CampusId, DataLockSection.HrPayrollRuns, exit.ExitDate, cancellationToken);
 
         exit.Complete(_timeProvider.GetUtcNow());
         await _context.SaveChangesAsync(cancellationToken);

@@ -3,6 +3,7 @@ using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
 using EducationPortal.Application.ExitClearances.Commands.CompleteExitClearance;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.ExitClearances.Queries.GetExitClearances;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -111,8 +112,37 @@ public class ExitClearanceTests : TestBase
         (await ListAsync(campus)).ShouldBeEmpty();
     }
 
-    private static StartExitClearanceCommand Start(Guid campus, Guid staff, string reason = "Resigned to join another school") =>
-        new() { CampusId = campus, StaffId = staff, Type = ExitType.Resignation, ExitDate = new DateOnly(2026, 6, 30), Reason = reason };
+    [Test]
+    public async Task ShouldRefuseCompletingAnExitInsideAClosedPayrollPeriod()
+    {
+        var school = await SetUpSchoolAsync("Exit Lock", "exit-lock.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Ali", "Khan");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var exit = await TestApp.SendAsync<Guid>(Start(campus, teacher, exitDate: today.AddDays(-10)));
+        await ClearAllDepartmentsAsync(exit);
+
+        // The payroll period of the exit date is closed: the final settlement cannot be signed off.
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.HrPayrollRuns, CutoffDate = today.AddDays(-5) });
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new CompleteExitClearanceCommand { ExitId = exit }));
+        (await ListAsync(campus)).Single().Status.ShouldBe(ExitClearanceStatus.Cleared);
+
+        // Once the cutoff is before the exit date, the principal can complete it.
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.HrPayrollRuns, CutoffDate = today.AddDays(-30), Reason = "Payroll reopened for a correction" });
+        await TestApp.SendAsync(new CompleteExitClearanceCommand { ExitId = exit });
+        (await ListAsync(campus)).Single().Status.ShouldBe(ExitClearanceStatus.Completed);
+    }
+
+    private static async Task ClearAllDepartmentsAsync(Guid exit)
+    {
+        await TestApp.SendAsync(new ClearExitDepartmentCommand { ExitId = exit, Department = ExitDepartment.Library });
+        await TestApp.SendAsync(new ClearExitDepartmentCommand { ExitId = exit, Department = ExitDepartment.Inventory });
+        await TestApp.SendAsync(new ClearExitDepartmentCommand { ExitId = exit, Department = ExitDepartment.Loans });
+    }
+
+    private static StartExitClearanceCommand Start(Guid campus, Guid staff, string reason = "Resigned to join another school", DateOnly? exitDate = null) =>
+        new() { CampusId = campus, StaffId = staff, Type = ExitType.Resignation, ExitDate = exitDate ?? new DateOnly(2026, 6, 30), Reason = reason };
 
     private static async Task<IReadOnlyList<ExitClearanceDto>> ListAsync(Guid? campus) =>
         await TestApp.SendAsync<IReadOnlyList<ExitClearanceDto>>(new GetExitClearancesQuery { CampusId = campus });
