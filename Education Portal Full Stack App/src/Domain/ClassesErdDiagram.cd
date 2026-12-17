@@ -1073,5 +1073,26 @@
       <FileName>Entities\StaffClearanceAlert.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Class Name="EducationPortal.Domain.Entities.AssetCustodyLog" Collapsed="true">
+    <Position X="0.5" Y="46.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\AssetCustodyLog.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.InventoryUnit" Collapsed="true">
+    <Position X="2.75" Y="46.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\InventoryUnit.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.InventoryStatus" Collapsed="true">
+    <Position X="5" Y="46.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\InventoryStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

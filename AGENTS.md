@@ -84,6 +84,7 @@ Effective access for a school user = **modules enabled for their school** ∩ **
    | HR_PAYROLL | HR & Payroll | Staff contracts, leave and payroll | Paid |
    | TRANSPORT | Transport | Routes, vehicles and student transport | Paid |
    | LIBRARY | Library | Catalogue, loans and returns | Paid |
+   | INVENTORY | Inventory | Serialized school assets, staff custody and the HR exit gate on Inventory (EDP-68) | Paid |
    | LMS | LMS | Online lessons, assignments and course material | Paid |
    | HOSTEL | Hostel | Rooms, allocations and boarders | Paid |
 

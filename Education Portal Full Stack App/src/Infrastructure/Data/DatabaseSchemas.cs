@@ -42,6 +42,8 @@ public static class DatabaseSchemas
         [typeof(StudentStatusChange)] = Schools,
         [typeof(TransferCertificate)] = Schools,
         [typeof(ExitClearance)] = Schools,
+        [typeof(InventoryUnit)] = Schools,
+        [typeof(AssetCustodyLog)] = Schools,
         [typeof(ParentStudent)] = Schools,
         [typeof(Household)] = Schools,
         [typeof(StaffClearance)] = Schools,

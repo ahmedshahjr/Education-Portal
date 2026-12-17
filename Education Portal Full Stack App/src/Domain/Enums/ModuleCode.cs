@@ -35,4 +35,7 @@ public enum ModuleCode
 
     // Core: part of every subscription (EDP-6).
     DataLocks = 18,
+
+    // Paid: serialized assets and staff custody (EDP-68).
+    Inventory = 19,
 }

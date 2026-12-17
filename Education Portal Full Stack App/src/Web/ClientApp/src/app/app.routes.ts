@@ -142,6 +142,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/data-locks/data-locks.page').then((m) => m.DataLocksPage),
       },
       {
+        path: 'inventory',
+        canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
+        loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
+      },
+      {
         path: 'academic-calendar',
         canActivate: [rightsGuard(MODULE_CODES.academicSetup, AccessRight.View), moduleGuard(MODULE_CODES.academicSetup)],
         loadComponent: () =>

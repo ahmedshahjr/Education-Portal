@@ -23,6 +23,7 @@ export const MODULE_CODES = {
   lms: ModuleCode.Lms,
   hostel: ModuleCode.Hostel,
   dataLocks: ModuleCode.DataLocks,
+  inventory: ModuleCode.Inventory,
 } as const;
 
 /**

@@ -1600,6 +1600,51 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Another asset on this campus already has this serial number.
+        /// </summary>
+        internal static string InventorySerialTaken {
+            get {
+                return ResourceManager.GetString("InventorySerialTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only an available asset can be issued.
+        /// </summary>
+        internal static string InventoryNotAvailable {
+            get {
+                return ResourceManager.GetString("InventoryNotAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This asset is not issued, so it cannot be returned.
+        /// </summary>
+        internal static string InventoryNotIssued {
+            get {
+                return ResourceManager.GetString("InventoryNotIssued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member still holds school assets. Return them before clearing Inventory.
+        /// </summary>
+        internal static string InventoryStillHeld {
+            get {
+                return ResourceManager.GetString("InventoryStillHeld", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the asset's serial number, name and category, within their length limits.
+        /// </summary>
+        internal static string InventoryFieldInvalid {
+            get {
+                return ResourceManager.GetString("InventoryFieldInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Only principals, teachers and other staff can have an exit clearance.
         /// </summary>
         internal static string ExitStaffOnly {
