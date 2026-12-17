@@ -1,0 +1,41 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="license-panel__title" i18n="@@licence.title">Offline licence</h2>
+
+    @if (status(); as current) {
+      <dl class="license-panel__facts">
+        <dt i18n="@@licence.status">Status</dt>
+        <dd data-testid="license-status">{{ statusText() }}</dd>
+        @if (current.lease; as lease) {
+          <dt i18n="@@licence.sequence">Lease number</dt>
+          <dd>{{ lease.sequenceNumber }}</dd>
+          <dt i18n="@@licence.expires">Expires</dt>
+          <dd>{{ lease.expiresUtc | localDate }}</dd>
+          <dt i18n="@@licence.modules">Entitled modules</dt>
+          <dd>{{ lease.entitledModules.join(', ') }}</dd>
+        }
+      </dl>
+    }
+
+    @if (status()?.offlineDeployment) {
+      <form class="license-panel__form" [formGroup]="form" (ngSubmit)="upload()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@licence.leaseLabel">Signed lease</mat-label>
+          <textarea matInput rows="4" formControlName="lease"></textarea>
+          @if (form.controls.lease.hasError('required')) {
+            <mat-error i18n="@@licence.leaseRequired">Paste the signed lease.</mat-error>
+          }
+          @if (form.controls.lease.hasError('maxlength')) {
+            <mat-error i18n="@@licence.leaseTooLong">The lease is too long.</mat-error>
+          }
+        </mat-form-field>
+
+        @for (message of errors(); track message) {
+          <p class="license-panel__error" role="alert">{{ message }}</p>
+        }
+
+        <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@licence.upload">Upload lease</button>
+      </form>
+    }
+  </mat-card-content>
+</mat-card>

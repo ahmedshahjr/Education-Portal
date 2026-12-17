@@ -1372,6 +1372,24 @@
     "students.colAdmitted": "داخلے کی تاریخ",
     "students.colGuardianPhone": "سرپرست کا فون",
     "students.colYear": "تعلیمی سال",
-    "students.colLevel": "سطح"
+    "students.colLevel": "سطح",
+    "licence.title": "آف لائن لائسنس",
+    "licence.status": "حیثیت",
+    "licence.sequence": "لیز نمبر",
+    "licence.expires": "ختم ہونے کی تاریخ",
+    "licence.modules": "مستحق ماڈیولز",
+    "licence.leaseLabel": "دستخط شدہ لیز",
+    "licence.leaseRequired": "دستخط شدہ لیز چسپاں کریں۔",
+    "licence.leaseTooLong": "لیز بہت طویل ہے۔",
+    "licence.upload": "لیز اپ لوڈ کریں",
+    "licence.statusNotRequired": "کلاؤڈ اسکول: لائسنس لیز درکار نہیں",
+    "licence.statusActive": "فعال",
+    "licence.statusExpiringSoon": "فعال، جلد ختم ہونے والا",
+    "licence.statusMissing": "صرف پڑھنے کے لیے: کوئی لیز اپ لوڈ نہیں ہوئی",
+    "licence.statusExpired": "صرف پڑھنے کے لیے: لیز کی مدت ختم ہو گئی",
+    "licence.statusClockRollback": "صرف پڑھنے کے لیے: ڈیوائس کی گھڑی پیچھے کی گئی",
+    "licence.uploaded": "لائسنس لیز اپ لوڈ ہو گئی۔",
+    "licence.bannerText": "یہ اسکول درست لائسنس لیز اپ لوڈ ہونے تک صرف پڑھنے کے موڈ میں ہے۔ دیکھنا اور ایکسپورٹ کرنا اب بھی کام کرتے ہیں۔",
+    "licence.bannerLink": "نئی لیز اپ لوڈ کریں"
   }
 }

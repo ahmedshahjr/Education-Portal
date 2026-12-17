@@ -1,0 +1,17 @@
+.mm-license-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background-color: var(--mm-error);
+  color: var(--mm-on-error);
+  font-size: var(--mm-text-sm);
+  text-align: center;
+
+  a {
+    color: inherit;
+    font-weight: 600;
+  }
+}

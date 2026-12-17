@@ -25,6 +25,8 @@ async function render(body: unknown) {
   const fixture = TestBed.createComponent(MySubscriptionPage);
   fixture.detectChanges();
   http.expectOne('/api/Subscriptions/mine').flush(json(body));
+  // The licence panel on this page reads the school's licence status (EDP-21); a cloud school has no form.
+  http.expectOne((request) => request.url.endsWith('/api/Licensing/status')).flush(json({ offlineDeployment: false, status: 'NotRequired', isRestricted: false, lease: null }));
   const element = fixture.nativeElement as HTMLElement;
   await vi.waitFor(() => {
     fixture.detectChanges();

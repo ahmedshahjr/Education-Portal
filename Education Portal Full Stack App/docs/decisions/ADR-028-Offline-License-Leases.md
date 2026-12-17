@@ -40,8 +40,9 @@ or replayed lease, a lease for another school, or a lease after the device clock
 
 - A lease is refused until the key id is pinned in configuration. With no key pinned, every lease is refused (fail closed).
 - Restricted Mode is evaluated on every command of an offline school, which costs one small read. Cloud schools pay one read.
-- The grace period after expiry is not defined in the ticket, so a lease that expires restricts writes at once. This is an
-  open question for the product owner.
+- No grace period after expiry. A lease that expires restricts writes at once. The ticket did not define a grace period,
+  so the decision is recorded here: the school gets 14 days of warning (`ExpiringSoon`) instead, and renewal is a single
+  upload. A grace period can be added later as a new rule in `LicenseRules.Evaluate` with its own test.
 - Entitled modules are stored and returned, but module access is not yet narrowed by the lease. That follows in EDP-22
   (hybrid sync) or a later ticket.
-- The Angular status banner and lease panel are not built yet (see the pull request).
+- The restricted-mode banner shows on every school page, and the lease panel sits on the subscription page (Angular).

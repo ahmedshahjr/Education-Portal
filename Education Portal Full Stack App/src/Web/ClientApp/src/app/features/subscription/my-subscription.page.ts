@@ -6,6 +6,7 @@ import { ToastService } from '../../shared/services/toast.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { ModuleTextPipe } from '../../core/i18n/module-text.pipe';
+import { LicensePanelComponent } from './license-panel/license-panel.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -21,6 +22,7 @@ import { AddOnRequestsClient, AvailableAddOnDto, MySubscriptionDto, RequestAddOn
   selector: 'app-my-subscription-page',
   imports: [
     DecimalPipe,
+    LicensePanelComponent,
     LocalDatePipe,
     ModuleTextPipe,
     MatCardModule,

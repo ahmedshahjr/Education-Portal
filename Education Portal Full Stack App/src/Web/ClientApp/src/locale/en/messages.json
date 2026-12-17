@@ -1370,6 +1370,24 @@
     "students.colAdmitted": "Admitted",
     "students.colGuardianPhone": "Guardian phone",
     "students.colYear": "Academic year",
-    "students.colLevel": "Level"
+    "students.colLevel": "Level",
+    "licence.title": "Offline licence",
+    "licence.status": "Status",
+    "licence.sequence": "Lease number",
+    "licence.expires": "Expires",
+    "licence.modules": "Entitled modules",
+    "licence.leaseLabel": "Signed lease",
+    "licence.leaseRequired": "Paste the signed lease.",
+    "licence.leaseTooLong": "The lease is too long.",
+    "licence.upload": "Upload lease",
+    "licence.statusNotRequired": "Cloud school: no licence lease needed",
+    "licence.statusActive": "Active",
+    "licence.statusExpiringSoon": "Active, expiring soon",
+    "licence.statusMissing": "Read-only: no lease uploaded",
+    "licence.statusExpired": "Read-only: the lease has expired",
+    "licence.statusClockRollback": "Read-only: the device clock was moved back",
+    "licence.uploaded": "The licence lease was uploaded.",
+    "licence.bannerText": "This school is in read-only mode until a valid licence lease is uploaded. Viewing and exporting still work.",
+    "licence.bannerLink": "Upload a renewed lease"
   }
 }

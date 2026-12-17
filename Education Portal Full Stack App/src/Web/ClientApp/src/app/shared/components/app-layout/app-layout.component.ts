@@ -6,6 +6,7 @@ import { RouterOutlet } from '@angular/router';
 import { LayoutService } from '../../../core/layout/layout.service';
 import { AppIconComponent } from '../app-icon/app-icon.component';
 import { TrialBannerComponent } from '../trial-banner/trial-banner.component';
+import { LicenseBannerComponent } from '../license-banner/license-banner.component';
 import { ThemeCustomizerComponent } from '../customizer-drawer/customizer-drawer.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { TopbarComponent } from '../topbar/topbar.component';
@@ -22,6 +23,7 @@ import { TopbarComponent } from '../topbar/topbar.component';
     ThemeCustomizerComponent,
     AppIconComponent,
     TrialBannerComponent,
+    LicenseBannerComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app-layout.component.html',

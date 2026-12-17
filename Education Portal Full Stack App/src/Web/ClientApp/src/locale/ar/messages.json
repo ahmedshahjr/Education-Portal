@@ -1372,6 +1372,24 @@
     "students.colAdmitted": "تاريخ القبول",
     "students.colGuardianPhone": "هاتف ولي الأمر",
     "students.colYear": "السنة الدراسية",
-    "students.colLevel": "المستوى"
+    "students.colLevel": "المستوى",
+    "licence.title": "الترخيص غير المتصل",
+    "licence.status": "الحالة",
+    "licence.sequence": "رقم الإيجار",
+    "licence.expires": "تنتهي في",
+    "licence.modules": "الوحدات المستحقة",
+    "licence.leaseLabel": "الإيجار الموقّع",
+    "licence.leaseRequired": "الصق الإيجار الموقّع.",
+    "licence.leaseTooLong": "الإيجار طويل جدًا.",
+    "licence.upload": "رفع الإيجار",
+    "licence.statusNotRequired": "مدرسة سحابية: لا يلزم ترخيص إيجار",
+    "licence.statusActive": "نشط",
+    "licence.statusExpiringSoon": "نشط، ينتهي قريبًا",
+    "licence.statusMissing": "للقراءة فقط: لم يُرفع إيجار",
+    "licence.statusExpired": "للقراءة فقط: انتهت صلاحية الإيجار",
+    "licence.statusClockRollback": "للقراءة فقط: تم إرجاع ساعة الجهاز إلى الوراء",
+    "licence.uploaded": "تم رفع رخصة الإيجار.",
+    "licence.bannerText": "هذه المدرسة في وضع القراءة فقط حتى يتم رفع رخصة إيجار صالحة. العرض والتصدير ما زالا يعملان.",
+    "licence.bannerLink": "رفع إيجار متجدد"
   }
 }
