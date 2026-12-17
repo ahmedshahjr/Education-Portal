@@ -1563,6 +1563,60 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to This student cannot move to that status.
         /// </summary>
+        /// <summary>
+        ///   Looks up a localized string similar to Give a reason for the exit, up to 500 characters.
+        /// </summary>
+        internal static string ExitReasonRequired {
+            get {
+                return ResourceManager.GetString("ExitReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The remarks are longer than 500 characters.
+        /// </summary>
+        internal static string ExitRemarksTooLong {
+            get {
+                return ResourceManager.GetString("ExitRemarksTooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only principals, teachers and other staff can have an exit clearance.
+        /// </summary>
+        internal static string ExitStaffOnly {
+            get {
+                return ResourceManager.GetString("ExitStaffOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This person already has an open exit clearance.
+        /// </summary>
+        internal static string ExitAlreadyOpen {
+            get {
+                return ResourceManager.GetString("ExitAlreadyOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This exit is already completed.
+        /// </summary>
+        internal static string ExitAlreadyCompleted {
+            get {
+                return ResourceManager.GetString("ExitAlreadyCompleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All three departments must clear before the exit is completed.
+        /// </summary>
+        internal static string ExitDepartmentsNotCleared {
+            get {
+                return ResourceManager.GetString("ExitDepartmentsNotCleared", resourceCulture);
+            }
+        }
+        
         internal static string StudentStatusNotAllowed {
             get {
                 return ResourceManager.GetString("StudentStatusNotAllowed", resourceCulture);
