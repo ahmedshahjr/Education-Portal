@@ -621,4 +621,25 @@
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>اخراج مکمل کرنے سے پہلے تینوں محکموں کو کلیئر کرنا ہوگا۔</value>
   </data>
+  <data name="StaffPersonAlreadyOnboarded" xml:space="preserve">
+    <value>اس شخص کا عملے کا پروفائل پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="StaffPersonIsNotStaff" xml:space="preserve">
+    <value>طالب علم یا والد/سرپرست کا عملے کا پروفائل نہیں ہو سکتا۔</value>
+  </data>
+  <data name="StaffTooYoung" xml:space="preserve">
+    <value>عملے کے رکن کی عمر کم از کم 18 سال ہونی چاہیے۔</value>
+  </data>
+  <data name="StaffTeachingFieldsRequired" xml:space="preserve">
+    <value>تدریسی پروفائل کے لیے اعلیٰ ترین قابلیت، ہفتہ وار پیریڈز کی حد اور متبادل کا خانہ درکار ہے۔</value>
+  </data>
+  <data name="StaffNonTeachingFieldsRequired" xml:space="preserve">
+    <value>غیر تدریسی پروفائل کے لیے شعبہ، عہدہ اور شفٹ روسٹر درکار ہے۔</value>
+  </data>
+  <data name="StaffOtherTrackFieldGiven" xml:space="preserve">
+    <value>پروفائل میں صرف ایک ٹریک کے خانے ہو سکتے ہیں: تدریسی یا غیر تدریسی۔</value>
+  </data>
+  <data name="StaffWeeklyPeriodsOutOfRange" xml:space="preserve">
+    <value>ہفتہ وار پیریڈز کی حد 1 سے 45 کے درمیان ہے۔</value>
+  </data>
 </root>
