@@ -161,7 +161,7 @@
       <tbody>
         @for (line of account.rows; track line.voucherId) {
         <tr>
-          <td>{{ line.entryDate | date: 'yyyy-MM-dd' }}</td>
+          <td>{{ line.entryDate | calendarDate }}</td>
           <td>{{ line.voucherNumber }}</td>
           <td>{{ line.narration }}</td>
           <td>{{ line.debit | number: '1.2-2' }}</td>

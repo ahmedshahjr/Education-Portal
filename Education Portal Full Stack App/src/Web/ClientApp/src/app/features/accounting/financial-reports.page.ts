@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,6 +13,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import {
   AccountLedgerDto,
@@ -31,8 +32,8 @@ import {
 @Component({
   selector: 'app-financial-reports-page',
   imports: [
-    DatePipe,
     DecimalPipe,
+    CalendarDatePipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
