@@ -1,7 +1,7 @@
 namespace EducationPortal.Web.AcceptanceTests.StepDefinitions;
 
 [Binding]
-public sealed class AdmissionsStepDefinitions(AdmissionsPage admissionsPage)
+public sealed class AdmissionsStepDefinitions(AdmissionsPage admissionsPage, ClassOfferingsPage classOfferingsPage)
 {
     [BeforeScenario("Admissions")]
     public static async Task BeforeAdmissionsScenario(IObjectContainer container)
@@ -14,6 +14,7 @@ public sealed class AdmissionsStepDefinitions(AdmissionsPage admissionsPage)
         container.RegisterInstanceAs(new RegisterSchoolPage(page));
         container.RegisterInstanceAs(new LoginPage(page));
         container.RegisterInstanceAs(new AdmissionsPage(page));
+        container.RegisterInstanceAs(new ClassOfferingsPage(page));
     }
 
     [AfterScenario("Admissions")]
@@ -29,6 +30,24 @@ public sealed class AdmissionsStepDefinitions(AdmissionsPage admissionsPage)
     [When("the school administrator records a phone enquiry for the child {string} with the parent {string} and the phone {string}")]
     public Task WhenTheSchoolAdministratorRecordsAPhoneEnquiry(string childName, string parentName, string phone)
         => admissionsPage.RecordPhoneEnquiry(childName, parentName, phone);
+
+    [Given("the school administrator adds a class offering for the academic year {string} with the currency {string} and {int} seats")]
+    public Task GivenTheSchoolAdministratorAddsAClassOffering(string academicYear, string currencyCode, int seats)
+        => GoAndAddClassOfferingAsync(academicYear, currencyCode, seats);
+
+    private async Task GoAndAddClassOfferingAsync(string academicYear, string currencyCode, int seats)
+    {
+        await classOfferingsPage.GotoAsync();
+        await classOfferingsPage.AddClassOffering(academicYear, currencyCode, seats);
+    }
+
+    [When("the school administrator approves and enrols the child {string} in the first class with a free seat")]
+    public Task WhenTheSchoolAdministratorApprovesAndEnrols(string childName)
+        => admissionsPage.ApproveAndEnrolInTheFirstClass(childName);
+
+    [Then("the admission enquiries list shows the status {string}")]
+    public Task ThenTheAdmissionEnquiriesListShowsTheStatus(string status)
+        => admissionsPage.AssertEnquiryStatusShown(status);
 
     [Then("the admission enquiries list shows the child {string}")]
     public Task ThenTheAdmissionEnquiriesListShowsTheChild(string childName)
