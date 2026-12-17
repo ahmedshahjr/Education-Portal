@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -593,5 +593,14 @@
   </data>
   <data name="StudentHasNoAdmissionForm" xml:space="preserve">
     <value>لا يوجد لهذا الطالب استمارة قبول بعد، لذلك لا يمكنه الانضمام إلى أسرة.</value>
+  </data>
+  <data name="StudentStatusNotAllowed" xml:space="preserve">
+    <value>لا يمكن نقل الطالب إلى هذه الحالة.</value>
+  </data>
+  <data name="StudentStatusReasonRequired" xml:space="preserve">
+    <value>اذكر سبب التغيير، بحد أقصى 500 حرف.</value>
+  </data>
+  <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
+    <value>لا يمكن أن يسري التغيير قبل تاريخ القبول.</value>
   </data>
 </root>

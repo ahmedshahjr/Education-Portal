@@ -1,7 +1,9 @@
-using EducationPortal.Application.StudentDirectory.Dtos;
+﻿using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
+using EducationPortal.Application.StudentStatusChanges.Commands.ChangeStudentStatus;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EducationPortal.Web.Controllers;
@@ -12,7 +14,8 @@ namespace EducationPortal.Web.Controllers;
 public class StudentsController(
     IRequestRules rules,
     GetStudentDirectoryQueryHandler getDirectory,
-    GetStudentProfileQueryHandler getProfile) : ApiControllerBase
+    GetStudentProfileQueryHandler getProfile,
+    ChangeStudentStatusCommandHandler changeStatus) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the students")]
@@ -32,5 +35,17 @@ public class StudentsController(
         var query = new GetStudentProfileQuery(id);
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getProfile.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/status")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Suspend, reinstate, withdraw or transfer out a student")]
+    [EndpointDescription("Changes a student's status with a reason and an effective date. Withdrawal and transfer out issue the next Transfer Certificate (TC-YYYY-NNNN). Needs the Students module and the Edit right; withdrawal and transfer out also need the Approve right on each campus of the student.")]
+    public async Task<ActionResult<StudentStatusChangeDto>> ChangeStatus(Guid id, ChangeStudentStatusCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the student; an id in the body is ignored.
+        var request = command with { StudentId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await changeStatus.Handle(request, cancellationToken));
     }
 }

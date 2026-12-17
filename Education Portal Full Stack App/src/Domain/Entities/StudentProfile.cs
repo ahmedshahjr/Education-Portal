@@ -33,6 +33,9 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     /// <summary>How many days after today an admission date may be (a student can be admitted for next year).</summary>
     public const int MaximumAdmissionDaysAhead = 366;
 
+    /// <summary>Where the student stands. A new student is Active; see <see cref="MoveTo"/> for the changes allowed.</summary>
+    public StudentStatus Status { get; private set; } = StudentStatus.Active;
+
     private StudentProfile()
     {
         // For EF Core.
@@ -59,6 +62,42 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
         PreviousSchool = details.PreviousSchool;
         GuardianPhone = details.GuardianPhone;
         AdmissionDate = details.AdmissionDate;
+    }
+
+    /// <summary>True when the student may move from the current status to <paramref name="to"/>.</summary>
+    /// <remarks>Active and Suspended can move between each other and leave; Withdrawn and TransferredOut are final.</remarks>
+    public bool CanMoveTo(StudentStatus to) => (Status, to) switch
+    {
+        (StudentStatus.Active, StudentStatus.Suspended) => true,
+        (StudentStatus.Suspended, StudentStatus.Active) => true,
+        (StudentStatus.Active or StudentStatus.Suspended, StudentStatus.Withdrawn or StudentStatus.TransferredOut) => true,
+        _ => false,
+    };
+
+    /// <summary>
+    /// Moves the student to <paramref name="to"/> and returns the history entry. The reason is required; the effective date is
+    /// not before the admission date. Throws <see cref="InvalidOperationException"/> when the move is not allowed (see <see cref="CanMoveTo"/>).
+    /// </summary>
+    public StudentStatusChange MoveTo(StudentStatus to, string reason, DateOnly effectiveDate)
+    {
+        if (!CanMoveTo(to))
+        {
+            throw new InvalidOperationException($"A student cannot move from {Status} to {to}.");
+        }
+
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > StudentStatusChange.ReasonMaxLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason));
+        }
+
+        if (effectiveDate < AdmissionDate)
+        {
+            throw new ArgumentOutOfRangeException(nameof(effectiveDate), "The effective date cannot be before the admission date.");
+        }
+
+        var change = StudentStatusChange.Create(SchoolId, UserDetailsId, Status, to, reason, effectiveDate);
+        Status = to;
+        return change;
     }
 
     /// <summary>
