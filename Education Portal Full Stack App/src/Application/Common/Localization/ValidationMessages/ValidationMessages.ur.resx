@@ -648,4 +648,7 @@
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>تصدیق شدہ کلیئرنس کو آج کے بعد کی میعاد ختم ہونے کی تاریخ درکار ہے۔</value>
   </data>
+  <data name="ExitStillTeachesCourses" xml:space="preserve">
+    <value>یہ شخص ابھی بھی کورسز پڑھاتا ہے۔ اخراج مکمل کرنے سے پہلے یہ کورسز کسی دوسرے استاد کو دیں۔</value>
+  </data>
 </root>

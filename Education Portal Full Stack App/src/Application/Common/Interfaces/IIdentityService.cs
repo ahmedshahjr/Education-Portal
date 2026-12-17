@@ -34,6 +34,12 @@ public interface IIdentityService
     Task<string?> FindAccountIdOfPersonAsync(int schoolId, int userDetailsId);
 
     /// <summary>
+    /// Ends every session of the person's account (EDP-54): a new security stamp makes their cookies invalid on the next request.
+    /// Does nothing when the person has no account.
+    /// </summary>
+    Task RevokeSessionsOfPersonAsync(int schoolId, int userDetailsId);
+
+    /// <summary>
     /// The login accounts of the school that belong to the given people, or every account of the school when
     /// <paramref name="personIds"/> is null. Accounts with no person record are only returned for null.
     /// </summary>

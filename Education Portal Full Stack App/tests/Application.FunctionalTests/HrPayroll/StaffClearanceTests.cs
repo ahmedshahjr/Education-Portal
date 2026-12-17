@@ -10,6 +10,8 @@ using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -181,6 +183,71 @@ public class StaffClearanceTests : TestBase
 
         TestApp.UseTenant(school.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<StaffClearanceDto>>(new GetStaffClearancesQuery { CampusId = campus }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseVerifyingWithoutTheApproveRight()
+    {
+        var school = await SetUpSchoolAsync("Clearance Approve", "clearance-approve.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var driver = await AddStaffAsync(school.Id, "Kamran", "Driver");
+
+        TestApp.UseTenant(school.Id);
+        var id = await TestApp.SendAsync<Guid>(new RecordStaffClearanceCommand { StaffId = driver, CampusId = campus, Type = ClearanceType.DrivingLicence });
+
+        // A clerk holds Edit on HR and payroll, but not Approve.
+        var clerk = await TestApp.RunAsUserAsync(school.Id, "clerk@clearance-approve.localhost", TestApp.AdministratorPassword, []);
+        await GiveClerkRoleAsync(school.Id, clerk);
+        await AssignMainCampusAsync(school.Id, clerk);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new UpdateStaffClearanceStatusCommand
+        {
+            Id = id,
+            Status = ClearanceStatus.Verified,
+            ExpiryDate = Today.AddDays(90),
+        }));
+
+        await TestApp.SendAsync(new UpdateStaffClearanceStatusCommand { Id = id, Status = ClearanceStatus.Failed });
+    }
+
+    /// <summary>Makes the account a person of the school and assigns that person to the main campus (UserCampuses, ADR-022).</summary>
+    private static async Task AssignMainCampusAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var person = UserDetails.Create(schoolId, "Teacher", null, "One", UserType.Teacher, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campus.Id));
+
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>Gives the user a role of the school that holds View and Edit, and not Approve, in HR and payroll.</summary>
+    private static async Task GiveClerkRoleAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var role = SchoolRole.Create(schoolId, "Clerk");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.HrPayroll);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, canEdit: true, canDelete: false, canApprove: false, canExport: false, canViewHistory: false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+        await context.SaveChangesAsync();
     }
 
     private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
