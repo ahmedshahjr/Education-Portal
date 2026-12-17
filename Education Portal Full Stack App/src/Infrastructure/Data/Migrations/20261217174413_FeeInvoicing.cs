@@ -298,6 +298,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "fees",
                 table: "FeeInvoices",
                 columns: new[] { "TenantId", "SchoolId" });
+
             migrationBuilder.Sql("""
                 ALTER TABLE "fees"."FeeInvoices" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "fees"."FeeInvoices" FORCE ROW LEVEL SECURITY;
