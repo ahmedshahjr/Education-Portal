@@ -1802,6 +1802,81 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.ToTable("InvoiceLines", "billing");
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.LedgerAccount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSystemControl")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("ParentId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Tier")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("ParentId");
+
+                    b.HasIndex("Type");
+
+                    b.HasIndex("SchoolId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.ToTable("LedgerAccounts", "accounting", t =>
+                        {
+                            t.HasCheckConstraint("CK_LedgerAccounts_Code", "\"Code\" ~ '^[0-9]{4,8}$'");
+
+                            t.HasCheckConstraint("CK_LedgerAccounts_Tier", "\"Tier\" BETWEEN 1 AND 4");
+                        });
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.ModuleDependency", b =>
                 {
                     b.Property<int>("Id")
@@ -4602,6 +4677,48 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.AccountType>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AccountTypes", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Asset"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Liability"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Equity"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Income"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Expense"
+                        });
+                });
+
             modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.AddOnRequestStatus>", b =>
                 {
                     b.Property<int>("Id")
@@ -5776,6 +5893,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 18,
                             Name = "DataLocks"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Name = "Accounting"
                         });
                 });
 
@@ -7770,6 +7892,32 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Invoice");
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.LedgerAccount", b =>
+                {
+                    b.HasOne("EducationPortal.Domain.Entities.LedgerAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("EducationPortal.Domain.Entities.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.AccountType>", null)
+                        .WithMany()
+                        .HasForeignKey("Type")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.ModuleDependency", b =>

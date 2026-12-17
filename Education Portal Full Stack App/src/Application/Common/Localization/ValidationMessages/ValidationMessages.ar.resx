@@ -651,4 +651,19 @@
   <data name="ExitStillTeachesCourses" xml:space="preserve">
     <value>ما زال هذا الشخص يدرّس مواد. أسند هذه المواد إلى معلم آخر قبل إكمال إنهاء الخدمة.</value>
   </data>
+  <data name="AccountCodeTaken" xml:space="preserve">
+    <value>رقم الحساب هذا مستخدم بالفعل في الدليل.</value>
+  </data>
+  <data name="AccountCodeFormat" xml:space="preserve">
+    <value>يتكون رقم الحساب من 4 إلى 8 أرقام.</value>
+  </data>
+  <data name="AccountTierTooDeep" xml:space="preserve">
+    <value>يمكن أن يكون للحساب أربعة مستويات كحد أقصى.</value>
+  </data>
+  <data name="AccountTypeMismatch" xml:space="preserve">
+    <value>الحساب الفرعي له نفس نوع الحساب الأب.</value>
+  </data>
+  <data name="SystemAccountNotDeactivated" xml:space="preserve">
+    <value>لا يمكن تعطيل حساب التحكم في النظام.</value>
+  </data>
 </root>

@@ -651,4 +651,19 @@
   <data name="ExitStillTeachesCourses" xml:space="preserve">
     <value>یہ شخص ابھی بھی کورسز پڑھاتا ہے۔ اخراج مکمل کرنے سے پہلے یہ کورسز کسی دوسرے استاد کو دیں۔</value>
   </data>
+  <data name="AccountCodeTaken" xml:space="preserve">
+    <value>اس اکاؤنٹ نمبر پہلے ہی چارٹ میں استعمال ہو چکا ہے۔</value>
+  </data>
+  <data name="AccountCodeFormat" xml:space="preserve">
+    <value>اکاؤنٹ نمبر میں 4 سے 8 ہندسے ہوتے ہیں۔</value>
+  </data>
+  <data name="AccountTierTooDeep" xml:space="preserve">
+    <value>اکاؤنٹ کے زیادہ سے زیادہ چار درجے ہو سکتے ہیں۔</value>
+  </data>
+  <data name="AccountTypeMismatch" xml:space="preserve">
+    <value>ذیلی اکاؤنٹ کی قسم اپنے والد اکاؤنٹ جیسی ہوتی ہے۔</value>
+  </data>
+  <data name="SystemAccountNotDeactivated" xml:space="preserve">
+    <value>سسٹم کنٹرول اکاؤنٹ کو غیر فعال نہیں کیا جا سکتا۔</value>
+  </data>
 </root>

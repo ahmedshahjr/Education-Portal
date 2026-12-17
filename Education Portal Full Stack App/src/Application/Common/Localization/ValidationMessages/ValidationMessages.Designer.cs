@@ -1667,5 +1667,50 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("StudentStatusDateBeforeAdmission", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account number is already used in the chart..
+        /// </summary>
+        internal static string AccountCodeTaken {
+            get {
+                return ResourceManager.GetString("AccountCodeTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An account number has 4 to 8 digits..
+        /// </summary>
+        internal static string AccountCodeFormat {
+            get {
+                return ResourceManager.GetString("AccountCodeFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An account can have at most four tiers..
+        /// </summary>
+        internal static string AccountTierTooDeep {
+            get {
+                return ResourceManager.GetString("AccountTierTooDeep", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A sub-account has the same type as its parent..
+        /// </summary>
+        internal static string AccountTypeMismatch {
+            get {
+                return ResourceManager.GetString("AccountTypeMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A system control account cannot be deactivated..
+        /// </summary>
+        internal static string SystemAccountNotDeactivated {
+            get {
+                return ResourceManager.GetString("SystemAccountNotDeactivated", resourceCulture);
+            }
+        }
     }
 }
