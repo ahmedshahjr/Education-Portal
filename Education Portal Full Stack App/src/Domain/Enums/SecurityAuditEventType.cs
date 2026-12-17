@@ -197,4 +197,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A staff clearance was recorded or its status changed (EDP-53).</summary>
     StaffClearanceChanged = 67,
+
+    /// <summary>A library title, copy or loan was added, issued, returned or written off (EDP-67).</summary>
+    LibraryChanged = 69,
 }

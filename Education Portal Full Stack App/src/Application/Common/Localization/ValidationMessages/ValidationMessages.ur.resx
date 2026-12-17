@@ -609,6 +609,30 @@
   <data name="ExitRemarksTooLong" xml:space="preserve">
     <value>ریمارکس 500 حروف سے زیادہ ہیں۔</value>
   </data>
+  <data name="LibraryBarcodeTaken" xml:space="preserve">
+    <value>اس کیمپس میں ایک اور کاپی یہی بارکوڈ رکھتی ہے۔</value>
+  </data>
+  <data name="LibraryCopyNotAvailable" xml:space="preserve">
+    <value>یہ کاپی عاریتاً دستیاب نہیں۔</value>
+  </data>
+  <data name="LibraryLoanLimitReached" xml:space="preserve">
+    <value>اس قرض دار نے عاریت کی حد پوری کر لی ہے۔</value>
+  </data>
+  <data name="LibraryOverdueBlocks" xml:space="preserve">
+    <value>اس قرض دار کی ایک کتاب مدت سے زیادہ ہے۔ دوبارہ عاریت سے پہلے اسے واپس کریں۔</value>
+  </data>
+  <data name="LibraryCopyNotOnLoan" xml:space="preserve">
+    <value>یہ کاپی عاریت پر نہیں۔</value>
+  </data>
+  <data name="LibraryCopyOnLoan" xml:space="preserve">
+    <value>عاریت پر موجود کاپی ختم نہیں کی جا سکتی۔ پہلے واپس کریں۔</value>
+  </data>
+  <data name="LibraryStillBorrowing" xml:space="preserve">
+    <value>اس ملازم کے پاس ابھی لائبریری کی کتابیں ہیں۔ لائبریری کلیئر کرنے سے پہلے انہیں واپس کریں۔</value>
+  </data>
+  <data name="LibraryFieldInvalid" xml:space="preserve">
+    <value>عنوان، مصنف، زمرہ، بارکوڈ اور شیلف کی جگہ چیک کریں؛ ہر ایک اپنی لمبائی کی حد میں ہو۔</value>
+  </data>
   <data name="ExitStaffOnly" xml:space="preserve">
     <value>صرف پرنسپل، اساتذہ اور دیگر عملہ کا اخراجی کلیئرنس ہو سکتا ہے۔</value>
   </data>

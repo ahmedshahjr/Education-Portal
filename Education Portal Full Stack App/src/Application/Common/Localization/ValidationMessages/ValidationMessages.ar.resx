@@ -609,6 +609,30 @@
   <data name="ExitRemarksTooLong" xml:space="preserve">
     <value>الملاحظات أطول من 500 حرف.</value>
   </data>
+  <data name="LibraryBarcodeTaken" xml:space="preserve">
+    <value>نسخة أخرى في هذا الفرع تحمل هذا الباركود.</value>
+  </data>
+  <data name="LibraryCopyNotAvailable" xml:space="preserve">
+    <value>هذه النسخة غير متاحة للإعارة.</value>
+  </data>
+  <data name="LibraryLoanLimitReached" xml:space="preserve">
+    <value>بلغ هذا المستعير الحد الأقصى للإعارة.</value>
+  </data>
+  <data name="LibraryOverdueBlocks" xml:space="preserve">
+    <value>لدى هذا المستعير كتاب متأخر. أعده قبل الاستعارة مجددًا.</value>
+  </data>
+  <data name="LibraryCopyNotOnLoan" xml:space="preserve">
+    <value>هذه النسخة ليست معارة.</value>
+  </data>
+  <data name="LibraryCopyOnLoan" xml:space="preserve">
+    <value>لا يمكن شطب نسخة معارة. أعدها أولاً.</value>
+  </data>
+  <data name="LibraryStillBorrowing" xml:space="preserve">
+    <value>ما زال لدى هذا الموظف كتب معارة من المكتبة. أعدها قبل إتمام تخليص المكتبة.</value>
+  </data>
+  <data name="LibraryFieldInvalid" xml:space="preserve">
+    <value>تحقّق من العنوان والمؤلف والفئة والباركود وموقع الرف، وكل منها ضمن حد الطول.</value>
+  </data>
   <data name="ExitStaffOnly" xml:space="preserve">
     <value>يمكن فقط للمديرين والمعلمين والموظفين الآخرين الحصول على إخلاء طرف.</value>
   </data>

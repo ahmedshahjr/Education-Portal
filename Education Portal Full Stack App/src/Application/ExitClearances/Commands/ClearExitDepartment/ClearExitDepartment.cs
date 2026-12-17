@@ -66,6 +66,14 @@ public class ClearExitDepartmentCommandHandler
                 [new ValidationFailure(nameof(request.ExitId), ValidationMessages.ExitAlreadyCompleted)]);
         }
 
+        // EDP-67: Library cannot clear while the leaving person still has a book on loan.
+        if (request.Department == ExitDepartment.Library
+            && await _context.LibraryLoans.AnyAsync(l => l.BorrowerUserDetailsId == exit.StaffUserDetailsId && l.ReturnDate == null, cancellationToken))
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                [new ValidationFailure(nameof(request.Department), ValidationMessages.LibraryStillBorrowing)]);
+        }
+
         exit.Clear(request.Department, request.Remarks, _timeProvider.GetUtcNow());
         await _context.SaveChangesAsync(cancellationToken);
     }
