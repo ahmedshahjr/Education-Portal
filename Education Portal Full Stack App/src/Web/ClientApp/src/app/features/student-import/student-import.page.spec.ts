@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { StudentImportPage } from './student-import.page';
+import { BAD_WORKBOOK, GOOD_WORKBOOK, workbookFile } from './student-import.fixtures';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -41,25 +42,52 @@ describe('StudentImportPage', () => {
     http.expectNone('/api/StudentImports/preview');
   });
 
-  it('shows every row error and keeps the import button off until the check passes', async () => {
+  it('shows a wrong row from the browser check and does not send the file', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'c1', name: 'Main campus' }]));
     const page = fixture.componentInstance;
     page.campusId.set('c1');
-    page.chooseFile({ target: { files: [new File(['x'], 'roster.xlsx')] } } as unknown as Event);
-    page.check();
+    page.chooseFile({ target: { files: [workbookFile(BAD_WORKBOOK)] } } as unknown as Event);
 
-    const request = http.expectOne('/api/StudentImports/preview');
-    expect(request.request.method).toBe('POST');
-    request.flush({ totalRows: 2, validRows: 1, errors: [{ rowNumber: 3, column: 'Date of birth', message: 'Use the date format yyyy-MM-dd.' }] });
+    page.check();
+    await vi.waitFor(() => {
+      http.expectOne('/api/ClassOfferings').flush(json([{ id: 'o1', campusId: 'c1', level: 'Class1' }]));
+      http.expectOne('/api/CountryPacks/current').flush(json({ identityDocuments: ['Cnic'] }));
+    });
 
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain('1 of 2 rows are valid.');
-      expect(fixture.nativeElement.textContent).toContain('Date of birth');
+      expect(fixture.nativeElement.textContent).toContain('Use the date format yyyy-MM-dd.');
+      expect(fixture.nativeElement.textContent).toContain('This class is not offered on the campus.');
+      const importButton = [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLButtonElement).textContent?.includes('Import all students')) as HTMLButtonElement;
+      expect(importButton.disabled).toBe(true);
     });
-    const importButton = [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLButtonElement).textContent?.includes('Import all students')) as HTMLButtonElement;
-    expect(importButton.disabled).toBe(true);
+    http.expectNone('/api/StudentImports/preview');
+  });
+
+  it('sends a file that passes the browser check to the server, which checks it again', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'c1', name: 'Main campus' }]));
+    const page = fixture.componentInstance;
+    page.campusId.set('c1');
+    page.chooseFile({ target: { files: [workbookFile(GOOD_WORKBOOK)] } } as unknown as Event);
+
+    page.check();
+    await vi.waitFor(() => {
+      http.expectOne('/api/ClassOfferings').flush(json([{ id: 'o1', campusId: 'c1', level: 'Class1' }]));
+      http.expectOne('/api/CountryPacks/current').flush(json({ identityDocuments: [] }));
+    });
+
+    await vi.waitFor(() => {
+      const request = http.expectOne('/api/StudentImports/preview');
+      expect(request.request.method).toBe('POST');
+      request.flush({ totalRows: 1, validRows: 1, errors: [] });
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('1 of 1 rows are valid.');
+    });
   });
 });

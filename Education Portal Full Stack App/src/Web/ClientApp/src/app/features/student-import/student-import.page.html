@@ -27,6 +27,9 @@
         @if (fileProblem(); as problem) {
           <p class="import__error" role="alert">{{ fileProblemText(problem) }}</p>
         }
+        @if (fileError(); as message) {
+          <p class="import__error" role="alert">{{ message }}</p>
+        }
 
         <div class="import__actions">
           <button mat-flat-button type="button" [disabled]="busy() || !file() || !!fileProblem() || !campusId()" (click)="check()" i18n="@@import.check">
