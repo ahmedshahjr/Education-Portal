@@ -1,6 +1,9 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
+using EducationPortal.Application.Households.Dtos;
+using EducationPortal.Application.Households.Queries.GetHouseholdProfile;
+using EducationPortal.Application.Households.Queries.GetHouseholds;
 using Microsoft.AspNetCore.Mvc;
 using EducationPortal.Web.Filters;
 
@@ -12,8 +15,30 @@ namespace EducationPortal.Web.Controllers;
 public class HouseholdsController(
     IRequestRules rules,
     CreateHouseholdCommandHandler createHousehold,
-    LinkStudentToHouseholdCommandHandler linkStudentToHousehold) : ApiControllerBase
+    LinkStudentToHouseholdCommandHandler linkStudentToHousehold,
+    GetHouseholdsQueryHandler getHouseholds,
+    GetHouseholdProfileQueryHandler getHouseholdProfile) : ApiControllerBase
 {
+    [HttpGet]
+    [EndpointSummary("List the households")]
+    [EndpointDescription("Returns the school's households with the primary guardian (the first with legal custody), their phone and the number of linked students. Optional search (code, guardian name or phone) and multiSiblingsOnly. Needs the Students module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HouseholdListItemDto>>> GetHouseholds([FromQuery] string? search, [FromQuery] bool multiSiblingsOnly, CancellationToken cancellationToken)
+    {
+        var query = new GetHouseholdsQuery { Search = search, MultiSiblingsOnly = multiSiblingsOnly };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getHouseholds.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("{id:guid}")]
+    [EndpointSummary("Get a household's profile")]
+    [EndpointDescription("Returns a household's guardians with their four authority flags for each student, and its students. Needs the Students module and the View right.")]
+    public async Task<ActionResult<HouseholdProfileDto>> GetHouseholdProfile(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetHouseholdProfileQuery(id);
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getHouseholdProfile.Handle(query, cancellationToken));
+    }
+
     [HttpPost]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Create a household")]
