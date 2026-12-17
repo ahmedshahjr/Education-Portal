@@ -781,6 +781,8 @@ sequenceDiagram
     end
 ```
 
+Ending sessions outside the sign-in (EDP-54): when the principal completes a staff exit, `IdentityService.RevokeSessionsOfPersonAsync` rotates the person's security stamp, so their signed-in cookies stop working on the next request. It runs before the exit is saved, so a failure leaves the exit open. A person with no account is skipped.
+
 ### Authorization and module check flow
 
 `src/Application/Common/Security/RequestRules.cs`, `RequestAuthorizer.cs` and `src/Application/Modules/Common/ModuleAccess.cs`. This is the authorization step of the [request rules](#how-a-request-flows), driven by the `[Authorize]` attribute on each request type.
