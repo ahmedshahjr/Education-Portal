@@ -201,6 +201,45 @@ public class LicenseLeaseTests : TestBase
         events.ShouldContain(e => e.EventType == SecurityAuditEventType.LicenseLeaseUploaded && e.Outcome == SecurityAuditOutcome.Success);
     }
 
+    [Test]
+    public async Task ShouldRefuseAnUnauthenticatedUpload()
+    {
+        var school = await SetUpOfflineSchoolAsync("Lease Signed Out", "lease-signed-out.localhost");
+        TestApp.UseTenant(school.Id);
+        TestApp.SignOut();
+
+        await Should.ThrowAsync<UnauthorizedAccessException>(() => TestApp.SendAsync(new UploadLicenseLeaseCommand
+        {
+            Lease = Lease(school, sequence: 1, issuedDays: -1, expiresDays: 30),
+        }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheLicenceStatusWhenTheSchoolModuleIsOff()
+    {
+        var school = await SetUpOfflineSchoolAsync("Lease Module Off", "lease-module-off.localhost");
+        await SwitchSchoolModuleAsync(ModuleCode.School, active: false);
+        try
+        {
+            TestApp.UseTenant(school.Id);
+            await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<LicenseStatusDto>(new GetLicenseStatusQuery()));
+        }
+        finally
+        {
+            await SwitchSchoolModuleAsync(ModuleCode.School, active: true);
+        }
+    }
+
+    private static async Task SwitchSchoolModuleAsync(ModuleCode code, bool active)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var module = await context.Modules.SingleAsync(m => m.Code == code);
+        if (active) module.Activate(); else module.Deactivate();
+        await context.SaveChangesAsync();
+    }
+
     /// <summary>A school with offline deployment switched on by the master tenant, and its administrator signed in.</summary>
     private static async Task<EntityIds> SetUpOfflineSchoolAsync(string name, string domain)
     {

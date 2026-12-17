@@ -9,4 +9,6 @@
   <data name="Unauthorized" xml:space="preserve"><value>غير مصرّح</value></data>
   <data name="The request is not valid." xml:space="preserve"><value>الطلب غير صالح.</value></data>
   <data name="Forbidden" xml:space="preserve"><value>غير مسموح</value></data>
+  <data name="The school is in read-only mode until a valid licence lease is uploaded." xml:space="preserve"><value>هذه المدرسة في وضع القراءة فقط حتى يتم رفع رخصة صالحة.</value></data>
+  <data name="The licence lease was refused." xml:space="preserve"><value>تم رفض رخصة الإيجار.</value></data>
 </root>
