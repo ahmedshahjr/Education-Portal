@@ -95,4 +95,42 @@ describe('AdmissionsPage', () => {
     post.flush(json('e-2'));
     http.verify();
   });
+
+  it('enrols the child in a class with a free seat on the same campus', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
+
+    const page = fixture.componentInstance;
+    // The generated client reads the response as a blob, so the enquiry list arrives after a few ticks.
+    await vi.waitFor(() => expect(page['openEnquiries']().map((e: { id: string }) => e.id)).toEqual(['e-1']));
+
+    page['startEnrol']();
+    page['pickEnquiry']('e-1');
+    http
+      .expectOne((req) => req.url.startsWith('/api/ClassOfferings'))
+      .flush(
+        json([
+          { id: 'o-1', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 2 },
+          { id: 'o-2', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 0 },
+          { id: 'o-3', campusId: 'campus-2', academicYear: '2026-27', seatsAvailable: 5 },
+        ]),
+      );
+
+    // Only the campus's classes that still have a seat are offered.
+    await vi.waitFor(() => expect(page['offerings']().map((o: { id: string }) => o.id)).toEqual(['o-1']));
+    expect(page['enrolForm'].getRawValue()).toMatchObject({ firstName: 'Ali', lastName: 'Khan' });
+
+    page['enrolForm'].patchValue({ classOfferingId: 'o-1' });
+    page['enrol']();
+
+    const post = http.expectOne({ method: 'POST', url: '/api/Admissions/enquiries/e-1/enrol' });
+    expect(JSON.parse(post.request.body as string)).toMatchObject({
+      classOfferingId: 'o-1',
+      firstName: 'Ali',
+      lastName: 'Khan',
+    });
+    post.flush(json('s-1'));
+    http.verify();
+  });
 });

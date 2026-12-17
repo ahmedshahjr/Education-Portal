@@ -42,6 +42,16 @@ public class AdmissionEnquiryConfigurationTests
         entity.GetCheckConstraints().ShouldContain(c => c.Name == "CK_AdmissionEnquiries_OnlineNeedsConsent");
     }
 
+    [Test]
+    public void ShouldLinkAnAdmittedEnquiryToItsStudentAndCountItsChanges()
+    {
+        var entity = MapEnquiry();
+
+        entity.FindProperty(nameof(AdmissionEnquiry.EnrolledUserDetailsId))!.IsNullable.ShouldBeTrue();
+        entity.GetForeignKeys().ShouldContain(fk => fk.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(AdmissionEnquiry.EnrolledUserDetailsId) }));
+        entity.FindProperty(nameof(AdmissionEnquiry.Version))!.IsConcurrencyToken.ShouldBeTrue();
+    }
+
     private static IMutableEntityType MapEnquiry()
     {
         var builder = new ModelBuilder();

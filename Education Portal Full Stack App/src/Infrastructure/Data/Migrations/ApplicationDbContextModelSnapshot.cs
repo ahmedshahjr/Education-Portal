@@ -253,6 +253,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
 
+                    b.Property<int?>("EnrolledUserDetailsId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
 
@@ -291,6 +294,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasAlternateKey("PublicId");
@@ -300,6 +307,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("CampusId");
 
                     b.HasIndex("Channel");
+
+                    b.HasIndex("EnrolledUserDetailsId");
 
                     b.HasIndex("Level");
 
@@ -953,6 +962,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
@@ -6368,6 +6381,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("Channel")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
+                        .WithMany()
+                        .HasForeignKey("EnrolledUserDetailsId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ClassLevel>", null)
                         .WithMany()
