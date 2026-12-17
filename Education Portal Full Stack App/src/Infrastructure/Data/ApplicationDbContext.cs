@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using System.Reflection;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Common;
@@ -64,11 +64,17 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<ParentStudent> ParentStudents => Set<ParentStudent>();
 
+    public DbSet<Household> Households => Set<Household>();
+
     public DbSet<AccountRole> AccountRoles => Set<AccountRole>();
 
     public DbSet<UserCampus> UserCampuses => Set<UserCampus>();
 
     public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
+
+    public DbSet<StudentStatusChange> StudentStatusChanges => Set<StudentStatusChange>();
+
+    public DbSet<TransferCertificate> TransferCertificates => Set<TransferCertificate>();
 
     public DbSet<SchoolProfile> SchoolProfiles => Set<SchoolProfile>();
 
@@ -113,6 +119,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<Shift> Shifts => Set<Shift>();
 
     public DbSet<Holiday> Holidays => Set<Holiday>();
+
+    public DbSet<PeriodLock> PeriodLocks => Set<PeriodLock>();
+
+    public DbSet<PeriodLockChange> PeriodLockChanges => Set<PeriodLockChange>();
+
+    public DbSet<StudentImportBatch> StudentImportBatches => Set<StudentImportBatch>();
 
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<Course> Courses => Set<Course>();

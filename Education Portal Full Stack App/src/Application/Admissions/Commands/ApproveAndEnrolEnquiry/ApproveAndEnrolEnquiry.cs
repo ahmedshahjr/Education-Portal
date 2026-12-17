@@ -1,0 +1,149 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using FluentValidation;
+using FluentValidation.Results;
+using Microsoft.EntityFrameworkCore;
+
+namespace EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry;
+
+/// <summary>
+/// Approves an enquiry and enrols the child in a class offering of the enquiry's campus (EDP-29). It creates the student's
+/// person record, the enrolment and takes one seat, and marks the enquiry Enrolled, all in one transaction. Needs the
+/// Admissions module with the Approve right and the Students module with the Create right on the enquiry's campus.
+/// </summary>
+/// <remarks>
+/// Idempotent: an enquiry that is already Enrolled returns its student's public id and creates nothing. Two approvals at
+/// once: the second save fails on the enquiry's and the class's concurrency token, and the second call then answers with
+/// the student the first one created.
+/// </remarks>
+[Authorize(Module = ModuleCode.Admissions, Right = AccessRight.Approve)]
+public record ApproveAndEnrolEnquiryCommand
+{
+    public Guid EnquiryId { get; init; }
+
+    public Guid ClassOfferingId { get; init; }
+
+    public string FirstName { get; init; } = string.Empty;
+
+    /// <summary>Optional.</summary>
+    public string? MiddleName { get; init; }
+
+    public string LastName { get; init; } = string.Empty;
+}
+
+public class ApproveAndEnrolEnquiryCommandValidator : AbstractValidator<ApproveAndEnrolEnquiryCommand>
+{
+    public ApproveAndEnrolEnquiryCommandValidator()
+    {
+        RuleFor(c => c.EnquiryId).NotEmpty();
+        RuleFor(c => c.ClassOfferingId).NotEmpty();
+        RuleFor(c => c.FirstName).NotEmpty().MaximumLength(UserDetails.NameMaxLength);
+        RuleFor(c => c.MiddleName).MaximumLength(UserDetails.NameMaxLength);
+        RuleFor(c => c.LastName).NotEmpty().MaximumLength(UserDetails.NameMaxLength);
+    }
+}
+
+public class ApproveAndEnrolEnquiryCommandHandler
+{
+    private readonly IApplicationDbContext _context;
+    private readonly ICampusAccess _campusAccess;
+    private readonly ICurrentTenant _tenant;
+    private readonly ISecurityAuditLog _auditLog;
+    private readonly TimeProvider _timeProvider;
+
+    public ApproveAndEnrolEnquiryCommandHandler(
+        IApplicationDbContext context,
+        ICampusAccess campusAccess,
+        ICurrentTenant tenant,
+        ISecurityAuditLog auditLog,
+        TimeProvider timeProvider)
+    {
+        _context = context;
+        _campusAccess = campusAccess;
+        _tenant = tenant;
+        _auditLog = auditLog;
+        _timeProvider = timeProvider;
+    }
+
+    public async Task<Guid> Handle(ApproveAndEnrolEnquiryCommand request, CancellationToken cancellationToken)
+    {
+        // Looked up through the tenant-filtered queries, so another school's enquiry or class is a 404.
+        var enquiryId = await _context.AdmissionEnquiries.ResolveIdAsync(request.EnquiryId, cancellationToken);
+        var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
+
+        await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Approve, cancellationToken);
+        await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Students, AccessRight.Create, cancellationToken);
+
+        // Repeat calls, and the second of two concurrent calls, get the student the first one created.
+        if (enquiry.Status == EnquiryStatus.Enrolled && enquiry.EnrolledUserDetailsId is { } enrolledId)
+        {
+            return await StudentPublicIdAsync(enrolledId, cancellationToken);
+        }
+
+        if (enquiry.Status == EnquiryStatus.Closed)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.EnquiryId), ValidationMessages.EnquiryClosedCannotEnrol)]);
+        }
+
+        var classOfferingId = await _context.ClassOfferings.ResolveIdAsync(request.ClassOfferingId, cancellationToken);
+        var offering = await _context.ClassOfferings.FirstOrDefaultAsync(
+            o => o.Id == classOfferingId && o.CampusId == enquiry.CampusId, cancellationToken)
+            ?? throw new NotFoundException(request.ClassOfferingId.ToString(), nameof(ClassOffering));
+
+        if (offering.SeatsAvailable <= 0)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.ClassOfferingId), ValidationMessages.SectionFull)]);
+        }
+
+        var schoolId = _tenant.SchoolId;
+        var now = _timeProvider.GetUtcNow();
+
+        try
+        {
+            var studentPublicId = await _context.ExecuteInTransactionAsync(async ct =>
+            {
+                var student = UserDetails.Create(schoolId, request.FirstName, request.MiddleName, request.LastName, UserType.Student, enquiry.Phone);
+                _context.UserDetails.Add(student);
+                await _context.SaveChangesAsync(ct);
+
+                _context.Enrolments.Add(Enrolment.Create(schoolId, student.Id, offering.Id));
+                offering.ReserveSeat();
+                enquiry.Enrol(student.Id, now);
+                await _context.SaveChangesAsync(ct);
+
+                return student.PublicId;
+            }, cancellationToken);
+
+            await _auditLog.WriteAsync(
+                SecurityAuditEventType.UserDetailsCreated,
+                SecurityAuditOutcome.Success,
+                targetType: nameof(UserDetails),
+                targetId: studentPublicId.ToString());
+
+            return studentPublicId;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The transaction rolled back. If the other call admitted the enquiry, answer with its student.
+            var current = await _context.AdmissionEnquiries.AsNoTracking()
+                .Where(e => e.Id == enquiryId)
+                .Select(e => new { e.Status, e.EnrolledUserDetailsId })
+                .SingleAsync(cancellationToken);
+
+            if (current.Status == EnquiryStatus.Enrolled && current.EnrolledUserDetailsId is { } winnerId)
+            {
+                return await StudentPublicIdAsync(winnerId, cancellationToken);
+            }
+
+            throw;
+        }
+    }
+
+    private Task<Guid> StudentPublicIdAsync(int studentId, CancellationToken cancellationToken) =>
+        _context.UserDetails.Where(u => u.Id == studentId).Select(u => u.PublicId).SingleAsync(cancellationToken);
+}

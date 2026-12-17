@@ -1,0 +1,7 @@
+.history__table {
+  inline-size: 100%;
+}
+
+.history__empty {
+  color: var(--mm-text-muted, #5f6368);
+}

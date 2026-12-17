@@ -253,6 +253,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)");
 
+                    b.Property<int?>("EnrolledUserDetailsId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
 
@@ -291,6 +294,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasAlternateKey("PublicId");
@@ -300,6 +307,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("CampusId");
 
                     b.HasIndex("Channel");
+
+                    b.HasIndex("EnrolledUserDetailsId");
 
                     b.HasIndex("Level");
 
@@ -955,6 +964,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasAlternateKey("PublicId");
@@ -1501,6 +1514,52 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.Household", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("SchoolId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.ToTable("Households", "schools");
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.Invoice", b =>
                 {
                     b.Property<int>("Id")
@@ -1770,11 +1829,17 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("CanCollectStudent")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
+
+                    b.Property<bool>("HasLegalCustody")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
@@ -1787,6 +1852,12 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("ReceivesAcademicNotices")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ReceivesFinancialNotices")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
@@ -1889,6 +1960,126 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_Payments_AmountPositive", "\"Amount\" > 0");
                         });
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.PeriodLock", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CampusId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly?>("CutoffDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Section")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UnlockReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("UnlockedUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("Section");
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.HasIndex("SchoolId", "CampusId", "Section")
+                        .IsUnique();
+
+                    b.ToTable("PeriodLocks", "academics");
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.PeriodLockChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ActorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CampusId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("NewCutoff")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("PreviousCutoff")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Section")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("Kind");
+
+                    b.HasIndex("Section");
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.HasIndex("SchoolId", "CampusId", "Section", "At");
+
+                    b.ToTable("PeriodLockChanges", "academics");
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.Plan", b =>
@@ -3279,6 +3470,66 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.ToTable("States", "schools");
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.StudentImportBatch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CampusId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ErrorCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ErrorReport")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ImportedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Outcome")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TotalRows")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("Outcome");
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.HasIndex("SchoolId", "CampusId", "Created");
+
+                    b.ToTable("StudentImportBatches", "schools");
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.StudentProfile", b =>
                 {
                     b.Property<int>("Id")
@@ -3327,6 +3578,13 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<int?>("HouseholdId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("HouseholdLinkReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<int?>("IdentityDocument")
                         .HasColumnType("integer");
 
@@ -3355,6 +3613,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
 
@@ -3367,9 +3628,13 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("Gender");
 
+                    b.HasIndex("HouseholdId");
+
                     b.HasIndex("IdentityDocument");
 
                     b.HasIndex("SchoolId");
+
+                    b.HasIndex("Status");
 
                     b.HasIndex("UserDetailsId")
                         .IsUnique();
@@ -3377,6 +3642,69 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "SchoolId");
 
                     b.ToTable("StudentProfiles", "schools");
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.StudentStatusChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("From")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StudentUserDetailsId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("To")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("From");
+
+                    b.HasIndex("StudentUserDetailsId");
+
+                    b.HasIndex("To");
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.HasIndex("SchoolId", "StudentUserDetailsId", "Created");
+
+                    b.ToTable("StudentStatusChanges", "schools");
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.Subscription", b =>
@@ -3739,6 +4067,60 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "SchoolId");
 
                     b.ToTable("TimetableSlots", "academics");
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.TransferCertificate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("IssuedOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StudentUserDetailsId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("StudentUserDetailsId");
+
+                    b.HasIndex("SchoolId", "Number")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.ToTable("TransferCertificates", "schools");
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.UserCampus", b =>
@@ -4323,6 +4705,113 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.DataLockSection>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DataLockSections", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "AdmissionsEnquiries"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "AdmissionsDecisions"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "StudentsJoining"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "StudentsProfile"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "StudentsEnrolments"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "StudentsWithdrawals"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Name = "AttendanceStudentDaily"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Name = "AttendanceStudentLeaves"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Name = "ExamsMarkSheets"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Name = "ExamsPublishing"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Name = "ExamsPromotions"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Name = "FeesBilling"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Name = "FeesConcessions"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Name = "FeesCollection"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Name = "AccountingVouchers"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Name = "AccountingReconciliation"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Name = "HrStaffAttendanceAndLeaves"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Name = "HrPayrollRuns"
+                        });
+                });
+
             modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.DataRegion>", b =>
                 {
                     b.Property<int>("Id")
@@ -4874,6 +5363,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 17,
                             Name = "Hostel"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            Name = "DataLocks"
                         });
                 });
 
@@ -4916,6 +5410,38 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 5,
                             Name = "Other"
+                        });
+                });
+
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.PeriodLockChangeKind>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PeriodLockChangeKinds", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "CutoffChanged"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "TemporaryUnlockGranted"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "ManuallyRelocked"
                         });
                 });
 
@@ -5428,6 +5954,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 65,
                             Name = "FieldUnmasked"
+                        },
+                        new
+                        {
+                            Id = 66,
+                            Name = "PeriodLockChanged"
                         });
                 });
 
@@ -5532,6 +6063,70 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 12,
                             Name = "OutlyingArea"
+                        });
+                });
+
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.StudentImportOutcome>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("StudentImportOutcomes", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Imported"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Refused"
+                        });
+                });
+
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.StudentStatus>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("StudentStatuses", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Active"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Suspended"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Withdrawn"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "TransferredOut"
                         });
                 });
 
@@ -6100,6 +6695,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
+                        .WithMany()
+                        .HasForeignKey("EnrolledUserDetailsId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ClassLevel>", null)
                         .WithMany()
                         .HasForeignKey("Level")
@@ -6493,6 +7093,21 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.Household", b =>
+                {
+                    b.HasOne("EducationPortal.Domain.Entities.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.Invoice", b =>
                 {
                     b.HasOne("EducationPortal.Domain.Entities.School", null)
@@ -6623,6 +7238,42 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Invoice");
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.PeriodLock", b =>
+                {
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.DataLockSection>", null)
+                        .WithMany()
+                        .HasForeignKey("Section")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.PeriodLockChange", b =>
+                {
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.PeriodLockChangeKind>", null)
+                        .WithMany()
+                        .HasForeignKey("Kind")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.DataLockSection>", null)
+                        .WithMany()
+                        .HasForeignKey("Section")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.PlanModule", b =>
@@ -6988,6 +7639,21 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.StudentImportBatch", b =>
+                {
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.StudentImportOutcome>", null)
+                        .WithMany()
+                        .HasForeignKey("Outcome")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.StudentProfile", b =>
                 {
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.Gender>", null)
@@ -6995,6 +7661,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("Gender")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.IdentityDocumentType>", null)
                         .WithMany()
@@ -7005,6 +7676,12 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .WithMany()
                         .HasForeignKey("SchoolId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.StudentStatus>", null)
+                        .WithMany()
+                        .HasForeignKey("Status")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
@@ -7020,6 +7697,39 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("UserDetails");
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.StudentStatusChange", b =>
+                {
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.StudentStatus>", null)
+                        .WithMany()
+                        .HasForeignKey("From")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
+                        .WithMany()
+                        .HasForeignKey("StudentUserDetailsId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.StudentStatus>", null)
+                        .WithMany()
+                        .HasForeignKey("To")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.Subscription", b =>
@@ -7138,6 +7848,27 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.Weekday>", null)
                         .WithMany()
                         .HasForeignKey("Day")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.TransferCertificate", b =>
+                {
+                    b.HasOne("EducationPortal.Domain.Entities.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
+                        .WithMany()
+                        .HasForeignKey("StudentUserDetailsId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

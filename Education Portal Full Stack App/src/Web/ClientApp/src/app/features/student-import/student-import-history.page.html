@@ -1,0 +1,68 @@
+<app-page-header
+  title="Student import history"
+  i18n-title="@@history.title"
+  subtitle="Every import of a student file, with its counts. A refused file can be downloaded as an error report."
+  i18n-subtitle="@@history.subtitle"
+></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@history.campus">Campus</mat-label>
+      <mat-select [value]="campusId()" (valueChange)="filterBy($event)">
+        <mat-option value="" i18n="@@history.allCampuses">All campuses</mat-option>
+        @for (campus of campusList(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (!loading() && batches().length === 0) {
+      <p class="history__empty" i18n="@@history.empty">No student files have been imported yet.</p>
+    } @else {
+      <table mat-table [dataSource]="batches()" class="history__table">
+        <ng-container matColumnDef="importedAt">
+          <th mat-header-cell *matHeaderCellDef i18n="@@history.columnImportedAt">Imported at</th>
+          <td mat-cell *matCellDef="let batch">{{ batch.importedAt | localDate: 'dateTime' }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="campus">
+          <th mat-header-cell *matHeaderCellDef i18n="@@history.columnCampus">Campus</th>
+          <td mat-cell *matCellDef="let batch">{{ campusName(batch.campusId) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="rows">
+          <th mat-header-cell *matHeaderCellDef i18n="@@history.columnRows">Rows</th>
+          <td mat-cell *matCellDef="let batch">{{ batch.totalRows }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="imported">
+          <th mat-header-cell *matHeaderCellDef i18n="@@history.columnImported">Students imported</th>
+          <td mat-cell *matCellDef="let batch">{{ batch.importedCount }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="errors">
+          <th mat-header-cell *matHeaderCellDef i18n="@@history.columnErrors">Errors</th>
+          <td mat-cell *matCellDef="let batch">{{ batch.errorCount }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="outcome">
+          <th mat-header-cell *matHeaderCellDef i18n="@@history.columnOutcome">Outcome</th>
+          <td mat-cell *matCellDef="let batch">{{ outcomeLabel(batch.outcome) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="report">
+          <th mat-header-cell *matHeaderCellDef i18n="@@history.columnReport">Error report</th>
+          <td mat-cell *matCellDef="let batch">
+            @if (hasReport(batch)) {
+              <a mat-stroked-button [href]="reportUrl(batch)" download="student-import-errors.xlsx" i18n="@@history.download">Download the error report</a>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    }
+  </mat-card-content>
+</mat-card>

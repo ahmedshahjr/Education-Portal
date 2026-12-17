@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data.Lookups;
 using EducationPortal.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -39,7 +39,10 @@ public static class DatabaseSchemas
         [typeof(CampusPhone)] = Schools,
         [typeof(UserDetails)] = Schools,
         [typeof(StudentProfile)] = Schools,
+        [typeof(StudentStatusChange)] = Schools,
+        [typeof(TransferCertificate)] = Schools,
         [typeof(ParentStudent)] = Schools,
+        [typeof(Household)] = Schools,
         [typeof(SchoolProfile)] = Schools,
         [typeof(SchoolCurriculum)] = Schools,
         [typeof(SchoolFacility)] = Schools,
@@ -54,6 +57,9 @@ public static class DatabaseSchemas
         [typeof(Term)] = Academics,
         [typeof(Shift)] = Academics,
         [typeof(Holiday)] = Academics,
+        [typeof(PeriodLock)] = Academics,
+        [typeof(PeriodLockChange)] = Academics,
+        [typeof(StudentImportBatch)] = Schools,
         [typeof(CalendarEvent)] = Academics,
 
         [typeof(BrandingImage)] = Schools,

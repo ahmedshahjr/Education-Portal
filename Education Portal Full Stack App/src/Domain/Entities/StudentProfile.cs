@@ -33,6 +33,9 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     /// <summary>How many days after today an admission date may be (a student can be admitted for next year).</summary>
     public const int MaximumAdmissionDaysAhead = 366;
 
+    /// <summary>Where the student stands. A new student is Active; see <see cref="MoveTo"/> for the changes allowed.</summary>
+    public StudentStatus Status { get; private set; } = StudentStatus.Active;
+
     private StudentProfile()
     {
         // For EF Core.
@@ -59,6 +62,42 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
         PreviousSchool = details.PreviousSchool;
         GuardianPhone = details.GuardianPhone;
         AdmissionDate = details.AdmissionDate;
+    }
+
+    /// <summary>True when the student may move from the current status to <paramref name="to"/>.</summary>
+    /// <remarks>Active and Suspended can move between each other and leave; Withdrawn and TransferredOut are final.</remarks>
+    public bool CanMoveTo(StudentStatus to) => (Status, to) switch
+    {
+        (StudentStatus.Active, StudentStatus.Suspended) => true,
+        (StudentStatus.Suspended, StudentStatus.Active) => true,
+        (StudentStatus.Active or StudentStatus.Suspended, StudentStatus.Withdrawn or StudentStatus.TransferredOut) => true,
+        _ => false,
+    };
+
+    /// <summary>
+    /// Moves the student to <paramref name="to"/> and returns the history entry. The reason is required; the effective date is
+    /// not before the admission date. Throws <see cref="InvalidOperationException"/> when the move is not allowed (see <see cref="CanMoveTo"/>).
+    /// </summary>
+    public StudentStatusChange MoveTo(StudentStatus to, string reason, DateOnly effectiveDate)
+    {
+        if (!CanMoveTo(to))
+        {
+            throw new InvalidOperationException($"A student cannot move from {Status} to {to}.");
+        }
+
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > StudentStatusChange.ReasonMaxLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason));
+        }
+
+        if (effectiveDate < AdmissionDate)
+        {
+            throw new ArgumentOutOfRangeException(nameof(effectiveDate), "The effective date cannot be before the admission date.");
+        }
+
+        var change = StudentStatusChange.Create(SchoolId, UserDetailsId, Status, to, reason, effectiveDate);
+        Status = to;
+        return change;
     }
 
     /// <summary>
@@ -198,6 +237,48 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
 
     /// <summary>The identity number, encrypted with AES-256-GCM (EDP-4). Never returned by the API.</summary>
     public string? IdentityNumberEncrypted { get; private set; }
+
+    /// <summary>The household the student belongs to, when linked (EDP-31). At most one.</summary>
+    public int? HouseholdId { get; private set; }
+
+    public const int HouseholdLinkReasonMaxLength = 500;
+
+    /// <summary>Why the student was last moved to a household (EDP-31). Required with every link.</summary>
+    public string? HouseholdLinkReason { get; private set; }
+
+    /// <summary>
+    /// Links the student to a household of the same school, with the reason for the change. Replaces any earlier link. The
+    /// reason is trimmed and required; the change is recorded by the change audit.
+    /// </summary>
+    public void AssignToHousehold(Household household, string reason)
+    {
+        ArgumentNullException.ThrowIfNull(household);
+        if (household.SchoolId != SchoolId)
+        {
+            throw new ArgumentException("A household of another school cannot hold this student.", nameof(household));
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var trimmed = reason.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, HouseholdLinkReasonMaxLength, nameof(reason));
+
+        HouseholdId = household.Id;
+        HouseholdLinkReason = trimmed;
+    }
+
+    /// <summary>
+    /// Takes the student out of their household, with the reason for the change (EDP-31). The reason is trimmed and required,
+    /// the same as a link; the change is recorded by the change audit.
+    /// </summary>
+    public void RemoveFromHousehold(string reason)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var trimmed = reason.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, HouseholdLinkReasonMaxLength, nameof(reason));
+
+        HouseholdId = null;
+        HouseholdLinkReason = trimmed;
+    }
 
     /// <summary>Records the identity document with its number already encrypted by the caller.</summary>
     public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber)

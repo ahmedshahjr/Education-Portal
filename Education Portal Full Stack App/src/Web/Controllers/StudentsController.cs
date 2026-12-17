@@ -1,0 +1,51 @@
+﻿using EducationPortal.Application.StudentDirectory.Dtos;
+using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
+using EducationPortal.Application.StudentStatusChanges.Commands.ChangeStudentStatus;
+using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Web.Filters;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EducationPortal.Web.Controllers;
+
+/// <summary>The student directory and each student's overview (Students module, EDP-30). Each action checks the module and rights first.</summary>
+[Route("api/Students")]
+[Microsoft.AspNetCore.Authorization.Authorize]
+public class StudentsController(
+    IRequestRules rules,
+    GetStudentDirectoryQueryHandler getDirectory,
+    GetStudentProfileQueryHandler getProfile,
+    ChangeStudentStatusCommandHandler changeStatus) : ApiControllerBase
+{
+    [HttpGet]
+    [EndpointSummary("List the students")]
+    [EndpointDescription("Returns the school's students enrolled on a campus the user may view, by name. Optional search text and campus. Needs the Students module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<StudentDirectoryItemDto>>> GetDirectory([FromQuery] string? search, [FromQuery] Guid? campusId, CancellationToken cancellationToken)
+    {
+        var query = new GetStudentDirectoryQuery { Search = search, CampusId = campusId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getDirectory.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("{id:guid}")]
+    [EndpointSummary("Get a student's overview")]
+    [EndpointDescription("Returns one student's admission form and enrolments on the campuses the user may view. Needs the Students module and the View right.")]
+    public async Task<ActionResult<StudentProfileDto>> GetProfile(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetStudentProfileQuery(id);
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getProfile.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/status")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Suspend, reinstate, withdraw or transfer out a student")]
+    [EndpointDescription("Changes a student's status with a reason and an effective date. Withdrawal and transfer out issue the next Transfer Certificate (TC-YYYY-NNNN). Needs the Students module and the Edit right; withdrawal and transfer out also need the Approve right on each campus of the student.")]
+    public async Task<ActionResult<StudentStatusChangeDto>> ChangeStatus(Guid id, ChangeStudentStatusCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the student; an id in the body is ignored.
+        var request = command with { StudentId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await changeStatus.Handle(request, cancellationToken));
+    }
+}

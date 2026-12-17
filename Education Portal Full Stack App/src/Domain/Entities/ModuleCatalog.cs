@@ -19,6 +19,8 @@ public static class ModuleCatalog
         PortalModule.Create(ModuleCode.Students, "Students", "Student records and campus membership.", isCore: true, sortOrder: 50, isDefaultEnabled: true),
         PortalModule.Create(ModuleCode.Staff, "Staff", "Teacher and staff records and campus membership.", isCore: true, sortOrder: 60, isDefaultEnabled: true),
 
+        PortalModule.Create(ModuleCode.DataLocks, "Period data locks", "Cutoff dates that stop backdated edits, with audited temporary unlocks.", isCore: true, sortOrder: 70, isDefaultEnabled: true),
+
         // Paid: sold one by one or in plans.
         PortalModule.Create(ModuleCode.Admissions, "Admissions", "Enquiries, applications and admission decisions.", isCore: false, sortOrder: 100),
         PortalModule.Create(ModuleCode.Attendance, "Attendance", "Daily and per-lesson attendance for students and staff.", isCore: false, sortOrder: 110),

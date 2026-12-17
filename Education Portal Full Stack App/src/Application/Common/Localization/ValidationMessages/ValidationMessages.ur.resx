@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -486,6 +486,15 @@
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>پیریڈ شروع ہونے کے بعد ختم ہوتا ہے۔</value>
   </data>
+  <data name="SectionFull" xml:space="preserve">
+    <value>اس کلاس میں کوئی خالی نشست نہیں ہے۔</value>
+  </data>
+  <data name="EnquiryClosedCannotEnrol" xml:space="preserve">
+    <value>بند استفسار میں داخلہ نہیں دیا جا سکتا۔</value>
+  </data>
+  <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
+    <value>یہاں صرف فون کال یا ذاتی ملاقات ریکارڈ کی جاتی ہے۔</value>
+  </data>
   <data name="EventEndsAfterStart" xml:space="preserve">
     <value>تقریب شروع ہونے کے بعد ختم ہوتی ہے۔</value>
   </data>
@@ -527,5 +536,71 @@
   </data>
   <data name="IdentityDocumentRequiresNumber" xml:space="preserve">
     <value>شناختی دستاویز اور اس کا نمبر دونوں درج کریں، یا دونوں خالی رکھیں۔</value>
+  </data>
+  <data name="DataLockCutoffInFuture" xml:space="preserve">
+    <value>قفل کی آخری تاریخ مستقبل میں نہیں ہو سکتی۔</value>
+  </data>
+  <data name="DataLockReasonRequired" xml:space="preserve">
+    <value>اس تبدیلی کی وجہ لکھیں۔</value>
+  </data>
+  <data name="DataLockDurationInvalid" xml:space="preserve">
+    <value>عارضی کھولنے کی مدت 1 سے 72 گھنٹے ہے۔</value>
+  </data>
+  <data name="StudentImportFileInvalid" xml:space="preserve">
+    <value>یہ فائل قابل پڑھائی Excel ورک بک (.xlsx) نہیں ہے۔</value>
+  </data>
+  <data name="StudentImportColumnMissing" xml:space="preserve">
+    <value>کالم "{0}" پہلی قطار میں موجود نہیں ہے۔</value>
+  </data>
+  <data name="StudentImportTooManyRows" xml:space="preserve">
+    <value>فائل میں {0} سے زیادہ طالب علم قطاریں ہیں۔ اسے چھوٹی فائلوں میں تقسیم کریں۔</value>
+  </data>
+  <data name="StudentImportNoRows" xml:space="preserve">
+    <value>فائل میں طالب علم کی کوئی قطار نہیں ہے۔</value>
+  </data>
+  <data name="StudentImportRequired" xml:space="preserve">
+    <value>یہ خانہ ضروری ہے۔</value>
+  </data>
+  <data name="StudentImportDateInvalid" xml:space="preserve">
+    <value>تاریخ کا فارمیٹ yyyy-MM-dd استعمال کریں، جیسے 2015-09-01۔</value>
+  </data>
+  <data name="StudentImportOptionInvalid" xml:space="preserve">
+    <value>نمونے میں درج قدروں میں سے ایک استعمال کریں۔</value>
+  </data>
+  <data name="StudentImportClassNotOffered" xml:space="preserve">
+    <value>اس کیمپس میں اس جماعت کی کوئی پیشکش موجود نہیں ہے۔</value>
+  </data>
+  <data name="StudentImportClassAmbiguous" xml:space="preserve">
+    <value>اس کیمپس میں اس جماعت کی ایک سے زیادہ پیشکشیں موجود ہیں۔</value>
+  </data>
+  <data name="StudentImportNothingSaved" xml:space="preserve">
+    <value>فائل میں {0} قطار(یں) میں غلطیاں ہیں۔ کچھ محفوظ نہیں کیا گیا۔</value>
+  </data>
+  <data name="StudentImportFileTooLarge" xml:space="preserve">
+    <value>فائل {0} MB سے بڑی ہے۔</value>
+  </data>
+  <data name="GuardianCustodyRequired" xml:space="preserve">
+    <value>ہر فعال طالب علم کے لیے کم از کم ایک سرپرست ہونا چاہیے جس کے پاس قانونی تحویل ہو۔</value>
+  </data>
+  <data name="GuardianFinancialNoticesRequired" xml:space="preserve">
+    <value>ہر فعال طالب علم کے لیے کم از کم ایک سرپرست ہونا چاہیے جو مالی اطلاعات وصول کرے۔</value>
+  </data>
+  <data name="GuardianNotLinked" xml:space="preserve">
+    <value>یہ سرپرست اس طالب علم سے منسلک نہیں ہے۔</value>
+  </data>
+  <data name="HouseholdCodeTaken" xml:space="preserve">
+    <value>اس کوڈ کا خاندان اسکول میں پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="StudentHasNoAdmissionForm" xml:space="preserve">
+    <value>اس طالب علم کا ابھی داخلہ فارم نہیں ہے، اس لیے وہ خاندان میں شامل نہیں ہو سکتا۔</value>
+  </data>
+  <data name="StudentStatusNotAllowed" xml:space="preserve">
+    <value>طالب علم کو اس حیثیت میں منتقل نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="StudentStatusReasonRequired" xml:space="preserve">
+    <value>تبدیلی کی وجہ لکھیں، 500 حروف تک۔</value>
+  </data>
+  <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
+    <value>تبدیلی داخلے کی تاریخ سے پہلے نافذ نہیں ہو سکتی۔</value>
   </data>
 </root>

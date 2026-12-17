@@ -1,0 +1,138 @@
+using System.Globalization;
+using System.Text.Json;
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentImport.Common;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using FluentValidation;
+using FluentValidation.Results;
+using ValidationException = EducationPortal.Application.Common.Exceptions.ValidationException;
+
+namespace EducationPortal.Application.StudentImport.Commands.CommitStudentImport;
+
+/// <summary>
+/// Creates every student of an Excel file in one transaction (EDP-32, step 3 of the wizard): the person, the admission
+/// form, campus membership and the initial class enrolment. The file is checked again before anything is saved; if any
+/// row has an error, nothing is saved. Needs the Students module and the Create right, and the campus. Audited with the
+/// batch id and counts only (SEC-LOG-03), never a cell's content.
+/// </summary>
+[Authorize(Module = ModuleCode.Students, Right = AccessRight.Create)]
+public record CommitStudentImportCommand
+{
+    public Guid CampusId { get; init; }
+
+    /// <summary>The .xlsx file, read into memory by the controller.</summary>
+    public byte[] Content { get; init; } = [];
+}
+
+public class CommitStudentImportCommandValidator : AbstractValidator<CommitStudentImportCommand>
+{
+    public CommitStudentImportCommandValidator()
+    {
+        RuleFor(c => c.CampusId).NotEmpty();
+        RuleFor(c => c.Content).NotEmpty()
+            .Must(content => content.Length <= StudentImportColumns.MaximumFileBytes)
+            .WithMessage(_ => string.Format(CultureInfo.CurrentCulture, ValidationMessages.StudentImportFileTooLarge, StudentImportColumns.MaximumFileBytes / (1024 * 1024)));
+    }
+}
+
+public class CommitStudentImportCommandHandler
+{
+    private readonly IApplicationDbContext _context;
+    private readonly ICurrentTenant _tenant;
+    private readonly ICampusAccess _campusAccess;
+    private readonly IStudentWorkbook _workbook;
+    private readonly IFieldEncryptor _encryptor;
+    private readonly ISecurityAuditLog _auditLog;
+    private readonly TimeProvider _timeProvider;
+
+    public CommitStudentImportCommandHandler(
+        IApplicationDbContext context,
+        ICurrentTenant tenant,
+        ICampusAccess campusAccess,
+        IStudentWorkbook workbook,
+        IFieldEncryptor encryptor,
+        ISecurityAuditLog auditLog,
+        TimeProvider timeProvider)
+    {
+        _context = context;
+        _tenant = tenant;
+        _campusAccess = campusAccess;
+        _workbook = workbook;
+        _encryptor = encryptor;
+        _auditLog = auditLog;
+        _timeProvider = timeProvider;
+    }
+
+    public async Task<StudentImportCommitDto> Handle(CommitStudentImportCommand request, CancellationToken cancellationToken)
+    {
+        var schoolId = _tenant.SchoolId;
+        var campusId = await _context.Campuses.ResolveIdAsync(request.CampusId, cancellationToken);
+        await _campusAccess.EnsureCampusAsync(campusId, cancellationToken);
+
+        var rows = _workbook.ReadRows(request.Content);
+        var plan = await StudentImportPlanner.PlanAsync(_context, schoolId, campusId, rows, _timeProvider, cancellationToken);
+        if (plan.Errors.Count > 0)
+        {
+            // Nothing student-related is saved. The refused attempt is kept in the history with its error report, so the
+            // errors can be downloaded after the response.
+            _context.StudentImportBatches.Add(StudentImportBatch.Record(
+                schoolId, campusId, plan.TotalRows, 0, plan.Errors.Count, StudentImportOutcome.Refused,
+                JsonSerializer.Serialize(plan.Errors)));
+            await _context.SaveChangesAsync(cancellationToken);
+
+            // The message says how many rows to fix. The preview lists each error.
+            var rowsWithErrors = plan.Errors.Select(e => e.RowNumber).Distinct().Count();
+            throw new ValidationException([new ValidationFailure(StudentImportColumns.Class, string.Format(CultureInfo.CurrentCulture, ValidationMessages.StudentImportNothingSaved, rowsWithErrors))]);
+        }
+
+        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var people = new List<(PlannedStudent Planned, UserDetails Person, StudentProfile Profile)>();
+        foreach (var planned in plan.Students)
+        {
+            var a = planned.Admission;
+            var person = UserDetails.Create(schoolId, a.FirstName, a.MiddleName, a.LastName, UserType.Student, a.Phone);
+            var profile = StudentProfile.Create(
+                person,
+                new StudentAdmissionDetails(a.DateOfBirth, a.Gender, a.FatherName, a.Nationality, a.Address, a.City, a.ClassApplied, a.PreviousSchool, a.GuardianPhone, a.AdmissionDate),
+                today);
+
+            if (planned.Identity is { } identity)
+            {
+                profile.RecordIdentityDocument(identity.Type, await _encryptor.EncryptAsync(identity.Number, cancellationToken));
+            }
+
+            people.Add((planned, person, profile));
+        }
+
+        return await _context.ExecuteInTransactionAsync(async token =>
+        {
+            // Two saves in one transaction: the first gives each person its id, which the campus and enrolment rows need.
+            _context.UserDetails.AddRange(people.Select(p => p.Person));
+            _context.StudentProfiles.AddRange(people.Select(p => p.Profile));
+            await _context.SaveChangesAsync(token);
+
+            foreach (var (planned, person, _) in people)
+            {
+                _context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campusId));
+                _context.Enrolments.Add(Enrolment.Create(schoolId, person.Id, planned.ClassOfferingId));
+            }
+
+            var batch = StudentImportBatch.Record(schoolId, campusId, plan.TotalRows, people.Count, 0, StudentImportOutcome.Imported, null);
+            _context.StudentImportBatches.Add(batch);
+            await _context.SaveChangesAsync(token);
+
+            await _auditLog.WriteAsync(
+                SecurityAuditEventType.UserDetailsCreated,
+                SecurityAuditOutcome.Success,
+                targetType: "StudentImport",
+                targetId: batch.PublicId.ToString("D", CultureInfo.InvariantCulture));
+
+            return new StudentImportCommitDto(batch.PublicId, people.Count);
+        }, cancellationToken);
+    }
+}

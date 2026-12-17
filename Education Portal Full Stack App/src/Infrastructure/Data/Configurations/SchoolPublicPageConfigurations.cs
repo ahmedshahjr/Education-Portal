@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -50,6 +50,9 @@ public class ClassOfferingConfiguration : IEntityTypeConfiguration<ClassOffering
         builder.HasOne<School>().WithMany().HasForeignKey(o => o.SchoolId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Campus>().WithMany().HasForeignKey(o => o.CampusId).OnDelete(DeleteBehavior.Restrict);
 
+        // Two students taking the last seat at once: the second save fails instead of overbooking the class (EDP-29).
+        builder.Property(o => o.Version).IsConcurrencyToken();
+
         builder.Property(o => o.AcademicYear).IsRequired().HasMaxLength(ClassOffering.AcademicYearMaxLength);
         builder.Property(o => o.CurrencyCode).IsRequired().HasMaxLength(ClassOffering.CurrencyCodeLength).IsFixedLength();
         builder.Property(o => o.MonthlyFee).HasPrecision(18, 2);
@@ -95,6 +98,10 @@ public class AdmissionEnquiryConfiguration : IEntityTypeConfiguration<AdmissionE
         builder.HasOne<School>().WithMany().HasForeignKey(e => e.SchoolId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Campus>().WithMany().HasForeignKey(e => e.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UserDetails>().WithMany().HasForeignKey(e => e.AssignedToUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(e => e.EnrolledUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // Two approvals of one enquiry at once: the second save fails and the handler answers with the first student (EDP-29).
+        builder.Property(o => o.Version).IsConcurrencyToken();
 
         builder.Property(e => e.ChildName).IsRequired().HasMaxLength(AdmissionEnquiry.NameMaxLength);
         builder.Property(e => e.ParentName).IsRequired().HasMaxLength(AdmissionEnquiry.NameMaxLength);

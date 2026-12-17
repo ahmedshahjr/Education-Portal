@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -486,6 +486,15 @@
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>تنتهي الحصة بعد بدايتها.</value>
   </data>
+  <data name="SectionFull" xml:space="preserve">
+    <value>لا يوجد مقعد شاغر في هذا الصف.</value>
+  </data>
+  <data name="EnquiryClosedCannotEnrol" xml:space="preserve">
+    <value>لا يمكن تسجيل استفسار مغلق.</value>
+  </data>
+  <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
+    <value>لا يُسجَّل هنا إلا مكالمة هاتفية أو زيارة شخصية.</value>
+  </data>
   <data name="EventEndsAfterStart" xml:space="preserve">
     <value>ينتهي الحدث بعد بدايته.</value>
   </data>
@@ -527,5 +536,71 @@
   </data>
   <data name="IdentityDocumentRequiresNumber" xml:space="preserve">
     <value>أدخل نوع المستند ورقمه معاً، أو لا تدخل أيهما.</value>
+  </data>
+  <data name="DataLockCutoffInFuture" xml:space="preserve">
+    <value>لا يمكن أن يكون تاريخ الإقفال في المستقبل.</value>
+  </data>
+  <data name="DataLockReasonRequired" xml:space="preserve">
+    <value>اذكر سبب هذا التغيير.</value>
+  </data>
+  <data name="DataLockDurationInvalid" xml:space="preserve">
+    <value>يستمر الفتح المؤقت من ساعة إلى 72 ساعة.</value>
+  </data>
+  <data name="StudentImportFileInvalid" xml:space="preserve">
+    <value>الملف ليس مصنف Excel (.xlsx) صالحًا.</value>
+  </data>
+  <data name="StudentImportColumnMissing" xml:space="preserve">
+    <value>العمود "{0}" غير موجود في الصف الأول.</value>
+  </data>
+  <data name="StudentImportTooManyRows" xml:space="preserve">
+    <value>يحتوي الملف على أكثر من {0} صفًا للطلاب. قسّمه إلى ملفات أصغر.</value>
+  </data>
+  <data name="StudentImportNoRows" xml:space="preserve">
+    <value>لا توجد صفوف طلاب في الملف.</value>
+  </data>
+  <data name="StudentImportRequired" xml:space="preserve">
+    <value>هذه الخلية مطلوبة.</value>
+  </data>
+  <data name="StudentImportDateInvalid" xml:space="preserve">
+    <value>استخدم تنسيق التاريخ yyyy-MM-dd، مثل 2015-09-01.</value>
+  </data>
+  <data name="StudentImportOptionInvalid" xml:space="preserve">
+    <value>استخدم إحدى القيم المذكورة في النموذج.</value>
+  </data>
+  <data name="StudentImportClassNotOffered" xml:space="preserve">
+    <value>لا يوجد عرض صف لهذا الصف في هذا الفرع.</value>
+  </data>
+  <data name="StudentImportClassAmbiguous" xml:space="preserve">
+    <value>يوجد أكثر من عرض صف واحد لهذا الصف في هذا الفرع.</value>
+  </data>
+  <data name="StudentImportNothingSaved" xml:space="preserve">
+    <value>يحتوي الملف على {0} صف(وف) بها أخطاء. لم يتم حفظ أي شيء.</value>
+  </data>
+  <data name="StudentImportFileTooLarge" xml:space="preserve">
+    <value>حجم الملف أكبر من {0} ميغابايت.</value>
+  </data>
+  <data name="GuardianCustodyRequired" xml:space="preserve">
+    <value>يجب أن يكون لكل طالب نشط ولي أمر واحد على الأقل له الحضانة القانونية.</value>
+  </data>
+  <data name="GuardianFinancialNoticesRequired" xml:space="preserve">
+    <value>يجب أن يتلقى ولي أمر واحد على الأقل إشعارات مالية لكل طالب نشط.</value>
+  </data>
+  <data name="GuardianNotLinked" xml:space="preserve">
+    <value>هذا الولي غير مرتبط بهذا الطالب.</value>
+  </data>
+  <data name="HouseholdCodeTaken" xml:space="preserve">
+    <value>توجد أسرة بهذا الرمز بالفعل في المدرسة.</value>
+  </data>
+  <data name="StudentHasNoAdmissionForm" xml:space="preserve">
+    <value>لا يوجد لهذا الطالب استمارة قبول بعد، لذلك لا يمكنه الانضمام إلى أسرة.</value>
+  </data>
+  <data name="StudentStatusNotAllowed" xml:space="preserve">
+    <value>لا يمكن نقل الطالب إلى هذه الحالة.</value>
+  </data>
+  <data name="StudentStatusReasonRequired" xml:space="preserve">
+    <value>اذكر سبب التغيير، بحد أقصى 500 حرف.</value>
+  </data>
+  <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
+    <value>لا يمكن أن يسري التغيير قبل تاريخ القبول.</value>
   </data>
 </root>

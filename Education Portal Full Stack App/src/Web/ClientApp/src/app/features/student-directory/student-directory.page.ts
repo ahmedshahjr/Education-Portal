@@ -1,0 +1,214 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { ToastService } from '../../shared/services/toast.service';
+import { problemMessages } from '../../core/http/problem-details';
+import { CampusScopeService } from '../../core/campus/campus-scope.service';
+import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
+import {
+  ChangeStudentStatusCommand,
+  StudentDirectoryItemDto,
+  StudentEnrolmentDto,
+  StudentProfileDto,
+  StudentsClient,
+  StudentStatus,
+} from '../../web-api-client';
+
+/** The longest reason of a status change the server accepts (StudentStatusChange.ReasonMaxLength), repeated here for the form. */
+export const STATUS_REASON_MAX_LENGTH = 500;
+
+/** A row of the student directory table. */
+interface StudentRow {
+  readonly id: string;
+  readonly name: string;
+  readonly classApplied: string;
+  readonly admissionDate: string;
+  readonly guardianPhone: string;
+}
+
+/** Joins a student's name parts, leaving out a missing middle name. */
+export const fullName = (first: string, middle: string | null | undefined, last: string): string =>
+  [first, middle, last].filter((part) => !!part && part.trim() !== '').join(' ');
+
+/**
+ * The student directory of the selected campus (Students module, EDP-30). Staff find a student by name or class and open
+ * the student's overview with its enrolments. Read only: the server decides which campuses and records the user may see.
+ */
+@Component({
+  selector: 'app-student-directory-page',
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatCardModule,
+    MatDatepickerModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    DataTableComponent,
+    PageHeaderComponent,
+    CalendarDatePipe,
+  ],
+  providers: [provideNativeDateAdapter()],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './student-directory.page.html',
+  styleUrl: './student-directory.css',
+})
+export class StudentDirectoryPage {
+  private readonly client = inject(StudentsClient);
+  private readonly toast = inject(ToastService);
+  protected readonly campusScope = inject(CampusScopeService);
+
+  protected readonly reasonMax = STATUS_REASON_MAX_LENGTH;
+  protected readonly statusForm = inject(FormBuilder).nonNullable.group({
+    status: [StudentStatus.Suspended as StudentStatus, Validators.required],
+    reason: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(STATUS_REASON_MAX_LENGTH)]],
+    effectiveDate: [null as Date | null, Validators.required],
+  });
+  protected readonly statusErrors = signal<readonly string[]>([]);
+  protected readonly statusBusy = signal(false);
+
+  /** The moves the server allows from the student's current status (Student.CanMoveTo), so the form offers only those. */
+  protected readonly allowedTargets = computed<readonly StudentStatus[]>(() => {
+    switch (this.profile()?.status) {
+      case StudentStatus.Active:
+        return [StudentStatus.Suspended, StudentStatus.Withdrawn, StudentStatus.TransferredOut];
+      case StudentStatus.Suspended:
+        return [StudentStatus.Active, StudentStatus.Withdrawn, StudentStatus.TransferredOut];
+      default:
+        return [];
+    }
+  });
+
+  /** True once a student has left the school: the record is kept, and no further change is allowed. */
+  protected readonly hasLeft = computed(() => {
+    const status = this.profile()?.status;
+    return status === StudentStatus.Withdrawn || status === StudentStatus.TransferredOut;
+  });
+
+  protected readonly students = signal<readonly StudentDirectoryItemDto[]>([]);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly profile = signal<StudentProfileDto | null>(null);
+  protected readonly profileError = signal<string | null>(null);
+
+  protected readonly rows = computed<readonly StudentRow[]>(() =>
+    this.students().map((s) => ({
+      id: s.id,
+      name: fullName(s.firstName, s.middleName, s.lastName),
+      classApplied: s.classApplied,
+      admissionDate: dateKey(fromApiDate(s.admissionDate)),
+      guardianPhone: s.guardianPhone,
+    })),
+  );
+
+  /** A date-only value from the API, as a local date for the calendarDate pipe. */
+  protected day(value: Date): Date {
+    return fromApiDate(value);
+  }
+
+  protected readonly fullProfileName = computed(() => {
+    const p = this.profile();
+    return p ? fullName(p.firstName, p.middleName, p.lastName) : '';
+  });
+
+  protected readonly columns: DataTableColumn<StudentRow>[] = [
+    { key: 'name', header: $localize`:@@students.colName:Name`, valueFn: (r) => r.name },
+    { key: 'classApplied', header: $localize`:@@students.colClass:Class applied`, valueFn: (r) => r.classApplied },
+    { key: 'admissionDate', header: $localize`:@@students.colAdmitted:Admitted`, sortable: false, valueFn: (r) => r.admissionDate },
+    { key: 'guardianPhone', header: $localize`:@@students.colGuardianPhone:Guardian phone`, valueFn: (r) => r.guardianPhone },
+  ];
+
+  protected readonly enrolmentColumns: DataTableColumn<StudentEnrolmentDto>[] = [
+    { key: 'academicYear', header: $localize`:@@students.colYear:Academic year`, valueFn: (e) => e.academicYear },
+    { key: 'level', header: $localize`:@@students.colLevel:Level`, valueFn: (e) => e.level },
+  ];
+
+  constructor() {
+    // Reload whenever the staff member picks another campus; the server still checks the campus on every request.
+    effect(() => {
+      const campusId = this.campusScope.selectedId();
+      untracked(() => this.load(campusId));
+    });
+  }
+
+  protected load(campusId: string): void {
+    this.loadError.set(null);
+    this.profile.set(null);
+    this.client.getDirectory(undefined, campusId || undefined).subscribe({
+      next: (list) => this.students.set(list),
+      error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
+    });
+  }
+
+  protected open(row: StudentRow): void {
+    this.profileError.set(null);
+    this.statusErrors.set([]);
+    this.statusForm.reset({ status: StudentStatus.Suspended, reason: '', effectiveDate: null });
+    this.client.getProfile(row.id).subscribe({
+      next: (p) => this.profile.set(p),
+      error: (err) => this.profileError.set(problemMessages(err)[0] ?? ''),
+    });
+  }
+
+  /** The status name shown in a select, translated (the enum names are sent by the API). */
+  protected statusLabel(status: StudentStatus): string {
+    switch (status) {
+      case StudentStatus.Active:
+        return $localize`:@@students.statusActive:Active`;
+      case StudentStatus.Suspended:
+        return $localize`:@@students.statusSuspended:Suspended`;
+      case StudentStatus.Withdrawn:
+        return $localize`:@@students.statusWithdrawn:Withdrawn`;
+      case StudentStatus.TransferredOut:
+        return $localize`:@@students.statusTransferredOut:Transferred out`;
+    }
+  }
+
+  /** Sends the status change. The form repeats the server rules first: a reason, and an effective date not before admission. */
+  protected changeStatus(): void {
+    const p = this.profile();
+    if (!p || this.statusForm.invalid) {
+      this.statusForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.statusForm.getRawValue();
+    const effective = value.effectiveDate;
+    if (effective && effective < fromApiDate(p.admissionDate)) {
+      this.statusErrors.set([$localize`:@@students.dateBeforeAdmission:The change cannot take effect before the admission date.`]);
+      return;
+    }
+
+    this.statusBusy.set(true);
+    this.statusErrors.set([]);
+    this.client
+      .changeStatusPOST(
+        p.id,
+        new ChangeStudentStatusCommand({ studentId: p.id, status: value.status, reason: value.reason.trim(), effectiveDate: effective ?? undefined }),
+      )
+      .subscribe({
+        next: (result) => {
+          this.statusBusy.set(false);
+          this.toast.success(
+            result.transferCertificateNumber
+              ? $localize`:@@students.leftWithCertificate:Student left. Transfer Certificate ${result.transferCertificateNumber}:certificate: issued.`
+              : $localize`:@@students.statusSaved:Status changed.`,
+          );
+          this.open({ id: p.id } as StudentRow);
+          this.load(this.campusScope.selectedId());
+        },
+        error: (err) => {
+          this.statusBusy.set(false);
+          this.statusErrors.set(problemMessages(err));
+        },
+      });
+  }
+}

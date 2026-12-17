@@ -1,0 +1,166 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { CampusScopeService } from '../../core/campus/campus-scope.service';
+import { API_BASE_URL } from '../../web-api-client';
+import { StudentDirectoryPage } from './student-directory.page';
+
+const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+const student = {
+  id: 'stu-1',
+  firstName: 'Ali',
+  middleName: undefined,
+  lastName: 'Khan',
+  classApplied: 'Class 1',
+  admissionDate: '2026-12-17',
+  guardianPhone: '+923001234567',
+};
+
+const profile = {
+  id: 'stu-1',
+  firstName: 'Ali',
+  middleName: undefined,
+  lastName: 'Khan',
+  phone: undefined,
+  dateOfBirth: '2019-03-02',
+  gender: 'Male',
+  fatherName: 'Imran Khan',
+  nationality: 'Pakistani',
+  address: 'House 4, Street 9',
+  city: 'Lahore',
+  classApplied: 'Class 1',
+  previousSchool: undefined,
+  guardianPhone: '+923001234567',
+  admissionDate: '2026-12-17',
+  enrolments: [{ classOfferingId: 'co-1', campusId: 'campus-1', level: 'Class1', academicYear: '2026-27' }],
+};
+
+const setup = (campusId = 'campus-1') => {
+  TestBed.configureTestingModule({
+    imports: [StudentDirectoryPage],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: API_BASE_URL, useValue: '' },
+      { provide: CampusScopeService, useValue: { selectedId: signal(campusId) } },
+    ],
+  });
+  const fixture = TestBed.createComponent(StudentDirectoryPage);
+  return { fixture, http: TestBed.inject(HttpTestingController) };
+};
+
+describe('StudentDirectoryPage', () => {
+  it('lists the students of the selected campus', async () => {
+    const { fixture, http } = setup('campus-1');
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+
+    // The generated client reads the response as a blob, so the rows arrive after a few ticks.
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Ali Khan');
+      expect(fixture.nativeElement.textContent).toContain('Class 1');
+    });
+    http.verify();
+  });
+
+  it('opens a student overview with its enrolments', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+
+    fixture.componentInstance['open']({
+      id: 'stu-1',
+      name: 'Ali Khan',
+      classApplied: 'Class 1',
+      admissionDate: '2026-12-17',
+      guardianPhone: '+923001234567',
+    });
+    http.expectOne('/api/Students/stu-1').flush(json(profile));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Imran Khan');
+      expect(fixture.nativeElement.textContent).toContain('2026-27');
+    });
+    http.verify();
+  });
+
+  describe('status change', () => {
+    const openActiveStudent = async () => {
+      const { fixture, http } = setup();
+      fixture.detectChanges();
+      http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+      fixture.componentInstance['open']({
+        id: 'stu-1',
+        name: 'Ali Khan',
+        classApplied: 'Class 1',
+        admissionDate: '2026-12-17',
+        guardianPhone: '+923001234567',
+      });
+      http.expectOne('/api/Students/stu-1').flush(json({ ...profile, status: 'Active' }));
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(fixture.componentInstance['profile']()).not.toBeNull();
+      });
+      return { fixture, http, page: fixture.componentInstance as unknown as Record<string, any> };
+    };
+
+    it('offers only the moves the server allows from an active student', async () => {
+      const { page, http } = await openActiveStudent();
+
+      expect(page['allowedTargets']()).toEqual(['Suspended', 'Withdrawn', 'TransferredOut']);
+      expect(page['hasLeft']()).toBe(false);
+      http.verify();
+    });
+
+    it('refuses a blank reason without sending a request', async () => {
+      const { page, http } = await openActiveStudent();
+      page['statusForm'].patchValue({ reason: '   ', effectiveDate: new Date(2026, 11, 20) });
+
+      page['changeStatus']();
+
+      expect(page['statusForm'].invalid).toBe(true);
+      http.verify();
+    });
+
+    it('refuses an effective date before the admission date without sending a request', async () => {
+      const { fixture, page, http } = await openActiveStudent();
+      page['statusForm'].patchValue({ reason: 'Moving abroad', effectiveDate: new Date(2026, 11, 1) });
+
+      page['changeStatus']();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('cannot take effect before the admission date');
+      http.verify();
+    });
+
+    it('sends a valid status change to the status endpoint', async () => {
+      const { page, http } = await openActiveStudent();
+      page['statusForm'].patchValue({
+        status: 'Withdrawn',
+        reason: '  Family relocated  ',
+        effectiveDate: new Date(2026, 11, 20),
+      });
+
+      page['changeStatus']();
+
+      const req = http.expectOne((r) => r.method === 'POST' && r.url === '/api/Students/stu-1/status');
+      expect(JSON.parse(req.request.body as string)).toEqual(
+        expect.objectContaining({ studentId: 'stu-1', status: 'Withdrawn', reason: 'Family relocated' }),
+      );
+      req.flush(json({ status: 'Withdrawn', transferCertificateNumber: 'TC-2026-0001' }));
+
+      // On success the page reloads the profile and the list; answer those reloads, then nothing else is pending.
+      http
+        .match((r) => r.url.startsWith('/api/Students'))
+        .forEach((r) => r.flush(json(r.request.url === '/api/Students/stu-1' ? profile : [student])));
+      http.verify();
+    });
+  });
+});

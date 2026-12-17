@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -486,6 +486,15 @@
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>A lesson ends after it starts.</value>
   </data>
+  <data name="SectionFull" xml:space="preserve">
+    <value>This class has no free seat.</value>
+  </data>
+  <data name="EnquiryClosedCannotEnrol" xml:space="preserve">
+    <value>A closed enquiry cannot be enrolled.</value>
+  </data>
+  <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
+    <value>Only a phone call or a visit in person is recorded here.</value>
+  </data>
   <data name="EventEndsAfterStart" xml:space="preserve">
     <value>An event ends after it starts.</value>
   </data>
@@ -527,5 +536,71 @@
   </data>
   <data name="IdentityDocumentRequiresNumber" xml:space="preserve">
     <value>Enter both the identity document and its number, or neither.</value>
+  </data>
+  <data name="DataLockCutoffInFuture" xml:space="preserve">
+    <value>A lock cutoff date cannot be in the future.</value>
+  </data>
+  <data name="DataLockReasonRequired" xml:space="preserve">
+    <value>Give a reason for this change.</value>
+  </data>
+  <data name="DataLockDurationInvalid" xml:space="preserve">
+    <value>A temporary unlock lasts from 1 to 72 hours.</value>
+  </data>
+  <data name="StudentImportFileInvalid" xml:space="preserve">
+    <value>The file is not a readable Excel workbook (.xlsx).</value>
+  </data>
+  <data name="StudentImportColumnMissing" xml:space="preserve">
+    <value>The column "{0}" is missing from the first row.</value>
+  </data>
+  <data name="StudentImportTooManyRows" xml:space="preserve">
+    <value>The file has more than {0} student rows. Split it into smaller files.</value>
+  </data>
+  <data name="StudentImportNoRows" xml:space="preserve">
+    <value>The file has no student rows.</value>
+  </data>
+  <data name="StudentImportRequired" xml:space="preserve">
+    <value>This cell is required.</value>
+  </data>
+  <data name="StudentImportDateInvalid" xml:space="preserve">
+    <value>Use the date format yyyy-MM-dd, for example 2015-09-01.</value>
+  </data>
+  <data name="StudentImportOptionInvalid" xml:space="preserve">
+    <value>Use one of the values listed in the template.</value>
+  </data>
+  <data name="StudentImportClassNotOffered" xml:space="preserve">
+    <value>No class offering for this class exists at this campus.</value>
+  </data>
+  <data name="StudentImportClassAmbiguous" xml:space="preserve">
+    <value>More than one class offering for this class exists at this campus.</value>
+  </data>
+  <data name="StudentImportNothingSaved" xml:space="preserve">
+    <value>The file has {0} row(s) with errors. Nothing was saved.</value>
+  </data>
+  <data name="StudentImportFileTooLarge" xml:space="preserve">
+    <value>The file is larger than {0} MB.</value>
+  </data>
+  <data name="GuardianCustodyRequired" xml:space="preserve">
+    <value>Every active student needs at least one guardian with legal custody.</value>
+  </data>
+  <data name="GuardianFinancialNoticesRequired" xml:space="preserve">
+    <value>Every active student needs at least one guardian who receives financial notices.</value>
+  </data>
+  <data name="GuardianNotLinked" xml:space="preserve">
+    <value>This parent is not linked to this student.</value>
+  </data>
+  <data name="HouseholdCodeTaken" xml:space="preserve">
+    <value>A household with this code already exists in the school.</value>
+  </data>
+  <data name="StudentHasNoAdmissionForm" xml:space="preserve">
+    <value>This student has no admission form yet, so they cannot join a household.</value>
+  </data>
+  <data name="StudentStatusNotAllowed" xml:space="preserve">
+    <value>This student cannot move to that status.</value>
+  </data>
+  <data name="StudentStatusReasonRequired" xml:space="preserve">
+    <value>Give a reason for the change, up to 500 characters.</value>
+  </data>
+  <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
+    <value>The change cannot take effect before the admission date.</value>
   </data>
 </root>

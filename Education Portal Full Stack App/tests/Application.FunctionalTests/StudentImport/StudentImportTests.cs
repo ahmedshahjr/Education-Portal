@@ -1,0 +1,259 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
+using EducationPortal.Application.StudentDirectory.Dtos;
+using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
+using EducationPortal.Application.StudentImport.Commands.CommitStudentImport;
+using EducationPortal.Application.StudentImport.Commands.PreviewStudentImport;
+using EducationPortal.Application.StudentImport.Common;
+using EducationPortal.Application.StudentImport.Queries.GetStudentImportBatches;
+using EducationPortal.Application.StudentImport.Queries.GetStudentImportErrorReport;
+using EducationPortal.Application.StudentImport.Queries.GetStudentImportTemplate;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using ClosedXML.Excel;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace EducationPortal.Application.FunctionalTests.StudentImport;
+
+/// <summary>
+/// The bulk student import (EDP-32): the preview, the atomic commit and the denial cases (another school, the Students
+/// module off, a user without the Create right). A file with one bad row saves nothing.
+/// </summary>
+public class StudentImportTests : TestBase
+{
+    [Test]
+    public async Task ShouldPreviewEveryValidRowWithoutSavingAny()
+    {
+        var school = await SetUpSchoolAsync("Import Preview", "import-preview.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"), TestWorkbook.ValidRow("Sara", "Ahmed"));
+
+        var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campus, Content = file });
+
+        preview.TotalRows.ShouldBe(2);
+        preview.ValidRows.ShouldBe(2);
+        preview.Errors.ShouldBeEmpty();
+        (await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery())).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldCreateEveryStudentWithTheirClassWhenTheFileIsValid()
+    {
+        var school = await SetUpSchoolAsync("Import Commit", "import-commit.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"), TestWorkbook.ValidRow("Sara", "Ahmed"));
+
+        var result = await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file });
+
+        result.ImportedCount.ShouldBe(2);
+        var directory = await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery());
+        directory.Select(s => s.FirstName).OrderBy(n => n).ShouldBe(["Ali", "Sara"]);
+        directory.ShouldAllBe(s => s.ClassApplied == "Class1");
+    }
+
+    [Test]
+    public async Task ShouldSaveNothingWhenOneRowHasAnError()
+    {
+        var school = await SetUpSchoolAsync("Import All Or Nothing", "import-all-or-nothing.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var badRow = TestWorkbook.ValidRow("Omar", "Farooq");
+        badRow[StudentImportColumns.DateOfBirth] = "15/09/2015";
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"), badRow);
+
+        var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campus, Content = file });
+        preview.ValidRows.ShouldBe(1);
+        preview.Errors.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            e => e.RowNumber.ShouldBe(3),
+            e => e.Column.ShouldBe(StudentImportColumns.DateOfBirth));
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file }));
+        (await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery())).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldReportAClassThatIsNotOfferedAtTheCampus()
+    {
+        var school = await SetUpSchoolAsync("Import No Class", "import-no-class.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan", className: "Class5"));
+
+        var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campus, Content = file });
+
+        preview.Errors.ShouldHaveSingleItem().Column.ShouldBe(StudentImportColumns.Class);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnotherSchoolsCampus()
+    {
+        var one = await SetUpSchoolAsync("Import Isolation One", "import-iso-one.localhost");
+        var campusOfOne = await MainCampusPublicIdAsync(one.Id);
+        var two = await SetUpSchoolAsync("Import Isolation Two", "import-iso-two.localhost");
+        TestApp.UseTenant(two.Id);
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"));
+
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campusOfOne, Content = file }));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campusOfOne, Content = file }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheImportWhenTheStudentsModuleIsOff()
+    {
+        var school = await SetUpSchoolAsync("Import Module Off", "import-module-off.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"));
+
+        await SwitchModuleAsync(ModuleCode.Students, active: false);
+        try
+        {
+            await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file }));
+        }
+        finally
+        {
+            await SwitchModuleAsync(ModuleCode.Students, active: true);
+        }
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheImportAndTheTemplateToAUserWithoutTheRights()
+    {
+        var school = await SetUpSchoolAsync("Import No Right", "import-no-right.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.RunAsUserAsync(school.Id, "clerk@import-no-right.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(school.Id);
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"));
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campus, Content = file }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<byte[]>(new GetStudentImportTemplateQuery()));
+    }
+
+    [Test]
+    public async Task ShouldListAnImportedBatchWithItsCounts()
+    {
+        var school = await SetUpSchoolAsync("History Imported", "history-imported.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"), TestWorkbook.ValidRow("Sara", "Ahmed"));
+
+        var result = await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file });
+
+        var history = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { CampusId = campus });
+        history.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            b => b.BatchId.ShouldBe(result.BatchId),
+            b => b.CampusId.ShouldBe(campus),
+            b => b.TotalRows.ShouldBe(2),
+            b => b.ImportedCount.ShouldBe(2),
+            b => b.ErrorCount.ShouldBe(0),
+            b => b.Outcome.ShouldBe(StudentImportOutcome.Imported));
+    }
+
+    [Test]
+    public async Task ShouldKeepARefusedImportWithItsErrorReportForDownload()
+    {
+        var school = await SetUpSchoolAsync("History Refused", "history-refused.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var badRow = TestWorkbook.ValidRow("Omar", "Farooq");
+        badRow[StudentImportColumns.DateOfBirth] = "15/09/2015";
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"), badRow);
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file }));
+
+        var history = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery());
+        var refused = history.ShouldHaveSingleItem();
+        refused.Outcome.ShouldBe(StudentImportOutcome.Refused);
+        refused.TotalRows.ShouldBe(2);
+        refused.ImportedCount.ShouldBe(0);
+        refused.ErrorCount.ShouldBe(1);
+
+        var report = await TestApp.SendAsync<byte[]>(new GetStudentImportErrorReportQuery { BatchId = refused.BatchId });
+        using var workbook = new XLWorkbook(new MemoryStream(report));
+        var sheet = workbook.Worksheet(1);
+        sheet.Cell(1, 1).GetString().ShouldBe("Row");
+        sheet.Cell(2, 1).GetValue<int>().ShouldBe(3);
+        sheet.Cell(2, 2).GetString().ShouldBe(StudentImportColumns.DateOfBirth);
+        sheet.Cell(3, 1).IsEmpty().ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldHideAnotherSchoolsImportsAndReports()
+    {
+        var one = await SetUpSchoolAsync("History Isolation One", "history-iso-one.localhost");
+        var campusOfOne = await MainCampusPublicIdAsync(one.Id);
+        await ClassOfferingAsync(campusOfOne, ClassLevel.Class1);
+        TestApp.UseTenant(one.Id);
+        var result = await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campusOfOne, Content = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan")) });
+
+        var two = await SetUpSchoolAsync("History Isolation Two", "history-iso-two.localhost");
+        TestApp.UseTenant(two.Id);
+
+        (await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery())).ShouldBeEmpty();
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<byte[]>(new GetStudentImportErrorReportQuery { BatchId = result.BatchId }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheHistoryAndReportsToAUserWithoutTheRights()
+    {
+        var school = await SetUpSchoolAsync("History No Right", "history-no-right.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.RunAsUserAsync(school.Id, "viewer@history-no-right.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { CampusId = campus }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<byte[]>(new GetStudentImportErrorReportQuery { BatchId = Guid.NewGuid() }));
+    }
+
+    private static async Task SwitchModuleAsync(ModuleCode code, bool active)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var module = await context.Modules.SingleAsync(m => m.Code == code);
+        if (active) module.Activate(); else module.Deactivate();
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task ClassOfferingAsync(Guid campus, ClassLevel level) =>
+        await TestApp.SendAsync<Guid>(new CreateClassOfferingCommand
+        {
+            CampusId = campus,
+            Level = level,
+            AcademicYear = "2026-27",
+            MonthlyFee = 1000,
+            CurrencyCode = "USD",
+            SeatsTotal = 30,
+            SeatsAvailable = 30,
+            Status = AdmissionStatus.Open,
+            ShowFee = true,
+        });
+
+    /// <summary>A school with the Students and Academic setup modules and an administrator who may act on every campus.</summary>
+    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
+    {
+        var school = await TestApp.AddSchoolAsync(name, domain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.AcademicSetup]);
+        await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        return school;
+    }
+
+    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
+    }
+}

@@ -32,4 +32,7 @@ public enum ModuleCode
     Library = 15,
     Lms = 16,
     Hostel = 17,
+
+    // Core: part of every subscription (EDP-6).
+    DataLocks = 18,
 }

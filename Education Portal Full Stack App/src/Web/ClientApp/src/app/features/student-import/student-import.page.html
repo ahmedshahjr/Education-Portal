@@ -1,0 +1,75 @@
+<app-page-header
+  title="Import students from Excel"
+  i18n-title="@@import.title"
+  subtitle="Upload the school's roster, check every row, then import the whole file at once. If one row is wrong, nothing is saved."
+  i18n-subtitle="@@import.subtitle"
+></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <ol class="import__steps">
+      <li>
+        <p i18n="@@import.stepTemplate">Download the template, fill in one row per student and save it as an Excel workbook.</p>
+        <a mat-stroked-button [href]="templateUrl" download="students-import-template.xlsx" i18n="@@import.template">Download the template</a>
+      </li>
+      <li>
+        <p i18n="@@import.stepCheck">Choose the campus and the file, then check it.</p>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@import.campus">Campus</mat-label>
+          <mat-select [value]="campusId()" (valueChange)="campusId.set($event)">
+            @for (campus of campusList(); track campus.id) {
+              <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <input type="file" accept=".xlsx" (change)="chooseFile($event)" aria-label="Excel file" i18n-aria-label="@@import.file" />
+        @if (fileProblem(); as problem) {
+          <p class="import__error" role="alert">{{ fileProblemText(problem) }}</p>
+        }
+        @if (fileError(); as message) {
+          <p class="import__error" role="alert">{{ message }}</p>
+        }
+
+        <div class="import__actions">
+          <button mat-flat-button type="button" [disabled]="busy() || !file() || !!fileProblem() || !campusId()" (click)="check()" i18n="@@import.check">
+            Check the file
+          </button>
+        </div>
+      </li>
+      <li>
+        @if (preview(); as result) {
+          <p i18n="@@import.summary">{{ result.validRows }} of {{ result.totalRows }} rows are valid.</p>
+          @if (result.errors.length > 0) {
+            <table class="import__errors" aria-live="polite">
+              <thead>
+                <tr>
+                  <th scope="col" i18n="@@import.row">Row</th>
+                  <th scope="col" i18n="@@import.column">Column</th>
+                  <th scope="col" i18n="@@import.message">Problem</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (error of result.errors; track $index) {
+                  <tr>
+                    <td>{{ error.rowNumber }}</td>
+                    <td>{{ error.column }}</td>
+                    <td>{{ error.message }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          <div class="import__actions">
+            <button mat-flat-button type="button" [disabled]="busy() || !canCommit()" (click)="importAll()" i18n="@@import.importAll">
+              Import all students
+            </button>
+          </div>
+        }
+        @if (committed(); as count) {
+          <p role="status" i18n="@@import.done">Imported {{ count }} students.</p>
+        }
+      </li>
+    </ol>
+  </mat-card-content>
+</mat-card>

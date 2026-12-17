@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 
 namespace EducationPortal.Application.Common.Interfaces;
 
@@ -53,6 +53,8 @@ public interface IApplicationDbContext
 
     DbSet<ParentStudent> ParentStudents { get; }
 
+    DbSet<Household> Households { get; }
+
     DbSet<ChangeAuditEntry> ChangeAuditEntries { get; }
 
     DbSet<AccountRole> AccountRoles { get; }
@@ -78,6 +80,10 @@ public interface IApplicationDbContext
     DbSet<Notification> Notifications { get; }
     /// <summary>The admission form of each student, one per student person. Owned by the school and filtered by it.</summary>
     DbSet<StudentProfile> StudentProfiles { get; }
+
+    DbSet<StudentStatusChange> StudentStatusChanges { get; }
+
+    DbSet<TransferCertificate> TransferCertificates { get; }
     // The public page of a school and its admission enquiries. Owned by the school and filtered by it.
     DbSet<SchoolProfile> SchoolProfiles { get; }
     DbSet<SchoolCurriculum> SchoolCurricula { get; }
@@ -120,6 +126,15 @@ public interface IApplicationDbContext
 
     /// <summary>Holidays on each school's calendar.</summary>
     DbSet<Holiday> Holidays { get; }
+
+    /// <summary>The cutoff of each operational section per campus (EDP-6).</summary>
+    DbSet<PeriodLock> PeriodLocks { get; }
+
+    /// <summary>The append-only history of period locks (EDP-6).</summary>
+    DbSet<PeriodLockChange> PeriodLockChanges { get; }
+
+    /// <summary>The history of bulk student imports (EDP-32): one row per commit.</summary>
+    DbSet<StudentImportBatch> StudentImportBatches { get; }
 
     /// <summary>Events on each school's calendar.</summary>
     DbSet<CalendarEvent> CalendarEvents { get; }
