@@ -949,6 +949,33 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Every active student needs at least one guardian with legal custody.
+        /// </summary>
+        internal static string GuardianCustodyRequired {
+            get {
+                return ResourceManager.GetString("GuardianCustodyRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every active student needs at least one guardian who receives financial notices.
+        /// </summary>
+        internal static string GuardianFinancialNoticesRequired {
+            get {
+                return ResourceManager.GetString("GuardianFinancialNoticesRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This parent is not linked to this student.
+        /// </summary>
+        internal static string GuardianNotLinked {
+            get {
+                return ResourceManager.GetString("GuardianNotLinked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This person has no login account yet. Add the account first.
         /// </summary>
         internal static string PersonHasNoAccount {
