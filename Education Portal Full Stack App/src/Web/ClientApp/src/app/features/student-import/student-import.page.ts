@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { firstValueFrom, forkJoin } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { CampusDto, CampusesClient } from '../../web-api-client';
+import { CampusDto, CampusesClient, ClassOfferingsClient, CountryPacksClient } from '../../web-api-client';
 import { canCommitImport, ImportFileProblem, ImportPreview, importFileProblem } from './student-import.logic';
+import { checkImportRows, fileErrorMessage, ImportRules } from './student-import.rules';
+import { ImportFileError, readImportRows } from './student-import.rows';
 import { StudentImportService } from './student-import.service';
 
 /**
@@ -24,6 +27,8 @@ export class StudentImportPage {
   private readonly importer = inject(StudentImportService);
   private readonly campuses = inject(CampusesClient);
   private readonly toast = inject(ToastService);
+  private readonly offerings = inject(ClassOfferingsClient);
+  private readonly packs = inject(CountryPacksClient);
 
   readonly templateUrl = this.importer.templateUrl();
   readonly campusList = signal<CampusDto[]>([]);
@@ -32,6 +37,7 @@ export class StudentImportPage {
   readonly fileProblem = signal<ImportFileProblem | null>(null);
   readonly preview = signal<ImportPreview | null>(null);
   readonly busy = signal(false);
+  readonly fileError = signal<string | null>(null);
   readonly committed = signal<number | null>(null);
   readonly canCommit = computed(() => canCommitImport(this.preview(), this.campusId()));
 
@@ -51,23 +57,62 @@ export class StudentImportPage {
     this.fileProblem.set(chosen ? importFileProblem(chosen) : null);
   }
 
+  /**
+   * Reads the file and checks every row here first, against the school's rules. A file with a wrong row is not sent: its
+   * rows are shown at once. A file that passes is checked by the server too, which decides the save.
+   */
   check(): void {
     const file = this.file();
     if (!file || this.fileProblem() !== null || !this.campusId()) {
       return;
     }
 
+    const campusId = this.campusId();
     this.busy.set(true);
-    this.importer.preview(this.campusId(), file).subscribe({
-      next: (result) => {
-        this.preview.set(result);
+    this.fileError.set(null);
+    this.preview.set(null);
+    readImportRows(file)
+      .then(async (rows) => {
+        const { offerings, pack } = await firstValueFrom(
+          forkJoin({
+            offerings: this.offerings.getClassOfferings(undefined),
+            pack: this.packs.getCurrentSchoolCountryPack(),
+          }),
+        );
+        const rules: ImportRules = {
+          today: new Date().toISOString().slice(0, 10),
+          documents: pack?.identityDocuments ?? [],
+          campusId,
+          offerings: offerings.map((o) => ({ campusId: o.campusId, level: o.level })),
+        };
+        return checkImportRows(rows, rules);
+      })
+      .then((local) => {
+        if (local.errors.length > 0) {
+          this.preview.set(local);
+          this.busy.set(false);
+          return;
+        }
+
+        this.importer.preview(campusId, file).subscribe({
+          next: (result) => {
+            this.preview.set(result);
+            this.busy.set(false);
+          },
+          error: (problem: unknown) => {
+            this.busy.set(false);
+            this.toast.error(problem);
+          },
+        });
+      })
+      .catch((problem: unknown) => {
         this.busy.set(false);
-      },
-      error: (problem: unknown) => {
-        this.busy.set(false);
+        if (problem instanceof ImportFileError) {
+          this.fileError.set(fileErrorMessage(problem));
+          return;
+        }
         this.toast.error(problem);
-      },
-    });
+      });
   }
 
   importAll(): void {
