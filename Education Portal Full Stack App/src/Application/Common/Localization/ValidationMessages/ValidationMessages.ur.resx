@@ -621,4 +621,7 @@
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>اخراج مکمل کرنے سے پہلے تینوں محکموں کو کلیئر کرنا ہوگا۔</value>
   </data>
+  <data name="ExitStillTeachesCourses" xml:space="preserve">
+    <value>یہ شخص ابھی بھی کورسز پڑھاتا ہے۔ اخراج مکمل کرنے سے پہلے یہ کورسز کسی دوسرے استاد کو دیں۔</value>
+  </data>
 </root>

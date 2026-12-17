@@ -621,4 +621,7 @@
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>All three departments must clear before the exit is completed.</value>
   </data>
+  <data name="ExitStillTeachesCourses" xml:space="preserve">
+    <value>This person still teaches courses. Give those courses to another teacher before the exit is completed.</value>
+  </data>
 </root>

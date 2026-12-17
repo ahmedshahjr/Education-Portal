@@ -1554,6 +1554,15 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to This person still teaches courses. Give those courses to another teacher before the exit is completed.
+        /// </summary>
+        internal static string ExitStillTeachesCourses {
+            get {
+                return ResourceManager.GetString("ExitStillTeachesCourses", resourceCulture);
+            }
+        }
+        
         internal static string StudentStatusNotAllowed {
             get {
                 return ResourceManager.GetString("StudentStatusNotAllowed", resourceCulture);

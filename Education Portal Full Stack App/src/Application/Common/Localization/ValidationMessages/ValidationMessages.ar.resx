@@ -621,4 +621,7 @@
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>يجب أن تُنهي الأقسام الثلاثة إخلاء طرفها قبل إكمال إنهاء الخدمة.</value>
   </data>
+  <data name="ExitStillTeachesCourses" xml:space="preserve">
+    <value>ما زال هذا الشخص يدرّس مواد. أسند هذه المواد إلى معلم آخر قبل إكمال إنهاء الخدمة.</value>
+  </data>
 </root>
