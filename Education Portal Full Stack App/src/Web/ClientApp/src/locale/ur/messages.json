@@ -1419,6 +1419,21 @@
     "households.colCode": "خاندان کا کوڈ",
     "households.colGuardian": "بنیادی سرپرست",
     "households.colPhone": "فون",
-    "households.colStudents": "طلبہ"
+    "households.colStudents": "طلبہ",
+    "students.statusHeading": "حیثیت تبدیل کریں",
+    "students.leftNote": "یہ طالب علم اسکول چھوڑ چکا ہے۔ ریکارڈ محفوظ ہے۔",
+    "students.statusField": "نئی حیثیت",
+    "students.effectiveDate": "نافذ ہونے کی تاریخ",
+    "students.dateRequired": "وہ دن منتخب کریں جب تبدیلی نافذ ہو۔",
+    "students.reason": "وجہ",
+    "students.reasonRequired": "تبدیلی کی وجہ لکھیں۔",
+    "students.changeStatus": "حیثیت تبدیل کریں",
+    "students.statusActive": "فعال",
+    "students.statusSuspended": "معطل",
+    "students.statusWithdrawn": "خارج",
+    "students.statusTransferredOut": "منتقل",
+    "students.dateBeforeAdmission": "تبدیلی داخلے کی تاریخ سے پہلے نافذ نہیں ہو سکتی۔",
+    "students.leftWithCertificate": "طالب علم چلا گیا۔ منتقلی سرٹیفکیٹ {$certificate} جاری ہوا۔",
+    "students.statusSaved": "حیثیت تبدیل ہو گئی۔"
   }
 }

@@ -90,4 +90,77 @@ describe('StudentDirectoryPage', () => {
     });
     http.verify();
   });
+
+  describe('status change', () => {
+    const openActiveStudent = async () => {
+      const { fixture, http } = setup();
+      fixture.detectChanges();
+      http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+      fixture.componentInstance['open']({
+        id: 'stu-1',
+        name: 'Ali Khan',
+        classApplied: 'Class 1',
+        admissionDate: '2026-12-17',
+        guardianPhone: '+923001234567',
+      });
+      http.expectOne('/api/Students/stu-1').flush(json({ ...profile, status: 'Active' }));
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(fixture.componentInstance['profile']()).not.toBeNull();
+      });
+      return { fixture, http, page: fixture.componentInstance as unknown as Record<string, any> };
+    };
+
+    it('offers only the moves the server allows from an active student', async () => {
+      const { page, http } = await openActiveStudent();
+
+      expect(page['allowedTargets']()).toEqual(['Suspended', 'Withdrawn', 'TransferredOut']);
+      expect(page['hasLeft']()).toBe(false);
+      http.verify();
+    });
+
+    it('refuses a blank reason without sending a request', async () => {
+      const { page, http } = await openActiveStudent();
+      page['statusForm'].patchValue({ reason: '   ', effectiveDate: new Date(2026, 11, 20) });
+
+      page['changeStatus']();
+
+      expect(page['statusForm'].invalid).toBe(true);
+      http.verify();
+    });
+
+    it('refuses an effective date before the admission date without sending a request', async () => {
+      const { fixture, page, http } = await openActiveStudent();
+      page['statusForm'].patchValue({ reason: 'Moving abroad', effectiveDate: new Date(2026, 11, 1) });
+
+      page['changeStatus']();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('cannot take effect before the admission date');
+      http.verify();
+    });
+
+    it('sends a valid status change to the status endpoint', async () => {
+      const { page, http } = await openActiveStudent();
+      page['statusForm'].patchValue({
+        status: 'Withdrawn',
+        reason: '  Family relocated  ',
+        effectiveDate: new Date(2026, 11, 20),
+      });
+
+      page['changeStatus']();
+
+      const req = http.expectOne((r) => r.method === 'POST' && r.url === '/api/Students/stu-1/status');
+      expect(JSON.parse(req.request.body as string)).toEqual(
+        expect.objectContaining({ studentId: 'stu-1', status: 'Withdrawn', reason: 'Family relocated' }),
+      );
+      req.flush(json({ status: 'Withdrawn', transferCertificateNumber: 'TC-2026-0001' }));
+
+      // On success the page reloads the profile and the list; answer those reloads, then nothing else is pending.
+      http
+        .match((r) => r.url.startsWith('/api/Students'))
+        .forEach((r) => r.flush(json(r.request.url === '/api/Students/stu-1' ? profile : [student])));
+      http.verify();
+    });
+  });
 });

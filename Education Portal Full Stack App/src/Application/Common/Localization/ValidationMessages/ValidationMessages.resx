@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -593,5 +593,14 @@
   </data>
   <data name="StudentHasNoAdmissionForm" xml:space="preserve">
     <value>This student has no admission form yet, so they cannot join a household.</value>
+  </data>
+  <data name="StudentStatusNotAllowed" xml:space="preserve">
+    <value>This student cannot move to that status.</value>
+  </data>
+  <data name="StudentStatusReasonRequired" xml:space="preserve">
+    <value>Give a reason for the change, up to 500 characters.</value>
+  </data>
+  <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
+    <value>The change cannot take effect before the admission date.</value>
   </data>
 </root>

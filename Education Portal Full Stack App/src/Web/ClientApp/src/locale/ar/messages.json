@@ -1419,6 +1419,21 @@
     "households.colCode": "رمز الأسرة",
     "households.colGuardian": "ولي الأمر الرئيسي",
     "households.colPhone": "الهاتف",
-    "households.colStudents": "الطلاب"
+    "households.colStudents": "الطلاب",
+    "students.statusHeading": "تغيير الحالة",
+    "students.leftNote": "غادر الطالب المدرسة. يُحفظ السجل.",
+    "students.statusField": "الحالة الجديدة",
+    "students.effectiveDate": "يسري في",
+    "students.dateRequired": "اختر اليوم الذي يسري فيه التغيير.",
+    "students.reason": "السبب",
+    "students.reasonRequired": "اذكر سبب التغيير.",
+    "students.changeStatus": "تغيير الحالة",
+    "students.statusActive": "نشط",
+    "students.statusSuspended": "موقوف",
+    "students.statusWithdrawn": "منسحب",
+    "students.statusTransferredOut": "منقول إلى مدرسة أخرى",
+    "students.dateBeforeAdmission": "لا يمكن أن يسري التغيير قبل تاريخ القبول.",
+    "students.leftWithCertificate": "غادر الطالب. تم إصدار شهادة النقل {$certificate}.",
+    "students.statusSaved": "تم تغيير الحالة."
   }
 }

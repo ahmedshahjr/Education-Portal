@@ -1417,6 +1417,21 @@
     "households.colCode": "Household code",
     "households.colGuardian": "Primary guardian",
     "households.colPhone": "Phone",
-    "households.colStudents": "Students"
+    "households.colStudents": "Students",
+    "students.statusHeading": "Change status",
+    "students.leftNote": "This student has left the school. The record is kept.",
+    "students.statusField": "New status",
+    "students.effectiveDate": "Takes effect on",
+    "students.dateRequired": "Choose the day the change takes effect.",
+    "students.reason": "Reason",
+    "students.reasonRequired": "Give a reason for the change.",
+    "students.changeStatus": "Change status",
+    "students.statusActive": "Active",
+    "students.statusSuspended": "Suspended",
+    "students.statusWithdrawn": "Withdrawn",
+    "students.statusTransferredOut": "Transferred out",
+    "students.dateBeforeAdmission": "The change cannot take effect before the admission date.",
+    "students.leftWithCertificate": "Student left. Transfer Certificate {$certificate} issued.",
+    "students.statusSaved": "Status changed."
   }
 }

@@ -1,6 +1,8 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Households.Commands.AutoLinkSiblings;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
+using EducationPortal.Application.Households.Commands.UnlinkStudentFromHousehold;
 using EducationPortal.Application.Households.Dtos;
 using EducationPortal.Application.Households.Queries.GetHouseholdProfile;
 using EducationPortal.Application.Households.Queries.GetHouseholds;
@@ -16,7 +18,9 @@ public class HouseholdsController(
     IRequestRules rules,
     CreateHouseholdCommandHandler createHousehold,
     LinkStudentToHouseholdCommandHandler linkStudentToHousehold,
+    AutoLinkSiblingsCommandHandler autoLinkSiblings,
     GetHouseholdsQueryHandler getHouseholds,
+    UnlinkStudentFromHouseholdCommandHandler unlinkStudentFromHousehold,
     GetHouseholdProfileQueryHandler getHouseholdProfile) : ApiControllerBase
 {
     [HttpGet]
@@ -60,6 +64,31 @@ public class HouseholdsController(
         var request = command with { HouseholdId = id, StudentId = studentId };
         await rules.CheckAsync(request, cancellationToken);
         await linkStudentToHousehold.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("students/{studentId:guid}/auto-link")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Link a student to a sibling's household")]
+    [EndpointDescription("Places a student with no household into the household of a sibling with the same guardian phone. Links nothing when no sibling has a household, or when several households match. Needs the Students module and the Edit right.")]
+    public async Task<ActionResult<AutoLinkSiblingsResult>> AutoLinkSiblings(Guid studentId, CancellationToken cancellationToken)
+    {
+        var command = new AutoLinkSiblingsCommand { StudentId = studentId };
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await autoLinkSiblings.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/students/{studentId:guid}/unlink")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Take a student out of a household")]
+    [EndpointDescription("Removes the student from the household, with the reason for the change. Does nothing when the student is not in that household. Needs the Students module and the Edit right.")]
+    public async Task<IActionResult> UnlinkStudentFromHousehold(Guid id, Guid studentId, UnlinkStudentFromHouseholdCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the household and the student; ids in the body are ignored.
+        var request = command with { HouseholdId = id, StudentId = studentId };
+        await rules.CheckAsync(request, cancellationToken);
+        await unlinkStudentFromHousehold.Handle(request, cancellationToken);
         return NoContent();
     }
 }
