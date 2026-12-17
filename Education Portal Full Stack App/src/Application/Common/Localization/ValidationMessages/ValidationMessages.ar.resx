@@ -681,4 +681,7 @@
   <data name="JournalAlreadyReversed" xml:space="preserve">
     <value>تم عكس هذا القيد بالفعل.</value>
   </data>
+  <data name="StatementPeriodInvalid" xml:space="preserve">
+    <value>يجب أن يكون تاريخ النهاية في أو بعد تاريخ البداية.</value>
+  </data>
 </root>
