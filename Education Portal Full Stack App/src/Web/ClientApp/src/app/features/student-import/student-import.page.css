@@ -1,0 +1,26 @@
+.import__steps {
+  display: grid;
+  gap: 1.5rem;
+  padding-inline-start: 1.25rem;
+}
+
+.import__actions {
+  margin-block-start: 0.5rem;
+}
+
+.import__error {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+.import__errors {
+  inline-size: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.import__errors th,
+.import__errors td {
+  padding-block: 0.25rem;
+  padding-inline: 0.5rem;
+  border-block-end: 1px solid var(--mm-border, #ddd);
+}

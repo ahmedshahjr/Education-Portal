@@ -546,4 +546,37 @@
   <data name="DataLockDurationInvalid" xml:space="preserve">
     <value>عارضی کھولنے کی مدت 1 سے 72 گھنٹے ہے۔</value>
   </data>
+  <data name="StudentImportFileInvalid" xml:space="preserve">
+    <value>یہ فائل قابل پڑھائی Excel ورک بک (.xlsx) نہیں ہے۔</value>
+  </data>
+  <data name="StudentImportColumnMissing" xml:space="preserve">
+    <value>کالم "{0}" پہلی قطار میں موجود نہیں ہے۔</value>
+  </data>
+  <data name="StudentImportTooManyRows" xml:space="preserve">
+    <value>فائل میں {0} سے زیادہ طالب علم قطاریں ہیں۔ اسے چھوٹی فائلوں میں تقسیم کریں۔</value>
+  </data>
+  <data name="StudentImportNoRows" xml:space="preserve">
+    <value>فائل میں طالب علم کی کوئی قطار نہیں ہے۔</value>
+  </data>
+  <data name="StudentImportRequired" xml:space="preserve">
+    <value>یہ خانہ ضروری ہے۔</value>
+  </data>
+  <data name="StudentImportDateInvalid" xml:space="preserve">
+    <value>تاریخ کا فارمیٹ yyyy-MM-dd استعمال کریں، جیسے 2015-09-01۔</value>
+  </data>
+  <data name="StudentImportOptionInvalid" xml:space="preserve">
+    <value>نمونے میں درج قدروں میں سے ایک استعمال کریں۔</value>
+  </data>
+  <data name="StudentImportClassNotOffered" xml:space="preserve">
+    <value>اس کیمپس میں اس جماعت کی کوئی پیشکش موجود نہیں ہے۔</value>
+  </data>
+  <data name="StudentImportClassAmbiguous" xml:space="preserve">
+    <value>اس کیمپس میں اس جماعت کی ایک سے زیادہ پیشکشیں موجود ہیں۔</value>
+  </data>
+  <data name="StudentImportNothingSaved" xml:space="preserve">
+    <value>فائل میں {0} قطار(یں) میں غلطیاں ہیں۔ کچھ محفوظ نہیں کیا گیا۔</value>
+  </data>
+  <data name="StudentImportFileTooLarge" xml:space="preserve">
+    <value>فائل {0} MB سے بڑی ہے۔</value>
+  </data>
 </root>
