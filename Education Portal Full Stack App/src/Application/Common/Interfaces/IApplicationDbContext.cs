@@ -57,6 +57,8 @@ public interface IApplicationDbContext
 
     DbSet<StaffClearance> StaffClearances { get; }
 
+    DbSet<StaffClearanceAlert> StaffClearanceAlerts { get; }
+
     DbSet<ChangeAuditEntry> ChangeAuditEntries { get; }
 
     DbSet<AccountRole> AccountRoles { get; }
