@@ -1,0 +1,37 @@
+<app-page-header i18n-title="@@households.profileTitle" title="Household"></app-page-header>
+
+@if (loadError(); as message) {
+  <p class="mm-households__error" role="alert">{{ message }}</p>
+}
+
+@if (profile(); as p) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-households__heading">{{ p.code }}</h2>
+
+      <h3 class="mm-households__subheading" i18n="@@households.guardians">Guardians</h3>
+      <app-data-table
+        [data]="p.guardians"
+        [columns]="guardianColumns"
+        searchPlaceholder="Search guardians..."
+        i18n-searchPlaceholder="@@households.searchGuardians"
+        emptyTitle="No guardians yet"
+        i18n-emptyTitle="@@households.noGuardians"
+        emptyDescription="Link a guardian to a student to see them here."
+        i18n-emptyDescription="@@households.noGuardiansDescription"
+      />
+
+      <h3 class="mm-households__subheading" i18n="@@households.students">Students</h3>
+      <app-data-table
+        [data]="p.siblings"
+        [columns]="siblingColumns"
+        searchPlaceholder="Search students..."
+        i18n-searchPlaceholder="@@households.searchStudents"
+        emptyTitle="No students yet"
+        i18n-emptyTitle="@@households.noStudents"
+        emptyDescription="Place a student in this household to see them here."
+        i18n-emptyDescription="@@households.noStudentsDescription"
+      />
+    </mat-card-content>
+  </mat-card>
+}
