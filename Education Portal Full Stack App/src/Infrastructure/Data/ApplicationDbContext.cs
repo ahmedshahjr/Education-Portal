@@ -92,6 +92,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<ClassOffering> ClassOfferings => Set<ClassOffering>();
 
+    public DbSet<FeeConcession> FeeConcessions => Set<FeeConcession>();
+
     public DbSet<SchoolPhoto> SchoolPhotos => Set<SchoolPhoto>();
 
     public DbSet<AdmissionEnquiry> AdmissionEnquiries => Set<AdmissionEnquiry>();

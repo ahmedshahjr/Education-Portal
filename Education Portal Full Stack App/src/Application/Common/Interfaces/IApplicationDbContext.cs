@@ -98,6 +98,8 @@ public interface IApplicationDbContext
     DbSet<SchoolCurriculum> SchoolCurricula { get; }
     DbSet<SchoolFacility> SchoolFacilities { get; }
     DbSet<ClassOffering> ClassOfferings { get; }
+
+    DbSet<FeeConcession> FeeConcessions { get; }
     DbSet<SchoolPhoto> SchoolPhotos { get; }
     DbSet<AdmissionEnquiry> AdmissionEnquiries { get; }
     DbSet<EnquiryFollowUp> EnquiryFollowUps { get; }
