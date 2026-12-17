@@ -44,6 +44,8 @@ public static class DatabaseSchemas
         [typeof(ExitClearance)] = Schools,
         [typeof(ParentStudent)] = Schools,
         [typeof(Household)] = Schools,
+        [typeof(StaffClearance)] = Schools,
+        [typeof(StaffClearanceAlert)] = Schools,
         [typeof(StaffProfile)] = Schools,
         [typeof(SchoolProfile)] = Schools,
         [typeof(SchoolCurriculum)] = Schools,
