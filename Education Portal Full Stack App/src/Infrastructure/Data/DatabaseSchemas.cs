@@ -40,6 +40,7 @@ public static class DatabaseSchemas
         [typeof(UserDetails)] = Schools,
         [typeof(StudentProfile)] = Schools,
         [typeof(ParentStudent)] = Schools,
+        [typeof(Household)] = Schools,
         [typeof(SchoolProfile)] = Schools,
         [typeof(SchoolCurriculum)] = Schools,
         [typeof(SchoolFacility)] = Schools,

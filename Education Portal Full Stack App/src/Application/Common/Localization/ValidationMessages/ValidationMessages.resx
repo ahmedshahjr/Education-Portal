@@ -579,4 +579,13 @@
   <data name="StudentImportFileTooLarge" xml:space="preserve">
     <value>The file is larger than {0} MB.</value>
   </data>
+  <data name="GuardianCustodyRequired" xml:space="preserve">
+    <value>Every active student needs at least one guardian with legal custody.</value>
+  </data>
+  <data name="GuardianFinancialNoticesRequired" xml:space="preserve">
+    <value>Every active student needs at least one guardian who receives financial notices.</value>
+  </data>
+  <data name="GuardianNotLinked" xml:space="preserve">
+    <value>This parent is not linked to this student.</value>
+  </data>
 </root>

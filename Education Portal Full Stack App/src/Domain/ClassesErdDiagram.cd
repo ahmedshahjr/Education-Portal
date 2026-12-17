@@ -911,5 +911,19 @@
       <FileName>Enums\PeriodLockChangeKind.cs</FileName>
     </TypeIdentifier>
   </Enum>
+  <Class Name="EducationPortal.Domain.Entities.GuardianAuthority" Collapsed="true">
+    <Position X="0.5" Y="29.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\ParentStudent.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.Household" Collapsed="true">
+    <Position X="2.75" Y="29.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\Household.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

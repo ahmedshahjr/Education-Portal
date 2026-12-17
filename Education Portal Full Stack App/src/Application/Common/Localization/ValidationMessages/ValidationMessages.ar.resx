@@ -579,4 +579,13 @@
   <data name="StudentImportFileTooLarge" xml:space="preserve">
     <value>حجم الملف أكبر من {0} ميغابايت.</value>
   </data>
+  <data name="GuardianCustodyRequired" xml:space="preserve">
+    <value>يجب أن يكون لكل طالب نشط ولي أمر واحد على الأقل له الحضانة القانونية.</value>
+  </data>
+  <data name="GuardianFinancialNoticesRequired" xml:space="preserve">
+    <value>يجب أن يتلقى ولي أمر واحد على الأقل إشعارات مالية لكل طالب نشط.</value>
+  </data>
+  <data name="GuardianNotLinked" xml:space="preserve">
+    <value>هذا الولي غير مرتبط بهذا الطالب.</value>
+  </data>
 </root>

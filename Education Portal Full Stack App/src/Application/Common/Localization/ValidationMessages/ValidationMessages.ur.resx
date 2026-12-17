@@ -579,4 +579,13 @@
   <data name="StudentImportFileTooLarge" xml:space="preserve">
     <value>فائل {0} MB سے بڑی ہے۔</value>
   </data>
+  <data name="GuardianCustodyRequired" xml:space="preserve">
+    <value>ہر فعال طالب علم کے لیے کم از کم ایک سرپرست ہونا چاہیے جس کے پاس قانونی تحویل ہو۔</value>
+  </data>
+  <data name="GuardianFinancialNoticesRequired" xml:space="preserve">
+    <value>ہر فعال طالب علم کے لیے کم از کم ایک سرپرست ہونا چاہیے جو مالی اطلاعات وصول کرے۔</value>
+  </data>
+  <data name="GuardianNotLinked" xml:space="preserve">
+    <value>یہ سرپرست اس طالب علم سے منسلک نہیں ہے۔</value>
+  </data>
 </root>

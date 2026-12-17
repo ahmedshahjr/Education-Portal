@@ -199,6 +199,21 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     /// <summary>The identity number, encrypted with AES-256-GCM (EDP-4). Never returned by the API.</summary>
     public string? IdentityNumberEncrypted { get; private set; }
 
+    /// <summary>The household the student belongs to, when linked (EDP-31). At most one.</summary>
+    public int? HouseholdId { get; private set; }
+
+    /// <summary>Links the student to a household of the same school. Replaces any earlier link.</summary>
+    public void AssignToHousehold(Household household)
+    {
+        ArgumentNullException.ThrowIfNull(household);
+        if (household.SchoolId != SchoolId)
+        {
+            throw new ArgumentException("A household of another school cannot hold this student.", nameof(household));
+        }
+
+        HouseholdId = household.Id;
+    }
+
     /// <summary>Records the identity document with its number already encrypted by the caller.</summary>
     public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber)
     {
