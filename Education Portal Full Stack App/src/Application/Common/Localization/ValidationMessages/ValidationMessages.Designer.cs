@@ -985,6 +985,69 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This person already has a staff profile.
+        /// </summary>
+        internal static string StaffPersonAlreadyOnboarded {
+            get {
+                return ResourceManager.GetString("StaffPersonAlreadyOnboarded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A student or a parent cannot have a staff profile.
+        /// </summary>
+        internal static string StaffPersonIsNotStaff {
+            get {
+                return ResourceManager.GetString("StaffPersonIsNotStaff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A staff member must be at least 18 years old.
+        /// </summary>
+        internal static string StaffTooYoung {
+            get {
+                return ResourceManager.GetString("StaffTooYoung", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A teaching profile needs the highest qualification, the weekly period cap and the substitute flag.
+        /// </summary>
+        internal static string StaffTeachingFieldsRequired {
+            get {
+                return ResourceManager.GetString("StaffTeachingFieldsRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A non-teaching profile needs the department, the designation and the shift roster.
+        /// </summary>
+        internal static string StaffNonTeachingFieldsRequired {
+            get {
+                return ResourceManager.GetString("StaffNonTeachingFieldsRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A profile has fields of one track only: teaching or non-teaching.
+        /// </summary>
+        internal static string StaffOtherTrackFieldGiven {
+            get {
+                return ResourceManager.GetString("StaffOtherTrackFieldGiven", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The weekly period cap is from 1 to 45.
+        /// </summary>
+        internal static string StaffWeeklyPeriodsOutOfRange {
+            get {
+                return ResourceManager.GetString("StaffWeeklyPeriodsOutOfRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This student has no admission form yet, so they cannot join a household.
         /// </summary>
         internal static string StudentHasNoAdmissionForm {
@@ -1518,6 +1581,60 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to This student cannot move to that status.
         /// </summary>
+        /// <summary>
+        ///   Looks up a localized string similar to Give a reason for the exit, up to 500 characters.
+        /// </summary>
+        internal static string ExitReasonRequired {
+            get {
+                return ResourceManager.GetString("ExitReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The remarks are longer than 500 characters.
+        /// </summary>
+        internal static string ExitRemarksTooLong {
+            get {
+                return ResourceManager.GetString("ExitRemarksTooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only principals, teachers and other staff can have an exit clearance.
+        /// </summary>
+        internal static string ExitStaffOnly {
+            get {
+                return ResourceManager.GetString("ExitStaffOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This person already has an open exit clearance.
+        /// </summary>
+        internal static string ExitAlreadyOpen {
+            get {
+                return ResourceManager.GetString("ExitAlreadyOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This exit is already completed.
+        /// </summary>
+        internal static string ExitAlreadyCompleted {
+            get {
+                return ResourceManager.GetString("ExitAlreadyCompleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All three departments must clear before the exit is completed.
+        /// </summary>
+        internal static string ExitDepartmentsNotCleared {
+            get {
+                return ResourceManager.GetString("ExitDepartmentsNotCleared", resourceCulture);
+            }
+        }
+        
         internal static string StudentStatusNotAllowed {
             get {
                 return ResourceManager.GetString("StudentStatusNotAllowed", resourceCulture);

@@ -1,0 +1,67 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Enums;
+using FluentValidation;
+using FluentValidation.Results;
+using Microsoft.EntityFrameworkCore;
+
+namespace EducationPortal.Application.ExitClearances.Commands.CompleteExitClearance;
+
+/// <summary>
+/// The principal's final sign-off of an exit (EDP-54). Refused until Library, Inventory and Loans have all cleared, and once
+/// only: a completed exit is kept as the audit trail. Needs the HR &amp; Payroll module and the Approve right on the campus.
+/// </summary>
+[Authorize(Module = ModuleCode.HrPayroll, Right = AccessRight.Approve)]
+public record CompleteExitClearanceCommand
+{
+    /// <summary>The exit's public id. The route names it; an id in the body is ignored.</summary>
+    public Guid ExitId { get; init; }
+}
+
+public class CompleteExitClearanceCommandValidator : AbstractValidator<CompleteExitClearanceCommand>
+{
+    public CompleteExitClearanceCommandValidator()
+    {
+        RuleFor(c => c.ExitId).NotEmpty();
+    }
+}
+
+public class CompleteExitClearanceCommandHandler
+{
+    private readonly IApplicationDbContext _context;
+    private readonly ICampusAccess _campusAccess;
+    private readonly TimeProvider _timeProvider;
+
+    public CompleteExitClearanceCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider timeProvider)
+    {
+        _context = context;
+        _campusAccess = campusAccess;
+        _timeProvider = timeProvider;
+    }
+
+    public async Task Handle(CompleteExitClearanceCommand request, CancellationToken cancellationToken)
+    {
+        var exitId = await _context.ExitClearances.ResolveIdAsync(request.ExitId, cancellationToken);
+        var exit = await _context.ExitClearances.FirstAsync(e => e.Id == exitId, cancellationToken);
+
+        await _campusAccess.EnsureCampusAsync(exit.CampusId, ModuleCode.HrPayroll, AccessRight.Approve, cancellationToken);
+
+        if (exit.Status == ExitClearanceStatus.Completed)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                [new ValidationFailure(nameof(request.ExitId), ValidationMessages.ExitAlreadyCompleted)]);
+        }
+
+        if (!exit.AllDepartmentsCleared)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                [new ValidationFailure(nameof(request.ExitId), ValidationMessages.ExitDepartmentsNotCleared)]);
+        }
+
+        exit.Complete(_timeProvider.GetUtcNow());
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+}
