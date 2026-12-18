@@ -1812,6 +1812,8 @@
     "inventory.historyAsset": "Asset",
     "inventory.historySearch": "Search custody...",
     "inventory.noHistory": "Never handed over",
-    "inventory.noHistoryDescription": "This asset has not been handed to anyone yet."
+    "inventory.noHistoryDescription": "This asset has not been handed to anyone yet.",
+    "nav.admissions": "Admissions",
+    "nav.households": "Households"
   }
 }

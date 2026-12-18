@@ -1814,6 +1814,8 @@
     "inventory.historyAsset": "اثاثہ",
     "inventory.historySearch": "تحویل میں تلاش کریں...",
     "inventory.noHistory": "پہلے کبھی نہیں سونپا گیا",
-    "inventory.noHistoryDescription": "یہ اثاثہ ابھی تک کسی کو نہیں سونپا گیا۔"
+    "inventory.noHistoryDescription": "یہ اثاثہ ابھی تک کسی کو نہیں سونپا گیا۔",
+    "nav.admissions": "داخلہ",
+    "nav.households": "خاندان"
   }
 }

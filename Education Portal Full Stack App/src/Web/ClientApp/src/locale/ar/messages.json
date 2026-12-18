@@ -1814,6 +1814,8 @@
     "inventory.historyAsset": "الأصل",
     "inventory.historySearch": "ابحث في الحيازة...",
     "inventory.noHistory": "لم يُسلَّم من قبل",
-    "inventory.noHistoryDescription": "لم يُسلَّم هذا الأصل إلى أحد بعد."
+    "inventory.noHistoryDescription": "لم يُسلَّم هذا الأصل إلى أحد بعد.",
+    "nav.admissions": "القبول",
+    "nav.households": "الأسر"
   }
 }
