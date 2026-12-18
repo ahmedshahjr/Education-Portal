@@ -27,7 +27,7 @@ public class InventoryTests : TestBase
     public async Task ShouldIssueAndReturnAnAssetWithOneCustodianAtATime()
     {
         var school = await SetUpSchoolAsync("Inventory Custody", "inventory-custody.localhost");
-        var campus = await MainCampusPublicIdAsync(school.Id);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
         var teacher = await StaffAsync(school.Id, "Sara", "Ahmed");
         var other = await StaffAsync(school.Id, "Ali", "Khan");
@@ -55,7 +55,7 @@ public class InventoryTests : TestBase
     public async Task ShouldRefuseADuplicateSerialNumberOnTheSameCampus()
     {
         var school = await SetUpSchoolAsync("Inventory Serial", "inventory-serial.localhost");
-        var campus = await MainCampusPublicIdAsync(school.Id);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
 
         await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "PRJ-9", Name = "Projector", Category = "AV" });
@@ -66,7 +66,7 @@ public class InventoryTests : TestBase
     public async Task ShouldKeepTheInventoryDepartmentOpenWhileTheLeavingPersonStillHoldsAnAsset()
     {
         var school = await SetUpSchoolAsync("Inventory Exit", "inventory-exit.localhost");
-        var campus = await MainCampusPublicIdAsync(school.Id);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
         var teacher = await StaffAsync(school.Id, "Noor", "Ali");
         var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "TAB-4", Name = "Tablet", Category = "IT" });
@@ -92,7 +92,7 @@ public class InventoryTests : TestBase
     public async Task ShouldNotShowOrChangeAnotherSchoolsAssetAndRefuseAModuleThatIsOff()
     {
         var one = await SetUpSchoolAsync("Inventory Isolation One", "inventory-iso-one.localhost");
-        var campusOfOne = await MainCampusPublicIdAsync(one.Id);
+        var campusOfOne = await TestApp.MainCampusPublicIdAsync(one.Id);
         TestApp.UseTenant(one.Id);
         var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campusOfOne, SerialNumber = "CAM-1", Name = "Camera", Category = "Security" });
 
@@ -104,7 +104,7 @@ public class InventoryTests : TestBase
 
         // A school whose Inventory module is off is refused (403, MODULE_NOT_ENABLED), before anything else is checked.
         var three = await SetUpSchoolAsync("Inventory Module Off", "inventory-module-off.localhost", includeInventory: false);
-        var campusOfThree = await MainCampusPublicIdAsync(three.Id);
+        var campusOfThree = await TestApp.MainCampusPublicIdAsync(three.Id);
         TestApp.UseTenant(three.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campusOfThree, SerialNumber = "X-1", Name = "Thing", Category = "Misc" }));
     }
@@ -113,18 +113,8 @@ public class InventoryTests : TestBase
         await TestApp.SendAsync<IReadOnlyList<InventoryUnitDto>>(new GetInventoryUnitsQuery { CampusId = campus });
 
     private static async Task<Guid> StaffAsync(int schoolId, string firstName, string lastName) =>
-        await PersonAsync(schoolId, firstName, UserType.Teacher, lastName);
+        await TestApp.PersonAsync(schoolId, firstName, UserType.Teacher, lastName);
 
-    private static async Task<Guid> PersonAsync(int schoolId, string firstName, UserType type, string lastName = "Person")
-    {
-        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
-        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var person = UserDetails.Create(schoolId, firstName, null, lastName, type, null);
-        context.UserDetails.Add(person);
-        await context.SaveChangesAsync();
-        return person.PublicId;
-    }
 
     private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain, bool includeInventory = true)
     {
@@ -138,13 +128,5 @@ public class InventoryTests : TestBase
         await TestApp.SubscribeAsync(school.Id, modules.ToArray());
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         return school;
-    }
-
-    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
-    {
-        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
-        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
     }
 }

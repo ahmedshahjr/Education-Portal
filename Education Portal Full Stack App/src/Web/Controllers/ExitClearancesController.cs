@@ -2,7 +2,9 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
 using EducationPortal.Application.ExitClearances.Commands.CompleteExitClearance;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.ExitClearances.Queries.GetExitClearances;
+using EducationPortal.Application.ExitClearances.Queries.GetNoDuesCertificate;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +19,9 @@ public class ExitClearancesController(
     GetExitClearancesQueryHandler getExits,
     StartExitClearanceCommandHandler start,
     ClearExitDepartmentCommandHandler clearDepartment,
-    CompleteExitClearanceCommandHandler complete) : ApiControllerBase
+    CompleteExitClearanceCommandHandler complete,
+    GetNoDuesCertificateQueryHandler noDuesCertificate,
+    INoDuesCertificateRenderer certificateRenderer) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the staff exits")]
@@ -62,5 +66,17 @@ public class ExitClearancesController(
         await rules.CheckAsync(request, cancellationToken);
         await complete.Handle(request, cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("{id:guid}/no-dues-certificate")]
+    [Produces("application/pdf")]
+    [EndpointSummary("The No-Dues certificate of a staff exit")]
+    [EndpointDescription("The PDF of the certificate, once the Library, Inventory and Loans departments have all cleared the exit. Needs the HR & Payroll module and the View right on the exit's campus.")]
+    public async Task<IActionResult> GetNoDuesCertificate(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetNoDuesCertificateQuery { ExitId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        var content = await noDuesCertificate.Handle(query, cancellationToken);
+        return File(certificateRenderer.Render(content), "application/pdf", "no-dues-certificate.pdf");
     }
 }

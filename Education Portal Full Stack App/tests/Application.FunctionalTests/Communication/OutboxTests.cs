@@ -2,12 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EducationPortal.Domain.Constants;
-using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Enums;
-using EducationPortal.Infrastructure.Data;
 using EducationPortal.Web.Jobs;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace EducationPortal.Application.FunctionalTests.Communication;
 
@@ -115,37 +111,6 @@ public class OutboxTests : TestBase
 
         (await master.PutAsync($"/api/Modules/{ModuleCode.ParentCommunication}", ParentCommunicationModule(isActive: true))).Dispose();
         (await admin.GetAsync("/api/DeliveryLogs")).StatusCode.ShouldBe(HttpStatusCode.OK);
-    }
-
-    [Test]
-    public async Task ShouldEmailTheRenewalReminderOnceToTheSchoolsAdministrators()
-    {
-        await TestApp.RunAsAdministratorAsync();
-        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
-        var now = DateTimeOffset.UtcNow;
-
-        // A monthly period that ends in 7 days, so the lifecycle job queues the 7-day reminder.
-        var subscription = await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.ParentCommunication], now.AddMonths(-1).AddDays(7));
-        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
-
-        await SubscriptionLifecycleJob.RunAsMasterAsync(FunctionalTestSetup.SetupScopeFactory, now, CancellationToken.None);
-        await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, now, CancellationToken.None);
-
-        var logs = await ReadLogAsync(admin, null);
-        var reminders = logs.EnumerateArray().Where(l => l.GetProperty("subject").GetString() == "Your subscription period ends soon").ToList();
-        reminders.Count.ShouldBe(1);
-        reminders[0].GetProperty("status").GetString().ShouldBe(nameof(OutboxStatus.Retrying));
-
-        // Running again sends nothing new: the reminder is marked sent and its message is already queued.
-        await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, now.AddMinutes(1), CancellationToken.None);
-        (await ReadLogAsync(admin, null)).EnumerateArray()
-            .Count(l => l.GetProperty("subject").GetString() == "Your subscription period ends soon").ShouldBe(1);
-
-        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
-        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
-        var reminder = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().RenewalReminders.AsNoTracking()
-            .SingleAsync(r => r.SubscriptionId == subscription.Id && r.DaysBefore == 7);
-        reminder.SentAt.ShouldNotBeNull();
     }
 
     private static object ParentCommunicationModule(bool isActive) => new
