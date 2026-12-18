@@ -1,0 +1,121 @@
+<app-page-header i18n-title="@@staff.onboardTitle" title="Onboard staff"></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    @for (message of errors(); track message) {
+      <p class="mm-staff__error" role="alert">{{ message }}</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" class="mm-staff__form" novalidate>
+      <mat-form-field>
+        <mat-label i18n="@@staff.person">Person</mat-label>
+        <mat-select formControlName="person" required>
+          @for (person of people(); track person.id) {
+            <mat-option [value]="person.id">{{ personName(person) }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@staff.personRequired">Choose a person of the school.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@staff.campus">Primary campus</mat-label>
+        <mat-select formControlName="campus" required>
+          @for (campus of campusList(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error i18n="@@staff.campusRequired">Choose a campus.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@staff.track">Track</mat-label>
+        <mat-select formControlName="track" required>
+          @for (track of tracks; track track) {
+            <mat-option [value]="track">{{ trackLabel(track) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@staff.contract">Contract type</mat-label>
+        <mat-select formControlName="contractType" required>
+          @for (contract of contracts; track contract) {
+            <mat-option [value]="contract">{{ contractLabel(contract) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@staff.dateOfBirth">Date of birth</mat-label>
+        <input matInput [matDatepicker]="dob" formControlName="dateOfBirth" required />
+        <mat-datepicker-toggle matIconSuffix [for]="dob"></mat-datepicker-toggle>
+        <mat-datepicker #dob></mat-datepicker>
+        @if (form.controls.dateOfBirth.hasError('tooYoung')) {
+          <mat-error i18n="@@staff.tooYoung">A staff member must be at least 18 years old.</mat-error>
+        } @else {
+          <mat-error i18n="@@staff.dateOfBirthRequired">Enter the date of birth.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@staff.joiningDate">Joining date</mat-label>
+        <input matInput [matDatepicker]="joined" formControlName="joiningDate" required />
+        <mat-datepicker-toggle matIconSuffix [for]="joined"></mat-datepicker-toggle>
+        <mat-datepicker #joined></mat-datepicker>
+        <mat-error i18n="@@staff.joiningDateRequired">Enter the joining date.</mat-error>
+      </mat-form-field>
+
+      @if (form.controls.track.value === teachingTrack) {
+        <mat-form-field>
+          <mat-label i18n="@@staff.qualification">Highest qualification</mat-label>
+          <input matInput formControlName="highestQualification" [maxlength]="qualificationMax" />
+          <mat-error i18n="@@staff.qualificationRequired">Enter the highest qualification.</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label i18n="@@staff.weeklyPeriods">Maximum weekly periods</mat-label>
+          <input matInput type="number" formControlName="maxWeeklyPeriods" min="1" max="45" step="1" />
+          @if (form.controls.maxWeeklyPeriods.hasError('periodsOutOfRange')) {
+            <mat-error i18n="@@staff.weeklyPeriodsRange">The weekly period cap is from 1 to 45.</mat-error>
+          } @else {
+            <mat-error i18n="@@staff.weeklyPeriodsRequired">Enter the weekly period cap.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-checkbox formControlName="substituteEligible" i18n="@@staff.substitute">Can cover for absent colleagues</mat-checkbox>
+      }
+
+      @if (form.controls.track.value === nonTeachingTrack) {
+        <mat-form-field>
+          <mat-label i18n="@@staff.department">Department</mat-label>
+          <mat-select formControlName="department">
+            @for (department of departments; track department) {
+              <mat-option [value]="department">{{ departmentLabel(department) }}</mat-option>
+            }
+          </mat-select>
+          <mat-error i18n="@@staff.departmentRequired">Choose a department.</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label i18n="@@staff.designation">Designation</mat-label>
+          <input matInput formControlName="designation" [maxlength]="designationMax" />
+          <mat-error i18n="@@staff.designationRequired">Enter the designation.</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label i18n="@@staff.shift">Shift roster</mat-label>
+          <mat-select formControlName="shiftRoster">
+            @for (shift of shifts; track shift) {
+              <mat-option [value]="shift">{{ shiftLabel(shift) }}</mat-option>
+            }
+          </mat-select>
+          <mat-error i18n="@@staff.shiftRequired">Choose a shift roster.</mat-error>
+        </mat-form-field>
+      }
+
+      <div class="mm-staff__actions">
+        <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staff.save">Onboard</button>
+      </div>
+    </form>
+  </mat-card-content>
+</mat-card>

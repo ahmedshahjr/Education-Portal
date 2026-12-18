@@ -1,0 +1,35 @@
+<app-page-header i18n-title="@@staff.directoryTitle" title="Staff"></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    @if (loadError(); as message) {
+      <p class="mm-staff__error" role="alert">{{ message }}</p>
+    }
+
+    <div class="mm-staff__toolbar">
+      <mat-form-field>
+        <mat-label i18n="@@staff.filterTrack">Track</mat-label>
+        <mat-select [value]="track()" (valueChange)="chooseTrack($event)">
+          <mat-option [value]="null" i18n="@@staff.allTracks">All tracks</mat-option>
+          @for (option of tracks; track option) {
+            <mat-option [value]="option">{{ trackLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <button mat-flat-button type="button" (click)="onboard()" i18n="@@staff.onboardAction">Onboard staff</button>
+    </div>
+
+    <app-data-table
+      [data]="rows()"
+      [columns]="columns"
+      searchPlaceholder="Search by code or name..."
+      i18n-searchPlaceholder="@@staff.search"
+      emptyTitle="No staff yet"
+      i18n-emptyTitle="@@staff.empty"
+      emptyDescription="Staff appear here once they are onboarded."
+      i18n-emptyDescription="@@staff.emptyDescription"
+      (rowClick)="open($event)"
+    />
+  </mat-card-content>
+</mat-card>
