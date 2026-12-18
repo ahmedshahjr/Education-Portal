@@ -232,9 +232,25 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'journal-vouchers',
+        canActivate: [
+          moduleGuard(MODULE_CODES.accounting),
+          rightsGuard(MODULE_CODES.accounting, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/accounting/vouchers.page').then(
+            (m) => m.VouchersPage,
+          ),
+      },
+      {
         path: 'inventory',
         canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
         loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
+      },
+      {
+        path: 'library',
+        canActivate: [moduleGuard(MODULE_CODES.library), rightsGuard(MODULE_CODES.library, AccessRight.View)],
+        loadComponent: () => import('./features/library/library.page').then((m) => m.LibraryPage),
       },
       {
         path: 'academic-calendar',
@@ -368,6 +384,11 @@ export const routes: Routes = [
         ],
         loadComponent: () =>
           import('./features/exams/exams.page').then((m) => m.ExamsPage),
+      },
+      {
+        path: 'attendance',
+        canActivate: [rightsGuard(MODULE_CODES.attendance, AccessRight.View), moduleGuard(MODULE_CODES.attendance)],
+        loadComponent: () => import('./features/attendance/attendance-register.page').then((m) => m.AttendanceRegisterPage),
       },
       {
         path: 'timetable',

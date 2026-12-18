@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EducationPortal.Domain.Constants;
-using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
 using EducationPortal.Web.Jobs;

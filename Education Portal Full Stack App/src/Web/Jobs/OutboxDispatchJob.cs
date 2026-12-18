@@ -69,8 +69,9 @@ public sealed class OutboxDispatchJob : IJob
         currentTenant.Set(new ResolvedTenant(master.Id, master.TenantId, IsMaster: true));
         currentTenant.GrantMasterBypass();
 
-        // Reminders become outbox messages first, so this run can send them.
-        await services.GetRequiredService<QueueRenewalRemindersCommandHandler>().Handle(new QueueRenewalRemindersCommand { Now = now }, cancellationToken);
+        // Renewal reminders become outbox messages first, so the dispatch below sends them in the same run.
+        var reminders = services.GetRequiredService<QueueRenewalRemindersCommandHandler>();
+        await reminders.Handle(new QueueRenewalRemindersCommand { Now = now }, cancellationToken);
 
         var handler = services.GetRequiredService<DispatchOutboxCommandHandler>();
         return await handler.Handle(new DispatchOutboxCommand { Now = now }, cancellationToken);
