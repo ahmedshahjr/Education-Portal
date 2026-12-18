@@ -66,6 +66,8 @@ public static class DatabaseSchemas
 
         [typeof(FeeConcession)] = Fees,
         [typeof(LedgerAccount)] = Accounting,
+        [typeof(JournalEntry)] = Accounting,
+        [typeof(JournalLine)] = Accounting,
 
         [typeof(FeeHead)] = Fees,
         [typeof(FeeSchedule)] = Fees,
