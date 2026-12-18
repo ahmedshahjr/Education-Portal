@@ -1487,7 +1487,7 @@
     "inventory.register": "تسجيل",
     "inventory.issueHeading": "تسليم أصل",
     "inventory.asset": "الأصل",
-    "inventory.holder": "معرّف الموظف",
+    "inventory.holder": "عضو الموظفين",
     "inventory.issueCondition": "الحالة عند التسليم",
     "inventory.issue": "تسليم",
     "inventory.returnHeading": "استرداد أصل",
