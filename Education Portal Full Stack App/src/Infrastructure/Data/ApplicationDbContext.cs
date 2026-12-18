@@ -101,6 +101,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<FeeSchedule> FeeSchedules => Set<FeeSchedule>();
 
+    public DbSet<FeeInvoice> FeeInvoices => Set<FeeInvoice>();
+
+    public DbSet<FeeInstallment> FeeInstallments => Set<FeeInstallment>();
+
     public DbSet<SchoolPhoto> SchoolPhotos => Set<SchoolPhoto>();
 
     public DbSet<AdmissionEnquiry> AdmissionEnquiries => Set<AdmissionEnquiry>();
@@ -136,6 +140,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<Shift> Shifts => Set<Shift>();
 
     public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
+
+    public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+
+    public DbSet<JournalLine> JournalLines => Set<JournalLine>();
 
     public DbSet<Holiday> Holidays => Set<Holiday>();
 

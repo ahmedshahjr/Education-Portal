@@ -1,0 +1,134 @@
+using EducationPortal.Domain.Common;
+using EducationPortal.Domain.Enums;
+
+namespace EducationPortal.Domain.Entities;
+
+/// <summary>
+/// A student's fee invoice for one billing period (the table <c>FeeInvoices</c>, EDP-41). Issued by bulk billing, at most one
+/// per student, year and period. Amounts are immutable once issued; late fines accrue on the invoice after its due date.
+/// </summary>
+public class FeeInvoice : BaseAuditableEntity, ITenantOwned
+{
+    public const int NumberMaxLength = 20;
+    public const int AcademicYearMaxLength = 9;
+    public const int BillingPeriodLength = 7;
+
+    private readonly List<FeeInvoiceLine> _lines = [];
+
+    private FeeInvoice()
+    {
+        // For EF Core.
+        Number = string.Empty;
+        AcademicYear = string.Empty;
+        BillingPeriod = string.Empty;
+    }
+
+    /// <summary>Issues an invoice from its lines. The totals are computed here; the lines are not empty.</summary>
+    public static FeeInvoice Issue(
+        int schoolId,
+        int campusId,
+        int studentUserDetailsId,
+        string academicYear,
+        string billingPeriod,
+        DateOnly dueDate,
+        string number,
+        IReadOnlyList<FeeInvoiceLine> lines)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(studentUserDetailsId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(academicYear);
+        ArgumentException.ThrowIfNullOrWhiteSpace(number);
+        if (!BillingPeriodPattern.IsValid(billingPeriod))
+        {
+            throw new ArgumentException("A billing period is a year and a month, like 2026-04.", nameof(billingPeriod));
+        }
+
+        if (lines.Count == 0)
+        {
+            throw new ArgumentException("An invoice has at least one line.", nameof(lines));
+        }
+
+        var invoice = new FeeInvoice
+        {
+            SchoolId = schoolId,
+            CampusId = campusId,
+            StudentUserDetailsId = studentUserDetailsId,
+            AcademicYear = academicYear.Trim(),
+            BillingPeriod = billingPeriod,
+            DueDate = dueDate,
+            Number = number,
+            Status = FeeInvoiceStatus.Issued,
+        };
+        invoice._lines.AddRange(lines);
+        invoice.Gross = lines.Sum(l => l.Amount);
+        invoice.Discount = lines.Sum(l => l.Discount);
+        invoice.Net = invoice.Gross - invoice.Discount;
+        invoice.Balance = invoice.Net;
+        return invoice;
+    }
+
+    public int SchoolId { get; private set; }
+
+    public int CampusId { get; private set; }
+
+    /// <summary>The student's person record (<see cref="UserDetails"/>).</summary>
+    public int StudentUserDetailsId { get; private set; }
+
+    /// <summary>Unique within the school, shown on the invoice.</summary>
+    public string Number { get; private set; }
+
+    public string AcademicYear { get; private set; }
+
+    /// <summary>The billing period as <c>yyyy-MM</c>.</summary>
+    public string BillingPeriod { get; private set; }
+
+    public DateOnly DueDate { get; private set; }
+
+    public decimal Gross { get; private set; }
+
+    public decimal Discount { get; private set; }
+
+    public decimal Net { get; private set; }
+
+    public decimal LateFine { get; private set; }
+
+    public decimal Paid { get; private set; }
+
+    public decimal Balance { get; private set; }
+
+    public FeeInvoiceStatus Status { get; private set; }
+
+    public IReadOnlyList<FeeInvoiceLine> Lines => _lines.AsReadOnly();
+
+    /// <summary>
+    /// Accrues the late fines of an unpaid invoice that is past its due date: each line adds its own capped fine for the days
+    /// overdue. Idempotent for the same day: the fine is recomputed, never added twice.
+    /// </summary>
+    public void AccrueLateFines(DateOnly today)
+    {
+        if (Status is FeeInvoiceStatus.Voided or FeeInvoiceStatus.Paid || Balance - LateFine <= 0m || today <= DueDate)
+        {
+            return;
+        }
+
+        var daysOverdue = today.DayNumber - DueDate.DayNumber;
+        var fine = 0m;
+        foreach (var line in _lines)
+        {
+            line.SetLateFine(line.LateFineFor(daysOverdue));
+            fine += line.LateFine;
+        }
+
+        LateFine = fine;
+        Balance = Net + LateFine - Paid;
+        Status = FeeInvoiceStatus.Overdue;
+    }
+
+    /// <summary>Checks a billing period text, <c>yyyy-MM</c>.</summary>
+    public static class BillingPeriodPattern
+    {
+        public static bool IsValid(string? period) =>
+            period is { Length: BillingPeriodLength } && DateOnly.TryParseExact(period + "-01", "yyyy-MM-dd", out _);
+    }
+}
