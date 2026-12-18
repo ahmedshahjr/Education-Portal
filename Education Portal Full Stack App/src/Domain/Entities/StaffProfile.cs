@@ -17,6 +17,10 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
     public const int MinAge = 18;
     public const int MinWeeklyPeriodLimit = 1;
     public const int MaxWeeklyPeriodLimit = 45;
+    public const int RegionalStaffIdMaxLength = 30;
+    public const int EncryptedValueMaxLength = 512;
+    public const int IbanMaxLength = 34;
+    public const int BlindIndexLength = 64;
 
     private StaffProfile()
     {
@@ -163,4 +167,39 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
 
     /// <summary>Non-teaching track: the shift roster.</summary>
     public ShiftRoster? ShiftRoster { get; private set; }
+
+    /// <summary>The regional staff id, encrypted at rest (SEC-CRYPTO, EDP-4). Null until it is recorded.</summary>
+    public string? RegionalStaffIdEncrypted { get; private set; }
+
+    /// <summary>The last four characters of the regional staff id, the only part shown after saving.</summary>
+    public string? RegionalStaffIdLast4 { get; private set; }
+
+    /// <summary>The bank account (IBAN), encrypted at rest. Null until it is recorded.</summary>
+    public string? IbanEncrypted { get; private set; }
+
+    /// <summary>The last four characters of the IBAN, the only part shown after saving.</summary>
+    public string? IbanLast4 { get; private set; }
+
+    /// <summary>A keyed, school-salted hash of the IBAN, used to refuse the same account for two staff members (ADR-026).</summary>
+    public string? IbanBlindIndex { get; private set; }
+
+    /// <summary>Records the regional staff id, already encrypted, with its last four characters.</summary>
+    public void SetRegionalStaffId(string encrypted, string last4)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(encrypted);
+        ArgumentException.ThrowIfNullOrWhiteSpace(last4);
+        RegionalStaffIdEncrypted = encrypted;
+        RegionalStaffIdLast4 = last4;
+    }
+
+    /// <summary>Records the IBAN, already encrypted, with its last four characters and blind index.</summary>
+    public void SetIban(string encrypted, string last4, string blindIndex)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(encrypted);
+        ArgumentException.ThrowIfNullOrWhiteSpace(last4);
+        ArgumentException.ThrowIfNullOrWhiteSpace(blindIndex);
+        IbanEncrypted = encrypted;
+        IbanLast4 = last4;
+        IbanBlindIndex = blindIndex;
+    }
 }

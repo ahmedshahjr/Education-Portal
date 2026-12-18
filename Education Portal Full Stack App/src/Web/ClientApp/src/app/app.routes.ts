@@ -1,5 +1,14 @@
 import { Routes } from '@angular/router';
-import { administratorGuard, anyRightGuard, authGuard, masterAdministratorGuard, moduleGuard, parentGuard, rightsGuard, signedInGuard } from './core/auth/auth.guards';
+import {
+  administratorGuard,
+  anyRightGuard,
+  authGuard,
+  masterAdministratorGuard,
+  moduleGuard,
+  parentGuard,
+  rightsGuard,
+  signedInGuard,
+} from './core/auth/auth.guards';
 import { AccessRight } from './web-api-client';
 import { MODULE_CODES } from './core/modules/modules.service';
 
@@ -7,214 +16,362 @@ export const routes: Routes = [
   {
     path: 'login',
     title: $localize`:@@login.pageTitle:Sign in`,
-    loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
+    loadComponent: () =>
+      import('./features/auth/login.page').then((m) => m.LoginPage),
   },
   {
     path: 'register-school',
     title: $localize`:@@registerSchool.pageTitle:Register your school`,
-    loadComponent: () => import('./features/school-requests/register-school.page').then((m) => m.RegisterSchoolPage),
+    loadComponent: () =>
+      import('./features/school-requests/register-school.page').then(
+        (m) => m.RegisterSchoolPage,
+      ),
   },
   {
     path: 'request-school',
     title: $localize`:@@requestSchool.pageTitle:Request a school`,
-    loadComponent: () => import('./features/school-requests/request-school.page').then((m) => m.RequestSchoolPage),
+    loadComponent: () =>
+      import('./features/school-requests/request-school.page').then(
+        (m) => m.RequestSchoolPage,
+      ),
   },
   {
     path: 'change-password',
     title: $localize`:@@changePassword.pageTitle:Choose your password`,
     canActivate: [signedInGuard],
-    loadComponent: () => import('./features/account/change-password.page').then((m) => m.ChangePasswordPage),
+    loadComponent: () =>
+      import('./features/account/change-password.page').then(
+        (m) => m.ChangePasswordPage,
+      ),
   },
   {
     path: '',
-    loadComponent: () => import('./shared/components/app-layout/app-layout.component').then((m) => m.AppLayoutComponent),
+    loadComponent: () =>
+      import('./shared/components/app-layout/app-layout.component').then(
+        (m) => m.AppLayoutComponent,
+      ),
     canActivate: [authGuard],
     children: [
       {
         path: '',
         pathMatch: 'full',
-        loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
+        loadComponent: () =>
+          import('./features/home/home.page').then((m) => m.HomePage),
       },
       {
         path: 'settings/branding',
         canActivate: [administratorGuard],
         loadComponent: () =>
-          import('./features/branding/branding-settings.page').then((m) => m.BrandingSettingsPage),
+          import('./features/branding/branding-settings.page').then(
+            (m) => m.BrandingSettingsPage,
+          ),
       },
       {
         path: 'settings/campus-codes',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.campus)],
-        loadComponent: () => import('./features/settings/campus-codes.page').then((m) => m.CampusCodesPage),
+        loadComponent: () =>
+          import('./features/settings/campus-codes.page').then(
+            (m) => m.CampusCodesPage,
+          ),
       },
       {
         path: 'campuses',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.campus)],
-        loadComponent: () => import('./features/campuses/campuses.page').then((m) => m.CampusesPage),
+        loadComponent: () =>
+          import('./features/campuses/campuses.page').then(
+            (m) => m.CampusesPage,
+          ),
       },
       {
         // Adding a campus has its own page (like roles and people, ADR-024); it comes before any campus id route.
         path: 'campuses/new',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.campus)],
-        loadComponent: () => import('./features/campuses/campus-page.component').then((m) => m.CampusPageComponent),
+        loadComponent: () =>
+          import('./features/campuses/campus-page.component').then(
+            (m) => m.CampusPageComponent,
+          ),
       },
       {
         path: 'subscription',
         canActivate: [administratorGuard],
-        loadComponent: () => import('./features/subscription/my-subscription.page').then((m) => m.MySubscriptionPage),
+        loadComponent: () =>
+          import('./features/subscription/my-subscription.page').then(
+            (m) => m.MySubscriptionPage,
+          ),
       },
       {
         path: 'schools',
         canActivate: [masterAdministratorGuard],
-        loadComponent: () => import('./features/schools/schools.page').then((m) => m.SchoolsPage),
+        loadComponent: () =>
+          import('./features/schools/schools.page').then((m) => m.SchoolsPage),
       },
       {
         path: 'schools/:schoolId',
         canActivate: [masterAdministratorGuard],
-        loadComponent: () => import('./features/schools/school-edit.page').then((m) => m.SchoolEditPage),
+        loadComponent: () =>
+          import('./features/schools/school-edit.page').then(
+            (m) => m.SchoolEditPage,
+          ),
       },
       {
         path: 'schools/:schoolId/branding',
         canActivate: [masterAdministratorGuard],
-        loadComponent: () => import('./features/schools/school-branding.page').then((m) => m.SchoolBrandingPage),
+        loadComponent: () =>
+          import('./features/schools/school-branding.page').then(
+            (m) => m.SchoolBrandingPage,
+          ),
       },
       {
         path: 'add-on-requests',
         canActivate: [masterAdministratorGuard],
-        loadComponent: () => import('./features/add-on-requests/add-on-requests.page').then((m) => m.AddOnRequestsPage),
+        loadComponent: () =>
+          import('./features/add-on-requests/add-on-requests.page').then(
+            (m) => m.AddOnRequestsPage,
+          ),
       },
       {
         path: 'development-data',
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>
-          import('./features/development-data/development-data.page').then((m) => m.DevelopmentDataPage),
+          import('./features/development-data/development-data.page').then(
+            (m) => m.DevelopmentDataPage,
+          ),
       },
       {
         path: 'countries',
         canActivate: [masterAdministratorGuard],
-        loadComponent: () => import('./features/countries/countries.page').then((m) => m.CountriesPage),
+        loadComponent: () =>
+          import('./features/countries/countries.page').then(
+            (m) => m.CountriesPage,
+          ),
       },
       {
         path: 'country-packs',
         canActivate: [masterAdministratorGuard],
-        loadComponent: () => import('./features/country-packs/country-packs.page').then((m) => m.CountryPacksPage),
+        loadComponent: () =>
+          import('./features/country-packs/country-packs.page').then(
+            (m) => m.CountryPacksPage,
+          ),
       },
       {
         path: 'modules',
         canActivate: [masterAdministratorGuard],
-        loadComponent: () => import('./features/modules/modules.page').then((m) => m.ModulesPage),
+        loadComponent: () =>
+          import('./features/modules/modules.page').then((m) => m.ModulesPage),
       },
       {
         path: 'people',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.staff)],
-        loadComponent: () => import('./features/people/people.page').then((m) => m.PeoplePage),
+        loadComponent: () =>
+          import('./features/people/people.page').then((m) => m.PeoplePage),
       },
       {
         // A person's own page: `new` adds one, an id changes one (large entities get pages, ADR-024).
         path: 'people/:id',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.staff)],
-        loadComponent: () => import('./features/people/person-page.component').then((m) => m.PersonPageComponent),
+        loadComponent: () =>
+          import('./features/people/person-page.component').then(
+            (m) => m.PersonPageComponent,
+          ),
       },
       {
         path: 'roles',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.usersRoles)],
-        loadComponent: () => import('./features/roles/roles.page').then((m) => m.RolesPage),
+        loadComponent: () =>
+          import('./features/roles/roles.page').then((m) => m.RolesPage),
       },
       {
         // Changing a role has its own page too (its rights grid is too large for a dialog, ADR-024).
         path: 'roles/:id',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.usersRoles)],
-        loadComponent: () => import('./features/roles/role-page.component').then((m) => m.RolePageComponent),
+        loadComponent: () =>
+          import('./features/roles/role-page.component').then(
+            (m) => m.RolePageComponent,
+          ),
       },
       {
         // Adding a role has its own page, not a dialog (requested).
         path: 'roles/new',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.usersRoles)],
-        loadComponent: () => import('./features/roles/role-page.component').then((m) => m.RolePageComponent),
+        loadComponent: () =>
+          import('./features/roles/role-page.component').then(
+            (m) => m.RolePageComponent,
+          ),
       },
       {
         path: 'admissions',
-        canActivate: [moduleGuard(MODULE_CODES.admissions), rightsGuard(MODULE_CODES.admissions, AccessRight.View)],
-        loadComponent: () => import('./features/admissions/admissions.page').then((m) => m.AdmissionsPage),
+        canActivate: [
+          moduleGuard(MODULE_CODES.admissions),
+          rightsGuard(MODULE_CODES.admissions, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/admissions/admissions.page').then(
+            (m) => m.AdmissionsPage,
+          ),
       },
       {
         path: 'data-locks',
-        canActivate: [moduleGuard(MODULE_CODES.dataLocks), rightsGuard(MODULE_CODES.dataLocks, AccessRight.View)],
-        loadComponent: () => import('./features/data-locks/data-locks.page').then((m) => m.DataLocksPage),
+        canActivate: [
+          moduleGuard(MODULE_CODES.dataLocks),
+          rightsGuard(MODULE_CODES.dataLocks, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/data-locks/data-locks.page').then(
+            (m) => m.DataLocksPage,
+          ),
+      },
+      {
+        path: 'chart-of-accounts',
+        canActivate: [
+          moduleGuard(MODULE_CODES.accounting),
+          rightsGuard(MODULE_CODES.accounting, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/accounting/chart-of-accounts.page').then(
+            (m) => m.ChartOfAccountsPage,
+          ),
+      },
+      {
+        path: 'inventory',
+        canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
+        loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
       },
       {
         path: 'academic-calendar',
-        canActivate: [rightsGuard(MODULE_CODES.academicSetup, AccessRight.View), moduleGuard(MODULE_CODES.academicSetup)],
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
+          moduleGuard(MODULE_CODES.academicSetup),
+        ],
         loadComponent: () =>
-          import('./features/academic-calendar/academic-calendar.page').then((m) => m.AcademicCalendarPage),
+          import('./features/academic-calendar/academic-calendar.page').then(
+            (m) => m.AcademicCalendarPage,
+          ),
       },
       {
         path: 'settings/school-details',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
         loadComponent: () =>
-          import('./features/school-details/school-details.page').then((m) => m.SchoolDetailsPage),
+          import('./features/school-details/school-details.page').then(
+            (m) => m.SchoolDetailsPage,
+          ),
       },
       {
         path: 'students',
-        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.View)],
+        canActivate: [
+          moduleGuard(MODULE_CODES.students),
+          rightsGuard(MODULE_CODES.students, AccessRight.View),
+        ],
         loadComponent: () =>
-          import('./features/student-directory/student-directory.page').then((m) => m.StudentDirectoryPage),
+          import('./features/student-directory/student-directory.page').then(
+            (m) => m.StudentDirectoryPage,
+          ),
       },
       {
         path: 'households',
-        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.View)],
-        loadComponent: () => import('./features/households/households.page').then((m) => m.HouseholdsPage),
+        canActivate: [
+          moduleGuard(MODULE_CODES.students),
+          rightsGuard(MODULE_CODES.students, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/households/households.page').then(
+            (m) => m.HouseholdsPage,
+          ),
       },
       {
         path: 'households/:id',
-        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.View)],
+        canActivate: [
+          moduleGuard(MODULE_CODES.students),
+          rightsGuard(MODULE_CODES.students, AccessRight.View),
+        ],
         loadComponent: () =>
-          import('./features/households/household-profile.page').then((m) => m.HouseholdProfilePage),
+          import('./features/households/household-profile.page').then(
+            (m) => m.HouseholdProfilePage,
+          ),
       },
       {
         path: 'class-offerings',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
         loadComponent: () =>
-          import('./features/class-offerings/class-offerings.page').then((m) => m.ClassOfferingsPage),
+          import('./features/class-offerings/class-offerings.page').then(
+            (m) => m.ClassOfferingsPage,
+          ),
       },
       {
         path: 'school-page',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
-        loadComponent: () => import('./features/school-page/school-page.page').then((m) => m.SchoolPagePage),
+        loadComponent: () =>
+          import('./features/school-page/school-page.page').then(
+            (m) => m.SchoolPagePage,
+          ),
       },
       {
         path: 'academics',
-        canActivate: [rightsGuard(MODULE_CODES.academicSetup, AccessRight.View), moduleGuard(MODULE_CODES.academicSetup)],
-        loadComponent: () => import('./features/academics/academics.page').then((m) => m.AcademicsPage),
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
+          moduleGuard(MODULE_CODES.academicSetup),
+        ],
+        loadComponent: () =>
+          import('./features/academics/academics.page').then(
+            (m) => m.AcademicsPage,
+          ),
       },
       {
         path: 'student-admissions',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.students)],
-        loadComponent: () => import('./features/academics/student-admission.page').then((m) => m.StudentAdmissionPage),
+        loadComponent: () =>
+          import('./features/academics/student-admission.page').then(
+            (m) => m.StudentAdmissionPage,
+          ),
       },
       {
         path: 'student-import',
-        canActivate: [rightsGuard(MODULE_CODES.students, AccessRight.Create), moduleGuard(MODULE_CODES.students)],
-        loadComponent: () => import('./features/student-import/student-import.page').then((m) => m.StudentImportPage),
+        canActivate: [
+          rightsGuard(MODULE_CODES.students, AccessRight.Create),
+          moduleGuard(MODULE_CODES.students),
+        ],
+        loadComponent: () =>
+          import('./features/student-import/student-import.page').then(
+            (m) => m.StudentImportPage,
+          ),
       },
       {
         path: 'student-import/history',
-        canActivate: [rightsGuard(MODULE_CODES.students, AccessRight.View), moduleGuard(MODULE_CODES.students)],
-        loadComponent: () => import('./features/student-import/student-import-history.page').then((m) => m.StudentImportHistoryPage),
+        canActivate: [
+          rightsGuard(MODULE_CODES.students, AccessRight.View),
+          moduleGuard(MODULE_CODES.students),
+        ],
+        loadComponent: () =>
+          import('./features/student-import/student-import-history.page').then(
+            (m) => m.StudentImportHistoryPage,
+          ),
       },
       {
         path: 'exams',
-        canActivate: [rightsGuard(MODULE_CODES.exams, AccessRight.View), moduleGuard(MODULE_CODES.exams)],
-        loadComponent: () => import('./features/exams/exams.page').then((m) => m.ExamsPage),
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/exams/exams.page').then((m) => m.ExamsPage),
       },
       {
         path: 'timetable',
-        canActivate: [rightsGuard(MODULE_CODES.timetable, AccessRight.View), moduleGuard(MODULE_CODES.timetable)],
-        loadComponent: () => import('./features/timetable/timetable.page').then((m) => m.TimetablePage),
+        canActivate: [
+          rightsGuard(MODULE_CODES.timetable, AccessRight.View),
+          moduleGuard(MODULE_CODES.timetable),
+        ],
+        loadComponent: () =>
+          import('./features/timetable/timetable.page').then(
+            (m) => m.TimetablePage,
+          ),
       },
       {
         path: 'events',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
-        loadComponent: () => import('./features/school-events/school-events.page').then((m) => m.SchoolEventsPage),
+        loadComponent: () =>
+          import('./features/school-events/school-events.page').then(
+            (m) => m.SchoolEventsPage,
+          ),
       },
       {
         path: 'communication',
@@ -225,33 +382,50 @@ export const routes: Routes = [
         path: 'school-requests',
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>
-          import('./features/school-requests/school-requests-queue.page').then((m) => m.SchoolRequestsQueuePage),
+          import('./features/school-requests/school-requests-queue.page').then(
+            (m) => m.SchoolRequestsQueuePage,
+          ),
       },
       {
         path: 'pricing',
         canActivate: [masterAdministratorGuard],
-        loadComponent: () => import('./features/pricing/pricing.page').then((m) => m.PricingPage),
+        loadComponent: () =>
+          import('./features/pricing/pricing.page').then((m) => m.PricingPage),
       },
       {
         path: 'invoices',
         canActivate: [masterAdministratorGuard],
-        loadComponent: () => import('./features/invoices/invoices.page').then((m) => m.InvoicesPage),
+        loadComponent: () =>
+          import('./features/invoices/invoices.page').then(
+            (m) => m.InvoicesPage,
+          ),
       },
       {
         path: 'audit',
         canActivate: [anyRightGuard(AccessRight.ViewHistory)],
-        loadComponent: () => import('./features/audit/audit.page').then((m) => m.AuditPage),
+        loadComponent: () =>
+          import('./features/audit/audit.page').then((m) => m.AuditPage),
       },
       {
         // The full-screen month calendar (R5.1): the school's holidays, events and school events for any signed-in user.
         path: 'calendar',
         canActivate: [authGuard, moduleGuard(MODULE_CODES.school)],
-        loadComponent: () => import('./features/calendar/calendar-month.page').then((m) => m.CalendarMonthPage),
+        loadComponent: () =>
+          import('./features/calendar/calendar-month.page').then(
+            (m) => m.CalendarMonthPage,
+          ),
       },
       {
         path: 'my-children',
-        canActivate: [authGuard, parentGuard, moduleGuard(MODULE_CODES.students)],
-        loadComponent: () => import('./features/my-children/my-children.page').then((m) => m.MyChildrenPage),
+        canActivate: [
+          authGuard,
+          parentGuard,
+          moduleGuard(MODULE_CODES.students),
+        ],
+        loadComponent: () =>
+          import('./features/my-children/my-children.page').then(
+            (m) => m.MyChildrenPage,
+          ),
       },
     ],
   },
