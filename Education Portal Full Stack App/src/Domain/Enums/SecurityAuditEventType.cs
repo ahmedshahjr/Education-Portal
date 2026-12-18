@@ -194,4 +194,17 @@ public enum SecurityAuditEventType
 
     /// <summary>A period lock's cutoff was set or moved, or a temporary unlock was granted or ended (EDP-6).</summary>
     PeriodLockChanged = 66,
+
+    /// <summary>A staff clearance was recorded or its status changed (EDP-53).</summary>
+    StaffClearanceChanged = 67,
+
+    /// <summary>A staff member's regional staff id or bank account (IBAN) was set. Never records the value (EDP-52).</summary>
+    StaffSecureDetailsChanged = 68,
+    /// <summary>A serialized asset was registered, issued, returned or retired (EDP-68).</summary>
+    InventoryChanged = 69,
+    /// <summary>A library title, copy or loan was added, issued, returned or written off (EDP-67).</summary>
+    LibraryChanged = 70,
+
+    /// <summary>A staff member's salary change was requested, approved or rejected (EDP-52). Never records the amount.</summary>
+    StaffSalaryChanged = 71,
 }

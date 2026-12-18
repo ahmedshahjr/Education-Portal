@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using EducationPortal.Application.Common.Interfaces;
@@ -31,6 +31,9 @@ public static class DependencyInjection
         builder.Services.AddHttpContextAccessor();
 
         builder.AddSubscriptionLifecycleJob();
+        builder.AddStaffClearanceAlertJob();
+        builder.AddOutboxDispatchJob();
+        builder.AddFeePostingJob();
 
         // Each request is answered in one of the languages of its school's country (TenantRequestLocalization).
         builder.Services.AddTenantRequestLocalization();
@@ -132,6 +135,70 @@ public static class DependencyInjection
             options.AddServerHeader = false;
             options.Limits.MaxRequestBodySize = 1024 * 1024;
         });
+    }
+
+    /// <summary>
+    /// The daily staff clearance expiry check (EDP-53), at 01:30 UTC. It always runs: it has no settings, and a run that finds
+    /// no clearance expiring queues nothing.
+    /// </summary>
+    private static void AddStaffClearanceAlertJob(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddQuartz(quartz =>
+        {
+            quartz.AddJob<StaffClearanceAlertJob>(job => job.WithIdentity(StaffClearanceAlertJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(StaffClearanceAlertJob.Key)
+                .WithIdentity(StaffClearanceAlertJob.DailyTrigger)
+                .WithCronSchedule(StaffClearanceAlertJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+
+        builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
+    }
+
+    /// <summary>
+    /// Schedules the fee posting job every five minutes (EDP-46). With <c>FeePosting:Enabled</c> false nothing is scheduled,
+    /// so tests post by calling the job by hand.
+    /// </summary>
+    private static void AddFeePostingJob(this IHostApplicationBuilder builder)
+    {
+        if (!builder.Configuration.GetValue("FeePosting:Enabled", true))
+        {
+            return;
+        }
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            quartz.AddJob<FeePostingJob>(job => job.WithIdentity(FeePostingJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(FeePostingJob.Key)
+                .WithIdentity(FeePostingJob.FiveMinuteTrigger)
+                .WithCronSchedule(FeePostingJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+
+        builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
+    }
+
+    /// <summary>
+    /// Schedules the outbox dispatch job every minute (T-011.1). With <c>OutboxDispatch:Enabled</c> false nothing is scheduled,
+    /// so tests dispatch by calling the job by hand.
+    /// </summary>
+    private static void AddOutboxDispatchJob(this IHostApplicationBuilder builder)
+    {
+        if (!builder.Configuration.GetValue("OutboxDispatch:Enabled", true))
+        {
+            return;
+        }
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            quartz.AddJob<OutboxDispatchJob>(job => job.WithIdentity(OutboxDispatchJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(OutboxDispatchJob.Key)
+                .WithIdentity(OutboxDispatchJob.MinuteTrigger)
+                .WithCronSchedule(OutboxDispatchJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+
+        builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
     }
 
     /// <summary>

@@ -1,0 +1,214 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { RightsService } from '../../core/rights/rights.service';
+import { API_BASE_URL } from '../../web-api-client';
+import { ExitClearancesPage } from './exit-clearances.page';
+
+const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+const CAMPUS = 'campus-1';
+const EXIT = 'exit-1';
+
+const CLEARED = { cleared: true, clearedAt: '2026-12-18T00:00:00Z', remarks: null };
+const PENDING = { cleared: false, clearedAt: null, remarks: null };
+
+function exit(overrides: Partial<Record<string, unknown>> = {}) {
+  return {
+    id: EXIT,
+    staffId: 'person-1',
+    staffName: 'Ali Khan',
+    campusId: CAMPUS,
+    type: 'Resignation',
+    exitDate: '2026-12-31',
+    status: 'InProgress',
+    library: PENDING,
+    inventory: CLEARED,
+    loans: CLEARED,
+    completedAt: null,
+    ...overrides,
+  };
+}
+
+/** The signed-in user's rights in the HR & Payroll module, on every campus. */
+function rights(...grants: string[]) {
+  return {
+    modules: [
+      {
+        module: 'HrPayroll',
+        rights: grants.map((right) => ({ right, allCampuses: true, campusIds: [] })),
+      },
+    ],
+    isParent: false,
+  };
+}
+
+async function render(grants: string[], exits: unknown[] = [exit()]) {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+  });
+  TestBed.inject(RightsService).load().subscribe();
+  const http = TestBed.inject(HttpTestingController);
+  http.expectOne('/api/Users/me/rights').flush(json(rights(...grants)));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const fixture = TestBed.createComponent(ExitClearancesPage);
+  fixture.detectChanges();
+  http.expectOne('/api/Campuses').flush(json([{ id: CAMPUS, name: 'Main campus' }]));
+  http.expectOne((r) => r.url.startsWith('/api/UserDetails')).flush(json([
+    { id: 'person-1', firstName: 'Ali', lastName: 'Khan', userType: 'Teacher' },
+    { id: 'student-1', firstName: 'Sara', lastName: 'Ahmed', userType: 'Student' },
+  ]));
+  http.expectOne((r) => r.url.startsWith('/api/ExitClearances')).flush(json(exits));
+  await settle(fixture);
+  return { fixture, http, element: fixture.nativeElement as HTMLElement };
+}
+
+/** The generated client reads each response asynchronously; let that finish, then draw the screen. */
+async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
+  await fixture.whenStable();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  fixture.detectChanges();
+}
+
+function buttonWithText(element: HTMLElement, text: string): HTMLButtonElement | undefined {
+  return Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.trim() === text);
+}
+
+describe('ExitClearancesPage (integration)', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+  });
+
+  it('shows each department with its sign-off state and the exit status', async () => {
+    const { element } = await render(['View', 'Approve']);
+
+    expect(element.textContent).toContain('Ali Khan');
+    expect(element.textContent).toContain('In progress');
+    expect(element.textContent).toContain('Library');
+    expect(buttonWithText(element, 'Sign off')).toBeDefined();
+    expect(element.querySelectorAll('.mm-exit__cleared').length).toBe(2);
+  });
+
+  it('offers to complete the exit only once all three departments have cleared', async () => {
+    const cleared = exit({ library: CLEARED, status: 'Cleared' });
+    const { element } = await render(['View', 'Approve'], [cleared]);
+
+    expect(buttonWithText(element, 'Complete exit')).toBeDefined();
+    expect(buttonWithText(element, 'Sign off')).toBeUndefined();
+  });
+
+  it('hides sign-off and completion from a user without the Approve right', async () => {
+    const cleared = exit({ library: CLEARED, status: 'Cleared' });
+    const { element } = await render(['View'], [cleared]);
+
+    expect(buttonWithText(element, 'Sign off')).toBeUndefined();
+    expect(buttonWithText(element, 'Complete exit')).toBeUndefined();
+  });
+
+  it('hides the start form from a user without the Create right', async () => {
+    const { element } = await render(['View']);
+
+    expect(element.querySelector('form.mm-exit__form')).toBeNull();
+  });
+
+  it('sends the department sign-off to the server for the exit it names', async () => {
+    const { element, http } = await render(['View', 'Approve']);
+
+    buttonWithText(element, 'Sign off')!.click();
+
+    const request = http.expectOne(`/api/ExitClearances/${EXIT}/departments`);
+    expect(request.request.method).toBe('POST');
+    expect(bodyOf(request).department).toBe('Library');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('offers the No-Dues certificate once the exit has cleared', async () => {
+    const cleared = exit({ library: CLEARED, inventory: CLEARED, loans: CLEARED, status: 'Cleared' });
+    const { element } = await render(['View'], [cleared]);
+
+    expect(buttonWithText(element, 'Download No-Dues certificate')).toBeDefined();
+  });
+
+  it('hides the No-Dues certificate while the exit is still in progress', async () => {
+    const { element } = await render(['View']);
+
+    expect(buttonWithText(element, 'Download No-Dues certificate')).toBeUndefined();
+  });
+
+  it('asks the server for the certificate of the exit and saves the PDF it returns', async () => {
+    const cleared = exit({ library: CLEARED, inventory: CLEARED, loans: CLEARED, status: 'Cleared' });
+    const { element, http } = await render(['View'], [cleared]);
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:certificate');
+    const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    buttonWithText(element, 'Download No-Dues certificate')!.click();
+
+    const request = http.expectOne(`/api/ExitClearances/${EXIT}/no-dues-certificate`);
+    expect(request.request.method).toBe('GET');
+    request.flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { headers: { 'Content-Type': 'application/pdf' } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(createUrl).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+    expect(revokeUrl).toHaveBeenCalledWith('blob:certificate');
+    createUrl.mockRestore();
+    revokeUrl.mockRestore();
+    click.mockRestore();
+    });
+
+  it('offers to re-check the automatic departments while the exit is in progress', async () => {
+    const { element } = await render(['View', 'Create']);
+
+    expect(buttonWithText(element, 'Re-check automatic departments')).toBeDefined();
+  });
+
+  it('hides the re-check from a user without the Create right', async () => {
+    const { element } = await render(['View', 'Approve']);
+
+    expect(buttonWithText(element, 'Re-check automatic departments')).toBeUndefined();
+  });
+
+  it('sends the re-check to the server for the exit it names', async () => {
+    const { element, http } = await render(['View', 'Create']);
+
+    buttonWithText(element, 'Re-check automatic departments')!.click();
+
+    const request = http.expectOne(`/api/ExitClearances/${EXIT}/recheck`);
+    expect(request.request.method).toBe('POST');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('does not send a start request while the reason is blank', async () => {
+    const { element, http } = await render(['View', 'Create']);
+    const form = element.querySelector<HTMLFormElement>('form.mm-exit__form')!;
+
+    form.dispatchEvent(new Event('submit'));
+
+    http.expectNone((r) => r.method === 'POST' && r.url === '/api/ExitClearances');
+  });
+
+  it('shows the load error when the exits cannot be read', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    });
+    TestBed.inject(RightsService).load().subscribe();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/Users/me/rights').flush(json(rights('View')));
+    const fixture = TestBed.createComponent(ExitClearancesPage);
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([]));
+    http.expectOne((r) => r.url.startsWith('/api/UserDetails')).flush(json([]));
+    http.expectOne((r) => r.url.startsWith('/api/ExitClearances')).flush(
+      json({ type: 'about:blank', title: 'Staff exits are not available', status: 403 }),
+      { status: 403, statusText: 'Forbidden' },
+    );
+    await settle(fixture);
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Staff exits could not be loaded');
+  });
+});
+
+function bodyOf(request: TestRequest): Record<string, unknown> {
+  return JSON.parse(String(request.request.body ?? '{}')) as Record<string, unknown>;
+}

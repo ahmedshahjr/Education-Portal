@@ -1,0 +1,65 @@
+.vouchers-page {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.vouchers-page__card {
+  padding: 1rem;
+}
+
+.vouchers-page__form {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+
+.vouchers-page__narration {
+  grid-column: span 2;
+}
+
+.vouchers-page__lines {
+  display: grid;
+  gap: 0.25rem;
+  grid-column: 1 / -1;
+}
+
+.vouchers-page__line {
+  align-items: center;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: 2fr 1fr 1fr auto;
+}
+
+.vouchers-page__actions {
+  display: flex;
+  gap: 0.5rem;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+
+.vouchers-page__table {
+  border-collapse: collapse;
+  inline-size: 100%;
+}
+
+.vouchers-page__table th,
+.vouchers-page__table td {
+  border-block-end: 1px solid var(--mm-outline-variant, #cac4d0);
+  padding: 0.5rem;
+  text-align: start;
+}
+
+.vouchers-page__reverse {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.vouchers-page__errors {
+  border-inline-start: 4px solid var(--mm-error, #b3261e);
+  padding: 0.75rem 1rem;
+}
+
+.vouchers-page__hint {
+  color: var(--mm-on-surface-variant, #49454f);
+}

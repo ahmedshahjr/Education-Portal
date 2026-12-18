@@ -102,6 +102,18 @@ public class ProblemDetailsExceptionHandler(
                     ["cutoffDate"] = locked.CutoffDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                 },
             }),
+            // A gated duty without a verified, unexpired clearance (EDP-53). 422: the request is valid but the person is not cleared.
+            ClearanceRequiredException clearance => (StatusCodes.Status422UnprocessableEntity, new ProblemDetails
+            {
+                Status = StatusCodes.Status422UnprocessableEntity,
+                Title = localizer["A verified clearance that has not expired is required for this duty."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.21",
+                Extensions =
+                {
+                    ["code"] = ClearanceRequiredException.ErrorCode,
+                    ["clearanceType"] = clearance.Type.ToString(),
+                },
+            }),
             PasswordChangeRequiredException => (StatusCodes.Status403Forbidden, new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,

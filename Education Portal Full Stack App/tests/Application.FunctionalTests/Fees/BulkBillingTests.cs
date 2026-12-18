@@ -1,0 +1,258 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Fees.Commands.AccrueLateFines;
+using EducationPortal.Application.Fees.Commands.BillFees;
+using EducationPortal.Application.Fees.Commands.CreateFeeHead;
+using EducationPortal.Application.Fees.Commands.CreateFeeSchedule;
+using EducationPortal.Application.Fees.Commands.DecideFeeConcession;
+using EducationPortal.Application.Fees.Commands.ProposeFeeConcession;
+using EducationPortal.Application.Fees.Commands.SplitFeeInvoice;
+using EducationPortal.Application.Fees.Common;
+using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
+using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
+using EducationPortal.Application.Households.Commands.CreateHousehold;
+using EducationPortal.Application.Users.Commands.SetPersonCampuses;
+using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
+using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace EducationPortal.Application.FunctionalTests.Fees;
+
+/// <summary>
+/// Bulk billing, installments and the overdue sweep (EDP-41): one invoice per active student per period, billed again without
+/// duplicates; the sibling discount from the second sibling; installments that add up to the total, the first taking the
+/// remainder; late fines capped by the schedule. The Fees module must be on (SEC-AUTHZ-04).
+/// </summary>
+public class BulkBillingTests : TestBase
+{
+    [Test]
+    public async Task ShouldBillEachActiveStudentOfTheGradeOnce()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Bill Once", "bill-once.localhost");
+        await AdmitAsync("Ali", "Khan", "+15555550401", "Class 1", campus);
+        await AdmitAsync("Omar", "Ali", "+15555550402", "Class 1", campus);
+        await AdmitAsync("Zara", "Noor", "+15555550403", "Class 2", campus);
+
+        var first = await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+        var second = await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+
+        first.Created.ShouldBe(2);
+        second.Created.ShouldBe(0);
+        second.Skipped.ShouldBe(2);
+        var invoices = await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" });
+        invoices.Count.ShouldBe(2);
+        invoices.ShouldAllBe(i => i.Gross == 1000m && i.Discount == 0m && i.Net == 1000m && i.Status == FeeInvoiceStatus.Issued);
+        invoices.ShouldAllBe(i => i.DueDate == new DateOnly(2026, 4, 5));
+    }
+
+    [Test]
+    public async Task ShouldGiveTheSiblingDiscountFromTheSecondSibling()
+    {
+        var (_, campus) = await SetUpSchoolAsync("Bill Sibling", "bill-sibling.localhost");
+        var older = await AdmitAsync("Ali", "Khan", "+15555550410", "Class 1", campus);
+        var younger = await AdmitAsync("Sara", "Khan", "+15555550411", "Class 1", campus);
+        var household = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-BILL1" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = household, StudentId = older, Reason = "Siblings" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = household, StudentId = younger, Reason = "Siblings" });
+
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-05" });
+
+        var invoices = await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-05" });
+        invoices.Count.ShouldBe(2);
+        invoices.Count(i => i.Discount == 100m).ShouldBe(1);
+        invoices.Count(i => i.Discount == 0m).ShouldBe(1);
+        invoices.Single(i => i.Discount == 100m).Net.ShouldBe(900m);
+    }
+
+    [Test]
+    public async Task ShouldSplitAnInvoiceIntoInstallmentsWithTheRemainderFirst()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Bill Split", "bill-split.localhost");
+        await AdmitAsync("Ali", "Khan", "+15555550420", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-06" });
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-06" })).Single();
+
+        await TestApp.SendAsync(new SplitFeeInvoiceCommand { InvoiceId = invoice.Id, Count = 3 });
+
+        var parts = await ReadInstallmentsAsync(school.Id, invoice.Id);
+        parts.Select(p => p.Amount).ShouldBe([333.34m, 333.33m, 333.33m]);
+        parts.Sum(p => p.Amount).ShouldBe(1000m);
+        parts[1].DueDate.ShouldBe(new DateOnly(2026, 7, 5));
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync(new SplitFeeInvoiceCommand { InvoiceId = invoice.Id, Count = 2 }));
+    }
+
+    [Test]
+    public async Task ShouldAccrueACappedLateFineOnAnOverdueInvoice()
+    {
+        var (_, campus) = await SetUpSchoolAsync("Bill Overdue", "bill-overdue.localhost");
+        await AdmitAsync("Ali", "Khan", "+15555550430", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+
+        var swept = await TestApp.SendAsync<int>(new AccrueLateFinesCommand());
+
+        swept.ShouldBe(1);
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" })).Single();
+        invoice.Status.ShouldBe(FeeInvoiceStatus.Overdue);
+        invoice.LateFine.ShouldBe(50m);
+        invoice.Balance.ShouldBe(1050m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseBillingWhenTheFeesModuleIsOff()
+    {
+        var school = await TestApp.AddSchoolAsync("Bill Module Off", "bill-module-off.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@bill-module-off.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<BillFeesResult>(
+            new BillFeesCommand { CampusId = Guid.NewGuid(), AcademicYear = "2026-27", BillingPeriod = "2026-04" }));
+    }
+
+    [Test]
+    public async Task ShouldApplyApprovedConcessionsValidInThePeriodAndSkipPendingOnes()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Bill Concession", "bill-concession.localhost");
+        var student = await AdmitAsync("Ali", "Khan", "+15555550440", "Class 1", campus);
+        var percent = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Merit,
+            DiscountType = FeeDiscountType.Percent,
+            Value = 20m,
+            ValidFrom = new DateOnly(2026, 4, 1),
+            ValidTo = new DateOnly(2026, 6, 30),
+            Reason = "Merit list 2026",
+        });
+        var amount = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Need,
+            DiscountType = FeeDiscountType.Amount,
+            Value = 100m,
+            ValidFrom = new DateOnly(2026, 4, 1),
+            ValidTo = new DateOnly(2026, 4, 30),
+            Reason = "Need assessment",
+        });
+        var expired = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Waiver,
+            DiscountType = FeeDiscountType.Percent,
+            Value = 50m,
+            ValidFrom = new DateOnly(2026, 1, 1),
+            ValidTo = new DateOnly(2026, 2, 28),
+            Reason = "Winter waiver",
+        });
+        await TestApp.RunAsUserAsync(school.Id, "principal@bill-concession.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = percent, Decision = FeeConcessionDecision.Approve, Reason = "Approved" });
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = amount, Decision = FeeConcessionDecision.Approve, Reason = "Approved" });
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = expired, Decision = FeeConcessionDecision.Approve, Reason = "Approved" });
+
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" })).Single();
+        invoice.Gross.ShouldBe(1000m);
+        invoice.Discount.ShouldBe(300m);
+        invoice.Net.ShouldBe(700m);
+    }
+
+    /// <summary>A UAE school with the Fees module, a tuition head and a Class 1 schedule (1000, 10% sibling discount, fines 2 a day capped at 50).</summary>
+    [Test]
+    public async Task ShouldReturnAPdfDocumentForAnInvoice()
+    {
+        var (_, campus) = await SetUpSchoolAsync("Invoice Pdf", "invoice-pdf.localhost");
+        await AdmitAsync("Ali", "Khan", "+15555550530", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-07" });
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-07" })).Single();
+
+        var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetFeeInvoicePdfQuery { InvoiceId = invoice.Id });
+
+        fileName.ShouldBe($"{invoice.Number}.pdf");
+        System.Text.Encoding.ASCII.GetString(content, 0, 5).ShouldBe("%PDF-");
+    }
+
+    [Test]
+    public async Task ShouldNotFindAPdfForAnInvoiceThatDoesNotExist()
+    {
+        await SetUpSchoolAsync("Invoice Missing", "invoice-missing.localhost");
+
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<(byte[] Content, string FileName)>(new GetFeeInvoicePdfQuery { InvoiceId = Guid.NewGuid() }));
+    }
+
+    private static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(string name, string domain)
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var country = await TestApp.AddCountryAsync("AE", name, ["en"], "en", "Asia/Dubai", "AED");
+        var school = await TestApp.AddSchoolAsync(name, domain, country.Id);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, ModuleCode.UsersRoles]);
+        await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await CampusOfAsync(school.Id);
+        var head = await TestApp.SendAsync<Guid>(new CreateFeeHeadCommand { Code = "TUITION", Name = "Tuition", TaxClassification = FeeTaxClassification.ZeroRated });
+        await TestApp.SendAsync<Guid>(new CreateFeeScheduleCommand
+        {
+            CampusId = campus,
+            AcademicYear = "2026-27",
+            Level = ClassLevel.Class1,
+            FeeHeadId = head,
+            Amount = 1000m,
+            DueDay = 5,
+            LateFeePerDay = 2m,
+            LateFeeCap = 50m,
+            SiblingDiscountPercent = 10m,
+        });
+        return (school, campus);
+    }
+
+    /// <summary>Admits a student and places it in the campus, so bulk billing sees it (campus membership is set separately).</summary>
+    private static async Task<Guid> AdmitAsync(string firstName, string lastName, string guardianPhone, string classApplied, Guid campus)
+    {
+        var student = await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
+        {
+            FirstName = firstName,
+            LastName = lastName,
+            DateOfBirth = new DateOnly(2015, 4, 1),
+            Gender = Gender.Female,
+            FatherName = "Test Father",
+            Nationality = "Emirati",
+            Address = "1 Test Road",
+            City = "Dubai",
+            ClassApplied = classApplied,
+            GuardianPhone = guardianPhone,
+            AdmissionDate = new DateOnly(2026, 3, 1),
+        });
+        await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = student, CampusIds = [campus] });
+        return student;
+    }
+
+    private static async Task<Guid> CampusOfAsync(int schoolId)
+    {
+        var campusId = await TestApp.MainCampusIdAsync(schoolId);
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.Id == campusId).Select(c => c.PublicId).SingleAsync();
+    }
+
+    private static async Task<List<FeeInstallment>> ReadInstallmentsAsync(int schoolId, Guid invoicePublicId)
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var invoiceId = await context.FeeInvoices.Where(i => i.PublicId == invoicePublicId).Select(i => i.Id).SingleAsync();
+        return await context.FeeInstallments.AsNoTracking()
+            .Where(f => f.InvoiceId == invoiceId && f.SchoolId == schoolId)
+            .OrderBy(f => f.Sequence)
+            .ToListAsync();
+    }
+}

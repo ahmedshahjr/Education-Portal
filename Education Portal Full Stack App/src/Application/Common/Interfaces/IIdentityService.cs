@@ -6,6 +6,9 @@ public interface IIdentityService
 {
     Task<string?> GetUserNameAsync(string userId);
 
+    /// <summary>The email address of an account, or null when it has none. Read when a message is sent, never stored in the outbox.</summary>
+    Task<string?> GetEmailAsync(string userId);
+
     Task<bool> IsInRoleAsync(string userId, string role);
 
     Task<bool> AuthorizeAsync(string userId, string policyName);
@@ -32,6 +35,12 @@ public interface IIdentityService
 
     /// <summary>The login account of a person of the school, or null when the person has none.</summary>
     Task<string?> FindAccountIdOfPersonAsync(int schoolId, int userDetailsId);
+
+    /// <summary>
+    /// Ends every session of the person's account (EDP-54): a new security stamp makes their cookies invalid on the next request.
+    /// Does nothing when the person has no account.
+    /// </summary>
+    Task RevokeSessionsOfPersonAsync(int schoolId, int userDetailsId);
 
     /// <summary>
     /// The login accounts of the school that belong to the given people, or every account of the school when

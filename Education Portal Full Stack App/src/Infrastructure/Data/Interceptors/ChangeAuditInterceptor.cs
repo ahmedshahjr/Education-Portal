@@ -23,7 +23,11 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
     public static IReadOnlySet<Type> AuditedTypes { get; } = new HashSet<Type>
     {
         typeof(Subscription),
+        typeof(LedgerAccount),
+        typeof(JournalEntry),
+        typeof(JournalLine),
         typeof(Household),
+        typeof(StaffClearance),
         typeof(StudentProfile),
         typeof(TenantModule),
         typeof(Invoice),

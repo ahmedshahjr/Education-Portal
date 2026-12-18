@@ -976,11 +976,173 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A fee head with this code already exists in the school.
+        /// </summary>
+        internal static string FeeHeadCodeTaken {
+            get {
+                return ResourceManager.GetString("FeeHeadCodeTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A fee schedule for this fee head, grade and year already exists in the campus.
+        /// </summary>
+        internal static string FeeScheduleExists {
+            get {
+                return ResourceManager.GetString("FeeScheduleExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This fee head is inactive. Activate it before you set a schedule for it.
+        /// </summary>
+        internal static string FeeHeadInactive {
+            get {
+                return ResourceManager.GetString("FeeHeadInactive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The school needs a country before it can set fees.
+        /// </summary>
+        internal static string FeesNeedCountry {
+            get {
+                return ResourceManager.GetString("FeesNeedCountry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only an issued invoice that has not been split can be split into installments.
+        /// </summary>
+        internal static string FeeInvoiceNotSplittable {
+            get {
+                return ResourceManager.GetString("FeeInvoiceNotSplittable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A household with this code already exists in the school.
         /// </summary>
         internal static string HouseholdCodeTaken {
             get {
                 return ResourceManager.GetString("HouseholdCodeTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This person already has a staff profile.
+        /// </summary>
+        internal static string StaffPersonAlreadyOnboarded {
+            get {
+                return ResourceManager.GetString("StaffPersonAlreadyOnboarded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A student or a parent cannot have a staff profile.
+        /// </summary>
+        internal static string StaffPersonIsNotStaff {
+            get {
+                return ResourceManager.GetString("StaffPersonIsNotStaff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A staff member must be at least 18 years old.
+        /// </summary>
+        internal static string StaffTooYoung {
+            get {
+                return ResourceManager.GetString("StaffTooYoung", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A teaching profile needs the highest qualification, the weekly period cap and the substitute flag.
+        /// </summary>
+        internal static string StaffTeachingFieldsRequired {
+            get {
+                return ResourceManager.GetString("StaffTeachingFieldsRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A non-teaching profile needs the department, the designation and the shift roster.
+        /// </summary>
+        internal static string StaffNonTeachingFieldsRequired {
+            get {
+                return ResourceManager.GetString("StaffNonTeachingFieldsRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A profile has fields of one track only: teaching or non-teaching.
+        /// </summary>
+        internal static string StaffOtherTrackFieldGiven {
+            get {
+                return ResourceManager.GetString("StaffOtherTrackFieldGiven", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The bank account (IBAN) is not valid.
+        /// </summary>
+        internal static string StaffIbanInvalid {
+            get {
+                return ResourceManager.GetString("StaffIbanInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another staff member already has this bank account.
+        /// </summary>
+        internal static string StaffIbanInUse {
+            get {
+                return ResourceManager.GetString("StaffIbanInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The regional staff id may use only letters, digits and dashes, up to 30 characters.
+        /// </summary>
+        internal static string StaffRegionalStaffIdInvalid {
+            get {
+                return ResourceManager.GetString("StaffRegionalStaffIdInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A salary change for this staff member is already waiting for approval.
+        /// </summary>
+        internal static string StaffSalaryChangePending {
+            get {
+                return ResourceManager.GetString("StaffSalaryChangePending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The person who requested a salary change cannot approve or reject it.
+        /// </summary>
+        internal static string StaffSalaryOwnRequest {
+            get {
+                return ResourceManager.GetString("StaffSalaryOwnRequest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only a pending salary change can be decided.
+        /// </summary>
+        internal static string StaffSalaryChangeNotPending {
+            get {
+                return ResourceManager.GetString("StaffSalaryChangeNotPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The weekly period cap is from 1 to 45.
+        /// </summary>
+        internal static string StaffWeeklyPeriodsOutOfRange {
+            get {
+                return ResourceManager.GetString("StaffWeeklyPeriodsOutOfRange", resourceCulture);
             }
         }
         
@@ -1371,6 +1533,51 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         /// <summary>
+        ///   Looks up a localized string similar to Attendance cannot be marked for a future date..
+        /// </summary>
+        internal static string AttendanceDateInFuture {
+            get {
+                return ResourceManager.GetString("AttendanceDateInFuture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A student is marked more than once in this register..
+        /// </summary>
+        internal static string AttendanceDuplicateStudent {
+            get {
+                return ResourceManager.GetString("AttendanceDuplicateStudent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The class list changed since the register was opened. Reload it and save again..
+        /// </summary>
+        internal static string AttendanceRosterChanged {
+            get {
+                return ResourceManager.GetString("AttendanceRosterChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A reason is required to change a saved mark..
+        /// </summary>
+        internal static string AttendanceCorrectionReasonRequired {
+            get {
+                return ResourceManager.GetString("AttendanceCorrectionReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This register is locked by the principal. Ask them to unlock it..
+        /// </summary>
+        internal static string AttendanceRegisterLocked {
+            get {
+                return ResourceManager.GetString("AttendanceRegisterLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A lock cutoff date cannot be in the future..
         /// </summary>
         internal static string DataLockCutoffInFuture {
@@ -1385,6 +1592,24 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string DataLockReasonRequired {
             get {
                 return ResourceManager.GetString("DataLockReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This person already has this clearance recorded..
+        /// </summary>
+        internal static string ClearanceAlreadyRecorded {
+            get {
+                return ResourceManager.GetString("ClearanceAlreadyRecorded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A verified clearance needs an expiry date after today..
+        /// </summary>
+        internal static string ClearanceExpiryRequired {
+            get {
+                return ResourceManager.GetString("ClearanceExpiryRequired", resourceCulture);
             }
         }
         
@@ -1500,6 +1725,132 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to This student cannot move to that status.
         /// </summary>
+        /// <summary>
+        ///   Looks up a localized string similar to Give a reason for the exit, up to 500 characters.
+        /// </summary>
+        internal static string ExitReasonRequired {
+            get {
+                return ResourceManager.GetString("ExitReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The remarks are longer than 500 characters.
+        /// </summary>
+        internal static string ExitRemarksTooLong {
+            get {
+                return ResourceManager.GetString("ExitRemarksTooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another asset on this campus already has this serial number.
+        /// </summary>
+        internal static string InventorySerialTaken {
+            get {
+                return ResourceManager.GetString("InventorySerialTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only an available asset can be issued.
+        /// </summary>
+        internal static string InventoryNotAvailable {
+            get {
+                return ResourceManager.GetString("InventoryNotAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This asset is not issued, so it cannot be returned.
+        /// </summary>
+        internal static string InventoryNotIssued {
+            get {
+                return ResourceManager.GetString("InventoryNotIssued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member still holds school assets. Return them before clearing Inventory.
+        /// </summary>
+        internal static string InventoryStillHeld {
+            get {
+                return ResourceManager.GetString("InventoryStillHeld", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only an asset in maintenance can be marked as repaired..
+        /// </summary>
+        internal static string InventoryNotInMaintenance {
+            get {
+                return ResourceManager.GetString("InventoryNotInMaintenance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An issued asset cannot be retired. Take it back first..
+        /// </summary>
+        internal static string InventoryRetireIssued {
+            get {
+                return ResourceManager.GetString("InventoryRetireIssued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the asset's serial number, name and category, within their length limits.
+        /// </summary>
+        internal static string InventoryFieldInvalid {
+            get {
+                return ResourceManager.GetString("InventoryFieldInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only principals, teachers and other staff can have an exit clearance.
+        /// </summary>
+        internal static string ExitStaffOnly {
+            get {
+                return ResourceManager.GetString("ExitStaffOnly", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This person already has an open exit clearance.
+        /// </summary>
+        internal static string ExitAlreadyOpen {
+            get {
+                return ResourceManager.GetString("ExitAlreadyOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This exit is already completed.
+        /// </summary>
+        internal static string ExitAlreadyCompleted {
+            get {
+                return ResourceManager.GetString("ExitAlreadyCompleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All three departments must clear before the exit is completed.
+        /// </summary>
+        internal static string ExitDepartmentsNotCleared {
+            get {
+                return ResourceManager.GetString("ExitDepartmentsNotCleared", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This person still teaches courses. Give those courses to another teacher before the exit is completed.
+        /// </summary>
+        internal static string ExitStillTeachesCourses {
+            get {
+                return ResourceManager.GetString("ExitStillTeachesCourses", resourceCulture);
+            }
+        }
+        
         internal static string StudentStatusNotAllowed {
             get {
                 return ResourceManager.GetString("StudentStatusNotAllowed", resourceCulture);
@@ -1521,6 +1872,169 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string StudentStatusDateBeforeAdmission {
             get {
                 return ResourceManager.GetString("StudentStatusDateBeforeAdmission", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account number is already used in the chart..
+        /// </summary>
+        internal static string AccountCodeTaken {
+            get {
+                return ResourceManager.GetString("AccountCodeTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An account number has 4 to 8 digits..
+        /// </summary>
+        internal static string AccountCodeFormat {
+            get {
+                return ResourceManager.GetString("AccountCodeFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An account can have at most four tiers..
+        /// </summary>
+        internal static string AccountTierTooDeep {
+            get {
+                return ResourceManager.GetString("AccountTierTooDeep", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A sub-account has the same type as its parent..
+        /// </summary>
+        internal static string AccountTypeMismatch {
+            get {
+                return ResourceManager.GetString("AccountTypeMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A system control account cannot be deactivated..
+        /// </summary>
+        internal static string SystemAccountNotDeactivated {
+            get {
+                return ResourceManager.GetString("SystemAccountNotDeactivated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A voucher needs at least two lines..
+        /// </summary>
+        internal static string JournalLinesRequired {
+            get {
+                return ResourceManager.GetString("JournalLinesRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Each line needs a debit or a credit, and only one of them..
+        /// </summary>
+        internal static string JournalLineOneSide {
+            get {
+                return ResourceManager.GetString("JournalLineOneSide", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The debits and credits of a voucher must be equal..
+        /// </summary>
+        internal static string JournalNotBalanced {
+            get {
+                return ResourceManager.GetString("JournalNotBalanced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Post only to an active account with no sub-accounts..
+        /// </summary>
+        internal static string JournalAccountNotPosting {
+            get {
+                return ResourceManager.GetString("JournalAccountNotPosting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This voucher has already been reversed..
+        /// </summary>
+        internal static string JournalAlreadyReversed {
+            get {
+                return ResourceManager.GetString("JournalAlreadyReversed", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to Another copy on this campus already has this barcode.
+        /// </summary>
+        internal static string LibraryBarcodeTaken {
+            get {
+                return ResourceManager.GetString("LibraryBarcodeTaken", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This copy is not available to borrow.
+        /// </summary>
+        internal static string LibraryCopyNotAvailable {
+            get {
+                return ResourceManager.GetString("LibraryCopyNotAvailable", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This borrower has reached the loan limit.
+        /// </summary>
+        internal static string LibraryLoanLimitReached {
+            get {
+                return ResourceManager.GetString("LibraryLoanLimitReached", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This borrower has an overdue book. Return it before borrowing again.
+        /// </summary>
+        internal static string LibraryOverdueBlocks {
+            get {
+                return ResourceManager.GetString("LibraryOverdueBlocks", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This copy is not on loan.
+        /// </summary>
+        internal static string LibraryCopyNotOnLoan {
+            get {
+                return ResourceManager.GetString("LibraryCopyNotOnLoan", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to A copy on loan cannot be written off. Return it first.
+        /// </summary>
+        internal static string LibraryCopyOnLoan {
+            get {
+                return ResourceManager.GetString("LibraryCopyOnLoan", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member still has library books on loan. Return them before clearing Library.
+        /// </summary>
+        internal static string LibraryStillBorrowing {
+            get {
+                return ResourceManager.GetString("LibraryStillBorrowing", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to Check the title, author, category, barcode and shelf location; each is within its length limit.
+        /// </summary>
+        internal static string LibraryFieldInvalid {
+            get {
+                return ResourceManager.GetString("LibraryFieldInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The end date must be on or after the start date..
+        /// </summary>
+        internal static string StatementPeriodInvalid {
+            get {
+                return ResourceManager.GetString("StatementPeriodInvalid", resourceCulture);
             }
         }
     }

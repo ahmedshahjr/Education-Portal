@@ -603,4 +603,179 @@
   <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
     <value>لا يمكن أن يسري التغيير قبل تاريخ القبول.</value>
   </data>
+  <data name="ExitReasonRequired" xml:space="preserve">
+    <value>اكتب سبب إنهاء الخدمة، بحد أقصى 500 حرف.</value>
+  </data>
+  <data name="ExitRemarksTooLong" xml:space="preserve">
+    <value>الملاحظات أطول من 500 حرف.</value>
+  </data>
+  <data name="InventorySerialTaken" xml:space="preserve">
+    <value>يوجد أصل آخر في هذا الفرع يحمل هذا الرقم التسلسلي.</value>
+  </data>
+  <data name="InventoryNotAvailable" xml:space="preserve">
+    <value>لا يمكن تسليم إلا أصل متاح.</value>
+  </data>
+  <data name="InventoryNotIssued" xml:space="preserve">
+    <value>هذا الأصل غير مسلَّم، لذلك لا يمكن إرجاعه.</value>
+  </data>
+  <data name="InventoryStillHeld" xml:space="preserve">
+    <value>ما زال هذا الموظف يحتفظ بأصول المدرسة. أعدها قبل إتمام تخليص المخزون.</value>
+  </data>
+  <data name="InventoryFieldInvalid" xml:space="preserve">
+    <value>أدخل الرقم التسلسلي والاسم والفئة للأصل ضمن الحد المسموح لكل منها.</value>
+  </data>
+  <data name="ExitStaffOnly" xml:space="preserve">
+    <value>يمكن فقط للمديرين والمعلمين والموظفين الآخرين الحصول على إخلاء طرف.</value>
+  </data>
+  <data name="ExitAlreadyOpen" xml:space="preserve">
+    <value>لدى هذا الشخص إخلاء طرف مفتوح بالفعل.</value>
+  </data>
+  <data name="ExitAlreadyCompleted" xml:space="preserve">
+    <value>تم إكمال إنهاء الخدمة هذا بالفعل.</value>
+  </data>
+  <data name="ExitDepartmentsNotCleared" xml:space="preserve">
+    <value>يجب أن تُنهي الأقسام الثلاثة إخلاء طرفها قبل إكمال إنهاء الخدمة.</value>
+  </data>
+  <data name="StaffPersonAlreadyOnboarded" xml:space="preserve">
+    <value>لدى هذا الشخص ملف موظف بالفعل.</value>
+  </data>
+  <data name="StaffPersonIsNotStaff" xml:space="preserve">
+    <value>لا يمكن لطالب أو وليّ أمر أن يملك ملف موظف.</value>
+  </data>
+  <data name="StaffTooYoung" xml:space="preserve">
+    <value>يجب ألا يقل عمر الموظف عن 18 عامًا.</value>
+  </data>
+  <data name="StaffTeachingFieldsRequired" xml:space="preserve">
+    <value>يحتاج ملف التدريس إلى أعلى مؤهل وسقف الحصص الأسبوعية وخيار البديل.</value>
+  </data>
+  <data name="StaffNonTeachingFieldsRequired" xml:space="preserve">
+    <value>يحتاج ملف غير التدريس إلى القسم والمسمى الوظيفي وجدول المناوبة.</value>
+  </data>
+  <data name="StaffOtherTrackFieldGiven" xml:space="preserve">
+    <value>يحتوي الملف على حقول مسار واحد فقط: التدريس أو غير التدريس.</value>
+  </data>
+  <data name="StaffWeeklyPeriodsOutOfRange" xml:space="preserve">
+    <value>سقف الحصص الأسبوعية من 1 إلى 45.</value>
+  </data>
+  <data name="ClearanceAlreadyRecorded" xml:space="preserve">
+    <value>لدى هذا الشخص هذه الرخصة مسجلة بالفعل.</value>
+  </data>
+  <data name="ClearanceExpiryRequired" xml:space="preserve">
+    <value>تحتاج الرخصة المعتمدة إلى تاريخ انتهاء بعد اليوم.</value>
+  </data>
+  <data name="ExitStillTeachesCourses" xml:space="preserve">
+    <value>ما زال هذا الشخص يدرّس مواد. أسند هذه المواد إلى معلم آخر قبل إكمال إنهاء الخدمة.</value>
+  </data>
+  <data name="AccountCodeTaken" xml:space="preserve">
+    <value>رقم الحساب هذا مستخدم بالفعل في الدليل.</value>
+  </data>
+  <data name="AccountCodeFormat" xml:space="preserve">
+    <value>يتكون رقم الحساب من 4 إلى 8 أرقام.</value>
+  </data>
+  <data name="AccountTierTooDeep" xml:space="preserve">
+    <value>يمكن أن يكون للحساب أربعة مستويات كحد أقصى.</value>
+  </data>
+  <data name="AccountTypeMismatch" xml:space="preserve">
+    <value>الحساب الفرعي له نفس نوع الحساب الأب.</value>
+  </data>
+  <data name="SystemAccountNotDeactivated" xml:space="preserve">
+    <value>لا يمكن تعطيل حساب التحكم في النظام.</value>
+  </data>
+  <data name="JournalLinesRequired" xml:space="preserve">
+    <value>يحتاج القيد إلى سطرين على الأقل.</value>
+  </data>
+  <data name="JournalLineOneSide" xml:space="preserve">
+    <value>يحتاج كل سطر إلى مدين أو دائن، واحد فقط.</value>
+  </data>
+  <data name="JournalNotBalanced" xml:space="preserve">
+    <value>يجب أن تتساوى المدينات والدائنات في القيد.</value>
+  </data>
+  <data name="JournalAccountNotPosting" xml:space="preserve">
+    <value>لا يُرحَّل إلا إلى حساب نشط بلا حسابات فرعية.</value>
+  </data>
+  <data name="JournalAlreadyReversed" xml:space="preserve">
+    <value>تم عكس هذا القيد بالفعل.</value>
+  </data>
+  <data name="StatementPeriodInvalid" xml:space="preserve">
+    <value>يجب أن يكون تاريخ النهاية في أو بعد تاريخ البداية.</value>
+  </data>
+  <data name="FeeHeadCodeTaken" xml:space="preserve">
+    <value>يوجد بالفعل نوع رسوم بهذا الرمز في المدرسة.</value>
+  </data>
+  <data name="FeeScheduleExists" xml:space="preserve">
+    <value>يوجد جدول رسوم لهذا النوع والصف والسنة في الفرع بالفعل.</value>
+  </data>
+  <data name="FeeHeadInactive" xml:space="preserve">
+    <value>نوع الرسوم هذا غير نشط. فعّله قبل تحديد جدول له.</value>
+  </data>
+  <data name="FeesNeedCountry" xml:space="preserve">
+    <value>يجب تحديد دولة للمدرسة قبل تحديد الرسوم.</value>
+  </data>
+  <data name="AttendanceDateInFuture" xml:space="preserve">
+    <value>لا يمكن تسجيل الحضور لتاريخ في المستقبل.</value>
+  </data>
+  <data name="AttendanceDuplicateStudent" xml:space="preserve">
+    <value>سُجّل أحد الطلاب أكثر من مرة في هذا السجل.</value>
+  </data>
+  <data name="AttendanceRosterChanged" xml:space="preserve">
+    <value>تغيّرت قائمة الفصل منذ فتح السجل. أعد تحميله ثم احفظه مرة أخرى.</value>
+  </data>
+  <data name="AttendanceCorrectionReasonRequired" xml:space="preserve">
+    <value>يلزم سبب لتغيير علامة حضور محفوظة.</value>
+  </data>
+  <data name="AttendanceRegisterLocked" xml:space="preserve">
+    <value>هذا السجل مقفل من المدير. اطلب منه فتحه.</value>
+  </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>لا يمكن تقسيم إلا فاتورة صادرة لم تُقسم بعد إلى أقساط.</value>
+  </data>
+  <data name="StaffIbanInvalid" xml:space="preserve">
+    <value>رقم الحساب المصرفي (IBAN) غير صحيح.</value>
+  </data>
+  <data name="StaffIbanInUse" xml:space="preserve">
+    <value>هذا الحساب المصرفي مسجل لموظف آخر.</value>
+  </data>
+  <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
+    <value>يمكن أن يحتوي المعرّف الإقليمي للموظف على أحرف وأرقام وشرطات فقط، بحد أقصى 30 حرفًا.</value>
+
+  </data>
+  <data name="LibraryBarcodeTaken" xml:space="preserve">
+    <value>نسخة أخرى في هذا الفرع تحمل هذا الباركود.</value>
+  </data>
+  <data name="LibraryCopyNotAvailable" xml:space="preserve">
+    <value>هذه النسخة غير متاحة للإعارة.</value>
+  </data>
+  <data name="LibraryLoanLimitReached" xml:space="preserve">
+    <value>بلغ هذا المستعير الحد الأقصى للإعارة.</value>
+  </data>
+  <data name="LibraryOverdueBlocks" xml:space="preserve">
+    <value>لدى هذا المستعير كتاب متأخر. أعده قبل الاستعارة مجددًا.</value>
+  </data>
+  <data name="LibraryCopyNotOnLoan" xml:space="preserve">
+    <value>هذه النسخة ليست معارة.</value>
+  </data>
+  <data name="LibraryCopyOnLoan" xml:space="preserve">
+    <value>لا يمكن شطب نسخة معارة. أعدها أولاً.</value>
+  </data>
+  <data name="LibraryStillBorrowing" xml:space="preserve">
+    <value>ما زال لدى هذا الموظف كتب معارة من المكتبة. أعدها قبل إتمام تخليص المكتبة.</value>
+  </data>
+  <data name="LibraryFieldInvalid" xml:space="preserve">
+    <value>تحقّق من العنوان والمؤلف والفئة والباركود وموقع الرف، وكل منها ضمن حد الطول.</value>
+  </data>
+  <data name="StaffSalaryChangePending" xml:space="preserve">
+    <value>هناك تغيير في الراتب لهذا الموظف بانتظار الموافقة بالفعل.</value>
+  </data>
+  <data name="StaffSalaryOwnRequest" xml:space="preserve">
+    <value>لا يمكن لمن طلب تغيير الراتب أن يوافق عليه أو يرفضه.</value>
+  </data>
+  <data name="StaffSalaryChangeNotPending" xml:space="preserve">
+    <value>لا يمكن البت إلا في تغيير راتب معلّق.</value>
+  </data>
+  <data name="InventoryNotInMaintenance" xml:space="preserve">
+    <value>لا يمكن تسجيل الإصلاح إلا للأصل الذي هو قيد الصيانة.</value>
+  </data>
+  <data name="InventoryRetireIssued" xml:space="preserve">
+    <value>لا يمكن إخراج أصل مُسلَّم من الخدمة. استرجعه أولاً.</value>
+  </data>
 </root>

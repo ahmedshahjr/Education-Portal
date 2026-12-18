@@ -55,6 +55,21 @@ public interface IApplicationDbContext
 
     DbSet<Household> Households { get; }
 
+    DbSet<StaffClearance> StaffClearances { get; }
+
+    DbSet<StaffAttendance> StaffAttendances { get; }
+
+    DbSet<LibraryBook> LibraryBooks { get; }
+
+    DbSet<LibraryBookCopy> LibraryBookCopies { get; }
+
+    DbSet<LibraryLoan> LibraryLoans { get; }
+    /// <summary>Employment records of the school's staff, one per person on one track (EDP-52).</summary>
+    DbSet<StaffSalaryChange> StaffSalaryChanges { get; }
+    DbSet<StaffProfile> StaffProfiles { get; }
+
+    DbSet<StaffClearanceAlert> StaffClearanceAlerts { get; }
+
     DbSet<ChangeAuditEntry> ChangeAuditEntries { get; }
 
     DbSet<AccountRole> AccountRoles { get; }
@@ -78,17 +93,38 @@ public interface IApplicationDbContext
     DbSet<SchoolEvent> SchoolEvents { get; }
 
     DbSet<Notification> Notifications { get; }
+
+    DbSet<OutboxMessage> OutboxMessages { get; }
     /// <summary>The admission form of each student, one per student person. Owned by the school and filtered by it.</summary>
     DbSet<StudentProfile> StudentProfiles { get; }
 
     DbSet<StudentStatusChange> StudentStatusChanges { get; }
 
     DbSet<TransferCertificate> TransferCertificates { get; }
+
+    /// <summary>Staff exits with the 3-department clearance (EDP-54). Covered by the tenant query filter (SEC-AUTHZ-03).</summary>
+    DbSet<ExitClearance> ExitClearances { get; }
+
+    DbSet<InventoryUnit> InventoryUnits { get; }
+
+    DbSet<AssetCustodyLog> AssetCustodyLogs { get; }
     // The public page of a school and its admission enquiries. Owned by the school and filtered by it.
     DbSet<SchoolProfile> SchoolProfiles { get; }
     DbSet<SchoolCurriculum> SchoolCurricula { get; }
     DbSet<SchoolFacility> SchoolFacilities { get; }
     DbSet<ClassOffering> ClassOfferings { get; }
+
+    DbSet<FeeConcession> FeeConcessions { get; }
+    DbSet<FeeHead> FeeHeads { get; }
+
+    DbSet<FeeSchedule> FeeSchedules { get; }
+
+    DbSet<FeeInvoice> FeeInvoices { get; }
+    DbSet<FeeInvoiceLine> FeeInvoiceLines { get; }
+
+    DbSet<FeePosting> FeePostings { get; }
+
+    DbSet<FeeInstallment> FeeInstallments { get; }
     DbSet<SchoolPhoto> SchoolPhotos { get; }
     DbSet<AdmissionEnquiry> AdmissionEnquiries { get; }
     DbSet<EnquiryFollowUp> EnquiryFollowUps { get; }
@@ -124,8 +160,22 @@ public interface IApplicationDbContext
     /// <summary>The shifts of each campus.</summary>
     DbSet<Shift> Shifts { get; }
 
+    DbSet<LedgerAccount> LedgerAccounts { get; }
+
+    DbSet<JournalEntry> JournalEntries { get; }
+
+    DbSet<JournalLine> JournalLines { get; }
+
     /// <summary>Holidays on each school's calendar.</summary>
     DbSet<Holiday> Holidays { get; }
+
+    DbSet<AttendanceRegister> AttendanceRegisters { get; }
+
+    DbSet<AttendanceMark> AttendanceMarks { get; }
+
+    DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts { get; }
+
+    DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits { get; }
 
     /// <summary>The cutoff of each operational section per campus (EDP-6).</summary>
     DbSet<PeriodLock> PeriodLocks { get; }

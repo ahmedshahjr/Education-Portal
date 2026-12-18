@@ -42,6 +42,14 @@ public class IdentityService : IIdentityService
         return user?.UserName;
     }
 
+    public async Task<string?> GetEmailAsync(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        var email = user?.Email;
+
+        return string.IsNullOrWhiteSpace(email) ? null : email;
+    }
+
     public async Task<(Result Result, string UserId)> CreateUserAsync(int schoolId, string userName, string password)
     {
         var user = new ApplicationUser
@@ -105,6 +113,21 @@ public class IdentityService : IIdentityService
             .Where(u => u.SchoolId == schoolId && u.UserDetailsId == userDetailsId)
             .Select(u => u.Id)
             .FirstOrDefaultAsync();
+    }
+
+    public async Task RevokeSessionsOfPersonAsync(int schoolId, int userDetailsId)
+    {
+        var accountId = await FindAccountIdOfPersonAsync(schoolId, userDetailsId);
+        if (accountId is null)
+        {
+            return;
+        }
+
+        var user = await _userManager.FindByIdAsync(accountId)
+            ?? throw new InvalidOperationException("The account of the person is missing.");
+
+        // A new security stamp makes every session cookie of this user invalid on its next request (SEC-AUTHN-07).
+        await _userManager.UpdateSecurityStampAsync(user);
     }
 
     public async Task<IReadOnlyList<string>> FindAccountIdsAsync(int schoolId, IReadOnlyCollection<int>? personIds)

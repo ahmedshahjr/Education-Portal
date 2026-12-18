@@ -1,0 +1,57 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <mat-form-field appearance="outline" class="fee-invoices__campus">
+      <mat-label i18n="@@fees.campus">Campus</mat-label>
+      <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+        @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (campusId() === null) {
+      <app-empty-state
+        icon="receipt"
+        title="Choose a campus"
+        i18n-title="@@fees.chooseCampus"
+        description="Invoices are kept per campus. Choose one to see its invoices."
+        i18n-description="@@fees.chooseCampusDescription"
+      />
+    } @else if (loadError(); as message) {
+      <app-empty-state
+        icon="alert-triangle"
+        title="Invoices could not be loaded"
+        i18n-title="@@fees.loadError"
+        [description]="message"
+      />
+    } @else {
+      <app-data-table
+        [data]="rows() ?? []"
+        [columns]="columns"
+        [loading]="rows() === null"
+        searchPlaceholder="Search invoices..."
+        i18n-searchPlaceholder="@@fees.search"
+        emptyTitle="No invoices"
+        i18n-emptyTitle="@@fees.noInvoices"
+        emptyDescription="Bill a period below to create the invoices of a campus."
+        i18n-emptyDescription="@@fees.noInvoicesDescription"
+      />
+
+      <h2 class="fee-invoices__heading" i18n="@@fees.billHeading">Bill a period</h2>
+      <form class="fee-invoices__form" [formGroup]="billForm" (ngSubmit)="bill()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.academicYear">Academic year</mat-label>
+          <input matInput formControlName="academicYear" [maxlength]="maxAcademicYear" required />
+          <mat-error i18n="@@fees.academicYearError">Enter an academic year, such as 2026-2027.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.billingPeriod">Billing period</mat-label>
+          <input matInput formControlName="billingPeriod" placeholder="2026-09" required />
+          <mat-error i18n="@@fees.billingPeriodError">Use the form YYYY-MM, such as 2026-09.</mat-error>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@fees.bill">Bill period</button>
+        <button mat-stroked-button type="button" [disabled]="saving()" (click)="accrueLateFines()" i18n="@@fees.accrueLateFines">Accrue late fines</button>
+      </form>
+    }
+  </mat-card-content>
+</mat-card>

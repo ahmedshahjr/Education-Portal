@@ -74,5 +74,23 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("RenewalReminderSubject", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A staff clearance expires soon.
+        /// </summary>
+        internal static string StaffClearanceAlertSubject {
+            get {
+                return ResourceManager.GetString("StaffClearanceAlertSubject", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to A staff clearance at your school expires on {0}. Open the staff clearances list to renew it before then..
+        /// </summary>
+        internal static string StaffClearanceAlertBody {
+            get {
+                return ResourceManager.GetString("StaffClearanceAlertBody", resourceCulture);
+            }
+        }
     }
 }

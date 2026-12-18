@@ -22,6 +22,7 @@ public static class DependencyInjection
                 "The SubscriptionLifecycle settings are not valid: GracePeriodDays 0 to 90, ReminderDays distinct and 1 to 365, Schedule set.")
             .ValidateOnStart();
         builder.Services.AddScoped<EducationPortal.Application.Subscriptions.Lifecycle.SubscriptionLifecycle>();
+        builder.Services.AddScoped<EducationPortal.Application.Communication.Common.AudienceRecipients>();
 
 
         // Every use case is a plain service named ...Handler (ADR-025). Each is registered here so a controller can inject it.
