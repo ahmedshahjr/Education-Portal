@@ -21,6 +21,33 @@ public static partial class ContactRules
         && PhonePattern().IsMatch(value)
         && value.Count(char.IsAsciiDigit) is >= PhoneMinDigits and <= PhoneMaxDigits;
 
+    /// <summary>
+    /// Normalises a phone number to E.164 (<c>+</c> then the digits, no spaces or brackets, a non-zero first digit, 7 to 15
+    /// digits), or returns null when the value is not an international number. Only numbers written with a leading <c>+</c>
+    /// have a normalised form, so a national number without a country code is never matched for sign-in.
+    /// </summary>
+    public static string? NormalizeE164(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length > PhoneMaxLength)
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        if (!trimmed.StartsWith('+') || !PhonePattern().IsMatch(trimmed))
+        {
+            return null;
+        }
+
+        var digits = new string(trimmed.Where(char.IsAsciiDigit).ToArray());
+        if (digits.Length is < PhoneMinDigits or > PhoneMaxDigits || digits[0] == '0')
+        {
+            return null;
+        }
+
+        return "+" + digits;
+    }
+
     /// <summary>Letters, digits, spaces and hyphens, up to 10 characters, starting with a letter or digit.</summary>
     public static bool IsValidPostalCode(string value) =>
         value.Length <= PostalCodeMaxLength && PostalCodePattern().IsMatch(value);

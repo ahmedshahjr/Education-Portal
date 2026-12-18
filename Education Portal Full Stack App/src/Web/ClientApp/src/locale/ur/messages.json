@@ -1818,6 +1818,8 @@
     "inventory.historySearch": "تحویل میں تلاش کریں...",
     "inventory.noHistory": "پہلے کبھی نہیں سونپا گیا",
     "inventory.noHistoryDescription": "یہ اثاثہ ابھی تک کسی کو نہیں سونپا گیا۔",
+    "login.identifier": "ای میل یا فون",
+    "field.identifier": "ای میل پتہ درج کریں، یا ملک کے کوڈ کے ساتھ فون نمبر جیسے +92 300 1234567",
     "dashboard.kpi.activeStudents": "فعال طلبہ",
     "dashboard.kpi.loadFailed": "ڈیش بورڈ لوڈ نہیں ہو سکا۔ بعد میں دوبارہ کوشش کریں۔",
     "dashboard.kpi.loading": "ڈیش بورڈ لوڈ ہو رہا ہے…",

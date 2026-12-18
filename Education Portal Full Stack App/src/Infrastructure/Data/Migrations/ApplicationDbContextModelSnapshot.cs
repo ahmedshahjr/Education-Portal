@@ -6365,6 +6365,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("PhoneE164")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
@@ -6384,6 +6388,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("IdentityDocument");
 
                     b.HasIndex("UserType");
+
+                    b.HasIndex("SchoolId", "PhoneE164");
 
                     b.HasIndex("SchoolId", "UserType");
 

@@ -1818,6 +1818,8 @@
     "inventory.historySearch": "ابحث في الحيازة...",
     "inventory.noHistory": "لم يُسلَّم من قبل",
     "inventory.noHistoryDescription": "لم يُسلَّم هذا الأصل إلى أحد بعد.",
+    "login.identifier": "البريد الإلكتروني أو الهاتف",
+    "field.identifier": "أدخل بريدًا إلكترونيًا، أو رقم هاتف مع رمز الدولة مثل ‎+92 300 1234567",
     "dashboard.kpi.activeStudents": "الطلاب النشطون",
     "dashboard.kpi.loadFailed": "تعذّر تحميل لوحة المعلومات. حاول مرة أخرى لاحقًا.",
     "dashboard.kpi.loading": "جارٍ تحميل لوحة المعلومات…",
