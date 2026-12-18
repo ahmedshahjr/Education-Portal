@@ -67,6 +67,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<Household> Households => Set<Household>();
 
     public DbSet<StaffClearance> StaffClearances => Set<StaffClearance>();
+
+    public DbSet<LibraryBook> LibraryBooks => Set<LibraryBook>();
+
+    public DbSet<LibraryBookCopy> LibraryBookCopies => Set<LibraryBookCopy>();
+
+    public DbSet<LibraryLoan> LibraryLoans => Set<LibraryLoan>();
     public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
 
     public DbSet<StaffClearanceAlert> StaffClearanceAlerts => Set<StaffClearanceAlert>();
@@ -165,6 +171,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<Score> Scores => Set<Score>();
 
     public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
+
+    public DbSet<AttendanceRegister> AttendanceRegisters => Set<AttendanceRegister>();
+
+    public DbSet<AttendanceMark> AttendanceMarks => Set<AttendanceMark>();
+
+    public DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts => Set<AttendanceAbsenceAlert>();
+
+    public DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits => Set<AttendanceCorrectionAudit>();
 
     public DbSet<GradingScale> GradingScales => Set<GradingScale>();
 
