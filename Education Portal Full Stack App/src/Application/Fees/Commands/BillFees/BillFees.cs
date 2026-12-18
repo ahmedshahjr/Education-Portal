@@ -142,6 +142,7 @@ public class BillFeesCommandHandler
             var number = $"INV-{Guid.NewGuid():N}"[..FeeInvoice.NumberMaxLength].ToUpperInvariant();
             var invoice = FeeInvoice.Issue(schoolId, campusId, student.UserDetailsId, year, period, dueDate, number, lines);
             _context.FeeInvoices.Add(invoice);
+            _context.FeePostings.Add(FeePosting.Queue(invoice));
             created++;
         }
 

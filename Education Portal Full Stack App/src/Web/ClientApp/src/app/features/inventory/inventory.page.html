@@ -100,6 +100,29 @@
         <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.return">Take back</button>
       </form>
 
+      <h2 class="inventory__heading" i18n="@@inventory.historyHeading">Custody history</h2>
+      <mat-form-field appearance="outline" class="inventory__history-asset">
+        <mat-label i18n="@@inventory.historyAsset">Asset</mat-label>
+        <mat-select [value]="historyUnitId()" (selectionChange)="showHistory($event.value)">
+          @for (unit of units() ?? []; track unit.id) {
+            <mat-option [value]="unit.id">{{ unit.serialNumber }} · {{ unit.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (historyUnitId() !== null) {
+        <app-data-table
+          [data]="history() ?? []"
+          [columns]="historyColumns"
+          [loading]="history() === null"
+          searchPlaceholder="Search custody..."
+          i18n-searchPlaceholder="@@inventory.historySearch"
+          emptyTitle="Never handed over"
+          i18n-emptyTitle="@@inventory.noHistory"
+          emptyDescription="This asset has not been handed to anyone yet."
+          i18n-emptyDescription="@@inventory.noHistoryDescription"
+        />
+      }
+
       <h2 class="inventory__heading" i18n="@@inventory.maintenanceHeading">Repair and return to service</h2>
       <form class="inventory__form" [formGroup]="maintenanceForm" (ngSubmit)="finishMaintenance()">
         <mat-form-field appearance="outline">

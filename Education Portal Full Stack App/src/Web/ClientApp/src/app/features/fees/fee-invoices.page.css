@@ -1,0 +1,15 @@
+.fee-invoices__campus {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.fee-invoices__heading {
+  margin-block: 1.5rem 0.5rem;
+}
+
+.fee-invoices__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}

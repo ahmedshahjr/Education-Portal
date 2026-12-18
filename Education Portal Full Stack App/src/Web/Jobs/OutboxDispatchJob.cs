@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Communication.Outbox.DispatchOutbox;
 using EducationPortal.Application.Communication.Outbox.QueueRenewalReminders;
+using EducationPortal.Application.Communication.Outbox.QueueStaffClearanceAlerts;
 using EducationPortal.Web.Services;
 using Microsoft.EntityFrameworkCore;
 using Quartz;
@@ -72,6 +73,10 @@ public sealed class OutboxDispatchJob : IJob
         // Renewal reminders become outbox messages first, so the dispatch below sends them in the same run.
         var reminders = services.GetRequiredService<QueueRenewalRemindersCommandHandler>();
         await reminders.Handle(new QueueRenewalRemindersCommand { Now = now }, cancellationToken);
+
+        // Staff clearance expiry alerts (EDP-53) become outbox messages the same way.
+        var clearanceAlerts = services.GetRequiredService<QueueStaffClearanceAlertsCommandHandler>();
+        await clearanceAlerts.Handle(new QueueStaffClearanceAlertsCommand { Now = now }, cancellationToken);
 
         var handler = services.GetRequiredService<DispatchOutboxCommandHandler>();
         return await handler.Handle(new DispatchOutboxCommand { Now = now }, cancellationToken);
