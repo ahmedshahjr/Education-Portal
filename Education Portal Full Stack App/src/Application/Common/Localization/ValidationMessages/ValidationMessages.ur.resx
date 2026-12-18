@@ -651,4 +651,16 @@
   <data name="ExitStillTeachesCourses" xml:space="preserve">
     <value>یہ شخص ابھی بھی کورسز پڑھاتا ہے۔ اخراج مکمل کرنے سے پہلے یہ کورسز کسی دوسرے استاد کو دیں۔</value>
   </data>
+  <data name="FeeHeadCodeTaken" xml:space="preserve">
+    <value>اس کوڈ کی فیس کی قسم اسکول میں پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="FeeScheduleExists" xml:space="preserve">
+    <value>اس فیس کی قسم، جماعت اور سال کے لیے کیمپس میں پہلے سے جدول موجود ہے۔</value>
+  </data>
+  <data name="FeeHeadInactive" xml:space="preserve">
+    <value>یہ فیس کی قسم غیر فعال ہے۔ جدول مقرر کرنے سے پہلے اسے فعال کریں۔</value>
+  </data>
+  <data name="FeesNeedCountry" xml:space="preserve">
+    <value>فیس مقرر کرنے سے پہلے اسکول کا ملک منتخب کرنا ضروری ہے۔</value>
+  </data>
 </root>

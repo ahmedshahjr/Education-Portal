@@ -14,9 +14,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.EnsureSchema(
-                name: "fees");
-
             migrationBuilder.CreateTable(
                 name: "FeeConcessionKinds",
                 schema: "lookups",
@@ -221,6 +218,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "fees",
                 table: "FeeConcessions",
                 columns: new[] { "TenantId", "SchoolId" });
+
             migrationBuilder.Sql("""
                 ALTER TABLE "fees"."FeeConcessions" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "fees"."FeeConcessions" FORCE ROW LEVEL SECURITY;

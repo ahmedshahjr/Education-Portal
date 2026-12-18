@@ -1070,36 +1070,57 @@
       <FileName>Entities\StaffClearanceAlert.cs</FileName>
     </TypeIdentifier>
   </Class>
-  <Class Name="EducationPortal.Domain.Entities.FeeConcession" Collapsed="true">
+  <Class Name="EducationPortal.Domain.Entities.FeeHead" Collapsed="true">
     <Position X="0.5" Y="46.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\FeeHead.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.FeeSchedule" Collapsed="true">
+    <Position X="2.75" Y="46.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\FeeSchedule.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.FeeTaxClassification" Collapsed="true">
+    <Position X="5" Y="46.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\FeeTaxClassification.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Entities.FeeConcession" Collapsed="true">
+    <Position X="0.5" Y="49.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\FeeConcession.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Enum Name="EducationPortal.Domain.Enums.FeeConcessionDecision" Collapsed="true">
-    <Position X="2.75" Y="46.75" Width="1.75" />
+    <Position X="2.75" Y="49.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\FeeConcessionDecision.cs</FileName>
     </TypeIdentifier>
   </Enum>
   <Enum Name="EducationPortal.Domain.Enums.FeeConcessionKind" Collapsed="true">
-    <Position X="5" Y="46.75" Width="1.75" />
+    <Position X="5" Y="49.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\FeeConcessionKind.cs</FileName>
     </TypeIdentifier>
   </Enum>
   <Enum Name="EducationPortal.Domain.Enums.FeeConcessionStatus" Collapsed="true">
-    <Position X="7.25" Y="46.75" Width="1.75" />
+    <Position X="7.25" Y="49.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\FeeConcessionStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
   <Enum Name="EducationPortal.Domain.Enums.FeeDiscountType" Collapsed="true">
-    <Position X="9.5" Y="46.75" Width="1.75" />
+    <Position X="9.5" Y="49.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\FeeDiscountType.cs</FileName>

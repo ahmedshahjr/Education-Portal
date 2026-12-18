@@ -59,6 +59,8 @@ public static class DatabaseSchemas
         [typeof(CampusVisit)] = Admissions,
 
         [typeof(FeeConcession)] = Fees,
+        [typeof(FeeHead)] = Fees,
+        [typeof(FeeSchedule)] = Fees,
 
         [typeof(AcademicYear)] = Academics,
         [typeof(Term)] = Academics,
