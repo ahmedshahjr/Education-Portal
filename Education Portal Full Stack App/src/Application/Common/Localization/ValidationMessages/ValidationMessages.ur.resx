@@ -609,6 +609,21 @@
   <data name="ExitRemarksTooLong" xml:space="preserve">
     <value>ریمارکس 500 حروف سے زیادہ ہیں۔</value>
   </data>
+  <data name="InventorySerialTaken" xml:space="preserve">
+    <value>ایک اور اثاثہ اس کیمپس میں یہی سیریل نمبر رکھتا ہے۔</value>
+  </data>
+  <data name="InventoryNotAvailable" xml:space="preserve">
+    <value>صرف دستیاب اثاثہ جاری کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="InventoryNotIssued" xml:space="preserve">
+    <value>یہ اثاثہ جاری نہیں ہوا، اس لیے واپس نہیں ہو سکتا۔</value>
+  </data>
+  <data name="InventoryStillHeld" xml:space="preserve">
+    <value>اس ملازم کے پاس ابھی اسکول کے اثاثے ہیں۔ انوینٹری کلیئر کرنے سے پہلے انہیں واپس کریں۔</value>
+  </data>
+  <data name="InventoryFieldInvalid" xml:space="preserve">
+    <value>اثاثے کا سیریل نمبر، نام اور زمرہ درج کریں، ہر ایک کی لمبائی کی حد میں۔</value>
+  </data>
   <data name="ExitStaffOnly" xml:space="preserve">
     <value>صرف پرنسپل، اساتذہ اور دیگر عملہ کا اخراجی کلیئرنس ہو سکتا ہے۔</value>
   </data>

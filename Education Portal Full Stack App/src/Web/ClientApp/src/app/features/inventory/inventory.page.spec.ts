@@ -1,0 +1,66 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { InventoryPage } from './inventory.page';
+import { SERIAL_NUMBER_MAX_LENGTH } from './inventory.logic';
+
+const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+const UNITS_URL = '/api/Inventory/units?campusId=campus-1';
+
+const laptop = {
+  id: 'unit-1',
+  campusId: 'campus-1',
+  serialNumber: 'LAP-001',
+  name: 'Laptop',
+  category: 'IT',
+  status: 'Available',
+  holderId: null,
+  holderName: null,
+};
+
+describe('InventoryPage (integration)', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<InventoryPage>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [InventoryPage],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(InventoryPage);
+  });
+
+  afterEach(() => http.verify());
+
+  it('loads the only campus, then shows its assets with the status in words', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([laptop]));
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('LAP-001');
+      expect(element.textContent).toContain('Available');
+    });
+  });
+
+  it('refuses a serial number longer than the server limit before any request is sent', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([]));
+
+    const page = fixture.componentInstance;
+    page.registerForm.controls.serialNumber.setValue('X'.repeat(SERIAL_NUMBER_MAX_LENGTH + 1));
+    page.registerForm.controls.name.setValue('Projector');
+    page.registerForm.controls.category.setValue('AV');
+
+    expect(page.registerForm.controls.serialNumber.hasError('maxlength')).toBe(true);
+    page.register();
+    http.expectNone((request) => request.method === 'POST');
+  });
+});

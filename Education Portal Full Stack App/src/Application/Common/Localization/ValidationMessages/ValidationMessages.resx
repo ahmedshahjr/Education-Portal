@@ -609,6 +609,21 @@
   <data name="ExitRemarksTooLong" xml:space="preserve">
     <value>The remarks are longer than 500 characters.</value>
   </data>
+  <data name="InventorySerialTaken" xml:space="preserve">
+    <value>Another asset on this campus already has this serial number.</value>
+  </data>
+  <data name="InventoryNotAvailable" xml:space="preserve">
+    <value>Only an available asset can be issued.</value>
+  </data>
+  <data name="InventoryNotIssued" xml:space="preserve">
+    <value>This asset is not issued, so it cannot be returned.</value>
+  </data>
+  <data name="InventoryStillHeld" xml:space="preserve">
+    <value>This staff member still holds school assets. Return them before clearing Inventory.</value>
+  </data>
+  <data name="InventoryFieldInvalid" xml:space="preserve">
+    <value>Enter the asset's serial number, name and category, within their length limits.</value>
+  </data>
   <data name="ExitStaffOnly" xml:space="preserve">
     <value>Only principals, teachers and other staff can have an exit clearance.</value>
   </data>

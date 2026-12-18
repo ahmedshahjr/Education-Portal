@@ -609,6 +609,21 @@
   <data name="ExitRemarksTooLong" xml:space="preserve">
     <value>الملاحظات أطول من 500 حرف.</value>
   </data>
+  <data name="InventorySerialTaken" xml:space="preserve">
+    <value>يوجد أصل آخر في هذا الفرع يحمل هذا الرقم التسلسلي.</value>
+  </data>
+  <data name="InventoryNotAvailable" xml:space="preserve">
+    <value>لا يمكن تسليم إلا أصل متاح.</value>
+  </data>
+  <data name="InventoryNotIssued" xml:space="preserve">
+    <value>هذا الأصل غير مسلَّم، لذلك لا يمكن إرجاعه.</value>
+  </data>
+  <data name="InventoryStillHeld" xml:space="preserve">
+    <value>ما زال هذا الموظف يحتفظ بأصول المدرسة. أعدها قبل إتمام تخليص المخزون.</value>
+  </data>
+  <data name="InventoryFieldInvalid" xml:space="preserve">
+    <value>أدخل الرقم التسلسلي والاسم والفئة للأصل ضمن الحد المسموح لكل منها.</value>
+  </data>
   <data name="ExitStaffOnly" xml:space="preserve">
     <value>يمكن فقط للمديرين والمعلمين والموظفين الآخرين الحصول على إخلاء طرف.</value>
   </data>
