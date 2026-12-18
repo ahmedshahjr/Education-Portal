@@ -1,0 +1,25 @@
+import { FeeInvoiceStatus } from '../../web-api-client';
+
+/** Billing period as YYYY-MM, the same rule as the server (BillFeesCommand). The form checks it before any request. */
+export const BILLING_PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Academic year such as 2026-2027, the same limit as the server. */
+export const ACADEMIC_YEAR_MAX_LENGTH = 9;
+
+/** The status of an invoice as text for the table, in the page's language. */
+export function invoiceStatusLabel(status: FeeInvoiceStatus): string {
+  switch (status) {
+    case FeeInvoiceStatus.Issued:
+      return $localize`:@@fees.status.issued:Issued`;
+    case FeeInvoiceStatus.PartiallyPaid:
+      return $localize`:@@fees.status.partiallyPaid:Partly paid`;
+    case FeeInvoiceStatus.Paid:
+      return $localize`:@@fees.status.paid:Paid`;
+    case FeeInvoiceStatus.Overdue:
+      return $localize`:@@fees.status.overdue:Overdue`;
+    case FeeInvoiceStatus.Voided:
+      return $localize`:@@fees.status.voided:Voided`;
+    default:
+      return String(status);
+  }
+}

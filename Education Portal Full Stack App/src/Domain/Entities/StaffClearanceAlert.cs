@@ -30,6 +30,12 @@ public class StaffClearanceAlert : BaseAuditableEntity, ITenantOwned
         QueuedAt = queuedAt;
     }
 
+    /// <summary>Marks the alert delivered to the outbox. Marking it again keeps the first time.</summary>
+    public void MarkSent(DateTimeOffset sentAt)
+    {
+        SentAt ??= sentAt.ToUniversalTime();
+    }
+
     /// <summary>Queues the alert for the clearance's current expiry date.</summary>
     public static StaffClearanceAlert Queue(StaffClearance clearance, DateTimeOffset queuedAt) => new(clearance, queuedAt);
 
