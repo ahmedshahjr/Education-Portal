@@ -23,6 +23,8 @@ import {
   IssueAssetCustodyCommand,
   RegisterInventoryUnitCommand,
   ReturnAssetCustodyCommand,
+  UserDetailsClient,
+  UserDetailsDto,
 } from '../../web-api-client';
 import {
   ASSET_CATEGORY_MAX_LENGTH,
@@ -57,11 +59,13 @@ import {
 export class InventoryPage {
   private readonly inventory = inject(InventoryClient);
   private readonly campusesClient = inject(CampusesClient);
+  private readonly peopleClient = inject(UserDetailsClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
   private readonly locale = inject(LocaleService);
 
   readonly campuses = signal<readonly CampusOption[]>([]);
+  readonly people = signal<readonly UserDetailsDto[]>([]);
   readonly campusId = signal<string | null>(null);
   readonly units = signal<readonly InventoryUnitDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -98,7 +102,7 @@ export class InventoryPage {
   });
 
   /** The issue form: an available asset, the staff member's id and the condition at handover. */
-  protected readonly issueForm = this.formBuilder.nonNullable.group({
+  readonly issueForm = this.formBuilder.nonNullable.group({
     unitId: ['', Validators.required],
     holderId: ['', Validators.required],
     issueCondition: ['', [Validators.required, Validators.maxLength(CONDITION_MAX_LENGTH)]],
@@ -117,6 +121,10 @@ export class InventoryPage {
   protected readonly maxCondition = CONDITION_MAX_LENGTH;
 
   constructor() {
+    this.peopleClient.getUserDetails(undefined).subscribe({
+      next: (list) => this.people.set(list),
+      error: () => this.people.set([]),
+    });
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
   }
 
@@ -185,7 +193,7 @@ export class InventoryPage {
     });
   }
 
-  protected issue(): void {
+  issue(): void {
     if (this.issueForm.invalid) {
       this.issueForm.markAllAsTouched();
       return;

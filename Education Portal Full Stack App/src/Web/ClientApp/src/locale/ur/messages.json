@@ -1762,6 +1762,8 @@
     "exitClearances.signedOff": "محکمے نے تصدیق کر دی۔",
     "exitClearances.completed": "رخصتی مکمل ہو گئی۔",
     "exitClearances.started": "رخصتی کی کلیئرنس کھل گئی۔",
+    "library.replacementCost": "تبادلے کی لاگت",
+    "library.replacementCostInvalid": "صفر یا اس سے زیادہ رقم درج کریں۔",
     "inventory.history.holder": "اس کے پاس",
     "inventory.history.issued": "سونپنے کی تاریخ",
     "inventory.history.handoverCondition": "سونپتے وقت کی حالت",

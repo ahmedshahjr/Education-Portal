@@ -1762,6 +1762,8 @@
     "exitClearances.signedOff": "صادق القسم على التسوية.",
     "exitClearances.completed": "اكتملت المغادرة.",
     "exitClearances.started": "تم فتح تسوية المغادرة.",
+    "library.replacementCost": "تكلفة الاستبدال",
+    "library.replacementCostInvalid": "أدخل مبلغًا صفرًا أو أكثر.",
     "inventory.history.holder": "يحملها",
     "inventory.history.issued": "تاريخ التسليم",
     "inventory.history.handoverCondition": "الحالة عند التسليم",

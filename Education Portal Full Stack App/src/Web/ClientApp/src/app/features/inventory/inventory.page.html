@@ -68,8 +68,12 @@
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label i18n="@@inventory.holder">Staff member ID</mat-label>
-          <input matInput formControlName="holderId" required />
+          <mat-label i18n="@@inventory.holder">Staff member</mat-label>
+          <mat-select formControlName="holderId" required>
+            @for (person of people(); track person.id) {
+              <mat-option [value]="person.id">{{ person.firstName }} {{ person.lastName }}</mat-option>
+            }
+          </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label i18n="@@inventory.issueCondition">Condition at handover</mat-label>
