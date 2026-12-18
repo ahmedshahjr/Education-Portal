@@ -1,0 +1,210 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { Observable } from 'rxjs';
+import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { problemMessages } from '../../core/http/problem-details';
+import { RightsService } from '../../core/rights/rights.service';
+import { CampusFilterComponent } from '../../shared/components/campus-filter/campus-filter.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { ToastService } from '../../shared/services/toast.service';
+import {
+  AccessRight,
+  CampusDto,
+  CampusesClient,
+  ClearExitDepartmentCommand,
+  DepartmentClearanceDto,
+  ExitClearanceDto,
+  ExitClearanceStatus,
+  ExitClearancesClient,
+  ExitDepartment,
+  ExitType,
+  ModuleCode,
+  StartExitClearanceCommand,
+  UserDetailsClient,
+  UserDetailsDto,
+} from '../../web-api-client';
+import { exitDepartmentLabel, exitStatusLabel, exitTypeLabel, isStaffMember, latestExits, departmentOf } from './exit-clearances.logic';
+
+/**
+ * HR & Payroll: staff who are leaving. An exit is opened with a reason and exit date, each department (Library, Inventory,
+ * Loans) signs it off, and the principal completes it once all three have cleared. The server checks the module, the rights
+ * and the campus on every request; this screen only hides what the user may not do.
+ */
+@Component({
+  selector: 'app-exit-clearances-page',
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatCardModule,
+    MatDatepickerModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    CalendarDatePipe,
+    CampusFilterComponent,
+    EmptyStateComponent,
+    LoadingStateComponent,
+    PageHeaderComponent,
+  ],
+  providers: [provideNativeDateAdapter()],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './exit-clearances.page.html',
+  styleUrl: './exit-clearances.page.css',
+})
+export class ExitClearancesPage {
+  private readonly exitsClient = inject(ExitClearancesClient);
+  private readonly campusesClient = inject(CampusesClient);
+  private readonly peopleClient = inject(UserDetailsClient);
+  private readonly rights = inject(RightsService);
+  private readonly toast = inject(ToastService);
+  private readonly formBuilder = inject(FormBuilder);
+
+  protected readonly exits = signal<readonly ExitClearanceDto[] | null>(null);
+  protected readonly campuses = signal<readonly CampusDto[]>([]);
+  protected readonly staff = signal<readonly UserDetailsDto[]>([]);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  /** The campus the list is filtered to, or null for all campuses. */
+  protected readonly selectedCampusId = signal<string | null>(null);
+
+  protected readonly types = [ExitType.Resignation, ExitType.Termination];
+  protected readonly departments = [ExitDepartment.Library, ExitDepartment.Inventory, ExitDepartment.Loans];
+
+  protected readonly campusOptions = computed(() => this.campuses().map((campus) => ({ id: campus.id, name: campus.name })));
+  protected readonly staffOptions = computed(() => this.staff().filter(isStaffMember));
+  protected readonly visibleExits = computed(() => latestExits(this.exits() ?? [], this.selectedCampusId()));
+
+  protected readonly startForm = this.formBuilder.nonNullable.group({
+    campusId: ['', Validators.required],
+    staffId: ['', Validators.required],
+    type: [ExitType.Resignation, Validators.required],
+    exitDate: [null as Date | null, Validators.required],
+    reason: ['', [Validators.required, Validators.maxLength(500), Validators.pattern(/\S/)]],
+  });
+
+  constructor() {
+    this.loadCampuses();
+    this.loadStaff();
+    this.load();
+  }
+
+  protected canStart(): boolean {
+    return this.rights.can(ModuleCode.HrPayroll, AccessRight.Create);
+  }
+
+  protected canSignOff(exit: ExitClearanceDto, department: ExitDepartment): boolean {
+    return exit.status !== ExitClearanceStatus.Completed && !departmentOf(exit, department).cleared && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve, exit.campusId);
+  }
+
+  protected canComplete(exit: ExitClearanceDto): boolean {
+    return exit.status === ExitClearanceStatus.Cleared && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve, exit.campusId);
+  }
+
+  protected clearanceOf(exit: ExitClearanceDto, department: ExitDepartment): DepartmentClearanceDto {
+    return departmentOf(exit, department);
+  }
+
+  protected campusName(campusId: string): string {
+    return this.campuses().find((campus) => campus.id === campusId)?.name ?? '';
+  }
+
+  protected typeLabel(type: ExitType): string {
+    return exitTypeLabel(type);
+  }
+
+  protected statusLabel(status: ExitClearanceStatus): string {
+    return exitStatusLabel(status);
+  }
+
+  protected departmentLabel(department: ExitDepartment): string {
+    return exitDepartmentLabel(department);
+  }
+
+  protected load(): void {
+    this.loadError.set(null);
+    this.exitsClient.getExits(undefined, undefined).subscribe({
+      next: (exits) => this.exits.set(exits),
+      error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+    });
+  }
+
+  protected signOff(exit: ExitClearanceDto, department: ExitDepartment): void {
+    this.run(
+      this.exitsClient.clearDepartment(exit.id, new ClearExitDepartmentCommand({ exitId: exit.id, department })),
+      $localize`:@@exitClearances.signedOff:Department signed off.`,
+    );
+  }
+
+  protected complete(exit: ExitClearanceDto): void {
+    this.run(this.exitsClient.complete(exit.id), $localize`:@@exitClearances.completed:The exit is complete.`);
+  }
+
+  protected start(): void {
+    if (this.startForm.invalid || this.busy()) {
+      this.startForm.markAllAsTouched();
+      return;
+    }
+    const value = this.startForm.getRawValue();
+    this.busy.set(true);
+    this.exitsClient
+      .start(
+        new StartExitClearanceCommand({
+          campusId: value.campusId,
+          staffId: value.staffId,
+          type: value.type,
+          exitDate: value.exitDate ?? undefined,
+          reason: value.reason.trim(),
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.startForm.reset({ campusId: value.campusId, staffId: '', type: ExitType.Resignation, exitDate: null, reason: '' });
+          this.toast.success($localize`:@@exitClearances.started:The exit clearance is open.`);
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.toast.error(error);
+        },
+      });
+  }
+
+  private run(request: Observable<void>, done: string): void {
+    this.busy.set(true);
+    request.subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.toast.success(done);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  private loadCampuses(): void {
+    this.campusesClient.getCampuses().subscribe({
+      next: (campuses) => this.campuses.set(campuses),
+      error: () => this.campuses.set([]),
+    });
+  }
+
+  private loadStaff(): void {
+    this.peopleClient.getUserDetails(undefined).subscribe({
+      next: (people) => this.staff.set(people),
+      error: () => this.staff.set([]),
+    });
+  }
+}
