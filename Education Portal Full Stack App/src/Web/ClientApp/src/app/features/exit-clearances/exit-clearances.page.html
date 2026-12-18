@@ -107,6 +107,12 @@
             }
           </div>
 
+          @if (canRecheck(exit)) {
+            <div class="mm-exit__actions">
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="recheck(exit)" i18n="@@exitClearances.recheck">Re-check automatic departments</button>
+            </div>
+          }
+
           @if (canComplete(exit)) {
             <div class="mm-exit__actions">
               <button mat-flat-button type="button" [disabled]="busy()" (click)="complete(exit)" i18n="@@exitClearances.complete">Complete exit</button>
