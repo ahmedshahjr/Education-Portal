@@ -60,4 +60,10 @@ public record StaffProfileDto
     public string? Designation { get; init; }
 
     public ShiftRoster? ShiftRoster { get; init; }
+
+    /// <summary>The last four characters of the regional staff id. The id itself is never returned (SEC-CRYPTO).</summary>
+    public string? RegionalStaffIdLast4 { get; init; }
+
+    /// <summary>The last four characters of the IBAN. The account itself is never returned (SEC-PII).</summary>
+    public string? IbanLast4 { get; init; }
 }

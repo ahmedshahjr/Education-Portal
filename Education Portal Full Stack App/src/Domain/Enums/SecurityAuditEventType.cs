@@ -197,4 +197,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A staff clearance was recorded or its status changed (EDP-53).</summary>
     StaffClearanceChanged = 67,
+
+    /// <summary>A staff member's regional staff id or bank account (IBAN) was set. Never records the value (EDP-52).</summary>
+    StaffSecureDetailsChanged = 68,
 }

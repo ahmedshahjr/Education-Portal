@@ -678,4 +678,13 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>The school needs a country before it can set fees.</value>
   </data>
+  <data name="StaffIbanInvalid" xml:space="preserve">
+    <value>The bank account (IBAN) is not valid.</value>
+  </data>
+  <data name="StaffIbanInUse" xml:space="preserve">
+    <value>Another staff member already has this bank account.</value>
+  </data>
+  <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
+    <value>The regional staff id may use only letters, digits and dashes, up to 30 characters.</value>
+  </data>
 </root>

@@ -678,4 +678,13 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>فیس مقرر کرنے سے پہلے اسکول کا ملک منتخب کرنا ضروری ہے۔</value>
   </data>
+  <data name="StaffIbanInvalid" xml:space="preserve">
+    <value>بینک اکاؤنٹ (IBAN) درست نہیں ہے۔</value>
+  </data>
+  <data name="StaffIbanInUse" xml:space="preserve">
+    <value>یہ بینک اکاؤنٹ کسی دوسرے ملازم کے پاس پہلے سے درج ہے۔</value>
+  </data>
+  <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
+    <value>علاقائی شناختی نمبر میں صرف حروف، ہندسے اور ڈیش ہو سکتے ہیں، زیادہ سے زیادہ 30 حروف۔</value>
+  </data>
 </root>
