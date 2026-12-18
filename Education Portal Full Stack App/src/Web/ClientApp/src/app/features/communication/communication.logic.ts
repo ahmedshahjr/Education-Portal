@@ -1,7 +1,7 @@
 import { OutboxChannel, OutboxStatus } from '../../web-api-client';
 
 export const BROADCAST_TITLE_MAX_LENGTH = 200;
-export const BROADCAST_BODY_MAX_LENGTH = 2000;
+export const BROADCAST_BODY_MAX_LENGTH = 1800;
 
 /** Every delivery status, in the order the log filter lists them. */
 export const DELIVERY_STATUSES: readonly OutboxStatus[] = [

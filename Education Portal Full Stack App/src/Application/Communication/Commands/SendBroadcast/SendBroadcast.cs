@@ -28,7 +28,7 @@ public class SendBroadcastCommandValidator : AbstractValidator<SendBroadcastComm
     public SendBroadcastCommandValidator()
     {
         RuleFor(c => c.Title).NotEmpty().MaximumLength(OutboxMessage.SubjectMaxLength);
-        RuleFor(c => c.Body).MaximumLength(OutboxMessage.BodyMaxLength);
+        RuleFor(c => c.Body).MaximumLength(OutboxMessage.BodyMaxLength - BroadcastMessage.FooterReserve);
         RuleFor(c => c.Audience).IsInEnum();
     }
 }
@@ -65,19 +65,41 @@ public class SendBroadcastCommandHandler
         var now = _timeProvider.GetUtcNow();
         var sourceKey = $"broadcast:{Guid.CreateVersion7():N}";
 
+        var language = await SchoolLanguageAsync(schoolId, cancellationToken);
+        var body = BroadcastMessage.RenderBody(language, request.Body);
+
         var accounts = await _recipients.AccountIdsAsync(schoolId, request.Audience, cancellationToken);
         foreach (var account in accounts)
         {
-            _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.InApp, request.Title, request.Body, sourceKey, now));
+            _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.InApp, request.Title, body, sourceKey, now));
 
             if (await _identityService.GetEmailAsync(account) is not null)
             {
-                _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.Email, request.Title, request.Body, sourceKey, now));
+                _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.Email, request.Title, body, sourceKey, now));
             }
         }
 
         await _context.SaveChangesAsync(cancellationToken);
 
         return accounts.Count;
+    }
+
+    /// <summary>The default language of the school's country, or null when the school has none.</summary>
+    private async Task<string?> SchoolLanguageAsync(int schoolId, CancellationToken cancellationToken)
+    {
+        var countryId = await _context.Schools.AsNoTracking()
+            .Where(s => s.Id == schoolId)
+            .Select(s => s.CountryId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (countryId is null)
+        {
+            return null;
+        }
+
+        return await _context.Countries.AsNoTracking()
+            .Where(c => c.Id == countryId)
+            .Select(c => c.DefaultLanguage)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 }
