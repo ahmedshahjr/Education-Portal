@@ -47,6 +47,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'exams', label: $localize`:@@nav.exams:Exams`, icon: 'check-square', route: '/exams', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
       { id: 'timetable', label: $localize`:@@nav.timetable:Timetable`, icon: 'clock', route: '/timetable', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
       { id: 'events', label: $localize`:@@nav.events:Events`, icon: 'calendar', route: '/events', access: 'school-administrator', module: MODULE_CODES.school },
+      { id: 'communication', label: $localize`:@@nav.communication:Communication`, icon: 'mail', route: '/communication', access: 'school-user', module: MODULE_CODES.parentCommunication, right: AccessRight.View },
       { id: 'calendar', label: $localize`:@@nav.calendar:Calendar`, icon: 'calendar', route: '/calendar', access: 'everyone', module: MODULE_CODES.school },
       { id: 'class-offerings', label: $localize`:@@nav.classOfferings:Class offerings`, icon: 'book-open', route: '/class-offerings', access: 'school-administrator', module: MODULE_CODES.school },
       { id: 'audit', label: $localize`:@@nav.audit:Change history`, icon: 'file-text', route: '/audit', access: 'everyone', right: AccessRight.ViewHistory },

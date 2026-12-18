@@ -1,0 +1,86 @@
+<app-page-header
+  title="Communication"
+  i18n-title="@@communication.title"
+  subtitle="Send a message by email to everyone, staff, parents or students, and follow what was delivered."
+  i18n-subtitle="@@communication.subtitle"
+></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@communication.sendHeading">Send a message</h2>
+    <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="send()" novalidate>
+      <mat-form-field appearance="outline" class="mm-ac__wide">
+        <mat-label i18n="@@communication.fieldTitle">Subject</mat-label>
+        <input matInput formControlName="title" [maxlength]="titleMax" autocomplete="off" />
+        @if (form.controls.title.hasError('required')) {
+          <mat-error i18n="@@communication.required">This field is required.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="mm-ac__wide">
+        <mat-label i18n="@@communication.fieldBody">Message</mat-label>
+        <textarea matInput formControlName="body" rows="4" [maxlength]="bodyMax"></textarea>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.fieldAudience">For</mat-label>
+        <mat-select formControlName="audience">
+          @for (audience of audiences; track audience) {
+            <mat-option [value]="audience">{{ audienceLabel(audience) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <div class="mm-ac__actions">
+        <button mat-flat-button type="submit" [disabled]="sending()" i18n="@@communication.sendButton">Send by email</button>
+      </div>
+    </form>
+
+    @for (message of errors(); track message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+  </mat-card-content>
+</mat-card>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@communication.logHeading">Delivery log</h2>
+    <form class="mm-ac__form" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.filterStatus">Status</mat-label>
+        <mat-select [value]="statusFilter()" (valueChange)="changeFilter($event)">
+          <mat-option [value]="undefined" i18n="@@communication.filterAll">All</mat-option>
+          @for (status of statuses; track status) {
+            <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </form>
+
+    @if (loadError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+
+    <app-data-table
+      [data]="rows()"
+      [columns]="columns()"
+      [loading]="logs() === null && !loadError()"
+      searchPlaceholder="Search messages..."
+      i18n-searchPlaceholder="@@communication.search"
+      emptyTitle="No messages yet"
+      i18n-emptyTitle="@@communication.empty"
+      emptyDescription="Messages you send appear here, with how each one was delivered."
+      i18n-emptyDescription="@@communication.emptyDescription"
+    ></app-data-table>
+  </mat-card-content>
+</mat-card>
+
+<ng-template #statusCell let-row>
+  <span class="mm-status-text" [class.mm-status-text--failed]="row.status === failedStatus">{{ row.statusLabel }}</span>
+</ng-template>
+
+<ng-template #retryCell let-row>
+  @if (row.status === failedStatus) {
+    <button mat-stroked-button type="button" [disabled]="retryingId() !== null" (click)="$event.stopPropagation(); retry(row)" i18n="@@communication.retryButton">Retry</button>
+  }
+</ng-template>

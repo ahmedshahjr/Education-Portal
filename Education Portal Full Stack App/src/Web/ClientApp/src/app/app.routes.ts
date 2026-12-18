@@ -217,6 +217,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/school-events/school-events.page').then((m) => m.SchoolEventsPage),
       },
       {
+        path: 'communication',
+        canActivate: [rightsGuard(MODULE_CODES.parentCommunication, AccessRight.View), moduleGuard(MODULE_CODES.parentCommunication)],
+        loadComponent: () => import('./features/communication/communication.page').then((m) => m.CommunicationPage),
+      },
+      {
         path: 'school-requests',
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>
