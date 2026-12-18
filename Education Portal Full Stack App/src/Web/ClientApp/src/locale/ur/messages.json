@@ -1762,6 +1762,7 @@
     "exitClearances.signedOff": "محکمے نے تصدیق کر دی۔",
     "exitClearances.completed": "رخصتی مکمل ہو گئی۔",
     "exitClearances.started": "رخصتی کی کلیئرنس کھل گئی۔",
+    "exitClearances.downloadCertificate": "عدم واجبات کا سرٹیفکیٹ ڈاؤن لوڈ کریں",
     "exitClearances.recheck": "خودکار شعبوں کی دوبارہ جانچ کریں",
     "exitClearances.rechecked": "خودکار شعبوں کی جانچ ہو گئی۔",
     "library.replacementCost": "تبادلے کی لاگت",

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -67,6 +68,7 @@ export class ExitClearancesPage {
   private readonly rights = inject(RightsService);
   private readonly toast = inject(ToastService);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly exits = signal<readonly ExitClearanceDto[] | null>(null);
   protected readonly campuses = signal<readonly CampusDto[]>([]);
@@ -107,6 +109,24 @@ export class ExitClearancesPage {
 
   protected canComplete(exit: ExitClearanceDto): boolean {
     return exit.status === ExitClearanceStatus.Cleared && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve, exit.campusId);
+  }
+
+  protected canDownloadCertificate(exit: ExitClearanceDto): boolean {
+    return exit.status !== ExitClearanceStatus.InProgress && this.rights.can(ModuleCode.HrPayroll, AccessRight.View, exit.campusId);
+  }
+
+  protected downloadCertificate(exit: ExitClearanceDto): void {
+    this.busy.set(true);
+    this.exitsClient.getNoDuesCertificate(exit.id).subscribe({
+      next: (file) => {
+        this.busy.set(false);
+        this.saveFile(file.data, `no-dues-certificate-${exit.staffName.replace(/\s+/g, '-').toLowerCase()}.pdf`);
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.toast.error(error);
+      },
+    });
   }
 
   protected canRecheck(exit: ExitClearanceDto): boolean {
@@ -185,6 +205,15 @@ export class ExitClearancesPage {
           this.toast.error(error);
         },
       });
+  }
+
+  private saveFile(data: Blob, fileName: string): void {
+    const url = URL.createObjectURL(data);
+    const link = this.document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   private run(request: Observable<void>, done: string): void {
