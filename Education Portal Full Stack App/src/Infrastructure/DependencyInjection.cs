@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.DevelopmentData.Common;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Infrastructure.Data;
@@ -9,6 +9,7 @@ using EducationPortal.Infrastructure.Data.Tenancy;
 using EducationPortal.Infrastructure.Identity;
 using EducationPortal.Infrastructure.Security;
 using EducationPortal.Infrastructure.Localization;
+using EducationPortal.Infrastructure.Email;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -76,6 +77,10 @@ public static class DependencyInjection
 
         // One secret store for the environment, shared by all schools (ADR-006).
         builder.Services.AddSecretsManagement(builder.Configuration);
+
+        // Outgoing email (T-011.1). Without an SMTP host nothing is sent and the outbox records each failure.
+        builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
+        builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
     }
 
     private static void AddIdentity(IServiceCollection services)

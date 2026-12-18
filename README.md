@@ -36,6 +36,7 @@ Every technology the portal uses, what it does here, and where its flow diagram 
 | Mapping | Hand-written mapping in handlers | n/a | No mapping library: DTOs are built by hand in the Application layer | [How a request flows](#how-a-request-flows) |
 | Guards | Ardalis.GuardClauses | 5 | Argument and lookup checks in handlers and start-up code; `Guard.Against.NotFound` becomes 404 | [How a request flows](#how-a-request-flows) |
 | Scheduling | Quartz.NET (`Quartz`) | 4.7 | Runs the daily subscription lifecycle job inside the API, on a UTC cron schedule kept in memory | [Subscription lifecycle job](#subscription-lifecycle-job-flow) |
+| Email | MailKit | 5.1.1 | Sends the outbox's email over SMTP (`src/Infrastructure/Email/`); with no `Email:Smtp:Host` nothing is sent and each attempt is recorded as failed | [Outgoing email flow](#outgoing-email-outbox-flow) |
 | Data access | EF Core with Npgsql | EF Core 10, Npgsql provider 10 | `ApplicationDbContext`, entity configurations, query filters for tenants and soft delete, save interceptors | [EF Core](#ef-core-and-postgresql-flow) |
 | Development data | Bogus | Bogus 35.6.5 | `Infrastructure/Data/DevelopmentData/DevelopmentDataGenerator.cs`, Development only | [Development data](#repository-layout) |
 | Excel import | ClosedXML | 0.105.1 | Reads and writes the `.xlsx` files of the bulk student import (EDP-32), `Infrastructure/StudentImport/`, MIT licence | [Repository layout](#repository-layout) |
@@ -477,6 +478,7 @@ A record from another school returns 404, because the tenant filter hides it, so
 - **Module enforcement and school roles** (decided 2026-11-13, [ADR-012](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-012-Module-Enforcement-And-School-Roles.md)). A school can use a paid module only while an Active `TenantModule` of its subscription covers the current time (core modules are always on); a grant limited to a campus counts for that campus only. Answers are cached per school for five minutes in memory and dropped when a subscription or the catalogue changes (other server instances catch up within the five minutes). The old per-school switch table `SchoolModules` and `PUT /api/Schools/{id}/modules/{code}` are removed. Each school administrator manages the school's roles with View/Create/Edit/Delete/Approve/Export rights per module and an optional description: `GET/POST /api/SchoolRoles`, `PUT/DELETE /api/SchoolRoles/{id}` (tables `SchoolRoles` and `RolePermissions`). Rights in a module the school does not have are not shown and cannot be set; they are kept and come back with the module. The built-in roles are system roles: they keep their name and cannot be deleted.
 
 - **Invoices and manual payments** (decided 2026-11-13, [ADR-013](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-013-Invoices-And-Manual-Payments.md)). The master tenant issues an invoice for a school's subscription period (`Invoices`, `InvoiceLines`): the amount, currency and the tax rate (the school's own `Schools.TaxRateOverride` if set, else the country's `PriceBooks.TaxRate`, percent) are copied onto it, it is due in 30 days and numbered `INV-000123` from a database sequence. A subscription has one open invoice at a time and a period is invoiced once; the first paid period of a trial is invoiced with `nextPeriod`. The master records a manual payment (`Payments`: bank transfer, cash, cheque or wallet, with a reference) for the whole total through `IPaymentProvider` (only the manual provider exists; no card gateway, so no card data touches our servers). Paying marks the invoice Paid and activates or extends the school's subscription and its modules in one transaction. API, master tenant only and audited: `GET/POST /api/Invoices`, `GET /api/Invoices/{id}`, `POST /api/Invoices/{id}/payments`, `POST /api/Invoices/{id}/void`; the country's tax rate is set with `PUT /api/PriceBooks/{id}` and a school's own with `PUT /api/Schools/{id}/tax-rate`. Part payments, refunds and credit notes are not supported.
+- **Broadcasts and delivery log** (EDP-13, T-011.1, first step). A school's administrator with the Parent communication module and the Create right sends a broadcast (`POST /api/Broadcasts`, title, optional body, audience). It is queued as one outbox message per account that has an email address, in the same save. A Quartz job runs every minute as the master tenant (`OutboxDispatch:Enabled`) and sends due messages by email. A failed attempt is retried after 2 minutes, then 4, and the third failure makes a dead letter. The delivery log (`GET /api/DeliveryLogs`, optionally by status) shows status, attempts and the error type only, never an address or a body; a dead letter can be retried (`POST /api/DeliveryLogs/{id}/retry`). Localized templates, the in-app inbox and renewal reminder delivery come in later steps. WhatsApp and SMS wait for T-011.2.
 - **Subscription lifecycle job** (decided 2026-11-13, [ADR-015](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-015-Subscription-Lifecycle-Job.md)). Every day at 01:00 UTC (Quartz.NET, `SubscriptionLifecycle:Schedule`) the API runs the lifecycle as the master tenant: trials past their end become past due, open invoices past their due date are marked overdue (`OverdueSince`, still payable) and their subscription past due, active subscriptions past their end become past due, past-due subscriptions are suspended after the grace period (`GracePeriodDays`, 30; modules off, no data deleted) and renewal reminders are queued (`RenewalReminders`, for the nearest of `ReminderDays` 30, 7 and 1; texts in `NotificationMessages` in English, Arabic and Urdu; nothing sends them yet). Running it twice on the same day changes nothing. Paying an invoice brings a suspended school back at once; a renewal of a subscription whose end has passed starts on the invoice date, so lapsed days are not billed. See the [flow](#subscription-lifecycle-job-flow).
 - **Change audit** (decided 2026-11-13, [ADR-016](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-016-Change-Audit-For-Commercial-Records.md)). Every change to a subscription, its modules, an invoice, a payment, an add-on request, the module catalogue, a plan or a price is recorded in `ChangeAuditEntries` with who made it (or the system, for the lifecycle job), when, and each old and new value, in the same save as the change. A school can only ever see entries about its own rows; no screen reads them yet.
 
@@ -977,6 +979,31 @@ flowchart TB
 
 A second daily job, `StaffClearanceAlertJob` (EDP-53, `src/Web/Jobs/StaffClearanceAlertJob.cs`), runs at 01:30 UTC in its own master-tenant scope. It queues one `StaffClearanceAlert` for each verified clearance expiring within 30 days, once per expiry date, and does not send anything yet. Like the lifecycle job, it is idempotent.
 
+### Outgoing email outbox flow
+
+Written by `POST /api/Broadcasts` in the same save as the message rows, and sent by `src/Web/Jobs/OutboxDispatchJob.cs` (`src/Application/Communication/`, `src/Infrastructure/Email/`).
+
+```mermaid
+flowchart TD
+    broadcast(["POST /api/Broadcasts<br/>Parent communication, Create"]) --> rules["IRequestRules: sign-in, module, right"]
+    rules --> audience["AudienceRecipients: accounts the audience reaches"]
+    audience --> queue["OutboxMessage per account with an email address<br/>one save, status Queued"]
+    cron(["Quartz, every minute<br/>OutboxDispatch:Enabled"]) --> scope["New DI scope as the master tenant<br/>master bypass for this run only"]
+    scope --> due["Due messages: Queued or Retrying, NextAttemptAt passed, 50 at most"]
+    due --> address{"Email address of the account?"}
+    address -- no --> dead["DeadLetter, NoEmailAddress"]
+    address -- yes --> send["IEmailSender (SMTP, MailKit)"]
+    send -- sent --> sent["Sent, SentAt"]
+    send -- failed --> retry{"Attempt 3?"}
+    retry -- no --> backoff["Retrying, next attempt after 2 or 4 minutes"]
+    retry -- yes --> dead
+    dead --> retryApi(["POST /api/DeliveryLogs/{id}/retry<br/>Edit right"]) --> queued["Queued again, attempts reset"]
+```
+
+- A message is sent once per successful attempt and saved after each attempt. The error kept is the exception type (for example `InvalidOperationException` when no SMTP host is set), never its message, an address or a body.
+- The log is append-only: nothing deletes an outbox row. Tests dispatch by calling `OutboxDispatchJob.RunAsMasterAsync` at a chosen time (`OutboxDispatch:Enabled` false).
+- Known gaps for the next steps: the email text is the broadcast's own (no localized templates yet), and the account's email is looked up one account at a time.
+
 ### Test flow
 
 `tests/` and `src/Web/ClientApp`. `dotnet test` runs every .NET project; Docker must be running for the functional and acceptance tests.
@@ -1200,6 +1227,7 @@ Run these from the `Education Portal Full Stack App` folder unless the row says 
 | Allowed hosts | `localhost` and `*.localhost` in Development (`AllowedHosts`); each school's domain is added when it is deployed |
 | Observability | `Observability:OtlpEndpoint` (set to the local Collector by Aspire), `TraceSampleRatio` (1.0 in Development, 0.1 elsewhere), `TenantIdAsMetricLabel` (off), `Enabled`. Grafana `http://localhost:13000`, Prometheus `http://localhost:9090`, Jaeger `http://localhost:16686`, Loki `http://localhost:3100`, Collector `localhost:4317`/`4318` ([docs/observability.md](Education%20Portal%20Full%20Stack%20App/docs/observability.md)) |
 | Rate limits | Per client address: `RateLimiting:SignInPermitLimit` (5 sign-in attempts a minute) and `RateLimiting:SchoolRequestPermitLimit` (5 school requests an hour). The functional tests raise both to 1000 so tests that share one address are not refused |
+| Outbox dispatch | `OutboxDispatch:Enabled` (true): runs the dispatch job every minute. `Email:Smtp` (`Host`, `Port` 587, `UseTls` true, `UserName`, `FromAddress`): the SMTP server; its password is the platform secret `smtp-password`. Leaving `Host` empty sends nothing |
 | Subscription lifecycle | `SubscriptionLifecycle:Enabled` (true), `Schedule` (Quartz cron in UTC, `0 0 1 * * ?`), `GracePeriodDays` (30, 0 to 90), `ReminderDays` (`[30, 7, 1]`, each 1 to 365). Checked at start-up; bad values stop the app |
 | Fixed local ports | Every resource keeps the same port on every restart; all of them live in `src/AppHost/LocalPorts.cs` (no two share a port). `webfrontend` 14200, `webapi` 7052 (https) and 5132 (http), `dbserver` 15432, `vault` 8200, `otel-collector` 4317 (gRPC), 4318 (HTTP) and 13133 (health), `prometheus` 9090, `loki` 3100, `jaeger` 16686 (UI) and 14317 (OTLP), `grafana` 13000. Defaults that other tools often hold (3000, 4200, 5432) have 10000 added. |
 | Secrets | `Secrets:Provider` selects the store ([secrets](#secrets)). Locally Aspire runs HashiCorp Vault on `http://localhost:8200` and sets it up for you. Store credentials come from environment variables or user-secrets; never put secrets in `appsettings*.json` or any other file in the repository. |
