@@ -237,6 +237,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 table: "InventoryUnits",
                 columns: new[] { "TenantId", "SchoolId" });
 
+
             migrationBuilder.Sql("""
                 ALTER TABLE "schools"."InventoryUnits" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "schools"."InventoryUnits" FORCE ROW LEVEL SECURITY;

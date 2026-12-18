@@ -102,6 +102,10 @@ public interface IApplicationDbContext
     DbSet<SchoolCurriculum> SchoolCurricula { get; }
     DbSet<SchoolFacility> SchoolFacilities { get; }
     DbSet<ClassOffering> ClassOfferings { get; }
+
+    DbSet<FeeHead> FeeHeads { get; }
+
+    DbSet<FeeSchedule> FeeSchedules { get; }
     DbSet<SchoolPhoto> SchoolPhotos { get; }
     DbSet<AdmissionEnquiry> AdmissionEnquiries { get; }
     DbSet<EnquiryFollowUp> EnquiryFollowUps { get; }
