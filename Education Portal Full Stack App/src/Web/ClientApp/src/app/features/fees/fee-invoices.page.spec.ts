@@ -39,10 +39,15 @@ describe('FeeInvoicesPage (integration)', () => {
 
   afterEach(() => http.verify());
 
-  it('loads the only campus, then shows its invoices with the status in words', async () => {
+  /** Opens the page with one campus, so the campus is chosen and its invoices are loaded. */
+  async function openPage(invoices: unknown[]): Promise<void> {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
     await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(INVOICES_URL).flush(json(invoices));
+  }
+
+    await openPage([invoice]);
     http.expectOne(INVOICES_URL).flush(json([invoice]));
 
     const element = fixture.nativeElement as HTMLElement;
@@ -54,10 +59,7 @@ describe('FeeInvoicesPage (integration)', () => {
   });
 
   it('refuses a billing period that is not YYYY-MM before any request is sent', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(INVOICES_URL).flush(json([]));
+    await openPage([]);
 
     const page = fixture.componentInstance;
     page.billForm.controls.academicYear.setValue('2026-2027');
@@ -69,10 +71,7 @@ describe('FeeInvoicesPage (integration)', () => {
   });
 
   it('refuses an academic year longer than the server limit', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(INVOICES_URL).flush(json([]));
+    await openPage([]);
 
     const page = fixture.componentInstance;
     page.billForm.controls.academicYear.setValue('2026-20277');
