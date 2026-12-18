@@ -160,6 +160,17 @@ export const routes: Routes = [
           import('./features/modules/modules.page').then((m) => m.ModulesPage),
       },
       {
+        path: 'exit-clearances',
+        canActivate: [
+          moduleGuard(MODULE_CODES.hrPayroll),
+          rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/exit-clearances/exit-clearances.page').then(
+            (m) => m.ExitClearancesPage,
+          ),
+      },
+      {
         path: 'people',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.staff)],
         loadComponent: () =>
