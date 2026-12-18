@@ -763,4 +763,10 @@
   <data name="LibraryFieldInvalid" xml:space="preserve">
     <value>تحقّق من العنوان والمؤلف والفئة والباركود وموقع الرف، وكل منها ضمن حد الطول.</value>
   </data>
+  <data name="InventoryNotInMaintenance" xml:space="preserve">
+    <value>لا يمكن تسجيل الإصلاح إلا للأصل الذي هو قيد الصيانة.</value>
+  </data>
+  <data name="InventoryRetireIssued" xml:space="preserve">
+    <value>لا يمكن إخراج أصل مُسلَّم من الخدمة. استرجعه أولاً.</value>
+  </data>
 </root>
