@@ -85,6 +85,7 @@ export class LibraryPage {
     author: ['', [Validators.required, Validators.maxLength(AUTHOR_MAX_LENGTH)]],
     category: ['', [Validators.required, Validators.maxLength(CATEGORY_MAX_LENGTH)]],
     shelfLocation: ['', [Validators.maxLength(SHELF_MAX_LENGTH)]],
+    replacementCost: [0, [Validators.required, Validators.min(0)]],
     barcodes: ['', [Validators.required]],
   });
 
@@ -139,11 +140,11 @@ export class LibraryPage {
     const value = this.addForm.getRawValue();
     this.saving.set(true);
     this.library
-      .addBook(new AddLibraryBookCommand({ campusId: campus, title: value.title, author: value.author, category: value.category, shelfLocation: value.shelfLocation || undefined, replacementCost: 0, barcodes }))
+      .addBook(new AddLibraryBookCommand({ campusId: campus, title: value.title, author: value.author, category: value.category, shelfLocation: value.shelfLocation || undefined, replacementCost: value.replacementCost, barcodes }))
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.addForm.reset({ title: '', author: '', category: '', shelfLocation: '', barcodes: '' });
+          this.addForm.reset({ title: '', author: '', category: '', shelfLocation: '', replacementCost: 0, barcodes: '' });
           this.toast.success($localize`:@@library.added:The title and its copies are added.`);
           this.load();
         },
