@@ -32,6 +32,9 @@ public record SaveDailyRegisterCommand
     public DateOnly Date { get; init; }
 
     public IReadOnlyList<AttendanceMarkInput> Marks { get; init; } = [];
+
+    /// <summary>Required when a saved mark changes status (EDP-34). Stored with each change.</summary>
+    public string? CorrectionReason { get; init; }
 }
 
 public class SaveDailyRegisterCommandValidator : AbstractValidator<SaveDailyRegisterCommand>
@@ -46,6 +49,7 @@ public class SaveDailyRegisterCommandValidator : AbstractValidator<SaveDailyRegi
             mark.RuleFor(m => m.Status).IsInEnum();
             mark.RuleFor(m => m.Remarks).MaximumLength(AttendanceMark.RemarksMaxLength);
         });
+        RuleFor(c => c.CorrectionReason).MaximumLength(AttendanceCorrectionAudit.ReasonMaxLength);
     }
 }
 
@@ -126,6 +130,11 @@ public class SaveDailyRegisterCommandHandler
             else
             {
                 await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Attendance, AccessRight.Edit, token);
+                if (register.IsLocked)
+                {
+                    throw CalendarRules.Invalid(nameof(request.Marks), ValidationMessages.AttendanceRegisterLocked);
+                }
+
                 register.MarkedBy(personId);
             }
 
@@ -136,11 +145,25 @@ public class SaveDailyRegisterCommandHandler
                 .Where(m => m.RegisterId == register.Id)
                 .ToDictionaryAsync(m => m.StudentUserDetailsId, token);
 
+            var now = _clock.GetUtcNow();
+            var reason = request.CorrectionReason?.Trim();
             foreach (var input in request.Marks)
             {
                 var studentId = rosterByPublicId[input.StudentId].Id;
                 if (existingMarks.TryGetValue(studentId, out var mark))
                 {
+                    if (mark.Status != input.Status)
+                    {
+                        if (string.IsNullOrEmpty(reason))
+                        {
+                            throw CalendarRules.Invalid(nameof(request.CorrectionReason), ValidationMessages.AttendanceCorrectionReasonRequired);
+                        }
+
+                        // Every change of a saved mark is kept, with its old and new status and the reason (EDP-34).
+                        _context.AttendanceCorrectionAudits.Add(AttendanceCorrectionAudit.Record(
+                            schoolId, campusId, register.Id, studentId, mark.Status, input.Status, reason, personId, now));
+                    }
+
                     mark.Change(input.Status, input.Remarks);
                 }
                 else

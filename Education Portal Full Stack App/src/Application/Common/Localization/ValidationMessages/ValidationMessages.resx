@@ -717,6 +717,12 @@
   <data name="AttendanceRosterChanged" xml:space="preserve">
     <value>The class list changed since the register was opened. Reload it and save again.</value>
   </data>
+  <data name="AttendanceCorrectionReasonRequired" xml:space="preserve">
+    <value>A reason is required to change a saved mark.</value>
+  </data>
+  <data name="AttendanceRegisterLocked" xml:space="preserve">
+    <value>This register is locked by the principal. Ask them to unlock it.</value>
+  </data>
   <data name="FeeInvoiceNotSplittable" xml:space="preserve">
     <value>Only an issued invoice that has not been split can be split into installments.</value>
   </data>

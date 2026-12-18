@@ -717,6 +717,12 @@
   <data name="AttendanceRosterChanged" xml:space="preserve">
     <value>تغيّرت قائمة الفصل منذ فتح السجل. أعد تحميله ثم احفظه مرة أخرى.</value>
   </data>
+  <data name="AttendanceCorrectionReasonRequired" xml:space="preserve">
+    <value>يلزم سبب لتغيير علامة حضور محفوظة.</value>
+  </data>
+  <data name="AttendanceRegisterLocked" xml:space="preserve">
+    <value>هذا السجل مقفل من المدير. اطلب منه فتحه.</value>
+  </data>
   <data name="FeeInvoiceNotSplittable" xml:space="preserve">
     <value>لا يمكن تقسيم إلا فاتورة صادرة لم تُقسم بعد إلى أقساط.</value>
   </data>

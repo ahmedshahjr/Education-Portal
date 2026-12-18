@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { API_BASE_URL, AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto } from '../../web-api-client';
+import { API_BASE_URL, AttendanceCorrectionDto, AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto } from '../../web-api-client';
 
 /** One student's mark, as the save sends it. */
 export interface AttendanceMarkRequest {
@@ -28,9 +28,23 @@ export class AttendanceRegisterApi {
       .pipe(map((body) => DailyRegisterDto.fromJS(body)));
   }
 
-  /** Saves the statuses of the whole roll of a course for a day. */
-  saveRegister(courseId: string, date: string, marks: readonly AttendanceMarkRequest[]): Observable<string> {
-    return this.http.put<string>(`${this.baseUrl}/api/AttendanceRegisters/daily`, { courseId, date, marks });
+  /** Saves the statuses of the whole roll of a course for a day. A change of a saved mark carries its reason (EDP-34). */
+  saveRegister(courseId: string, date: string, marks: readonly AttendanceMarkRequest[], correctionReason?: string): Observable<string> {
+    return this.http.put<string>(`${this.baseUrl}/api/AttendanceRegisters/daily`, { courseId, date, marks, correctionReason });
+  }
+
+  /** Locks or unlocks a saved register so teachers cannot change it (EDP-34). Needs the Approve right. */
+  setRegisterLock(registerId: string, locked: boolean): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/api/AttendanceRegisters/lock`, { registerId, locked }).pipe(map(() => undefined));
+  }
+
+  /** The correction audit log of a course, newest first (EDP-34). */
+  listCorrections(courseId: string | null): Observable<AttendanceCorrectionDto[]> {
+    let params = new HttpParams();
+    if (courseId) params = params.set('courseId', courseId);
+    return this.http
+      .get<unknown[]>(`${this.baseUrl}/api/AttendanceRegisters/corrections`, { params })
+      .pipe(map((rows) => rows.map((row) => AttendanceCorrectionDto.fromJS(row))));
   }
 
   /** The saved registers of a course in a date range, newest first. */

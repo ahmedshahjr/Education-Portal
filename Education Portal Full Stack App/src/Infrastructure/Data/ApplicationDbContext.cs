@@ -176,6 +176,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts => Set<AttendanceAbsenceAlert>();
 
+    public DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits => Set<AttendanceCorrectionAudit>();
+
     public DbSet<GradingScale> GradingScales => Set<GradingScale>();
 
     public DbSet<GradingBand> GradingBands => Set<GradingBand>();

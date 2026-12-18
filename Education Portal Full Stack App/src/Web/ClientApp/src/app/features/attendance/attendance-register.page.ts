@@ -9,7 +9,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto } from '../../web-api-client';
+import { AttendanceCorrectionDto, AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import { AttendanceMarkRequest, AttendanceRegisterApi } from './attendance-register.api';
@@ -18,6 +18,7 @@ import {
   attendanceStatusLabel,
   countStatuses,
   notInFutureValidator,
+  AttendanceCorrectionReasonMaxLength,
   REMARKS_MAX_LENGTH,
   todayKey,
 } from './attendance-register.logic';
@@ -26,6 +27,8 @@ import {
 interface RollRow {
   readonly studentId: string;
   readonly name: string;
+  /** The status as saved (or Present when unsaved); a different status is a correction that needs a reason (EDP-34). */
+  readonly savedStatus: AttendanceStatus;
   status: AttendanceStatus;
   remarks: string;
 }
@@ -59,6 +62,7 @@ export class AttendanceRegisterPage implements OnInit {
   protected readonly statuses = ATTENDANCE_STATUSES;
   protected readonly statusLabel = attendanceStatusLabel;
   protected readonly remarksMax = REMARKS_MAX_LENGTH;
+  protected readonly correctionMax = AttendanceCorrectionReasonMaxLength;
   protected readonly today = todayKey();
 
   protected readonly form = inject(FormBuilder).group({
@@ -70,13 +74,37 @@ export class AttendanceRegisterPage implements OnInit {
   protected readonly register = signal<DailyRegisterDto | null>(null);
   protected readonly rows = signal<readonly RollRow[]>([]);
   protected readonly history = signal<readonly AttendanceRegisterSummaryDto[] | null>(null);
+  protected readonly corrections = signal<readonly AttendanceCorrectionDto[] | null>(null);
+  /** The reason typed for the corrections of a saved register (EDP-34). */
+  protected readonly correctionReason = signal('');
   protected readonly loadError = signal<string | null>(null);
   protected readonly errors = signal<readonly string[]>([]);
   protected readonly busy = signal(false);
 
   protected readonly counts = computed(() => countStatuses(this.rows().map((row) => row.status)));
   protected readonly locked = computed(() => this.register()?.locked === true);
-  protected readonly canSave = computed(() => this.register() !== null && !this.locked() && !this.busy() && this.rows().length > 0);
+  /** True while a principal has locked the saved register (EDP-34). */
+  protected readonly registerLocked = computed(() => this.register()?.registerLocked === true);
+  /** A saved register with a status changed needs a reason before it is saved (EDP-34). */
+  protected readonly needsReason = computed(() => this.register()?.saved === true && this.rows().some((r) => r.status !== r.savedStatus));
+  protected readonly canSave = computed(
+    () =>
+      this.register() !== null &&
+      !this.locked() &&
+      !this.registerLocked() &&
+      !this.busy() &&
+      this.rows().length > 0 &&
+      (!this.needsReason() || this.correctionReason().trim() !== '')
+  );
+
+  protected readonly correctionColumns: DataTableColumn<AttendanceCorrectionDto>[] = [
+    { key: 'changedAt', header: $localize`:@@attendance.colChangedAt:Changed at`, valueFn: (c) => new Date(c.changedAt).toLocaleString() },
+    { key: 'date', header: $localize`:@@attendance.colDate:Date`, valueFn: (c) => dateKey(fromApiDate(c.date)) },
+    { key: 'student', header: $localize`:@@attendance.colStudent:Student`, valueFn: (c) => c.studentName },
+    { key: 'change', header: $localize`:@@attendance.colChange:Change`, valueFn: (c) => `${attendanceStatusLabel(c.oldStatus)} → ${attendanceStatusLabel(c.newStatus)}` },
+    { key: 'reason', header: $localize`:@@attendance.colReason:Reason`, valueFn: (c) => c.reason },
+    { key: 'by', header: $localize`:@@attendance.colChangedBy:Changed by`, valueFn: (c) => c.changedBy ?? '' },
+  ];
 
   protected readonly historyColumns: DataTableColumn<AttendanceRegisterSummaryDto>[] = [
     { key: 'date', header: $localize`:@@attendance.colDate:Date`, valueFn: (r) => dateKey(fromApiDate(r.date)) },
@@ -110,6 +138,7 @@ export class AttendanceRegisterPage implements OnInit {
           register.students.map((student) => ({
             studentId: student.studentId,
             name: student.name,
+            savedStatus: student.status,
             status: student.status,
             remarks: student.remarks ?? '',
           }))
@@ -150,9 +179,11 @@ export class AttendanceRegisterPage implements OnInit {
 
     this.busy.set(true);
     this.errors.set([]);
-    this.api.saveRegister(register.courseId, value.date ?? '', marks).subscribe({
+    const reason = this.needsReason() ? this.correctionReason().trim() : undefined;
+    this.api.saveRegister(register.courseId, value.date ?? '', marks, reason).subscribe({
       next: () => {
         this.busy.set(false);
+        this.correctionReason.set('');
         this.toast.success($localize`:@@attendance.saved:Register saved.`);
         this.open();
       },
@@ -163,13 +194,38 @@ export class AttendanceRegisterPage implements OnInit {
     });
   }
 
-  /** The saved registers of the course, shown under the roll. */
+  /** Locks the saved register so teachers cannot change it, or unlocks it. The principal's right is checked by the server. */
+  protected toggleLock(): void {
+    const register = this.register();
+    if (!register?.registerId) {
+      return;
+    }
+
+    const locking = !this.registerLocked();
+    this.busy.set(true);
+    this.api.setRegisterLock(register.registerId, locking).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.toast.success(locking ? $localize`:@@attendance.lockedToast:Register locked.` : $localize`:@@attendance.unlockedToast:Register unlocked.`);
+        this.open();
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.errors.set(problemMessages(error));
+      },
+    });
+  }
+
+  /** The saved registers and the correction log of the course, shown under the roll. */
   private loadHistory(): void {
     const courseId = this.form.getRawValue().courseId ?? '';
     this.api.listRegisters(courseId, null, null).subscribe({
       next: (rows) => this.history.set(rows),
       error: () => this.history.set([]),
     });
+    this.api.listCorrections(courseId).subscribe({
+      next: (rows) => this.corrections.set(rows),
+      error: () => this.corrections.set([]),
+    });
   }
-
 }

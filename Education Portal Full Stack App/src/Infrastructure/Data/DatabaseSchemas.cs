@@ -117,6 +117,7 @@ public static class DatabaseSchemas
         [typeof(AttendanceRegister)] = Attendance,
         [typeof(AttendanceMark)] = Attendance,
         [typeof(AttendanceAbsenceAlert)] = Attendance,
+        [typeof(AttendanceCorrectionAudit)] = Attendance,
         [typeof(GradingScale)] = Academics,
         [typeof(GradingBand)] = Academics,
         [typeof(SchoolEvent)] = Communication,

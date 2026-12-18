@@ -53,6 +53,10 @@
         <p class="mm-ac__error" role="status" i18n="@@attendance.locked">This day is closed for attendance. Ask the principal to unlock it before changing the register.</p>
       }
 
+      @if (registerLocked()) {
+        <p class="mm-ac__error" role="status" i18n="@@attendance.registerLockedNotice">This register is locked by the principal. Ask them to unlock it.</p>
+      }
+
       <p class="mm-ac__muted" aria-live="polite">
         <span i18n="@@attendance.summary">Present {{ counts().present }}, absent {{ counts().absent }}, late {{ counts().late }}, excused {{ counts().excused }}, half day {{ counts().halfDay }}</span>
         @if (counts().percentage !== null) {
@@ -81,7 +85,7 @@
               <td>
                 <mat-form-field appearance="outline">
                   <mat-label i18n="@@attendance.colStatus">Status</mat-label>
-                  <mat-select [value]="row.status" (valueChange)="setStatus(row.studentId, $event)" [disabled]="locked()">
+                  <mat-select [value]="row.status" (valueChange)="setStatus(row.studentId, $event)" [disabled]="locked() || registerLocked()">
                     @for (status of statuses; track status) {
                       <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
                     }
@@ -91,7 +95,7 @@
               <td>
                 <mat-form-field appearance="outline">
                   <mat-label i18n="@@attendance.colRemarks">Remarks</mat-label>
-                  <input matInput [value]="row.remarks" [attr.maxlength]="remarksMax" [disabled]="locked()" (input)="setRemarks(row.studentId, $any($event.target).value)" />
+                  <input matInput [value]="row.remarks" [attr.maxlength]="remarksMax" [disabled]="locked() || registerLocked()" (input)="setRemarks(row.studentId, $any($event.target).value)" />
                 </mat-form-field>
               </td>
             </tr>
@@ -99,10 +103,44 @@
         </tbody>
       </table>
 
+      @if (needsReason()) {
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@attendance.reasonLabel">Reason for the change</mat-label>
+          <input matInput [value]="correctionReason()" [attr.maxlength]="correctionMax" (input)="correctionReason.set($any($event.target).value)" />
+          <mat-hint i18n="@@attendance.reasonHint">Required when a saved status changes. It is kept in the correction log.</mat-hint>
+        </mat-form-field>
+      }
+
       <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()" i18n="@@attendance.save">Save register</button>
+      @if (current.saved && current.registerId) {
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggleLock()">
+          @if (registerLocked()) {
+            <span i18n="@@attendance.unlock">Unlock register</span>
+          } @else {
+            <span i18n="@@attendance.lock">Lock register</span>
+          }
+        </button>
+      }
     </mat-card-content>
   </mat-card>
 }
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@attendance.correctionsHeading">Correction log</h2>
+    <app-data-table
+      [data]="corrections() ?? []"
+      [columns]="correctionColumns"
+      [loading]="corrections() === null"
+      searchPlaceholder="Search corrections..."
+      i18n-searchPlaceholder="@@attendance.searchCorrections"
+      emptyTitle="No corrections yet"
+      i18n-emptyTitle="@@attendance.emptyCorrections"
+      emptyDescription="A changed status of a saved register appears here."
+      i18n-emptyDescription="@@attendance.emptyCorrectionsDescription"
+    ></app-data-table>
+  </mat-card-content>
+</mat-card>
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
