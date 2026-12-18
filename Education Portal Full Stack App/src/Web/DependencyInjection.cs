@@ -33,6 +33,7 @@ public static class DependencyInjection
         builder.AddSubscriptionLifecycleJob();
         builder.AddStaffClearanceAlertJob();
         builder.AddOutboxDispatchJob();
+        builder.AddFeePostingJob();
 
         // Each request is answered in one of the languages of its school's country (TenantRequestLocalization).
         builder.Services.AddTenantRequestLocalization();
@@ -149,6 +150,29 @@ public static class DependencyInjection
                 .ForJob(StaffClearanceAlertJob.Key)
                 .WithIdentity(StaffClearanceAlertJob.DailyTrigger)
                 .WithCronSchedule(StaffClearanceAlertJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+
+        builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
+    }
+
+    /// <summary>
+    /// Schedules the fee posting job every five minutes (EDP-46). With <c>FeePosting:Enabled</c> false nothing is scheduled,
+    /// so tests post by calling the job by hand.
+    /// </summary>
+    private static void AddFeePostingJob(this IHostApplicationBuilder builder)
+    {
+        if (!builder.Configuration.GetValue("FeePosting:Enabled", true))
+        {
+            return;
+        }
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            quartz.AddJob<FeePostingJob>(job => job.WithIdentity(FeePostingJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(FeePostingJob.Key)
+                .WithIdentity(FeePostingJob.FiveMinuteTrigger)
+                .WithCronSchedule(FeePostingJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
         });
 
         builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);

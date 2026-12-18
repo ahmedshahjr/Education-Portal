@@ -120,6 +120,8 @@ public interface IApplicationDbContext
 
     DbSet<FeeInvoice> FeeInvoices { get; }
 
+    DbSet<FeePosting> FeePostings { get; }
+
     DbSet<FeeInstallment> FeeInstallments { get; }
     DbSet<SchoolPhoto> SchoolPhotos { get; }
     DbSet<AdmissionEnquiry> AdmissionEnquiries { get; }

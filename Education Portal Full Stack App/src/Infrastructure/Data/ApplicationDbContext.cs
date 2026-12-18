@@ -111,6 +111,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<FeeInvoice> FeeInvoices => Set<FeeInvoice>();
 
+    public DbSet<FeePosting> FeePostings => Set<FeePosting>();
+
     public DbSet<FeeInstallment> FeeInstallments => Set<FeeInstallment>();
 
     public DbSet<SchoolPhoto> SchoolPhotos => Set<SchoolPhoto>();
