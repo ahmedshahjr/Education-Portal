@@ -174,7 +174,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 columns: new[] { "Id", "Name" },
-                values: new object[] { 68, "InventoryChanged" });
+                values: new object[] { 69, "InventoryChanged" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_AssetCustodyLogs_CampusId",
@@ -282,7 +282,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 keyColumn: "Id",
-                keyValue: 68);
+                keyValue: 69);
         }
     }
 }

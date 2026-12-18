@@ -693,4 +693,13 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>يجب تحديد دولة للمدرسة قبل تحديد الرسوم.</value>
   </data>
+  <data name="StaffIbanInvalid" xml:space="preserve">
+    <value>رقم الحساب المصرفي (IBAN) غير صحيح.</value>
+  </data>
+  <data name="StaffIbanInUse" xml:space="preserve">
+    <value>هذا الحساب المصرفي مسجل لموظف آخر.</value>
+  </data>
+  <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
+    <value>يمكن أن يحتوي المعرّف الإقليمي للموظف على أحرف وأرقام وشرطات فقط، بحد أقصى 30 حرفًا.</value>
+  </data>
 </root>
