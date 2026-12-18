@@ -266,6 +266,24 @@ html.card-bordered .mat-mdc-card.mm-elevated {
   }
 }
 
+// 40px outlined fields: centre the floating <mat-label> on the field height so it never clips or drifts.
+.mat-mdc-form-field-appearance-outline .mdc-floating-label {
+  top: calc(var(--mat-form-field-container-height) / 2.15);
+}
+
+// Datepicker toggle inside a 40px outlined field: a 32px icon button keeps the field height with no vertical overflow.
+.mat-mdc-form-field .mat-datepicker-toggle {
+  display: inline-flex;
+  align-items: center;
+  block-size: 32px;
+}
+
+.mat-mdc-form-field .mat-datepicker-toggle .mat-mdc-icon-button {
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 4px;
+}
+
 // School calendar marks (academic calendar page): a dot under each day with a holiday (error colour) or an event (primary).
 // The classes come from the calendar's dateClass, which draws inside Material's own component, so they live here.
 .mat-calendar-body-cell.mm-calendar-day--holiday .mat-calendar-body-cell-content,
