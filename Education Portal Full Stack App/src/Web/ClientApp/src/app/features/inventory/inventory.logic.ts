@@ -1,0 +1,23 @@
+import { InventoryStatus } from '../../web-api-client';
+
+/** Field limits of an asset, the same as the server's (InventoryUnit and AssetCustodyLog). The form checks them before any request. */
+export const SERIAL_NUMBER_MAX_LENGTH = 50;
+export const ASSET_NAME_MAX_LENGTH = 100;
+export const ASSET_CATEGORY_MAX_LENGTH = 50;
+export const CONDITION_MAX_LENGTH = 200;
+
+/** The status of an asset as text for the badge, in the page's language. */
+export function statusLabel(status: InventoryStatus): string {
+  switch (status) {
+    case InventoryStatus.Available:
+      return $localize`:@@inventory.status.available:Available`;
+    case InventoryStatus.Issued:
+      return $localize`:@@inventory.status.issued:Issued`;
+    case InventoryStatus.Maintenance:
+      return $localize`:@@inventory.status.maintenance:Maintenance`;
+    case InventoryStatus.Retired:
+      return $localize`:@@inventory.status.retired:Retired`;
+    default:
+      return String(status);
+  }
+}

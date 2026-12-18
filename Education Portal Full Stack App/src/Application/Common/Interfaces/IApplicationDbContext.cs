@@ -99,6 +99,10 @@ public interface IApplicationDbContext
 
     /// <summary>Staff exits with the 3-department clearance (EDP-54). Covered by the tenant query filter (SEC-AUTHZ-03).</summary>
     DbSet<ExitClearance> ExitClearances { get; }
+
+    DbSet<InventoryUnit> InventoryUnits { get; }
+
+    DbSet<AssetCustodyLog> AssetCustodyLogs { get; }
     // The public page of a school and its admission enquiries. Owned by the school and filtered by it.
     DbSet<SchoolProfile> SchoolProfiles { get; }
     DbSet<SchoolCurriculum> SchoolCurricula { get; }
@@ -142,6 +146,8 @@ public interface IApplicationDbContext
 
     /// <summary>The shifts of each campus.</summary>
     DbSet<Shift> Shifts { get; }
+
+    DbSet<LedgerAccount> LedgerAccounts { get; }
 
     /// <summary>Holidays on each school's calendar.</summary>
     DbSet<Holiday> Holidays { get; }

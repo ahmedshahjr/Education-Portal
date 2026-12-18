@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261218034241_LibraryCirculation")]
-    partial class LibraryCirculation
+    [Migration("20261218035437_StaffSecureDetails")]
+    partial class StaffSecureDetails
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1942,216 +1942,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.ToTable("InvoiceLines", "billing");
                 });
 
-            modelBuilder.Entity("EducationPortal.Domain.Entities.LibraryBook", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Author")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<int>("CampusId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Category")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<DateTimeOffset>("Created")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("text");
-
-                    b.Property<string>("Isbn")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<DateTimeOffset>("LastModified")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("PublicId")
-                        .HasColumnType("uuid");
-
-                    b.Property<decimal>("ReplacementCost")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)");
-
-                    b.Property<int>("SchoolId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("ShelfLocation")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.HasKey("Id");
-
-                    b.HasAlternateKey("PublicId");
-
-                    b.HasIndex("CampusId");
-
-                    b.HasIndex("SchoolId");
-
-                    b.HasIndex("TenantId", "SchoolId");
-
-                    b.ToTable("LibraryBooks", "schools");
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.LibraryBookCopy", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Barcode")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<int>("CampusId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("Created")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset>("LastModified")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("text");
-
-                    b.Property<int>("LibraryBookId")
-                        .HasColumnType("integer");
-
-                    b.Property<Guid>("PublicId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("SchoolId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("WriteOffReason")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.HasKey("Id");
-
-                    b.HasAlternateKey("PublicId");
-
-                    b.HasIndex("LibraryBookId");
-
-                    b.HasIndex("SchoolId");
-
-                    b.HasIndex("Status");
-
-                    b.HasIndex("CampusId", "Barcode")
-                        .IsUnique();
-
-                    b.HasIndex("TenantId", "SchoolId");
-
-                    b.ToTable("LibraryBookCopies", "schools");
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.LibraryLoan", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("BorrowerType")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("BorrowerUserDetailsId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("CampusId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("CopyId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("Created")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("text");
-
-                    b.Property<DateOnly>("DueDate")
-                        .HasColumnType("date");
-
-                    b.Property<decimal>("FineAmount")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)");
-
-                    b.Property<DateOnly>("IssueDate")
-                        .HasColumnType("date");
-
-                    b.Property<DateTimeOffset>("LastModified")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("PublicId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateOnly?>("ReturnDate")
-                        .HasColumnType("date");
-
-                    b.Property<int>("SchoolId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasAlternateKey("PublicId");
-
-                    b.HasIndex("BorrowerType");
-
-                    b.HasIndex("BorrowerUserDetailsId");
-
-                    b.HasIndex("CampusId");
-
-                    b.HasIndex("CopyId", "ReturnDate");
-
-                    b.HasIndex("TenantId", "SchoolId");
-
-                    b.HasIndex("SchoolId", "BorrowerUserDetailsId", "ReturnDate");
-
-                    b.ToTable("LibraryLoans", "schools");
-                });
-
             modelBuilder.Entity("EducationPortal.Domain.Entities.ModuleDependency", b =>
                 {
                     b.Property<int>("Id")
@@ -4009,6 +3799,18 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("IbanBlindIndex")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("IbanEncrypted")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("IbanLast4")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)");
+
                     b.Property<DateOnly>("JoiningDate")
                         .HasColumnType("date");
 
@@ -4023,6 +3825,14 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("RegionalStaffIdEncrypted")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("RegionalStaffIdLast4")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)");
 
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
@@ -4060,6 +3870,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("SchoolId", "EmployeeCode")
                         .IsUnique();
+
+                    b.HasIndex("SchoolId", "IbanBlindIndex")
+                        .IsUnique()
+                        .HasFilter("\"IbanBlindIndex\" IS NOT NULL");
 
                     b.HasIndex("SchoolId", "UserDetailsId")
                         .IsUnique();
@@ -6049,70 +5863,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.LibraryBorrowerType>", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("LibraryBorrowerTypes", "lookups");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "Student"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "Staff"
-                        });
-                });
-
-            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.LibraryCopyStatus>", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("LibraryCopyStatuses", "lookups");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "Available"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "Issued"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Name = "Lost"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Name = "Damaged"
-                        });
-                });
-
             modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ModuleCode>", b =>
                 {
                     b.Property<int>("Id")
@@ -6888,8 +6638,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         },
                         new
                         {
-                            Id = 69,
-                            Name = "LibraryChanged"
+                            Id = 68,
+                            Name = "StaffSecureDetailsChanged"
                         });
                 });
 
@@ -8269,99 +8019,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Invoice");
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.LibraryBook", b =>
-                {
-                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
-                        .WithMany()
-                        .HasForeignKey("CampusId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.School", null)
-                        .WithMany()
-                        .HasForeignKey("SchoolId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.LibraryBookCopy", b =>
-                {
-                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
-                        .WithMany()
-                        .HasForeignKey("CampusId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.LibraryBook", null)
-                        .WithMany()
-                        .HasForeignKey("LibraryBookId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.School", null)
-                        .WithMany()
-                        .HasForeignKey("SchoolId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.LibraryCopyStatus>", null)
-                        .WithMany()
-                        .HasForeignKey("Status")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.LibraryLoan", b =>
-                {
-                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.LibraryBorrowerType>", null)
-                        .WithMany()
-                        .HasForeignKey("BorrowerType")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
-                        .WithMany()
-                        .HasForeignKey("BorrowerUserDetailsId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
-                        .WithMany()
-                        .HasForeignKey("CampusId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.LibraryBookCopy", null)
-                        .WithMany()
-                        .HasForeignKey("CopyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.School", null)
-                        .WithMany()
-                        .HasForeignKey("SchoolId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.ModuleDependency", b =>

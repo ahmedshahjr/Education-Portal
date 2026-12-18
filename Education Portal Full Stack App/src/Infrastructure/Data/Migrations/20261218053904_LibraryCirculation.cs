@@ -247,7 +247,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 columns: new[] { "Id", "Name" },
-                values: new object[] { 69, "LibraryChanged" });
+                values: new object[] { 70, "LibraryChanged" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_LibraryBookCopies_CampusId_Barcode",
@@ -343,7 +343,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 CREATE TRIGGER "TenantFromSchool" BEFORE INSERT OR UPDATE ON "schools"."LibraryBooks"
                     FOR EACH ROW EXECUTE FUNCTION public.education_portal_set_tenant();
                 """);
-
             migrationBuilder.Sql("""
                 ALTER TABLE "schools"."LibraryBookCopies" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "schools"."LibraryBookCopies" FORCE ROW LEVEL SECURITY;
@@ -353,7 +352,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 CREATE TRIGGER "TenantFromSchool" BEFORE INSERT OR UPDATE ON "schools"."LibraryBookCopies"
                     FOR EACH ROW EXECUTE FUNCTION public.education_portal_set_tenant();
                 """);
-
             migrationBuilder.Sql("""
                 ALTER TABLE "schools"."LibraryLoans" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "schools"."LibraryLoans" FORCE ROW LEVEL SECURITY;
@@ -392,7 +390,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 keyColumn: "Id",
-                keyValue: 69);
+                keyValue: 70);
         }
     }
 }

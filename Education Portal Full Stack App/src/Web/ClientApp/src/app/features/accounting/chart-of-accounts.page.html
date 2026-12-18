@@ -1,0 +1,168 @@
+<section class="chart-page">
+  <header class="chart-page__header">
+    <h1 i18n="@@accounting.title">Chart of accounts</h1>
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="saving()"
+      (click)="seedStandardChart()"
+      i18n="@@accounting.seed"
+    >
+      Add standard chart
+    </button>
+  </header>
+
+  @if (errors().length) {
+  <div class="chart-page__errors" role="alert">
+    @for (message of errors(); track message) {
+    <p>{{ message }}</p>
+    }
+  </div>
+  }
+
+  <mat-card appearance="outlined" class="chart-page__card">
+    @if (loading()) {
+    <p class="chart-page__hint" i18n="@@accounting.loading">
+      Loading the accounts…
+    </p>
+    } @else if (accounts().length === 0) {
+    <p class="chart-page__hint" i18n="@@accounting.empty">
+      No accounts yet. Add the standard chart to start.
+    </p>
+    } @else {
+    <table class="chart-page__table">
+      <thead>
+        <tr>
+          <th scope="col" i18n="@@accounting.col.code">Number</th>
+          <th scope="col" i18n="@@accounting.col.name">Name</th>
+          <th scope="col" i18n="@@accounting.col.type">Type</th>
+          <th scope="col" i18n="@@accounting.col.tier">Tier</th>
+          <th scope="col" i18n="@@accounting.col.leaf">Takes postings</th>
+          <th scope="col" i18n="@@accounting.col.status">Status</th>
+          <th scope="col">
+            <span class="visually-hidden" i18n="@@accounting.col.actions"
+              >Actions</span
+            >
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (account of accounts(); track account.id) {
+        <tr>
+          <td>{{ account.code }}</td>
+          <td [style.padding-inline-start]="indent(account.tier)">
+            {{ account.name }} @if (account.isSystemControl) {
+            <span class="chart-page__badge" i18n="@@accounting.systemControl"
+              >System control</span
+            >
+            }
+          </td>
+          <td>{{ account.type }}</td>
+          <td>{{ account.tier }}</td>
+          <td>
+            @if (account.isPostingLeaf) {
+            <span i18n="@@accounting.yes">Yes</span>
+            } @else {
+            <span i18n="@@accounting.no">No</span>
+            }
+          </td>
+          <td>
+            @if (account.isActive) {
+            <span i18n="@@accounting.active">Active</span>
+            } @else {
+            <span i18n="@@accounting.inactive">Inactive</span>
+            }
+          </td>
+          <td>
+            <button
+              mat-button
+              type="button"
+              [disabled]="saving() || (account.isSystemControl && account.isActive)"
+              (click)="toggle(account)"
+            >
+              @if (account.isActive) {
+              <span i18n="@@accounting.deactivate">Deactivate</span>
+              } @else {
+              <span i18n="@@accounting.activate">Activate</span>
+              }
+            </button>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    }
+  </mat-card>
+
+  <mat-card appearance="outlined" class="chart-page__card">
+    <h2 i18n="@@accounting.addTitle">Add an account</h2>
+    <form [formGroup]="form" (ngSubmit)="add()" class="chart-page__form">
+      <mat-form-field>
+        <mat-label i18n="@@accounting.field.parent">Parent account</mat-label>
+        <mat-select formControlName="parentId">
+          <mat-option value="" i18n="@@accounting.field.parentNone"
+            >None (top level)</mat-option
+          >
+          @for (account of accounts(); track account.id) {
+          <mat-option [value]="account.id"
+            >{{ account.code }} {{ account.name }}</mat-option
+          >
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@accounting.field.code">Number</mat-label>
+        <input
+          matInput
+          formControlName="code"
+          inputmode="numeric"
+          [attr.maxlength]="8"
+        />
+        @if (form.controls.code.hasError('required') &&
+        form.controls.code.touched) {
+        <mat-error i18n="@@accounting.error.codeRequired"
+          >Enter the account number.</mat-error
+        >
+        } @else if (form.controls.code.hasError('pattern')) {
+        <mat-error i18n="@@accounting.error.codeFormat"
+          >An account number has 4 to 8 digits.</mat-error
+        >
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@accounting.field.name">Name</mat-label>
+        <input
+          matInput
+          formControlName="name"
+          [attr.maxlength]="nameMaxLength"
+        />
+        @if (form.controls.name.hasError('required') &&
+        form.controls.name.touched) {
+        <mat-error i18n="@@accounting.error.nameRequired"
+          >Enter a name.</mat-error
+        >
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@accounting.field.type">Type</mat-label>
+        <mat-select formControlName="type">
+          @for (type of accountTypes; track type) {
+          <mat-option [value]="type">{{ type }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <button
+        mat-flat-button
+        type="submit"
+        [disabled]="saving() || form.invalid"
+        i18n="@@accounting.add"
+      >
+        Add account
+      </button>
+    </form>
+  </mat-card>
+</section>
