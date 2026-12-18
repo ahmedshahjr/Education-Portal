@@ -3169,11 +3169,15 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
 
-                    b.Property<int>("SchoolEventId")
+                    b.Property<int?>("SchoolEventId")
                         .HasColumnType("integer");
 
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("SourceKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
@@ -3192,6 +3196,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "SchoolId");
 
                     b.HasIndex("SchoolId", "RecipientAccountId", "Created");
+
+                    b.HasIndex("SchoolId", "RecipientAccountId", "SourceKey")
+                        .IsUnique();
 
                     b.ToTable("Notifications", "communication");
                 });
@@ -7752,6 +7759,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 1,
                             Name = "Email"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "InApp"
                         });
                 });
 
@@ -10383,8 +10395,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasOne("EducationPortal.Domain.Entities.SchoolEvent", "SchoolEvent")
                         .WithMany()
                         .HasForeignKey("SchoolEventId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
                         .WithMany()

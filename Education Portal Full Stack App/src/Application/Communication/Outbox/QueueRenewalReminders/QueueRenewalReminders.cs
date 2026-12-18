@@ -72,12 +72,12 @@ public class QueueRenewalRemindersCommandHandler
 
             foreach (var account in accounts)
             {
-                if (await _identityService.GetEmailAsync(account) is null)
-                {
-                    continue;
-                }
+                _context.OutboxMessages.Add(OutboxMessage.Queue(reminder.SchoolId, account, OutboxChannel.InApp, subject, body, sourceKey, request.Now));
 
-                _context.OutboxMessages.Add(OutboxMessage.Queue(reminder.SchoolId, account, OutboxChannel.Email, subject, body, sourceKey, request.Now));
+                if (await _identityService.GetEmailAsync(account) is not null)
+                {
+                    _context.OutboxMessages.Add(OutboxMessage.Queue(reminder.SchoolId, account, OutboxChannel.Email, subject, body, sourceKey, request.Now));
+                }
             }
 
             reminder.MarkSent(request.Now);
