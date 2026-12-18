@@ -63,6 +63,7 @@ public static class DatabaseSchemas
         [typeof(EnquiryFollowUp)] = Admissions,
         [typeof(CampusVisit)] = Admissions,
 
+        [typeof(FeeConcession)] = Fees,
         [typeof(LedgerAccount)] = Accounting,
         [typeof(JournalEntry)] = Accounting,
         [typeof(JournalLine)] = Accounting,
