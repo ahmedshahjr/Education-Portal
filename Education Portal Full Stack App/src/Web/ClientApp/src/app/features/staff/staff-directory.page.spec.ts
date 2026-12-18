@@ -1,0 +1,73 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { API_BASE_URL } from '../../web-api-client';
+import { StaffDirectoryPage } from './staff-directory.page';
+
+const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+const teacher = {
+  id: 'staff-1',
+  employeeCode: 'EMP-0002-0001',
+  firstName: 'Hina',
+  lastName: 'Khan',
+  track: 'Teaching',
+  campusName: 'North Campus',
+  contractType: 'Permanent',
+  department: undefined,
+  maxWeeklyPeriods: 24,
+  joiningDate: new Date('2026-08-01'),
+};
+
+const setup = () => {
+  TestBed.configureTestingModule({
+    imports: [StaffDirectoryPage],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
+  });
+  const fixture = TestBed.createComponent(StaffDirectoryPage);
+  return { fixture, http: TestBed.inject(HttpTestingController), element: fixture.nativeElement as HTMLElement };
+};
+
+describe('StaffDirectoryPage', () => {
+  it('lists the staff with their code, track and campus', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/StaffProfiles').flush(json([teacher]));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text = element.textContent ?? '';
+      expect(text).toContain('EMP-0002-0001');
+      expect(text).toContain('Hina Khan');
+      expect(text).toContain('North Campus');
+      expect(text).toContain('24 periods a week');
+    });
+  });
+
+  it('asks the server for one track when a track is chosen', () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/StaffProfiles').flush(json([]));
+
+    fixture.componentInstance.chooseTrack('NonTeaching' as never);
+
+    http.expectOne((r) => r.urlWithParams === '/api/StaffProfiles?track=NonTeaching').flush(json([]));
+  });
+
+  it('shows the problem message when the directory cannot load', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    http
+      .expectOne((r) => r.url === '/api/StaffProfiles')
+      .flush(new Blob([JSON.stringify({ title: 'HR module is off' })], { type: 'application/problem+json' }), { status: 403, statusText: 'Forbidden' });
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain('You do not have permission to do this.');
+    });
+  });
+});
