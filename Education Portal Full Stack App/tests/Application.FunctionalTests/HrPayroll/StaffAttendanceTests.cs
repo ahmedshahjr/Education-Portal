@@ -1,0 +1,139 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.HrPayroll.Commands.RecordStaffAttendance;
+using EducationPortal.Application.HrPayroll.Common;
+using EducationPortal.Application.HrPayroll.Queries.GetStaffAttendance;
+using EducationPortal.Application.Users.Commands.CreateUserDetails;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace EducationPortal.Application.FunctionalTests.HrPayroll;
+
+/// <summary>
+/// Staff attendance register (EDP-56): one row per person and day, a second record for the same day corrects it, no future
+/// dates, a register range of at most 62 days. Each use case is tested for the valid case, the rejected cases and the denial
+/// cases (another school, a campus the user is not assigned to, the HR and payroll module off).
+/// </summary>
+public class StaffAttendanceTests : TestBase
+{
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    [Test]
+    public async Task ShouldRecordAMarkAndCorrectTheSameDayInsteadOfAddingARow()
+    {
+        var school = await SetUpSchoolAsync("Attendance One", "attendance-one.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Nadia", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var first = await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = campus, Date = Today, Status = StaffAttendanceStatus.Absent });
+        var corrected = await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = campus, Date = Today, Status = StaffAttendanceStatus.Present, Remarks = "Came in late, checked by HR." });
+
+        corrected.ShouldBe(first);
+        var register = await TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = campus, From = Today.AddDays(-1), To = Today });
+        var row = register.ShouldHaveSingleItem();
+        row.StaffName.ShouldBe("Nadia Teacher");
+        row.Status.ShouldBe(StaffAttendanceStatus.Present);
+        row.Remarks.ShouldBe("Came in late, checked by HR.");
+    }
+
+    [Test]
+    public async Task ShouldRefuseAFutureDate()
+    {
+        var school = await SetUpSchoolAsync("Attendance Future", "attendance-future.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Omar", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand
+        {
+            StaffId = teacher,
+            CampusId = campus,
+            Date = Today.AddDays(1),
+            Status = StaffAttendanceStatus.Present,
+        }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseARegisterRangeLongerThan62Days()
+    {
+        var school = await SetUpSchoolAsync("Attendance Range", "attendance-range.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ArgumentException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery
+        {
+            CampusId = campus,
+            From = Today.AddDays(-63),
+            To = Today,
+        }));
+    }
+
+    [Test]
+    public async Task ShouldNotShowOrChangeAnotherSchoolsAttendance()
+    {
+        var one = await SetUpSchoolAsync("Attendance Isolation One", "attendance-iso-one.localhost");
+        var two = await SetUpSchoolAsync("Attendance Isolation Two", "attendance-iso-two.localhost");
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        var staffOfTwo = await AddStaffAsync(two.Id, "Sara", "Other");
+
+        TestApp.UseTenant(two.Id);
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = staffOfTwo, CampusId = campusOfTwo, Date = Today, Status = StaffAttendanceStatus.Present });
+
+        TestApp.UseTenant(one.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = campusOfTwo, From = Today, To = Today }));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = staffOfTwo, CampusId = campusOfTwo, Date = Today, Status = StaffAttendanceStatus.Absent }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseACampusTheUserIsNotAssignedTo()
+    {
+        var school = await SetUpSchoolAsync("Attendance Campus", "attendance-campus.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.RunAsUserAsync(school.Id, "clerk@attendance-campus.localhost", TestApp.AdministratorPassword, []);
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = campus, From = Today, To = Today }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheHrPayrollModuleWhenItIsNotEnabledForTheSchool()
+    {
+        var school = await TestApp.AddSchoolAsync("Attendance Module", "attendance-module.localhost");
+        await TestApp.RunAsUserAsync(school.Id, "admin@attendance-module.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = campus, From = Today, To = Today }));
+    }
+
+    /// <summary>Creates a school with the HR and payroll module and an administrator.</summary>
+    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
+    {
+        var school = await TestApp.AddSchoolAsync(name, domain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        return school;
+    }
+
+    private static async Task<Guid> AddStaffAsync(int schoolId, string firstName, string lastName)
+    {
+        TestApp.UseTenant(schoolId);
+        return await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = firstName, LastName = lastName, UserType = UserType.Teacher });
+    }
+
+    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
+    }
+}
