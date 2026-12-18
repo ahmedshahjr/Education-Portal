@@ -4,6 +4,7 @@ using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
 using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
+using EducationPortal.Application.Inventory.Queries.GetAssetCustodyHistory;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
@@ -107,6 +108,45 @@ public class InventoryTests : TestBase
         var campusOfThree = await TestApp.MainCampusPublicIdAsync(three.Id);
         TestApp.UseTenant(three.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campusOfThree, SerialNumber = "X-1", Name = "Thing", Category = "Misc" }));
+    }
+
+    [Test]
+    public async Task ShouldListEveryCustodyPeriodNewestFirstWithTheHolderAndTheConditions()
+    {
+        var school = await SetUpSchoolAsync("Inventory History", "inventory-history.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Sara", "Ahmed");
+        var other = await StaffAsync(school.Id, "Ali", "Khan");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "CAM-9", Name = "Camera", Category = "Security" });
+
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
+        await TestApp.SendAsync(new ReturnAssetCustodyCommand { UnitId = unit, ReturnCondition = "Returned in the same state", NeedsRepair = false });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = other, IssueCondition = "Lens cap missing" });
+
+        var history = await TestApp.SendAsync<IReadOnlyList<AssetCustodyPeriodDto>>(new GetAssetCustodyHistoryQuery { UnitId = unit });
+        history.Count.ShouldBe(2);
+        history[0].HolderName.ShouldBe("Ali Khan");
+        history[0].ReturnedOn.ShouldBeNull();
+        history[0].IssueCondition.ShouldBe("Lens cap missing");
+        history[1].HolderName.ShouldBe("Sara Ahmed");
+        history[1].ReturnedOn.ShouldNotBeNull();
+        history[1].ReturnCondition.ShouldBe("Returned in the same state");
+    }
+
+    [Test]
+    public async Task ShouldNotShowAnotherSchoolsCustodyHistory()
+    {
+        var one = await SetUpSchoolAsync("Inventory History One", "inventory-hist-one.localhost");
+        var campusOfOne = await TestApp.MainCampusPublicIdAsync(one.Id);
+        TestApp.UseTenant(one.Id);
+        var teacher = await StaffAsync(one.Id, "Noor", "Ali");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campusOfOne, SerialNumber = "TAB-7", Name = "Tablet", Category = "IT" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
+
+        var two = await SetUpSchoolAsync("Inventory History Two", "inventory-hist-two.localhost");
+        TestApp.UseTenant(two.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetAssetCustodyHistoryQuery { UnitId = unit }));
     }
 
     private static async Task<IReadOnlyList<InventoryUnitDto>> ListAsync(Guid? campus) =>

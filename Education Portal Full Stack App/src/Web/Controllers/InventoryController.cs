@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
 using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
+using EducationPortal.Application.Inventory.Queries.GetAssetCustodyHistory;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
@@ -15,6 +16,7 @@ namespace EducationPortal.Web.Controllers;
 public class InventoryController(
     IRequestRules rules,
     GetInventoryUnitsQueryHandler getUnits,
+    GetAssetCustodyHistoryQueryHandler getHistory,
     RegisterInventoryUnitCommandHandler register,
     IssueAssetCustodyCommandHandler issue,
     ReturnAssetCustodyCommandHandler returnAsset) : ApiControllerBase
@@ -27,6 +29,16 @@ public class InventoryController(
         var query = new GetInventoryUnitsQuery { CampusId = campusId, Status = status };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getUnits.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("units/{id:guid}/custody")]
+    [EndpointSummary("The custody history of an asset")]
+    [EndpointDescription("Returns every custody period of the asset, newest first, with the holder, the dates and the conditions. Needs the Inventory module and the View right on the asset's campus.")]
+    public async Task<ActionResult<IReadOnlyList<AssetCustodyPeriodDto>>> GetCustodyHistory(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetAssetCustodyHistoryQuery { UnitId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getHistory.Handle(query, cancellationToken));
     }
 
     [HttpPost("units")]
