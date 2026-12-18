@@ -1111,6 +1111,33 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A salary change for this staff member is already waiting for approval.
+        /// </summary>
+        internal static string StaffSalaryChangePending {
+            get {
+                return ResourceManager.GetString("StaffSalaryChangePending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The person who requested a salary change cannot approve or reject it.
+        /// </summary>
+        internal static string StaffSalaryOwnRequest {
+            get {
+                return ResourceManager.GetString("StaffSalaryOwnRequest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only a pending salary change can be decided.
+        /// </summary>
+        internal static string StaffSalaryChangeNotPending {
+            get {
+                return ResourceManager.GetString("StaffSalaryChangeNotPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The weekly period cap is from 1 to 45.
         /// </summary>
         internal static string StaffWeeklyPeriodsOutOfRange {

@@ -21,6 +21,7 @@ public class StaffProfileConfiguration : IEntityTypeConfiguration<StaffProfile>
         builder.Property(s => s.IbanEncrypted).HasMaxLength(StaffProfile.EncryptedValueMaxLength);
         builder.Property(s => s.IbanLast4).HasMaxLength(4);
         builder.Property(s => s.IbanBlindIndex).HasMaxLength(StaffProfile.BlindIndexLength);
+        builder.Property(s => s.MonthlySalary).HasPrecision(18, 2);
 
         // One bank account per school: two staff members cannot share an IBAN (the blind index, not the account, is indexed).
         builder.HasIndex(s => new { s.SchoolId, s.IbanBlindIndex })

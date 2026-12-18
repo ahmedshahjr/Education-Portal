@@ -204,4 +204,7 @@ public enum SecurityAuditEventType
     InventoryChanged = 69,
     /// <summary>A library title, copy or loan was added, issued, returned or written off (EDP-67).</summary>
     LibraryChanged = 70,
+
+    /// <summary>A staff member's salary change was requested, approved or rejected (EDP-52). Never records the amount.</summary>
+    StaffSalaryChanged = 71,
 }

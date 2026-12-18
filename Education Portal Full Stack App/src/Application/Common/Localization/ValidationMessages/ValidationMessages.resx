@@ -763,6 +763,15 @@
   <data name="LibraryFieldInvalid" xml:space="preserve">
     <value>Check the title, author, category, barcode and shelf location; each is within its length limit.</value>
   </data>
+  <data name="StaffSalaryChangePending" xml:space="preserve">
+    <value>A salary change for this staff member is already waiting for approval.</value>
+  </data>
+  <data name="StaffSalaryOwnRequest" xml:space="preserve">
+    <value>The person who requested a salary change cannot approve or reject it.</value>
+  </data>
+  <data name="StaffSalaryChangeNotPending" xml:space="preserve">
+    <value>Only a pending salary change can be decided.</value>
+  </data>
   <data name="InventoryNotInMaintenance" xml:space="preserve">
     <value>Only an asset in maintenance can be marked as repaired.</value>
   </data>

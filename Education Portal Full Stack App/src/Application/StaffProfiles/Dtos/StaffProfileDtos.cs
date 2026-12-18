@@ -66,4 +66,7 @@ public record StaffProfileDto
 
     /// <summary>The last four characters of the IBAN. The account itself is never returned (SEC-PII).</summary>
     public string? IbanLast4 { get; init; }
+
+    /// <summary>The current monthly salary, set only by an approved salary change (View right on HR &amp; Payroll).</summary>
+    public decimal? MonthlySalary { get; init; }
 }

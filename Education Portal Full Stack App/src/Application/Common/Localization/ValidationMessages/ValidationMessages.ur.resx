@@ -763,6 +763,15 @@
   <data name="LibraryFieldInvalid" xml:space="preserve">
     <value>عنوان، مصنف، زمرہ، بارکوڈ اور شیلف کی جگہ چیک کریں؛ ہر ایک اپنی لمبائی کی حد میں ہو۔</value>
   </data>
+  <data name="StaffSalaryChangePending" xml:space="preserve">
+    <value>اس ملازم کی تنخواہ کی تبدیلی پہلے ہی منظوری کی منتظر ہے۔</value>
+  </data>
+  <data name="StaffSalaryOwnRequest" xml:space="preserve">
+    <value>جس شخص نے تنخواہ کی تبدیلی کی درخواست کی ہو وہ اسے منظور یا مسترد نہیں کر سکتا۔</value>
+  </data>
+  <data name="StaffSalaryChangeNotPending" xml:space="preserve">
+    <value>صرف زیرِ التوا تنخواہ کی تبدیلی کا فیصلہ ہو سکتا ہے۔</value>
+  </data>
   <data name="InventoryNotInMaintenance" xml:space="preserve">
     <value>صرف وہ اثاثہ مرمت شدہ درج ہو سکتا ہے جو دیکھ بھال میں ہو۔</value>
   </data>
