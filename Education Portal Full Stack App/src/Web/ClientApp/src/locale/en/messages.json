@@ -1345,6 +1345,8 @@
     "dataLocks.statusOpen": "Open for a time",
     "dataLocks.statusClosed": "Closed",
     "dataLocks.statusNone": "Not locked",
+    "nav.admissions": "Admissions",
+    "nav.households": "Households",
     "nav.students": "Students",
     "admissions.title": "Admission enquiries",
     "admissions.pickCampus": "Choose a campus to see its enquiries.",
