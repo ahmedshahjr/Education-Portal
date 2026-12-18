@@ -210,6 +210,14 @@ public static class TestApp
         return await RunAsUserAsync(AdministratorEmail, AdministratorPassword, [Roles.Administrator]);
     }
 
+    /// <summary>Runs as an account that already exists (created by <see cref="RunAsUserAsync(int, string, string, string[])"/>), without creating it again.</summary>
+    public static void RunAsExistingUser(int schoolId, string userId, string[] roles)
+    {
+        _userId = userId;
+        _roles = [..roles];
+        UseTenant(schoolId, schoolId == MasterSchoolId);
+    }
+
     public static Task<string> RunAsUserAsync(string userName, string password, string[] roles) =>
         RunAsUserAsync(MasterSchoolId, userName, password, roles);
 

@@ -778,4 +778,25 @@
   <data name="InventoryRetireIssued" xml:space="preserve">
     <value>لا يمكن إخراج أصل مُسلَّم من الخدمة. استرجعه أولاً.</value>
   </data>
+  <data name="ExamMarkSheetLocked" xml:space="preserve">
+    <value>هذا الكشف مرسل أو معتمد، لذلك لا يمكن تغيير درجاته. اطلب من المدير إعادته.</value>
+  </data>
+  <data name="ExamSubmitterCannotReview" xml:space="preserve">
+    <value>الشخص الذي أرسل هذه الدرجات لا يمكنه اعتمادها أو إعادتها.</value>
+  </data>
+  <data name="ExamReturnRemarksRequired" xml:space="preserve">
+    <value>اكتب ملاحظات للمعلم توضح ما يجب تصحيحه.</value>
+  </data>
+  <data name="ExamPassingMarksOutOfRange" xml:space="preserve">
+    <value>يجب أن تكون درجات النجاح بين 0 والدرجة القصوى للورقة.</value>
+  </data>
+  <data name="ExamPaperExists" xml:space="preserve">
+    <value>لهذه المادة ورقة مسجلة بالفعل في هذه الفترة الامتحانية.</value>
+  </data>
+  <data name="ExamMarkSheetWrongState" xml:space="preserve">
+    <value>لا يمكن نقل هذا الكشف إلى تلك الحالة من حالته الحالية.</value>
+  </data>
+  <data name="ExamCourseOtherCampus" xml:space="preserve">
+    <value>المادة تابعة لفرع آخر غير فرع الفترة الامتحانية. اختر مادة من فرع الفترة.</value>
+  </data>
 </root>

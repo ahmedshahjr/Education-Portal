@@ -27,9 +27,10 @@ public static class DatabaseSchemas
     /// <summary>Every feature schema, for tools that reset or inspect the database (Respawn in the functional tests).</summary>
     public const string Fees = "fees";
     public const string Attendance = "attendance";
+    public const string Exams = "exams";
 
     /// <summary>Every feature schema, for tools that reset or inspect the database (Respawn in the functional tests).</summary>
-    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Accounting, Fees, Attendance];
+    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Accounting, Fees, Attendance, Exams];
 
     private static readonly Dictionary<Type, string> BySchool = new()
     {
@@ -118,6 +119,9 @@ public static class DatabaseSchemas
         [typeof(Score)] = Academics,
         [typeof(TimetableSlot)] = Academics,
         [typeof(AttendanceRegister)] = Attendance,
+        [typeof(ExamTerm)] = Exams,
+        [typeof(ExamPaper)] = Exams,
+        [typeof(MarkSheet)] = Exams,
         [typeof(AttendanceMark)] = Attendance,
         [typeof(AttendanceAbsenceAlert)] = Attendance,
         [typeof(AttendanceCorrectionAudit)] = Attendance,
