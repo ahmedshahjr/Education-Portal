@@ -1487,7 +1487,7 @@
     "inventory.register": "رجسٹر کریں",
     "inventory.issueHeading": "اثاثہ حوالے کریں",
     "inventory.asset": "اثاثہ",
-    "inventory.holder": "عملے کا رکن",
+    "inventory.holder": "عملے کی شناخت",
     "inventory.issueCondition": "حوالگی کے وقت حالت",
     "inventory.issue": "حوالے کریں",
     "inventory.returnHeading": "اثاثہ واپس لیں",
@@ -1763,6 +1763,14 @@
     "exitClearances.completed": "رخصتی مکمل ہو گئی۔",
     "exitClearances.started": "رخصتی کی کلیئرنس کھل گئی۔",
     "library.replacementCost": "تبادلے کی لاگت",
-    "library.replacementCostInvalid": "صفر یا اس سے زیادہ رقم درج کریں۔"
+    "library.replacementCostInvalid": "صفر یا اس سے زیادہ رقم درج کریں۔",
+    "inventory.maintenanceDone": "اثاثہ مرمت ہو گیا اور اب دستیاب ہے۔",
+    "inventory.retired": "اثاثہ ریٹائر کر دیا گیا۔",
+    "inventory.maintenanceHeading": "مرمت اور دوبارہ استعمال",
+    "inventory.inMaintenance": "دیکھ بھال میں اثاثہ",
+    "inventory.markRepaired": "مرمت شدہ درج کریں",
+    "inventory.retireHeading": "اثاثہ ریٹائر کریں",
+    "inventory.retirable": "اثاثہ",
+    "inventory.retire": "ریٹائر کریں"
   }
 }
