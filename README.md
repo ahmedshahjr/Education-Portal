@@ -977,6 +977,8 @@ flowchart TB
 - Each rule checks the state first, so a second run on the same day, or a run on another API instance, changes nothing.
 - Tests switch the schedule off (`SubscriptionLifecycle:Enabled` false) and call `SubscriptionLifecycleJob.RunAsMasterAsync` with a chosen time.
 
+The outbox job (`src/Web/Jobs/OutboxDispatchJob.cs`, every minute) follows the same pattern: its own master-tenant scope, idempotent rules, and it queues the renewal reminders from this job's `RenewalReminder` rows before it sends. See the [outgoing email flow](#outgoing-email-outbox-flow).
+
 A second daily job, `StaffClearanceAlertJob` (EDP-53, `src/Web/Jobs/StaffClearanceAlertJob.cs`), runs at 01:30 UTC in its own master-tenant scope. It queues one `StaffClearanceAlert` for each verified clearance expiring within 30 days, once per expiry date, and does not send anything yet. Like the lifecycle job, it is idempotent.
 
 ### Outgoing email outbox flow
