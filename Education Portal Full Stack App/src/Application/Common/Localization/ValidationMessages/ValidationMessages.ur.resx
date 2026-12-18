@@ -609,6 +609,21 @@
   <data name="ExitRemarksTooLong" xml:space="preserve">
     <value>ریمارکس 500 حروف سے زیادہ ہیں۔</value>
   </data>
+  <data name="InventorySerialTaken" xml:space="preserve">
+    <value>ایک اور اثاثہ اس کیمپس میں یہی سیریل نمبر رکھتا ہے۔</value>
+  </data>
+  <data name="InventoryNotAvailable" xml:space="preserve">
+    <value>صرف دستیاب اثاثہ جاری کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="InventoryNotIssued" xml:space="preserve">
+    <value>یہ اثاثہ جاری نہیں ہوا، اس لیے واپس نہیں ہو سکتا۔</value>
+  </data>
+  <data name="InventoryStillHeld" xml:space="preserve">
+    <value>اس ملازم کے پاس ابھی اسکول کے اثاثے ہیں۔ انوینٹری کلیئر کرنے سے پہلے انہیں واپس کریں۔</value>
+  </data>
+  <data name="InventoryFieldInvalid" xml:space="preserve">
+    <value>اثاثے کا سیریل نمبر، نام اور زمرہ درج کریں، ہر ایک کی لمبائی کی حد میں۔</value>
+  </data>
   <data name="ExitStaffOnly" xml:space="preserve">
     <value>صرف پرنسپل، اساتذہ اور دیگر عملہ کا اخراجی کلیئرنس ہو سکتا ہے۔</value>
   </data>
@@ -651,6 +666,21 @@
   <data name="ExitStillTeachesCourses" xml:space="preserve">
     <value>یہ شخص ابھی بھی کورسز پڑھاتا ہے۔ اخراج مکمل کرنے سے پہلے یہ کورسز کسی دوسرے استاد کو دیں۔</value>
   </data>
+  <data name="AccountCodeTaken" xml:space="preserve">
+    <value>اس اکاؤنٹ نمبر پہلے ہی چارٹ میں استعمال ہو چکا ہے۔</value>
+  </data>
+  <data name="AccountCodeFormat" xml:space="preserve">
+    <value>اکاؤنٹ نمبر میں 4 سے 8 ہندسے ہوتے ہیں۔</value>
+  </data>
+  <data name="AccountTierTooDeep" xml:space="preserve">
+    <value>اکاؤنٹ کے زیادہ سے زیادہ چار درجے ہو سکتے ہیں۔</value>
+  </data>
+  <data name="AccountTypeMismatch" xml:space="preserve">
+    <value>ذیلی اکاؤنٹ کی قسم اپنے والد اکاؤنٹ جیسی ہوتی ہے۔</value>
+  </data>
+  <data name="SystemAccountNotDeactivated" xml:space="preserve">
+    <value>سسٹم کنٹرول اکاؤنٹ کو غیر فعال نہیں کیا جا سکتا۔</value>
+  </data>
   <data name="FeeHeadCodeTaken" xml:space="preserve">
     <value>اس کوڈ کی فیس کی قسم اسکول میں پہلے سے موجود ہے۔</value>
   </data>
@@ -665,5 +695,15 @@
   </data>
   <data name="FeeInvoiceNotSplittable" xml:space="preserve">
     <value>صرف وہی فیس انوائس قسطوں میں تقسیم ہو سکتی ہے جو جاری ہو اور پہلے تقسیم نہ ہوئی ہو۔</value>
+  </data>
+  <data name="StaffIbanInvalid" xml:space="preserve">
+    <value>بینک اکاؤنٹ (IBAN) درست نہیں ہے۔</value>
+  </data>
+  <data name="StaffIbanInUse" xml:space="preserve">
+    <value>یہ بینک اکاؤنٹ کسی دوسرے ملازم کے پاس پہلے سے درج ہے۔</value>
+  </data>
+  <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
+    <value>علاقائی شناختی نمبر میں صرف حروف، ہندسے اور ڈیش ہو سکتے ہیں، زیادہ سے زیادہ 30 حروف۔</value>
+
   </data>
 </root>

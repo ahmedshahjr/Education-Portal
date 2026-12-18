@@ -1,0 +1,16 @@
+.inventory__campus {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.inventory__heading {
+  margin-block: 1.5rem 0.5rem;
+  font: var(--mat-sys-title-medium);
+}
+
+.inventory__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
