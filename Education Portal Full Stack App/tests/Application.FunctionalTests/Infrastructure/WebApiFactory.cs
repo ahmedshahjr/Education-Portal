@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Interfaces;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -29,7 +29,9 @@ public class WebApiFactory(string ownerConnectionString) : WebApplicationFactory
             .UseSetting("RateLimiting:SignInPermitLimit", "1000")
             .UseSetting("RateLimiting:SchoolRequestPermitLimit", "1000")
             // Tests run the lifecycle by hand at a chosen time (SubscriptionLifecycleTests), never on the clock.
-            .UseSetting("SubscriptionLifecycle:Enabled", "false");
+            .UseSetting("SubscriptionLifecycle:Enabled", "false")
+            // Tests dispatch the outbox by calling OutboxDispatchJob.RunAsMasterAsync at a chosen time, never on the clock.
+            .UseSetting("OutboxDispatch:Enabled", "false");
 
         builder.ConfigureTestServices(services =>
         {
