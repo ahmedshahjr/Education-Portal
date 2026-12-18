@@ -1347,6 +1347,8 @@
     "dataLocks.statusOpen": "مفتوح لوقت محدد",
     "dataLocks.statusClosed": "مقفل",
     "dataLocks.statusNone": "غير مقفل",
+    "nav.admissions": "القبول",
+    "nav.households": "الأسر",
     "nav.students": "الطلاب",
     "admissions.title": "استفسارات القبول",
     "admissions.pickCampus": "اختر فرعًا لعرض استفساراته.",
@@ -1536,6 +1538,7 @@
     "accounting.add": "إضافة حساب",
     "accounting.nameRequired": "أدخل اسمًا لا يزيد عن 100 حرف.",
     "nav.staff": "الموظفون",
+    "nav.staffOnboard": "تسجيل موظف جديد",
     "staff.allTracks": "كل المسارات",
     "staff.campus": "الفرع الأساسي",
     "staff.campusRequired": "اختر فرعًا.",
@@ -1815,7 +1818,9 @@
     "inventory.historySearch": "ابحث في الحيازة...",
     "inventory.noHistory": "لم يُسلَّم من قبل",
     "inventory.noHistoryDescription": "لم يُسلَّم هذا الأصل إلى أحد بعد.",
-    "nav.admissions": "القبول",
-    "nav.households": "الأسر"
+    "dashboard.kpi.activeStudents": "الطلاب النشطون",
+    "dashboard.kpi.loadFailed": "تعذّر تحميل لوحة المعلومات. حاول مرة أخرى لاحقًا.",
+    "dashboard.kpi.loading": "جارٍ تحميل لوحة المعلومات…",
+    "dashboard.kpi.empty": "لا توجد أرقام في لوحة المعلومات لوحداتك وفروعك بعد."
   }
 }

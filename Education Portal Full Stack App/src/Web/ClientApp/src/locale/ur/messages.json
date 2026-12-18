@@ -1347,6 +1347,8 @@
     "dataLocks.statusOpen": "وقت کے لیے کھلا",
     "dataLocks.statusClosed": "بند",
     "dataLocks.statusNone": "تالا نہیں لگا",
+    "nav.admissions": "داخلے",
+    "nav.households": "گھرانے",
     "nav.students": "طلبہ",
     "admissions.title": "داخلے کی استفسارات",
     "admissions.pickCampus": "استفسارات دیکھنے کے لیے کیمپس منتخب کریں۔",
@@ -1536,6 +1538,7 @@
     "accounting.add": "اکاؤنٹ شامل کریں",
     "accounting.nameRequired": "100 حروف تک کا نام درج کریں۔",
     "nav.staff": "عملہ",
+    "nav.staffOnboard": "عملہ شامل کریں",
     "staff.allTracks": "تمام ٹریک",
     "staff.campus": "بنیادی کیمپس",
     "staff.campusRequired": "کیمپس منتخب کریں۔",
@@ -1815,7 +1818,9 @@
     "inventory.historySearch": "تحویل میں تلاش کریں...",
     "inventory.noHistory": "پہلے کبھی نہیں سونپا گیا",
     "inventory.noHistoryDescription": "یہ اثاثہ ابھی تک کسی کو نہیں سونپا گیا۔",
-    "nav.admissions": "داخلہ",
-    "nav.households": "خاندان"
+    "dashboard.kpi.activeStudents": "فعال طلبہ",
+    "dashboard.kpi.loadFailed": "ڈیش بورڈ لوڈ نہیں ہو سکا۔ بعد میں دوبارہ کوشش کریں۔",
+    "dashboard.kpi.loading": "ڈیش بورڈ لوڈ ہو رہا ہے…",
+    "dashboard.kpi.empty": "آپ کے ماڈیولز اور کیمپسز کے لیے ابھی ڈیش بورڈ کے اعداد و شمار موجود نہیں ہیں۔"
   }
 }
