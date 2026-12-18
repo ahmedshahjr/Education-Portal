@@ -976,6 +976,42 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A fee head with this code already exists in the school.
+        /// </summary>
+        internal static string FeeHeadCodeTaken {
+            get {
+                return ResourceManager.GetString("FeeHeadCodeTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A fee schedule for this fee head, grade and year already exists in the campus.
+        /// </summary>
+        internal static string FeeScheduleExists {
+            get {
+                return ResourceManager.GetString("FeeScheduleExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This fee head is inactive. Activate it before you set a schedule for it.
+        /// </summary>
+        internal static string FeeHeadInactive {
+            get {
+                return ResourceManager.GetString("FeeHeadInactive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The school needs a country before it can set fees.
+        /// </summary>
+        internal static string FeesNeedCountry {
+            get {
+                return ResourceManager.GetString("FeesNeedCountry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A household with this code already exists in the school.
         /// </summary>
         internal static string HouseholdCodeTaken {
