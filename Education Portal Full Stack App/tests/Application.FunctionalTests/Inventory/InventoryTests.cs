@@ -1,0 +1,150 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
+using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
+using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
+using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
+using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
+using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace EducationPortal.Application.FunctionalTests.Inventory;
+
+/// <summary>
+/// Serialized assets and staff custody (EDP-68): registration, the single-custodian rule, the return inspection and the HR exit gate
+/// that stops the Inventory department clearing while a person still holds an asset. Covers the denial cases: another school and
+/// a school without the Inventory module.
+/// </summary>
+public class InventoryTests : TestBase
+{
+    [Test]
+    public async Task ShouldIssueAndReturnAnAssetWithOneCustodianAtATime()
+    {
+        var school = await SetUpSchoolAsync("Inventory Custody", "inventory-custody.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Sara", "Ahmed");
+        var other = await StaffAsync(school.Id, "Ali", "Khan");
+
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "LAP-001", Name = "Laptop", Category = "IT" });
+
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good, charger included" });
+        var issued = (await ListAsync(campus)).Single();
+        issued.Status.ShouldBe(InventoryStatus.Issued);
+        issued.HolderId.ShouldBe(teacher);
+
+        // An issued asset cannot be handed to a second person.
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = other, IssueCondition = "Good" }));
+
+        await TestApp.SendAsync(new ReturnAssetCustodyCommand { UnitId = unit, ReturnCondition = "Screen cracked", NeedsRepair = true });
+        var returned = (await ListAsync(campus)).Single();
+        returned.Status.ShouldBe(InventoryStatus.Maintenance);
+        returned.HolderId.ShouldBeNull();
+
+        // A return of an asset that is not issued is refused.
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new ReturnAssetCustodyCommand { UnitId = unit, NeedsRepair = false }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseADuplicateSerialNumberOnTheSameCampus()
+    {
+        var school = await SetUpSchoolAsync("Inventory Serial", "inventory-serial.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "PRJ-9", Name = "Projector", Category = "AV" });
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "PRJ-9", Name = "Projector 2", Category = "AV" }));
+    }
+
+    [Test]
+    public async Task ShouldKeepTheInventoryDepartmentOpenWhileTheLeavingPersonStillHoldsAnAsset()
+    {
+        var school = await SetUpSchoolAsync("Inventory Exit", "inventory-exit.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Noor", "Ali");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "TAB-4", Name = "Tablet", Category = "IT" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
+
+        var exit = await TestApp.SendAsync<Guid>(new StartExitClearanceCommand
+        {
+            CampusId = campus,
+            StaffId = teacher,
+            Type = ExitType.Resignation,
+            ExitDate = new DateOnly(2026, 6, 30),
+            Reason = "Resigned to join another school",
+        });
+
+        // The gate: Inventory cannot clear while the tablet is still with the person.
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new ClearExitDepartmentCommand { ExitId = exit, Department = ExitDepartment.Inventory }));
+
+        await TestApp.SendAsync(new ReturnAssetCustodyCommand { UnitId = unit, NeedsRepair = false });
+        await TestApp.SendAsync(new ClearExitDepartmentCommand { ExitId = exit, Department = ExitDepartment.Inventory });
+    }
+
+    [Test]
+    public async Task ShouldNotShowOrChangeAnotherSchoolsAssetAndRefuseAModuleThatIsOff()
+    {
+        var one = await SetUpSchoolAsync("Inventory Isolation One", "inventory-iso-one.localhost");
+        var campusOfOne = await MainCampusPublicIdAsync(one.Id);
+        TestApp.UseTenant(one.Id);
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campusOfOne, SerialNumber = "CAM-1", Name = "Camera", Category = "Security" });
+
+        // Another school with the module cannot see or change the asset (404).
+        var two = await SetUpSchoolAsync("Inventory Isolation Two", "inventory-iso-two.localhost");
+        TestApp.UseTenant(two.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = Guid.NewGuid(), IssueCondition = "Good" }));
+        (await ListAsync(null)).ShouldBeEmpty();
+
+        // A school whose Inventory module is off is refused (403, MODULE_NOT_ENABLED), before anything else is checked.
+        var three = await SetUpSchoolAsync("Inventory Module Off", "inventory-module-off.localhost", includeInventory: false);
+        var campusOfThree = await MainCampusPublicIdAsync(three.Id);
+        TestApp.UseTenant(three.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campusOfThree, SerialNumber = "X-1", Name = "Thing", Category = "Misc" }));
+    }
+
+    private static async Task<IReadOnlyList<InventoryUnitDto>> ListAsync(Guid? campus) =>
+        await TestApp.SendAsync<IReadOnlyList<InventoryUnitDto>>(new GetInventoryUnitsQuery { CampusId = campus });
+
+    private static async Task<Guid> StaffAsync(int schoolId, string firstName, string lastName) =>
+        await PersonAsync(schoolId, firstName, UserType.Teacher, lastName);
+
+    private static async Task<Guid> PersonAsync(int schoolId, string firstName, UserType type, string lastName = "Person")
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var person = UserDetails.Create(schoolId, firstName, null, lastName, type, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+        return person.PublicId;
+    }
+
+    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain, bool includeInventory = true)
+    {
+        var school = await TestApp.AddSchoolAsync(name, domain);
+        var modules = new List<ModuleCode> { ModuleCode.Staff, ModuleCode.HrPayroll, ModuleCode.AcademicSetup, ModuleCode.Students };
+        if (includeInventory)
+        {
+            modules.Add(ModuleCode.Inventory);
+        }
+
+        await TestApp.SubscribeAsync(school.Id, modules.ToArray());
+        await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        return school;
+    }
+
+    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
+    }
+}
