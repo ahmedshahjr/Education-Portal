@@ -763,4 +763,10 @@
   <data name="LibraryFieldInvalid" xml:space="preserve">
     <value>عنوان، مصنف، زمرہ، بارکوڈ اور شیلف کی جگہ چیک کریں؛ ہر ایک اپنی لمبائی کی حد میں ہو۔</value>
   </data>
+  <data name="InventoryNotInMaintenance" xml:space="preserve">
+    <value>صرف وہ اثاثہ مرمت شدہ درج ہو سکتا ہے جو دیکھ بھال میں ہو۔</value>
+  </data>
+  <data name="InventoryRetireIssued" xml:space="preserve">
+    <value>سونپا ہوا اثاثہ ریٹائر نہیں ہو سکتا۔ پہلے واپس لیں۔</value>
+  </data>
 </root>

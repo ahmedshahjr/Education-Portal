@@ -109,6 +109,10 @@ export class ExitClearancesPage {
     return exit.status === ExitClearanceStatus.Cleared && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve, exit.campusId);
   }
 
+  protected canRecheck(exit: ExitClearanceDto): boolean {
+    return exit.status === ExitClearanceStatus.InProgress && this.rights.can(ModuleCode.HrPayroll, AccessRight.Create, exit.campusId);
+  }
+
   protected clearanceOf(exit: ExitClearanceDto, department: ExitDepartment): DepartmentClearanceDto {
     return departmentOf(exit, department);
   }
@@ -142,6 +146,10 @@ export class ExitClearancesPage {
       this.exitsClient.clearDepartment(exit.id, new ClearExitDepartmentCommand({ exitId: exit.id, department })),
       $localize`:@@exitClearances.signedOff:Department signed off.`,
     );
+  }
+
+  protected recheck(exit: ExitClearanceDto): void {
+    this.run(this.exitsClient.recheck(exit.id), $localize`:@@exitClearances.rechecked:The automatic departments were checked.`);
   }
 
   protected complete(exit: ExitClearanceDto): void {

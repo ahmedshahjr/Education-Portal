@@ -65,6 +65,35 @@ describe('InventoryPage (integration)', () => {
     page.register();
     http.expectNone((request) => request.method === 'POST');
   });
+  it('marks an asset in maintenance repaired and retires another, each as one request', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', status: 'Maintenance' }]));
+
+    const page = fixture.componentInstance;
+    page.maintenanceForm.controls.unitId.setValue('unit-2');
+    page.finishMaintenance();
+    http.expectOne({ method: 'POST', url: '/api/Inventory/units/unit-2/maintenance-finished' }).flush(null);
+    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', status: 'Available' }]));
+
+    page.retireForm.controls.unitId.setValue('unit-2');
+    page.retire();
+    http.expectOne({ method: 'POST', url: '/api/Inventory/units/unit-2/retire' }).flush(null);
+    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', status: 'Retired' }]));
+  });
+
+  it('does not offer an issued asset for retirement', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-3', status: 'Issued', holderName: 'Sara Ahmed' }]));
+
+    expect(fixture.componentInstance.retirable()).toEqual([]);
+  });
+
 
   it('lists the school staff in the hand-over form and sends the chosen person', async () => {
     fixture.detectChanges();

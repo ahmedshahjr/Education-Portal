@@ -4,6 +4,7 @@ using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.SplitFeeInvoice;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
+using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,7 +18,8 @@ public class FeeInvoicesController(
     GetFeeInvoicesQueryHandler getInvoices,
     BillFeesCommandHandler billFees,
     SplitFeeInvoiceCommandHandler splitInvoice,
-    AccrueLateFinesCommandHandler accrueLateFines) : ApiControllerBase
+    AccrueLateFinesCommandHandler accrueLateFines,
+    GetFeeInvoicePdfQueryHandler getInvoicePdf) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List fee invoices")]
@@ -26,6 +28,18 @@ public class FeeInvoicesController(
     {
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getInvoices.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("{id:guid}/pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("Download a fee invoice as PDF")]
+    [EndpointDescription("Returns the invoice as a PDF document. Needs the Fees module with the View right on the invoice's campus.")]
+    public async Task<IActionResult> GetFeeInvoicePdf(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetFeeInvoicePdfQuery { InvoiceId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getInvoicePdf.Handle(query, cancellationToken);
+        return File(content, "application/pdf", fileName);
     }
 
     [HttpPost("bill")]
