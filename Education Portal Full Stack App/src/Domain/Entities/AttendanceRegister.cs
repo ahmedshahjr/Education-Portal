@@ -36,6 +36,27 @@ public class AttendanceRegister : BaseAuditableEntity, ITenantOwned
         return new AttendanceRegister(schoolId, campusId, courseId, date, markedByUserDetailsId);
     }
 
+    /// <summary>Locks the register against further edits by teachers (EDP-34), set by a principal with the Approve right.</summary>
+    public void Lock(int? lockedByUserDetailsId, DateTimeOffset at)
+    {
+        if (lockedByUserDetailsId is { } by)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(by);
+        }
+
+        IsLocked = true;
+        LockedAt = at;
+        LockedByUserDetailsId = lockedByUserDetailsId;
+    }
+
+    /// <summary>Unlocks the register so it can be corrected again (EDP-34).</summary>
+    public void Unlock()
+    {
+        IsLocked = false;
+        LockedAt = null;
+        LockedByUserDetailsId = null;
+    }
+
     /// <summary>Records who last saved the register.</summary>
     public void MarkedBy(int? userDetailsId)
     {
@@ -57,4 +78,12 @@ public class AttendanceRegister : BaseAuditableEntity, ITenantOwned
 
     /// <summary>The teacher who last saved the register, or null when an administrator without a person record saved it.</summary>
     public int? MarkedByUserDetailsId { get; private set; }
+
+    /// <summary>True while a principal has locked the register: no teacher can save it (EDP-34).</summary>
+    public bool IsLocked { get; private set; }
+
+    public DateTimeOffset? LockedAt { get; private set; }
+
+    /// <summary>The principal who locked the register, or null when an administrator without a person record did.</summary>
+    public int? LockedByUserDetailsId { get; private set; }
 }

@@ -1497,6 +1497,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A reason is required to change a saved mark..
+        /// </summary>
+        internal static string AttendanceCorrectionReasonRequired {
+            get {
+                return ResourceManager.GetString("AttendanceCorrectionReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This register is locked by the principal. Ask them to unlock it..
+        /// </summary>
+        internal static string AttendanceRegisterLocked {
+            get {
+                return ResourceManager.GetString("AttendanceRegisterLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A lock cutoff date cannot be in the future..
         /// </summary>
         internal static string DataLockCutoffInFuture {

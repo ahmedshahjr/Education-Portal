@@ -146,6 +146,8 @@ public interface IApplicationDbContext
 
     DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts { get; }
 
+    DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits { get; }
+
     /// <summary>The cutoff of each operational section per campus (EDP-6).</summary>
     DbSet<PeriodLock> PeriodLocks { get; }
 

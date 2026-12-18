@@ -1,5 +1,7 @@
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
+using EducationPortal.Application.Attendance.Commands.SetRegisterLock;
+using EducationPortal.Application.Attendance.Queries.GetAttendanceCorrections;
 using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceRegisters;
 using EducationPortal.Application.Attendance.Queries.GetDailyRegister;
@@ -207,6 +209,110 @@ public class AttendanceRegisterTests : TestBase
         await MakeTeacherAccountAsync(setUp, "unassigned.teacher@register-campus.localhost", campusAssigned: false);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { CourseId = setUp.CourseId, Date = Today }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAChangedMarkWithoutAReasonAndKeepTheReasonedCorrection()
+    {
+        var setUp = await SetUpClassAsync("Register Correction", "register-correction.localhost");
+        await SaveAllPresentAsync(setUp, Today);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SaveDailyRegisterCommand
+        {
+            CourseId = setUp.CourseId,
+            Date = Today,
+            Marks =
+            [
+                new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+                new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Absent, null),
+                new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+            ],
+        }));
+
+        await TestApp.SendAsync(new SaveDailyRegisterCommand
+        {
+            CourseId = setUp.CourseId,
+            Date = Today,
+            CorrectionReason = "Confirmed by the parent",
+            Marks =
+            [
+                new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+                new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Absent, null),
+                new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+            ],
+        });
+
+        var corrections = await TestApp.SendAsync<IReadOnlyList<AttendanceCorrectionDto>>(new GetAttendanceCorrectionsQuery { CourseId = setUp.CourseId });
+        corrections.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            c => c.StudentName.ShouldBe("Sara Khan"),
+            c => c.OldStatus.ShouldBe(AttendanceStatus.Present),
+            c => c.NewStatus.ShouldBe(AttendanceStatus.Absent),
+            c => c.Reason.ShouldBe("Confirmed by the parent"));
+    }
+
+    [Test]
+    public async Task ShouldLockTheRegisterAgainstTeachersUntilItIsUnlocked()
+    {
+        var setUp = await SetUpClassAsync("Register Lock", "register-lock.localhost");
+        var registerId = await TestApp.SendAsync<Guid>(new SaveDailyRegisterCommand
+        {
+            CourseId = setUp.CourseId,
+            Date = Today,
+            Marks =
+            [
+                new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+                new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null),
+                new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+            ],
+        });
+
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = true });
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SaveDailyRegisterCommand
+        {
+            CourseId = setUp.CourseId,
+            Date = Today,
+            CorrectionReason = "Late correction",
+            Marks =
+            [
+                new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+                new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Late, null),
+                new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+            ],
+        }));
+
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false });
+        await TestApp.SendAsync(new SaveDailyRegisterCommand
+        {
+            CourseId = setUp.CourseId,
+            Date = Today,
+            CorrectionReason = "Late correction",
+            Marks =
+            [
+                new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+                new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Late, null),
+                new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+            ],
+        });
+    }
+
+    [Test]
+    public async Task ShouldRefuseALockFromATeacherWithoutTheApproveRight()
+    {
+        var setUp = await SetUpClassAsync("Register Lock Denied", "register-lock-denied.localhost");
+        var registerId = await TestApp.SendAsync<Guid>(new SaveDailyRegisterCommand
+        {
+            CourseId = setUp.CourseId,
+            Date = Today,
+            Marks =
+            [
+                new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+                new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null),
+                new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+            ],
+        });
+        await MakeTeacherAccountAsync(setUp, "lock.teacher@register-lock-denied.localhost", campusAssigned: true);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = true }));
     }
 
     /// <summary>A school with the Attendance module, a class of three active students enrolled, a teacher's course and an administrator.</summary>

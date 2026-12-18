@@ -672,4 +672,10 @@
   <data name="AttendanceRosterChanged" xml:space="preserve">
     <value>رجسٹر کھولنے کے بعد کلاس کی فہرست بدل گئی۔ اسے دوبارہ لوڈ کر کے دوبارہ محفوظ کریں۔</value>
   </data>
+  <data name="AttendanceCorrectionReasonRequired" xml:space="preserve">
+    <value>محفوظ شدہ حاضری تبدیل کرنے کے لیے وجہ درکار ہے۔</value>
+  </data>
+  <data name="AttendanceRegisterLocked" xml:space="preserve">
+    <value>یہ رجسٹر پرنسپل نے لاک کیا ہے۔ اسے کھولنے کے لیے ان سے کہیں۔</value>
+  </data>
 </root>
