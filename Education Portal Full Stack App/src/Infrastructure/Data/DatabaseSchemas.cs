@@ -26,9 +26,10 @@ public static class DatabaseSchemas
 
     /// <summary>Every feature schema, for tools that reset or inspect the database (Respawn in the functional tests).</summary>
     public const string Fees = "fees";
+    public const string Attendance = "attendance";
 
     /// <summary>Every feature schema, for tools that reset or inspect the database (Respawn in the functional tests).</summary>
-    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Accounting, Fees];
+    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Accounting, Fees, Attendance];
 
     private static readonly Dictionary<Type, string> BySchool = new()
     {
@@ -51,6 +52,9 @@ public static class DatabaseSchemas
         [typeof(ParentStudent)] = Schools,
         [typeof(Household)] = Schools,
         [typeof(StaffClearance)] = Schools,
+        [typeof(LibraryBook)] = Schools,
+        [typeof(LibraryBookCopy)] = Schools,
+        [typeof(LibraryLoan)] = Schools,
         [typeof(StaffClearanceAlert)] = Schools,
         [typeof(StaffProfile)] = Schools,
         [typeof(SchoolProfile)] = Schools,
@@ -110,10 +114,15 @@ public static class DatabaseSchemas
         [typeof(Assessment)] = Academics,
         [typeof(Score)] = Academics,
         [typeof(TimetableSlot)] = Academics,
+        [typeof(AttendanceRegister)] = Attendance,
+        [typeof(AttendanceMark)] = Attendance,
+        [typeof(AttendanceAbsenceAlert)] = Attendance,
+        [typeof(AttendanceCorrectionAudit)] = Attendance,
         [typeof(GradingScale)] = Academics,
         [typeof(GradingBand)] = Academics,
         [typeof(SchoolEvent)] = Communication,
         [typeof(Notification)] = Communication,
+        [typeof(OutboxMessage)] = Communication,
 
         [typeof(SecurityAuditEvent)] = Audit,
         [typeof(ChangeAuditEntry)] = Audit,

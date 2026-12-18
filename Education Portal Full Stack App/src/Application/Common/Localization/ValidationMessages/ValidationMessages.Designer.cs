@@ -1506,6 +1506,51 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         /// <summary>
+        ///   Looks up a localized string similar to Attendance cannot be marked for a future date..
+        /// </summary>
+        internal static string AttendanceDateInFuture {
+            get {
+                return ResourceManager.GetString("AttendanceDateInFuture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A student is marked more than once in this register..
+        /// </summary>
+        internal static string AttendanceDuplicateStudent {
+            get {
+                return ResourceManager.GetString("AttendanceDuplicateStudent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The class list changed since the register was opened. Reload it and save again..
+        /// </summary>
+        internal static string AttendanceRosterChanged {
+            get {
+                return ResourceManager.GetString("AttendanceRosterChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A reason is required to change a saved mark..
+        /// </summary>
+        internal static string AttendanceCorrectionReasonRequired {
+            get {
+                return ResourceManager.GetString("AttendanceCorrectionReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This register is locked by the principal. Ask them to unlock it..
+        /// </summary>
+        internal static string AttendanceRegisterLocked {
+            get {
+                return ResourceManager.GetString("AttendanceRegisterLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A lock cutoff date cannot be in the future..
         /// </summary>
         internal static string DataLockCutoffInFuture {
@@ -1872,6 +1917,70 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string JournalAlreadyReversed {
             get {
                 return ResourceManager.GetString("JournalAlreadyReversed", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to Another copy on this campus already has this barcode.
+        /// </summary>
+        internal static string LibraryBarcodeTaken {
+            get {
+                return ResourceManager.GetString("LibraryBarcodeTaken", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This copy is not available to borrow.
+        /// </summary>
+        internal static string LibraryCopyNotAvailable {
+            get {
+                return ResourceManager.GetString("LibraryCopyNotAvailable", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This borrower has reached the loan limit.
+        /// </summary>
+        internal static string LibraryLoanLimitReached {
+            get {
+                return ResourceManager.GetString("LibraryLoanLimitReached", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This borrower has an overdue book. Return it before borrowing again.
+        /// </summary>
+        internal static string LibraryOverdueBlocks {
+            get {
+                return ResourceManager.GetString("LibraryOverdueBlocks", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This copy is not on loan.
+        /// </summary>
+        internal static string LibraryCopyNotOnLoan {
+            get {
+                return ResourceManager.GetString("LibraryCopyNotOnLoan", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to A copy on loan cannot be written off. Return it first.
+        /// </summary>
+        internal static string LibraryCopyOnLoan {
+            get {
+                return ResourceManager.GetString("LibraryCopyOnLoan", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member still has library books on loan. Return them before clearing Library.
+        /// </summary>
+        internal static string LibraryStillBorrowing {
+            get {
+                return ResourceManager.GetString("LibraryStillBorrowing", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to Check the title, author, category, barcode and shelf location; each is within its length limit.
+        /// </summary>
+        internal static string LibraryFieldInvalid {
+            get {
+                return ResourceManager.GetString("LibraryFieldInvalid", resourceCulture);
             }
         }
 

@@ -67,6 +67,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<Household> Households => Set<Household>();
 
     public DbSet<StaffClearance> StaffClearances => Set<StaffClearance>();
+
+    public DbSet<LibraryBook> LibraryBooks => Set<LibraryBook>();
+
+    public DbSet<LibraryBookCopy> LibraryBookCopies => Set<LibraryBookCopy>();
+
+    public DbSet<LibraryLoan> LibraryLoans => Set<LibraryLoan>();
     public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
 
     public DbSet<StaffClearanceAlert> StaffClearanceAlerts => Set<StaffClearanceAlert>();
@@ -164,6 +170,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
 
+    public DbSet<AttendanceRegister> AttendanceRegisters => Set<AttendanceRegister>();
+
+    public DbSet<AttendanceMark> AttendanceMarks => Set<AttendanceMark>();
+
+    public DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts => Set<AttendanceAbsenceAlert>();
+
+    public DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits => Set<AttendanceCorrectionAudit>();
+
     public DbSet<GradingScale> GradingScales => Set<GradingScale>();
 
     public DbSet<GradingBand> GradingBands => Set<GradingBand>();
@@ -171,6 +185,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<SchoolEvent> SchoolEvents => Set<SchoolEvent>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
 
     // Read by the query filters on every query, so each request sees its own school and tenant (ENG-EF-10).
