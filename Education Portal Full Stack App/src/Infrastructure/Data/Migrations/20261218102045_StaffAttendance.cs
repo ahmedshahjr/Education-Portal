@@ -146,6 +146,12 @@ namespace EducationPortal.Infrastructure.Data.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("""
+                DROP TRIGGER IF EXISTS "TenantFromSchool" ON "schools"."StaffAttendances";
+                DROP POLICY IF EXISTS "TenantIsolation" ON "schools"."StaffAttendances";
+                ALTER TABLE "schools"."StaffAttendances" DISABLE ROW LEVEL SECURITY;
+                """);
+
             migrationBuilder.DropTable(
                 name: "StaffAttendances",
                 schema: "schools");
@@ -153,12 +159,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
             migrationBuilder.DropTable(
                 name: "StaffAttendanceStatuses",
                 schema: "lookups");
-
-            migrationBuilder.Sql("""
-                DROP TRIGGER IF EXISTS "TenantFromSchool" ON "schools"."StaffAttendances";
-                DROP POLICY IF EXISTS "TenantIsolation" ON "schools"."StaffAttendances";
-                ALTER TABLE "schools"."StaffAttendances" DISABLE ROW LEVEL SECURITY;
-                """);
         }
     }
 }

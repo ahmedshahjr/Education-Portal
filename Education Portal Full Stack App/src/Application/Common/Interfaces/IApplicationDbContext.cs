@@ -58,6 +58,7 @@ public interface IApplicationDbContext
     DbSet<StaffClearance> StaffClearances { get; }
 
     DbSet<StaffAttendance> StaffAttendances { get; }
+
     DbSet<LibraryBook> LibraryBooks { get; }
 
     DbSet<LibraryBookCopy> LibraryBookCopies { get; }
