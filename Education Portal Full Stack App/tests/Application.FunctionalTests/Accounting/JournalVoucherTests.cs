@@ -1,0 +1,274 @@
+using EducationPortal.Application.Accounting.Commands.CreateLedgerAccount;
+using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
+using EducationPortal.Application.Accounting.Commands.PostJournalVoucher;
+using EducationPortal.Application.Accounting.Commands.ReverseJournalVoucher;
+using EducationPortal.Application.Accounting.Common;
+using EducationPortal.Application.Accounting.Queries.GetJournalVoucher;
+using EducationPortal.Application.Accounting.Queries.GetJournalVouchers;
+using EducationPortal.Application.Accounting.Queries.GetLedgerAccounts;
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace EducationPortal.Application.FunctionalTests.Accounting;
+
+/// <summary>
+/// Manual journal vouchers (EDP-45): a voucher posts only when it balances, on active posting accounts, with a campus and an
+/// open period. A posted voucher is corrected only by a reversal, which another person with the Approve right posts.
+/// Other schools and schools without the module see none of it.
+/// </summary>
+public class JournalVoucherTests : TestBase
+{
+    private static readonly DateOnly VoucherDate = new(2026, 12, 10);
+
+    [Test]
+    public async Task ShouldPostABalancedVoucherAndNumberItByTypeAndYear()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal One", "journal-one.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+
+        var first = await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = VoucherDate,
+            Narration = "Electricity for November",
+            Lines = [Line(accounts["5101"], debit: 500), Line(accounts["1101"], credit: 500)],
+        });
+
+        var list = await TestApp.SendAsync<IReadOnlyList<JournalVoucherDto>>(new GetJournalVouchersQuery());
+        var voucher = list.Single();
+        voucher.Id.ShouldBe(first);
+        voucher.Number.ShouldBe("JV-2026-0001");
+        voucher.Amount.ShouldBe(500m);
+        voucher.Status.ShouldBe(JournalStatus.Posted);
+
+        var detail = await TestApp.SendAsync<JournalVoucherDetailDto>(new GetJournalVoucherQuery { VoucherId = first });
+        detail.Lines.Count.ShouldBe(2);
+        detail.Lines.Sum(l => l.Debit).ShouldBe(detail.Lines.Sum(l => l.Credit));
+        detail.Lines.Single(l => l.AccountCode == "5101").Debit.ShouldBe(500m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAVoucherThatDoesNotBalanceOrPostsToTheWrongAccount()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Refusals", "journal-refusals.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+
+        await AssertRefusedAsync(campus, [Line(accounts["5101"], debit: 500), Line(accounts["1101"], credit: 400)]);
+        await AssertRefusedAsync(campus, [Line(accounts["5101"], debit: 500), Line(accounts["1101"], debit: 500)]);
+        await AssertRefusedAsync(campus, [Line(accounts["5101"], debit: 500, credit: 500), Line(accounts["1101"], credit: 0)]);
+        await AssertRefusedAsync(campus, [Line(accounts["5101"], debit: 500)]);
+        await AssertRefusedAsync(campus, [Line(accounts["1100"], debit: 500), Line(accounts["1101"], credit: 500)]); // a group, not a leaf
+
+        // An inactive account takes no entry.
+        await TestApp.SendAsync(new CreateLedgerAccountCommand { ParentId = accounts["5000"], Code = "5199", Name = "Old fees", Type = AccountType.Expense });
+        var old = (await AccountsByCodeAsync())["5199"];
+        await TestApp.SendAsync(new EducationPortal.Application.Accounting.Commands.UpdateLedgerAccount.UpdateLedgerAccountCommand { AccountId = old, Name = "Old fees", IsActive = false });
+        await AssertRefusedAsync(campus, [Line(old, debit: 500), Line(accounts["1101"], credit: 500)]);
+    }
+
+    [Test]
+    public async Task ShouldReverseOnceWithAnotherPersonsApproval()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Reverse", "journal-reverse.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+        var original = await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = VoucherDate,
+            Narration = "Wrong amount",
+            Lines = [Line(accounts["5101"], debit: 300), Line(accounts["1101"], credit: 300)],
+        });
+
+        // The poster cannot approve the reversal of their own voucher.
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(new ReverseJournalVoucherCommand
+        {
+            VoucherId = original, Reason = "Typing error",
+        }));
+
+        // Another person with the Approve right can.
+        var approverId = await TestApp.RunAsUserAsync(school.Id, "approver@journal-reverse.local", TestApp.AdministratorPassword, []);
+        await GiveRightAsync(school.Id, approverId, approve: true);
+        TestApp.UseTenant(school.Id);
+        var reversal = await TestApp.SendAsync<Guid>(new ReverseJournalVoucherCommand { VoucherId = original, Reason = "Typing error" });
+
+        var detail = await TestApp.SendAsync<JournalVoucherDetailDto>(new GetJournalVoucherQuery { VoucherId = reversal });
+        detail.Voucher.ReversesId.ShouldBe(original);
+        detail.Lines.Single(l => l.AccountCode == "5101").Credit.ShouldBe(300m);
+        detail.Lines.Single(l => l.AccountCode == "1101").Debit.ShouldBe(300m);
+        (await TestApp.SendAsync<JournalVoucherDetailDto>(new GetJournalVoucherQuery { VoucherId = original })).Voucher.Status.ShouldBe(JournalStatus.Reversed);
+
+        // A posted voucher is reversed once only.
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new ReverseJournalVoucherCommand
+        {
+            VoucherId = original, Reason = "Again",
+        }))).Errors.ShouldContainKey("VoucherId");
+    }
+
+    [Test]
+    public async Task ShouldRefuseAPostingInAClosedPeriod()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Locked", "journal-locked.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+
+        await TestApp.SendAsync(new SetPeriodCutoffCommand
+        {
+            CampusId = campus,
+            Section = DataLockSection.AccountingVouchers,
+            CutoffDate = new DateOnly(2026, 12, 5),
+        });
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = new DateOnly(2026, 12, 3),
+            Narration = "Backdated",
+            Lines = [Line(accounts["5101"], debit: 100), Line(accounts["1101"], credit: 100)],
+        }));
+    }
+
+    [Test]
+    public async Task ShouldHideVouchersFromAnotherSchoolAndRefuseASchoolWithoutTheModule()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var one = await TestApp.AddSchoolAsync("Journal Hidden One", "journal-hidden-one.localhost");
+        var two = await TestApp.AddSchoolAsync("Journal Hidden Two", "journal-hidden-two.localhost");
+        await TestApp.SubscribeAsync(one.Id, [ModuleCode.Accounting]);
+        await TestApp.SubscribeAsync(two.Id, [ModuleCode.Accounting]);
+
+        TestApp.UseTenant(one.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(one.Id);
+        var accounts = await AccountsByCodeAsync();
+        var voucher = await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = VoucherDate,
+            Narration = "Private",
+            Lines = [Line(accounts["5101"], debit: 50), Line(accounts["1101"], credit: 50)],
+        });
+
+        TestApp.UseTenant(two.Id);
+        (await TestApp.SendAsync<IReadOnlyList<JournalVoucherDto>>(new GetJournalVouchersQuery())).ShouldBeEmpty();
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetJournalVoucherQuery { VoucherId = voucher }));
+
+        var plain = await TestApp.AddSchoolAsync("Journal Plain", "journal-plain.localhost");
+        TestApp.UseTenant(plain.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new GetJournalVouchersQuery()));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAPostingWithoutTheCreateRight()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Rights", "journal-rights.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+        var viewerId = await TestApp.RunAsUserAsync(school.Id, "viewer@journal-rights.local", TestApp.AdministratorPassword, []);
+        await GiveRightAsync(school.Id, viewerId, approve: false);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = VoucherDate,
+            Narration = "Not allowed",
+            Lines = [Line(accounts["5101"], debit: 10), Line(accounts["1101"], credit: 10)],
+        }));
+    }
+
+    private static JournalLineInput Line(Guid account, decimal debit = 0, decimal credit = 0) => new(account, debit, credit);
+
+    private static async Task AssertRefusedAsync(Guid campus, IReadOnlyList<JournalLineInput> lines)
+    {
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = VoucherDate,
+            Narration = "Refused",
+            Lines = lines,
+        }));
+    }
+
+    private static async Task<Dictionary<string, Guid>> AccountsByCodeAsync()
+    {
+        var accounts = await TestApp.SendAsync<IReadOnlyList<LedgerAccountDto>>(new GetLedgerAccountsQuery());
+        return accounts.ToDictionary(a => a.Code, a => a.Id);
+    }
+
+    private static async Task GiveRightAsync(int schoolId, string userId, bool approve)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var role = SchoolRole.Create(schoolId, approve ? "Controller" : "Viewer");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Accounting);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canApprove: approve, canExport: false, canViewHistory: false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+
+        // The campus right needs the user to be assigned to the campus as well (ADR-022).
+        var person = UserDetails.Create(schoolId, "Journal", null, "Clerk", UserType.Teacher, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+        context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campus.Id));
+
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
+    }
+}

@@ -1,0 +1,59 @@
+.chart-page {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.chart-page__header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.chart-page__card {
+  padding: 1rem;
+}
+
+.chart-page__table {
+  border-collapse: collapse;
+  inline-size: 100%;
+}
+
+.chart-page__table th,
+.chart-page__table td {
+  border-block-end: 1px solid var(--mm-outline-variant, #cac4d0);
+  padding: 0.5rem;
+  text-align: start;
+}
+
+.chart-page__badge {
+  background: var(--mm-secondary-container, #e8def8);
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  margin-inline-start: 0.5rem;
+  padding: 0.125rem 0.5rem;
+}
+
+.chart-page__form {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.chart-page__errors {
+  color: var(--mm-error, #b3261e);
+}
+
+.chart-page__hint {
+  color: var(--mm-on-surface-variant, #49454f);
+}
+
+.visually-hidden {
+  block-size: 1px;
+  clip: rect(0 0 0 0);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+}

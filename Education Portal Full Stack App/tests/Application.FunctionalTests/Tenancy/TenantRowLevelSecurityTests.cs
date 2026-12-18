@@ -224,9 +224,9 @@ public class TenantRowLevelSecurityTests : TestBase
                     CREATE ROLE {AppRole} LOGIN PASSWORD '{AppRolePassword}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
                 END IF;
             END $$;
-            GRANT USAGE ON SCHEMA schools, access, billing, academics, admissions, communication, modules TO {AppRole};
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA schools, access, billing, academics, admissions, communication, modules TO {AppRole};
-            GRANT USAGE ON ALL SEQUENCES IN SCHEMA schools, access, billing, academics, admissions, communication, modules TO {AppRole};
+            GRANT USAGE ON SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance TO {AppRole};
+            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance TO {AppRole};
+            GRANT USAGE ON ALL SEQUENCES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance TO {AppRole};
             """,
             connection);
         await command.ExecuteNonQueryAsync();

@@ -66,6 +66,22 @@ public class ClearExitDepartmentCommandHandler
                 [new ValidationFailure(nameof(request.ExitId), ValidationMessages.ExitAlreadyCompleted)]);
         }
 
+        // EDP-67: Library cannot clear while the leaving person still has a book on loan.
+        if (request.Department == ExitDepartment.Library
+            && await _context.LibraryLoans.AnyAsync(l => l.BorrowerUserDetailsId == exit.StaffUserDetailsId && l.ReturnDate == null, cancellationToken))
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                [new ValidationFailure(nameof(request.Department), ValidationMessages.LibraryStillBorrowing)]);
+        }
+
+        // EDP-68: Inventory cannot clear while the leaving person still holds an asset (open custody period).
+        if (request.Department == ExitDepartment.Inventory
+            && await _context.AssetCustodyLogs.AnyAsync(l => l.UserDetailsId == exit.StaffUserDetailsId && l.ReturnedOn == null, cancellationToken))
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                [new ValidationFailure(nameof(request.Department), ValidationMessages.InventoryStillHeld)]);
+        }
+
         exit.Clear(request.Department, request.Remarks, _timeProvider.GetUtcNow());
         await _context.SaveChangesAsync(cancellationToken);
     }

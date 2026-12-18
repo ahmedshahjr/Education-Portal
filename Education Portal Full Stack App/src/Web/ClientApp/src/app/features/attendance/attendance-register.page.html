@@ -1,0 +1,160 @@
+<app-page-header
+  title="Attendance register"
+  i18n-title="@@attendance.title"
+  subtitle="Open the roll of a course for a day. Every student starts as present; mark the exceptions and save."
+  i18n-subtitle="@@attendance.subtitle"
+></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="open()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.colCourse">Course</mat-label>
+        <mat-select formControlName="courseId">
+          @for (course of lookups.courses(); track course.id) {
+            <mat-option [value]="course.id">{{ course.name }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.courseId.hasError('required')) {
+          <mat-error i18n="@@attendance.required">This field is required.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.colDate">Date</mat-label>
+        <input matInput type="date" formControlName="date" [max]="today" dir="ltr" />
+        @if (form.controls.date.hasError('futureDate')) {
+          <mat-error i18n="@@attendance.dateInFuture">Attendance cannot be marked for a future date.</mat-error>
+        }
+      </mat-form-field>
+
+      <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@attendance.open">Open register</button>
+    </form>
+
+    @if (loadError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+  </mat-card-content>
+</mat-card>
+
+@if (register(); as current) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-ac__heading">
+        {{ current.courseName }}
+        @if (current.saved) {
+          <span i18n="@@attendance.statusSaved">(saved)</span>
+        } @else {
+          <span i18n="@@attendance.statusNotSaved">(not saved yet)</span>
+        }
+      </h2>
+
+      @if (locked()) {
+        <p class="mm-ac__error" role="status" i18n="@@attendance.locked">This day is closed for attendance. Ask the principal to unlock it before changing the register.</p>
+      }
+
+      @if (registerLocked()) {
+        <p class="mm-ac__error" role="status" i18n="@@attendance.registerLockedNotice">This register is locked by the principal. Ask them to unlock it.</p>
+      }
+
+      <p class="mm-ac__muted" aria-live="polite">
+        <span i18n="@@attendance.summary">Present {{ counts().present }}, absent {{ counts().absent }}, late {{ counts().late }}, excused {{ counts().excused }}, half day {{ counts().halfDay }}</span>
+        @if (counts().percentage !== null) {
+          <span i18n="@@attendance.percentage"> · Attendance {{ counts().percentage }}%</span>
+        }
+      </p>
+
+      @if (errors().length > 0) {
+        @for (message of errors(); track message) {
+          <p class="mm-ac__error" role="alert">{{ message }}</p>
+        }
+      }
+
+      <table class="mm-ac__table">
+        <thead>
+          <tr>
+            <th scope="col" i18n="@@attendance.colStudent">Student</th>
+            <th scope="col" i18n="@@attendance.colStatus">Status</th>
+            <th scope="col" i18n="@@attendance.colRemarks">Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.studentId) {
+            <tr>
+              <td>{{ row.name }}</td>
+              <td>
+                <mat-form-field appearance="outline">
+                  <mat-label i18n="@@attendance.colStatus">Status</mat-label>
+                  <mat-select [value]="row.status" (valueChange)="setStatus(row.studentId, $event)" [disabled]="locked() || registerLocked()">
+                    @for (status of statuses; track status) {
+                      <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              </td>
+              <td>
+                <mat-form-field appearance="outline">
+                  <mat-label i18n="@@attendance.colRemarks">Remarks</mat-label>
+                  <input matInput [value]="row.remarks" [attr.maxlength]="remarksMax" [disabled]="locked() || registerLocked()" (input)="setRemarks(row.studentId, $any($event.target).value)" />
+                </mat-form-field>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (needsReason()) {
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@attendance.reasonLabel">Reason for the change</mat-label>
+          <input matInput [value]="correctionReason()" [attr.maxlength]="correctionMax" (input)="correctionReason.set($any($event.target).value)" />
+          <mat-hint i18n="@@attendance.reasonHint">Required when a saved status changes. It is kept in the correction log.</mat-hint>
+        </mat-form-field>
+      }
+
+      <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()" i18n="@@attendance.save">Save register</button>
+      @if (current.saved && current.registerId) {
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggleLock()">
+          @if (registerLocked()) {
+            <span i18n="@@attendance.unlock">Unlock register</span>
+          } @else {
+            <span i18n="@@attendance.lock">Lock register</span>
+          }
+        </button>
+      }
+    </mat-card-content>
+  </mat-card>
+}
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@attendance.correctionsHeading">Correction log</h2>
+    <app-data-table
+      [data]="corrections() ?? []"
+      [columns]="correctionColumns"
+      [loading]="corrections() === null"
+      searchPlaceholder="Search corrections..."
+      i18n-searchPlaceholder="@@attendance.searchCorrections"
+      emptyTitle="No corrections yet"
+      i18n-emptyTitle="@@attendance.emptyCorrections"
+      emptyDescription="A changed status of a saved register appears here."
+      i18n-emptyDescription="@@attendance.emptyCorrectionsDescription"
+    ></app-data-table>
+  </mat-card-content>
+</mat-card>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@attendance.historyHeading">Saved registers</h2>
+    <app-data-table
+      [data]="history() ?? []"
+      [columns]="historyColumns"
+      [loading]="history() === null"
+      searchPlaceholder="Search registers..."
+      i18n-searchPlaceholder="@@attendance.search"
+      emptyTitle="No saved registers yet"
+      i18n-emptyTitle="@@attendance.empty"
+      emptyDescription="Save a register to see it here."
+      i18n-emptyDescription="@@attendance.emptyDescription"
+    ></app-data-table>
+  </mat-card-content>
+</mat-card>

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -609,6 +609,21 @@
   <data name="ExitRemarksTooLong" xml:space="preserve">
     <value>The remarks are longer than 500 characters.</value>
   </data>
+  <data name="InventorySerialTaken" xml:space="preserve">
+    <value>Another asset on this campus already has this serial number.</value>
+  </data>
+  <data name="InventoryNotAvailable" xml:space="preserve">
+    <value>Only an available asset can be issued.</value>
+  </data>
+  <data name="InventoryNotIssued" xml:space="preserve">
+    <value>This asset is not issued, so it cannot be returned.</value>
+  </data>
+  <data name="InventoryStillHeld" xml:space="preserve">
+    <value>This staff member still holds school assets. Return them before clearing Inventory.</value>
+  </data>
+  <data name="InventoryFieldInvalid" xml:space="preserve">
+    <value>Enter the asset's serial number, name and category, within their length limits.</value>
+  </data>
   <data name="ExitStaffOnly" xml:space="preserve">
     <value>Only principals, teachers and other staff can have an exit clearance.</value>
   </data>
@@ -651,6 +666,39 @@
   <data name="ExitStillTeachesCourses" xml:space="preserve">
     <value>This person still teaches courses. Give those courses to another teacher before the exit is completed.</value>
   </data>
+  <data name="AccountCodeTaken" xml:space="preserve">
+    <value>This account number is already used in the chart.</value>
+  </data>
+  <data name="AccountCodeFormat" xml:space="preserve">
+    <value>An account number has 4 to 8 digits.</value>
+  </data>
+  <data name="AccountTierTooDeep" xml:space="preserve">
+    <value>An account can have at most four tiers.</value>
+  </data>
+  <data name="AccountTypeMismatch" xml:space="preserve">
+    <value>A sub-account has the same type as its parent.</value>
+  </data>
+  <data name="SystemAccountNotDeactivated" xml:space="preserve">
+    <value>A system control account cannot be deactivated.</value>
+  </data>
+  <data name="JournalLinesRequired" xml:space="preserve">
+    <value>A voucher needs at least two lines.</value>
+  </data>
+  <data name="JournalLineOneSide" xml:space="preserve">
+    <value>Each line needs a debit or a credit, and only one of them.</value>
+  </data>
+  <data name="JournalNotBalanced" xml:space="preserve">
+    <value>The debits and credits of a voucher must be equal.</value>
+  </data>
+  <data name="JournalAccountNotPosting" xml:space="preserve">
+    <value>Post only to an active account with no sub-accounts.</value>
+  </data>
+  <data name="JournalAlreadyReversed" xml:space="preserve">
+    <value>This voucher has already been reversed.</value>
+  </data>
+  <data name="StatementPeriodInvalid" xml:space="preserve">
+    <value>The end date must be on or after the start date.</value>
+  </data>
   <data name="FeeHeadCodeTaken" xml:space="preserve">
     <value>A fee head with this code already exists in the school.</value>
   </data>
@@ -662,5 +710,57 @@
   </data>
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>The school needs a country before it can set fees.</value>
+  </data>
+  <data name="AttendanceDateInFuture" xml:space="preserve">
+    <value>Attendance cannot be marked for a future date.</value>
+  </data>
+  <data name="AttendanceDuplicateStudent" xml:space="preserve">
+    <value>A student is marked more than once in this register.</value>
+  </data>
+  <data name="AttendanceRosterChanged" xml:space="preserve">
+    <value>The class list changed since the register was opened. Reload it and save again.</value>
+  </data>
+  <data name="AttendanceCorrectionReasonRequired" xml:space="preserve">
+    <value>A reason is required to change a saved mark.</value>
+  </data>
+  <data name="AttendanceRegisterLocked" xml:space="preserve">
+    <value>This register is locked by the principal. Ask them to unlock it.</value>
+  </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>Only an issued invoice that has not been split can be split into installments.</value>
+  </data>
+  <data name="StaffIbanInvalid" xml:space="preserve">
+    <value>The bank account (IBAN) is not valid.</value>
+  </data>
+  <data name="StaffIbanInUse" xml:space="preserve">
+    <value>Another staff member already has this bank account.</value>
+  </data>
+  <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
+    <value>The regional staff id may use only letters, digits and dashes, up to 30 characters.</value>
+
+  </data>
+  <data name="LibraryBarcodeTaken" xml:space="preserve">
+    <value>Another copy on this campus already has this barcode.</value>
+  </data>
+  <data name="LibraryCopyNotAvailable" xml:space="preserve">
+    <value>This copy is not available to borrow.</value>
+  </data>
+  <data name="LibraryLoanLimitReached" xml:space="preserve">
+    <value>This borrower has reached the loan limit.</value>
+  </data>
+  <data name="LibraryOverdueBlocks" xml:space="preserve">
+    <value>This borrower has an overdue book. Return it before borrowing again.</value>
+  </data>
+  <data name="LibraryCopyNotOnLoan" xml:space="preserve">
+    <value>This copy is not on loan.</value>
+  </data>
+  <data name="LibraryCopyOnLoan" xml:space="preserve">
+    <value>A copy on loan cannot be written off. Return it first.</value>
+  </data>
+  <data name="LibraryStillBorrowing" xml:space="preserve">
+    <value>This staff member still has library books on loan. Return them before clearing Library.</value>
+  </data>
+  <data name="LibraryFieldInvalid" xml:space="preserve">
+    <value>Check the title, author, category, barcode and shelf location; each is within its length limit.</value>
   </data>
 </root>

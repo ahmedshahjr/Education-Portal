@@ -1,0 +1,20 @@
+.library__campus {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.library__heading {
+  margin-block: 1.5rem 0.5rem;
+  font: var(--mat-sys-title-medium);
+}
+
+.library__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.library__barcodes {
+  min-width: 18rem;
+}

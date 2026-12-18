@@ -12,6 +12,12 @@ namespace EducationPortal.Infrastructure.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+
+
+
+
+
+
             migrationBuilder.CreateTable(
                 name: "Sections",
                 schema: "academics",
@@ -100,6 +106,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 });
+
+
 
             migrationBuilder.CreateIndex(
                 name: "IX_Sections_CampusId",
@@ -190,6 +198,14 @@ namespace EducationPortal.Infrastructure.Data.Migrations
             migrationBuilder.DropTable(
                 name: "Sections",
                 schema: "academics");
+
+
+
+
+
+
+
+
         }
     }
 }
