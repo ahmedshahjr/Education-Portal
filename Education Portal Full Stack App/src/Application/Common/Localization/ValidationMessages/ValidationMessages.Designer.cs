@@ -1919,5 +1919,69 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("JournalAlreadyReversed", resourceCulture);
             }
         }
+        /// <summary>
+        ///   Looks up a localized string similar to Another copy on this campus already has this barcode.
+        /// </summary>
+        internal static string LibraryBarcodeTaken {
+            get {
+                return ResourceManager.GetString("LibraryBarcodeTaken", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This copy is not available to borrow.
+        /// </summary>
+        internal static string LibraryCopyNotAvailable {
+            get {
+                return ResourceManager.GetString("LibraryCopyNotAvailable", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This borrower has reached the loan limit.
+        /// </summary>
+        internal static string LibraryLoanLimitReached {
+            get {
+                return ResourceManager.GetString("LibraryLoanLimitReached", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This borrower has an overdue book. Return it before borrowing again.
+        /// </summary>
+        internal static string LibraryOverdueBlocks {
+            get {
+                return ResourceManager.GetString("LibraryOverdueBlocks", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This copy is not on loan.
+        /// </summary>
+        internal static string LibraryCopyNotOnLoan {
+            get {
+                return ResourceManager.GetString("LibraryCopyNotOnLoan", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to A copy on loan cannot be written off. Return it first.
+        /// </summary>
+        internal static string LibraryCopyOnLoan {
+            get {
+                return ResourceManager.GetString("LibraryCopyOnLoan", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member still has library books on loan. Return them before clearing Library.
+        /// </summary>
+        internal static string LibraryStillBorrowing {
+            get {
+                return ResourceManager.GetString("LibraryStillBorrowing", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to Check the title, author, category, barcode and shelf location; each is within its length limit.
+        /// </summary>
+        internal static string LibraryFieldInvalid {
+            get {
+                return ResourceManager.GetString("LibraryFieldInvalid", resourceCulture);
+            }
+        }
     }
 }

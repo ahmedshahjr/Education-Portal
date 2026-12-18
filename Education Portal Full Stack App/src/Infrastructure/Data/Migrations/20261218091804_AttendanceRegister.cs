@@ -288,6 +288,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "attendance",
                 table: "AttendanceRegisters",
                 columns: new[] { "TenantId", "SchoolId" });
+
             migrationBuilder.Sql("""
                 ALTER TABLE "attendance"."AttendanceRegisters" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "attendance"."AttendanceRegisters" FORCE ROW LEVEL SECURITY;

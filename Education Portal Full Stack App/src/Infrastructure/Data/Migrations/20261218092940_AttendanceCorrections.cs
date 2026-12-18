@@ -145,6 +145,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 principalTable: "UserDetails",
                 principalColumn: "Id",
                 onDelete: ReferentialAction.Restrict);
+
             migrationBuilder.Sql("""
                 ALTER TABLE "attendance"."AttendanceCorrectionAudits" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "attendance"."AttendanceCorrectionAudits" FORCE ROW LEVEL SECURITY;
