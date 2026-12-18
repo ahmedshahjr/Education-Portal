@@ -1,0 +1,180 @@
+<section class="reports-page">
+  <header class="reports-page__header">
+    <h1 i18n="@@reports.title">Financial reports</h1>
+  </header>
+
+  @if (errors().length) {
+  <div class="reports-page__errors" role="alert">
+    @for (message of errors(); track message) {
+    <p>{{ message }}</p>
+    }
+  </div>
+  }
+
+  <mat-card appearance="outlined" class="reports-page__card">
+    <form [formGroup]="form" (ngSubmit)="run()" class="reports-page__form">
+      <mat-form-field>
+        <mat-label i18n="@@reports.kind">Statement</mat-label>
+        <mat-select formControlName="kind">
+          @for (kind of kinds; track kind) {
+          <mat-option [value]="kind">{{ kind }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@reports.campus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          <mat-option value="" i18n="@@reports.allCampuses"
+            >All campuses</mat-option
+          >
+          @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@reports.from">From</mat-label>
+        <input matInput [matDatepicker]="fromPicker" formControlName="from" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+        <mat-datepicker #fromPicker />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@reports.to">To</mat-label>
+        <input matInput [matDatepicker]="toPicker" formControlName="to" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+        <mat-datepicker #toPicker />
+      </mat-form-field>
+
+      <div class="reports-page__actions">
+        <button
+          mat-flat-button
+          type="submit"
+          [disabled]="loading()"
+          i18n="@@reports.run"
+        >
+          Show report
+        </button>
+      </div>
+    </form>
+  </mat-card>
+
+  @if (statement(); as report) {
+  <mat-card appearance="outlined" class="reports-page__card">
+    <table class="reports-page__table">
+      <thead>
+        <tr>
+          <th scope="col" i18n="@@reports.col.code">Number</th>
+          <th scope="col" i18n="@@reports.col.name">Name</th>
+          <th scope="col" i18n="@@reports.col.debit">Debit</th>
+          <th scope="col" i18n="@@reports.col.credit">Credit</th>
+          <th scope="col" i18n="@@reports.col.balance">Balance</th>
+          <th scope="col">
+            <span class="visually-hidden" i18n="@@reports.col.actions"
+              >Actions</span
+            >
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of report.rows; track row.accountId) {
+        <tr>
+          <td>{{ row.code }}</td>
+          <td>{{ row.name }}</td>
+          <td>{{ row.debit | number: '1.2-2' }}</td>
+          <td>{{ row.credit | number: '1.2-2' }}</td>
+          <td>{{ row.balance | number: '1.2-2' }}</td>
+          <td>
+            <button
+              mat-button
+              type="button"
+              (click)="openLedger(row)"
+              i18n="@@reports.ledger"
+            >
+              Ledger
+            </button>
+          </td>
+        </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="2" i18n="@@reports.totals">Totals</th>
+          <td>{{ report.totalDebit | number: '1.2-2' }}</td>
+          <td>{{ report.totalCredit | number: '1.2-2' }}</td>
+          <td></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+
+    @if (report.netProfit !== undefined) {
+    <p class="reports-page__summary">
+      <span i18n="@@reports.netProfit">Net profit</span>: {{ report.netProfit |
+      number: '1.2-2' }}
+    </p>
+    } @if (report.balanced !== undefined) {
+    <p
+      class="reports-page__summary"
+      [class.reports-page__summary--bad]="!report.balanced"
+    >
+      @if (report.balanced) {
+      <span i18n="@@reports.balanced">Balanced</span>
+      } @else {
+      <span i18n="@@reports.notBalanced"
+        >Not balanced: investigate before the close</span
+      >
+      }
+    </p>
+    }
+  </mat-card>
+  } @if (ledger(); as account) {
+  <mat-card appearance="outlined" class="reports-page__card">
+    <header class="reports-page__header">
+      <h2>{{ account.code }} {{ account.name }}</h2>
+      <button
+        mat-button
+        type="button"
+        (click)="closeLedger()"
+        i18n="@@reports.closeLedger"
+      >
+        Close
+      </button>
+    </header>
+    <p class="reports-page__summary">
+      <span i18n="@@reports.opening">Opening balance</span>: {{
+      account.openingBalance | number: '1.2-2' }}
+    </p>
+    <table class="reports-page__table">
+      <thead>
+        <tr>
+          <th scope="col" i18n="@@reports.ledger.date">Date</th>
+          <th scope="col" i18n="@@reports.ledger.voucher">Voucher</th>
+          <th scope="col" i18n="@@reports.ledger.narration">Narration</th>
+          <th scope="col" i18n="@@reports.col.debit">Debit</th>
+          <th scope="col" i18n="@@reports.col.credit">Credit</th>
+          <th scope="col" i18n="@@reports.col.balance">Balance</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of account.rows; track line.voucherId) {
+        <tr>
+          <td>{{ line.entryDate | calendarDate }}</td>
+          <td>{{ line.voucherNumber }}</td>
+          <td>{{ line.narration }}</td>
+          <td>{{ line.debit | number: '1.2-2' }}</td>
+          <td>{{ line.credit | number: '1.2-2' }}</td>
+          <td>{{ line.balance | number: '1.2-2' }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    <p class="reports-page__summary">
+      <span i18n="@@reports.closing">Closing balance</span>: {{
+      account.closingBalance | number: '1.2-2' }}
+    </p>
+  </mat-card>
+  }
+</section>

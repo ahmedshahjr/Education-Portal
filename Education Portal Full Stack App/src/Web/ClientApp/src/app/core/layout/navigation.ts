@@ -41,6 +41,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'inventory', label: $localize`:@@nav.inventory:Inventory`, icon: 'blocks', route: '/inventory', access: 'school-user', module: MODULE_CODES.inventory, right: AccessRight.View },
       { id: 'data-locks', label: $localize`:@@nav.dataLocks:Period data locks`, icon: 'lock', route: '/data-locks', access: 'school-user', module: MODULE_CODES.dataLocks, right: AccessRight.View },
       { id: 'journal-vouchers', label: $localize`:@@nav.journalVouchers:Journal vouchers`, icon: 'receipt', route: '/journal-vouchers', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
+      { id: 'financial-reports', label: $localize`:@@nav.financialReports:Financial reports`, icon: 'book-open', route: '/financial-reports', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
       { id: 'academic-calendar', label: $localize`:@@nav.academicCalendar:Academic calendar`, icon: 'calendar', route: '/academic-calendar', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },
       { id: 'school-page', label: $localize`:@@nav.schoolPage:School page`, icon: 'file-text', route: '/school-page', access: 'school-administrator', module: MODULE_CODES.school },
       { id: 'academics', label: $localize`:@@nav.academics:Courses and enrolments`, icon: 'book-open', route: '/academics', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },

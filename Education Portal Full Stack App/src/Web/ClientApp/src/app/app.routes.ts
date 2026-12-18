@@ -254,6 +254,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'financial-reports',
+        canActivate: [
+          moduleGuard(MODULE_CODES.accounting),
+          rightsGuard(MODULE_CODES.accounting, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/accounting/financial-reports.page').then(
+            (m) => m.FinancialReportsPage,
+          ),
+      },
+      {
         path: 'inventory',
         canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
         loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
