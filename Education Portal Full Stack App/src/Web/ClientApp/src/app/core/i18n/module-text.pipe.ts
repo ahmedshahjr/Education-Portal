@@ -72,6 +72,10 @@ const MODULE_TEXT: Readonly<Partial<Record<ModuleCode, ModuleText>>> = {
     name: $localize`:@@module.transport.name:Transport`,
     description: $localize`:@@module.transport.description:Routes, vehicles and student transport.`,
   },
+  Inventory: {
+    name: $localize`:@@module.inventory.name:Inventory`,
+    description: $localize`:@@module.inventory.description:Serialized school assets and staff custody.`,
+  },
   Library: {
     name: $localize`:@@module.library.name:Library`,
     description: $localize`:@@module.library.description:Library catalogue, loans and returns.`,
@@ -84,6 +88,10 @@ const MODULE_TEXT: Readonly<Partial<Record<ModuleCode, ModuleText>>> = {
     name: $localize`:@@module.hostel.name:Hostel`,
     description: $localize`:@@module.hostel.description:Hostel rooms, allocations and boarders.`,
   },
+  Accounting: {
+    name: $localize`:@@module.accounting.name:Accounting`,
+    description: $localize`:@@module.accounting.description:Chart of accounts, journal vouchers, the general ledger and financial statements.`,
+  },
 };
 
 /** The parts of a module the pipe reads; matches ModuleDto and SchoolModuleDto. */
@@ -94,8 +102,15 @@ export interface ModuleLike {
 }
 
 /** A module's name or description in the page's language, falling back to the server's text. */
-export function moduleText(module: ModuleLike, part: keyof ModuleText = 'name'): string {
-  return (module.code ? MODULE_TEXT[module.code]?.[part] : undefined) ?? module[part] ?? '';
+export function moduleText(
+  module: ModuleLike,
+  part: keyof ModuleText = 'name',
+): string {
+  return (
+    (module.code ? MODULE_TEXT[module.code]?.[part] : undefined) ??
+    module[part] ??
+    ''
+  );
 }
 
 /** `{{ module | moduleText }}` or `{{ module | moduleText: 'description' }}`. */

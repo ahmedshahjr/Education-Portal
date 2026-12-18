@@ -1075,6 +1075,33 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The bank account (IBAN) is not valid.
+        /// </summary>
+        internal static string StaffIbanInvalid {
+            get {
+                return ResourceManager.GetString("StaffIbanInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another staff member already has this bank account.
+        /// </summary>
+        internal static string StaffIbanInUse {
+            get {
+                return ResourceManager.GetString("StaffIbanInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The regional staff id may use only letters, digits and dashes, up to 30 characters.
+        /// </summary>
+        internal static string StaffRegionalStaffIdInvalid {
+            get {
+                return ResourceManager.GetString("StaffRegionalStaffIdInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The weekly period cap is from 1 to 45.
         /// </summary>
         internal static string StaffWeeklyPeriodsOutOfRange {
@@ -1636,6 +1663,51 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Another asset on this campus already has this serial number.
+        /// </summary>
+        internal static string InventorySerialTaken {
+            get {
+                return ResourceManager.GetString("InventorySerialTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only an available asset can be issued.
+        /// </summary>
+        internal static string InventoryNotAvailable {
+            get {
+                return ResourceManager.GetString("InventoryNotAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This asset is not issued, so it cannot be returned.
+        /// </summary>
+        internal static string InventoryNotIssued {
+            get {
+                return ResourceManager.GetString("InventoryNotIssued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member still holds school assets. Return them before clearing Inventory.
+        /// </summary>
+        internal static string InventoryStillHeld {
+            get {
+                return ResourceManager.GetString("InventoryStillHeld", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the asset's serial number, name and category, within their length limits.
+        /// </summary>
+        internal static string InventoryFieldInvalid {
+            get {
+                return ResourceManager.GetString("InventoryFieldInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Only principals, teachers and other staff can have an exit clearance.
         /// </summary>
         internal static string ExitStaffOnly {
@@ -1701,6 +1773,51 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string StudentStatusDateBeforeAdmission {
             get {
                 return ResourceManager.GetString("StudentStatusDateBeforeAdmission", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This account number is already used in the chart..
+        /// </summary>
+        internal static string AccountCodeTaken {
+            get {
+                return ResourceManager.GetString("AccountCodeTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An account number has 4 to 8 digits..
+        /// </summary>
+        internal static string AccountCodeFormat {
+            get {
+                return ResourceManager.GetString("AccountCodeFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An account can have at most four tiers..
+        /// </summary>
+        internal static string AccountTierTooDeep {
+            get {
+                return ResourceManager.GetString("AccountTierTooDeep", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A sub-account has the same type as its parent..
+        /// </summary>
+        internal static string AccountTypeMismatch {
+            get {
+                return ResourceManager.GetString("AccountTypeMismatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A system control account cannot be deactivated..
+        /// </summary>
+        internal static string SystemAccountNotDeactivated {
+            get {
+                return ResourceManager.GetString("SystemAccountNotDeactivated", resourceCulture);
             }
         }
     }
