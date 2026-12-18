@@ -1578,6 +1578,69 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This mark sheet is submitted or approved, so its marks cannot change. Ask the principal to return it..
+        /// </summary>
+        internal static string ExamMarkSheetLocked {
+            get {
+                return ResourceManager.GetString("ExamMarkSheetLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The person who submitted these marks cannot approve or return them..
+        /// </summary>
+        internal static string ExamSubmitterCannotReview {
+            get {
+                return ResourceManager.GetString("ExamSubmitterCannotReview", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Write remarks for the teacher explaining what to correct..
+        /// </summary>
+        internal static string ExamReturnRemarksRequired {
+            get {
+                return ResourceManager.GetString("ExamReturnRemarksRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Passing marks must be between 0 and the paper's maximum marks..
+        /// </summary>
+        internal static string ExamPassingMarksOutOfRange {
+            get {
+                return ResourceManager.GetString("ExamPassingMarksOutOfRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This course already has a paper in this exam term..
+        /// </summary>
+        internal static string ExamPaperExists {
+            get {
+                return ResourceManager.GetString("ExamPaperExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This mark sheet cannot move to that state from where it is now..
+        /// </summary>
+        internal static string ExamMarkSheetWrongState {
+            get {
+                return ResourceManager.GetString("ExamMarkSheetWrongState", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The course belongs to another campus than the exam term.
+        /// </summary>
+        internal static string ExamCourseOtherCampus {
+            get {
+                return ResourceManager.GetString("ExamCourseOtherCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A lock cutoff date cannot be in the future..
         /// </summary>
         internal static string DataLockCutoffInFuture {

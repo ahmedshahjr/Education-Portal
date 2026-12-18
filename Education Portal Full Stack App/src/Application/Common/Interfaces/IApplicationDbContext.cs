@@ -173,6 +173,12 @@ public interface IApplicationDbContext
 
     DbSet<AttendanceMark> AttendanceMarks { get; }
 
+    DbSet<ExamTerm> ExamTerms { get; }
+
+    DbSet<ExamPaper> ExamPapers { get; }
+
+    DbSet<MarkSheet> MarkSheets { get; }
+
     DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts { get; }
 
     DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits { get; }
