@@ -55,6 +55,8 @@ public class GetStaffProfileQueryHandler
             Department = staff.Department,
             Designation = staff.Designation,
             ShiftRoster = staff.ShiftRoster,
+            RegionalStaffIdLast4 = staff.RegionalStaffIdLast4,
+            IbanLast4 = staff.IbanLast4,
         };
     }
 }
