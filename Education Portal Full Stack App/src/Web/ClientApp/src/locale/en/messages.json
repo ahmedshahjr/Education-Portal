@@ -1534,6 +1534,7 @@
     "accounting.add": "Add account",
     "accounting.nameRequired": "Enter a name of up to 100 characters.",
     "nav.staff": "Staff",
+    "nav.staffOnboard": "Onboard staff",
     "staff.allTracks": "All tracks",
     "staff.campus": "Primary campus",
     "staff.campusRequired": "Choose a campus.",
