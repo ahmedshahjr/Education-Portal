@@ -1485,7 +1485,7 @@
     "inventory.register": "Register",
     "inventory.issueHeading": "Hand over an asset",
     "inventory.asset": "Asset",
-    "inventory.holder": "Staff member ID",
+    "inventory.holder": "Staff member",
     "inventory.issueCondition": "Condition at handover",
     "inventory.issue": "Hand over",
     "inventory.returnHeading": "Take an asset back",
@@ -1759,6 +1759,8 @@
     "exitClearances.complete": "Complete exit",
     "exitClearances.signedOff": "Department signed off.",
     "exitClearances.completed": "The exit is complete.",
-    "exitClearances.started": "The exit clearance is open."
+    "exitClearances.started": "The exit clearance is open.",
+    "library.replacementCost": "Replacement cost",
+    "library.replacementCostInvalid": "Enter an amount of zero or more."
   }
 }
