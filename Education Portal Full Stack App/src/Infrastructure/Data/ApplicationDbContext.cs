@@ -71,6 +71,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<StaffClearanceAlert> StaffClearanceAlerts => Set<StaffClearanceAlert>();
 
+    public DbSet<StaffAttendance> StaffAttendances => Set<StaffAttendance>();
+
     public DbSet<AccountRole> AccountRoles => Set<AccountRole>();
 
     public DbSet<UserCampus> UserCampuses => Set<UserCampus>();
