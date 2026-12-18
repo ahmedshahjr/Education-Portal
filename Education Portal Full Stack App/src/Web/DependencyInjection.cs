@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using EducationPortal.Application.Common.Interfaces;
@@ -32,6 +32,7 @@ public static class DependencyInjection
 
         builder.AddSubscriptionLifecycleJob();
         builder.AddStaffClearanceAlertJob();
+        builder.AddOutboxDispatchJob();
 
         // Each request is answered in one of the languages of its school's country (TenantRequestLocalization).
         builder.Services.AddTenantRequestLocalization();
@@ -148,6 +149,29 @@ public static class DependencyInjection
                 .ForJob(StaffClearanceAlertJob.Key)
                 .WithIdentity(StaffClearanceAlertJob.DailyTrigger)
                 .WithCronSchedule(StaffClearanceAlertJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+
+        builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
+    }
+
+    /// <summary>
+    /// Schedules the outbox dispatch job every minute (T-011.1). With <c>OutboxDispatch:Enabled</c> false nothing is scheduled,
+    /// so tests dispatch by calling the job by hand.
+    /// </summary>
+    private static void AddOutboxDispatchJob(this IHostApplicationBuilder builder)
+    {
+        if (!builder.Configuration.GetValue("OutboxDispatch:Enabled", true))
+        {
+            return;
+        }
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            quartz.AddJob<OutboxDispatchJob>(job => job.WithIdentity(OutboxDispatchJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(OutboxDispatchJob.Key)
+                .WithIdentity(OutboxDispatchJob.MinuteTrigger)
+                .WithCronSchedule(OutboxDispatchJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
         });
 
         builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);

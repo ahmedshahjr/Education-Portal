@@ -1233,36 +1233,57 @@
       <FileName>Enums\FeeInvoiceStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
-  <Class Name="EducationPortal.Domain.Attendance.AttendancePercentage" Collapsed="true">
+  <Class Name="EducationPortal.Domain.Entities.OutboxMessage" Collapsed="true">
     <Position X="0.5" Y="56.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\OutboxMessage.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.OutboxChannel" Collapsed="true">
+    <Position X="2.75" Y="56.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\OutboxChannel.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.OutboxStatus" Collapsed="true">
+    <Position X="5" Y="56.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\OutboxStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Attendance.AttendancePercentage" Collapsed="true">
+    <Position X="0.5" Y="59.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Attendance\AttendancePercentage.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="EducationPortal.Domain.Entities.AttendanceAbsenceAlert" Collapsed="true">
-    <Position X="2.75" Y="56.75" Width="1.75" />
+    <Position X="2.75" Y="59.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\AttendanceAbsenceAlert.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="EducationPortal.Domain.Entities.AttendanceMark" Collapsed="true">
-    <Position X="5" Y="56.75" Width="1.75" />
+    <Position X="5" Y="59.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\AttendanceMark.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="EducationPortal.Domain.Entities.AttendanceRegister" Collapsed="true">
-    <Position X="7.25" Y="56.75" Width="1.75" />
+    <Position X="7.25" Y="59.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\AttendanceRegister.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Enum Name="EducationPortal.Domain.Enums.AttendanceStatus" Collapsed="true">
-    <Position X="9.5" Y="56.75" Width="1.75" />
+    <Position X="9.5" Y="59.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\AttendanceStatus.cs</FileName>
