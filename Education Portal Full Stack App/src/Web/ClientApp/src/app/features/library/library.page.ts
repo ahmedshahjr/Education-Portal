@@ -8,6 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
+import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AddLibraryBookCommand,
@@ -106,15 +107,7 @@ export class LibraryPage {
   readonly borrowerTypeLabel = borrowerTypeLabel;
 
   constructor() {
-    this.campusesClient.getCampuses().subscribe({
-      next: (campuses) => {
-        this.campuses.set(campuses.map((campus) => ({ id: campus.id, name: campus.name })));
-        if (campuses.length === 1) {
-          this.selectCampus(campuses[0].id);
-        }
-      },
-      error: () => this.campuses.set([]),
-    });
+    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
   }
 
   selectCampus(id: string): void {

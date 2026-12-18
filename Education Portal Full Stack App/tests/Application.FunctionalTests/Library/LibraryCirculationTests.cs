@@ -27,9 +27,9 @@ public class LibraryCirculationTests : TestBase
     public async Task ShouldLendAndReturnACopyOnTimeWithNoFine()
     {
         var school = await SetUpSchoolAsync("Library Time", "library-time.localhost");
-        var campus = await MainCampusPublicIdAsync(school.Id);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
-        var student = await PersonAsync(school.Id, "Zain", UserType.Student);
+        var student = await TestApp.PersonAsync(school.Id, "Zain", UserType.Student);
         await AddBookAsync(campus, "BK-100");
 
         await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-100", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
@@ -46,9 +46,9 @@ public class LibraryCirculationTests : TestBase
     public async Task ShouldCapTheOverdueFineAndBlockTheBorrowerUntilTheBookIsBack()
     {
         var school = await SetUpSchoolAsync("Library Fine", "library-fine.localhost");
-        var campus = await MainCampusPublicIdAsync(school.Id);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
-        var student = await PersonAsync(school.Id, "Noor", UserType.Student);
+        var student = await TestApp.PersonAsync(school.Id, "Noor", UserType.Student);
         await AddBookAsync(campus, "BK-200");
         await AddBookAsync(campus, "BK-201");
 
@@ -70,9 +70,9 @@ public class LibraryCirculationTests : TestBase
     public async Task ShouldRefuseAStudentsThirdOpenLoanAndAUnavailableCopy()
     {
         var school = await SetUpSchoolAsync("Library Limit", "library-limit.localhost");
-        var campus = await MainCampusPublicIdAsync(school.Id);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
-        var student = await PersonAsync(school.Id, "Ali", UserType.Student);
+        var student = await TestApp.PersonAsync(school.Id, "Ali", UserType.Student);
         foreach (var barcode in new[] { "L-1", "L-2", "L-3" })
         {
             await AddBookAsync(campus, barcode);
@@ -83,7 +83,7 @@ public class LibraryCirculationTests : TestBase
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "L-3", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student }));
 
         // A copy already on loan is not available to another borrower.
-        var other = await PersonAsync(school.Id, "Sara", UserType.Student);
+        var other = await TestApp.PersonAsync(school.Id, "Sara", UserType.Student);
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "L-1", BorrowerId = other, BorrowerType = LibraryBorrowerType.Student }));
     }
 
@@ -91,9 +91,9 @@ public class LibraryCirculationTests : TestBase
     public async Task ShouldRequireTheReasonAndRefuseWritingOffACopyOnLoan()
     {
         var school = await SetUpSchoolAsync("Library Write-off", "library-writeoff.localhost");
-        var campus = await MainCampusPublicIdAsync(school.Id);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
-        var student = await PersonAsync(school.Id, "Hamza", UserType.Student);
+        var student = await TestApp.PersonAsync(school.Id, "Hamza", UserType.Student);
         await AddBookAsync(campus, "W-1");
         await AddBookAsync(campus, "W-2");
         await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "W-1", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
@@ -109,9 +109,9 @@ public class LibraryCirculationTests : TestBase
     public async Task ShouldKeepTheLibraryDepartmentOpenWhileTheLeavingPersonHasABookOnLoan()
     {
         var school = await SetUpSchoolAsync("Library Exit", "library-exit.localhost");
-        var campus = await MainCampusPublicIdAsync(school.Id);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
-        var teacher = await PersonAsync(school.Id, "Ali", UserType.Teacher, "Khan");
+        var teacher = await TestApp.PersonAsync(school.Id, "Ali", UserType.Teacher, "Khan");
         await AddBookAsync(campus, "E-1");
         await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "E-1", BorrowerId = teacher, BorrowerType = LibraryBorrowerType.Staff });
 
@@ -134,7 +134,7 @@ public class LibraryCirculationTests : TestBase
     public async Task ShouldNotShowAnotherSchoolsCatalogAndRefuseAModuleThatIsOff()
     {
         var one = await SetUpSchoolAsync("Library Isolation One", "library-iso-one.localhost");
-        var campusOfOne = await MainCampusPublicIdAsync(one.Id);
+        var campusOfOne = await TestApp.MainCampusPublicIdAsync(one.Id);
         TestApp.UseTenant(one.Id);
         await AddBookAsync(campusOfOne, "I-1");
 
@@ -144,7 +144,7 @@ public class LibraryCirculationTests : TestBase
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new ReturnLibraryLoanCommand { CampusId = campusOfOne, Barcode = "I-1" }));
 
         var three = await SetUpSchoolAsync("Library Module Off", "library-module-off.localhost", includeLibrary: false);
-        var campusOfThree = await MainCampusPublicIdAsync(three.Id);
+        var campusOfThree = await TestApp.MainCampusPublicIdAsync(three.Id);
         TestApp.UseTenant(three.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new AddLibraryBookCommand { CampusId = campusOfThree, Title = "T", Author = "A", Category = "C", Barcodes = ["M-1"] }));
     }
@@ -176,16 +176,6 @@ public class LibraryCirculationTests : TestBase
             .ExecuteUpdateAsync(s => s.SetProperty(l => l.DueDate, due).SetProperty(l => l.IssueDate, issue));
     }
 
-    private static async Task<Guid> PersonAsync(int schoolId, string firstName, UserType type, string lastName = "Person")
-    {
-        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
-        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var person = UserDetails.Create(schoolId, firstName, null, lastName, type, null);
-        context.UserDetails.Add(person);
-        await context.SaveChangesAsync();
-        return person.PublicId;
-    }
 
     private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain, bool includeLibrary = true)
     {
@@ -199,13 +189,5 @@ public class LibraryCirculationTests : TestBase
         await TestApp.SubscribeAsync(school.Id, modules.ToArray());
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         return school;
-    }
-
-    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
-    {
-        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
-        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
     }
 }
