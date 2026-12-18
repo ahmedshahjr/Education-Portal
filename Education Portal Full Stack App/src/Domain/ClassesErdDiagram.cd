@@ -1233,6 +1233,27 @@
       <FileName>Enums\FeeInvoiceStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
+  <Class Name="EducationPortal.Domain.Entities.OutboxMessage" Collapsed="true">
+    <Position X="0.5" Y="56.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\OutboxMessage.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.OutboxChannel" Collapsed="true">
+    <Position X="2.75" Y="56.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\OutboxChannel.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.OutboxStatus" Collapsed="true">
+    <Position X="5" Y="56.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\OutboxStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Class Name="EducationPortal.Domain.Entities.StaffAttendance" Collapsed="true">
     <Position X="0.5" Y="59.25" Width="1.75" />
     <TypeIdentifier>

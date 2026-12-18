@@ -115,6 +115,7 @@ public static class DatabaseSchemas
         [typeof(GradingBand)] = Academics,
         [typeof(SchoolEvent)] = Communication,
         [typeof(Notification)] = Communication,
+        [typeof(OutboxMessage)] = Communication,
 
         [typeof(SecurityAuditEvent)] = Audit,
         [typeof(ChangeAuditEntry)] = Audit,

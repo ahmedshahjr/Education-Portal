@@ -86,6 +86,8 @@ public interface IApplicationDbContext
     DbSet<SchoolEvent> SchoolEvents { get; }
 
     DbSet<Notification> Notifications { get; }
+
+    DbSet<OutboxMessage> OutboxMessages { get; }
     /// <summary>The admission form of each student, one per student person. Owned by the school and filtered by it.</summary>
     DbSet<StudentProfile> StudentProfiles { get; }
 

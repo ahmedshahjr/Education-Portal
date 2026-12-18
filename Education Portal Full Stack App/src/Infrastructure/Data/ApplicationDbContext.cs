@@ -174,6 +174,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Notification> Notifications => Set<Notification>();
 
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
 
     // Read by the query filters on every query, so each request sees its own school and tenant (ENG-EF-10).
     private int? CurrentSchoolId => _tenant.SchoolId;

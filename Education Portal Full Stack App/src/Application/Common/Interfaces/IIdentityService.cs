@@ -6,6 +6,9 @@ public interface IIdentityService
 {
     Task<string?> GetUserNameAsync(string userId);
 
+    /// <summary>The email address of an account, or null when it has none. Read when a message is sent, never stored in the outbox.</summary>
+    Task<string?> GetEmailAsync(string userId);
+
     Task<bool> IsInRoleAsync(string userId, string role);
 
     Task<bool> AuthorizeAsync(string userId, string policyName);
