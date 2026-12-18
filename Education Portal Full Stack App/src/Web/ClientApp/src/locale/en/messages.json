@@ -1760,6 +1760,8 @@
     "exitClearances.signedOff": "Department signed off.",
     "exitClearances.completed": "The exit is complete.",
     "exitClearances.started": "The exit clearance is open.",
+    "exitClearances.recheck": "Re-check automatic departments",
+    "exitClearances.rechecked": "The automatic departments were checked.",
     "library.replacementCost": "Replacement cost",
     "library.replacementCostInvalid": "Enter an amount of zero or more.",
     "inventory.maintenanceDone": "The asset is repaired and available.",
