@@ -781,4 +781,25 @@
   <data name="InventoryRetireIssued" xml:space="preserve">
     <value>An issued asset cannot be retired. Take it back first.</value>
   </data>
+  <data name="ExamMarkSheetLocked" xml:space="preserve">
+    <value>This mark sheet is submitted or approved, so its marks cannot change. Ask the principal to return it.</value>
+  </data>
+  <data name="ExamSubmitterCannotReview" xml:space="preserve">
+    <value>The person who submitted these marks cannot approve or return them.</value>
+  </data>
+  <data name="ExamReturnRemarksRequired" xml:space="preserve">
+    <value>Write remarks for the teacher explaining what to correct.</value>
+  </data>
+  <data name="ExamPassingMarksOutOfRange" xml:space="preserve">
+    <value>Passing marks must be between 0 and the paper's maximum marks.</value>
+  </data>
+  <data name="ExamPaperExists" xml:space="preserve">
+    <value>This course already has a paper in this exam term.</value>
+  </data>
+  <data name="ExamMarkSheetWrongState" xml:space="preserve">
+    <value>This mark sheet cannot move to that state from where it is now.</value>
+  </data>
+  <data name="ExamCourseOtherCampus" xml:space="preserve">
+    <value>The course belongs to another campus than the exam term. Pick a course of the term's campus.</value>
+  </data>
 </root>

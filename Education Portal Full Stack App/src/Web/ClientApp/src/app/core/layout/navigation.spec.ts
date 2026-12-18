@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { AccessRight } from '../../web-api-client';
+import { APP_NAV_SECTIONS, visibleNavSections } from './navigation';
+import { MODULE_CODES } from '../modules/modules.service';
+
+const routesOf = (sections: ReturnType<typeof visibleNavSections>): string[] =>
+  sections.flatMap((s) => s.items.map((i) => i.route ?? i.id));
+
+describe('navigation visibility', () => {
+  it('shows admissions and households to a school user with the module and View right', () => {
+    const sections = visibleNavSections(
+      APP_NAV_SECTIONS,
+      false,
+      false,
+      new Set([MODULE_CODES.admissions, MODULE_CODES.students]),
+      () => true,
+    );
+
+    expect(routesOf(sections)).toContain('/admissions');
+    expect(routesOf(sections)).toContain('/households');
+  });
+
+  it('hides admissions when the school has the module off', () => {
+    const sections = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.students]), () => true);
+
+    expect(routesOf(sections)).not.toContain('/admissions');
+    expect(routesOf(sections)).toContain('/households');
+  });
+
+  it('hides admissions and households when the user lacks the View right', () => {
+    const noRights = (_module: unknown, right: AccessRight) => right !== AccessRight.View;
+    const sections = visibleNavSections(
+      APP_NAV_SECTIONS,
+      false,
+      false,
+      new Set([MODULE_CODES.admissions, MODULE_CODES.students]),
+      noRights,
+    );
+
+    expect(routesOf(sections)).not.toContain('/admissions');
+    expect(routesOf(sections)).not.toContain('/households');
+  });
+
+  it('hides school items from the master tenant', () => {
+    const sections = visibleNavSections(
+      APP_NAV_SECTIONS,
+      true,
+      true,
+      new Set([MODULE_CODES.admissions, MODULE_CODES.students]),
+      () => true,
+    );
+
+    expect(routesOf(sections)).not.toContain('/admissions');
+    expect(routesOf(sections)).not.toContain('/households');
+  });
+});

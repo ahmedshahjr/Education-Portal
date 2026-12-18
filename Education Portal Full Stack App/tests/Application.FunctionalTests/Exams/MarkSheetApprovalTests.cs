@@ -1,0 +1,256 @@
+using EducationPortal.Application.Academics.Commands.EnrolStudent;
+using EducationPortal.Application.Academics.Commands.RecordScore;
+using EducationPortal.Application.AcademicCalendar.Common;
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Exams.Commands.CreateExamPaper;
+using EducationPortal.Application.Exams.Commands.CreateExamTerm;
+using EducationPortal.Application.Exams.Commands.ReviewMarkSheet;
+using EducationPortal.Application.Exams.Commands.SubmitMarkSheet;
+using EducationPortal.Application.Exams.Common;
+using EducationPortal.Application.Exams.Queries.GetExamTerms;
+using EducationPortal.Application.Exams.Queries.GetMarkSheet;
+using EducationPortal.Application.Exams.Queries.GetMarkSheets;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Domain.Academics;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace EducationPortal.Application.FunctionalTests.Exams;
+
+/// <summary>
+/// Exam terms, subject papers and the mark sheet approval workflow (EDP-36). A teacher enters marks on a draft, submits it, and the
+/// principal approves it or returns it with remarks. The submitter cannot review their own sheet, a return needs remarks, marks are
+/// locked while a sheet is submitted or approved, and a school without the Exams module is refused.
+/// </summary>
+public class MarkSheetApprovalTests : TestBase
+{
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    private sealed record Setup(
+        EntityIds School,
+        Guid CampusPublicId,
+        Guid CourseId,
+        Guid GradingScaleId,
+        Guid Ali,
+        Guid Sara,
+        Guid Zain,
+        string Domain,
+        string SubmitterId,
+        string PrincipalId);
+
+    [Test]
+    public async Task ShouldCreateAPaperWithADraftSheetAndShowItInTheTermList()
+    {
+        var setUp = await SetUpAsync("Exam Draft", "exam-draft.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+
+        var terms = await TestApp.SendAsync<IReadOnlyList<ExamTermDto>>(new GetExamTermsQuery());
+        terms.ShouldHaveSingleItem().PaperCount.ShouldBe(1);
+
+        var sheets = await TestApp.SendAsync<IReadOnlyList<MarkSheetSummaryDto>>(new GetMarkSheetsQuery { ExamTermId = termId });
+        sheets.ShouldHaveSingleItem().Status.ShouldBe(MarkSheetStatus.Draft);
+
+        var detail = await TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = paperId });
+        detail.Editable.ShouldBeTrue();
+        detail.CourseName.ShouldBe("Math");
+        detail.MaximumMarks.ShouldBe(100m);
+        detail.Rows.Count.ShouldBe(3);
+        detail.Rows.All(r => r.ObtainedMarks == null).ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldRunSubmitReturnResubmitApproveAndLockTheMarks()
+    {
+        var setUp = await SetUpAsync("Exam Flow", "exam-flow.localhost");
+        var paperId = await CreatePaperAsync(setUp, await CreateTermAsync(setUp), 100m, 40m, 20m);
+        var assessmentId = (await TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = paperId })).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await RecordAsync(assessmentId, setUp.Sara, 30m);
+
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        (await DetailAsync(paperId)).Status.ShouldBe(MarkSheetStatus.Submitted);
+        await Should.ThrowAsync<ValidationException>(() => RecordAsync(assessmentId, setUp.Zain, 50m));
+
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ReturnMarkSheetCommand { ExamPaperId = paperId, Remarks = "Re-check Sara's paper" });
+        var returned = await DetailAsync(paperId);
+        returned.Status.ShouldBe(MarkSheetStatus.ReturnedForCorrection);
+        returned.ReturnRemarks.ShouldBe("Re-check Sara's paper");
+        returned.Editable.ShouldBeTrue();
+
+        await RecordAsync(assessmentId, setUp.Sara, 35m);
+        AsSubmitter(setUp);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+
+        var approved = await DetailAsync(paperId);
+        approved.Status.ShouldBe(MarkSheetStatus.Approved);
+        approved.Editable.ShouldBeFalse();
+        approved.ClassAverage.ShouldBe(57.5m);
+        approved.PassPercentage.ShouldBe(50m);
+        await Should.ThrowAsync<ValidationException>(() => RecordAsync(assessmentId, setUp.Zain, 50m));
+
+        var terms = await TestApp.SendAsync<IReadOnlyList<ExamTermDto>>(new GetExamTermsQuery());
+        terms.ShouldHaveSingleItem().ApprovedCount.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAReviewOfTheSheetTheSameAccountSubmitted()
+    {
+        var setUp = await SetUpAsync("Exam Self", "exam-self.localhost");
+        var paperId = await CreatePaperAsync(setUp, await CreateTermAsync(setUp), 100m, 40m, 20m);
+
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ReturnMarkSheetCommand { ExamPaperId = paperId, Remarks = "Fix it" }));
+        (await DetailAsync(paperId)).Status.ShouldBe(MarkSheetStatus.Submitted);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAReturnWithoutRemarksAndAnApprovalOfADraft()
+    {
+        var setUp = await SetUpAsync("Exam Remarks", "exam-remarks.localhost");
+        var paperId = await CreatePaperAsync(setUp, await CreateTermAsync(setUp), 100m, 40m, 20m);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId }));
+
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ReturnMarkSheetCommand { ExamPaperId = paperId, Remarks = "   " }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAPaperWhosePassingMarksAreAboveTheMaximumAndADuplicatePaper()
+    {
+        var setUp = await SetUpAsync("Exam Paper Rules", "exam-paper-rules.localhost");
+        var termId = await CreateTermAsync(setUp);
+
+        await Should.ThrowAsync<ValidationException>(() => CreatePaperAsync(setUp, termId, 50m, 60m, 10m));
+        await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        await Should.ThrowAsync<ValidationException>(() => CreatePaperAsync(setUp, termId, 100m, 40m, 10m));
+    }
+
+    [Test]
+    public async Task ShouldRefuseWhenTheExamsModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Exam No Module", "exam-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new CreateExamTermCommand
+        {
+            CampusId = setUp.CampusPublicId,
+            Name = "Mid Term",
+            AcademicYear = "2026-27",
+            GradingScaleId = setUp.GradingScaleId,
+        }));
+        refused.ModuleCode.ShouldBe(ModuleCode.Exams);
+    }
+
+    [Test]
+    public async Task ShouldNotShowAPaperOfAnotherSchool()
+    {
+        var mine = await SetUpAsync("Exam Mine", "exam-mine.localhost");
+        var theirs = await SetUpAsync("Exam Theirs", "exam-theirs.localhost");
+        var theirPaper = await CreatePaperAsync(theirs, await CreateTermAsync(theirs), 100m, 40m, 20m);
+
+        AsSubmitter(mine);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = theirPaper }));
+    }
+
+    private static async Task<Setup> SetUpAsync(string name, string domain, ModuleCode[]? modules = null)
+    {
+        var school = await TestApp.AddSchoolAsync(name, domain);
+        await TestApp.SubscribeAsync(school.Id, modules ?? [ModuleCode.Exams, ModuleCode.Students, ModuleCode.AcademicSetup]);
+        TestApp.UseTenant(school.Id);
+        var campusId = await TestApp.MainCampusIdAsync(school.Id);
+        var offering = ClassOffering.Create(school.Id, campusId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
+        await TestApp.AddAsync(offering);
+        var teacher = UserDetails.Create(school.Id, "Sara", null, "Teacher", UserType.Teacher, null);
+        await TestApp.AddAsync(teacher);
+        var course = Course.Create(school.Id, offering.Id, "Math", teacher.Id, campusId);
+        await TestApp.AddAsync(course);
+
+        var scale = GradingScale.Create(school.Id, "Standard", [new GradeBand(0m, 39.99m, "F", 0m), new GradeBand(40m, 100m, "A", 4m)]);
+        await TestApp.AddAsync(scale);
+
+        // Two accounts, created once each: the submitter (an administrator who enters and submits) and the principal who reviews.
+        var submitterId = await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var principalId = await TestApp.RunAsUserAsync(school.Id, $"principal@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.RunAsExistingUser(school.Id, submitterId, [Roles.Administrator]);
+
+        var ali = await AdmitAndEnrolAsync("Ali", offering.PublicId);
+        var sara = await AdmitAndEnrolAsync("Sara", offering.PublicId);
+        var zain = await AdmitAndEnrolAsync("Zain", offering.PublicId);
+
+        return new Setup(school, await CampusPublicIdAsync(campusId), course.PublicId, scale.PublicId, ali, sara, zain, domain, submitterId, principalId);
+    }
+
+    private static void AsSubmitter(Setup setUp) => TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+
+    private static void AsPrincipal(Setup setUp) => TestApp.RunAsExistingUser(setUp.School.Id, setUp.PrincipalId, [Roles.Administrator]);
+
+    private static async Task<Guid> CreateTermAsync(Setup setUp)
+    {
+        AsSubmitter(setUp);
+        return await TestApp.SendAsync<Guid>(new CreateExamTermCommand
+        {
+            CampusId = setUp.CampusPublicId,
+            Name = "Mid Term",
+            AcademicYear = "2026-27",
+            GradingScaleId = setUp.GradingScaleId,
+        });
+    }
+
+    private static async Task<Guid> CreatePaperAsync(Setup setUp, Guid termId, decimal maximum, decimal passing, decimal weight) =>
+        await TestApp.SendAsync<Guid>(new CreateExamPaperCommand
+        {
+            ExamTermId = termId,
+            CourseId = setUp.CourseId,
+            PaperDate = Today,
+            MaximumMarks = maximum,
+            PassingMarks = passing,
+            Weight = weight,
+        });
+
+    private static async Task RecordAsync(Guid assessmentId, Guid student, decimal value) =>
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = student, Value = value });
+
+    private static async Task<MarkSheetDetailDto> DetailAsync(Guid paperId) =>
+        await TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = paperId });
+
+    private static async Task<Guid> CampusPublicIdAsync(int campusId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.Id == campusId).Select(c => c.PublicId).SingleAsync();
+    }
+
+    private static async Task<Guid> AdmitAndEnrolAsync(string firstName, Guid classOfferingId)
+    {
+        var student = await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
+        {
+            FirstName = firstName,
+            LastName = "Khan",
+            DateOfBirth = new DateOnly(2015, 4, 1),
+            Gender = Gender.Female,
+            FatherName = "Test Father",
+            Nationality = "Pakistani",
+            Address = "1 Test Road",
+            City = "Lahore",
+            ClassApplied = "Class 1",
+            GuardianPhone = "+15555550100",
+            AdmissionDate = Today,
+        });
+        await TestApp.SendAsync(new EnrolStudentCommand { StudentId = student, ClassOfferingId = classOfferingId });
+        return student;
+    }
+}

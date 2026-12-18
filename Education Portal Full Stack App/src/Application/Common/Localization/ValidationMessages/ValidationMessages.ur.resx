@@ -781,4 +781,25 @@
   <data name="InventoryRetireIssued" xml:space="preserve">
     <value>سونپا ہوا اثاثہ ریٹائر نہیں ہو سکتا۔ پہلے واپس لیں۔</value>
   </data>
+  <data name="ExamMarkSheetLocked" xml:space="preserve">
+    <value>یہ مارک شیٹ جمع یا منظور ہو چکی ہے، اس لیے اس کے نمبر تبدیل نہیں ہو سکتے۔ پرنسپل سے واپس کروائیں۔</value>
+  </data>
+  <data name="ExamSubmitterCannotReview" xml:space="preserve">
+    <value>جس شخص نے یہ نمبر جمع کیے ہیں وہ انہیں منظور یا واپس نہیں کر سکتا۔</value>
+  </data>
+  <data name="ExamReturnRemarksRequired" xml:space="preserve">
+    <value>استاد کے لیے وضاحت لکھیں کہ کیا درست کرنا ہے۔</value>
+  </data>
+  <data name="ExamPassingMarksOutOfRange" xml:space="preserve">
+    <value>پاس نمبر صفر اور پرچے کے زیادہ سے زیادہ نمبروں کے درمیان ہونے چاہئیں۔</value>
+  </data>
+  <data name="ExamPaperExists" xml:space="preserve">
+    <value>اس کورس کا اس امتحانی دور میں پہلے سے ایک پرچہ موجود ہے۔</value>
+  </data>
+  <data name="ExamMarkSheetWrongState" xml:space="preserve">
+    <value>یہ مارک شیٹ اپنی موجودہ حالت سے اس حالت میں نہیں جا سکتی۔</value>
+  </data>
+  <data name="ExamCourseOtherCampus" xml:space="preserve">
+    <value>یہ کورس امتحانی دور کے کیمپس سے مختلف کیمپس کا ہے۔ اسی کیمپس کا کورس منتخب کریں۔</value>
+  </data>
 </root>

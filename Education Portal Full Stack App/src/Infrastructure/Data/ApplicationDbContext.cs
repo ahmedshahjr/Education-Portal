@@ -181,6 +181,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<AttendanceMark> AttendanceMarks => Set<AttendanceMark>();
 
+    public DbSet<ExamTerm> ExamTerms => Set<ExamTerm>();
+
+    public DbSet<ExamPaper> ExamPapers => Set<ExamPaper>();
+
+    public DbSet<MarkSheet> MarkSheets => Set<MarkSheet>();
+
     public DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts => Set<AttendanceAbsenceAlert>();
 
     public DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits => Set<AttendanceCorrectionAudit>();

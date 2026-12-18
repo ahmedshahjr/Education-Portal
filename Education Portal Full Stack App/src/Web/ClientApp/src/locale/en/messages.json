@@ -1345,6 +1345,8 @@
     "dataLocks.statusOpen": "Open for a time",
     "dataLocks.statusClosed": "Closed",
     "dataLocks.statusNone": "Not locked",
+    "nav.admissions": "Admissions",
+    "nav.households": "Households",
     "nav.students": "Students",
     "admissions.title": "Admission enquiries",
     "admissions.pickCampus": "Choose a campus to see its enquiries.",
@@ -1534,6 +1536,7 @@
     "accounting.add": "Add account",
     "accounting.nameRequired": "Enter a name of up to 100 characters.",
     "nav.staff": "Staff",
+    "nav.staffOnboard": "Onboard staff",
     "staff.allTracks": "All tracks",
     "staff.campus": "Primary campus",
     "staff.campusRequired": "Choose a campus.",
@@ -1814,6 +1817,10 @@
     "inventory.noHistory": "Never handed over",
     "inventory.noHistoryDescription": "This asset has not been handed to anyone yet.",
     "login.identifier": "Email or phone",
-    "field.identifier": "Enter an email address, or a phone number with its country code such as +92 300 1234567"
+    "field.identifier": "Enter an email address, or a phone number with its country code such as +92 300 1234567",
+    "dashboard.kpi.activeStudents": "Active students",
+    "dashboard.kpi.loadFailed": "The dashboard could not be loaded. Try again later.",
+    "dashboard.kpi.loading": "Loading the dashboard…",
+    "dashboard.kpi.empty": "There are no dashboard figures for your modules and campuses yet."
   }
 }
