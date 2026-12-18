@@ -20,10 +20,11 @@ public static class SchoolSeeder
     public const string TeacherPassword = "Navigation-Teacher-Scenario-2026!";
     public const string TeacherNewPassword = "Navigation-Teacher-Changed-2026!";
 
-    public sealed record SeededSchool(string Domain, string TeacherEmail);
+    public sealed record SeededSchool(string Domain, string TeacherEmail, string AdministratorEmail, string AdministratorPassword);
 
     /// <summary>Creates a UAE school with its administrator, a campus, the built-in roles and a teacher holding the Teacher role.</summary>
-    public static async Task<SeededSchool> CreateSchoolWithTeacherAsync()
+    /// <param name="withHrPayroll">Subscribes the school to the paid HR &amp; Payroll module (EDP-54 exits need it).</param>
+    public static async Task<SeededSchool> CreateSchoolWithTeacherAsync(bool withHrPayroll = false)
     {
         var suffix = Guid.NewGuid().ToString("N")[..10];
         var domain = $"nav-{suffix}.localhost";
@@ -35,7 +36,7 @@ public static class SchoolSeeder
         {
             await master.LoginAsync(MasterAdministratorEmail, MasterAdministratorPassword);
             var countryId = await master.FindCountryIdAsync(UnitedArabEmiratesName);
-            await master.PostAsync("/api/Schools", new
+            var schoolId = await master.PostAsync("/api/Schools", new
             {
                 name = $"Navigation School {suffix}",
                 domain,
@@ -43,6 +44,17 @@ public static class SchoolSeeder
                 administratorEmail = adminEmail,
                 administratorPassword = AdministratorPassword,
             });
+
+            if (withHrPayroll)
+            {
+                await master.PostAsync($"/api/Schools/{schoolId}/subscription", new
+                {
+                    planCode = (string?)null,
+                    modules = new[] { "HrPayroll" },
+                    billingCycle = "Yearly",
+                    trialDays = 0,
+                });
+            }
         }
 
         using var school = new SchoolClient(webApi, domain);
@@ -89,7 +101,7 @@ public static class SchoolSeeder
             await teacher.PostAsync("/api/Users/me/password", new { currentPassword = TeacherPassword, newPassword = TeacherNewPassword });
         }
 
-        return new SeededSchool(domain, teacherEmail);
+        return new SeededSchool(domain, teacherEmail, adminEmail, AdministratorNewPassword(suffix));
     }
 
     private static string AdministratorNewPassword(string suffix) => $"Navigation-Admin-Changed-{suffix}-2026!";
