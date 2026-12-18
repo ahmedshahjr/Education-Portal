@@ -107,6 +107,12 @@
             }
           </div>
 
+          @if (canDownloadCertificate(exit)) {
+            <div class="mm-exit__actions">
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadCertificate(exit)" i18n="@@exitClearances.downloadCertificate">Download No-Dues certificate</button>
+            </div>
+          }
+
           @if (canComplete(exit)) {
             <div class="mm-exit__actions">
               <button mat-flat-button type="button" [disabled]="busy()" (click)="complete(exit)" i18n="@@exitClearances.complete">Complete exit</button>

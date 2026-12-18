@@ -1759,6 +1759,7 @@
     "exitClearances.complete": "Complete exit",
     "exitClearances.signedOff": "Department signed off.",
     "exitClearances.completed": "The exit is complete.",
-    "exitClearances.started": "The exit clearance is open."
+    "exitClearances.started": "The exit clearance is open.",
+    "exitClearances.downloadCertificate": "Download No-Dues certificate"
   }
 }

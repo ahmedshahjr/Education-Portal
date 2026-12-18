@@ -1761,6 +1761,7 @@
     "exitClearances.complete": "إكمال المغادرة",
     "exitClearances.signedOff": "صادق القسم على التسوية.",
     "exitClearances.completed": "اكتملت المغادرة.",
-    "exitClearances.started": "تم فتح تسوية المغادرة."
+    "exitClearances.started": "تم فتح تسوية المغادرة.",
+    "exitClearances.downloadCertificate": "تنزيل شهادة عدم المستحقات"
   }
 }

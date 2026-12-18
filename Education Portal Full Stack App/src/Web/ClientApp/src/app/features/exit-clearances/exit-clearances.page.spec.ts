@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { ExitClearancesPage } from './exit-clearances.page';
@@ -120,6 +120,41 @@ describe('ExitClearancesPage (integration)', () => {
     expect(request.request.method).toBe('POST');
     expect(bodyOf(request).department).toBe('Library');
     request.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('offers the No-Dues certificate once the exit has cleared', async () => {
+    const cleared = exit({ library: CLEARED, inventory: CLEARED, loans: CLEARED, status: 'Cleared' });
+    const { element } = await render(['View'], [cleared]);
+
+    expect(buttonWithText(element, 'Download No-Dues certificate')).toBeDefined();
+  });
+
+  it('hides the No-Dues certificate while the exit is still in progress', async () => {
+    const { element } = await render(['View']);
+
+    expect(buttonWithText(element, 'Download No-Dues certificate')).toBeUndefined();
+  });
+
+  it('asks the server for the certificate of the exit and saves the PDF it returns', async () => {
+    const cleared = exit({ library: CLEARED, inventory: CLEARED, loans: CLEARED, status: 'Cleared' });
+    const { element, http } = await render(['View'], [cleared]);
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:certificate');
+    const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    buttonWithText(element, 'Download No-Dues certificate')!.click();
+
+    const request = http.expectOne(`/api/ExitClearances/${EXIT}/no-dues-certificate`);
+    expect(request.request.method).toBe('GET');
+    request.flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { headers: { 'Content-Type': 'application/pdf' } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(createUrl).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+    expect(revokeUrl).toHaveBeenCalledWith('blob:certificate');
+    createUrl.mockRestore();
+    revokeUrl.mockRestore();
+    click.mockRestore();
   });
 
   it('does not send a start request while the reason is blank', async () => {
