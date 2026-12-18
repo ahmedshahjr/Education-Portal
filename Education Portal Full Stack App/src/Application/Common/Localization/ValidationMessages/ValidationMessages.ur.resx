@@ -696,6 +696,9 @@
   <data name="JournalAlreadyReversed" xml:space="preserve">
     <value>یہ واؤچر پہلے ہی ریورس ہو چکا ہے۔</value>
   </data>
+  <data name="StatementPeriodInvalid" xml:space="preserve">
+    <value>تاریخ اختتام تاریخ آغاز کے برابر یا بعد کا ہونا چاہیے۔</value>
+  </data>
   <data name="FeeHeadCodeTaken" xml:space="preserve">
     <value>اس کوڈ کی فیس کی قسم اسکول میں پہلے سے موجود ہے۔</value>
   </data>

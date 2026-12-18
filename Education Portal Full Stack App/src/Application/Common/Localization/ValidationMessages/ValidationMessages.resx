@@ -696,6 +696,9 @@
   <data name="JournalAlreadyReversed" xml:space="preserve">
     <value>This voucher has already been reversed.</value>
   </data>
+  <data name="StatementPeriodInvalid" xml:space="preserve">
+    <value>The end date must be on or after the start date.</value>
+  </data>
   <data name="FeeHeadCodeTaken" xml:space="preserve">
     <value>A fee head with this code already exists in the school.</value>
   </data>
