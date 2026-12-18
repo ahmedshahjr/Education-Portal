@@ -14,7 +14,8 @@ namespace EducationPortal.Application.Fees.Commands.BillFees;
 
 /// <summary>
 /// Bulk billing for one campus and one billing period (EDP-41). Each active student of the campus gets one invoice per period
-/// with one line per fee schedule of its grade. The sibling discount (rank 2 and later in the household) is applied. Idempotent: a student who already has an invoice for the
+/// with one line per fee schedule of its grade. The sibling discount (rank 2 and later in the household) and the approved concessions
+/// valid in the period (EDP-40) are applied. Idempotent: a student who already has an invoice for the
 /// period and year is skipped. Needs the Fees module with the Create right on the campus and an open FeesBilling period.
 /// </summary>
 [Authorize(Module = ModuleCode.Fees, Right = AccessRight.Create)]
@@ -92,6 +93,12 @@ public class BillFeesCommandHandler
         var billed = already.ToHashSet();
 
         var ranks = await SiblingRanks.ForHouseholdsAsync(_context, students.Where(s => s.HouseholdId is not null).Select(s => s.HouseholdId!.Value), cancellationToken);
+        var periodEnd = periodStart.AddMonths(1).AddDays(-1);
+        var concessions = await _context.FeeConcessions.AsNoTracking()
+            .Where(c => c.CampusId == campusId && c.Status == FeeConcessionStatus.Approved && c.ValidFrom <= periodEnd && c.ValidTo >= periodStart)
+            .Select(c => new { c.StudentUserDetailsId, c.DiscountType, c.Value })
+            .ToListAsync(cancellationToken);
+        var concessionsByStudent = concessions.GroupBy(c => c.StudentUserDetailsId).ToDictionary(g => g.Key, g => g.ToList());
 
         var created = 0;
         var skipped = 0;
@@ -114,14 +121,17 @@ public class BillFeesCommandHandler
             }
 
             var rank = ranks.TryGetValue(student.UserDetailsId, out var r) ? r.Rank : 1;
-            // Approved concessions (EDP-40) join bulk billing once that PR is merged; for now only the sibling discount applies.
-            var fixedRemaining = 0m;
+            // Approved concessions (EDP-40) for the period: percentages add to the sibling discount and cap at 100; amounts are
+            // spread over the lines in order. A concession applies to every fee head of the grade (the fee-head filter is open).
+            var mineConcessions = concessionsByStudent.TryGetValue(student.UserDetailsId, out var cs) ? cs : [];
+            var concessionPct = mineConcessions.Where(c => c.DiscountType == FeeDiscountType.Percent).Sum(c => c.Value);
+            var fixedRemaining = mineConcessions.Where(c => c.DiscountType == FeeDiscountType.Amount).Sum(c => c.Value);
 
             var lines = new List<FeeInvoiceLine>();
             foreach (var s in mine)
             {
                 var siblingPct = rank >= 2 ? s.SiblingDiscountPercent : 0m;
-                var pct = Math.Min(100m, siblingPct);
+                var pct = Math.Min(100m, siblingPct + concessionPct);
                 var discount = decimal.Round(s.Amount * pct / 100m, decimals, MidpointRounding.AwayFromZero);
                 var fixedHere = Math.Min(fixedRemaining, s.Amount - discount);
                 discount += fixedHere;

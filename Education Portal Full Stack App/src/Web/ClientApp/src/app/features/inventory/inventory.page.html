@@ -68,8 +68,12 @@
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label i18n="@@inventory.holder">Staff member ID</mat-label>
-          <input matInput formControlName="holderId" required />
+          <mat-label i18n="@@inventory.holder">Staff member</mat-label>
+          <mat-select formControlName="holderId" required>
+            @for (person of people(); track person.id) {
+              <mat-option [value]="person.id">{{ person.firstName }} {{ person.lastName }}</mat-option>
+            }
+          </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label i18n="@@inventory.issueCondition">Condition at handover</mat-label>
@@ -94,6 +98,55 @@
         </mat-form-field>
         <mat-checkbox formControlName="needsRepair" i18n="@@inventory.needsRepair">Needs a repair</mat-checkbox>
         <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.return">Take back</button>
+      </form>
+
+      <h2 class="inventory__heading" i18n="@@inventory.historyHeading">Custody history</h2>
+      <mat-form-field appearance="outline" class="inventory__history-asset">
+        <mat-label i18n="@@inventory.historyAsset">Asset</mat-label>
+        <mat-select [value]="historyUnitId()" (selectionChange)="showHistory($event.value)">
+          @for (unit of units() ?? []; track unit.id) {
+            <mat-option [value]="unit.id">{{ unit.serialNumber }} · {{ unit.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (historyUnitId() !== null) {
+        <app-data-table
+          [data]="history() ?? []"
+          [columns]="historyColumns"
+          [loading]="history() === null"
+          searchPlaceholder="Search custody..."
+          i18n-searchPlaceholder="@@inventory.historySearch"
+          emptyTitle="Never handed over"
+          i18n-emptyTitle="@@inventory.noHistory"
+          emptyDescription="This asset has not been handed to anyone yet."
+          i18n-emptyDescription="@@inventory.noHistoryDescription"
+        />
+      }
+
+      <h2 class="inventory__heading" i18n="@@inventory.maintenanceHeading">Repair and return to service</h2>
+      <form class="inventory__form" [formGroup]="maintenanceForm" (ngSubmit)="finishMaintenance()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.inMaintenance">Asset in maintenance</mat-label>
+          <mat-select formControlName="unitId">
+            @for (unit of inMaintenance(); track unit.id) {
+              <mat-option [value]="unit.id">{{ unit.serialNumber }} · {{ unit.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.markRepaired">Mark as repaired</button>
+      </form>
+
+      <h2 class="inventory__heading" i18n="@@inventory.retireHeading">Retire an asset</h2>
+      <form class="inventory__form" [formGroup]="retireForm" (ngSubmit)="retire()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.retirable">Asset</mat-label>
+          <mat-select formControlName="unitId">
+            @for (unit of retirable(); track unit.id) {
+              <mat-option [value]="unit.id">{{ unit.serialNumber }} · {{ unit.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.retire">Retire</button>
       </form>
     }
   </mat-card-content>

@@ -36,6 +36,7 @@ describe('InventoryPage (integration)', () => {
 
   it('loads the only campus, then shows its assets with the status in words', async () => {
     fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
     await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
     http.expectOne(UNITS_URL).flush(json([laptop]));
@@ -50,6 +51,7 @@ describe('InventoryPage (integration)', () => {
 
   it('refuses a serial number longer than the server limit before any request is sent', async () => {
     fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
     await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
     http.expectOne(UNITS_URL).flush(json([]));
@@ -62,5 +64,79 @@ describe('InventoryPage (integration)', () => {
     expect(page.registerForm.controls.serialNumber.hasError('maxlength')).toBe(true);
     page.register();
     http.expectNone((request) => request.method === 'POST');
+  });
+  it('marks an asset in maintenance repaired and retires another, each as one request', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', status: 'Maintenance' }]));
+
+    const page = fixture.componentInstance;
+    page.maintenanceForm.controls.unitId.setValue('unit-2');
+    page.finishMaintenance();
+    http.expectOne({ method: 'POST', url: '/api/Inventory/units/unit-2/maintenance-finished' }).flush(null);
+    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', status: 'Available' }]));
+
+    page.retireForm.controls.unitId.setValue('unit-2');
+    page.retire();
+    http.expectOne({ method: 'POST', url: '/api/Inventory/units/unit-2/retire' }).flush(null);
+    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', status: 'Retired' }]));
+  });
+
+  it('does not offer an issued asset for retirement', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-3', status: 'Issued', holderName: 'Sara Ahmed' }]));
+
+    expect(fixture.componentInstance.retirable()).toEqual([]);
+  });
+
+
+  it('shows the custody history of the chosen asset, with the holder and the return', async () => {
+    fixture.detectChanges();
+    http.match((request) => request.url.startsWith('/api/UserDetails')).forEach((people) => people.flush(json([])));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([laptop]));
+
+    const page = fixture.componentInstance;
+    page.showHistory('unit-1');
+    http.expectOne('/api/Inventory/units/unit-1/custody').flush(
+      json([
+        { holderId: 'person-2', holderName: 'Ali Khan', issuedOn: '2026-12-10', issueCondition: 'Lens cap missing', returnedOn: undefined, returnCondition: undefined },
+        { holderId: 'person-1', holderName: 'Sara Ahmed', issuedOn: '2026-12-01', issueCondition: 'Good', returnedOn: '2026-12-05', returnCondition: 'Returned as handed over' },
+      ]),
+    );
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.history()?.map((row) => row.holderName)).toEqual(['Ali Khan', 'Sara Ahmed']);
+      expect(element.textContent).toContain('Still with the holder');
+      expect(element.textContent).toContain('Returned as handed over');
+    });
+  });
+
+  it('lists the school staff in the hand-over form and sends the chosen person', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([{ id: 'person-1', firstName: 'Sara', middleName: null, lastName: 'Khan', userType: 'Teacher', phone: null }]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([{ ...laptop, status: 'Available' }]));
+
+    const page = fixture.componentInstance;
+    expect(page.people().map((p) => p.id)).toEqual(['person-1']);
+    page.issueForm.controls.unitId.setValue('unit-1');
+    page.issueForm.controls.holderId.setValue('person-1');
+    page.issueForm.controls.issueCondition.setValue('Good');
+    page.issue();
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Inventory/units/unit-1/custody');
+    expect(JSON.parse(String(sent.request.body)).holderId).toBe('person-1');
+    sent.flush(json({}));
+    await vi.waitFor(() => expect(page.issueForm.controls.holderId.value).toBe(''));
+    http.match(UNITS_URL).forEach((reload) => reload.flush(json([])));
   });
 });

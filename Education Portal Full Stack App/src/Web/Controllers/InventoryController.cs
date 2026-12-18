@@ -1,7 +1,10 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Inventory.Commands.FinishAssetMaintenance;
 using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
 using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
+using EducationPortal.Application.Inventory.Commands.RetireInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
+using EducationPortal.Application.Inventory.Queries.GetAssetCustodyHistory;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
@@ -15,9 +18,12 @@ namespace EducationPortal.Web.Controllers;
 public class InventoryController(
     IRequestRules rules,
     GetInventoryUnitsQueryHandler getUnits,
+    GetAssetCustodyHistoryQueryHandler getHistory,
     RegisterInventoryUnitCommandHandler register,
     IssueAssetCustodyCommandHandler issue,
-    ReturnAssetCustodyCommandHandler returnAsset) : ApiControllerBase
+    ReturnAssetCustodyCommandHandler returnAsset,
+    FinishAssetMaintenanceCommandHandler finishMaintenance,
+    RetireInventoryUnitCommandHandler retire) : ApiControllerBase
 {
     [HttpGet("units")]
     [EndpointSummary("List the serialized assets")]
@@ -27,6 +33,16 @@ public class InventoryController(
         var query = new GetInventoryUnitsQuery { CampusId = campusId, Status = status };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getUnits.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("units/{id:guid}/custody")]
+    [EndpointSummary("The custody history of an asset")]
+    [EndpointDescription("Returns every custody period of the asset, newest first, with the holder, the dates and the conditions. Needs the Inventory module and the View right on the asset's campus.")]
+    public async Task<ActionResult<IReadOnlyList<AssetCustodyPeriodDto>>> GetCustodyHistory(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetAssetCustodyHistoryQuery { UnitId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getHistory.Handle(query, cancellationToken));
     }
 
     [HttpPost("units")]
@@ -61,6 +77,30 @@ public class InventoryController(
         var request = command with { UnitId = id };
         await rules.CheckAsync(request, cancellationToken);
         await returnAsset.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("units/{id:guid}/maintenance-finished")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Mark an asset repaired")]
+    [EndpointDescription("Makes an asset in maintenance available again. Needs the Inventory module and the Edit right on the campus.")]
+    public async Task<IActionResult> FinishMaintenance(Guid id, CancellationToken cancellationToken)
+    {
+        var request = new FinishAssetMaintenanceCommand { UnitId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await finishMaintenance.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("units/{id:guid}/retire")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Retire an asset")]
+    [EndpointDescription("Retires an asset for disposal or write-off. An issued asset must be returned first. Needs the Inventory module and the Approve right on the campus.")]
+    public async Task<IActionResult> Retire(Guid id, CancellationToken cancellationToken)
+    {
+        var request = new RetireInventoryUnitCommand { UnitId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await retire.Handle(request, cancellationToken);
         return NoContent();
     }
 }
