@@ -28,6 +28,7 @@ public static class DatabaseRoles
         [DatabaseSchemas.Admissions] = FullTableRights,
         [DatabaseSchemas.Academics] = FullTableRights,
         [DatabaseSchemas.Communication] = FullTableRights,
+        [DatabaseSchemas.Accounting] = FullTableRights,
         [DatabaseSchemas.Fees] = FullTableRights,
         [DatabaseSchemas.Attendance] = FullTableRights,
         [DatabaseSchemas.Audit] = AppendOnlyRights,

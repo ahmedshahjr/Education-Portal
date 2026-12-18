@@ -22,11 +22,14 @@ public static class DatabaseSchemas
     public const string Admissions = "admissions";
     public const string Academics = "academics";
     public const string Communication = "communication";
+    public const string Accounting = "accounting";
+
+    /// <summary>Every feature schema, for tools that reset or inspect the database (Respawn in the functional tests).</summary>
     public const string Fees = "fees";
     public const string Attendance = "attendance";
 
     /// <summary>Every feature schema, for tools that reset or inspect the database (Respawn in the functional tests).</summary>
-    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Fees, Attendance];
+    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Accounting, Fees, Attendance];
 
     private static readonly Dictionary<Type, string> BySchool = new()
     {
@@ -44,6 +47,8 @@ public static class DatabaseSchemas
         [typeof(StudentStatusChange)] = Schools,
         [typeof(TransferCertificate)] = Schools,
         [typeof(ExitClearance)] = Schools,
+        [typeof(InventoryUnit)] = Schools,
+        [typeof(AssetCustodyLog)] = Schools,
         [typeof(ParentStudent)] = Schools,
         [typeof(Household)] = Schools,
         [typeof(StaffClearance)] = Schools,
@@ -58,6 +63,9 @@ public static class DatabaseSchemas
         [typeof(AdmissionEnquiry)] = Admissions,
         [typeof(EnquiryFollowUp)] = Admissions,
         [typeof(CampusVisit)] = Admissions,
+
+        [typeof(FeeConcession)] = Fees,
+        [typeof(LedgerAccount)] = Accounting,
 
         [typeof(FeeHead)] = Fees,
         [typeof(FeeSchedule)] = Fees,
