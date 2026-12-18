@@ -12,7 +12,11 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
+<<<<<<<< HEAD:Education Portal Full Stack App/src/Infrastructure/Data/Migrations/20261218064908_LibraryCirculation.Designer.cs
     [Migration("20261218064908_LibraryCirculation")]
+========
+    [Migration("20261218065043_LibraryCirculation")]
+>>>>>>>> origin/library-catalog-circulation:Education Portal Full Stack App/src/Infrastructure/Data/Migrations/20261218065043_LibraryCirculation.Designer.cs
     partial class LibraryCirculation
     {
         /// <inheritdoc />
