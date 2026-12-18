@@ -47,8 +47,8 @@ describe('FeeInvoicesPage (integration)', () => {
     http.expectOne(INVOICES_URL).flush(json(invoices));
   }
 
+  it('loads the only campus, then shows its invoices with the status in words', async () => {
     await openPage([invoice]);
-    http.expectOne(INVOICES_URL).flush(json([invoice]));
 
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
