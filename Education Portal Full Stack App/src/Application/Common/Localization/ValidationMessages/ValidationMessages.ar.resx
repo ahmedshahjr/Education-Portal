@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -729,5 +729,29 @@
   <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
     <value>يمكن أن يحتوي المعرّف الإقليمي للموظف على أحرف وأرقام وشرطات فقط، بحد أقصى 30 حرفًا.</value>
 
+  </data>
+  <data name="LibraryBarcodeTaken" xml:space="preserve">
+    <value>نسخة أخرى في هذا الفرع تحمل هذا الباركود.</value>
+  </data>
+  <data name="LibraryCopyNotAvailable" xml:space="preserve">
+    <value>هذه النسخة غير متاحة للإعارة.</value>
+  </data>
+  <data name="LibraryLoanLimitReached" xml:space="preserve">
+    <value>بلغ هذا المستعير الحد الأقصى للإعارة.</value>
+  </data>
+  <data name="LibraryOverdueBlocks" xml:space="preserve">
+    <value>لدى هذا المستعير كتاب متأخر. أعده قبل الاستعارة مجددًا.</value>
+  </data>
+  <data name="LibraryCopyNotOnLoan" xml:space="preserve">
+    <value>هذه النسخة ليست معارة.</value>
+  </data>
+  <data name="LibraryCopyOnLoan" xml:space="preserve">
+    <value>لا يمكن شطب نسخة معارة. أعدها أولاً.</value>
+  </data>
+  <data name="LibraryStillBorrowing" xml:space="preserve">
+    <value>ما زال لدى هذا الموظف كتب معارة من المكتبة. أعدها قبل إتمام تخليص المكتبة.</value>
+  </data>
+  <data name="LibraryFieldInvalid" xml:space="preserve">
+    <value>تحقّق من العنوان والمؤلف والفئة والباركود وموقع الرف، وكل منها ضمن حد الطول.</value>
   </data>
 </root>

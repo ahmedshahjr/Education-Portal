@@ -1,0 +1,74 @@
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Library.Commands.AddLibraryBook;
+using EducationPortal.Application.Library.Commands.IssueLibraryLoan;
+using EducationPortal.Application.Library.Commands.ReturnLibraryLoan;
+using EducationPortal.Application.Library.Commands.WriteOffLibraryCopy;
+using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
+using EducationPortal.Web.Filters;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EducationPortal.Web.Controllers;
+
+/// <summary>The library catalogue, circulation and write-offs (EDP-67, Library module). Each action checks the module and rights first.</summary>
+[Route("api/Library")]
+[Microsoft.AspNetCore.Authorization.Authorize]
+public class LibraryController(
+    IRequestRules rules,
+    GetLibraryCatalogQueryHandler getCatalog,
+    AddLibraryBookCommandHandler addBook,
+    IssueLibraryLoanCommandHandler issueLoan,
+    ReturnLibraryLoanCommandHandler returnLoan,
+    WriteOffLibraryCopyCommandHandler writeOff) : ApiControllerBase
+{
+    [HttpGet("catalog")]
+    [EndpointSummary("The library catalogue and open loans")]
+    [EndpointDescription("Returns the titles with their copy counts and the open loans with due dates, overdue days and the fine so far, on the campuses the user may view. Needs the Library module and the View right.")]
+    public async Task<ActionResult<LibraryCatalogDto>> GetCatalog([FromQuery] Guid? campusId, CancellationToken cancellationToken)
+    {
+        var query = new GetLibraryCatalogQuery { CampusId = campusId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getCatalog.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("books")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Add a title with its copies")]
+    [EndpointDescription("Adds a title and its physical copies, each with a barcode unique on the campus. Needs the Library module and the Create right on the campus.")]
+    public async Task<ActionResult<Guid>> AddBook(AddLibraryBookCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await addBook.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("loans")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Issue a copy to a borrower")]
+    [EndpointDescription("Lends an available copy to a student or staff member, within the loan limit and with no overdue book. Needs the Library module and the Edit right on the campus.")]
+    public async Task<IActionResult> IssueLoan(IssueLibraryLoanCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await issueLoan.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("loans/return")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Return a copy")]
+    [EndpointDescription("Takes a copy back by its barcode and returns the capped overdue fine. Needs the Library module and the Edit right on the campus.")]
+    public async Task<ActionResult<decimal>> ReturnLoan(ReturnLibraryLoanCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await returnLoan.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("copies/write-off")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Write off a lost or damaged copy")]
+    [EndpointDescription("The Principal writes a copy off as lost or damaged with a reason. Needs the Library module and the Approve right on the campus.")]
+    public async Task<IActionResult> WriteOff(WriteOffLibraryCopyCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await writeOff.Handle(command, cancellationToken);
+        return NoContent();
+    }
+}
