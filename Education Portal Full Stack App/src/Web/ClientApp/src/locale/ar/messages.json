@@ -1885,6 +1885,25 @@
     "examTerms.submitted": "أُرسل كشف الدرجات للمراجعة.",
     "examTerms.approved": "اعتُمد كشف الدرجات.",
     "examTerms.returned": "أُعيد كشف الدرجات للتصحيح.",
-    "examTerms.addPaperSubmit": "إضافة ورقة"
+    "examTerms.addPaperSubmit": "إضافة ورقة",
+    "nav.examReports": "كشوف الدرجات والكشف الجماعي",
+    "examReports.title": "كشوف الدرجات والكشف الجماعي",
+    "examReports.subtitle": "اطبع كشف درجات كل طالب، أو الكشف الجماعي للصف، لفترة امتحان منشورة. استخدم الطباعة، أو الحفظ كملف PDF من نافذة الطباعة.",
+    "examReports.colTerm": "فترة الامتحان",
+    "examReports.required": "هذا الحقل مطلوب.",
+    "examReports.colLayout": "الطباعة كـ",
+    "examReports.layoutCards": "كشوف درجات، لكل طالب كشف",
+    "examReports.layoutBroadsheet": "كشف جماعي، الصف كله في جدول واحد",
+    "examReports.show": "عرض",
+    "examReports.print": "طباعة",
+    "examReports.noStudents": "لا يوجد طالب له درجات في هذه الفترة بعد.",
+    "examReports.colStudent": "الطالب",
+    "examReports.colTotal": "المجموع",
+    "examReports.student": "الطالب",
+    "examReports.colSubject": "المادة",
+    "examReports.colMarks": "الدرجات",
+    "examReports.colResult": "النتيجة",
+    "examReports.passed": "ناجح",
+    "examReports.notPassed": "غير ناجح"
   }
 }

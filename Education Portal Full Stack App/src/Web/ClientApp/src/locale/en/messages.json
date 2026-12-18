@@ -1883,6 +1883,25 @@
     "examTerms.submitted": "Mark sheet sent for review.",
     "examTerms.approved": "Mark sheet approved.",
     "examTerms.returned": "Mark sheet sent back for correction.",
-    "examTerms.addPaperSubmit": "Add paper"
+    "examTerms.addPaperSubmit": "Add paper",
+    "nav.examReports": "Report cards and broadsheet",
+    "examReports.title": "Report cards and broadsheet",
+    "examReports.subtitle": "Print the report card of each student, or the class broadsheet, for a published exam term. Use Print, or Save as PDF in the print dialog.",
+    "examReports.colTerm": "Exam term",
+    "examReports.required": "This field is required.",
+    "examReports.colLayout": "Print as",
+    "examReports.layoutCards": "Report cards, one per student",
+    "examReports.layoutBroadsheet": "Broadsheet, the whole class in one table",
+    "examReports.show": "Show",
+    "examReports.print": "Print",
+    "examReports.noStudents": "No student has marks in this term yet.",
+    "examReports.colStudent": "Student",
+    "examReports.colTotal": "Total",
+    "examReports.student": "Student",
+    "examReports.colSubject": "Subject",
+    "examReports.colMarks": "Marks",
+    "examReports.colResult": "Result",
+    "examReports.passed": "Passed",
+    "examReports.notPassed": "Not passed"
   }
 }

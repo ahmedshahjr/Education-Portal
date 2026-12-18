@@ -1885,6 +1885,25 @@
     "examTerms.submitted": "نشان شیٹ جائزے کے لیے بھیج دی گئی۔",
     "examTerms.approved": "نشان شیٹ منظور ہو گئی۔",
     "examTerms.returned": "نشان شیٹ درستگی کے لیے واپس بھیج دی گئی۔",
-    "examTerms.addPaperSubmit": "پرچہ شامل کریں"
+    "examTerms.addPaperSubmit": "پرچہ شامل کریں",
+    "nav.examReports": "رپورٹ کارڈ اور اجتماعی شیٹ",
+    "examReports.title": "رپورٹ کارڈ اور اجتماعی شیٹ",
+    "examReports.subtitle": "کسی شائع شدہ امتحانی دور کے لیے ہر طالب علم کا رپورٹ کارڈ، یا پوری جماعت کی اجتماعی شیٹ پرنٹ کریں۔ پرنٹ استعمال کریں، یا پرنٹ ڈائیلاگ میں PDF کے طور پر محفوظ کریں۔",
+    "examReports.colTerm": "امتحانی دور",
+    "examReports.required": "یہ خانہ ضروری ہے۔",
+    "examReports.colLayout": "اس طرح پرنٹ کریں",
+    "examReports.layoutCards": "رپورٹ کارڈ، ہر طالب علم کے لیے ایک",
+    "examReports.layoutBroadsheet": "اجتماعی شیٹ، پوری جماعت ایک جدول میں",
+    "examReports.show": "دکھائیں",
+    "examReports.print": "پرنٹ کریں",
+    "examReports.noStudents": "اس دور میں ابھی کسی طالب علم کے نمبر نہیں۔",
+    "examReports.colStudent": "طالب علم",
+    "examReports.colTotal": "کل",
+    "examReports.student": "طالب علم",
+    "examReports.colSubject": "مضمون",
+    "examReports.colMarks": "نمبر",
+    "examReports.colResult": "نتیجہ",
+    "examReports.passed": "پاس",
+    "examReports.notPassed": "فیل"
   }
 }
