@@ -137,6 +137,8 @@ public interface IApplicationDbContext
     /// <summary>The shifts of each campus.</summary>
     DbSet<Shift> Shifts { get; }
 
+    DbSet<LedgerAccount> LedgerAccounts { get; }
+
     /// <summary>Holidays on each school's calendar.</summary>
     DbSet<Holiday> Holidays { get; }
 

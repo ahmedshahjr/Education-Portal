@@ -651,6 +651,21 @@
   <data name="ExitStillTeachesCourses" xml:space="preserve">
     <value>This person still teaches courses. Give those courses to another teacher before the exit is completed.</value>
   </data>
+  <data name="AccountCodeTaken" xml:space="preserve">
+    <value>This account number is already used in the chart.</value>
+  </data>
+  <data name="AccountCodeFormat" xml:space="preserve">
+    <value>An account number has 4 to 8 digits.</value>
+  </data>
+  <data name="AccountTierTooDeep" xml:space="preserve">
+    <value>An account can have at most four tiers.</value>
+  </data>
+  <data name="AccountTypeMismatch" xml:space="preserve">
+    <value>A sub-account has the same type as its parent.</value>
+  </data>
+  <data name="SystemAccountNotDeactivated" xml:space="preserve">
+    <value>A system control account cannot be deactivated.</value>
+  </data>
   <data name="FeeHeadCodeTaken" xml:space="preserve">
     <value>A fee head with this code already exists in the school.</value>
   </data>
