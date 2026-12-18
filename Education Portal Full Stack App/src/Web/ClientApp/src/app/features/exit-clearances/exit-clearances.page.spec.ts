@@ -155,6 +155,28 @@ describe('ExitClearancesPage (integration)', () => {
     createUrl.mockRestore();
     revokeUrl.mockRestore();
     click.mockRestore();
+    });
+
+  it('offers to re-check the automatic departments while the exit is in progress', async () => {
+    const { element } = await render(['View', 'Create']);
+
+    expect(buttonWithText(element, 'Re-check automatic departments')).toBeDefined();
+  });
+
+  it('hides the re-check from a user without the Create right', async () => {
+    const { element } = await render(['View', 'Approve']);
+
+    expect(buttonWithText(element, 'Re-check automatic departments')).toBeUndefined();
+  });
+
+  it('sends the re-check to the server for the exit it names', async () => {
+    const { element, http } = await render(['View', 'Create']);
+
+    buttonWithText(element, 'Re-check automatic departments')!.click();
+
+    const request = http.expectOne(`/api/ExitClearances/${EXIT}/recheck`);
+    expect(request.request.method).toBe('POST');
+    request.flush(null, { status: 204, statusText: 'No Content' });
   });
 
   it('does not send a start request while the reason is blank', async () => {

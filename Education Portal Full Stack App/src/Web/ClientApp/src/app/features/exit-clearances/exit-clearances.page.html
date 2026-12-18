@@ -110,6 +110,12 @@
           @if (canDownloadCertificate(exit)) {
             <div class="mm-exit__actions">
               <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadCertificate(exit)" i18n="@@exitClearances.downloadCertificate">Download No-Dues certificate</button>
+              </div>
+            }
+
+          @if (canRecheck(exit)) {
+            <div class="mm-exit__actions">
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="recheck(exit)" i18n="@@exitClearances.recheck">Re-check automatic departments</button>
             </div>
           }
 

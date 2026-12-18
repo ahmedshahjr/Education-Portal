@@ -39,6 +39,8 @@ public class FeeInvoiceLineConfiguration : IEntityTypeConfiguration<FeeInvoiceLi
 {
     public void Configure(EntityTypeBuilder<FeeInvoiceLine> builder)
     {
+        // Singular, as the migration created it. A DbSet named FeeInvoiceLines would otherwise pick the plural name.
+        builder.ToTable("FeeInvoiceLine");
         builder.HasOne<School>().WithMany().HasForeignKey(l => l.SchoolId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<FeeHead>().WithMany().HasForeignKey(l => l.FeeHeadId).OnDelete(DeleteBehavior.Restrict);
 
