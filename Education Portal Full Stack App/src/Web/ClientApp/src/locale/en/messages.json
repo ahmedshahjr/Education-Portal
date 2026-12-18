@@ -1801,6 +1801,17 @@
     "fees.status.paid": "Paid",
     "fees.status.partiallyPaid": "Partly paid",
     "fees.status.voided": "Voided",
-    "nav.feeInvoices": "Fee invoices"
+    "nav.feeInvoices": "Fee invoices",
+    "inventory.history.holder": "Held by",
+    "inventory.history.issued": "Handed over",
+    "inventory.history.handoverCondition": "Condition at handover",
+    "inventory.history.returned": "Taken back",
+    "inventory.history.returnCondition": "Condition at return",
+    "inventory.history.notReturned": "Still with the holder",
+    "inventory.historyHeading": "Custody history",
+    "inventory.historyAsset": "Asset",
+    "inventory.historySearch": "Search custody...",
+    "inventory.noHistory": "Never handed over",
+    "inventory.noHistoryDescription": "This asset has not been handed to anyone yet."
   }
 }

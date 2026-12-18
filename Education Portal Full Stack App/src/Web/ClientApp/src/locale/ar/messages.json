@@ -1803,6 +1803,17 @@
     "fees.status.paid": "مدفوعة",
     "fees.status.partiallyPaid": "مدفوعة جزئيا",
     "fees.status.voided": "ملغاة",
-    "nav.feeInvoices": "فواتير الرسوم"
+    "nav.feeInvoices": "فواتير الرسوم",
+    "inventory.history.holder": "يحملها",
+    "inventory.history.issued": "تاريخ التسليم",
+    "inventory.history.handoverCondition": "الحالة عند التسليم",
+    "inventory.history.returned": "تاريخ الاستلام",
+    "inventory.history.returnCondition": "الحالة عند الاسترداد",
+    "inventory.history.notReturned": "ما زال لدى الحائز",
+    "inventory.historyHeading": "سجل الحيازة",
+    "inventory.historyAsset": "الأصل",
+    "inventory.historySearch": "ابحث في الحيازة...",
+    "inventory.noHistory": "لم يُسلَّم من قبل",
+    "inventory.noHistoryDescription": "لم يُسلَّم هذا الأصل إلى أحد بعد."
   }
 }
