@@ -171,6 +171,21 @@ export const routes: Routes = [
           import('./features/households/household-profile.page').then((m) => m.HouseholdProfilePage),
       },
       {
+        path: 'staff',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View)],
+        loadComponent: () => import('./features/staff/staff-directory.page').then((m) => m.StaffDirectoryPage),
+      },
+      {
+        path: 'staff/onboard',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.Create)],
+        loadComponent: () => import('./features/staff/staff-onboarding.page').then((m) => m.StaffOnboardingPage),
+      },
+      {
+        path: 'staff/:id',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View)],
+        loadComponent: () => import('./features/staff/staff-profile.page').then((m) => m.StaffProfilePage),
+      },
+      {
         path: 'class-offerings',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
         loadComponent: () =>
