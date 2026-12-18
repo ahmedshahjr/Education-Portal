@@ -38,4 +38,6 @@ public enum ModuleCode
 
     // Paid: the double-entry ledger (EDP-12).
     Accounting = 19,
+    // Paid: serialized assets and staff custody (EDP-68).
+    Inventory = 20,
 }
