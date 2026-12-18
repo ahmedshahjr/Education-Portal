@@ -42,6 +42,14 @@ public class IdentityService : IIdentityService
         return user?.UserName;
     }
 
+    public async Task<string?> GetEmailAsync(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        var email = user?.Email;
+
+        return string.IsNullOrWhiteSpace(email) ? null : email;
+    }
+
     public async Task<(Result Result, string UserId)> CreateUserAsync(int schoolId, string userName, string password)
     {
         var user = new ApplicationUser
