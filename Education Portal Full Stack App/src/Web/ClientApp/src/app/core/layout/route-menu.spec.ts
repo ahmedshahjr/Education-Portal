@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { routes } from '../../app.routes';
+import { APP_NAV_SECTIONS } from './navigation';
+
+/**
+ * Every signed-in screen must be reachable from the side menu (AGENTS.md section 6). A screen that is opened from a
+ * button on another screen, not from the menu, is listed here with the reason. Routes with a parameter (`:id`) are
+ * opened from a list and are not checked.
+ */
+const REACHED_FROM_ANOTHER_SCREEN: ReadonlyMap<string, string> = new Map([
+  ['staff/onboard', 'opened by the Onboard button on the staff list'],
+  ['campuses/new', 'opened by the Add campus button on the campuses list'],
+  ['roles/new', 'opened by the Add role button on the roles list'],
+]);
+
+interface MenuNode {
+  readonly route?: string;
+  readonly children?: readonly MenuNode[];
+}
+
+// A menu item can sit inside a group (for example Customization > Branding), so walk the groups too.
+const routesInMenu = (nodes: readonly MenuNode[]): string[] =>
+  nodes.flatMap((node) => [...(node.route ? [node.route] : []), ...routesInMenu(node.children ?? [])]);
+
+const menuRoutes = new Set(routesInMenu(APP_NAV_SECTIONS.flatMap((section) => section.items)));
+
+const signedInLayout = routes.find((route) => route.path === '' && route.children !== undefined);
+const screenPaths = (signedInLayout?.children ?? [])
+  .map((route) => route.path ?? '')
+  .filter((path) => path !== '' && path !== '**' && !path.includes(':'));
+
+describe('side menu covers every signed-in screen', () => {
+  it('finds the signed-in layout', () => {
+    expect(signedInLayout).toBeDefined();
+    expect(screenPaths.length).toBeGreaterThan(0);
+  });
+
+  for (const path of screenPaths) {
+    it(`/${path} has a side-menu item or a stated reason`, () => {
+      if (REACHED_FROM_ANOTHER_SCREEN.has(path)) {
+        return;
+      }
+
+      expect(menuRoutes.has(`/${path}`), `add a menu item for /${path} in navigation.ts`).toBe(true);
+    });
+  }
+});
