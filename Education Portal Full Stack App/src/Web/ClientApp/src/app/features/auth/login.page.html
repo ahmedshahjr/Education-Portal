@@ -47,12 +47,12 @@
 
       <form [formGroup]="form" (ngSubmit)="submit()" class="mm-auth-form" novalidate>
         <app-form-input
-          label="Email"
-          i18n-label="@@login.email"
-          type="email"
-          fieldId="email"
+          label="Email or phone"
+          i18n-label="@@login.identifier"
+          type="text"
+          fieldId="identifier"
           autocomplete="username"
-          [control]="form.controls.email"
+          [control]="form.controls.identifier"
         />
         <app-form-input
           label="Password"

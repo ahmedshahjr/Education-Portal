@@ -357,6 +357,9 @@
   <data name="LongitudeInvalid" xml:space="preserve">
     <value>طول البلد -180 اور 180 کے درمیان ہونا چاہیے۔</value>
   </data>
+  <data name="SignInIdentifierInvalid" xml:space="preserve">
+    <value>ای میل پتہ درج کریں، یا ملک کے کوڈ کے ساتھ فون نمبر، جیسے +92 300 1234567۔</value>
+  </data>
   <data name="PhoneInvalid" xml:space="preserve">
     <value>فون نمبر میں 7 سے 15 ہندسے ہوں اور آغاز میں + ہو سکتا ہے۔</value>
   </data>

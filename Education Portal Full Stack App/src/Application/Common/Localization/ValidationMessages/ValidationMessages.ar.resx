@@ -357,6 +357,9 @@
   <data name="LongitudeInvalid" xml:space="preserve">
     <value>يجب أن يكون خط الطول بين -180 و180.</value>
   </data>
+  <data name="SignInIdentifierInvalid" xml:space="preserve">
+    <value>أدخل بريدًا إلكترونيًا، أو رقم هاتف مع رمز الدولة، مثل ‎+92 300 1234567.</value>
+  </data>
   <data name="PhoneInvalid" xml:space="preserve">
     <value>يتكون رقم الهاتف من 7 إلى 15 رقمًا، ويجوز أن يبدأ بعلامة +.</value>
   </data>

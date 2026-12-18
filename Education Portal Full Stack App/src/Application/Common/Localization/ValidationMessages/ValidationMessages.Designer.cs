@@ -796,6 +796,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Enter an email address, or a phone number with its country code, such as +92 300 1234567..
+        /// </summary>
+        internal static string SignInIdentifierInvalid {
+            get {
+                return ResourceManager.GetString("SignInIdentifierInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to A phone number has 7 to 15 digits and may start with +..
         /// </summary>
         internal static string PhoneInvalid {
