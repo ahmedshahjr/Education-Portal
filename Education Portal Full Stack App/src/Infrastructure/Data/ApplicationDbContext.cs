@@ -134,6 +134,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Shift> Shifts => Set<Shift>();
 
+    public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
+
     public DbSet<Holiday> Holidays => Set<Holiday>();
 
     public DbSet<PeriodLock> PeriodLocks => Set<PeriodLock>();

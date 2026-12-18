@@ -34,6 +34,7 @@ public static class ModuleCatalog
         PortalModule.Create(ModuleCode.Inventory, "Inventory", "Serialized school assets and staff custody.", isCore: false, sortOrder: 185),
         PortalModule.Create(ModuleCode.Lms, "LMS", "Online lessons, assignments and course material.", isCore: false, sortOrder: 190),
         PortalModule.Create(ModuleCode.Hostel, "Hostel", "Hostel rooms, allocations and boarders.", isCore: false, sortOrder: 200),
+        PortalModule.Create(ModuleCode.Accounting, "Accounting", "Chart of accounts, journal vouchers, the general ledger and financial statements.", isCore: false, sortOrder: 210),
     ];
 
     /// <summary>

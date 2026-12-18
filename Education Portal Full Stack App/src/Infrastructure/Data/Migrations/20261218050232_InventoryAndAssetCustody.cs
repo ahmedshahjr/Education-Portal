@@ -168,7 +168,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "ModuleCodes",
                 columns: new[] { "Id", "Name" },
-                values: new object[] { 19, "Inventory" });
+                values: new object[] { 20, "Inventory" });
 
             migrationBuilder.InsertData(
                 schema: "lookups",
@@ -237,7 +237,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 table: "InventoryUnits",
                 columns: new[] { "TenantId", "SchoolId" });
 
-
             migrationBuilder.Sql("""
                 ALTER TABLE "schools"."InventoryUnits" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "schools"."InventoryUnits" FORCE ROW LEVEL SECURITY;
@@ -247,7 +246,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 CREATE TRIGGER "TenantFromSchool" BEFORE INSERT OR UPDATE ON "schools"."InventoryUnits"
                     FOR EACH ROW EXECUTE FUNCTION public.education_portal_set_tenant();
                 """);
-
             migrationBuilder.Sql("""
                 ALTER TABLE "schools"."AssetCustodyLogs" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "schools"."AssetCustodyLogs" FORCE ROW LEVEL SECURITY;
@@ -278,7 +276,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "ModuleCodes",
                 keyColumn: "Id",
-                keyValue: 19);
+                keyValue: 20);
 
             migrationBuilder.DeleteData(
                 schema: "lookups",
