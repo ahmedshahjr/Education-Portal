@@ -1347,6 +1347,8 @@
     "dataLocks.statusOpen": "وقت کے لیے کھلا",
     "dataLocks.statusClosed": "بند",
     "dataLocks.statusNone": "تالا نہیں لگا",
+    "nav.admissions": "داخلے",
+    "nav.households": "گھرانے",
     "nav.students": "طلبہ",
     "admissions.title": "داخلے کی استفسارات",
     "admissions.pickCampus": "استفسارات دیکھنے کے لیے کیمپس منتخب کریں۔",

@@ -1347,6 +1347,8 @@
     "dataLocks.statusOpen": "مفتوح لوقت محدد",
     "dataLocks.statusClosed": "مقفل",
     "dataLocks.statusNone": "غير مقفل",
+    "nav.admissions": "القبول",
+    "nav.households": "الأسر",
     "nav.students": "الطلاب",
     "admissions.title": "استفسارات القبول",
     "admissions.pickCampus": "اختر فرعًا لعرض استفساراته.",
