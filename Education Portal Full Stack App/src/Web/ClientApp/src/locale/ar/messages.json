@@ -1487,7 +1487,7 @@
     "inventory.register": "تسجيل",
     "inventory.issueHeading": "تسليم أصل",
     "inventory.asset": "الأصل",
-    "inventory.holder": "معرّف الموظف",
+    "inventory.holder": "عضو الموظفين",
     "inventory.issueCondition": "الحالة عند التسليم",
     "inventory.issue": "تسليم",
     "inventory.returnHeading": "استرداد أصل",
@@ -1761,6 +1761,8 @@
     "exitClearances.complete": "إكمال المغادرة",
     "exitClearances.signedOff": "صادق القسم على التسوية.",
     "exitClearances.completed": "اكتملت المغادرة.",
-    "exitClearances.started": "تم فتح تسوية المغادرة."
+    "exitClearances.started": "تم فتح تسوية المغادرة.",
+    "library.replacementCost": "تكلفة الاستبدال",
+    "library.replacementCostInvalid": "أدخل مبلغًا صفرًا أو أكثر."
   }
 }
