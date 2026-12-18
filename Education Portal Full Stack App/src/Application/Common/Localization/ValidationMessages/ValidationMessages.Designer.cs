@@ -1075,6 +1075,33 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The bank account (IBAN) is not valid.
+        /// </summary>
+        internal static string StaffIbanInvalid {
+            get {
+                return ResourceManager.GetString("StaffIbanInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another staff member already has this bank account.
+        /// </summary>
+        internal static string StaffIbanInUse {
+            get {
+                return ResourceManager.GetString("StaffIbanInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The regional staff id may use only letters, digits and dashes, up to 30 characters.
+        /// </summary>
+        internal static string StaffRegionalStaffIdInvalid {
+            get {
+                return ResourceManager.GetString("StaffRegionalStaffIdInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The weekly period cap is from 1 to 45.
         /// </summary>
         internal static string StaffWeeklyPeriodsOutOfRange {
