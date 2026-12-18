@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
+using EducationPortal.Application.StaffProfiles.Commands.SetStaffSecureDetails;
 using EducationPortal.Application.StaffProfiles.Dtos;
 using EducationPortal.Application.StaffProfiles.Queries.GetStaffProfile;
 using EducationPortal.Application.StaffProfiles.Queries.GetStaffProfiles;
@@ -16,7 +17,8 @@ public class StaffProfilesController(
     IRequestRules rules,
     OnboardStaffCommandHandler onboardStaff,
     GetStaffProfilesQueryHandler getStaffProfiles,
-    GetStaffProfileQueryHandler getStaffProfile) : ApiControllerBase
+    GetStaffProfileQueryHandler getStaffProfile,
+    SetStaffSecureDetailsCommandHandler setSecureDetails) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the staff directory")]
@@ -46,5 +48,17 @@ public class StaffProfilesController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await onboardStaff.Handle(command, cancellationToken));
+    }
+
+    [HttpPut("{id:guid}/secure-details")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Set a staff member's regional staff id and bank account")]
+    [EndpointDescription("Encrypts and stores the regional staff id and the IBAN of one staff member. Only the last four characters are returned afterwards. Needs the HR & Payroll module and the Edit right on the member's campus.")]
+    public async Task<IActionResult> SetSecureDetails(Guid id, [FromBody] SetStaffSecureDetailsCommand body, CancellationToken cancellationToken)
+    {
+        var command = body with { Id = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await setSecureDetails.Handle(command, cancellationToken);
+        return NoContent();
     }
 }
