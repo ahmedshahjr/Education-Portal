@@ -1,0 +1,84 @@
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Fees.Common;
+using EducationPortal.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace EducationPortal.Application.Fees.Queries.GetFeeInvoices;
+
+/// <summary>
+/// The fee invoices of the campuses the user may see, newest first (EDP-41). Filter by campus, billing period and status. Needs
+/// the Fees module with the View right.
+/// </summary>
+[Authorize(Module = ModuleCode.Fees, Right = AccessRight.View)]
+public record GetFeeInvoicesQuery
+{
+    public Guid? CampusId { get; init; }
+
+    public string? BillingPeriod { get; init; }
+
+    public FeeInvoiceStatus? Status { get; init; }
+}
+
+public class GetFeeInvoicesQueryHandler
+{
+    private readonly IApplicationDbContext _context;
+    private readonly ICampusAccess _campusAccess;
+
+    public GetFeeInvoicesQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    {
+        _context = context;
+        _campusAccess = campusAccess;
+    }
+
+    public async Task<IReadOnlyList<FeeInvoiceDto>> Handle(GetFeeInvoicesQuery request, CancellationToken cancellationToken)
+    {
+        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Fees, AccessRight.View, cancellationToken);
+
+        var query = _context.FeeInvoices.AsNoTracking().AsQueryable();
+        if (allowed is not null)
+        {
+            query = query.Where(i => allowed.Contains(i.CampusId));
+        }
+
+        if (request.CampusId is { } campusPublicId)
+        {
+            var campusId = await _context.Campuses.ResolveIdAsync(campusPublicId, cancellationToken);
+            query = query.Where(i => i.CampusId == campusId);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.BillingPeriod))
+        {
+            var period = request.BillingPeriod.Trim();
+            query = query.Where(i => i.BillingPeriod == period);
+        }
+
+        if (request.Status is { } status)
+        {
+            query = query.Where(i => i.Status == status);
+        }
+
+        return await (
+            from i in query
+            join p in _context.UserDetails.AsNoTracking() on i.StudentUserDetailsId equals p.Id
+            join c in _context.Campuses.AsNoTracking() on i.CampusId equals c.Id
+            orderby i.Created descending
+            select new FeeInvoiceDto(
+                i.PublicId,
+                i.Number,
+                p.PublicId,
+                c.PublicId,
+                i.AcademicYear,
+                i.BillingPeriod,
+                i.DueDate,
+                i.Gross,
+                i.Discount,
+                i.Net,
+                i.LateFine,
+                i.Paid,
+                i.Balance,
+                i.Status))
+            .ToListAsync(cancellationToken);
+    }
+}

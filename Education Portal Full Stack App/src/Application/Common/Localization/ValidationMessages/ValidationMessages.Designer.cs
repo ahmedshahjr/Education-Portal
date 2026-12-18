@@ -1012,6 +1012,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Only an issued invoice that has not been split can be split into installments.
+        /// </summary>
+        internal static string FeeInvoiceNotSplittable {
+            get {
+                return ResourceManager.GetString("FeeInvoiceNotSplittable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A household with this code already exists in the school.
         /// </summary>
         internal static string HouseholdCodeTaken {
