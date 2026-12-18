@@ -1823,6 +1823,25 @@
     "dashboard.kpi.activeStudents": "فعال طلبہ",
     "dashboard.kpi.loadFailed": "ڈیش بورڈ لوڈ نہیں ہو سکا۔ بعد میں دوبارہ کوشش کریں۔",
     "dashboard.kpi.loading": "ڈیش بورڈ لوڈ ہو رہا ہے…",
-    "dashboard.kpi.empty": "آپ کے ماڈیولز اور کیمپسز کے لیے ابھی ڈیش بورڈ کے اعداد و شمار موجود نہیں ہیں۔"
+    "dashboard.kpi.empty": "آپ کے ماڈیولز اور کیمپسز کے لیے ابھی ڈیش بورڈ کے اعداد و شمار موجود نہیں ہیں۔",
+    "nav.examReports": "رپورٹ کارڈ اور اجتماعی شیٹ",
+    "examReports.title": "رپورٹ کارڈ اور اجتماعی شیٹ",
+    "examReports.subtitle": "کسی شائع شدہ امتحانی دور کے لیے ہر طالب علم کا رپورٹ کارڈ، یا پوری جماعت کی اجتماعی شیٹ پرنٹ کریں۔ پرنٹ استعمال کریں، یا پرنٹ ڈائیلاگ میں PDF کے طور پر محفوظ کریں۔",
+    "examReports.colTerm": "امتحانی دور",
+    "examReports.required": "یہ خانہ ضروری ہے۔",
+    "examReports.colLayout": "اس طرح پرنٹ کریں",
+    "examReports.layoutCards": "رپورٹ کارڈ، ہر طالب علم کے لیے ایک",
+    "examReports.layoutBroadsheet": "اجتماعی شیٹ، پوری جماعت ایک جدول میں",
+    "examReports.show": "دکھائیں",
+    "examReports.print": "پرنٹ کریں",
+    "examReports.noStudents": "اس دور میں ابھی کسی طالب علم کے نمبر نہیں۔",
+    "examReports.colStudent": "طالب علم",
+    "examReports.colTotal": "کل",
+    "examReports.student": "طالب علم",
+    "examReports.colSubject": "مضمون",
+    "examReports.colMarks": "نمبر",
+    "examReports.colResult": "نتیجہ",
+    "examReports.passed": "پاس",
+    "examReports.notPassed": "فیل"
   }
 }

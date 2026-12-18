@@ -1,0 +1,115 @@
+<div class="no-print">
+  <app-page-header
+    title="Report cards and broadsheet"
+    i18n-title="@@examReports.title"
+    subtitle="Print the report card of each student, or the class broadsheet, for a published exam term. Use Print, or Save as PDF in the print dialog."
+    i18n-subtitle="@@examReports.subtitle"
+  ></app-page-header>
+
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="show()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examReports.colTerm">Exam term</mat-label>
+          <mat-select formControlName="termId">
+            @for (term of terms(); track term.id) {
+              <mat-option [value]="term.id">{{ term.name }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.termId.hasError('required')) {
+            <mat-error i18n="@@examReports.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examReports.colLayout">Print as</mat-label>
+          <mat-select formControlName="layout">
+            <mat-option value="cards" i18n="@@examReports.layoutCards">Report cards, one per student</mat-option>
+            <mat-option value="broadsheet" i18n="@@examReports.layoutBroadsheet">Broadsheet, the whole class in one table</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <div class="mm-ac__actions">
+          <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@examReports.show">Show</button>
+          @if (results() !== null && results()!.length > 0) {
+            <button mat-stroked-button type="button" (click)="print()" i18n="@@examReports.print">Print</button>
+          }
+        </div>
+      </form>
+
+      @if (loadError(); as message) {
+        <p class="mm-ac__error" role="alert">{{ message }}</p>
+      }
+    </mat-card-content>
+  </mat-card>
+</div>
+
+@if (results(); as rows) {
+  @if (rows.length === 0) {
+    <p class="no-print" i18n="@@examReports.noStudents">No student has marks in this term yet.</p>
+  } @else if (form.getRawValue().layout === 'broadsheet') {
+    <section class="print-sheet broadsheet">
+      <header class="print-header">
+        <h2>{{ branding.schoolName() }}</h2>
+        <p>{{ selectedTerm()?.name }}, {{ selectedTerm()?.academicYear }}</p>
+      </header>
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th i18n="@@examReports.colStudent">Student</th>
+            @for (subject of subjects(); track subject) {
+              <th>{{ subject }}</th>
+            }
+            <th i18n="@@examReports.colTotal">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of broadsheet(); track $index) {
+            <tr>
+              <td>{{ row.studentName }}</td>
+              @for (subject of subjects(); track subject) {
+                <td>{{ row.marks.get(subject) ?? '' }}</td>
+              }
+              <td>{{ row.total }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  } @else {
+    @for (row of rows; track row.studentId) {
+      <section class="print-sheet report-card">
+        <header class="print-header">
+          <h2>{{ branding.schoolName() }}</h2>
+          <p>{{ selectedTerm()?.name }}, {{ selectedTerm()?.academicYear }}</p>
+          <p class="student-name"><span i18n="@@examReports.student">Student</span>: {{ row.studentName }}</p>
+        </header>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th i18n="@@examReports.colSubject">Subject</th>
+              <th i18n="@@examReports.colMarks">Marks</th>
+              <th i18n="@@examReports.colResult">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (subject of row.subjects; track subject.subject) {
+              <tr>
+                <td>{{ subject.subject }}</td>
+                <td>{{ subject.obtained }}/{{ subject.maximum }}</td>
+                <td>{{ subject.passed ? passedLabel : notPassedLabel }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th i18n="@@examReports.colTotal">Total</th>
+              <td>{{ row.total }}/{{ row.maximum }}</td>
+              <td>{{ row.percentage }}%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </section>
+    }
+  }
+}

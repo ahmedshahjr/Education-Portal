@@ -413,6 +413,15 @@ export const routes: Routes = [
           import('./features/exams/exams.page').then((m) => m.ExamsPage),
       },
       {
+        path: 'exam-reports',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/exam-reports/exam-reports.page').then((m) => m.ExamReportsPage),
+      },
+      {
         path: 'attendance',
         canActivate: [rightsGuard(MODULE_CODES.attendance, AccessRight.View), moduleGuard(MODULE_CODES.attendance)],
         loadComponent: () => import('./features/attendance/attendance-register.page').then((m) => m.AttendanceRegisterPage),
