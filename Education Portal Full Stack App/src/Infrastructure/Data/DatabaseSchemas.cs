@@ -93,6 +93,8 @@ public static class DatabaseSchemas
         [typeof(Payment)] = Billing,
 
         [typeof(Course)] = Academics,
+        [typeof(Section)] = Academics,
+        [typeof(TeacherSectionAssignment)] = Academics,
         [typeof(Enrolment)] = Academics,
         [typeof(Assessment)] = Academics,
         [typeof(Score)] = Academics,
