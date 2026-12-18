@@ -77,6 +77,26 @@ public class OutboxTests : TestBase
     }
 
     [Test]
+    public async Task ShouldAddTheSchoolsLocalizedFooterToEveryBroadcastBody()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.ParentCommunication]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+
+        // The school has no country, so the footer is the English one.
+        using var sent = await admin.PostAsync("/api/Broadcasts", Broadcast("Exam week", "Exams start on Monday.", EventAudience.All));
+        sent.StatusCode.ShouldBe(HttpStatusCode.OK, await sent.Content.ReadAsStringAsync());
+        await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None);
+
+        using var response = await admin.GetAsync("/api/Notifications");
+        var items = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("items");
+        items.EnumerateArray().Single(i => i.GetProperty("title").GetString() == "Exam week")
+            .GetProperty("body").GetString()
+            .ShouldBe("Exams start on Monday.\n\nSent by your school through the Education Portal.");
+    }
+
+    [Test]
     public async Task ShouldNeverLetAnotherSchoolReadOrRetryTheDeliveryLog()
     {
         await TestApp.RunAsAdministratorAsync();
