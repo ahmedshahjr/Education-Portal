@@ -53,4 +53,11 @@ describe('navigation visibility', () => {
     expect(routesOf(sections)).not.toContain('/admissions');
     expect(routesOf(sections)).not.toContain('/households');
   });
+  it('shows exam terms to a school user with the Exams module and View right, and hides it without the right', () => {
+    const withRight = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.exams]), () => true);
+    const withoutRight = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.exams]), (_m: unknown, right: AccessRight) => right !== AccessRight.View);
+
+    expect(routesOf(withRight)).toContain('/exam-terms');
+    expect(routesOf(withoutRight)).not.toContain('/exam-terms');
+  });
 });
