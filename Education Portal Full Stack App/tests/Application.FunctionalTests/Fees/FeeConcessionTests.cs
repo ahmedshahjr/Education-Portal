@@ -1,0 +1,169 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Fees.Commands.DecideFeeConcession;
+using EducationPortal.Application.Fees.Commands.ProposeFeeConcession;
+using EducationPortal.Application.Fees.Commands.RevokeFeeConcession;
+using EducationPortal.Application.Fees.Common;
+using EducationPortal.Application.Fees.Queries.GetFeeConcessions;
+using EducationPortal.Application.Fees.Queries.GetSiblingRank;
+using EducationPortal.Application.Households.Commands.CreateHousehold;
+using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
+using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace EducationPortal.Application.FunctionalTests.Fees;
+
+/// <summary>
+/// Fee concessions (EDP-40): a proposal stays pending until another account approves it with a reason; the proposer cannot
+/// approve it (403); an approved concession can be revoked from a date; another school's concession is not found; the Fees
+/// module must be on. Also the sibling rank of a student in its household.
+/// </summary>
+public class FeeConcessionTests : TestBase
+{
+    [Test]
+    public async Task ShouldProposeApproveAndRevokeAConcessionAsDifferentAccounts()
+    {
+        var (school, campus, student) = await SetUpSchoolWithStudentAsync("Concession Flow", "concession-flow.localhost");
+        var proposer = await ProposeAsync(campus, student);
+
+        var pending = (await ListAsync()).Single(c => c.Id == proposer);
+        pending.Status.ShouldBe(FeeConcessionStatus.Pending);
+
+        await TestApp.RunAsUserAsync(school.Id, "principal@concession-flow.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = proposer, Decision = FeeConcessionDecision.Approve, Reason = "Merit list" });
+        (await ListAsync()).Single(c => c.Id == proposer).Status.ShouldBe(FeeConcessionStatus.Approved);
+
+        await TestApp.SendAsync(new RevokeFeeConcessionCommand { ConcessionId = proposer, EffectiveDate = new DateOnly(2026, 12, 31), Reason = "Scholarship ended" });
+        var revoked = (await ListAsync()).Single(c => c.Id == proposer);
+        revoked.Status.ShouldBe(FeeConcessionStatus.Revoked);
+        revoked.ValidTo.ShouldBe(new DateOnly(2026, 12, 30));
+        revoked.DecisionBy.ShouldNotBeNullOrEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnApprovalByTheProposer()
+    {
+        var (_, campus, student) = await SetUpSchoolWithStudentAsync("Concession Self", "concession-self.localhost");
+        var concession = await ProposeAsync(campus, student);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(
+            new DecideFeeConcessionCommand { ConcessionId = concession, Decision = FeeConcessionDecision.Approve, Reason = "My own" }));
+        (await ListAsync()).Single(c => c.Id == concession).Status.ShouldBe(FeeConcessionStatus.Pending);
+    }
+
+    [Test]
+    public async Task ShouldNotFindAnotherSchoolsConcession()
+    {
+        var (mine, _, _) = await SetUpSchoolWithStudentAsync("Concession Mine", "concession-mine.localhost");
+        var (_, otherCampus, otherStudent) = await SetUpSchoolWithStudentAsync("Concession Other", "concession-other.localhost");
+        var theirs = await ProposeAsync(otherCampus, otherStudent);
+
+        TestApp.UseTenant(mine.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(
+            new DecideFeeConcessionCommand { ConcessionId = theirs, Decision = FeeConcessionDecision.Reject, Reason = "Not mine" }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheListWhenTheFeesModuleIsOff()
+    {
+        var school = await TestApp.AddSchoolAsync("Concession Module Off", "concession-module-off.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@concession-module-off.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<FeeConcessionDto>>(new GetFeeConcessionsQuery()));
+    }
+
+    [Test]
+    public async Task ShouldRankSiblingsInTheirHouseholdByAdmissionDate()
+    {
+        var (_, _, first) = await SetUpSchoolWithStudentAsync("Sibling Rank", "sibling-rank.localhost");
+        var household = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-RANK1" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = household, StudentId = first, Reason = "Siblings" });
+        var second = await AdmitAsync("Sara", "Khan", "+15555550300");
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = household, StudentId = second, Reason = "Siblings" });
+
+        var firstRank = await TestApp.SendAsync<SiblingRankDto>(new GetSiblingRankQuery { StudentId = first });
+        var secondRank = await TestApp.SendAsync<SiblingRankDto>(new GetSiblingRankQuery { StudentId = second });
+
+        firstRank.Rank.ShouldBe(1);
+        firstRank.HouseholdSize.ShouldBe(2);
+        secondRank.Rank.ShouldBe(2);
+    }
+
+    [Test]
+    public void ShouldRefuseAPercentageOverHundredAndAnEmptyReasonInTheValidators()
+    {
+        var proposal = new ProposeFeeConcessionCommandValidator();
+        var campus = Guid.NewGuid();
+        var student = Guid.NewGuid();
+
+        proposal.Validate(Proposal(campus, student, FeeDiscountType.Percent, 101m, "Merit")).IsValid.ShouldBeFalse();
+        proposal.Validate(Proposal(campus, student, FeeDiscountType.Percent, 100m, "Merit")).IsValid.ShouldBeTrue();
+        proposal.Validate(Proposal(campus, student, FeeDiscountType.Amount, 500m, "")).IsValid.ShouldBeFalse();
+        proposal.Validate(Proposal(campus, student, FeeDiscountType.Amount, 0m, "Need")).IsValid.ShouldBeFalse();
+
+        var decide = new DecideFeeConcessionCommandValidator();
+        decide.Validate(new DecideFeeConcessionCommand { ConcessionId = Guid.NewGuid(), Decision = FeeConcessionDecision.Approve, Reason = " " }).IsValid.ShouldBeFalse();
+    }
+
+    private static ProposeFeeConcessionCommand Proposal(Guid campus, Guid student, FeeDiscountType type, decimal value, string reason) => new()
+    {
+        CampusId = campus,
+        StudentId = student,
+        Kind = FeeConcessionKind.Merit,
+        DiscountType = type,
+        Value = value,
+        ValidFrom = new DateOnly(2026, 4, 1),
+        ValidTo = new DateOnly(2027, 3, 31),
+        Reason = reason,
+    };
+
+    private static async Task<Guid> ProposeAsync(Guid campus, Guid student) =>
+        await TestApp.SendAsync<Guid>(Proposal(campus, student, FeeDiscountType.Percent, 10m, "Merit list 2026"));
+
+    private static async Task<IReadOnlyList<FeeConcessionDto>> ListAsync() =>
+        await TestApp.SendAsync<IReadOnlyList<FeeConcessionDto>>(new GetFeeConcessionsQuery());
+
+    private static async Task<Guid> AdmitAsync(string firstName, string lastName, string guardianPhone) =>
+        await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
+        {
+            FirstName = firstName,
+            LastName = lastName,
+            DateOfBirth = new DateOnly(2015, 4, 1),
+            Gender = Gender.Female,
+            FatherName = "Test Father",
+            Nationality = "Pakistani",
+            Address = "1 Test Road",
+            City = "Lahore",
+            ClassApplied = "Class 1",
+            GuardianPhone = guardianPhone,
+            AdmissionDate = DateOnly.FromDateTime(DateTime.UtcNow),
+        });
+
+    /// <summary>A school with the Students and Fees modules, an administrator and one admitted student.</summary>
+    private static async Task<(EntityIds School, Guid Campus, Guid Student)> SetUpSchoolWithStudentAsync(string name, string domain)
+    {
+        var school = await TestApp.AddSchoolAsync(name, domain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees]);
+        await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var student = await AdmitAsync("Ali", "Khan", "+15555550301");
+        return (school, await CampusOfAsync(school.Id), student);
+    }
+
+    private static async Task<Guid> CampusOfAsync(int schoolId)
+    {
+        var campusId = await TestApp.MainCampusIdAsync(schoolId);
+
+        // The test helper runs as the master tenant, so the school's own campus filter does not hide the row.
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.Id == campusId).Select(c => c.PublicId).SingleAsync();
+    }
+}

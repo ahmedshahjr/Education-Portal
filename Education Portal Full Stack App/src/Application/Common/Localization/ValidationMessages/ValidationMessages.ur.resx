@@ -711,6 +711,9 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>فیس مقرر کرنے سے پہلے اسکول کا ملک منتخب کرنا ضروری ہے۔</value>
   </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>صرف وہی فیس انوائس قسطوں میں تقسیم ہو سکتی ہے جو جاری ہو اور پہلے تقسیم نہ ہوئی ہو۔</value>
+  </data>
   <data name="StaffIbanInvalid" xml:space="preserve">
     <value>بینک اکاؤنٹ (IBAN) درست نہیں ہے۔</value>
   </data>
@@ -719,5 +722,6 @@
   </data>
   <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
     <value>علاقائی شناختی نمبر میں صرف حروف، ہندسے اور ڈیش ہو سکتے ہیں، زیادہ سے زیادہ 30 حروف۔</value>
+
   </data>
 </root>
