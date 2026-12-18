@@ -160,6 +160,17 @@ export const routes: Routes = [
           import('./features/modules/modules.page').then((m) => m.ModulesPage),
       },
       {
+        path: 'exit-clearances',
+        canActivate: [
+          moduleGuard(MODULE_CODES.hrPayroll),
+          rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/exit-clearances/exit-clearances.page').then(
+            (m) => m.ExitClearancesPage,
+          ),
+      },
+      {
         path: 'people',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.staff)],
         loadComponent: () =>
@@ -240,6 +251,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/accounting/vouchers.page').then(
             (m) => m.VouchersPage,
+          ),
+      },
+      {
+        path: 'financial-reports',
+        canActivate: [
+          moduleGuard(MODULE_CODES.accounting),
+          rightsGuard(MODULE_CODES.accounting, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/accounting/financial-reports.page').then(
+            (m) => m.FinancialReportsPage,
           ),
       },
       {

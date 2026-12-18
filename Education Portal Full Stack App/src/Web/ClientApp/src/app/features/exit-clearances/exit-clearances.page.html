@@ -1,0 +1,119 @@
+<app-page-header
+  title="Staff exits"
+  i18n-title="@@exitClearances.title"
+  subtitle="Staff who are leaving the school: the Library, Inventory and Loans departments sign off, then the principal completes the exit."
+  i18n-subtitle="@@exitClearances.subtitle"
+></app-page-header>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Staff exits could not be loaded"
+    i18n-title="@@exitClearances.loadError"
+    [description]="message"
+  />
+} @else {
+  @if (canStart()) {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <h2 class="mm-exit__heading" i18n="@@exitClearances.startHeading">Start an exit</h2>
+        <form class="mm-exit__form" [formGroup]="startForm" (ngSubmit)="start()">
+          <mat-form-field>
+            <mat-label i18n="@@exitClearances.form.campus">Campus</mat-label>
+            <mat-select formControlName="campusId">
+              @for (campus of campusOptions(); track campus.id) {
+                <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label i18n="@@exitClearances.form.person">Person</mat-label>
+            <mat-select formControlName="staffId">
+              @for (person of staffOptions(); track person.id) {
+                <mat-option [value]="person.id">{{ person.firstName }} {{ person.lastName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label i18n="@@exitClearances.form.type">Type of exit</mat-label>
+            <mat-select formControlName="type">
+              @for (type of types; track type) {
+                <mat-option [value]="type">{{ typeLabel(type) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label i18n="@@exitClearances.form.exitDate">Exit date</mat-label>
+            <input matInput [matDatepicker]="exitPicker" formControlName="exitDate" />
+            <mat-datepicker-toggle matIconSuffix [for]="exitPicker" />
+            <mat-datepicker #exitPicker />
+          </mat-form-field>
+
+          <mat-form-field class="mm-exit__reason">
+            <mat-label i18n="@@exitClearances.form.reason">Reason</mat-label>
+            <input matInput formControlName="reason" maxlength="500" autocomplete="off" />
+            @if (startForm.controls.reason.hasError('required') || startForm.controls.reason.hasError('pattern')) {
+              <mat-error i18n="@@exitClearances.form.reasonRequired">Give a reason for the exit, up to 500 characters.</mat-error>
+            }
+          </mat-form-field>
+
+          <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@exitClearances.form.start">Start exit</button>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <app-campus-filter [campuses]="campusOptions()" (selected)="selectedCampusId.set($event)" />
+
+  @if (exits() === null) {
+    <app-loading-state />
+  } @else if (visibleExits().length === 0) {
+    <app-empty-state
+      icon="user-circle"
+      title="No staff exits"
+      i18n-title="@@exitClearances.empty"
+      description="Exits that are started appear here until they are complete."
+      i18n-description="@@exitClearances.emptyDescription"
+    />
+  } @else {
+    @for (exit of visibleExits(); track exit.id) {
+      <mat-card class="mm-card mm-elevated mm-exit">
+        <mat-card-content>
+          <div class="mm-exit__summary">
+            <div>
+              <strong>{{ exit.staffName }}</strong>
+              <span class="mm-exit__meta">
+                {{ typeLabel(exit.type) }} · {{ campusName(exit.campusId) }} · {{ exit.exitDate | calendarDate }}
+              </span>
+            </div>
+            <span class="mm-exit__status">{{ statusLabel(exit.status) }}</span>
+          </div>
+
+          <div class="mm-exit__departments">
+            @for (department of departments; track department) {
+              <div class="mm-exit__department">
+                <span>{{ departmentLabel(department) }}</span>
+                @if (clearanceOf(exit, department).cleared) {
+                  <span class="mm-exit__cleared" i18n="@@exitClearances.clearedBadge">Cleared</span>
+                } @else if (canSignOff(exit, department)) {
+                  <button mat-stroked-button type="button" [disabled]="busy()" (click)="signOff(exit, department)" i18n="@@exitClearances.signOff">Sign off</button>
+                } @else {
+                  <span class="mm-exit__pending" i18n="@@exitClearances.pendingBadge">Waiting</span>
+                }
+              </div>
+            }
+          </div>
+
+          @if (canComplete(exit)) {
+            <div class="mm-exit__actions">
+              <button mat-flat-button type="button" [disabled]="busy()" (click)="complete(exit)" i18n="@@exitClearances.complete">Complete exit</button>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  }
+}
