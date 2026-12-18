@@ -70,4 +70,23 @@ describe('LibraryPage (integration)', () => {
     page.returnCopy();
     http.expectNone((request) => request.method === 'POST');
   });
+
+  it('refuses a negative replacement cost before any request and sends the entered cost', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+
+    const page = fixture.componentInstance;
+    page.addForm.setValue({ title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: '', replacementCost: -1, barcodes: 'DUNE-1' });
+    expect(page.addForm.controls.replacementCost.hasError('min')).toBe(true);
+    page.addBook();
+    http.expectNone((request) => request.method === 'POST');
+
+    page.addForm.controls.replacementCost.setValue(12.5);
+    page.addBook();
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Library/books');
+    expect(JSON.parse(String(sent.request.body)).replacementCost).toBe(12.5);
+    sent.flush(json({ id: 'book-2' }));
+  });
 });
