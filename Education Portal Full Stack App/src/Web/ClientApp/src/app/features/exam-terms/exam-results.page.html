@@ -1,0 +1,22 @@
+<app-page-header
+  title="Exam results"
+  i18n-title="@@examResults.title"
+  subtitle="The approved marks of every student in this term. Shown once the term is published."
+  i18n-subtitle="@@examResults.subtitle"
+></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <div class="mm-ac__actions">
+      <a mat-stroked-button [routerLink]="['/exam-terms', termId]" i18n="@@examResults.back">Back to the exam term</a>
+    </div>
+
+    @if (loadError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+
+    @if (results() !== null) {
+      <app-data-table [data]="rows()" [columns]="columns" />
+    }
+  </mat-card-content>
+</mat-card>

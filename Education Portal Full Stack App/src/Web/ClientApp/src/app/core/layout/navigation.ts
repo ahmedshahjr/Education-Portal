@@ -55,6 +55,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'student-import-history', label: $localize`:@@nav.studentImportHistory:Import history`, icon: 'file-text', route: '/student-import/history', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.View },
       { id: 'exams', label: $localize`:@@nav.exams:Exams`, icon: 'check-square', route: '/exams', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
       { id: 'exam-reports', label: $localize`:@@nav.examReports:Report cards and broadsheet`, icon: 'file-text', route: '/exam-reports', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
+      { id: 'exam-terms', label: $localize`:@@nav.examTerms:Exam terms`, icon: 'check-square', route: '/exam-terms', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
       { id: 'attendance', label: $localize`:@@nav.attendance:Attendance`, icon: 'check-square', route: '/attendance', access: 'school-user', module: MODULE_CODES.attendance, right: AccessRight.View },
       { id: 'timetable', label: $localize`:@@nav.timetable:Timetable`, icon: 'clock', route: '/timetable', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
       { id: 'events', label: $localize`:@@nav.events:Events`, icon: 'calendar', route: '/events', access: 'school-administrator', module: MODULE_CODES.school },

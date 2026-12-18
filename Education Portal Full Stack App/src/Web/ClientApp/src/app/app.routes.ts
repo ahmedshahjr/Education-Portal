@@ -413,6 +413,42 @@ export const routes: Routes = [
           import('./features/exams/exams.page').then((m) => m.ExamsPage),
       },
       {
+        path: 'exam-terms',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/exam-terms/exam-terms.page').then((m) => m.ExamTermsPage),
+      },
+      {
+        path: 'exam-terms/:termId',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/exam-terms/exam-term-detail.page').then((m) => m.ExamTermDetailPage),
+      },
+      {
+        path: 'exam-terms/:termId/results',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/exam-terms/exam-results.page').then((m) => m.ExamResultsPage),
+      },
+      {
+        path: 'exam-terms/:termId/mark-sheets/:paperId',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/exam-terms/mark-sheet.page').then((m) => m.MarkSheetPage),
+      },
+      {
         path: 'exam-reports',
         canActivate: [
           rightsGuard(MODULE_CODES.exams, AccessRight.View),
