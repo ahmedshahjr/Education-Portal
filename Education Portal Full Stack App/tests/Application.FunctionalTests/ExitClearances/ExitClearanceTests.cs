@@ -4,6 +4,7 @@ using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
 using EducationPortal.Application.ExitClearances.Commands.CompleteExitClearance;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.ExitClearances.Queries.GetExitClearances;
+using EducationPortal.Application.ExitClearances.Queries.GetNoDuesCertificate;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.Academics.Commands.CreateCourse;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
@@ -184,6 +185,42 @@ public class ExitClearanceTests : TestBase
 
         // A new security stamp makes the staff member's signed-in cookies invalid (SEC-AUTHN-07).
         (await SecurityStampAsync(accountId)).ShouldNotBe(stampBefore);
+    }
+
+    [Test]
+    public async Task ShouldIssueTheNoDuesCertificateOnlyOnceAllThreeDepartmentsHaveCleared()
+    {
+        var school = await SetUpSchoolAsync("Exit Certificate", "exit-certificate.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Ali", "Khan");
+        var exit = await TestApp.SendAsync<Guid>(Start(campus, teacher));
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new GetNoDuesCertificateQuery { ExitId = exit }));
+
+        await ClearAllDepartmentsAsync(exit);
+        var certificate = await TestApp.SendAsync<NoDuesCertificateDto>(new GetNoDuesCertificateQuery { ExitId = exit });
+
+        certificate.StaffName.ShouldBe("Ali Khan");
+        certificate.SchoolName.ShouldBe("Exit Certificate");
+        certificate.Departments.Select(d => d.Department).ShouldBe([ExitDepartment.Library, ExitDepartment.Inventory, ExitDepartment.Loans]);
+        certificate.Departments.ShouldAllBe(d => d.Cleared);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheNoDuesCertificateToAUserWithoutAccessToTheExitsCampus()
+    {
+        var school = await SetUpSchoolAsync("Exit Certificate Rights", "exit-certificate-rights.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Ali", "Khan");
+        var exit = await TestApp.SendAsync<Guid>(Start(campus, teacher));
+        await ClearAllDepartmentsAsync(exit);
+
+        var userId = await TestApp.RunAsUserAsync(school.Id, "clerk@exit-certificate-rights.localhost", TestApp.AdministratorPassword, []);
+        await GiveRightsAsync(school.Id, userId, ModuleCode.HrPayroll, view: true, create: false, approve: false, assignMainCampus: false);
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new GetNoDuesCertificateQuery { ExitId = exit }));
     }
 
     private static async Task<string> CreateAccountAsync(int schoolId, Guid person, string email)
