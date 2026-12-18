@@ -4,6 +4,8 @@ using EducationPortal.Application.Fees.Commands.AccrueLateFines;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.CreateFeeHead;
 using EducationPortal.Application.Fees.Commands.CreateFeeSchedule;
+using EducationPortal.Application.Fees.Commands.DecideFeeConcession;
+using EducationPortal.Application.Fees.Commands.ProposeFeeConcession;
 using EducationPortal.Application.Fees.Commands.SplitFeeInvoice;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
@@ -111,6 +113,57 @@ public class BulkBillingTests : TestBase
 
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<BillFeesResult>(
             new BillFeesCommand { CampusId = Guid.NewGuid(), AcademicYear = "2026-27", BillingPeriod = "2026-04" }));
+    }
+
+    [Test]
+    public async Task ShouldApplyApprovedConcessionsValidInThePeriodAndSkipPendingOnes()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Bill Concession", "bill-concession.localhost");
+        var student = await AdmitAsync("Ali", "Khan", "+15555550440", "Class 1", campus);
+        var percent = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Merit,
+            DiscountType = FeeDiscountType.Percent,
+            Value = 20m,
+            ValidFrom = new DateOnly(2026, 4, 1),
+            ValidTo = new DateOnly(2026, 6, 30),
+            Reason = "Merit list 2026",
+        });
+        var amount = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Need,
+            DiscountType = FeeDiscountType.Amount,
+            Value = 100m,
+            ValidFrom = new DateOnly(2026, 4, 1),
+            ValidTo = new DateOnly(2026, 4, 30),
+            Reason = "Need assessment",
+        });
+        var expired = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Waiver,
+            DiscountType = FeeDiscountType.Percent,
+            Value = 50m,
+            ValidFrom = new DateOnly(2026, 1, 1),
+            ValidTo = new DateOnly(2026, 2, 28),
+            Reason = "Winter waiver",
+        });
+        await TestApp.RunAsUserAsync(school.Id, "principal@bill-concession.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = percent, Decision = FeeConcessionDecision.Approve, Reason = "Approved" });
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = amount, Decision = FeeConcessionDecision.Approve, Reason = "Approved" });
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = expired, Decision = FeeConcessionDecision.Approve, Reason = "Approved" });
+
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" })).Single();
+        invoice.Gross.ShouldBe(1000m);
+        invoice.Discount.ShouldBe(300m);
+        invoice.Net.ShouldBe(700m);
     }
 
     /// <summary>A UAE school with the Fees module, a tuition head and a Class 1 schedule (1000, 10% sibling discount, fines 2 a day capped at 50).</summary>
