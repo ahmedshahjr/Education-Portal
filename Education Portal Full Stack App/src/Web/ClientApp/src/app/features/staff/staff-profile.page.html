@@ -1,0 +1,45 @@
+<app-page-header [title]="heading()" [subtitle]="code()"></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    @if (loadError(); as message) {
+      <p class="mm-staff__error" role="alert">{{ message }}</p>
+    }
+
+    @if (profile(); as p) {
+      <dl class="mm-staff__facts">
+        <dt i18n="@@staff.track">Track</dt>
+        <dd>{{ trackLabel(p.track) }}</dd>
+
+        <dt i18n="@@staff.campus">Primary campus</dt>
+        <dd>{{ p.campusName }}</dd>
+
+        <dt i18n="@@staff.contract">Contract type</dt>
+        <dd>{{ contractLabel(p.contractType) }}</dd>
+
+        <dt i18n="@@staff.joiningDate">Joining date</dt>
+        <dd>{{ p.joiningDate | calendarDate }}</dd>
+
+        @if (p.track === teaching) {
+          <dt i18n="@@staff.qualification">Highest qualification</dt>
+          <dd>{{ p.highestQualification }}</dd>
+
+          <dt i18n="@@staff.weeklyPeriods">Maximum weekly periods</dt>
+          <dd>{{ p.maxWeeklyPeriods }}</dd>
+
+          <dt i18n="@@staff.substitute">Can cover for absent colleagues</dt>
+          <dd>{{ p.substituteEligible ? 'Yes' : 'No' }}</dd>
+        } @else {
+          <dt i18n="@@staff.department">Department</dt>
+          <dd>{{ department(p.department) }}</dd>
+
+          <dt i18n="@@staff.designation">Designation</dt>
+          <dd>{{ p.designation }}</dd>
+
+          <dt i18n="@@staff.shift">Shift roster</dt>
+          <dd>{{ shift(p.shiftRoster) }}</dd>
+        }
+      </dl>
+    }
+  </mat-card-content>
+</mat-card>
