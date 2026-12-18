@@ -708,6 +708,15 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>The school needs a country before it can set fees.</value>
   </data>
+  <data name="AttendanceDateInFuture" xml:space="preserve">
+    <value>Attendance cannot be marked for a future date.</value>
+  </data>
+  <data name="AttendanceDuplicateStudent" xml:space="preserve">
+    <value>A student is marked more than once in this register.</value>
+  </data>
+  <data name="AttendanceRosterChanged" xml:space="preserve">
+    <value>The class list changed since the register was opened. Reload it and save again.</value>
+  </data>
   <data name="FeeInvoiceNotSplittable" xml:space="preserve">
     <value>Only an issued invoice that has not been split can be split into installments.</value>
   </data>

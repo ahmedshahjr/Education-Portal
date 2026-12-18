@@ -386,6 +386,11 @@ export const routes: Routes = [
           import('./features/exams/exams.page').then((m) => m.ExamsPage),
       },
       {
+        path: 'attendance',
+        canActivate: [rightsGuard(MODULE_CODES.attendance, AccessRight.View), moduleGuard(MODULE_CODES.attendance)],
+        loadComponent: () => import('./features/attendance/attendance-register.page').then((m) => m.AttendanceRegisterPage),
+      },
+      {
         path: 'timetable',
         canActivate: [
           rightsGuard(MODULE_CODES.timetable, AccessRight.View),
