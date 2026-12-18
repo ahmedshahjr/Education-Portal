@@ -109,6 +109,10 @@ public interface IApplicationDbContext
     DbSet<FeeHead> FeeHeads { get; }
 
     DbSet<FeeSchedule> FeeSchedules { get; }
+
+    DbSet<FeeInvoice> FeeInvoices { get; }
+
+    DbSet<FeeInstallment> FeeInstallments { get; }
     DbSet<SchoolPhoto> SchoolPhotos { get; }
     DbSet<AdmissionEnquiry> AdmissionEnquiries { get; }
     DbSet<EnquiryFollowUp> EnquiryFollowUps { get; }
@@ -145,6 +149,10 @@ public interface IApplicationDbContext
     DbSet<Shift> Shifts { get; }
 
     DbSet<LedgerAccount> LedgerAccounts { get; }
+
+    DbSet<JournalEntry> JournalEntries { get; }
+
+    DbSet<JournalLine> JournalLines { get; }
 
     /// <summary>Holidays on each school's calendar.</summary>
     DbSet<Holiday> Holidays { get; }
