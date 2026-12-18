@@ -1,0 +1,175 @@
+using EducationPortal.Domain.Common;
+using EducationPortal.Domain.Enums;
+
+namespace EducationPortal.Domain.Entities;
+
+/// <summary>
+/// A discount or waiver for one student, proposed by an accountant and decided by an approver (the table <c>FeeConcessions</c>,
+/// EDP-40). The requester cannot approve their own concession (segregation of duties). An approved concession applies to
+/// billing from its valid dates (EDP-41). A decided concession is never deleted: it is revoked with a reason and an effective
+/// date, and past invoices stay as they are.
+/// </summary>
+public class FeeConcession : BaseAuditableEntity, ITenantOwned
+{
+    public const int ReasonMaxLength = 500;
+    public const int UserIdMaxLength = 450;
+
+    private FeeConcession()
+    {
+        // For EF Core.
+        Reason = string.Empty;
+        ProposedBy = string.Empty;
+    }
+
+    /// <summary>
+    /// Proposes a concession. A percentage is more than 0 and at most 100; an amount is more than 0. The valid dates are in order
+    /// and the reason is required.
+    /// </summary>
+    public static FeeConcession Propose(
+        int schoolId,
+        int campusId,
+        int studentUserDetailsId,
+        FeeConcessionKind kind,
+        FeeDiscountType discountType,
+        decimal value,
+        DateOnly validFrom,
+        DateOnly validTo,
+        string reason,
+        string proposedBy)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(studentUserDetailsId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(proposedBy);
+        if (!Enum.IsDefined(kind) || !Enum.IsDefined(discountType))
+        {
+            throw new ArgumentOutOfRangeException(nameof(kind));
+        }
+
+        if (discountType == FeeDiscountType.Percent)
+        {
+            if (value <= 0m || value > 100m)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), "A percentage is more than 0 and at most 100.");
+            }
+        }
+        else if (value <= 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(value), "An amount is more than 0.");
+        }
+
+        if (validTo < validFrom)
+        {
+            throw new ArgumentException("The valid-to date is before the valid-from date.", nameof(validTo));
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (reason.Trim().Length > ReasonMaxLength)
+        {
+            throw new ArgumentException($"A reason is at most {ReasonMaxLength} characters.", nameof(reason));
+        }
+
+        return new FeeConcession
+        {
+            SchoolId = schoolId,
+            CampusId = campusId,
+            StudentUserDetailsId = studentUserDetailsId,
+            Kind = kind,
+            DiscountType = discountType,
+            Value = value,
+            ValidFrom = validFrom,
+            ValidTo = validTo,
+            Status = FeeConcessionStatus.Pending,
+            Reason = reason.Trim(),
+            ProposedBy = proposedBy,
+        };
+    }
+
+    public int SchoolId { get; private set; }
+
+    public int CampusId { get; private set; }
+
+    /// <summary>The student's person record (<see cref="UserDetails"/>).</summary>
+    public int StudentUserDetailsId { get; private set; }
+
+    public FeeConcessionKind Kind { get; private set; }
+
+    public FeeConcessionStatus Status { get; private set; }
+
+    public FeeDiscountType DiscountType { get; private set; }
+
+    /// <summary>A percentage (0 to 100) or an amount, in the school's currency.</summary>
+    public decimal Value { get; private set; }
+
+    public DateOnly ValidFrom { get; private set; }
+
+    public DateOnly ValidTo { get; private set; }
+
+    public string Reason { get; private set; }
+
+    /// <summary>The account that proposed it. An approver must be a different account.</summary>
+    public string ProposedBy { get; private set; }
+
+    public string? DecisionBy { get; private set; }
+
+    public string? DecisionReason { get; private set; }
+
+    public DateTimeOffset? DecidedAt { get; private set; }
+
+    /// <summary>Approves a pending concession. The approver must differ from the proposer (checked by the use case and here).</summary>
+    public void Approve(string approvedBy, string reason, DateTimeOffset at) => Decide(FeeConcessionStatus.Approved, approvedBy, reason, at);
+
+    /// <summary>Rejects a pending concession with a mandatory reason.</summary>
+    public void Reject(string rejectedBy, string reason, DateTimeOffset at) => Decide(FeeConcessionStatus.Rejected, rejectedBy, reason, at);
+
+    /// <summary>
+    /// Revokes an approved concession from an effective date: billing after that date no longer applies it. Invoices issued
+    /// before stay unchanged.
+    /// </summary>
+    public void Revoke(string revokedBy, string reason, DateOnly effectiveDate, DateTimeOffset at)
+    {
+        if (Status != FeeConcessionStatus.Approved)
+        {
+            throw new InvalidOperationException("Only an approved concession can be revoked.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(revokedBy);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+
+        if (effectiveDate <= ValidFrom)
+        {
+            throw new ArgumentException("A concession that has not started is rejected, not revoked.", nameof(effectiveDate));
+        }
+
+        var lastDay = effectiveDate.AddDays(-1);
+        if (lastDay < ValidTo)
+        {
+            ValidTo = lastDay;
+        }
+
+        Status = FeeConcessionStatus.Revoked;
+        DecisionBy = revokedBy;
+        DecisionReason = reason.Trim();
+        DecidedAt = at;
+    }
+
+    private void Decide(FeeConcessionStatus to, string by, string reason, DateTimeOffset at)
+    {
+        if (Status != FeeConcessionStatus.Pending)
+        {
+            throw new InvalidOperationException("Only a pending concession can be approved or rejected.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(by);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (string.Equals(by, ProposedBy, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("The proposer cannot decide their own concession.");
+        }
+
+        Status = to;
+        DecisionBy = by;
+        DecisionReason = reason.Trim();
+        DecidedAt = at;
+    }
+}

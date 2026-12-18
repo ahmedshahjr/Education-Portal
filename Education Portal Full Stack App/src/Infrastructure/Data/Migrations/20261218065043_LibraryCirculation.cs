@@ -343,6 +343,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 CREATE TRIGGER "TenantFromSchool" BEFORE INSERT OR UPDATE ON "schools"."LibraryBooks"
                     FOR EACH ROW EXECUTE FUNCTION public.education_portal_set_tenant();
                 """);
+
             migrationBuilder.Sql("""
                 ALTER TABLE "schools"."LibraryBookCopies" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "schools"."LibraryBookCopies" FORCE ROW LEVEL SECURITY;
@@ -352,6 +353,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 CREATE TRIGGER "TenantFromSchool" BEFORE INSERT OR UPDATE ON "schools"."LibraryBookCopies"
                     FOR EACH ROW EXECUTE FUNCTION public.education_portal_set_tenant();
                 """);
+
             migrationBuilder.Sql("""
                 ALTER TABLE "schools"."LibraryLoans" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "schools"."LibraryLoans" FORCE ROW LEVEL SECURITY;

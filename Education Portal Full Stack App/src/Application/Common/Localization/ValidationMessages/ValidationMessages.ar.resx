@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -717,6 +717,36 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>لا يمكن تعطيل حساب التحكم في النظام.</value>
   </data>
+  <data name="JournalLinesRequired" xml:space="preserve">
+    <value>يحتاج القيد إلى سطرين على الأقل.</value>
+  </data>
+  <data name="JournalLineOneSide" xml:space="preserve">
+    <value>يحتاج كل سطر إلى مدين أو دائن، واحد فقط.</value>
+  </data>
+  <data name="JournalNotBalanced" xml:space="preserve">
+    <value>يجب أن تتساوى المدينات والدائنات في القيد.</value>
+  </data>
+  <data name="JournalAccountNotPosting" xml:space="preserve">
+    <value>لا يُرحَّل إلا إلى حساب نشط بلا حسابات فرعية.</value>
+  </data>
+  <data name="JournalAlreadyReversed" xml:space="preserve">
+    <value>تم عكس هذا القيد بالفعل.</value>
+  </data>
+  <data name="FeeHeadCodeTaken" xml:space="preserve">
+    <value>يوجد بالفعل نوع رسوم بهذا الرمز في المدرسة.</value>
+  </data>
+  <data name="FeeScheduleExists" xml:space="preserve">
+    <value>يوجد جدول رسوم لهذا النوع والصف والسنة في الفرع بالفعل.</value>
+  </data>
+  <data name="FeeHeadInactive" xml:space="preserve">
+    <value>نوع الرسوم هذا غير نشط. فعّله قبل تحديد جدول له.</value>
+  </data>
+  <data name="FeesNeedCountry" xml:space="preserve">
+    <value>يجب تحديد دولة للمدرسة قبل تحديد الرسوم.</value>
+  </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>لا يمكن تقسيم إلا فاتورة صادرة لم تُقسم بعد إلى أقساط.</value>
+  </data>
   <data name="StaffIbanInvalid" xml:space="preserve">
     <value>رقم الحساب المصرفي (IBAN) غير صحيح.</value>
   </data>
@@ -725,5 +755,6 @@
   </data>
   <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
     <value>يمكن أن يحتوي المعرّف الإقليمي للموظف على أحرف وأرقام وشرطات فقط، بحد أقصى 30 حرفًا.</value>
+
   </data>
 </root>
