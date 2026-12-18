@@ -75,6 +75,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<LibraryLoan> LibraryLoans => Set<LibraryLoan>();
     public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
 
+    public DbSet<StaffSalaryChange> StaffSalaryChanges => Set<StaffSalaryChange>();
+
     public DbSet<StaffClearanceAlert> StaffClearanceAlerts => Set<StaffClearanceAlert>();
 
     public DbSet<StaffAttendance> StaffAttendances => Set<StaffAttendance>();

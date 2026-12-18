@@ -52,6 +52,7 @@ public static class DatabaseSchemas
         [typeof(ParentStudent)] = Schools,
         [typeof(Household)] = Schools,
         [typeof(StaffClearance)] = Schools,
+        [typeof(StaffSalaryChange)] = Schools,
         [typeof(LibraryBook)] = Schools,
         [typeof(LibraryBookCopy)] = Schools,
         [typeof(LibraryLoan)] = Schools,

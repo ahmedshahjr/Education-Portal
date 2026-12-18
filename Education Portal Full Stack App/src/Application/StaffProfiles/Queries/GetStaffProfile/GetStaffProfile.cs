@@ -57,6 +57,7 @@ public class GetStaffProfileQueryHandler
             ShiftRoster = staff.ShiftRoster,
             RegionalStaffIdLast4 = staff.RegionalStaffIdLast4,
             IbanLast4 = staff.IbanLast4,
+            MonthlySalary = staff.MonthlySalary,
         };
     }
 }

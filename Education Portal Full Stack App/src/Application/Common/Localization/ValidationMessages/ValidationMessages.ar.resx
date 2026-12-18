@@ -763,4 +763,13 @@
   <data name="LibraryFieldInvalid" xml:space="preserve">
     <value>تحقّق من العنوان والمؤلف والفئة والباركود وموقع الرف، وكل منها ضمن حد الطول.</value>
   </data>
+  <data name="StaffSalaryChangePending" xml:space="preserve">
+    <value>هناك تغيير في الراتب لهذا الموظف بانتظار الموافقة بالفعل.</value>
+  </data>
+  <data name="StaffSalaryOwnRequest" xml:space="preserve">
+    <value>لا يمكن لمن طلب تغيير الراتب أن يوافق عليه أو يرفضه.</value>
+  </data>
+  <data name="StaffSalaryChangeNotPending" xml:space="preserve">
+    <value>لا يمكن البت إلا في تغيير راتب معلّق.</value>
+  </data>
 </root>
