@@ -702,6 +702,9 @@
   <data name="AttendanceRosterChanged" xml:space="preserve">
     <value>The class list changed since the register was opened. Reload it and save again.</value>
   </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>Only an issued invoice that has not been split can be split into installments.</value>
+  </data>
   <data name="StaffIbanInvalid" xml:space="preserve">
     <value>The bank account (IBAN) is not valid.</value>
   </data>
@@ -710,5 +713,6 @@
   </data>
   <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
     <value>The regional staff id may use only letters, digits and dashes, up to 30 characters.</value>
+
   </data>
 </root>

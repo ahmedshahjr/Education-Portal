@@ -702,6 +702,9 @@
   <data name="AttendanceRosterChanged" xml:space="preserve">
     <value>رجسٹر کھولنے کے بعد کلاس کی فہرست بدل گئی۔ اسے دوبارہ لوڈ کر کے دوبارہ محفوظ کریں۔</value>
   </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>صرف وہی فیس انوائس قسطوں میں تقسیم ہو سکتی ہے جو جاری ہو اور پہلے تقسیم نہ ہوئی ہو۔</value>
+  </data>
   <data name="StaffIbanInvalid" xml:space="preserve">
     <value>بینک اکاؤنٹ (IBAN) درست نہیں ہے۔</value>
   </data>
@@ -710,5 +713,6 @@
   </data>
   <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
     <value>علاقائی شناختی نمبر میں صرف حروف، ہندسے اور ڈیش ہو سکتے ہیں، زیادہ سے زیادہ 30 حروف۔</value>
+
   </data>
 </root>

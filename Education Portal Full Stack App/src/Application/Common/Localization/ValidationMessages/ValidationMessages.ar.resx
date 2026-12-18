@@ -702,6 +702,9 @@
   <data name="AttendanceRosterChanged" xml:space="preserve">
     <value>تغيّرت قائمة الفصل منذ فتح السجل. أعد تحميله ثم احفظه مرة أخرى.</value>
   </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>لا يمكن تقسيم إلا فاتورة صادرة لم تُقسم بعد إلى أقساط.</value>
+  </data>
   <data name="StaffIbanInvalid" xml:space="preserve">
     <value>رقم الحساب المصرفي (IBAN) غير صحيح.</value>
   </data>
@@ -710,5 +713,6 @@
   </data>
   <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
     <value>يمكن أن يحتوي المعرّف الإقليمي للموظف على أحرف وأرقام وشرطات فقط، بحد أقصى 30 حرفًا.</value>
+
   </data>
 </root>
