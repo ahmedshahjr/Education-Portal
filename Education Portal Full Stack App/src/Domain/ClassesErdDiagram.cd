@@ -1359,5 +1359,19 @@
       <FileName>Entities\CountryPackClearanceRequirements.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Class Name="EducationPortal.Domain.Entities.FeePosting" Collapsed="true">
+    <Position X="0.5" Y="69.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\FeePosting.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.FeePostingStatus" Collapsed="true">
+    <Position X="2.75" Y="69.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\FeePostingStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

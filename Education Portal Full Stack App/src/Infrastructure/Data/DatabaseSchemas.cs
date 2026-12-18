@@ -77,6 +77,7 @@ public static class DatabaseSchemas
         [typeof(FeeSchedule)] = Fees,
         [typeof(FeeInvoice)] = Fees,
         [typeof(FeeInvoiceLine)] = Fees,
+        [typeof(FeePosting)] = Fees,
         [typeof(FeeInstallment)] = Fees,
 
         [typeof(AcademicYear)] = Academics,
