@@ -1,0 +1,197 @@
+using EducationPortal.Application.AcademicCalendar.Common;
+using EducationPortal.Application.Academics.Common;
+using EducationPortal.Application.Attendance.Common;
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using FluentValidation.Results;
+
+namespace EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
+
+/// <summary>One student's status in a register.</summary>
+public sealed record AttendanceMarkInput(Guid StudentId, AttendanceStatus Status, string? Remarks);
+
+/// <summary>
+/// Saves the daily register of a course for a day (EDP-33). The marks must cover the whole active roll of the class, each student
+/// once; the register is created on the first save and updated after. The course's teacher (or an administrator) saves it, the
+/// date is not in the future, and the period lock of the campus is respected. A student marked Absent queues an absence alert for
+/// each guardian with academic notices on, once per student, guardian and day. Needs the Attendance module and the Create right
+/// (Edit to change a register that exists).
+/// </summary>
+[Authorize(Module = ModuleCode.Attendance, Right = AccessRight.Create)]
+public record SaveDailyRegisterCommand
+{
+    public Guid CourseId { get; init; }
+
+    public DateOnly Date { get; init; }
+
+    public IReadOnlyList<AttendanceMarkInput> Marks { get; init; } = [];
+}
+
+public class SaveDailyRegisterCommandValidator : AbstractValidator<SaveDailyRegisterCommand>
+{
+    public SaveDailyRegisterCommandValidator()
+    {
+        RuleFor(c => c.CourseId).NotEmpty();
+        RuleFor(c => c.Marks).NotEmpty();
+        RuleForEach(c => c.Marks).ChildRules(mark =>
+        {
+            mark.RuleFor(m => m.StudentId).NotEmpty();
+            mark.RuleFor(m => m.Status).IsInEnum();
+            mark.RuleFor(m => m.Remarks).MaximumLength(AttendanceMark.RemarksMaxLength);
+        });
+    }
+}
+
+public class SaveDailyRegisterCommandHandler
+{
+    private readonly ICampusAccess _campusAccess;
+    private readonly IApplicationDbContext _context;
+    private readonly IIdentityService _identityService;
+    private readonly ICurrentTenant _tenant;
+    private readonly IUser _user;
+    private readonly TimeProvider _clock;
+
+    public SaveDailyRegisterCommandHandler(
+        IApplicationDbContext context,
+        ICurrentTenant tenant,
+        ICampusAccess campusAccess,
+        IIdentityService identityService,
+        IUser user,
+        TimeProvider clock)
+    {
+        _campusAccess = campusAccess;
+        _context = context;
+        _identityService = identityService;
+        _tenant = tenant;
+        _user = user;
+        _clock = clock;
+    }
+
+    public async Task<Guid> Handle(SaveDailyRegisterCommand request, CancellationToken cancellationToken)
+    {
+        var schoolId = _tenant.SchoolId;
+
+        var courseId = await _context.Courses.ResolveIdAsync(request.CourseId, cancellationToken);
+        var course = await _context.Courses.AsNoTracking()
+            .Where(c => c.Id == courseId)
+            .Select(c => new { c.ClassOfferingId, c.TeacherUserDetailsId, c.CampusId })
+            .SingleAsync(cancellationToken);
+        await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, course.TeacherUserDetailsId, cancellationToken);
+        await _campusAccess.EnsureCampusAsync(course.CampusId, ModuleCode.Attendance, AccessRight.Create, cancellationToken);
+
+        if (request.Date > DataLockRules.Today(_clock))
+        {
+            throw CalendarRules.Invalid(nameof(request.Date), ValidationMessages.AttendanceDateInFuture);
+        }
+
+        await DataLockRules.EnsureOpenAsync(_context, _clock, course.CampusId, DataLockSection.AttendanceStudentDaily, request.Date, cancellationToken);
+
+        var roster = await AttendanceRoster.ActiveStudents(_context, course.ClassOfferingId).ToListAsync(cancellationToken);
+        var rosterByPublicId = roster.ToDictionary(r => r.PublicId);
+        var submitted = request.Marks.Select(m => m.StudentId).ToList();
+        if (submitted.Any(id => !rosterByPublicId.ContainsKey(id)))
+        {
+            throw CalendarRules.Invalid(nameof(request.Marks), ValidationMessages.StudentNotInCourseClass);
+        }
+
+        if (submitted.Distinct().Count() != submitted.Count)
+        {
+            throw CalendarRules.Invalid(nameof(request.Marks), ValidationMessages.AttendanceDuplicateStudent);
+        }
+
+        if (submitted.Count != roster.Count)
+        {
+            throw CalendarRules.Invalid(nameof(request.Marks), ValidationMessages.AttendanceRosterChanged);
+        }
+
+        var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty);
+        var campusId = course.CampusId;
+        var date = request.Date;
+
+        return await _context.ExecuteInTransactionAsync(async token =>
+        {
+            var register = await _context.AttendanceRegisters.FirstOrDefaultAsync(r => r.CourseId == courseId && r.Date == date, token);
+            if (register is null)
+            {
+                register = AttendanceRegister.Create(schoolId, campusId, courseId, date, personId);
+                _context.AttendanceRegisters.Add(register);
+            }
+            else
+            {
+                await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Attendance, AccessRight.Edit, token);
+                register.MarkedBy(personId);
+            }
+
+            // The register needs its key before its marks can point at it.
+            await _context.SaveChangesAsync(token);
+
+            var existingMarks = await _context.AttendanceMarks
+                .Where(m => m.RegisterId == register.Id)
+                .ToDictionaryAsync(m => m.StudentUserDetailsId, token);
+
+            foreach (var input in request.Marks)
+            {
+                var studentId = rosterByPublicId[input.StudentId].Id;
+                if (existingMarks.TryGetValue(studentId, out var mark))
+                {
+                    mark.Change(input.Status, input.Remarks);
+                }
+                else
+                {
+                    _context.AttendanceMarks.Add(AttendanceMark.Create(schoolId, register.Id, studentId, input.Status, input.Remarks));
+                }
+            }
+
+            await QueueAbsenceAlertsAsync(schoolId, campusId, date, request.Marks, rosterByPublicId, token);
+            await _context.SaveChangesAsync(token);
+            return register.PublicId;
+        }, cancellationToken);
+    }
+
+    /// <summary>Queues one alert per guardian of each absent student, skipping the ones already queued for that day.</summary>
+    private async Task QueueAbsenceAlertsAsync(
+        int schoolId,
+        int campusId,
+        DateOnly date,
+        IReadOnlyList<AttendanceMarkInput> marks,
+        IReadOnlyDictionary<Guid, RosterRow> rosterByPublicId,
+        CancellationToken cancellationToken)
+    {
+        var absentStudentIds = marks
+            .Where(m => m.Status == AttendanceStatus.Absent)
+            .Select(m => rosterByPublicId[m.StudentId].Id)
+            .ToList();
+        if (absentStudentIds.Count == 0)
+        {
+            return;
+        }
+
+        var guardians = await _context.ParentStudents.AsNoTracking()
+            .Where(p => p.ReceivesAcademicNotices && absentStudentIds.Contains(p.StudentUserDetailsId))
+            .Select(p => new { p.StudentUserDetailsId, p.ParentUserDetailsId })
+            .ToListAsync(cancellationToken);
+
+        var alreadyQueued = (await _context.AttendanceAbsenceAlerts.AsNoTracking()
+            .Where(a => a.Date == date && absentStudentIds.Contains(a.StudentUserDetailsId))
+            .Select(a => new { a.StudentUserDetailsId, a.GuardianUserDetailsId })
+            .ToListAsync(cancellationToken))
+            .Select(a => (a.StudentUserDetailsId, a.GuardianUserDetailsId))
+            .ToHashSet();
+
+        foreach (var guardian in guardians)
+        {
+            if (alreadyQueued.Add((guardian.StudentUserDetailsId, guardian.ParentUserDetailsId)))
+            {
+                _context.AttendanceAbsenceAlerts.Add(
+                    AttendanceAbsenceAlert.Queue(schoolId, campusId, guardian.StudentUserDetailsId, guardian.ParentUserDetailsId, date));
+            }
+        }
+    }
+}

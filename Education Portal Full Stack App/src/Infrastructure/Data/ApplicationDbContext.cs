@@ -149,6 +149,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
 
+    public DbSet<AttendanceRegister> AttendanceRegisters => Set<AttendanceRegister>();
+
+    public DbSet<AttendanceMark> AttendanceMarks => Set<AttendanceMark>();
+
+    public DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts => Set<AttendanceAbsenceAlert>();
+
     public DbSet<GradingScale> GradingScales => Set<GradingScale>();
 
     public DbSet<GradingBand> GradingBands => Set<GradingBand>();

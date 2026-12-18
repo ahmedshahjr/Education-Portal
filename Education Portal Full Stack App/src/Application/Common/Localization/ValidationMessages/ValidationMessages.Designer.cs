@@ -1470,6 +1470,33 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         /// <summary>
+        ///   Looks up a localized string similar to Attendance cannot be marked for a future date..
+        /// </summary>
+        internal static string AttendanceDateInFuture {
+            get {
+                return ResourceManager.GetString("AttendanceDateInFuture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A student is marked more than once in this register..
+        /// </summary>
+        internal static string AttendanceDuplicateStudent {
+            get {
+                return ResourceManager.GetString("AttendanceDuplicateStudent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The class list changed since the register was opened. Reload it and save again..
+        /// </summary>
+        internal static string AttendanceRosterChanged {
+            get {
+                return ResourceManager.GetString("AttendanceRosterChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A lock cutoff date cannot be in the future..
         /// </summary>
         internal static string DataLockCutoffInFuture {

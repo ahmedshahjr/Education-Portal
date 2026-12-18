@@ -663,4 +663,13 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>فیس مقرر کرنے سے پہلے اسکول کا ملک منتخب کرنا ضروری ہے۔</value>
   </data>
+  <data name="AttendanceDateInFuture" xml:space="preserve">
+    <value>مستقبل کی تاریخ کی حاضری درج نہیں کی جا سکتی۔</value>
+  </data>
+  <data name="AttendanceDuplicateStudent" xml:space="preserve">
+    <value>اس رجسٹر میں ایک طالب علم کی حاضری ایک سے زیادہ بار درج ہے۔</value>
+  </data>
+  <data name="AttendanceRosterChanged" xml:space="preserve">
+    <value>رجسٹر کھولنے کے بعد کلاس کی فہرست بدل گئی۔ اسے دوبارہ لوڈ کر کے دوبارہ محفوظ کریں۔</value>
+  </data>
 </root>

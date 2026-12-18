@@ -1,0 +1,148 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { dateKey } from '../academic-calendar/academic-calendar.logic';
+import { API_BASE_URL, AttendanceStatus } from '../../web-api-client';
+import { AttendanceRegisterPage } from './attendance-register.page';
+import { todayKey } from './attendance-register.logic';
+
+const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+const COURSE = '0190f3a0-0000-7000-8000-000000000001';
+const CAMPUS = '0190f3a0-0000-7000-8000-000000000003';
+const ALI = '0190f3a0-0000-7000-8000-000000000011';
+const SARA = '0190f3a0-0000-7000-8000-000000000012';
+
+interface RollRow {
+  studentId: string;
+  name: string;
+  status: AttendanceStatus;
+  remarks: string;
+}
+
+interface Host {
+  form: { setValue(value: unknown): void; markAllAsTouched(): void };
+  rows(): readonly RollRow[];
+  setStatus(studentId: string, status: AttendanceStatus): void;
+  setRemarks(studentId: string, remarks: string): void;
+}
+
+/** The daily register as the server answers it, with every student Present and no saved register. */
+function dailyRegister(overrides: Record<string, unknown> = {}) {
+  return {
+    courseId: COURSE,
+    courseName: 'Math',
+    campusId: CAMPUS,
+    date: todayKey(),
+    registerId: null,
+    saved: false,
+    locked: false,
+    students: [
+      { studentId: ALI, name: 'Ali Khan', status: 'Present', remarks: null },
+      { studentId: SARA, name: 'Sara Khan', status: 'Present', remarks: null },
+    ],
+    counts: { present: 2, absent: 0, late: 0, excused: 0, halfDay: 0, percentage: 100 },
+    ...overrides,
+  };
+}
+
+async function render() {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+  });
+  const fixture = TestBed.createComponent(AttendanceRegisterPage);
+  const http = TestBed.inject(HttpTestingController);
+  fixture.detectChanges();
+  http.expectOne((r) => r.url.startsWith('/api/Courses')).flush(blob([{ id: COURSE, name: 'Math', classOfferingId: 'o', teacherId: 't' }]));
+  fixture.detectChanges();
+  return {
+    fixture,
+    http,
+    element: fixture.nativeElement as HTMLElement,
+    host: fixture.componentInstance as unknown as Host,
+  };
+}
+
+function button(element: HTMLElement, label: string): HTMLButtonElement {
+  return [...element.querySelectorAll('button')].find((b) => b.textContent?.includes(label)) as HTMLButtonElement;
+}
+
+/** Picks the course and the day, presses Open register and answers the roll the server sends. */
+async function openRegister(
+  ctx: Awaited<ReturnType<typeof render>>,
+  body: Record<string, unknown> = dailyRegister(),
+  date: string = todayKey()
+) {
+  ctx.host.form.setValue({ courseId: COURSE, date });
+  ctx.fixture.detectChanges();
+  button(ctx.element, 'Open register').click();
+  ctx.http
+    .expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET')
+    .flush(body);
+  ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
+  await vi.waitFor(() => {
+    ctx.fixture.detectChanges();
+    expect(ctx.element.textContent).toContain('Ali Khan');
+  });
+}
+
+describe('AttendanceRegisterPage', () => {
+  it('opens the roll with every student present and the attendance percentage', async () => {
+    const ctx = await render();
+
+    await openRegister(ctx);
+
+    const text = ctx.element.textContent ?? '';
+    expect(text).toContain('Sara Khan');
+    expect(text).toContain('Present 2, absent 0');
+    expect(text).toContain('Attendance 100%');
+    expect(text).toContain('not saved yet');
+  });
+
+  it('shows the closed-day notice and does not allow saving on a locked day', async () => {
+    const ctx = await render();
+
+    await openRegister(ctx, dailyRegister({ locked: true }));
+
+    expect(ctx.element.textContent).toContain('closed for attendance');
+    expect(button(ctx.element, 'Save register').disabled).toBe(true);
+  });
+
+  it('refuses a future date in the form and sends no request for it', async () => {
+    const ctx = await render();
+    const tomorrow = dateKey(new Date(Date.now() + 24 * 60 * 60 * 1000));
+
+    ctx.host.form.setValue({ courseId: COURSE, date: tomorrow });
+    ctx.host.form.markAllAsTouched();
+    ctx.fixture.detectChanges();
+
+    expect(ctx.element.textContent).toContain('cannot be marked for a future date');
+    expect(button(ctx.element, 'Open register').disabled).toBe(true);
+    ctx.http.expectNone((r) => r.url.includes('/api/AttendanceRegisters/daily'));
+  });
+
+  it('saves the changed statuses and remarks as the whole roll', async () => {
+    const ctx = await render();
+    await openRegister(ctx);
+    const [ali, sara] = ctx.host.rows();
+
+    ctx.host.setStatus(sara.studentId, AttendanceStatus.Absent);
+    ctx.host.setRemarks(sara.studentId, ' Unwell ');
+    ctx.fixture.detectChanges();
+    button(ctx.element, 'Save register').click();
+
+    const save = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'PUT');
+    expect(save.request.body).toEqual({
+      courseId: COURSE,
+      date: todayKey(),
+      marks: [
+        { studentId: ali.studentId, status: 'Present' },
+        { studentId: sara.studentId, status: 'Absent', remarks: 'Unwell' },
+      ],
+    });
+    save.flush(ali.studentId);
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET').flush(dailyRegister({ saved: true }));
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
+  });
+});

@@ -1,0 +1,46 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
+import { API_BASE_URL, AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto } from '../../web-api-client';
+
+/** One student's mark, as the save sends it. */
+export interface AttendanceMarkRequest {
+  studentId: string;
+  status: AttendanceStatus;
+  remarks?: string;
+}
+
+/**
+ * The daily register API (EDP-33). The generated client sends `DateOnly` values as `toISOString()` (a time and a UTC shift),
+ * which the API refuses, so the dates here are sent as plain `yyyy-MM-dd` (as the school calendar does). The answers are read
+ * with the generated DTOs.
+ */
+@Injectable({ providedIn: 'root' })
+export class AttendanceRegisterApi {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = inject(API_BASE_URL, { optional: true }) ?? '';
+
+  /** The roll of a course for a day, with the saved statuses (Present when not saved yet). */
+  openRegister(courseId: string, date: string): Observable<DailyRegisterDto> {
+    const params = new HttpParams().set('courseId', courseId).set('date', date);
+    return this.http
+      .get<unknown>(`${this.baseUrl}/api/AttendanceRegisters/daily`, { params })
+      .pipe(map((body) => DailyRegisterDto.fromJS(body)));
+  }
+
+  /** Saves the statuses of the whole roll of a course for a day. */
+  saveRegister(courseId: string, date: string, marks: readonly AttendanceMarkRequest[]): Observable<string> {
+    return this.http.put<string>(`${this.baseUrl}/api/AttendanceRegisters/daily`, { courseId, date, marks });
+  }
+
+  /** The saved registers of a course in a date range, newest first. */
+  listRegisters(courseId: string | null, from: string | null, to: string | null): Observable<AttendanceRegisterSummaryDto[]> {
+    let params = new HttpParams();
+    if (courseId) params = params.set('courseId', courseId);
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http
+      .get<unknown[]>(`${this.baseUrl}/api/AttendanceRegisters`, { params })
+      .pipe(map((rows) => rows.map((row) => AttendanceRegisterSummaryDto.fromJS(row))));
+  }
+}

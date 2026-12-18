@@ -140,6 +140,12 @@ public interface IApplicationDbContext
     /// <summary>Holidays on each school's calendar.</summary>
     DbSet<Holiday> Holidays { get; }
 
+    DbSet<AttendanceRegister> AttendanceRegisters { get; }
+
+    DbSet<AttendanceMark> AttendanceMarks { get; }
+
+    DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts { get; }
+
     /// <summary>The cutoff of each operational section per campus (EDP-6).</summary>
     DbSet<PeriodLock> PeriodLocks { get; }
 

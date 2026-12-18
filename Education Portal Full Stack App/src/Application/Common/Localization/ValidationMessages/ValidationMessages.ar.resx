@@ -663,4 +663,13 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>يجب تحديد دولة للمدرسة قبل تحديد الرسوم.</value>
   </data>
+  <data name="AttendanceDateInFuture" xml:space="preserve">
+    <value>لا يمكن تسجيل الحضور لتاريخ في المستقبل.</value>
+  </data>
+  <data name="AttendanceDuplicateStudent" xml:space="preserve">
+    <value>سُجّل أحد الطلاب أكثر من مرة في هذا السجل.</value>
+  </data>
+  <data name="AttendanceRosterChanged" xml:space="preserve">
+    <value>تغيّرت قائمة الفصل منذ فتح السجل. أعد تحميله ثم احفظه مرة أخرى.</value>
+  </data>
 </root>
