@@ -1,6 +1,5 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Communication.Common;
-using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -62,7 +61,7 @@ public class QueueRenewalRemindersCommandHandler
         {
             if (!administrators.TryGetValue(reminder.SchoolId, out var accounts))
             {
-                accounts = await AdministratorAccountsAsync(reminder.SchoolId, cancellationToken);
+                accounts = await SchoolAdministrators.AccountIdsAsync(_identityService, reminder.SchoolId);
                 administrators[reminder.SchoolId] = accounts;
             }
 
@@ -86,20 +85,5 @@ public class QueueRenewalRemindersCommandHandler
         await _context.SaveChangesAsync(cancellationToken);
 
         return reminders.Count;
-    }
-
-    private async Task<IReadOnlyList<string>> AdministratorAccountsAsync(int schoolId, CancellationToken cancellationToken)
-    {
-        var accounts = await _identityService.FindAccountIdsAsync(schoolId, null);
-        var administrators = new List<string>();
-        foreach (var account in accounts)
-        {
-            if (await _identityService.IsInRoleAsync(account, Roles.Administrator))
-            {
-                administrators.Add(account);
-            }
-        }
-
-        return administrators;
     }
 }
