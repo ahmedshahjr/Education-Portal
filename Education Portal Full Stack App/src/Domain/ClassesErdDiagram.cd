@@ -1352,15 +1352,22 @@
       <FileName>Enums\StaffAttendanceStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
-  <Class Name="EducationPortal.Domain.Entities.StaffSalaryChange" Collapsed="true">
+  <Class Name="EducationPortal.Domain.Entities.CountryPackClearanceRequirements" Collapsed="true">
     <Position X="0.5" Y="66.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\CountryPackClearanceRequirements.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.StaffSalaryChange" Collapsed="true">
+    <Position X="0.5" Y="69.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\StaffSalaryChange.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Enum Name="EducationPortal.Domain.Enums.SalaryChangeStatus" Collapsed="true">
-    <Position X="2.75" Y="66.75" Width="1.75" />
+    <Position X="2.75" Y="69.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\SalaryChangeStatus.cs</FileName>

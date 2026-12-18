@@ -772,4 +772,10 @@
   <data name="StaffSalaryChangeNotPending" xml:space="preserve">
     <value>Only a pending salary change can be decided.</value>
   </data>
+  <data name="InventoryNotInMaintenance" xml:space="preserve">
+    <value>Only an asset in maintenance can be marked as repaired.</value>
+  </data>
+  <data name="InventoryRetireIssued" xml:space="preserve">
+    <value>An issued asset cannot be retired. Take it back first.</value>
+  </data>
 </root>

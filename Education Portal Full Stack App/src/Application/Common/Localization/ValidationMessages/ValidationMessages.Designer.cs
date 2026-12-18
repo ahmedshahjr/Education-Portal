@@ -1780,6 +1780,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Only an asset in maintenance can be marked as repaired..
+        /// </summary>
+        internal static string InventoryNotInMaintenance {
+            get {
+                return ResourceManager.GetString("InventoryNotInMaintenance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An issued asset cannot be retired. Take it back first..
+        /// </summary>
+        internal static string InventoryRetireIssued {
+            get {
+                return ResourceManager.GetString("InventoryRetireIssued", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Enter the asset's serial number, name and category, within their length limits.
         /// </summary>
         internal static string InventoryFieldInvalid {

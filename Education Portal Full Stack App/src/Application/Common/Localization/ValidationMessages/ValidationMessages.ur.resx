@@ -772,4 +772,10 @@
   <data name="StaffSalaryChangeNotPending" xml:space="preserve">
     <value>صرف زیرِ التوا تنخواہ کی تبدیلی کا فیصلہ ہو سکتا ہے۔</value>
   </data>
+  <data name="InventoryNotInMaintenance" xml:space="preserve">
+    <value>صرف وہ اثاثہ مرمت شدہ درج ہو سکتا ہے جو دیکھ بھال میں ہو۔</value>
+  </data>
+  <data name="InventoryRetireIssued" xml:space="preserve">
+    <value>سونپا ہوا اثاثہ ریٹائر نہیں ہو سکتا۔ پہلے واپس لیں۔</value>
+  </data>
 </root>
