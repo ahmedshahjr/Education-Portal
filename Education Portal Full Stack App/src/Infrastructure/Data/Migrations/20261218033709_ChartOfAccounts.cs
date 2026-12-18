@@ -131,7 +131,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "accounting",
                 table: "LedgerAccounts",
                 column: "Type");
-
             // ADR-026: row-level security and the TenantFromSchool trigger, as on every tenant-owned table.
             migrationBuilder.Sql("""
                 ALTER TABLE "accounting"."LedgerAccounts" ENABLE ROW LEVEL SECURITY;
