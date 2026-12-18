@@ -79,6 +79,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<StaffAttendance> StaffAttendances => Set<StaffAttendance>();
 
+    public DbSet<LeaveApplication> LeaveApplications => Set<LeaveApplication>();
+
     public DbSet<AccountRole> AccountRoles => Set<AccountRole>();
 
     public DbSet<UserCampus> UserCampuses => Set<UserCampus>();
