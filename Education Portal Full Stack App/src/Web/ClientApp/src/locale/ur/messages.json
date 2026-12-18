@@ -1814,6 +1814,10 @@
     "inventory.historyAsset": "اثاثہ",
     "inventory.historySearch": "تحویل میں تلاش کریں...",
     "inventory.noHistory": "پہلے کبھی نہیں سونپا گیا",
-    "inventory.noHistoryDescription": "یہ اثاثہ ابھی تک کسی کو نہیں سونپا گیا۔"
+    "inventory.noHistoryDescription": "یہ اثاثہ ابھی تک کسی کو نہیں سونپا گیا۔",
+    "dashboard.kpi.activeStudents": "فعال طلبہ",
+    "dashboard.kpi.loadFailed": "ڈیش بورڈ لوڈ نہیں ہو سکا۔ بعد میں دوبارہ کوشش کریں۔",
+    "dashboard.kpi.loading": "ڈیش بورڈ لوڈ ہو رہا ہے…",
+    "dashboard.kpi.empty": "آپ کے ماڈیولز اور کیمپسز کے لیے ابھی ڈیش بورڈ کے اعداد و شمار موجود نہیں ہیں۔"
   }
 }

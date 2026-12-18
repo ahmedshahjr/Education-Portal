@@ -1812,6 +1812,10 @@
     "inventory.historyAsset": "Asset",
     "inventory.historySearch": "Search custody...",
     "inventory.noHistory": "Never handed over",
-    "inventory.noHistoryDescription": "This asset has not been handed to anyone yet."
+    "inventory.noHistoryDescription": "This asset has not been handed to anyone yet.",
+    "dashboard.kpi.activeStudents": "Active students",
+    "dashboard.kpi.loadFailed": "The dashboard could not be loaded. Try again later.",
+    "dashboard.kpi.loading": "Loading the dashboard…",
+    "dashboard.kpi.empty": "There are no dashboard figures for your modules and campuses yet."
   }
 }
