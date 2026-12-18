@@ -684,4 +684,16 @@
   <data name="StatementPeriodInvalid" xml:space="preserve">
     <value>يجب أن يكون تاريخ النهاية في أو بعد تاريخ البداية.</value>
   </data>
+  <data name="FeeHeadCodeTaken" xml:space="preserve">
+    <value>يوجد بالفعل نوع رسوم بهذا الرمز في المدرسة.</value>
+  </data>
+  <data name="FeeScheduleExists" xml:space="preserve">
+    <value>يوجد جدول رسوم لهذا النوع والصف والسنة في الفرع بالفعل.</value>
+  </data>
+  <data name="FeeHeadInactive" xml:space="preserve">
+    <value>نوع الرسوم هذا غير نشط. فعّله قبل تحديد جدول له.</value>
+  </data>
+  <data name="FeesNeedCountry" xml:space="preserve">
+    <value>يجب تحديد دولة للمدرسة قبل تحديد الرسوم.</value>
+  </data>
 </root>
