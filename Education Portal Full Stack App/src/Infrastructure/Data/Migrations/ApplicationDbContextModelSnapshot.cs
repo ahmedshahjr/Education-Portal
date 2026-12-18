@@ -2057,7 +2057,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("Body")
-                        .HasColumnType("text");
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
 
                     b.Property<int>("Channel")
                         .HasColumnType("integer");
@@ -2072,7 +2073,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("LastError")
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
@@ -2088,7 +2090,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<string>("RecipientAccountId")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
 
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
@@ -2098,14 +2101,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<string>("SourceKey")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
                     b.Property<string>("Subject")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
@@ -2116,9 +2121,12 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("Channel");
 
-                    b.HasIndex("Status");
+                    b.HasIndex("Status", "NextAttemptAt");
 
                     b.HasIndex("TenantId", "SchoolId");
+
+                    b.HasIndex("SchoolId", "RecipientAccountId", "Channel", "SourceKey")
+                        .IsUnique();
 
                     b.ToTable("OutboxMessages", "communication");
                 });

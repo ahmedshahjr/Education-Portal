@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Communication.Outbox.DispatchOutbox;
+using EducationPortal.Application.Communication.Outbox.QueueRenewalReminders;
 using EducationPortal.Web.Services;
 using Microsoft.EntityFrameworkCore;
 using Quartz;
@@ -67,6 +68,9 @@ public sealed class OutboxDispatchJob : IJob
         var currentTenant = services.GetRequiredService<CurrentTenant>();
         currentTenant.Set(new ResolvedTenant(master.Id, master.TenantId, IsMaster: true));
         currentTenant.GrantMasterBypass();
+
+        // Reminders become outbox messages first, so this run can send them.
+        await services.GetRequiredService<QueueRenewalRemindersCommandHandler>().Handle(new QueueRenewalRemindersCommand { Now = now }, cancellationToken);
 
         var handler = services.GetRequiredService<DispatchOutboxCommandHandler>();
         return await handler.Handle(new DispatchOutboxCommand { Now = now }, cancellationToken);
