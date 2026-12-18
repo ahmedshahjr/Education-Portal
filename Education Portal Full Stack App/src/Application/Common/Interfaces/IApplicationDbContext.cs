@@ -150,6 +150,10 @@ public interface IApplicationDbContext
 
     DbSet<LedgerAccount> LedgerAccounts { get; }
 
+    DbSet<JournalEntry> JournalEntries { get; }
+
+    DbSet<JournalLine> JournalLines { get; }
+
     /// <summary>Holidays on each school's calendar.</summary>
     DbSet<Holiday> Holidays { get; }
 
