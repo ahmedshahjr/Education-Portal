@@ -1761,6 +1761,14 @@
     "exitClearances.complete": "إكمال المغادرة",
     "exitClearances.signedOff": "صادق القسم على التسوية.",
     "exitClearances.completed": "اكتملت المغادرة.",
-    "exitClearances.started": "تم فتح تسوية المغادرة."
+    "exitClearances.started": "تم فتح تسوية المغادرة.",
+    "inventory.maintenanceDone": "تم إصلاح الأصل وهو متاح الآن.",
+    "inventory.retired": "تم إخراج الأصل من الخدمة.",
+    "inventory.maintenanceHeading": "الإصلاح وإعادة الخدمة",
+    "inventory.inMaintenance": "أصل قيد الصيانة",
+    "inventory.markRepaired": "تسجيل كمُصلَح",
+    "inventory.retireHeading": "إخراج أصل من الخدمة",
+    "inventory.retirable": "الأصل",
+    "inventory.retire": "إخراج من الخدمة"
   }
 }

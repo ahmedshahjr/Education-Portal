@@ -1,8 +1,10 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
+using EducationPortal.Application.Inventory.Commands.FinishAssetMaintenance;
 using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
 using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
+using EducationPortal.Application.Inventory.Commands.RetireInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -107,6 +109,56 @@ public class InventoryTests : TestBase
         var campusOfThree = await TestApp.MainCampusPublicIdAsync(three.Id);
         TestApp.UseTenant(three.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campusOfThree, SerialNumber = "X-1", Name = "Thing", Category = "Misc" }));
+    }
+
+    [Test]
+    public async Task ShouldFinishMaintenanceAndRetireAnAssetForDisposal()
+    {
+        var school = await SetUpSchoolAsync("Inventory Disposal", "inventory-disposal.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Sara", "Ahmed");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "PRJ-9", Name = "Projector", Category = "AV" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
+
+        // Taken back needing a repair, then repaired and available again.
+        await TestApp.SendAsync(new ReturnAssetCustodyCommand { UnitId = unit, NeedsRepair = true });
+        await TestApp.SendAsync(new FinishAssetMaintenanceCommand { UnitId = unit });
+        (await ListAsync(campus)).Single().Status.ShouldBe(InventoryStatus.Available);
+
+        // Retired for disposal: kept on the register, never issued again.
+        await TestApp.SendAsync(new RetireInventoryUnitCommand { UnitId = unit });
+        (await ListAsync(campus)).Single().Status.ShouldBe(InventoryStatus.Retired);
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" }));
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new FinishAssetMaintenanceCommand { UnitId = unit }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseToRetireAnIssuedAssetOrFinishMaintenanceOfAnAvailableOne()
+    {
+        var school = await SetUpSchoolAsync("Inventory Refusals", "inventory-refusals.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Noor", "Ali");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "TAB-2", Name = "Tablet", Category = "IT" });
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new FinishAssetMaintenanceCommand { UnitId = unit }));
+
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new RetireInventoryUnitCommand { UnitId = unit }));
+        (await ListAsync(campus)).Single().Status.ShouldBe(InventoryStatus.Issued);
+    }
+
+    [Test]
+    public async Task ShouldRefuseMaintenanceAndDisposalWhenTheModuleIsOff()
+    {
+        var school = await SetUpSchoolAsync("Inventory Disposal Off", "inventory-disposal-off.localhost", includeInventory: false);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new RetireInventoryUnitCommand { UnitId = Guid.NewGuid() }));
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new FinishAssetMaintenanceCommand { UnitId = Guid.NewGuid() }));
+        campus.ShouldNotBe(Guid.Empty);
     }
 
     private static async Task<IReadOnlyList<InventoryUnitDto>> ListAsync(Guid? campus) =>

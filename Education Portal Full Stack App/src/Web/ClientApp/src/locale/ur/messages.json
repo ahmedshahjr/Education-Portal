@@ -1761,6 +1761,14 @@
     "exitClearances.complete": "رخصتی مکمل کریں",
     "exitClearances.signedOff": "محکمے نے تصدیق کر دی۔",
     "exitClearances.completed": "رخصتی مکمل ہو گئی۔",
-    "exitClearances.started": "رخصتی کی کلیئرنس کھل گئی۔"
+    "exitClearances.started": "رخصتی کی کلیئرنس کھل گئی۔",
+    "inventory.maintenanceDone": "اثاثہ مرمت ہو گیا اور اب دستیاب ہے۔",
+    "inventory.retired": "اثاثہ ریٹائر کر دیا گیا۔",
+    "inventory.maintenanceHeading": "مرمت اور دوبارہ استعمال",
+    "inventory.inMaintenance": "دیکھ بھال میں اثاثہ",
+    "inventory.markRepaired": "مرمت شدہ درج کریں",
+    "inventory.retireHeading": "اثاثہ ریٹائر کریں",
+    "inventory.retirable": "اثاثہ",
+    "inventory.retire": "ریٹائر کریں"
   }
 }
