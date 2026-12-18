@@ -10,6 +10,7 @@ public class ExamTerm : BaseAuditableEntity, ITenantOwned
 {
     public const int NameMaxLength = 100;
     public const int AcademicYearMaxLength = 20;
+    public const int AccountIdMaxLength = 450;
 
     private ExamTerm()
     {
@@ -51,4 +52,26 @@ public class ExamTerm : BaseAuditableEntity, ITenantOwned
     public string AcademicYear { get; private set; } = string.Empty;
 
     public int GradingScaleId { get; private set; }
+
+    /// <summary>True once the principal publishes the term: its approved marks become the results and its marks are locked (EDP-37).</summary>
+    public bool IsPublished { get; private set; }
+
+    public DateTimeOffset? PublishedAt { get; private set; }
+
+    public string? PublishedByAccountId { get; private set; }
+
+    /// <summary>Publishes the term. Only the caller checks that every paper is approved; publishing is not repeated.</summary>
+    public void Publish(string publisherAccountId, DateTimeOffset at)
+    {
+        if (IsPublished)
+        {
+            throw new InvalidOperationException("The exam term is already published.");
+        }
+
+        var trimmed = (publisherAccountId ?? string.Empty).Trim();
+        ArgumentException.ThrowIfNullOrWhiteSpace(trimmed, nameof(publisherAccountId));
+        IsPublished = true;
+        PublishedAt = at;
+        PublishedByAccountId = trimmed;
+    }
 }

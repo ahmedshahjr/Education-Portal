@@ -799,4 +799,16 @@
   <data name="ExamCourseOtherCampus" xml:space="preserve">
     <value>المادة تابعة لفرع آخر غير فرع الفترة الامتحانية. اختر مادة من فرع الفترة.</value>
   </data>
+  <data name="ExamTermNotPublished" xml:space="preserve">
+    <value>لم تُنشر النتائج بعد. ينشرها المدير بعد اعتماد كل الكشوف.</value>
+  </data>
+  <data name="ExamTermNotAllApproved" xml:space="preserve">
+    <value>يجب اعتماد كشف كل مادة قبل نشر الفترة الامتحانية.</value>
+  </data>
+  <data name="ExamTermAlreadyPublished" xml:space="preserve">
+    <value>هذه الفترة الامتحانية منشورة بالفعل.</value>
+  </data>
+  <data name="ExamTermHasNoPapers" xml:space="preserve">
+    <value>أضف مادة واحدة على الأقل قبل نشر الفترة.</value>
+  </data>
 </root>

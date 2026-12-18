@@ -799,4 +799,16 @@
   <data name="ExamCourseOtherCampus" xml:space="preserve">
     <value>The course belongs to another campus than the exam term. Pick a course of the term's campus.</value>
   </data>
+  <data name="ExamTermNotPublished" xml:space="preserve">
+    <value>Results are not published yet. The principal publishes the term once every mark sheet is approved.</value>
+  </data>
+  <data name="ExamTermNotAllApproved" xml:space="preserve">
+    <value>Every subject paper must have an approved mark sheet before the term can be published.</value>
+  </data>
+  <data name="ExamTermAlreadyPublished" xml:space="preserve">
+    <value>This exam term is already published.</value>
+  </data>
+  <data name="ExamTermHasNoPapers" xml:space="preserve">
+    <value>Add at least one subject paper before publishing the term.</value>
+  </data>
 </root>

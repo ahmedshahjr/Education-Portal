@@ -1641,6 +1641,42 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Results are not published yet. The principal publishes the term once every mark sheet is approved.
+        /// </summary>
+        internal static string ExamTermNotPublished {
+            get {
+                return ResourceManager.GetString("ExamTermNotPublished", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every subject paper must have an approved mark sheet before the term can be published.
+        /// </summary>
+        internal static string ExamTermNotAllApproved {
+            get {
+                return ResourceManager.GetString("ExamTermNotAllApproved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This exam term is already published.
+        /// </summary>
+        internal static string ExamTermAlreadyPublished {
+            get {
+                return ResourceManager.GetString("ExamTermAlreadyPublished", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add at least one subject paper before publishing the term.
+        /// </summary>
+        internal static string ExamTermHasNoPapers {
+            get {
+                return ResourceManager.GetString("ExamTermHasNoPapers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A lock cutoff date cannot be in the future..
         /// </summary>
         internal static string DataLockCutoffInFuture {

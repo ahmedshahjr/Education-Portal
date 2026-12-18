@@ -4,9 +4,11 @@ using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Exams.Commands.CreateExamPaper;
 using EducationPortal.Application.Exams.Commands.CreateExamTerm;
+using EducationPortal.Application.Exams.Commands.PublishExamTerm;
 using EducationPortal.Application.Exams.Commands.ReviewMarkSheet;
 using EducationPortal.Application.Exams.Commands.SubmitMarkSheet;
 using EducationPortal.Application.Exams.Common;
+using EducationPortal.Application.Exams.Queries.GetExamResults;
 using EducationPortal.Application.Exams.Queries.GetExamTerms;
 using EducationPortal.Application.Exams.Queries.GetMarkSheet;
 using EducationPortal.Application.Exams.Queries.GetMarkSheets;
@@ -191,6 +193,52 @@ public class MarkSheetApprovalTests : TestBase
         var zain = await AdmitAndEnrolAsync("Zain", offering.PublicId);
 
         return new Setup(school, await CampusPublicIdAsync(campusId), course.PublicId, scale.PublicId, ali, sara, zain, domain, submitterId, principalId);
+    }
+
+    [Test]
+    public async Task ShouldPublishOnceEveryPaperIsApprovedAndShowOnlyTheApprovedMarks()
+    {
+        var setUp = await SetUpAsync("Exam Publish", "exam-publish.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId }));
+
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await RecordAsync(assessmentId, setUp.Sara, 35m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId }));
+
+        var results = await TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId });
+        var ali = results.Single(r => r.StudentName == "Ali Khan");
+        ali.Percentage.ShouldBe(80m);
+        ali.Subjects.ShouldHaveSingleItem().Passed.ShouldBeTrue();
+        var sara = results.Single(r => r.StudentName == "Sara Khan");
+        sara.Subjects.ShouldHaveSingleItem().Passed.ShouldBeFalse();
+        var zain = results.Single(r => r.StudentName == "Zain Khan");
+        zain.Total.ShouldBe(0m);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId }));
+        await Should.ThrowAsync<ValidationException>(() => RecordAsync(assessmentId, setUp.Zain, 50m));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheResultsOfATermUntilItIsPublished()
+    {
+        var setUp = await SetUpAsync("Exam Partial", "exam-partial.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var approvedPaper = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = approvedPaper });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = approvedPaper });
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId }));
     }
 
     private static void AsSubmitter(Setup setUp) => TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
