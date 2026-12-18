@@ -1983,5 +1983,14 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("LibraryFieldInvalid", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The end date must be on or after the start date..
+        /// </summary>
+        internal static string StatementPeriodInvalid {
+            get {
+                return ResourceManager.GetString("StatementPeriodInvalid", resourceCulture);
+            }
+        }
     }
 }
