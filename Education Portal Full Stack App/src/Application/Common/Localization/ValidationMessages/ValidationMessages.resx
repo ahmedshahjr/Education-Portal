@@ -763,4 +763,10 @@
   <data name="LibraryFieldInvalid" xml:space="preserve">
     <value>Check the title, author, category, barcode and shelf location; each is within its length limit.</value>
   </data>
+  <data name="InventoryNotInMaintenance" xml:space="preserve">
+    <value>Only an asset in maintenance can be marked as repaired.</value>
+  </data>
+  <data name="InventoryRetireIssued" xml:space="preserve">
+    <value>An issued asset cannot be retired. Take it back first.</value>
+  </data>
 </root>
