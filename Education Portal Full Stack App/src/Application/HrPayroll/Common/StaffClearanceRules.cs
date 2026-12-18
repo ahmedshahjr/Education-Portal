@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +13,23 @@ namespace EducationPortal.Application.HrPayroll.Common;
 /// </summary>
 public static class StaffClearanceRules
 {
+    /// <summary>
+    /// Checks every clearance the country pack requires (see <see cref="CountryPackClearanceRequirements"/>). A pack that
+    /// requires none passes at once. The first missing clearance is refused.
+    /// </summary>
+    public static async Task EnsureRequiredForPackAsync(
+        IApplicationDbContext context,
+        TimeProvider clock,
+        int staffId,
+        string packCode,
+        CancellationToken cancellationToken)
+    {
+        foreach (var type in CountryPackClearanceRequirements.For(packCode))
+        {
+            await EnsureClearedAsync(context, clock, staffId, type, cancellationToken);
+        }
+    }
+
     public static async Task EnsureClearedAsync(
         IApplicationDbContext context,
         TimeProvider clock,

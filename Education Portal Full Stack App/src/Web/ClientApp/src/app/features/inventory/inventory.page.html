@@ -122,6 +122,32 @@
           i18n-emptyDescription="@@inventory.noHistoryDescription"
         />
       }
+
+      <h2 class="inventory__heading" i18n="@@inventory.maintenanceHeading">Repair and return to service</h2>
+      <form class="inventory__form" [formGroup]="maintenanceForm" (ngSubmit)="finishMaintenance()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.inMaintenance">Asset in maintenance</mat-label>
+          <mat-select formControlName="unitId">
+            @for (unit of inMaintenance(); track unit.id) {
+              <mat-option [value]="unit.id">{{ unit.serialNumber }} · {{ unit.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.markRepaired">Mark as repaired</button>
+      </form>
+
+      <h2 class="inventory__heading" i18n="@@inventory.retireHeading">Retire an asset</h2>
+      <form class="inventory__form" [formGroup]="retireForm" (ngSubmit)="retire()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.retirable">Asset</mat-label>
+          <mat-select formControlName="unitId">
+            @for (unit of retirable(); track unit.id) {
+              <mat-option [value]="unit.id">{{ unit.serialNumber }} · {{ unit.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.retire">Retire</button>
+      </form>
     }
   </mat-card-content>
 </mat-card>

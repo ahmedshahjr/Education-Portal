@@ -115,6 +115,22 @@ export class InventoryPage {
     needsRepair: [false],
   });
 
+  /** Assets in maintenance can be marked repaired; any asset not issued or retired can be retired for disposal. */
+  protected readonly inMaintenance = computed(() => (this.units() ?? []).filter((u) => u.status === InventoryStatus.Maintenance));
+  readonly retirable = computed(() =>
+    (this.units() ?? []).filter((u) => u.status === InventoryStatus.Available || u.status === InventoryStatus.Maintenance),
+  );
+
+  /** The maintenance form: an asset in maintenance that is now repaired. */
+  readonly maintenanceForm = this.formBuilder.nonNullable.group({
+    unitId: ['', Validators.required],
+  });
+
+  /** The disposal form: an asset that is retired for good (write-off or disposal). */
+  readonly retireForm = this.formBuilder.nonNullable.group({
+    unitId: ['', Validators.required],
+  });
+
   protected readonly maxSerial = SERIAL_NUMBER_MAX_LENGTH;
   protected readonly maxName = ASSET_NAME_MAX_LENGTH;
   protected readonly maxCategory = ASSET_CATEGORY_MAX_LENGTH;
@@ -228,6 +244,50 @@ export class InventoryPage {
         this.saving.set(false);
         this.returnForm.reset({ unitId: '', returnCondition: '', needsRepair: false });
         this.toast.success($localize`:@@inventory.returned:The asset is returned.`);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  finishMaintenance(): void {
+    if (this.maintenanceForm.invalid) {
+      this.maintenanceForm.markAllAsTouched();
+      return;
+    }
+
+    const unitId = this.maintenanceForm.getRawValue().unitId;
+    this.saving.set(true);
+    this.inventory.finishMaintenance(unitId).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.maintenanceForm.reset({ unitId: '' });
+        this.toast.success($localize`:@@inventory.maintenanceDone:The asset is repaired and available.`);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  retire(): void {
+    if (this.retireForm.invalid) {
+      this.retireForm.markAllAsTouched();
+      return;
+    }
+
+    const unitId = this.retireForm.getRawValue().unitId;
+    this.saving.set(true);
+    this.inventory.retire(unitId).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.retireForm.reset({ unitId: '' });
+        this.toast.success($localize`:@@inventory.retired:The asset is retired.`);
         this.load();
       },
       error: (error: unknown) => {

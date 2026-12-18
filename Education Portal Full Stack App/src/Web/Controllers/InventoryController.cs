@@ -1,6 +1,8 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Inventory.Commands.FinishAssetMaintenance;
 using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
 using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
+using EducationPortal.Application.Inventory.Commands.RetireInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
 using EducationPortal.Application.Inventory.Queries.GetAssetCustodyHistory;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
@@ -19,7 +21,9 @@ public class InventoryController(
     GetAssetCustodyHistoryQueryHandler getHistory,
     RegisterInventoryUnitCommandHandler register,
     IssueAssetCustodyCommandHandler issue,
-    ReturnAssetCustodyCommandHandler returnAsset) : ApiControllerBase
+    ReturnAssetCustodyCommandHandler returnAsset,
+    FinishAssetMaintenanceCommandHandler finishMaintenance,
+    RetireInventoryUnitCommandHandler retire) : ApiControllerBase
 {
     [HttpGet("units")]
     [EndpointSummary("List the serialized assets")]
@@ -73,6 +77,30 @@ public class InventoryController(
         var request = command with { UnitId = id };
         await rules.CheckAsync(request, cancellationToken);
         await returnAsset.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("units/{id:guid}/maintenance-finished")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Mark an asset repaired")]
+    [EndpointDescription("Makes an asset in maintenance available again. Needs the Inventory module and the Edit right on the campus.")]
+    public async Task<IActionResult> FinishMaintenance(Guid id, CancellationToken cancellationToken)
+    {
+        var request = new FinishAssetMaintenanceCommand { UnitId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await finishMaintenance.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("units/{id:guid}/retire")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Retire an asset")]
+    [EndpointDescription("Retires an asset for disposal or write-off. An issued asset must be returned first. Needs the Inventory module and the Approve right on the campus.")]
+    public async Task<IActionResult> Retire(Guid id, CancellationToken cancellationToken)
+    {
+        var request = new RetireInventoryUnitCommand { UnitId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await retire.Handle(request, cancellationToken);
         return NoContent();
     }
 }
