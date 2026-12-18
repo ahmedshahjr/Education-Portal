@@ -71,10 +71,15 @@ public class UserDetailsConfiguration : IEntityTypeConfiguration<UserDetails>
         builder.Property(u => u.MiddleName).HasMaxLength(UserDetails.NameMaxLength);
         builder.Property(u => u.LastName).IsRequired().HasMaxLength(UserDetails.NameMaxLength);
         builder.Property(u => u.Phone).HasMaxLength(ContactRules.PhoneMaxLength);
+        builder.Property(u => u.PhoneE164).HasMaxLength(ContactRules.PhoneMaxDigits + 1);
         builder.Property(u => u.IdentityNumberEncrypted).HasMaxLength(UserDetails.IdentityNumberEncryptedMaxLength);
 
         // The school's people are listed and filtered by school (ENG-EF-09).
         builder.HasIndex(u => new { u.SchoolId, u.UserType });
+
+        // Sign-in by phone looks the number up within the school. Not unique: two people with one number make it ambiguous,
+        // and sign-in then refuses it rather than guessing (EDP-51).
+        builder.HasIndex(u => new { u.SchoolId, u.PhoneE164 });
     }
 }
 

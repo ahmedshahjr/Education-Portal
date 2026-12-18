@@ -4,6 +4,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { BrandingService } from '../../core/branding/branding.service';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { MasterOverviewComponent } from '../overview/master-overview.component';
+import { DashboardKpisComponent } from './dashboard-kpis/dashboard-kpis.component';
 
 /**
  * The start page after sign-in. The master tenant (the software seller, which owns no school) sees every school and its
@@ -11,7 +12,7 @@ import { MasterOverviewComponent } from '../overview/master-overview.component';
  */
 @Component({
   selector: 'app-home-page',
-  imports: [MatCardModule, PageHeaderComponent, MasterOverviewComponent],
+  imports: [MatCardModule, PageHeaderComponent, MasterOverviewComponent, DashboardKpisComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',

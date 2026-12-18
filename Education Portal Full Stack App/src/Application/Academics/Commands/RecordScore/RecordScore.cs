@@ -1,3 +1,4 @@
+using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
@@ -57,6 +58,18 @@ public class RecordScoreCommandHandler
         var assessment = await _context.Assessments.AsNoTracking().FirstAsync(a => a.Id == assessmentId, cancellationToken);
         var course = await _context.Courses.AsNoTracking().FirstAsync(c => c.Id == assessment.CourseId, cancellationToken);
         await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, course.TeacherUserDetailsId, cancellationToken);
+
+        // A paper's marks are locked once its mark sheet is submitted or approved (EDP-36).
+        var sheetStatus = await (
+            from paper in _context.ExamPapers.AsNoTracking()
+            join sheet in _context.MarkSheets.AsNoTracking() on paper.Id equals sheet.ExamPaperId
+            where paper.AssessmentId == assessmentId
+            select (MarkSheetStatus?)sheet.Status)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (sheetStatus is MarkSheetStatus.Submitted or MarkSheetStatus.Approved)
+        {
+            throw CalendarRules.Invalid(nameof(request.Value), ValidationMessages.ExamMarkSheetLocked);
+        }
 
         if (request.Value > assessment.MaximumScore)
         {

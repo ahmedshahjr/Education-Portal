@@ -1,0 +1,87 @@
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Exams.Commands.CreateExamPaper;
+using EducationPortal.Application.Exams.Commands.CreateExamTerm;
+using EducationPortal.Application.Exams.Commands.PublishExamTerm;
+using EducationPortal.Application.Exams.Common;
+using EducationPortal.Application.Exams.Queries.GetExamResults;
+using EducationPortal.Application.Exams.Queries.GetExamTerms;
+using EducationPortal.Application.Exams.Queries.GetMarkSheets;
+using EducationPortal.Web.Filters;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EducationPortal.Web.Controllers;
+
+/// <summary>Exam terms and their subject papers (EDP-36).</summary>
+[Route("api/ExamTerms")]
+[Microsoft.AspNetCore.Authorization.Authorize]
+public class ExamTermsController(
+    IRequestRules rules,
+    GetExamTermsQueryHandler getExamTerms,
+    GetMarkSheetsQueryHandler getMarkSheets,
+    CreateExamTermCommandHandler createExamTerm,
+    CreateExamPaperCommandHandler createExamPaper,
+    PublishExamTermCommandHandler publishExamTerm,
+    GetExamResultsQueryHandler getExamResults) : ApiControllerBase
+{
+    [HttpGet]
+    [EndpointSummary("List exam terms")]
+    [EndpointDescription("Returns the exam terms of the campuses the user may see, with the number of papers and approved mark sheets. Needs the Exams module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<ExamTermDto>>> GetExamTerms(CancellationToken cancellationToken)
+    {
+        var query = new GetExamTermsQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getExamTerms.Handle(query, cancellationToken));
+    }
+
+    [HttpPost]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Create an exam term")]
+    [EndpointDescription("Creates an exam term for a campus and academic year, graded with one of the school's grading scales. Needs the Exams module and the Create right on the campus.")]
+    public async Task<ActionResult<Guid>> CreateExamTerm(CreateExamTermCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await createExamTerm.Handle(command, cancellationToken));
+    }
+
+    [HttpGet("{termId:guid}/mark-sheets")]
+    [EndpointSummary("List the mark sheets of an exam term")]
+    [EndpointDescription("Returns the subject papers of the term with the state of each mark sheet. Needs the Exams module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MarkSheetSummaryDto>>> GetMarkSheets(Guid termId, CancellationToken cancellationToken)
+    {
+        var query = new GetMarkSheetsQuery { ExamTermId = termId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMarkSheets.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("papers")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Add a subject paper to an exam term")]
+    [EndpointDescription("Adds a course's paper to the term with its date, maximum and passing marks and weight. Its draft mark sheet is created with it. Needs the Exams module and the Create right.")]
+    public async Task<ActionResult<Guid>> CreateExamPaper(CreateExamPaperCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await createExamPaper.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("{termId:guid}/publish")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Publish an exam term")]
+    [EndpointDescription("Publishes the term once every subject paper has an approved mark sheet. Its results are then shown and its marks locked. Refused while the ExamsPublishing period lock is closed. Needs the Exams module and the Approve right.")]
+    public async Task<ActionResult> PublishExamTerm(Guid termId, CancellationToken cancellationToken)
+    {
+        var command = new PublishExamTermCommand { ExamTermId = termId };
+        await rules.CheckAsync(command, cancellationToken);
+        await publishExamTerm.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("{termId:guid}/results")]
+    [EndpointSummary("Get the results of a published exam term")]
+    [EndpointDescription("Returns each student's approved marks per subject, with total and percentage. Refused until the term is published. Needs the Exams module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<ExamResultRowDto>>> GetExamResults(Guid termId, CancellationToken cancellationToken)
+    {
+        var query = new GetExamResultsQuery { ExamTermId = termId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getExamResults.Handle(query, cancellationToken));
+    }
+}

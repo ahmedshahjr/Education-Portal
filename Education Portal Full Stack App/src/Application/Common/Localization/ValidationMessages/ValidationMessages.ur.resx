@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -356,6 +356,9 @@
   </data>
   <data name="LongitudeInvalid" xml:space="preserve">
     <value>طول البلد -180 اور 180 کے درمیان ہونا چاہیے۔</value>
+  </data>
+  <data name="SignInIdentifierInvalid" xml:space="preserve">
+    <value>ای میل پتہ درج کریں، یا ملک کے کوڈ کے ساتھ فون نمبر، جیسے +92 300 1234567۔</value>
   </data>
   <data name="PhoneInvalid" xml:space="preserve">
     <value>فون نمبر میں 7 سے 15 ہندسے ہوں اور آغاز میں + ہو سکتا ہے۔</value>
@@ -777,5 +780,38 @@
   </data>
   <data name="InventoryRetireIssued" xml:space="preserve">
     <value>سونپا ہوا اثاثہ ریٹائر نہیں ہو سکتا۔ پہلے واپس لیں۔</value>
+  </data>
+  <data name="ExamMarkSheetLocked" xml:space="preserve">
+    <value>یہ مارک شیٹ جمع یا منظور ہو چکی ہے، اس لیے اس کے نمبر تبدیل نہیں ہو سکتے۔ پرنسپل سے واپس کروائیں۔</value>
+  </data>
+  <data name="ExamSubmitterCannotReview" xml:space="preserve">
+    <value>جس شخص نے یہ نمبر جمع کیے ہیں وہ انہیں منظور یا واپس نہیں کر سکتا۔</value>
+  </data>
+  <data name="ExamReturnRemarksRequired" xml:space="preserve">
+    <value>استاد کے لیے وضاحت لکھیں کہ کیا درست کرنا ہے۔</value>
+  </data>
+  <data name="ExamPassingMarksOutOfRange" xml:space="preserve">
+    <value>پاس نمبر صفر اور پرچے کے زیادہ سے زیادہ نمبروں کے درمیان ہونے چاہئیں۔</value>
+  </data>
+  <data name="ExamPaperExists" xml:space="preserve">
+    <value>اس کورس کا اس امتحانی دور میں پہلے سے ایک پرچہ موجود ہے۔</value>
+  </data>
+  <data name="ExamMarkSheetWrongState" xml:space="preserve">
+    <value>یہ مارک شیٹ اپنی موجودہ حالت سے اس حالت میں نہیں جا سکتی۔</value>
+  </data>
+  <data name="ExamCourseOtherCampus" xml:space="preserve">
+    <value>یہ کورس امتحانی دور کے کیمپس سے مختلف کیمپس کا ہے۔ اسی کیمپس کا کورس منتخب کریں۔</value>
+  </data>
+  <data name="ExamTermNotPublished" xml:space="preserve">
+    <value>نتائج ابھی شائع نہیں ہوئے۔ پرنسپل تمام مارک شیٹس منظور ہونے کے بعد دور شائع کرتا ہے۔</value>
+  </data>
+  <data name="ExamTermNotAllApproved" xml:space="preserve">
+    <value>دور شائع کرنے سے پہلے ہر پرچے کی مارک شیٹ منظور ہونی چاہیے۔</value>
+  </data>
+  <data name="ExamTermAlreadyPublished" xml:space="preserve">
+    <value>یہ امتحانی دور پہلے ہی شائع ہو چکا ہے۔</value>
+  </data>
+  <data name="ExamTermHasNoPapers" xml:space="preserve">
+    <value>دور شائع کرنے سے پہلے کم از کم ایک پرچہ شامل کریں۔</value>
   </data>
 </root>

@@ -280,16 +280,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/library/library.page').then((m) => m.LibraryPage),
       },
       {
-        path: 'admissions',
-        canActivate: [moduleGuard(MODULE_CODES.admissions), rightsGuard(MODULE_CODES.admissions, AccessRight.View)],
-        loadComponent: () => import('./features/admissions/admissions.page').then((m) => m.AdmissionsPage),
-      },
-      {
-        path: 'data-locks',
-        canActivate: [moduleGuard(MODULE_CODES.dataLocks), rightsGuard(MODULE_CODES.dataLocks, AccessRight.View)],
-        loadComponent: () => import('./features/data-locks/data-locks.page').then((m) => m.DataLocksPage),
-      },
-      {
         path: 'academic-calendar',
         canActivate: [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
@@ -357,23 +347,6 @@ export const routes: Routes = [
         loadComponent: () => import('./features/staff/staff-profile.page').then((m) => m.StaffProfilePage),
       },
       {
-        path: 'students',
-        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.View)],
-        loadComponent: () =>
-          import('./features/student-directory/student-directory.page').then((m) => m.StudentDirectoryPage),
-      },
-      {
-        path: 'households',
-        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.View)],
-        loadComponent: () => import('./features/households/households.page').then((m) => m.HouseholdsPage),
-      },
-      {
-        path: 'households/:id',
-        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.View)],
-        loadComponent: () =>
-          import('./features/households/household-profile.page').then((m) => m.HouseholdProfilePage),
-      },
-      {
         path: 'class-offerings',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
         loadComponent: () =>
@@ -429,16 +402,6 @@ export const routes: Routes = [
           import('./features/student-import/student-import-history.page').then(
             (m) => m.StudentImportHistoryPage,
           ),
-      },
-      {
-        path: 'student-import',
-        canActivate: [rightsGuard(MODULE_CODES.students, AccessRight.Create), moduleGuard(MODULE_CODES.students)],
-        loadComponent: () => import('./features/student-import/student-import.page').then((m) => m.StudentImportPage),
-      },
-      {
-        path: 'student-import/history',
-        canActivate: [rightsGuard(MODULE_CODES.students, AccessRight.View), moduleGuard(MODULE_CODES.students)],
-        loadComponent: () => import('./features/student-import/student-import-history.page').then((m) => m.StudentImportHistoryPage),
       },
       {
         path: 'exams',

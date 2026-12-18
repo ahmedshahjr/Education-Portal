@@ -796,6 +796,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to Enter an email address, or a phone number with its country code, such as +92 300 1234567..
+        /// </summary>
+        internal static string SignInIdentifierInvalid {
+            get {
+                return ResourceManager.GetString("SignInIdentifierInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to A phone number has 7 to 15 digits and may start with +..
         /// </summary>
         internal static string PhoneInvalid {
@@ -1574,6 +1583,105 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string AttendanceRegisterLocked {
             get {
                 return ResourceManager.GetString("AttendanceRegisterLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This mark sheet is submitted or approved, so its marks cannot change. Ask the principal to return it..
+        /// </summary>
+        internal static string ExamMarkSheetLocked {
+            get {
+                return ResourceManager.GetString("ExamMarkSheetLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The person who submitted these marks cannot approve or return them..
+        /// </summary>
+        internal static string ExamSubmitterCannotReview {
+            get {
+                return ResourceManager.GetString("ExamSubmitterCannotReview", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Write remarks for the teacher explaining what to correct..
+        /// </summary>
+        internal static string ExamReturnRemarksRequired {
+            get {
+                return ResourceManager.GetString("ExamReturnRemarksRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Passing marks must be between 0 and the paper's maximum marks..
+        /// </summary>
+        internal static string ExamPassingMarksOutOfRange {
+            get {
+                return ResourceManager.GetString("ExamPassingMarksOutOfRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This course already has a paper in this exam term..
+        /// </summary>
+        internal static string ExamPaperExists {
+            get {
+                return ResourceManager.GetString("ExamPaperExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This mark sheet cannot move to that state from where it is now..
+        /// </summary>
+        internal static string ExamMarkSheetWrongState {
+            get {
+                return ResourceManager.GetString("ExamMarkSheetWrongState", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The course belongs to another campus than the exam term.
+        /// </summary>
+        internal static string ExamCourseOtherCampus {
+            get {
+                return ResourceManager.GetString("ExamCourseOtherCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Results are not published yet. The principal publishes the term once every mark sheet is approved.
+        /// </summary>
+        internal static string ExamTermNotPublished {
+            get {
+                return ResourceManager.GetString("ExamTermNotPublished", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Every subject paper must have an approved mark sheet before the term can be published.
+        /// </summary>
+        internal static string ExamTermNotAllApproved {
+            get {
+                return ResourceManager.GetString("ExamTermNotAllApproved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This exam term is already published.
+        /// </summary>
+        internal static string ExamTermAlreadyPublished {
+            get {
+                return ResourceManager.GetString("ExamTermAlreadyPublished", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add at least one subject paper before publishing the term.
+        /// </summary>
+        internal static string ExamTermHasNoPapers {
+            get {
+                return ResourceManager.GetString("ExamTermHasNoPapers", resourceCulture);
             }
         }
         

@@ -40,12 +40,33 @@ describe('LoginPage', () => {
     expect(decor?.querySelector('svg.mm-auth-decor__mark')).not.toBeNull();
   });
 
+  it('accepts an international phone number and refuses a national one before any request', async () => {
+    const fixture = TestBed.createComponent(LoginPage);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const http = TestBed.inject(HttpTestingController);
+
+    setValue(element, '#identifier', '0300 1234567');
+    setValue(element, '#password', 'not the password');
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+
+    expect(element.querySelector('mat-error')?.textContent).toContain('country code');
+    expect(http.match('/api/Users/login')).toHaveLength(0);
+
+    setValue(element, '#identifier', '+92 300 1234567');
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    const request = http.expectOne('/api/Users/login');
+    expect(String(request.request.body)).toContain('"identifier":"+92 300 1234567"');
+    request.flush(new Blob([JSON.stringify({ modules: [] })], { type: 'application/json' }));
+  });
+
   it('shows the same error for any refused sign-in', async () => {
     const fixture = TestBed.createComponent(LoginPage);
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
 
-    setValue(element, '#email', 'someone@demo.localhost');
+    setValue(element, '#identifier', 'someone@demo.localhost');
     setValue(element, '#password', 'not the password');
     element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     TestBed.inject(HttpTestingController)
@@ -78,7 +99,7 @@ describe('LoginPage language after sign-in', () => {
       const element: HTMLElement = fixture.nativeElement;
       const backend = TestBed.inject(HttpTestingController);
 
-      setValue(element, '#email', 'teacher@demo.localhost');
+      setValue(element, '#identifier', 'teacher@demo.localhost');
       setValue(element, '#password', 'a long enough password');
       element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
       backend.expectOne('/api/Users/login').flush(new Blob([JSON.stringify(true)], { type: 'application/json' }));
@@ -125,7 +146,7 @@ describe('LoginPage branding after sign-in on the master address', () => {
     const element: HTMLElement = fixture.nativeElement;
     const backend = TestBed.inject(HttpTestingController);
 
-    setValue(element, '#email', 'admin@demo.localhost');
+    setValue(element, '#identifier', 'admin@demo.localhost');
     setValue(element, '#password', 'a long enough password');
     element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     backend.expectOne('/api/Users/login').flush(new Blob([JSON.stringify(true)], { type: 'application/json' }));

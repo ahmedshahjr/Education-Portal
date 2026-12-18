@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -356,6 +356,9 @@
   </data>
   <data name="LongitudeInvalid" xml:space="preserve">
     <value>Longitude must be between -180 and 180.</value>
+  </data>
+  <data name="SignInIdentifierInvalid" xml:space="preserve">
+    <value>Enter an email address, or a phone number with its country code, such as +92 300 1234567.</value>
   </data>
   <data name="PhoneInvalid" xml:space="preserve">
     <value>A phone number has 7 to 15 digits and may start with +.</value>
@@ -777,5 +780,38 @@
   </data>
   <data name="InventoryRetireIssued" xml:space="preserve">
     <value>An issued asset cannot be retired. Take it back first.</value>
+  </data>
+  <data name="ExamMarkSheetLocked" xml:space="preserve">
+    <value>This mark sheet is submitted or approved, so its marks cannot change. Ask the principal to return it.</value>
+  </data>
+  <data name="ExamSubmitterCannotReview" xml:space="preserve">
+    <value>The person who submitted these marks cannot approve or return them.</value>
+  </data>
+  <data name="ExamReturnRemarksRequired" xml:space="preserve">
+    <value>Write remarks for the teacher explaining what to correct.</value>
+  </data>
+  <data name="ExamPassingMarksOutOfRange" xml:space="preserve">
+    <value>Passing marks must be between 0 and the paper's maximum marks.</value>
+  </data>
+  <data name="ExamPaperExists" xml:space="preserve">
+    <value>This course already has a paper in this exam term.</value>
+  </data>
+  <data name="ExamMarkSheetWrongState" xml:space="preserve">
+    <value>This mark sheet cannot move to that state from where it is now.</value>
+  </data>
+  <data name="ExamCourseOtherCampus" xml:space="preserve">
+    <value>The course belongs to another campus than the exam term. Pick a course of the term's campus.</value>
+  </data>
+  <data name="ExamTermNotPublished" xml:space="preserve">
+    <value>Results are not published yet. The principal publishes the term once every mark sheet is approved.</value>
+  </data>
+  <data name="ExamTermNotAllApproved" xml:space="preserve">
+    <value>Every subject paper must have an approved mark sheet before the term can be published.</value>
+  </data>
+  <data name="ExamTermAlreadyPublished" xml:space="preserve">
+    <value>This exam term is already published.</value>
+  </data>
+  <data name="ExamTermHasNoPapers" xml:space="preserve">
+    <value>Add at least one subject paper before publishing the term.</value>
   </data>
 </root>

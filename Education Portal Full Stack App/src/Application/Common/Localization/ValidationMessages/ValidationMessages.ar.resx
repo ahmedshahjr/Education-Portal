@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -356,6 +356,9 @@
   </data>
   <data name="LongitudeInvalid" xml:space="preserve">
     <value>يجب أن يكون خط الطول بين -180 و180.</value>
+  </data>
+  <data name="SignInIdentifierInvalid" xml:space="preserve">
+    <value>أدخل بريدًا إلكترونيًا، أو رقم هاتف مع رمز الدولة، مثل ‎+92 300 1234567.</value>
   </data>
   <data name="PhoneInvalid" xml:space="preserve">
     <value>يتكون رقم الهاتف من 7 إلى 15 رقمًا، ويجوز أن يبدأ بعلامة +.</value>
@@ -777,5 +780,38 @@
   </data>
   <data name="InventoryRetireIssued" xml:space="preserve">
     <value>لا يمكن إخراج أصل مُسلَّم من الخدمة. استرجعه أولاً.</value>
+  </data>
+  <data name="ExamMarkSheetLocked" xml:space="preserve">
+    <value>هذا الكشف مرسل أو معتمد، لذلك لا يمكن تغيير درجاته. اطلب من المدير إعادته.</value>
+  </data>
+  <data name="ExamSubmitterCannotReview" xml:space="preserve">
+    <value>الشخص الذي أرسل هذه الدرجات لا يمكنه اعتمادها أو إعادتها.</value>
+  </data>
+  <data name="ExamReturnRemarksRequired" xml:space="preserve">
+    <value>اكتب ملاحظات للمعلم توضح ما يجب تصحيحه.</value>
+  </data>
+  <data name="ExamPassingMarksOutOfRange" xml:space="preserve">
+    <value>يجب أن تكون درجات النجاح بين 0 والدرجة القصوى للورقة.</value>
+  </data>
+  <data name="ExamPaperExists" xml:space="preserve">
+    <value>لهذه المادة ورقة مسجلة بالفعل في هذه الفترة الامتحانية.</value>
+  </data>
+  <data name="ExamMarkSheetWrongState" xml:space="preserve">
+    <value>لا يمكن نقل هذا الكشف إلى تلك الحالة من حالته الحالية.</value>
+  </data>
+  <data name="ExamCourseOtherCampus" xml:space="preserve">
+    <value>المادة تابعة لفرع آخر غير فرع الفترة الامتحانية. اختر مادة من فرع الفترة.</value>
+  </data>
+  <data name="ExamTermNotPublished" xml:space="preserve">
+    <value>لم تُنشر النتائج بعد. ينشرها المدير بعد اعتماد كل الكشوف.</value>
+  </data>
+  <data name="ExamTermNotAllApproved" xml:space="preserve">
+    <value>يجب اعتماد كشف كل مادة قبل نشر الفترة الامتحانية.</value>
+  </data>
+  <data name="ExamTermAlreadyPublished" xml:space="preserve">
+    <value>هذه الفترة الامتحانية منشورة بالفعل.</value>
+  </data>
+  <data name="ExamTermHasNoPapers" xml:space="preserve">
+    <value>أضف مادة واحدة على الأقل قبل نشر الفترة.</value>
   </data>
 </root>

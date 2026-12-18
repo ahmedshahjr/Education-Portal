@@ -65,7 +65,8 @@ public interface IIdentityService
     /// (<paramref name="hostIsMaster"/>): an account of an active school that has no domain of its own may sign in there, and its
     /// session is marked so that it acts as its own school.
     /// </summary>
-    Task<PasswordSignInResult> PasswordSignInAsync(int schoolId, bool hostIsMaster, string email, string password);
+    /// <remarks>The identifier is an email, or an E.164 phone number of a person of the school (EDP-51).</remarks>
+    Task<PasswordSignInResult> PasswordSignInAsync(int schoolId, bool hostIsMaster, string identifier, string password);
 
     /// <summary>
     /// Signs the user out and ends every session they have, not only the current browser's (SEC-AUTHN-07).
