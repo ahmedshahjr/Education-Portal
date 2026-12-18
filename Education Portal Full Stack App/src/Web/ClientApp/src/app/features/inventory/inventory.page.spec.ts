@@ -36,6 +36,7 @@ describe('InventoryPage (integration)', () => {
 
   it('loads the only campus, then shows its assets with the status in words', async () => {
     fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
     await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
     http.expectOne(UNITS_URL).flush(json([laptop]));
@@ -50,6 +51,7 @@ describe('InventoryPage (integration)', () => {
 
   it('refuses a serial number longer than the server limit before any request is sent', async () => {
     fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
     await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
     http.expectOne(UNITS_URL).flush(json([]));
@@ -62,5 +64,25 @@ describe('InventoryPage (integration)', () => {
     expect(page.registerForm.controls.serialNumber.hasError('maxlength')).toBe(true);
     page.register();
     http.expectNone((request) => request.method === 'POST');
+  });
+
+  it('lists the school staff in the hand-over form and sends the chosen person', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([{ id: 'person-1', firstName: 'Sara', middleName: null, lastName: 'Khan', userType: 'Teacher', phone: null }]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([{ ...laptop, status: 'Available' }]));
+
+    const page = fixture.componentInstance;
+    expect(page.people().map((p) => p.id)).toEqual(['person-1']);
+    page.issueForm.controls.unitId.setValue('unit-1');
+    page.issueForm.controls.holderId.setValue('person-1');
+    page.issueForm.controls.issueCondition.setValue('Good');
+    page.issue();
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Inventory/units/unit-1/custody');
+    expect(JSON.parse(String(sent.request.body)).holderId).toBe('person-1');
+    sent.flush(json({}));
+    await vi.waitFor(() => expect(page.issueForm.controls.holderId.value).toBe(''));
+    http.match(UNITS_URL).forEach((reload) => reload.flush(json([])));
   });
 });
