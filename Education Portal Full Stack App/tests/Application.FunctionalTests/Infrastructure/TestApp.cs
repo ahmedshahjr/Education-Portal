@@ -406,7 +406,27 @@ public static class TestApp
     }
 
     private static string NewPassword() => $"{Guid.NewGuid():N}{Guid.NewGuid():N}";
+
+    public static async Task<Guid> PersonAsync(int schoolId, string firstName, UserType type, string lastName = "Person")
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var person = UserDetails.Create(schoolId, firstName, null, lastName, type, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+        return person.PublicId;
+    }
+
+    public static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
+    }
 }
+
 
 /// <summary>
 /// The two identities of a row a test added (ENG-ID-01, ENG-ID-02): <see cref="Id"/> for the tenant and users set up in

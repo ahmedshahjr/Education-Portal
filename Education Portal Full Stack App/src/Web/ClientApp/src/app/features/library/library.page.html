@@ -1,0 +1,110 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <mat-form-field appearance="outline" class="library__campus">
+      <mat-label i18n="@@library.campus">Campus</mat-label>
+      <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+        @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (campusId() === null) {
+      <app-empty-state
+        icon="book-open"
+        title="Choose a campus"
+        i18n-title="@@library.chooseCampus"
+        description="The library is kept per campus. Choose one to see its catalogue."
+        i18n-description="@@library.chooseCampusDescription"
+      />
+    } @else if (loadError(); as message) {
+      <app-empty-state
+        icon="alert-triangle"
+        title="The library could not be loaded"
+        i18n-title="@@library.loadError"
+        [description]="message"
+      />
+    } @else {
+      <h2 class="library__heading" i18n="@@library.catalogHeading">Catalogue</h2>
+      <app-data-table
+        [data]="catalog()?.books ?? []"
+        [columns]="bookColumns"
+        [loading]="catalog() === null"
+        searchPlaceholder="Search titles..."
+        i18n-searchPlaceholder="@@library.searchBooks"
+        emptyTitle="No titles"
+        i18n-emptyTitle="@@library.noBooks"
+        emptyDescription="Add the first title of this campus below."
+        i18n-emptyDescription="@@library.noBooksDescription"
+      />
+
+      <h2 class="library__heading" i18n="@@library.loansHeading">Open loans</h2>
+      <app-data-table
+        [data]="catalog()?.openLoans ?? []"
+        [columns]="loanColumns"
+        [loading]="catalog() === null"
+        searchPlaceholder="Search loans..."
+        i18n-searchPlaceholder="@@library.searchLoans"
+        emptyTitle="No open loans"
+        i18n-emptyTitle="@@library.noLoans"
+        emptyDescription="Every copy of this campus is on the shelf."
+        i18n-emptyDescription="@@library.noLoansDescription"
+      />
+
+      <h2 class="library__heading" i18n="@@library.addHeading">Add a title</h2>
+      <form class="library__form" [formGroup]="addForm" (ngSubmit)="addBook()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.title">Title</mat-label>
+          <input matInput formControlName="title" [maxlength]="maxTitle" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.author">Author</mat-label>
+          <input matInput formControlName="author" [maxlength]="maxAuthor" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.category">Category</mat-label>
+          <input matInput formControlName="category" [maxlength]="maxCategory" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.shelf">Shelf location</mat-label>
+          <input matInput formControlName="shelfLocation" [maxlength]="maxShelf" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="library__barcodes">
+          <mat-label i18n="@@library.barcodes">Copy barcodes, separated by commas</mat-label>
+          <input matInput formControlName="barcodes" required />
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@library.add">Add</button>
+      </form>
+
+      <h2 class="library__heading" i18n="@@library.issueHeading">Lend a copy</h2>
+      <form class="library__form" [formGroup]="issueForm" (ngSubmit)="issue()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.barcode">Barcode</mat-label>
+          <input matInput formControlName="barcode" [maxlength]="maxBarcode" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.borrowerId">Borrower ID</mat-label>
+          <input matInput formControlName="borrowerId" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.borrowerType">Borrower</mat-label>
+          <mat-select formControlName="borrowerType">
+            @for (type of borrowerTypes; track type) {
+              <mat-option [value]="type">{{ borrowerTypeLabel(type) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@library.issue">Lend</button>
+      </form>
+
+      <h2 class="library__heading" i18n="@@library.returnHeading">Take a copy back</h2>
+      <form class="library__form" [formGroup]="returnForm" (ngSubmit)="returnCopy()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.barcode">Barcode</mat-label>
+          <input matInput formControlName="barcode" [maxlength]="maxBarcode" required />
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@library.return">Return</button>
+      </form>
+    }
+  </mat-card-content>
+</mat-card>
