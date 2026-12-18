@@ -1,0 +1,90 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { ToastService } from '../../shared/services/toast.service';
+import { API_BASE_URL } from '../../web-api-client';
+import { StaffOnboardingPage } from './staff-onboarding.page';
+
+const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+const setup = () => {
+  TestBed.configureTestingModule({
+    imports: [StaffOnboardingPage],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideRouter([]),
+      { provide: API_BASE_URL, useValue: '' },
+      { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+    ],
+  });
+  const fixture = TestBed.createComponent(StaffOnboardingPage);
+  const http = TestBed.inject(HttpTestingController);
+  vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  fixture.detectChanges();
+  http.expectOne((r) => r.url === '/api/UserDetails').flush(json([]));
+  http.expectOne((r) => r.url === '/api/Campuses').flush(json([]));
+  return { fixture, http, element: fixture.nativeElement as HTMLElement };
+};
+
+describe('StaffOnboardingPage', () => {
+  it('shows only the teaching fields on the teaching track', () => {
+    const { element } = setup();
+
+    expect(element.textContent).toContain('Highest qualification');
+    expect(element.textContent).not.toContain('Designation');
+  });
+
+  it('switches to the non-teaching fields and clears the teaching ones', () => {
+    const { fixture, element } = setup();
+    fixture.componentInstance.form.controls.highestQualification.setValue('MSc');
+
+    fixture.componentInstance.form.controls.track.setValue('NonTeaching' as never);
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Designation');
+    expect(element.textContent).not.toContain('Highest qualification');
+    expect(fixture.componentInstance.form.controls.highestQualification.value).toBe('');
+  });
+
+  it('refuses a staff member under 18 before any request is sent', () => {
+    const { fixture, http } = setup();
+    const seventeen = new Date();
+    seventeen.setFullYear(seventeen.getFullYear() - 17);
+    fixture.componentInstance.form.controls.dateOfBirth.setValue(seventeen);
+
+    expect(fixture.componentInstance.form.controls.dateOfBirth.hasError('tooYoung')).toBe(true);
+    fixture.componentInstance.save();
+    http.expectNone((r) => r.url === '/api/StaffProfiles');
+  });
+
+  it('sends the teaching profile and opens the new profile', async () => {
+    const { fixture, http } = setup();
+    const dob = new Date(1990, 4, 1);
+    fixture.componentInstance.form.patchValue({
+      person: 'p-1',
+      campus: 'c-1',
+      dateOfBirth: dob,
+      highestQualification: 'MSc Mathematics',
+      maxWeeklyPeriods: 24,
+      substituteEligible: true,
+    });
+
+    fixture.componentInstance.save();
+
+    const request = http.expectOne((r) => r.method === 'POST' && r.url === '/api/StaffProfiles');
+    const body = JSON.parse(request.request.body as string) as Record<string, unknown>;
+    expect(body).toMatchObject({
+      userDetailsId: 'p-1',
+      campusId: 'c-1',
+      track: 'Teaching',
+      highestQualification: 'MSc Mathematics',
+      maxWeeklyPeriods: 24,
+      substituteEligible: true,
+    });
+    expect(body['department']).toBeUndefined();
+    request.flush(json('staff-1'));
+  });
+});
