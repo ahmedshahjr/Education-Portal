@@ -10,6 +10,7 @@ public class ExamTermConfiguration : IEntityTypeConfiguration<ExamTerm>
     {
         builder.Property(t => t.Name).HasMaxLength(ExamTerm.NameMaxLength);
         builder.Property(t => t.AcademicYear).HasMaxLength(ExamTerm.AcademicYearMaxLength);
+        builder.Property(t => t.PublishedByAccountId).HasMaxLength(ExamTerm.AccountIdMaxLength);
         builder.HasOne<Campus>().WithMany().HasForeignKey(t => t.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<GradingScale>().WithMany().HasForeignKey(t => t.GradingScaleId).OnDelete(DeleteBehavior.Restrict);
 

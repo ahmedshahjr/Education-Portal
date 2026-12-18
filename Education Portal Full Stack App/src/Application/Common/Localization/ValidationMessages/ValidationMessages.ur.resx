@@ -799,4 +799,16 @@
   <data name="ExamCourseOtherCampus" xml:space="preserve">
     <value>یہ کورس امتحانی دور کے کیمپس سے مختلف کیمپس کا ہے۔ اسی کیمپس کا کورس منتخب کریں۔</value>
   </data>
+  <data name="ExamTermNotPublished" xml:space="preserve">
+    <value>نتائج ابھی شائع نہیں ہوئے۔ پرنسپل تمام مارک شیٹس منظور ہونے کے بعد دور شائع کرتا ہے۔</value>
+  </data>
+  <data name="ExamTermNotAllApproved" xml:space="preserve">
+    <value>دور شائع کرنے سے پہلے ہر پرچے کی مارک شیٹ منظور ہونی چاہیے۔</value>
+  </data>
+  <data name="ExamTermAlreadyPublished" xml:space="preserve">
+    <value>یہ امتحانی دور پہلے ہی شائع ہو چکا ہے۔</value>
+  </data>
+  <data name="ExamTermHasNoPapers" xml:space="preserve">
+    <value>دور شائع کرنے سے پہلے کم از کم ایک پرچہ شامل کریں۔</value>
+  </data>
 </root>
