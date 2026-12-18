@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
+import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -101,15 +102,7 @@ export class InventoryPage {
   protected readonly maxCondition = CONDITION_MAX_LENGTH;
 
   constructor() {
-    this.campusesClient.getCampuses().subscribe({
-      next: (campuses) => {
-        this.campuses.set(campuses.map((campus) => ({ id: campus.id, name: campus.name })));
-        if (campuses.length === 1) {
-          this.selectCampus(campuses[0].id);
-        }
-      },
-      error: () => this.campuses.set([]),
-    });
+    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
   }
 
   selectCampus(id: string): void {

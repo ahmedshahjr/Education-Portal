@@ -202,4 +202,6 @@ public enum SecurityAuditEventType
     StaffSecureDetailsChanged = 68,
     /// <summary>A serialized asset was registered, issued, returned or retired (EDP-68).</summary>
     InventoryChanged = 69,
+    /// <summary>A library title, copy or loan was added, issued, returned or written off (EDP-67).</summary>
+    LibraryChanged = 70,
 }
