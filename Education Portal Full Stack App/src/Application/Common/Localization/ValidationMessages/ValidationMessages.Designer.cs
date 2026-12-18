@@ -1012,6 +1012,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Only an issued invoice that has not been split can be split into installments.
+        /// </summary>
+        internal static string FeeInvoiceNotSplittable {
+            get {
+                return ResourceManager.GetString("FeeInvoiceNotSplittable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A household with this code already exists in the school.
         /// </summary>
         internal static string HouseholdCodeTaken {
@@ -1818,6 +1827,51 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string SystemAccountNotDeactivated {
             get {
                 return ResourceManager.GetString("SystemAccountNotDeactivated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A voucher needs at least two lines..
+        /// </summary>
+        internal static string JournalLinesRequired {
+            get {
+                return ResourceManager.GetString("JournalLinesRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Each line needs a debit or a credit, and only one of them..
+        /// </summary>
+        internal static string JournalLineOneSide {
+            get {
+                return ResourceManager.GetString("JournalLineOneSide", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The debits and credits of a voucher must be equal..
+        /// </summary>
+        internal static string JournalNotBalanced {
+            get {
+                return ResourceManager.GetString("JournalNotBalanced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Post only to an active account with no sub-accounts..
+        /// </summary>
+        internal static string JournalAccountNotPosting {
+            get {
+                return ResourceManager.GetString("JournalAccountNotPosting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This voucher has already been reversed..
+        /// </summary>
+        internal static string JournalAlreadyReversed {
+            get {
+                return ResourceManager.GetString("JournalAlreadyReversed", resourceCulture);
             }
         }
         /// <summary>

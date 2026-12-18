@@ -1,0 +1,120 @@
+import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { Department, NonTeachingDepartment, ShiftRoster, ShiftRoster2, StaffContractType, StaffTrack } from '../../web-api-client';
+import { ageOn } from '../../shared/validation/date-validators';
+
+/** The limits the server checks (StaffProfile), repeated here so the form says what is wrong before it is sent. */
+export const STAFF_MIN_AGE = 18;
+export const STAFF_MIN_WEEKLY_PERIODS = 1;
+export const STAFF_MAX_WEEKLY_PERIODS = 45;
+export const STAFF_QUALIFICATION_MAX_LENGTH = 100;
+export const STAFF_DESIGNATION_MAX_LENGTH = 100;
+
+/** A staff member must be at least 18 on the given day (the server's StaffTooYoung). Blank dates are left to `required`. */
+export function adultOnValidator(today: Date): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const dob = control.value as Date | null;
+    return dob && ageOn(dob, today) < STAFF_MIN_AGE ? { tooYoung: true } : null;
+  };
+}
+
+/**
+ * A field that is required only on one track (the server's StaffTrack rules). The validator reads the track from the form
+ * group, so the page re-checks these fields when the track changes.
+ */
+export function requiredOnTrack(track: StaffTrack): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const current = control.parent?.get('track')?.value as StaffTrack | null | undefined;
+    if (current !== track) {
+      return null;
+    }
+    const value = control.value as unknown;
+    return value === null || value === undefined || value === '' ? { required: true } : null;
+  };
+}
+
+/** The weekly period cap on the teaching track: a whole number from 1 to 45. */
+export function weeklyPeriodsValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const track = control.parent?.get('track')?.value as StaffTrack | null | undefined;
+    if (track !== StaffTrack.Teaching) {
+      return null;
+    }
+    const value = control.value as number | null;
+    if (value === null || value === undefined || value === ('' as unknown as number)) {
+      return { required: true };
+    }
+    return Number.isInteger(value) && value >= STAFF_MIN_WEEKLY_PERIODS && value <= STAFF_MAX_WEEKLY_PERIODS
+      ? null
+      : { periodsOutOfRange: true };
+  };
+}
+
+/**
+ * The department is sent as the generated client's `Department` type. NSwag emits a nullable enum reference as a class, so the
+ * value is cast here: the request body is still the enum's name, which is what the server reads.
+ */
+export function departmentForApi(value: NonTeachingDepartment | null | undefined): Department | undefined {
+  return value ? (value as unknown as Department) : undefined;
+}
+
+export function trackLabel(track: StaffTrack): string {
+  return track === StaffTrack.Teaching
+    ? $localize`:@@staff.trackTeaching:Teaching`
+    : $localize`:@@staff.trackNonTeaching:Non-teaching`;
+}
+
+export function contractLabel(contract: StaffContractType): string {
+  switch (contract) {
+    case StaffContractType.Permanent:
+      return $localize`:@@staff.contractPermanent:Permanent`;
+    case StaffContractType.Contractual:
+      return $localize`:@@staff.contractContractual:Contractual`;
+    case StaffContractType.Visiting:
+      return $localize`:@@staff.contractVisiting:Visiting`;
+    case StaffContractType.Probationary:
+      return $localize`:@@staff.contractProbationary:Probationary`;
+  }
+}
+
+export function departmentLabel(department: NonTeachingDepartment): string {
+  switch (department) {
+    case NonTeachingDepartment.Admin:
+      return $localize`:@@staff.deptAdmin:Admin`;
+    case NonTeachingDepartment.Accounts:
+      return $localize`:@@staff.deptAccounts:Accounts`;
+    case NonTeachingDepartment.FrontDesk:
+      return $localize`:@@staff.deptFrontDesk:Front desk`;
+    case NonTeachingDepartment.Library:
+      return $localize`:@@staff.deptLibrary:Library`;
+    case NonTeachingDepartment.Lab:
+      return $localize`:@@staff.deptLab:Lab`;
+    case NonTeachingDepartment.It:
+      return $localize`:@@staff.deptIt:IT`;
+    case NonTeachingDepartment.Transport:
+      return $localize`:@@staff.deptTransport:Transport`;
+    case NonTeachingDepartment.Hostel:
+      return $localize`:@@staff.deptHostel:Hostel`;
+    case NonTeachingDepartment.Security:
+      return $localize`:@@staff.deptSecurity:Security`;
+    case NonTeachingDepartment.Maintenance:
+      return $localize`:@@staff.deptMaintenance:Maintenance`;
+  }
+}
+
+export function shiftLabel(shift: ShiftRoster): string {
+  switch (shift) {
+    case ShiftRoster.Morning:
+      return $localize`:@@staff.shiftMorning:Morning`;
+    case ShiftRoster.Afternoon:
+      return $localize`:@@staff.shiftAfternoon:Afternoon`;
+    case ShiftRoster.Night:
+      return $localize`:@@staff.shiftNight:Night`;
+    case ShiftRoster.Rotating:
+      return $localize`:@@staff.shiftRotating:Rotating`;
+  }
+}
+
+/** The shift is sent as the generated client's `ShiftRoster2` type; see `departmentForApi` for why. */
+export function shiftForApi(value: ShiftRoster | null | undefined): ShiftRoster2 | undefined {
+  return value ? (value as unknown as ShiftRoster2) : undefined;
+}

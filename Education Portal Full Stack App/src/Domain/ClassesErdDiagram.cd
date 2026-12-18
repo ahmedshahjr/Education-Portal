@@ -1128,43 +1128,148 @@
       <FileName>Enums\InventoryStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
-  <Class Name="EducationPortal.Domain.Entities.LibraryBook" Collapsed="true">
+  <Class Name="EducationPortal.Domain.Entities.FeeConcession" Collapsed="true">
     <Position X="0.5" Y="51.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\FeeConcession.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.FeeConcessionDecision" Collapsed="true">
+    <Position X="2.75" Y="51.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\FeeConcessionDecision.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.FeeConcessionKind" Collapsed="true">
+    <Position X="5" Y="51.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\FeeConcessionKind.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.FeeConcessionStatus" Collapsed="true">
+    <Position X="7.25" Y="51.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\FeeConcessionStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.FeeDiscountType" Collapsed="true">
+    <Position X="9.5" Y="51.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\FeeDiscountType.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Entities.JournalEntry" Collapsed="true">
+    <Position X="0.5" Y="54.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\JournalEntry.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.JournalLine" Collapsed="true">
+    <Position X="2.75" Y="54.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\JournalLine.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.JournalSource" Collapsed="true">
+    <Position X="5" Y="54.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\JournalSource.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.JournalStatus" Collapsed="true">
+    <Position X="7.25" Y="54.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\JournalStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.VoucherType" Collapsed="true">
+    <Position X="9.5" Y="54.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\VoucherType.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Entities.BillingPeriodPattern" Collapsed="true">
+    <Position X="0.5" Y="56.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\FeeInvoice.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.FeeInstallment" Collapsed="true">
+    <Position X="2.75" Y="56.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\FeeInstallment.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.FeeInvoice" Collapsed="true">
+    <Position X="5" Y="56.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\FeeInvoice.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.FeeInvoiceLine" Collapsed="true">
+    <Position X="7.25" Y="56.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\FeeInvoiceLine.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.FeeInvoiceStatus" Collapsed="true">
+    <Position X="9.5" Y="56.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\FeeInvoiceStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Entities.LibraryBook" Collapsed="true">
+    <Position X="0.5" Y="59.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\LibraryBook.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="EducationPortal.Domain.Entities.LibraryBookCopy" Collapsed="true">
-    <Position X="2.75" Y="51.75" Width="1.75" />
+    <Position X="2.75" Y="59.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\LibraryBookCopy.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="EducationPortal.Domain.Entities.LibraryLoan" Collapsed="true">
-    <Position X="5" Y="51.75" Width="1.75" />
+    <Position X="5" Y="59.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\LibraryLoan.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="EducationPortal.Domain.Entities.LibraryRules" Collapsed="true">
-    <Position X="7.25" Y="51.75" Width="1.75" />
+    <Position X="7.25" Y="59.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\LibraryRules.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Enum Name="EducationPortal.Domain.Enums.LibraryBorrowerType" Collapsed="true">
-    <Position X="9.5" Y="51.75" Width="1.75" />
+    <Position X="9.5" Y="59.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\LibraryBorrowerType.cs</FileName>
     </TypeIdentifier>
   </Enum>
   <Enum Name="EducationPortal.Domain.Enums.LibraryCopyStatus" Collapsed="true">
-    <Position X="11.75" Y="51.75" Width="1.75" />
+    <Position X="11.75" Y="59.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\LibraryCopyStatus.cs</FileName>

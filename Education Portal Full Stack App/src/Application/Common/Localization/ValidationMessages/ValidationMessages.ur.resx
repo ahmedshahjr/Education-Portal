@@ -609,29 +609,20 @@
   <data name="ExitRemarksTooLong" xml:space="preserve">
     <value>ریمارکس 500 حروف سے زیادہ ہیں۔</value>
   </data>
-  <data name="LibraryBarcodeTaken" xml:space="preserve">
-    <value>اس کیمپس میں ایک اور کاپی یہی بارکوڈ رکھتی ہے۔</value>
+  <data name="InventorySerialTaken" xml:space="preserve">
+    <value>ایک اور اثاثہ اس کیمپس میں یہی سیریل نمبر رکھتا ہے۔</value>
   </data>
-  <data name="LibraryCopyNotAvailable" xml:space="preserve">
-    <value>یہ کاپی عاریتاً دستیاب نہیں۔</value>
+  <data name="InventoryNotAvailable" xml:space="preserve">
+    <value>صرف دستیاب اثاثہ جاری کیا جا سکتا ہے۔</value>
   </data>
-  <data name="LibraryLoanLimitReached" xml:space="preserve">
-    <value>اس قرض دار نے عاریت کی حد پوری کر لی ہے۔</value>
+  <data name="InventoryNotIssued" xml:space="preserve">
+    <value>یہ اثاثہ جاری نہیں ہوا، اس لیے واپس نہیں ہو سکتا۔</value>
   </data>
-  <data name="LibraryOverdueBlocks" xml:space="preserve">
-    <value>اس قرض دار کی ایک کتاب مدت سے زیادہ ہے۔ دوبارہ عاریت سے پہلے اسے واپس کریں۔</value>
+  <data name="InventoryStillHeld" xml:space="preserve">
+    <value>اس ملازم کے پاس ابھی اسکول کے اثاثے ہیں۔ انوینٹری کلیئر کرنے سے پہلے انہیں واپس کریں۔</value>
   </data>
-  <data name="LibraryCopyNotOnLoan" xml:space="preserve">
-    <value>یہ کاپی عاریت پر نہیں۔</value>
-  </data>
-  <data name="LibraryCopyOnLoan" xml:space="preserve">
-    <value>عاریت پر موجود کاپی ختم نہیں کی جا سکتی۔ پہلے واپس کریں۔</value>
-  </data>
-  <data name="LibraryStillBorrowing" xml:space="preserve">
-    <value>اس ملازم کے پاس ابھی لائبریری کی کتابیں ہیں۔ لائبریری کلیئر کرنے سے پہلے انہیں واپس کریں۔</value>
-  </data>
-  <data name="LibraryFieldInvalid" xml:space="preserve">
-    <value>عنوان، مصنف، زمرہ، بارکوڈ اور شیلف کی جگہ چیک کریں؛ ہر ایک اپنی لمبائی کی حد میں ہو۔</value>
+  <data name="InventoryFieldInvalid" xml:space="preserve">
+    <value>اثاثے کا سیریل نمبر، نام اور زمرہ درج کریں، ہر ایک کی لمبائی کی حد میں۔</value>
   </data>
   <data name="ExitStaffOnly" xml:space="preserve">
     <value>صرف پرنسپل، اساتذہ اور دیگر عملہ کا اخراجی کلیئرنس ہو سکتا ہے۔</value>
@@ -675,33 +666,6 @@
   <data name="ExitStillTeachesCourses" xml:space="preserve">
     <value>یہ شخص ابھی بھی کورسز پڑھاتا ہے۔ اخراج مکمل کرنے سے پہلے یہ کورسز کسی دوسرے استاد کو دیں۔</value>
   </data>
-  <data name="FeeHeadCodeTaken" xml:space="preserve">
-    <value>اس کوڈ کی فیس کی قسم اسکول میں پہلے سے موجود ہے۔</value>
-  </data>
-  <data name="FeeScheduleExists" xml:space="preserve">
-    <value>اس فیس کی قسم، جماعت اور سال کے لیے کیمپس میں پہلے سے جدول موجود ہے۔</value>
-  </data>
-  <data name="FeeHeadInactive" xml:space="preserve">
-    <value>یہ فیس کی قسم غیر فعال ہے۔ جدول مقرر کرنے سے پہلے اسے فعال کریں۔</value>
-  </data>
-  <data name="FeesNeedCountry" xml:space="preserve">
-    <value>فیس مقرر کرنے سے پہلے اسکول کا ملک منتخب کرنا ضروری ہے۔</value>
-  </data>
-  <data name="InventorySerialTaken" xml:space="preserve">
-    <value>ایک اور اثاثہ اس کیمپس میں یہی سیریل نمبر رکھتا ہے۔</value>
-  </data>
-  <data name="InventoryNotAvailable" xml:space="preserve">
-    <value>صرف دستیاب اثاثہ جاری کیا جا سکتا ہے۔</value>
-  </data>
-  <data name="InventoryNotIssued" xml:space="preserve">
-    <value>یہ اثاثہ جاری نہیں ہوا، اس لیے واپس نہیں ہو سکتا۔</value>
-  </data>
-  <data name="InventoryStillHeld" xml:space="preserve">
-    <value>اس ملازم کے پاس ابھی اسکول کے اثاثے ہیں۔ انوینٹری کلیئر کرنے سے پہلے انہیں واپس کریں۔</value>
-  </data>
-  <data name="InventoryFieldInvalid" xml:space="preserve">
-    <value>اثاثے کا سیریل نمبر، نام اور زمرہ درج کریں، ہر ایک کی لمبائی کی حد میں۔</value>
-  </data>
   <data name="AccountCodeTaken" xml:space="preserve">
     <value>اس اکاؤنٹ نمبر پہلے ہی چارٹ میں استعمال ہو چکا ہے۔</value>
   </data>
@@ -717,6 +681,36 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>سسٹم کنٹرول اکاؤنٹ کو غیر فعال نہیں کیا جا سکتا۔</value>
   </data>
+  <data name="JournalLinesRequired" xml:space="preserve">
+    <value>واؤچر میں کم از کم دو لائنیں ہونی چاہئیں۔</value>
+  </data>
+  <data name="JournalLineOneSide" xml:space="preserve">
+    <value>ہر لائن میں ڈیبٹ یا کریڈٹ میں سے صرف ایک ہونا چاہیے۔</value>
+  </data>
+  <data name="JournalNotBalanced" xml:space="preserve">
+    <value>واؤچر کے ڈیبٹ اور کریڈٹ برابر ہونے چاہئیں۔</value>
+  </data>
+  <data name="JournalAccountNotPosting" xml:space="preserve">
+    <value>صرف فعال اور بغیر ذیلی اکاؤنٹس والے اکاؤنٹ میں اندراج کریں۔</value>
+  </data>
+  <data name="JournalAlreadyReversed" xml:space="preserve">
+    <value>یہ واؤچر پہلے ہی ریورس ہو چکا ہے۔</value>
+  </data>
+  <data name="FeeHeadCodeTaken" xml:space="preserve">
+    <value>اس کوڈ کی فیس کی قسم اسکول میں پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="FeeScheduleExists" xml:space="preserve">
+    <value>اس فیس کی قسم، جماعت اور سال کے لیے کیمپس میں پہلے سے جدول موجود ہے۔</value>
+  </data>
+  <data name="FeeHeadInactive" xml:space="preserve">
+    <value>یہ فیس کی قسم غیر فعال ہے۔ جدول مقرر کرنے سے پہلے اسے فعال کریں۔</value>
+  </data>
+  <data name="FeesNeedCountry" xml:space="preserve">
+    <value>فیس مقرر کرنے سے پہلے اسکول کا ملک منتخب کرنا ضروری ہے۔</value>
+  </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>صرف وہی فیس انوائس قسطوں میں تقسیم ہو سکتی ہے جو جاری ہو اور پہلے تقسیم نہ ہوئی ہو۔</value>
+  </data>
   <data name="StaffIbanInvalid" xml:space="preserve">
     <value>بینک اکاؤنٹ (IBAN) درست نہیں ہے۔</value>
   </data>
@@ -725,5 +719,30 @@
   </data>
   <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
     <value>علاقائی شناختی نمبر میں صرف حروف، ہندسے اور ڈیش ہو سکتے ہیں، زیادہ سے زیادہ 30 حروف۔</value>
+
+  </data>
+  <data name="LibraryBarcodeTaken" xml:space="preserve">
+    <value>اس کیمپس میں ایک اور کاپی یہی بارکوڈ رکھتی ہے۔</value>
+  </data>
+  <data name="LibraryCopyNotAvailable" xml:space="preserve">
+    <value>یہ کاپی عاریتاً دستیاب نہیں۔</value>
+  </data>
+  <data name="LibraryLoanLimitReached" xml:space="preserve">
+    <value>اس قرض دار نے عاریت کی حد پوری کر لی ہے۔</value>
+  </data>
+  <data name="LibraryOverdueBlocks" xml:space="preserve">
+    <value>اس قرض دار کی ایک کتاب مدت سے زیادہ ہے۔ دوبارہ عاریت سے پہلے اسے واپس کریں۔</value>
+  </data>
+  <data name="LibraryCopyNotOnLoan" xml:space="preserve">
+    <value>یہ کاپی عاریت پر نہیں۔</value>
+  </data>
+  <data name="LibraryCopyOnLoan" xml:space="preserve">
+    <value>عاریت پر موجود کاپی ختم نہیں کی جا سکتی۔ پہلے واپس کریں۔</value>
+  </data>
+  <data name="LibraryStillBorrowing" xml:space="preserve">
+    <value>اس ملازم کے پاس ابھی لائبریری کی کتابیں ہیں۔ لائبریری کلیئر کرنے سے پہلے انہیں واپس کریں۔</value>
+  </data>
+  <data name="LibraryFieldInvalid" xml:space="preserve">
+    <value>عنوان، مصنف، زمرہ، بارکوڈ اور شیلف کی جگہ چیک کریں؛ ہر ایک اپنی لمبائی کی حد میں ہو۔</value>
   </data>
 </root>
