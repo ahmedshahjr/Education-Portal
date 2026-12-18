@@ -1461,6 +1461,9 @@
     "communication.retryButton": "دوبارہ کوشش",
     "communication.sent": "{$count} لوگوں کے لیے قطار میں لگایا گیا۔",
     "communication.retried": "پیغام دوبارہ قطار میں لگا دیا گیا ہے۔",
-    "nav.communication": "رابطہ"
+    "nav.communication": "رابطہ",
+    "communication.colChannel": "ذریعہ",
+    "communication.channelEmail": "ای میل",
+    "communication.channelInApp": "ایپ کے اندر"
   }
 }

@@ -51,6 +51,13 @@ public class DispatchOutboxCommandHandler
 
         foreach (var message in due)
         {
+            if (message.Channel == OutboxChannel.InApp)
+            {
+                _context.Notifications.Add(Notification.FromMessage(message.SchoolId, message.RecipientAccountId, message.Subject, message.Body, message.SourceKey));
+                message.MarkSent(request.Now);
+                continue;
+            }
+
             var address = await _identityService.GetEmailAsync(message.RecipientAccountId);
             if (address is null)
             {

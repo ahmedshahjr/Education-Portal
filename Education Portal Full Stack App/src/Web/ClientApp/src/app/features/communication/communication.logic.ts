@@ -1,4 +1,4 @@
-import { OutboxStatus } from '../../web-api-client';
+import { OutboxChannel, OutboxStatus } from '../../web-api-client';
 
 export const BROADCAST_TITLE_MAX_LENGTH = 200;
 export const BROADCAST_BODY_MAX_LENGTH = 2000;
@@ -22,5 +22,15 @@ export function deliveryStatusLabel(status: OutboxStatus): string {
       return $localize`:@@communication.statusSent:Sent`;
     case OutboxStatus.DeadLetter:
       return $localize`:@@communication.statusDeadLetter:Failed`;
+  }
+}
+
+/** How a message is delivered, in the page's language. */
+export function deliveryChannelLabel(channel: OutboxChannel): string {
+  switch (channel) {
+    case OutboxChannel.Email:
+      return $localize`:@@communication.channelEmail:Email`;
+    case OutboxChannel.InApp:
+      return $localize`:@@communication.channelInApp:In app`;
   }
 }

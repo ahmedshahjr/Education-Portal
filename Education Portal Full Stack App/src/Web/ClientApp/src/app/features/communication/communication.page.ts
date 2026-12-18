@@ -11,11 +11,12 @@ import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../..
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { audienceLabel, EVENT_AUDIENCES } from '../school-events/school-events.logic';
-import { BroadcastsClient, DeliveryLogDto, DeliveryLogsClient, EventAudience, OutboxStatus, SendBroadcastCommand } from '../../web-api-client';
+import { BroadcastsClient, DeliveryLogDto, DeliveryLogsClient, EventAudience, OutboxChannel, OutboxStatus, SendBroadcastCommand } from '../../web-api-client';
 import {
   BROADCAST_BODY_MAX_LENGTH,
   BROADCAST_TITLE_MAX_LENGTH,
   DELIVERY_STATUSES,
+  deliveryChannelLabel,
   deliveryStatusLabel,
 } from './communication.logic';
 
@@ -23,6 +24,7 @@ import {
 interface DeliveryRow {
   readonly id: string;
   readonly subject: string;
+  readonly channel: string;
   readonly status: OutboxStatus;
   readonly statusLabel: string;
   readonly attempts: number;
@@ -74,6 +76,7 @@ export class CommunicationPage implements OnInit {
     (this.logs() ?? []).map((log) => ({
       id: log.id,
       subject: log.subject,
+      channel: deliveryChannelLabel(log.channel),
       status: log.status,
       statusLabel: deliveryStatusLabel(log.status),
       attempts: log.attempts,
@@ -84,6 +87,7 @@ export class CommunicationPage implements OnInit {
 
   protected readonly columns = computed<DataTableColumn<DeliveryRow>[]>(() => [
     { key: 'subject', header: $localize`:@@communication.colSubject:Message`, valueFn: (r) => r.subject },
+    { key: 'channel', header: $localize`:@@communication.colChannel:Channel`, valueFn: (r) => r.channel },
     { key: 'status', header: $localize`:@@communication.colStatus:Status`, valueFn: (r) => r.statusLabel, cell: this.statusCell() },
     { key: 'attempts', header: $localize`:@@communication.colAttempts:Attempts`, align: 'right', valueFn: (r) => r.attempts },
     { key: 'created', header: $localize`:@@communication.colCreated:Queued at`, valueFn: (r) => r.created },

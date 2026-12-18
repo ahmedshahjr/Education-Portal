@@ -1459,6 +1459,9 @@
     "communication.retryButton": "Retry",
     "communication.sent": "Queued for {$count} people.",
     "communication.retried": "The message is queued again.",
-    "nav.communication": "Communication"
+    "nav.communication": "Communication",
+    "communication.colChannel": "Channel",
+    "communication.channelEmail": "Email",
+    "communication.channelInApp": "In app"
   }
 }

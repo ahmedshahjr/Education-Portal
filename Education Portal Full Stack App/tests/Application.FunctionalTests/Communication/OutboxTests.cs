@@ -37,25 +37,34 @@ public class OutboxTests : TestBase
         sent.StatusCode.ShouldBe(HttpStatusCode.OK, await sent.Content.ReadAsStringAsync());
         (await sent.Content.ReadFromJsonAsync<int>()).ShouldBe(1);
 
-        var queued = Single(await ReadLogAsync(admin, null));
-        queued.GetProperty("subject").GetString().ShouldBe("Exam week");
-        queued.GetProperty("status").GetString().ShouldBe(nameof(OutboxStatus.Queued));
+        // One inbox message and one email for the admin, who has an address.
+        var queued = await ReadLogAsync(admin, null);
+        queued.GetArrayLength().ShouldBe(2);
+        Channel(queued, nameof(OutboxChannel.Email)).GetProperty("status").GetString().ShouldBe(nameof(OutboxStatus.Queued));
+        Channel(queued, nameof(OutboxChannel.InApp)).GetProperty("status").GetString().ShouldBe(nameof(OutboxStatus.Queued));
+        Channel(queued, nameof(OutboxChannel.Email)).GetProperty("subject").GetString().ShouldBe("Exam week");
 
-        // No SMTP host is configured in tests, so every attempt fails closed and is recorded with the error type only.
+        // No SMTP host is configured in tests, so every email attempt fails closed and is recorded with the error type only.
+        // The inbox message is delivered at once.
         await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, firstRun, CancellationToken.None);
-        var retrying = Single(await ReadLogAsync(admin, null));
+        var afterFirst = await ReadLogAsync(admin, null);
+        Channel(afterFirst, nameof(OutboxChannel.InApp)).GetProperty("status").GetString().ShouldBe(nameof(OutboxStatus.Sent));
+        var retrying = Channel(afterFirst, nameof(OutboxChannel.Email));
         retrying.GetProperty("status").GetString().ShouldBe(nameof(OutboxStatus.Retrying));
         retrying.GetProperty("attempts").GetInt32().ShouldBe(1);
         retrying.GetProperty("lastError").GetString().ShouldBe(nameof(InvalidOperationException));
 
+        (await ReadNotificationTitlesAsync(admin)).ShouldContain("Exam week");
+
         // Before the backoff ends nothing is attempted again.
         await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, firstRun.AddSeconds(30), CancellationToken.None);
-        Single(await ReadLogAsync(admin, null)).GetProperty("attempts").GetInt32().ShouldBe(1);
+        Channel(await ReadLogAsync(admin, null), nameof(OutboxChannel.Email)).GetProperty("attempts").GetInt32().ShouldBe(1);
 
         await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, firstRun.AddMinutes(3), CancellationToken.None);
         await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, firstRun.AddMinutes(10), CancellationToken.None);
 
         var dead = Single(await ReadLogAsync(admin, nameof(OutboxStatus.DeadLetter)));
+        dead.GetProperty("channel").GetString().ShouldBe(nameof(OutboxChannel.Email));
         dead.GetProperty("attempts").GetInt32().ShouldBe(EducationPortal.Domain.Entities.OutboxMessage.MaxAttempts);
         var id = dead.GetProperty("id").GetGuid();
 
@@ -80,7 +89,7 @@ public class OutboxTests : TestBase
 
         (await admin.PostAsync("/api/Broadcasts", Broadcast("Only school one", null, EventAudience.All))).StatusCode.ShouldBe(HttpStatusCode.OK);
         await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, DateTimeOffset.UtcNow.AddHours(1), CancellationToken.None);
-        var id = Single(await ReadLogAsync(admin, null)).GetProperty("id").GetGuid();
+        var id = Channel(await ReadLogAsync(admin, null), nameof(OutboxChannel.Email)).GetProperty("id").GetGuid();
 
         (await ReadLogAsync(otherAdmin, null)).GetArrayLength().ShouldBe(0);
         (await otherAdmin.PostAsync($"/api/DeliveryLogs/{id}/retry", new { })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -131,15 +140,19 @@ public class OutboxTests : TestBase
         await SubscriptionLifecycleJob.RunAsMasterAsync(FunctionalTestSetup.SetupScopeFactory, now, CancellationToken.None);
         await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, now, CancellationToken.None);
 
-        var logs = await ReadLogAsync(admin, null);
-        var reminders = logs.EnumerateArray().Where(l => l.GetProperty("subject").GetString() == "Your subscription period ends soon").ToList();
-        reminders.Count.ShouldBe(1);
-        reminders[0].GetProperty("status").GetString().ShouldBe(nameof(OutboxStatus.Retrying));
+        // The administrator gets one inbox message and one email for the reminder.
+        var reminders = (await ReadLogAsync(admin, null)).EnumerateArray()
+            .Where(l => l.GetProperty("subject").GetString() == "Your subscription period ends soon").ToList();
+        reminders.Count.ShouldBe(2);
+        reminders.Single(l => l.GetProperty("channel").GetString() == nameof(OutboxChannel.Email)).GetProperty("status").GetString()
+            .ShouldBe(nameof(OutboxStatus.Retrying));
+        reminders.Single(l => l.GetProperty("channel").GetString() == nameof(OutboxChannel.InApp)).GetProperty("status").GetString()
+            .ShouldBe(nameof(OutboxStatus.Sent));
 
-        // Running again sends nothing new: the reminder is marked sent and its message is already queued.
+        // Running again sends nothing new: the reminder is marked sent and its messages are already queued.
         await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, now.AddMinutes(1), CancellationToken.None);
         (await ReadLogAsync(admin, null)).EnumerateArray()
-            .Count(l => l.GetProperty("subject").GetString() == "Your subscription period ends soon").ShouldBe(1);
+            .Count(l => l.GetProperty("subject").GetString() == "Your subscription period ends soon").ShouldBe(2);
 
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
@@ -158,6 +171,17 @@ public class OutboxTests : TestBase
     };
 
     private static object Broadcast(string title, string? body, EventAudience audience) => new { title, body, audience };
+
+    private static JsonElement Channel(JsonElement array, string channel) =>
+        array.EnumerateArray().Single(m => m.GetProperty("channel").GetString() == channel);
+
+    private static async Task<List<string>> ReadNotificationTitlesAsync(HttpSession session)
+    {
+        using var response = await session.GetAsync("/api/Notifications");
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var items = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("items");
+        return items.EnumerateArray().Select(i => i.GetProperty("title").GetString()!).ToList();
+    }
 
     private static JsonElement Single(JsonElement array)
     {

@@ -1461,6 +1461,9 @@
     "communication.retryButton": "إعادة المحاولة",
     "communication.sent": "وُضعت في الطابور لـ {$count} شخصًا.",
     "communication.retried": "وُضعت الرسالة في الطابور مرة أخرى.",
-    "nav.communication": "التواصل"
+    "nav.communication": "التواصل",
+    "communication.colChannel": "القناة",
+    "communication.channelEmail": "البريد الإلكتروني",
+    "communication.channelInApp": "داخل التطبيق"
   }
 }

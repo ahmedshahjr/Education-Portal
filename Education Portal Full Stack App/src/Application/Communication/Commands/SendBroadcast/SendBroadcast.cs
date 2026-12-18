@@ -55,7 +55,10 @@ public class SendBroadcastCommandHandler
         _timeProvider = timeProvider;
     }
 
-    /// <summary>Queues the broadcast and returns how many messages were queued.</summary>
+    /// <summary>
+    /// Queues the broadcast for every account the audience reaches: an inbox notification for each, and an email for each that
+    /// has an address. Returns how many accounts were reached.
+    /// </summary>
     public async Task<int> Handle(SendBroadcastCommand request, CancellationToken cancellationToken)
     {
         var schoolId = _tenant.SchoolId;
@@ -63,20 +66,18 @@ public class SendBroadcastCommandHandler
         var sourceKey = $"broadcast:{Guid.CreateVersion7():N}";
 
         var accounts = await _recipients.AccountIdsAsync(schoolId, request.Audience, cancellationToken);
-        var queued = 0;
         foreach (var account in accounts)
         {
-            if (await _identityService.GetEmailAsync(account) is null)
-            {
-                continue;
-            }
+            _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.InApp, request.Title, request.Body, sourceKey, now));
 
-            _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.Email, request.Title, request.Body, sourceKey, now));
-            queued++;
+            if (await _identityService.GetEmailAsync(account) is not null)
+            {
+                _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.Email, request.Title, request.Body, sourceKey, now));
+            }
         }
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        return queued;
+        return accounts.Count;
     }
 }
