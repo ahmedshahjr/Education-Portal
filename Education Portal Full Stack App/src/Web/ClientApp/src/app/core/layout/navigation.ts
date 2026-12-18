@@ -36,6 +36,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'git-branch', route: '/campuses', access: 'school-administrator', module: MODULE_CODES.campus },
       { id: 'people', label: $localize`:@@nav.people:Users`, icon: 'users', route: '/people', access: 'school-administrator', module: MODULE_CODES.staff },
       { id: 'roles', label: $localize`:@@nav.roles:Roles`, icon: 'key-round', route: '/roles', access: 'school-administrator', module: MODULE_CODES.usersRoles },
+      { id: 'inventory', label: $localize`:@@nav.inventory:Inventory`, icon: 'blocks', route: '/inventory', access: 'school-user', module: MODULE_CODES.inventory, right: AccessRight.View },
       { id: 'data-locks', label: $localize`:@@nav.dataLocks:Period data locks`, icon: 'lock', route: '/data-locks', access: 'school-user', module: MODULE_CODES.dataLocks, right: AccessRight.View },
       { id: 'journal-vouchers', label: $localize`:@@nav.journalVouchers:Journal vouchers`, icon: 'receipt', route: '/journal-vouchers', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
       { id: 'financial-reports', label: $localize`:@@nav.financialReports:Financial reports`, icon: 'book-open', route: '/financial-reports', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },

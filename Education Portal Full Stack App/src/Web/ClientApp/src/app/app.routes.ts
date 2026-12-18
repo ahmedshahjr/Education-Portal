@@ -254,6 +254,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'inventory',
+        canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
+        loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
+      },
+      {
         path: 'academic-calendar',
         canActivate: [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),

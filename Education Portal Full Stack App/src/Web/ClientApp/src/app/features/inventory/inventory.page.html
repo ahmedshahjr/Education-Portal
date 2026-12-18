@@ -1,0 +1,100 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <mat-form-field appearance="outline" class="inventory__campus">
+      <mat-label i18n="@@inventory.campus">Campus</mat-label>
+      <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+        @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (campusId() === null) {
+      <app-empty-state
+        icon="blocks"
+        title="Choose a campus"
+        i18n-title="@@inventory.chooseCampus"
+        description="Assets are kept per campus. Choose one to see its register."
+        i18n-description="@@inventory.chooseCampusDescription"
+      />
+    } @else if (loadError(); as message) {
+      <app-empty-state
+        icon="alert-triangle"
+        title="Assets could not be loaded"
+        i18n-title="@@inventory.loadError"
+        [description]="message"
+      />
+    } @else {
+      <app-data-table
+        [data]="units() ?? []"
+        [columns]="columns"
+        [loading]="units() === null"
+        searchPlaceholder="Search assets..."
+        i18n-searchPlaceholder="@@inventory.search"
+        emptyTitle="No assets"
+        i18n-emptyTitle="@@inventory.noAssets"
+        emptyDescription="Register the first asset of this campus below."
+        i18n-emptyDescription="@@inventory.noAssetsDescription"
+      />
+
+      <h2 class="inventory__heading" i18n="@@inventory.registerHeading">Register an asset</h2>
+      <form class="inventory__form" [formGroup]="registerForm" (ngSubmit)="register()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.serialNumber">Serial number</mat-label>
+          <input matInput formControlName="serialNumber" [maxlength]="maxSerial" required />
+          <mat-error i18n="@@inventory.fieldRequired">Enter a value up to the length limit.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.name">Item</mat-label>
+          <input matInput formControlName="name" [maxlength]="maxName" required />
+          <mat-error i18n="@@inventory.fieldRequired">Enter a value up to the length limit.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.category">Category</mat-label>
+          <input matInput formControlName="category" [maxlength]="maxCategory" required />
+          <mat-error i18n="@@inventory.fieldRequired">Enter a value up to the length limit.</mat-error>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.register">Register</button>
+      </form>
+
+      <h2 class="inventory__heading" i18n="@@inventory.issueHeading">Hand over an asset</h2>
+      <form class="inventory__form" [formGroup]="issueForm" (ngSubmit)="issue()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.asset">Asset</mat-label>
+          <mat-select formControlName="unitId">
+            @for (unit of available(); track unit.id) {
+              <mat-option [value]="unit.id">{{ unit.serialNumber }} · {{ unit.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.holder">Staff member ID</mat-label>
+          <input matInput formControlName="holderId" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.issueCondition">Condition at handover</mat-label>
+          <input matInput formControlName="issueCondition" [maxlength]="maxCondition" required />
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.issue">Hand over</button>
+      </form>
+
+      <h2 class="inventory__heading" i18n="@@inventory.returnHeading">Take an asset back</h2>
+      <form class="inventory__form" [formGroup]="returnForm" (ngSubmit)="returnAsset()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.issuedAsset">Issued asset</mat-label>
+          <mat-select formControlName="unitId">
+            @for (unit of issued(); track unit.id) {
+              <mat-option [value]="unit.id">{{ unit.serialNumber }} · {{ unit.holderName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.returnCondition">Condition at return</mat-label>
+          <input matInput formControlName="returnCondition" [maxlength]="maxCondition" />
+        </mat-form-field>
+        <mat-checkbox formControlName="needsRepair" i18n="@@inventory.needsRepair">Needs a repair</mat-checkbox>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.return">Take back</button>
+      </form>
+    }
+  </mat-card-content>
+</mat-card>
