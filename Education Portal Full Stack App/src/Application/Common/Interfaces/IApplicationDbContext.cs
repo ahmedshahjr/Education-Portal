@@ -58,6 +58,11 @@ public interface IApplicationDbContext
     DbSet<StaffClearance> StaffClearances { get; }
 
     DbSet<StaffAttendance> StaffAttendances { get; }
+    DbSet<LibraryBook> LibraryBooks { get; }
+
+    DbSet<LibraryBookCopy> LibraryBookCopies { get; }
+
+    DbSet<LibraryLoan> LibraryLoans { get; }
     /// <summary>Employment records of the school's staff, one per person on one track (EDP-52).</summary>
     DbSet<StaffProfile> StaffProfiles { get; }
 
@@ -158,6 +163,14 @@ public interface IApplicationDbContext
 
     /// <summary>Holidays on each school's calendar.</summary>
     DbSet<Holiday> Holidays { get; }
+
+    DbSet<AttendanceRegister> AttendanceRegisters { get; }
+
+    DbSet<AttendanceMark> AttendanceMarks { get; }
+
+    DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts { get; }
+
+    DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits { get; }
 
     /// <summary>The cutoff of each operational section per campus (EDP-6).</summary>
     DbSet<PeriodLock> PeriodLocks { get; }

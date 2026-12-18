@@ -248,6 +248,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
       },
       {
+        path: 'library',
+        canActivate: [moduleGuard(MODULE_CODES.library), rightsGuard(MODULE_CODES.library, AccessRight.View)],
+        loadComponent: () => import('./features/library/library.page').then((m) => m.LibraryPage),
+      },
+      {
         path: 'academic-calendar',
         canActivate: [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
@@ -379,6 +384,11 @@ export const routes: Routes = [
         ],
         loadComponent: () =>
           import('./features/exams/exams.page').then((m) => m.ExamsPage),
+      },
+      {
+        path: 'attendance',
+        canActivate: [rightsGuard(MODULE_CODES.attendance, AccessRight.View), moduleGuard(MODULE_CODES.attendance)],
+        loadComponent: () => import('./features/attendance/attendance-register.page').then((m) => m.AttendanceRegisterPage),
       },
       {
         path: 'timetable',
