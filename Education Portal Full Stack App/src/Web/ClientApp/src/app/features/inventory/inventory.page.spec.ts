@@ -63,4 +63,29 @@ describe('InventoryPage (integration)', () => {
     page.register();
     http.expectNone((request) => request.method === 'POST');
   });
+
+  it('shows the custody history of the chosen asset, with the holder and the return', async () => {
+    fixture.detectChanges();
+    http.match((request) => request.url.startsWith('/api/UserDetails')).forEach((people) => people.flush(json([])));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([laptop]));
+
+    const page = fixture.componentInstance;
+    page.showHistory('unit-1');
+    http.expectOne('/api/Inventory/units/unit-1/custody').flush(
+      json([
+        { holderId: 'person-2', holderName: 'Ali Khan', issuedOn: '2026-12-10', issueCondition: 'Lens cap missing', returnedOn: undefined, returnCondition: undefined },
+        { holderId: 'person-1', holderName: 'Sara Ahmed', issuedOn: '2026-12-01', issueCondition: 'Good', returnedOn: '2026-12-05', returnCondition: 'Returned as handed over' },
+      ]),
+    );
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.history()?.map((row) => row.holderName)).toEqual(['Ali Khan', 'Sara Ahmed']);
+      expect(element.textContent).toContain('Still with the holder');
+      expect(element.textContent).toContain('Returned as handed over');
+    });
+  });
 });

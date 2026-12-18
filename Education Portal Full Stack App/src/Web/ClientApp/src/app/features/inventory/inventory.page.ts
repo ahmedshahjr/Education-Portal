@@ -9,10 +9,13 @@ import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
+import { LocaleService } from '../../core/i18n/locale.service';
+import { formatCalendarDate } from '../../core/i18n/calendar-date.pipe';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
+  AssetCustodyPeriodDto,
   CampusesClient,
   InventoryClient,
   InventoryStatus,
@@ -56,6 +59,7 @@ export class InventoryPage {
   private readonly campusesClient = inject(CampusesClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private readonly locale = inject(LocaleService);
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -73,6 +77,17 @@ export class InventoryPage {
     { key: 'category', header: $localize`:@@inventory.column.category:Category`, valueFn: (u) => u.category, sortable: true },
     { key: 'status', header: $localize`:@@inventory.column.status:Status`, valueFn: (u) => statusLabel(u.status), sortable: true },
     { key: 'holder', header: $localize`:@@inventory.column.holder:Held by`, valueFn: (u) => u.holderName ?? null },
+  ];
+
+  /** The asset whose custody history is shown, and its periods as table rows (dates in the page culture). */
+  readonly historyUnitId = signal<string | null>(null);
+  readonly history = signal<readonly CustodyPeriodRow[] | null>(null);
+  protected readonly historyColumns: DataTableColumn<CustodyPeriodRow>[] = [
+    { key: 'holder', header: $localize`:@@inventory.history.holder:Held by`, valueFn: (r) => r.holderName, sortable: true },
+    { key: 'issued', header: $localize`:@@inventory.history.issued:Handed over`, valueFn: (r) => r.issued, sortable: true },
+    { key: 'issueCondition', header: $localize`:@@inventory.history.handoverCondition:Condition at handover`, valueFn: (r) => r.issueCondition },
+    { key: 'returned', header: $localize`:@@inventory.history.returned:Taken back`, valueFn: (r) => r.returned, sortable: true },
+    { key: 'returnCondition', header: $localize`:@@inventory.history.returnCondition:Condition at return`, valueFn: (r) => r.returnCondition },
   ];
 
   /** The register form. The limits are the server's, so a too-long value is shown in the field. */
@@ -121,6 +136,30 @@ export class InventoryPage {
       next: (units) => this.units.set(units),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
+  }
+
+  /** Shows the custody history of the chosen asset, newest hand-over first. */
+  showHistory(unitId: string): void {
+    this.historyUnitId.set(unitId);
+    this.history.set(null);
+    this.inventory.getCustodyHistory(unitId).subscribe({
+      next: (periods) => this.history.set(periods.map((period) => this.toRow(period))),
+      error: (error: unknown) => {
+        this.historyUnitId.set(null);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  private toRow(period: AssetCustodyPeriodDto): CustodyPeriodRow {
+    const culture = this.locale.culture;
+    return {
+      holderName: period.holderName,
+      issued: formatCalendarDate(period.issuedOn, culture),
+      issueCondition: period.issueCondition,
+      returned: formatCalendarDate(period.returnedOn, culture) || $localize`:@@inventory.history.notReturned:Still with the holder`,
+      returnCondition: period.returnCondition ?? '',
+    };
   }
 
   register(): void {
@@ -189,4 +228,13 @@ export class InventoryPage {
       },
     });
   }
+}
+
+/** One custody period as shown in the history table. */
+interface CustodyPeriodRow {
+  holderName: string;
+  issued: string;
+  issueCondition: string;
+  returned: string;
+  returnCondition: string;
 }

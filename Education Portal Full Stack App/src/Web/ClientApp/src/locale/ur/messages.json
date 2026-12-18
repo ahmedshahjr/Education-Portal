@@ -1761,6 +1761,17 @@
     "exitClearances.complete": "رخصتی مکمل کریں",
     "exitClearances.signedOff": "محکمے نے تصدیق کر دی۔",
     "exitClearances.completed": "رخصتی مکمل ہو گئی۔",
-    "exitClearances.started": "رخصتی کی کلیئرنس کھل گئی۔"
+    "exitClearances.started": "رخصتی کی کلیئرنس کھل گئی۔",
+    "inventory.history.holder": "اس کے پاس",
+    "inventory.history.issued": "سونپنے کی تاریخ",
+    "inventory.history.handoverCondition": "سونپتے وقت کی حالت",
+    "inventory.history.returned": "واپسی کی تاریخ",
+    "inventory.history.returnCondition": "واپسی کے وقت کی حالت",
+    "inventory.history.notReturned": "ابھی تک اسی شخص کے پاس ہے",
+    "inventory.historyHeading": "تحویل کی تاریخ",
+    "inventory.historyAsset": "اثاثہ",
+    "inventory.historySearch": "تحویل میں تلاش کریں...",
+    "inventory.noHistory": "پہلے کبھی نہیں سونپا گیا",
+    "inventory.noHistoryDescription": "یہ اثاثہ ابھی تک کسی کو نہیں سونپا گیا۔"
   }
 }
