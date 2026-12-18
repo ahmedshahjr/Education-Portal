@@ -84,8 +84,10 @@ Effective access for a school user = **modules enabled for their school** ∩ **
    | HR_PAYROLL | HR & Payroll | Staff contracts, leave and payroll | Paid |
    | TRANSPORT | Transport | Routes, vehicles and student transport | Paid |
    | LIBRARY | Library | Catalogue, loans and returns | Paid |
+   | INVENTORY | Inventory | Serialized school assets, staff custody and the HR exit gate on Inventory (EDP-68) | Paid |
    | LMS | LMS | Online lessons, assignments and course material | Paid |
    | HOSTEL | Hostel | Rooms, allocations and boarders | Paid |
+   | ACCOUNTING | Accounting | Chart of accounts, journal vouchers, the general ledger and financial statements | Paid |
 
    **Plans and price books** (decided 2026-11-13, [ADR-010](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-010-Plans-And-Regional-Price-Books.md)): the master sells **plans** (named bundles of paid modules: Starter, Standard, Full; core modules are in every plan) and single add-on modules. A **price book** per country holds the prices in one currency, per billing cycle (Monthly or Yearly), for plans and paid modules. Code: `Domain/Entities/Plan.cs`, `PlanModule.cs`, `PriceBook.cs`, `PriceBookItem.cs`, development seed in `PricingCatalog.cs` (placeholder prices). API, master only: `/api/Plans`, `/api/PriceBooks` and `/api/PriceBooks/{id}/prices`. Subscriptions use them from phase 3.
 
