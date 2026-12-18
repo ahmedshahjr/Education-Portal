@@ -3,7 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
 using EducationPortal.Web.Jobs;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace EducationPortal.Application.FunctionalTests.Communication;
 
