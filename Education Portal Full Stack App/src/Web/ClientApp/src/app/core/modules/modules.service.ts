@@ -24,6 +24,7 @@ export const MODULE_CODES = {
   hostel: ModuleCode.Hostel,
   dataLocks: ModuleCode.DataLocks,
   inventory: ModuleCode.Inventory,
+  accounting: ModuleCode.Accounting,
 } as const;
 
 /**
