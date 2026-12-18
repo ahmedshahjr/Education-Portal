@@ -14,6 +14,9 @@ export const ATTENDANCE_STATUSES: readonly AttendanceStatus[] = [
 /** The longest remark a student can have. Mirrors `AttendanceMark.RemarksMaxLength` on the server (EDP-33). */
 export const REMARKS_MAX_LENGTH = 500;
 
+/** The longest reason for a correction. Mirrors `AttendanceCorrectionAudit.ReasonMaxLength` on the server (EDP-34). */
+export const AttendanceCorrectionReasonMaxLength = 500;
+
 /** The name of a status, in the page's language. */
 export function attendanceStatusLabel(status: AttendanceStatus): string {
   switch (status) {

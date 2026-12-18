@@ -26,6 +26,7 @@ interface Host {
   rows(): readonly RollRow[];
   setStatus(studentId: string, status: AttendanceStatus): void;
   setRemarks(studentId: string, remarks: string): void;
+  correctionReason: { set(value: string): void };
 }
 
 /** The daily register as the server answers it, with every student Present and no saved register. */
@@ -143,6 +144,43 @@ describe('AttendanceRegisterPage', () => {
     });
     save.flush(ali.studentId);
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET').flush(dailyRegister({ saved: true }));
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
+  });
+
+  it('asks for a reason before a saved status is changed, and sends it with the change', async () => {
+    const ctx = await render();
+    await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));
+    const sara = ctx.host.rows()[1];
+
+    ctx.host.setStatus(sara.studentId, AttendanceStatus.Absent);
+    ctx.fixture.detectChanges();
+    expect(ctx.element.textContent).toContain('Reason for the change');
+    expect(button(ctx.element, 'Save register').disabled).toBe(true);
+
+    ctx.host.correctionReason.set('Confirmed by the parent');
+    ctx.fixture.detectChanges();
+    expect(button(ctx.element, 'Save register').disabled).toBe(false);
+    button(ctx.element, 'Save register').click();
+
+    const save = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'PUT');
+    expect((save.request.body as { correctionReason?: string }).correctionReason).toBe('Confirmed by the parent');
+    save.flush('register-1');
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET').flush(dailyRegister({ saved: true }));
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
+  });
+
+  it('shows a locked register read only and unlocks it from the principal lock button', async () => {
+    const ctx = await render();
+    await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1', registerLocked: true }));
+
+    expect(ctx.element.textContent).toContain('locked by the principal');
+    expect(button(ctx.element, 'Save register').disabled).toBe(true);
+
+    button(ctx.element, 'Unlock register').click();
+    const unlock = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/lock' && r.method === 'PUT');
+    expect(unlock.request.body).toEqual({ registerId: 'register-1', locked: false });
+    unlock.flush(null);
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET').flush(dailyRegister({ saved: true, registerId: 'register-1' }));
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
   });
 });

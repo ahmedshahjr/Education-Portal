@@ -63,7 +63,7 @@ public class GetDailyRegisterQueryHandler
 
         var register = await _context.AttendanceRegisters.AsNoTracking()
             .Where(r => r.CourseId == courseId && r.Date == request.Date)
-            .Select(r => new { r.Id, r.PublicId })
+            .Select(r => new { r.Id, r.PublicId, r.IsLocked })
             .FirstOrDefaultAsync(cancellationToken);
 
         var marks = register is null
@@ -91,6 +91,7 @@ public class GetDailyRegisterQueryHandler
             register?.PublicId,
             register is not null,
             locked,
+            register?.IsLocked ?? false,
             rows,
             AttendanceCountsDto.From(rows.Select(r => r.Status)));
     }

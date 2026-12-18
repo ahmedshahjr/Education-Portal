@@ -30,6 +30,7 @@ public sealed record DailyRegisterDto(
     Guid? RegisterId,
     bool Saved,
     bool Locked,
+    bool RegisterLocked,
     IReadOnlyList<RosterStudentDto> Students,
     AttendanceCountsDto Counts);
 
