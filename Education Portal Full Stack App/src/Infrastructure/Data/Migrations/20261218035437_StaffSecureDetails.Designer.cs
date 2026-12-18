@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261218035836_AttendanceCorrections")]
-    partial class AttendanceCorrections
+    [Migration("20261218035437_StaffSecureDetails")]
+    partial class StaffSecureDetails
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -383,255 +383,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "SchoolId");
 
                     b.ToTable("Assessments", "academics");
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.AttendanceAbsenceAlert", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("CampusId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("Created")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("text");
-
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date");
-
-                    b.Property<int>("GuardianUserDetailsId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("LastModified")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("PublicId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("SchoolId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("StudentUserDetailsId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasAlternateKey("PublicId");
-
-                    b.HasIndex("CampusId");
-
-                    b.HasIndex("GuardianUserDetailsId");
-
-                    b.HasIndex("StudentUserDetailsId");
-
-                    b.HasIndex("TenantId", "SchoolId");
-
-                    b.HasIndex("SchoolId", "StudentUserDetailsId", "GuardianUserDetailsId", "Date")
-                        .IsUnique();
-
-                    b.ToTable("AttendanceAbsenceAlerts", "attendance");
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.AttendanceCorrectionAudit", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("CampusId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("ChangedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("ChangedByUserDetailsId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("NewStatus")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("OldStatus")
-                        .HasColumnType("integer");
-
-                    b.Property<Guid>("PublicId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Reason")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<int>("RegisterId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("SchoolId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("StudentUserDetailsId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasAlternateKey("PublicId");
-
-                    b.HasIndex("CampusId");
-
-                    b.HasIndex("ChangedByUserDetailsId");
-
-                    b.HasIndex("RegisterId");
-
-                    b.HasIndex("StudentUserDetailsId");
-
-                    b.HasIndex("TenantId", "SchoolId");
-
-                    b.HasIndex("SchoolId", "RegisterId", "ChangedAt");
-
-                    b.ToTable("AttendanceCorrectionAudits", "attendance");
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.AttendanceMark", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTimeOffset>("Created")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset>("LastModified")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("PublicId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("RegisterId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Remarks")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<int>("SchoolId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("StudentUserDetailsId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasAlternateKey("PublicId");
-
-                    b.HasIndex("Status");
-
-                    b.HasIndex("StudentUserDetailsId");
-
-                    b.HasIndex("RegisterId", "StudentUserDetailsId")
-                        .IsUnique();
-
-                    b.HasIndex("TenantId", "SchoolId");
-
-                    b.ToTable("AttendanceMarks", "attendance");
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.AttendanceRegister", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("CampusId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("CourseId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("Created")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("text");
-
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date");
-
-                    b.Property<bool>("IsLocked")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTimeOffset>("LastModified")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset?>("LockedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("LockedByUserDetailsId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("MarkedByUserDetailsId")
-                        .HasColumnType("integer");
-
-                    b.Property<Guid>("PublicId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("SchoolId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasAlternateKey("PublicId");
-
-                    b.HasIndex("CampusId");
-
-                    b.HasIndex("CourseId");
-
-                    b.HasIndex("LockedByUserDetailsId");
-
-                    b.HasIndex("MarkedByUserDetailsId");
-
-                    b.HasIndex("TenantId", "SchoolId");
-
-                    b.HasIndex("SchoolId", "CourseId", "Date")
-                        .IsUnique();
-
-                    b.ToTable("AttendanceRegisters", "attendance");
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.BrandingImage", b =>
@@ -4048,6 +3799,18 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("IbanBlindIndex")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("IbanEncrypted")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("IbanLast4")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)");
+
                     b.Property<DateOnly>("JoiningDate")
                         .HasColumnType("date");
 
@@ -4062,6 +3825,14 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("RegionalStaffIdEncrypted")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("RegionalStaffIdLast4")
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)");
 
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
@@ -4099,6 +3870,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("SchoolId", "EmployeeCode")
                         .IsUnique();
+
+                    b.HasIndex("SchoolId", "IbanBlindIndex")
+                        .IsUnique()
+                        .HasFilter("\"IbanBlindIndex\" IS NOT NULL");
 
                     b.HasIndex("SchoolId", "UserDetailsId")
                         .IsUnique();
@@ -5052,48 +4827,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 3,
                             Name = "WaitingList"
-                        });
-                });
-
-            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.AttendanceStatus>", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("AttendanceStatuses", "lookups");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "Present"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "Absent"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Name = "Late"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Name = "Excused"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Name = "HalfDay"
                         });
                 });
 
@@ -6902,6 +6635,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 67,
                             Name = "StaffClearanceChanged"
+                        },
+                        new
+                        {
+                            Id = 68,
+                            Name = "StaffSecureDetailsChanged"
                         });
                 });
 
@@ -7775,123 +7513,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.AttendanceAbsenceAlert", b =>
-                {
-                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
-                        .WithMany()
-                        .HasForeignKey("CampusId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
-                        .WithMany()
-                        .HasForeignKey("GuardianUserDetailsId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
-                        .WithMany()
-                        .HasForeignKey("StudentUserDetailsId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.AttendanceCorrectionAudit", b =>
-                {
-                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
-                        .WithMany()
-                        .HasForeignKey("CampusId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
-                        .WithMany()
-                        .HasForeignKey("ChangedByUserDetailsId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("EducationPortal.Domain.Entities.AttendanceRegister", null)
-                        .WithMany()
-                        .HasForeignKey("RegisterId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
-                        .WithMany()
-                        .HasForeignKey("StudentUserDetailsId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.AttendanceMark", b =>
-                {
-                    b.HasOne("EducationPortal.Domain.Entities.AttendanceRegister", null)
-                        .WithMany()
-                        .HasForeignKey("RegisterId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.AttendanceStatus>", null)
-                        .WithMany()
-                        .HasForeignKey("Status")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
-                        .WithMany()
-                        .HasForeignKey("StudentUserDetailsId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.AttendanceRegister", b =>
-                {
-                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
-                        .WithMany()
-                        .HasForeignKey("CampusId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.Course", null)
-                        .WithMany()
-                        .HasForeignKey("CourseId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
-                        .WithMany()
-                        .HasForeignKey("LockedByUserDetailsId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
-                        .WithMany()
-                        .HasForeignKey("MarkedByUserDetailsId")
-                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
                         .WithMany()

@@ -1,0 +1,66 @@
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
+using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
+using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
+using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Web.Filters;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EducationPortal.Web.Controllers;
+
+/// <summary>The serialized assets of a school and their custody (EDP-68, Inventory module). Each action checks the module and rights first.</summary>
+[Route("api/Inventory")]
+[Microsoft.AspNetCore.Authorization.Authorize]
+public class InventoryController(
+    IRequestRules rules,
+    GetInventoryUnitsQueryHandler getUnits,
+    RegisterInventoryUnitCommandHandler register,
+    IssueAssetCustodyCommandHandler issue,
+    ReturnAssetCustodyCommandHandler returnAsset) : ApiControllerBase
+{
+    [HttpGet("units")]
+    [EndpointSummary("List the serialized assets")]
+    [EndpointDescription("Returns the school's assets on the campuses the user may view, with the current holder of each issued one. Optional campus and status. Needs the Inventory module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<InventoryUnitDto>>> GetUnits([FromQuery] Guid? campusId, [FromQuery] InventoryStatus? status, CancellationToken cancellationToken)
+    {
+        var query = new GetInventoryUnitsQuery { CampusId = campusId, Status = status };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getUnits.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("units")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Register a serialized asset")]
+    [EndpointDescription("Adds an asset with its serial number (unique per campus), name and category. Needs the Inventory module and the Create right on the campus.")]
+    public async Task<ActionResult<Guid>> Register(RegisterInventoryUnitCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await register.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("units/{id:guid}/custody")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Issue an asset to a staff member")]
+    [EndpointDescription("Hands an available asset to one staff member and records the condition. Needs the Inventory module and the Edit right on the campus.")]
+    public async Task<IActionResult> Issue(Guid id, IssueAssetCustodyCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the asset; an id in the body is ignored.
+        var request = command with { UnitId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await issue.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("units/{id:guid}/return")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Return an issued asset")]
+    [EndpointDescription("Closes the custody period, records the return inspection and sends a unit needing repair to maintenance. Needs the Inventory module and the Edit right on the campus.")]
+    public async Task<IActionResult> Return(Guid id, ReturnAssetCustodyCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { UnitId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await returnAsset.Handle(request, cancellationToken);
+        return NoContent();
+    }
+}
