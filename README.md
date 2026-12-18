@@ -987,7 +987,7 @@ flowchart TB
 - Each rule checks the state first, so a second run on the same day, or a run on another API instance, changes nothing.
 - Tests switch the schedule off (`SubscriptionLifecycle:Enabled` false) and call `SubscriptionLifecycleJob.RunAsMasterAsync` with a chosen time.
 
-The outbox job (`src/Web/Jobs/OutboxDispatchJob.cs`, every minute) follows the same pattern: its own master-tenant scope, idempotent rules, and it first queues the renewal reminders from this job's `RenewalReminder` rows (`QueueRenewalRemindersCommandHandler`), then dispatches the outbox (`DispatchOutboxCommandHandler`). See the [outgoing email flow](#outgoing-email-outbox-flow).
+The outbox job (`src/Web/Jobs/OutboxDispatchJob.cs`, every minute) follows the same pattern: its own master-tenant scope, idempotent rules, and it first queues the renewal reminders from this job's `RenewalReminder` rows (`QueueRenewalRemindersCommandHandler`) and the staff clearance expiry alerts (`QueueStaffClearanceAlertsCommandHandler`, EDP-53), then dispatches the outbox (`DispatchOutboxCommandHandler`). See the [outgoing email flow](#outgoing-email-outbox-flow).
 
 A second daily job, `StaffClearanceAlertJob` (EDP-53, `src/Web/Jobs/StaffClearanceAlertJob.cs`), runs at 01:30 UTC in its own master-tenant scope. It queues one `StaffClearanceAlert` for each verified clearance expiring within 30 days, once per expiry date, and does not send anything yet. Like the lifecycle job, it is idempotent.
 
@@ -1001,7 +1001,8 @@ flowchart TD
     rules --> audience["AudienceRecipients: accounts the audience reaches"]
     audience --> queue["OutboxMessage per account (InApp), and per account with an email address (Email)<br/>one save, status Queued"]
     cron(["Quartz, every minute<br/>OutboxDispatch:Enabled"]) --> scope["New DI scope as the master tenant<br/>master bypass for this run only"]
-    scope --> due["Due messages: Queued or Retrying, NextAttemptAt passed, 50 at most"]
+    scope --> renewals["Unsent renewal reminders and unsent staff clearance alerts become OutboxMessages (admins, InApp and Email)<br/>one save, each marked sent"]
+    renewals --> due["Due messages: Queued or Retrying, NextAttemptAt passed, 50 at most"]
     due --> channel{"Channel?"}
     channel -- InApp --> inbox["Notification in the recipient's inbox, Sent"]
     channel -- Email --> address{"Email address of the account?"}
