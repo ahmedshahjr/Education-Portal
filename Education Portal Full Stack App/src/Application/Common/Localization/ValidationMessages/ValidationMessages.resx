@@ -666,4 +666,16 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>A system control account cannot be deactivated.</value>
   </data>
+  <data name="FeeHeadCodeTaken" xml:space="preserve">
+    <value>A fee head with this code already exists in the school.</value>
+  </data>
+  <data name="FeeScheduleExists" xml:space="preserve">
+    <value>A fee schedule for this fee head, grade and year already exists in the campus.</value>
+  </data>
+  <data name="FeeHeadInactive" xml:space="preserve">
+    <value>This fee head is inactive. Activate it before you set a schedule for it.</value>
+  </data>
+  <data name="FeesNeedCountry" xml:space="preserve">
+    <value>The school needs a country before it can set fees.</value>
+  </data>
 </root>
