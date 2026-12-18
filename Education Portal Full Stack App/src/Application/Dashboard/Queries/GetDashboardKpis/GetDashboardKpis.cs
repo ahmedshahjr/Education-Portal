@@ -1,0 +1,117 @@
+using EducationPortal.Application.Campuses.Common;
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
+
+/// <summary>One campus's share of a KPI.</summary>
+public sealed record KpiCampusValueDto(Guid CampusId, string CampusName, int Value);
+
+/// <summary>
+/// One live KPI card. <paramref name="Value"/> is the school-wide (or filtered campus) total; <paramref name="ByCampus"/> breaks it
+/// down by the campuses the user may see.
+/// </summary>
+public sealed record KpiCardDto(string Key, ModuleCode Module, int Value, IReadOnlyList<KpiCampusValueDto> ByCampus);
+
+/// <summary>The KPI cards the user may see. A card is omitted, never shown as zero, when its module is off or its right is missing.</summary>
+public sealed record DashboardKpisDto(IReadOnlyList<KpiCardDto> Cards);
+
+/// <summary>
+/// The live KPI cards of the school dashboard (EDP-50). Read only, computed on the server from the database on every request,
+/// never from mock data. Each card is checked on its own: a card needs its module to be on for the school (or for the filtered
+/// campus) and the View right of that module in a campus the user is assigned to. A card the user cannot see is left out.
+/// The master tenant has no school dashboard and gets no cards.
+/// </summary>
+public sealed record GetDashboardKpisQuery
+{
+    /// <summary>Only this campus. Optional; a campus the user may not view is refused.</summary>
+    public Guid? CampusId { get; init; }
+}
+
+public class GetDashboardKpisQueryHandler
+{
+    public const string ActiveStudentsKey = "active-students";
+
+    private readonly IApplicationDbContext _context;
+    private readonly ICurrentTenant _tenant;
+    private readonly ICampusAccess _campusAccess;
+    private readonly IModuleAccess _moduleAccess;
+
+    public GetDashboardKpisQueryHandler(
+        IApplicationDbContext context,
+        ICurrentTenant tenant,
+        ICampusAccess campusAccess,
+        IModuleAccess moduleAccess)
+    {
+        _context = context;
+        _tenant = tenant;
+        _campusAccess = campusAccess;
+        _moduleAccess = moduleAccess;
+    }
+
+    public async Task<DashboardKpisDto> Handle(GetDashboardKpisQuery request, CancellationToken cancellationToken)
+    {
+        if (_tenant.IsMaster)
+        {
+            return new DashboardKpisDto([]);
+        }
+
+        var schoolId = _tenant.SchoolId;
+        int? campusId = null;
+        if (request.CampusId is { } campusPublicId)
+        {
+            campusId = await _context.Campuses.ResolveIdAsync(campusPublicId, cancellationToken);
+            await _campusAccess.EnsureCampusAsync(campusId.Value, ModuleCode.Students, AccessRight.View, cancellationToken);
+        }
+
+        var cards = new List<KpiCardDto>();
+        var students = await ActiveStudentsCardAsync(schoolId, campusId, cancellationToken);
+        if (students is not null)
+        {
+            cards.Add(students);
+        }
+
+        return new DashboardKpisDto(cards);
+    }
+
+    /// <summary>Active students with a membership in a campus the user may view. Null when the card is not visible to the user.</summary>
+    private async Task<KpiCardDto?> ActiveStudentsCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken)
+    {
+        if (!await _moduleAccess.HasModuleAsync(schoolId, ModuleCode.Students, campusId, cancellationToken))
+        {
+            return null;
+        }
+
+        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Students, AccessRight.View, cancellationToken))?.ToList();
+        if (allowed is { Count: 0 })
+        {
+            return null;
+        }
+
+        // A student counts once in the total, even when enrolled in several campuses of the user's view.
+        var total = await _context.StudentProfiles.AsNoTracking()
+            .Where(p => p.Status == StudentStatus.Active)
+            .Where(p => _context.UserCampuses.Any(uc =>
+                uc.UserDetailsId == p.UserDetailsId
+                && (allowed == null || allowed.Contains(uc.CampusId))
+                && (campusId == null || uc.CampusId == campusId)))
+            .CountAsync(cancellationToken);
+
+        var byCampus = await (from uc in _context.UserCampuses.AsNoTracking()
+                              join p in _context.StudentProfiles.AsNoTracking() on uc.UserDetailsId equals p.UserDetailsId
+                              join c in _context.Campuses.AsNoTracking() on uc.CampusId equals c.Id
+                              where p.Status == StudentStatus.Active
+                                  && (allowed == null || allowed.Contains(uc.CampusId))
+                                  && (campusId == null || uc.CampusId == campusId)
+                              group c by new { c.PublicId, c.Name } into g
+                              orderby g.Key.Name
+                              select new KpiCampusValueDto(g.Key.PublicId, g.Key.Name, g.Count()))
+            .ToListAsync(cancellationToken);
+
+        return new KpiCardDto(ActiveStudentsKey, ModuleCode.Students, total, byCampus);
+    }
+}
