@@ -6,6 +6,7 @@ using EducationPortal.Application.Fees.Commands.CreateFeeHead;
 using EducationPortal.Application.Fees.Commands.CreateFeeSchedule;
 using EducationPortal.Application.Fees.Commands.SplitFeeInvoice;
 using EducationPortal.Application.Fees.Common;
+using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
@@ -114,6 +115,28 @@ public class BulkBillingTests : TestBase
     }
 
     /// <summary>A UAE school with the Fees module, a tuition head and a Class 1 schedule (1000, 10% sibling discount, fines 2 a day capped at 50).</summary>
+    [Test]
+    public async Task ShouldReturnAPdfDocumentForAnInvoice()
+    {
+        var (_, campus) = await SetUpSchoolAsync("Invoice Pdf", "invoice-pdf.localhost");
+        await AdmitAsync("Ali", "Khan", "+15555550530", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-07" });
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-07" })).Single();
+
+        var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetFeeInvoicePdfQuery { InvoiceId = invoice.Id });
+
+        fileName.ShouldBe($"{invoice.Number}.pdf");
+        System.Text.Encoding.ASCII.GetString(content, 0, 5).ShouldBe("%PDF-");
+    }
+
+    [Test]
+    public async Task ShouldNotFindAPdfForAnInvoiceThatDoesNotExist()
+    {
+        await SetUpSchoolAsync("Invoice Missing", "invoice-missing.localhost");
+
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<(byte[] Content, string FileName)>(new GetFeeInvoicePdfQuery { InvoiceId = Guid.NewGuid() }));
+    }
+
     private static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(string name, string domain)
     {
         await TestApp.RunAsAdministratorAsync();
