@@ -12,7 +12,11 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
+<<<<<<<< HEAD:Education Portal Full Stack App/src/Infrastructure/Data/Migrations/20261218062744_JournalVouchers.Designer.cs
     [Migration("20261218062744_JournalVouchers")]
+========
+    [Migration("20261218062706_JournalVouchers")]
+>>>>>>>> origin/claude/manual-journal-vouchers:Education Portal Full Stack App/src/Infrastructure/Data/Migrations/20261218062706_JournalVouchers.Designer.cs
     partial class JournalVouchers
     {
         /// <inheritdoc />
