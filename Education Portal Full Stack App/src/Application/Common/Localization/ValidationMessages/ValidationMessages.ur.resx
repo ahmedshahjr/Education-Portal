@@ -681,6 +681,21 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>سسٹم کنٹرول اکاؤنٹ کو غیر فعال نہیں کیا جا سکتا۔</value>
   </data>
+  <data name="JournalLinesRequired" xml:space="preserve">
+    <value>واؤچر میں کم از کم دو لائنیں ہونی چاہئیں۔</value>
+  </data>
+  <data name="JournalLineOneSide" xml:space="preserve">
+    <value>ہر لائن میں ڈیبٹ یا کریڈٹ میں سے صرف ایک ہونا چاہیے۔</value>
+  </data>
+  <data name="JournalNotBalanced" xml:space="preserve">
+    <value>واؤچر کے ڈیبٹ اور کریڈٹ برابر ہونے چاہئیں۔</value>
+  </data>
+  <data name="JournalAccountNotPosting" xml:space="preserve">
+    <value>صرف فعال اور بغیر ذیلی اکاؤنٹس والے اکاؤنٹ میں اندراج کریں۔</value>
+  </data>
+  <data name="JournalAlreadyReversed" xml:space="preserve">
+    <value>یہ واؤچر پہلے ہی ریورس ہو چکا ہے۔</value>
+  </data>
   <data name="FeeHeadCodeTaken" xml:space="preserve">
     <value>اس کوڈ کی فیس کی قسم اسکول میں پہلے سے موجود ہے۔</value>
   </data>
@@ -708,6 +723,9 @@
   <data name="AttendanceRegisterLocked" xml:space="preserve">
     <value>یہ رجسٹر پرنسپل نے لاک کیا ہے۔ اسے کھولنے کے لیے ان سے کہیں۔</value>
   </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>صرف وہی فیس انوائس قسطوں میں تقسیم ہو سکتی ہے جو جاری ہو اور پہلے تقسیم نہ ہوئی ہو۔</value>
+  </data>
   <data name="StaffIbanInvalid" xml:space="preserve">
     <value>بینک اکاؤنٹ (IBAN) درست نہیں ہے۔</value>
   </data>
@@ -716,5 +734,6 @@
   </data>
   <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
     <value>علاقائی شناختی نمبر میں صرف حروف، ہندسے اور ڈیش ہو سکتے ہیں، زیادہ سے زیادہ 30 حروف۔</value>
+
   </data>
 </root>
