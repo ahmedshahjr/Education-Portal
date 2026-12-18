@@ -1761,6 +1761,8 @@
     "exitClearances.complete": "رخصتی مکمل کریں",
     "exitClearances.signedOff": "محکمے نے تصدیق کر دی۔",
     "exitClearances.completed": "رخصتی مکمل ہو گئی۔",
-    "exitClearances.started": "رخصتی کی کلیئرنس کھل گئی۔"
+    "exitClearances.started": "رخصتی کی کلیئرنس کھل گئی۔",
+    "exitClearances.recheck": "خودکار شعبوں کی دوبارہ جانچ کریں",
+    "exitClearances.rechecked": "خودکار شعبوں کی جانچ ہو گئی۔"
   }
 }

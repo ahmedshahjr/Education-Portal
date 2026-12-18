@@ -1759,6 +1759,8 @@
     "exitClearances.complete": "Complete exit",
     "exitClearances.signedOff": "Department signed off.",
     "exitClearances.completed": "The exit is complete.",
-    "exitClearances.started": "The exit clearance is open."
+    "exitClearances.started": "The exit clearance is open.",
+    "exitClearances.recheck": "Re-check automatic departments",
+    "exitClearances.rechecked": "The automatic departments were checked."
   }
 }
