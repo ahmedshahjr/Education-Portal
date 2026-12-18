@@ -1536,6 +1536,7 @@
     "accounting.add": "إضافة حساب",
     "accounting.nameRequired": "أدخل اسمًا لا يزيد عن 100 حرف.",
     "nav.staff": "الموظفون",
+    "nav.staffOnboard": "تسجيل موظف جديد",
     "staff.allTracks": "كل المسارات",
     "staff.campus": "الفرع الأساسي",
     "staff.campusRequired": "اختر فرعًا.",
