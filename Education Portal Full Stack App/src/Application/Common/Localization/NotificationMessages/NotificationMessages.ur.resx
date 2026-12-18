@@ -7,4 +7,6 @@
   <data name="RenewalReminderSubject" xml:space="preserve"><value>آپ کی سبسکرپشن کی مدت جلد ختم ہو رہی ہے</value></data>
   <data name="RenewalReminderBody" xml:space="preserve"><value>آپ کے اسکول کی سبسکرپشن کی مدت {0} کو ختم ہو رہی ہے۔ ماڈیولز چلتے رہیں، اس لیے اس سے پہلے تجدید کا بل ادا کریں۔</value><comment>{0} is the period end date, formatted in the school’s culture and time zone.</comment></data>
   <data name="BroadcastFooter" xml:space="preserve"><value>یہ پیغام آپ کے اسکول نے ایجوکیشن پورٹل کے ذریعے بھیجا ہے۔</value><comment>Added under every broadcast, in the school's language.</comment></data>
+  <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>عملے کی ایک سند جلد ختم ہو رہی ہے</value></data>
+  <data name="StaffClearanceAlertBody" xml:space="preserve"><value>آپ کے اسکول میں عملے کی ایک سند {0} کو ختم ہو رہی ہے۔ اس سے پہلے عملے کی سندوں کی فہرست کھول کر اسے تجدید کریں۔</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
 </root>
