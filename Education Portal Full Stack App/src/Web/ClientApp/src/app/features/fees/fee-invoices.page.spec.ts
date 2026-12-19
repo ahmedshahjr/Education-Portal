@@ -81,4 +81,29 @@ describe('FeeInvoicesPage (integration)', () => {
     expect(page.billForm.controls.academicYear.invalid).toBe(true);
     http.expectNone('/api/FeeInvoices/bill');
   });
+  it('downloads an invoice as a PDF file named after its number', async () => {
+    const createObjectUrl = vi.fn(() => 'blob:invoice');
+    const revoke = vi.fn();
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: createObjectUrl, revokeObjectURL: revoke }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    try {
+      await openPage([invoice]);
+      const element = fixture.nativeElement as HTMLElement;
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        const button = Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.includes('Download PDF'));
+        expect(button).toBeDefined();
+        button!.click();
+      });
+
+      http.expectOne('/api/FeeInvoices/invoice-1/pdf').flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+      await vi.waitFor(() => expect(click).toHaveBeenCalled());
+      expect(createObjectUrl).toHaveBeenCalled();
+      expect(revoke).toHaveBeenCalledWith('blob:invoice');
+    } finally {
+      click.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
 });

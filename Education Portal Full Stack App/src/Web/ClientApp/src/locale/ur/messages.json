@@ -2002,6 +2002,8 @@
     "library.dailyFine": "فی تاخیر کا دن جرمانہ",
     "library.fineCap": "ایک کتاب پر زیادہ سے زیادہ جرمانہ",
     "library.saveRules": "قواعد محفوظ کریں",
-    "library.rulesSaved": "لائبریری کے قواعد محفوظ ہو گئے۔"
+    "library.rulesSaved": "لائبریری کے قواعد محفوظ ہو گئے۔",
+    "fees.pdf.column": "فیس انوائس PDF",
+    "fees.pdf.download": "PDF ڈاؤن لوڈ کریں"
   }
 }

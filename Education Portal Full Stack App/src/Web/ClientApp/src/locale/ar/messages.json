@@ -2002,6 +2002,8 @@
     "library.dailyFine": "الغرامة لكل يوم تأخير",
     "library.fineCap": "أقصى غرامة لكل إعارة",
     "library.saveRules": "حفظ القواعد",
-    "library.rulesSaved": "تم حفظ قواعد المكتبة."
+    "library.rulesSaved": "تم حفظ قواعد المكتبة.",
+    "fees.pdf.column": "ملف الفاتورة PDF",
+    "fees.pdf.download": "تحميل PDF"
   }
 }

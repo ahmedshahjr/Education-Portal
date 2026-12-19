@@ -27,7 +27,7 @@
     } @else {
       <app-data-table
         [data]="rows() ?? []"
-        [columns]="columns"
+        [columns]="columns()"
         [loading]="rows() === null"
         searchPlaceholder="Search invoices..."
         i18n-searchPlaceholder="@@fees.search"
@@ -55,3 +55,7 @@
     }
   </mat-card-content>
 </mat-card>
+
+<ng-template #pdfCell let-invoice>
+  <button mat-stroked-button type="button" (click)="downloadPdf(invoice)" i18n="@@fees.pdf.download">Download PDF</button>
+</ng-template>
