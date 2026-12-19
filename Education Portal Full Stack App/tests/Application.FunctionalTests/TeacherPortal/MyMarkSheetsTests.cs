@@ -67,6 +67,43 @@ public class MyMarkSheetsTests : TestBase
     }
 
     [Test]
+    public async Task ShouldHideTheMarkSheetsOfACampusTheUserIsNotAssignedTo()
+    {
+        var school = await TestApp.AddSchoolAsync("Campus Sheets School", "campus-sheets.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Exams, ModuleCode.AcademicSetup, ModuleCode.Students]);
+        TestApp.UseTenant(school.Id);
+        var campusId = await TestApp.MainCampusIdAsync(school.Id);
+        var sara = UserDetails.Create(school.Id, "Sara", null, "Ali", UserType.Teacher, null);
+        await TestApp.AddAsync(sara);
+        var offering = ClassOffering.Create(school.Id, campusId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
+        await TestApp.AddAsync(offering);
+        var math = Course.Create(school.Id, offering.Id, "Math", sara.Id, campusId);
+        await TestApp.AddAsync(math);
+        var scale = GradingScale.Create(school.Id, "Standard", [new GradeBand(0m, 39.99m, "F", 0m), new GradeBand(40m, 100m, "A", 4m)]);
+        await TestApp.AddAsync(scale);
+
+        var adminId = await TestApp.RunAsUserAsync(school.Id, "admin@campus-sheets.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.RunAsExistingUser(school.Id, adminId, [Roles.Administrator]);
+        var termId = await TestApp.SendAsync<Guid>(new CreateExamTermCommand
+        {
+            CampusId = await CampusPublicIdAsync(campusId),
+            Name = "Mid Term",
+            AcademicYear = "2026-27",
+            GradingScaleId = scale.PublicId,
+        });
+        await CreatePaperAsync(math.PublicId, termId);
+
+        // The teacher holds the Exams View right, but no campus is assigned to them: their own course's sheet stays hidden.
+        var saraAccount = await CreateAccountForPersonAsync(school.Id, sara.PublicId, "sara@campus-sheets.localhost");
+        await GrantExamsViewAsync(school.Id, saraAccount);
+        TestApp.RunAsExistingUser(school.Id, saraAccount, []);
+
+        var sheets = await TestApp.SendAsync<IReadOnlyList<MarkSheetSummaryDto>>(new GetMyMarkSheetsQuery());
+
+        sheets.ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task ShouldListNothingForAnAccountWithNoLinkedPerson()
     {
         var school = await TestApp.AddSchoolAsync("No Person Sheets School", "no-person-sheets.localhost");
@@ -115,6 +152,23 @@ public class MyMarkSheetsTests : TestBase
             PassingMarks = 40m,
             Weight = 20m,
         });
+
+    /// <summary>Gives the account a role with the View right in the Exams module, on every campus.</summary>
+    private static async Task GrantExamsViewAsync(int schoolId, string accountId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var role = SchoolRole.Create(schoolId, $"Exams viewer {Guid.NewGuid():N}");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Exams);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, false, false, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, accountId, role.Id));
+        await context.SaveChangesAsync();
+    }
 
     private static async Task<Guid> CampusPublicIdAsync(int campusId)
     {
