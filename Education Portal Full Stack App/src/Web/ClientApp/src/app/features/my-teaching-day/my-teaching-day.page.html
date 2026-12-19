@@ -1,0 +1,26 @@
+<app-page-header
+  title="My Teaching Day"
+  i18n-title="@@myTeachingDay.title"
+  subtitle="Your lessons today, from the timetable. You see only the courses you teach."
+  i18n-subtitle="@@myTeachingDay.subtitle"
+></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    @if (loadError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+
+    <app-data-table
+      [data]="rows()"
+      [columns]="columns()"
+      [loading]="slots() === null"
+      searchPlaceholder="Search lessons..."
+      i18n-searchPlaceholder="@@myTeachingDay.search"
+      emptyTitle="No lessons today"
+      i18n-emptyTitle="@@myTeachingDay.empty"
+      emptyDescription="You have no lessons on the timetable for today."
+      i18n-emptyDescription="@@myTeachingDay.emptyDescription"
+    ></app-data-table>
+  </mat-card-content>
+</mat-card>

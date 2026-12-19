@@ -474,6 +474,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'my-teaching-day',
+        canActivate: [rightsGuard(MODULE_CODES.timetable, AccessRight.View), moduleGuard(MODULE_CODES.timetable)],
+        loadComponent: () => import('./features/my-teaching-day/my-teaching-day.page').then((m) => m.MyTeachingDayPage),
+      },
+      {
         path: 'events',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
         loadComponent: () =>

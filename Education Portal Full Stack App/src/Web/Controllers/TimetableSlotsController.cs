@@ -3,6 +3,7 @@ using EducationPortal.Application.Timetable.Commands.CreateTimetableSlot;
 using EducationPortal.Application.Timetable.Commands.UpdateTimetableSlot;
 using EducationPortal.Application.Timetable.Common;
 using EducationPortal.Application.Timetable.Queries.CheckTimetableConflicts;
+using EducationPortal.Application.Timetable.Queries.GetMyTeachingDay;
 using EducationPortal.Application.Timetable.Queries.GetTimetableSlots;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +18,8 @@ public class TimetableSlotsController(
     GetTimetableSlotsQueryHandler getSlots,
     CreateTimetableSlotCommandHandler createSlot,
     UpdateTimetableSlotCommandHandler updateSlot,
-    CheckTimetableConflictsQueryHandler checkConflicts) : ApiControllerBase
+    CheckTimetableConflictsQueryHandler checkConflicts,
+    GetMyTeachingDayQueryHandler getMyTeachingDay) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the lessons")]
@@ -27,6 +29,17 @@ public class TimetableSlotsController(
         var query = new GetTimetableSlotsQuery { CourseId = courseId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getSlots.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("mine")]
+    [EndpointSummary("List my lessons on a day")]
+    [EndpointDescription("Returns the lessons the signed-in teacher teaches on the given date (My Teaching Day): only the courses whose teacher is the person linked to the account, and only campuses the user can act on. An account with no linked person gets an empty list. Needs the Timetable module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<TimetableSlotDto>>> GetMyTeachingDay([FromQuery] DateTime date, CancellationToken cancellationToken)
+    {
+        // The date is sent as an ISO timestamp at UTC midnight of the day; its calendar date is the day asked for.
+        var query = new GetMyTeachingDayQuery { Date = DateOnly.FromDateTime(date) };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyTeachingDay.Handle(query, cancellationToken));
     }
 
     [HttpPost]
