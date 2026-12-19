@@ -1,0 +1,14 @@
+.fee-schedules__campus {
+  min-width: 16rem;
+}
+
+.fee-schedules__heading {
+  margin-block: 1.5rem 0.5rem;
+}
+
+.fee-schedules__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
