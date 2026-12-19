@@ -2002,6 +2002,25 @@
     "library.dailyFine": "فی تاخیر کا دن جرمانہ",
     "library.fineCap": "ایک کتاب پر زیادہ سے زیادہ جرمانہ",
     "library.saveRules": "قواعد محفوظ کریں",
-    "library.rulesSaved": "لائبریری کے قواعد محفوظ ہو گئے۔"
+    "library.rulesSaved": "لائبریری کے قواعد محفوظ ہو گئے۔",
+    "nav.myResults": "میرے نتائج",
+    "studentResults.title": "میرے نتائج",
+    "studentResults.subtitle": "شائع شدہ امتحانی ادوار میں آپ کے منظور شدہ نمبر۔",
+    "studentResults.loadError": "آپ کے نتائج لوڈ نہیں ہو سکے",
+    "studentResults.empty": "ابھی کوئی نتیجہ شائع نہیں ہوا",
+    "studentResults.emptyDescription": "اسکول امتحانی دور شائع کرنے کے بعد نتائج یہاں دکھائی دیں گے۔",
+    "studentResults.tableCaption": "مضامین کے نتائج",
+    "studentResults.subject": "مضمون",
+    "studentResults.marks": "نمبر",
+    "studentResults.result": "نتیجہ",
+    "studentResults.passed": "کامیاب",
+    "studentResults.notPassed": "ناکام",
+    "studentResults.total": "کل {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
+    "nav.myTimetable": "میرا ٹائم ٹیبل",
+    "studentTimetable.title": "میرا ٹائم ٹیبل",
+    "studentTimetable.subtitle": "اس دور کے آپ کے پیریڈ۔",
+    "studentTimetable.loadError": "آپ کا ٹائم ٹیبل لوڈ نہیں ہو سکا",
+    "studentTimetable.empty": "ابھی کوئی پیریڈ نہیں",
+    "studentTimetable.emptyDescription": "پیریڈ یہاں اس وقت دکھائی دیں گے جب اسکول انہیں آپ کے مضامین میں شامل کرے گا۔"
   }
 }

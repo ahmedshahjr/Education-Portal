@@ -551,6 +551,30 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'my-results',
+        canActivate: [
+          authGuard,
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/student-results/student-results.page').then(
+            (m) => m.StudentResultsPage,
+          ),
+      },
+      {
+        path: 'my-timetable',
+        canActivate: [
+          authGuard,
+          rightsGuard(MODULE_CODES.timetable, AccessRight.View),
+          moduleGuard(MODULE_CODES.timetable),
+        ],
+        loadComponent: () =>
+          import('./features/student-timetable/student-timetable.page').then(
+            (m) => m.StudentTimetablePage,
+          ),
+      },
+      {
         path: 'my-children',
         canActivate: [
           authGuard,

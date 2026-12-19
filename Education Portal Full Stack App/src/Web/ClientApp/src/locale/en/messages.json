@@ -2000,6 +2000,25 @@
     "library.dailyFine": "Fine per late day",
     "library.fineCap": "Most a loan can be fined",
     "library.saveRules": "Save rules",
-    "library.rulesSaved": "The library rules are saved."
+    "library.rulesSaved": "The library rules are saved.",
+    "nav.myResults": "My results",
+    "studentResults.title": "My results",
+    "studentResults.subtitle": "Your approved marks in published exam terms.",
+    "studentResults.loadError": "Your results could not be loaded",
+    "studentResults.empty": "No published results yet",
+    "studentResults.emptyDescription": "Results appear here once the school publishes the exam term.",
+    "studentResults.tableCaption": "Subject results",
+    "studentResults.subject": "Subject",
+    "studentResults.marks": "Marks",
+    "studentResults.result": "Result",
+    "studentResults.passed": "Passed",
+    "studentResults.notPassed": "Not passed",
+    "studentResults.total": "Total {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
+    "nav.myTimetable": "My timetable",
+    "studentTimetable.title": "My timetable",
+    "studentTimetable.subtitle": "Your lessons today.",
+    "studentTimetable.loadError": "Your timetable could not be loaded",
+    "studentTimetable.empty": "No lessons today",
+    "studentTimetable.emptyDescription": "Lessons for today appear here once the school adds them to your courses."
   }
 }
