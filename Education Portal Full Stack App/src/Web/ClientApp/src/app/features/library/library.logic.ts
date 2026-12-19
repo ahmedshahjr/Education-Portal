@@ -5,12 +5,6 @@ export const TITLE_MAX_LENGTH = 200;
 export const AUTHOR_MAX_LENGTH = 200;
 export const CATEGORY_MAX_LENGTH = 50;
 export const BARCODE_MAX_LENGTH = 50;
-
-/** The limits of the circulation rules, the same as the server's (LibrarySettings). */
-export const RULE_MAX_LOANS = 50;
-export const RULE_MAX_LOAN_DAYS = 90;
-export const RULE_MAX_DAILY_FINE = 1000;
-export const RULE_MAX_FINE_CAP = 10000;
 export const SHELF_MAX_LENGTH = 50;
 export const REASON_MAX_LENGTH = 500;
 

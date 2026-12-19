@@ -3,8 +3,6 @@ using EducationPortal.Application.Library.Commands.AddLibraryBook;
 using EducationPortal.Application.Library.Commands.IssueLibraryLoan;
 using EducationPortal.Application.Library.Commands.ReturnLibraryLoan;
 using EducationPortal.Application.Library.Commands.SettleLibraryFine;
-using EducationPortal.Application.Library.Commands.UpdateLibrarySettings;
-using EducationPortal.Application.Library.Queries.GetLibrarySettings;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryCopy;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
 using EducationPortal.Web.Filters;
@@ -22,8 +20,6 @@ public class LibraryController(
     IssueLibraryLoanCommandHandler issueLoan,
     ReturnLibraryLoanCommandHandler returnLoan,
     SettleLibraryFineCommandHandler settleFine,
-    GetLibrarySettingsQueryHandler getSettings,
-    UpdateLibrarySettingsCommandHandler updateSettings,
     WriteOffLibraryCopyCommandHandler writeOff) : ApiControllerBase
 {
     [HttpGet("catalog")]
@@ -86,26 +82,5 @@ public class LibraryController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await settleFine.Handle(command, cancellationToken));
-    }
-
-    [HttpGet("settings")]
-    [EndpointSummary("The library's circulation rules")]
-    [EndpointDescription("Returns the school's loan limits, loan period and overdue fine with its cap, or the defaults where the school has not changed them. Needs the Library module and the View right.")]
-    public async Task<ActionResult<LibrarySettingsDto>> GetSettings(CancellationToken cancellationToken)
-    {
-        var query = new GetLibrarySettingsQuery();
-        await rules.CheckAsync(query, cancellationToken);
-        return Ok(await getSettings.Handle(query, cancellationToken));
-    }
-
-    [HttpPut("settings")]
-    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
-    [EndpointSummary("Save the library's circulation rules")]
-    [EndpointDescription("Replaces the school's loan limits, loan period and overdue fine with its cap. Applies to loans issued and returns recorded after the change. Needs the Library module and the Edit right.")]
-    public async Task<IActionResult> UpdateSettings(UpdateLibrarySettingsCommand command, CancellationToken cancellationToken)
-    {
-        await rules.CheckAsync(command, cancellationToken);
-        await updateSettings.Handle(command, cancellationToken);
-        return NoContent();
     }
 }

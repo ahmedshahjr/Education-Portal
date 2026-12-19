@@ -73,8 +73,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<LibraryBookCopy> LibraryBookCopies => Set<LibraryBookCopy>();
 
     public DbSet<LibraryLoan> LibraryLoans => Set<LibraryLoan>();
-
-    public DbSet<LibrarySettings> LibrarySettings => Set<LibrarySettings>();
     public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
 
     public DbSet<StaffSalaryChange> StaffSalaryChanges => Set<StaffSalaryChange>();

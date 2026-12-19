@@ -56,7 +56,6 @@ public static class DatabaseSchemas
         [typeof(StaffSalaryChange)] = Schools,
         [typeof(LibraryBook)] = Schools,
         [typeof(LibraryBookCopy)] = Schools,
-        [typeof(LibrarySettings)] = Schools,
         [typeof(LibraryLoan)] = Schools,
         [typeof(StaffClearanceAlert)] = Schools,
         [typeof(StaffAttendance)] = Schools,

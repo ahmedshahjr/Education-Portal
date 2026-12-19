@@ -64,8 +64,6 @@ public interface IApplicationDbContext
     DbSet<LibraryBookCopy> LibraryBookCopies { get; }
 
     DbSet<LibraryLoan> LibraryLoans { get; }
-
-    DbSet<LibrarySettings> LibrarySettings { get; }
     /// <summary>Employment records of the school's staff, one per person on one track (EDP-52).</summary>
     DbSet<StaffSalaryChange> StaffSalaryChanges { get; }
     DbSet<StaffProfile> StaffProfiles { get; }

@@ -111,31 +111,6 @@
         <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@library.return">Return</button>
       </form>
 
-      <h2 class="library__heading" i18n="@@library.rulesHeading">Circulation rules</h2>
-      <form class="library__form" [formGroup]="rulesForm" (ngSubmit)="saveRules()">
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@library.maxStudentLoans">Loans per student</mat-label>
-          <input matInput type="number" formControlName="maxStudentLoans" required />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@library.maxStaffLoans">Loans per staff member</mat-label>
-          <input matInput type="number" formControlName="maxStaffLoans" required />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@library.loanDays">Loan period in days</mat-label>
-          <input matInput type="number" formControlName="loanDays" required />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@library.dailyFine">Fine per late day</mat-label>
-          <input matInput type="number" formControlName="dailyFine" required />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@library.fineCap">Most a loan can be fined</mat-label>
-          <input matInput type="number" formControlName="fineCap" required />
-        </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@library.saveRules">Save rules</button>
-      </form>
-
       <h2 class="library__heading" i18n="@@library.settleHeading">Pay an overdue fine</h2>
       <form class="library__form" [formGroup]="settleForm" (ngSubmit)="settleFine()">
         <mat-form-field appearance="outline">
