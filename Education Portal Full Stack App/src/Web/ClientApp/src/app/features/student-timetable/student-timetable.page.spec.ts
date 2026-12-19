@@ -14,7 +14,7 @@ function configure() {
 }
 
 describe('StudentTimetablePage', () => {
-  it('shows today's lessons with their times and room', async () => {
+  it('shows today lessons with their times and room', async () => {
     configure();
     const fixture = TestBed.createComponent(StudentTimetablePage);
     const http = TestBed.inject(HttpTestingController);
