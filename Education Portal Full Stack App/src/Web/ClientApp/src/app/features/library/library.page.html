@@ -110,6 +110,15 @@
         </mat-form-field>
         <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@library.return">Return</button>
       </form>
+
+      <h2 class="library__heading" i18n="@@library.settleHeading">Pay an overdue fine</h2>
+      <form class="library__form" [formGroup]="settleForm" (ngSubmit)="settleFine()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.barcode">Barcode</mat-label>
+          <input matInput formControlName="barcode" [maxlength]="maxBarcode" required />
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@library.settle">Mark fine as paid</button>
+      </form>
     }
   </mat-card-content>
 </mat-card>

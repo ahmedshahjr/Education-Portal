@@ -31,6 +31,7 @@ public static class DatabaseRoles
         [DatabaseSchemas.Accounting] = FullTableRights,
         [DatabaseSchemas.Fees] = FullTableRights,
         [DatabaseSchemas.Attendance] = FullTableRights,
+        [DatabaseSchemas.Exams] = FullTableRights,
         [DatabaseSchemas.Audit] = AppendOnlyRights,
         [DatabaseSchemas.Lookups] = ReadOnlyRights,
     };

@@ -9,6 +9,7 @@ import { LocaleService } from '../../core/i18n/locale.service';
 import { FormInputComponent } from '../../shared/components/form-input/form-input.component';
 import { LanguageMenuComponent } from '../../shared/components/language-menu/language-menu.component';
 import { TrialBannerComponent } from '../../shared/components/trial-banner/trial-banner.component';
+import { identifierValidator } from '../../shared/validation/contact-validators';
 import { SubscriptionsClient } from '../../web-api-client';
 
 /**
@@ -31,7 +32,7 @@ export class LoginPage {
   protected readonly branding = inject(BrandingService);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(256)]],
+    identifier: ['', [Validators.required, Validators.maxLength(256), identifierValidator]],
     password: ['', [Validators.required]],
   });
 
@@ -77,11 +78,11 @@ export class LoginPage {
       return;
     }
 
-    const { email, password } = this.form.getRawValue();
+    const { identifier, password } = this.form.getRawValue();
     this.error.set(null);
     this.busy.set(true);
 
-    this.auth.signIn(email, password).subscribe({
+    this.auth.signIn(identifier, password).subscribe({
       next: () => void this.openDestination(),
       error: (error: unknown) => {
         this.busy.set(false);

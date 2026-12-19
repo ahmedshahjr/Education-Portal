@@ -60,8 +60,8 @@ export class AuthService {
    * A school without its own domain signs in on the master tenant's address. The server then acts as that school, so
    * its branding is read again here: the theme and the master flag follow the session, not the address.
    */
-  signIn(email: string, password: string): Observable<void> {
-    return this.users.signIn(new SignInCommand({ email, password })).pipe(
+  signIn(identifier: string, password: string): Observable<void> {
+    return this.users.signIn(new SignInCommand({ identifier, password })).pipe(
       switchMap((answer) => this.initialize(answer.modules)),
       switchMap(() => this.branding.load()),
       map(() => undefined)

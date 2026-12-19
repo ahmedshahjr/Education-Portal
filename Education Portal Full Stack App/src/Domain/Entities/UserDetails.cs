@@ -31,6 +31,7 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
         LastName = lastName;
         UserType = userType;
         Phone = phone;
+        PhoneE164 = ContactRules.NormalizeE164(phone);
     }
 
     /// <summary>
@@ -62,6 +63,7 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
         LastName = values.LastName;
         UserType = values.UserType;
         Phone = values.Phone;
+        PhoneE164 = ContactRules.NormalizeE164(values.Phone);
     }
 
     private static (string FirstName, string? MiddleName, string LastName, UserType UserType, string? Phone) Validate(
@@ -113,6 +115,12 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
     public UserType UserType { get; private set; }
 
     public string? Phone { get; private set; }
+
+    /// <summary>
+    /// The phone number in E.164 form (<c>+</c> and digits), or null when the number is not international. Derived from
+    /// <see cref="Phone"/> on every save; sign-in by phone looks it up within the school (EDP-51).
+    /// </summary>
+    public string? PhoneE164 { get; private set; }
 
     /// <summary>The national identity document of the person, when the school's country asks for one.</summary>
     public IdentityDocumentType? IdentityDocument { get; private set; }

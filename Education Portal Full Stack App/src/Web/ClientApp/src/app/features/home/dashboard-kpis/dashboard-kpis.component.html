@@ -1,0 +1,28 @@
+@if (failed()) {
+  <p class="mm-kpi-error" role="alert" i18n="@@dashboard.kpi.loadFailed">The dashboard could not be loaded. Try again later.</p>
+} @else if (cards() === null) {
+  <p class="mm-kpi-loading" i18n="@@dashboard.kpi.loading">Loading the dashboard…</p>
+} @else if (cards()!.length === 0) {
+  <p class="mm-kpi-empty" i18n="@@dashboard.kpi.empty">There are no dashboard figures for your modules and campuses yet.</p>
+} @else {
+  <div class="mm-kpi-grid">
+    @for (card of cards()!; track card.key) {
+      <mat-card class="mm-card mm-kpi-card">
+        <mat-card-content>
+          <p class="mm-kpi-label">{{ label(card) }}</p>
+          <p class="mm-kpi-value">{{ card.value | number }}</p>
+          @if (card.byCampus.length > 0) {
+            <ul class="mm-kpi-campuses">
+              @for (campus of card.byCampus; track campus.campusId) {
+                <li>
+                  <span>{{ campus.campusName }}</span>
+                  <span>{{ campus.value | number }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+}

@@ -19,6 +19,7 @@ import {
   LibraryClient,
   LibraryLoanDto,
   ReturnLibraryLoanCommand,
+  SettleLibraryFineCommand,
 } from '../../web-api-client';
 import {
   AUTHOR_MAX_LENGTH,
@@ -96,6 +97,11 @@ export class LibraryPage {
   });
 
   readonly returnForm = this.formBuilder.nonNullable.group({
+    barcode: ['', [Validators.required, Validators.maxLength(BARCODE_MAX_LENGTH)]],
+  });
+
+  /** The counter form: the barcode of a returned copy whose overdue fine is paid now. */
+  readonly settleForm = this.formBuilder.nonNullable.group({
     barcode: ['', [Validators.required, Validators.maxLength(BARCODE_MAX_LENGTH)]],
   });
 
@@ -193,6 +199,28 @@ export class LibraryPage {
         this.saving.set(false);
         this.returnForm.reset({ barcode: '' });
         this.toast.success(fine > 0 ? $localize`:@@library.returnedFine:The copy is back. A fine of ${fine}:fine: is charged.` : $localize`:@@library.returned:The copy is back.`);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  settleFine(): void {
+    const campus = this.campusId();
+    if (campus === null || this.settleForm.invalid) {
+      this.settleForm.markAllAsTouched();
+      return;
+    }
+
+    this.saving.set(true);
+    this.library.settleFine(new SettleLibraryFineCommand({ campusId: campus, barcode: this.settleForm.getRawValue().barcode })).subscribe({
+      next: (amount) => {
+        this.saving.set(false);
+        this.settleForm.reset({ barcode: '' });
+        this.toast.success($localize`:@@library.fineSettled:The fine of ${amount}:amount: is paid.`);
         this.load();
       },
       error: (error: unknown) => {

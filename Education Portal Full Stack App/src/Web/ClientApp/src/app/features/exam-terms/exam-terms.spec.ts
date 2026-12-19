@@ -1,0 +1,217 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { API_BASE_URL } from '../../web-api-client';
+import { ExamResultsPage } from './exam-results.page';
+import { ExamTermDetailPage } from './exam-term-detail.page';
+import { ExamTermsPage } from './exam-terms.page';
+import { MarkSheetPage } from './mark-sheet.page';
+
+const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+const TERM = '0190f3a0-0000-7000-8000-000000000101';
+const PAPER = '0190f3a0-0000-7000-8000-000000000102';
+const CAMPUS = '0190f3a0-0000-7000-8000-000000000103';
+const SCALE = '0190f3a0-0000-7000-8000-000000000104';
+const COURSE = '0190f3a0-0000-7000-8000-000000000105';
+
+function configure(termId?: string) {
+  TestBed.configureTestingModule({
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideRouter([]),
+      { provide: API_BASE_URL, useValue: '' },
+      ...(termId === undefined
+        ? []
+        : [{ provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ termId, paperId: PAPER }) } } }]),
+    ],
+  });
+}
+
+/** Responses are read asynchronously, so the view is checked again until the text appears. */
+async function until(fixture: { detectChanges(): void }, element: HTMLElement, text: string): Promise<void> {
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(element.textContent).toContain(text);
+  });
+}
+
+function typeInto(element: HTMLElement, selector: string, value: string) {
+  const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+}
+
+describe('ExamTermsPage', () => {
+  async function render() {
+    configure();
+    const fixture = TestBed.createComponent(ExamTermsPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/ExamTerms').flush(
+      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: CAMPUS, paperCount: 3, approvedCount: 1 }])
+    );
+    http.expectOne('/api/Campuses').flush(blob([{ id: CAMPUS, name: 'Main campus' }]));
+    http.expectOne('/api/GradingScales').flush(blob([{ id: SCALE, name: 'Standard', bands: [] }]));
+    const element = fixture.nativeElement as HTMLElement;
+    await until(fixture, element, 'Mid-term');
+    return { fixture, http, element };
+  }
+
+  it('lists the exam terms with their paper counts', async () => {
+    const { element } = await render();
+
+    expect(element.textContent).toContain('Mid-term');
+    expect(element.textContent).toContain('3 papers');
+  });
+
+  it('hides the new term button when the signed-in user has no Create right (fails closed)', async () => {
+    const { element } = await render();
+
+    expect(element.textContent).not.toContain('New exam term');
+  });
+
+  it('does not send a new term while a required field is empty', async () => {
+    const { fixture, http } = await render();
+    const page = fixture.componentInstance as unknown as { startAdd(): void; save(): void };
+    page.startAdd();
+    fixture.detectChanges();
+    page.save();
+
+    http.expectNone({ method: 'POST', url: '/api/ExamTerms' });
+  });
+});
+
+describe('ExamTermDetailPage', () => {
+  async function render() {
+    configure(TERM);
+    const fixture = TestBed.createComponent(ExamTermDetailPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/ExamTerms').flush(
+      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: CAMPUS, paperCount: 0, approvedCount: 0 }])
+    );
+    http.expectOne(`/api/ExamTerms/${TERM}/mark-sheets`).flush(blob([]));
+    http.expectOne('/api/Courses').flush(blob([{ id: COURSE, name: 'Mathematics', classOfferingId: CAMPUS, teacherId: CAMPUS }]));
+    const element = fixture.nativeElement as HTMLElement;
+    await until(fixture, element, 'All exam terms');
+    return { fixture, http, element };
+  }
+
+  it('refuses a passing mark above the maximum before any request is sent', async () => {
+    const { fixture, http, element } = await render();
+    const page = fixture.componentInstance as unknown as { startAdd(): void; addPaper(): void };
+    page.startAdd();
+    fixture.detectChanges();
+    typeInto(element, 'input[formControlName="passingMarks"]', '150');
+    fixture.detectChanges();
+    page.addPaper();
+    fixture.detectChanges();
+
+    http.expectNone(`/api/ExamTerms/papers`);
+    expect(element.textContent).toContain('The passing marks must be from 0 up to the maximum marks.');
+  });
+
+  it('shows no publish button without the Approve right', async () => {
+    const { element } = await render();
+
+    expect(element.textContent).not.toContain('Publish results');
+  });
+
+  it('shows the papers of the term with a link to each mark sheet', async () => {
+    configure(TERM);
+    const fixture = TestBed.createComponent(ExamTermDetailPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/ExamTerms').flush(blob([]));
+    http.expectOne(`/api/ExamTerms/${TERM}/mark-sheets`).flush(
+      blob([{ paperId: PAPER, assessmentId: COURSE, courseName: 'Mathematics', paperDate: '2026-12-10', maximumMarks: 100, passingMarks: 40, status: 'Draft', returnRemarks: undefined }])
+    );
+    http.expectOne('/api/Courses').flush(blob([]));
+    const element = fixture.nativeElement as HTMLElement;
+    await until(fixture, element, 'Mathematics');
+
+    expect(element.querySelector(`a[href="/exam-terms/${TERM}/mark-sheets/${PAPER}"]`)?.textContent).toContain('Mathematics');
+  });
+});
+
+describe('MarkSheetPage', () => {
+  async function render() {
+    configure(TERM);
+    const fixture = TestBed.createComponent(MarkSheetPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne(`/api/MarkSheets/${PAPER}`).flush(
+      blob({
+        paperId: PAPER,
+        assessmentId: COURSE,
+        courseName: 'Mathematics',
+        paperDate: '2026-12-10',
+        maximumMarks: 100,
+        passingMarks: 40,
+        status: 'Submitted',
+        returnRemarks: undefined,
+        editable: false,
+        classAverage: 62.5,
+        passPercentage: 80,
+        rows: [{ studentId: CAMPUS, studentName: 'Sara Khan', obtainedMarks: 35, passed: false }],
+      })
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Sara Khan');
+    });
+    return { fixture, element };
+  }
+
+  it('shows the roster with the result of each student and the class average', async () => {
+    const { element } = await render();
+
+    expect(element.textContent).toContain('Failed');
+    expect(element.textContent).toContain('Class average 62.5');
+  });
+
+  it('offers no approve or send-back step without the Approve right', async () => {
+    const { element } = await render();
+
+    expect(element.textContent).not.toContain('Approve');
+    expect(element.textContent).not.toContain('Send back');
+    expect(element.textContent).not.toContain('Send for review');
+  });
+});
+
+describe('ExamResultsPage', () => {
+  it('lists each student with the subjects not passed and the total', async () => {
+    configure(TERM);
+    const fixture = TestBed.createComponent(ExamResultsPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne(`/api/ExamTerms/${TERM}/results`).flush(
+      blob([
+        {
+          studentId: CAMPUS,
+          studentName: 'Ali Raza',
+          subjects: [
+            { subject: 'Mathematics', obtained: 45, maximum: 50, passed: true },
+            { subject: 'Physics', obtained: 20, maximum: 50, passed: false },
+          ],
+          total: 65,
+          maximum: 100,
+          percentage: 65,
+        },
+      ])
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Ali Raza');
+    });
+
+    expect(element.textContent).toContain('Physics');
+    expect(element.textContent).toContain('65/100 (65%)');
+  });
+});
