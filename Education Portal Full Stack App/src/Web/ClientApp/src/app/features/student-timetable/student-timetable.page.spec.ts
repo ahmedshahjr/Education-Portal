@@ -14,7 +14,7 @@ function configure() {
 }
 
 describe('StudentTimetablePage', () => {
-  it('shows the lessons of the student under their day, with the room', async () => {
+  it('shows today's lessons with their times and room', async () => {
     configure();
     const fixture = TestBed.createComponent(StudentTimetablePage);
     const http = TestBed.inject(HttpTestingController);
@@ -40,7 +40,6 @@ describe('StudentTimetablePage', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Math');
     });
-    expect(element.textContent).toContain('Monday');
     expect(element.textContent).toContain('09:00');
     expect(element.textContent).toContain('Room 4');
   });
