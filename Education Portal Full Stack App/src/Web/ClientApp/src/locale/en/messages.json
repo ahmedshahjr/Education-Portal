@@ -2002,6 +2002,19 @@
     "library.saveRules": "Save rules",
     "library.rulesSaved": "The library rules are saved.",
     "fees.pdf.column": "Invoice PDF",
-    "fees.pdf.download": "Download PDF"
+    "fees.pdf.download": "Download PDF",
+    "nav.myResults": "My results",
+    "studentResults.title": "My results",
+    "studentResults.subtitle": "Your approved marks in published exam terms.",
+    "studentResults.loadError": "Your results could not be loaded",
+    "studentResults.empty": "No published results yet",
+    "studentResults.emptyDescription": "Results appear here once the school publishes the exam term.",
+    "studentResults.tableCaption": "Subject results",
+    "studentResults.subject": "Subject",
+    "studentResults.marks": "Marks",
+    "studentResults.result": "Result",
+    "studentResults.passed": "Passed",
+    "studentResults.notPassed": "Not passed",
+    "studentResults.total": "Total {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})"
   }
 }
