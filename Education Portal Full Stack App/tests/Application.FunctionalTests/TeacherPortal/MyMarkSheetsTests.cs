@@ -80,6 +80,21 @@ public class MyMarkSheetsTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseTheMarkSheetsToAnAccountWithoutTheViewRight()
+    {
+        var school = await TestApp.AddSchoolAsync("No Right Sheets School", "no-right-sheets.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Exams]);
+        var teacher = UserDetails.Create(school.Id, "Sara", null, "Ali", UserType.Teacher, null);
+        await TestApp.AddAsync(teacher);
+        var accountId = await CreateAccountForPersonAsync(school.Id, teacher.PublicId, "sara@no-right-sheets.localhost");
+
+        // A signed-in account with no school role holds no right in the Exams module, so the request is refused.
+        TestApp.RunAsExistingUser(school.Id, accountId, []);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MarkSheetSummaryDto>>(new GetMyMarkSheetsQuery()));
+    }
+
+    [Test]
     public async Task ShouldRefuseTheMarkSheetsWhenTheExamsModuleIsOff()
     {
         var school = await TestApp.AddSchoolAsync("No Exams Sheets School", "no-exams-sheets.localhost");
