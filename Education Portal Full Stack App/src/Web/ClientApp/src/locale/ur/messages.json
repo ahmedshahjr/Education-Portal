@@ -1904,6 +1904,19 @@
     "examReports.colMarks": "نمبر",
     "examReports.colResult": "نتیجہ",
     "examReports.passed": "پاس",
-    "examReports.notPassed": "فیل"
+    "examReports.notPassed": "فیل",
+    "nav.myResults": "میرے نتائج",
+    "studentResults.title": "میرے نتائج",
+    "studentResults.subtitle": "شائع شدہ امتحانی ادوار میں آپ کے منظور شدہ نمبر۔",
+    "studentResults.loadError": "آپ کے نتائج لوڈ نہیں ہو سکے",
+    "studentResults.empty": "ابھی کوئی نتیجہ شائع نہیں ہوا",
+    "studentResults.emptyDescription": "اسکول امتحانی دور شائع کرنے کے بعد نتائج یہاں دکھائی دیں گے۔",
+    "studentResults.tableCaption": "مضامین کے نتائج",
+    "studentResults.subject": "مضمون",
+    "studentResults.marks": "نمبر",
+    "studentResults.result": "نتیجہ",
+    "studentResults.passed": "کامیاب",
+    "studentResults.notPassed": "ناکام",
+    "studentResults.total": "کل {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})"
   }
 }

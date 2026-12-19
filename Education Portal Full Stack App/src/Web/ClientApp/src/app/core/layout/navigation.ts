@@ -53,6 +53,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'students', label: $localize`:@@nav.students:Students`, icon: 'users', route: '/students', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.View },
       { id: 'student-import', label: $localize`:@@nav.studentImport:Import students`, icon: 'file-text', route: '/student-import', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.Create },
       { id: 'student-import-history', label: $localize`:@@nav.studentImportHistory:Import history`, icon: 'file-text', route: '/student-import/history', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.View },
+      { id: 'my-results', label: $localize`:@@nav.myResults:My results`, icon: 'check-square', route: '/my-results', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
       { id: 'exams', label: $localize`:@@nav.exams:Exams`, icon: 'check-square', route: '/exams', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
       { id: 'exam-reports', label: $localize`:@@nav.examReports:Report cards and broadsheet`, icon: 'file-text', route: '/exam-reports', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
       { id: 'exam-terms', label: $localize`:@@nav.examTerms:Exam terms`, icon: 'check-square', route: '/exam-terms', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },

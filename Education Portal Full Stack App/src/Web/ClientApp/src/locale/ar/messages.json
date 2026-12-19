@@ -1904,6 +1904,19 @@
     "examReports.colMarks": "الدرجات",
     "examReports.colResult": "النتيجة",
     "examReports.passed": "ناجح",
-    "examReports.notPassed": "غير ناجح"
+    "examReports.notPassed": "غير ناجح",
+    "nav.myResults": "نتائجي",
+    "studentResults.title": "نتائجي",
+    "studentResults.subtitle": "درجاتك المعتمدة في فترات الامتحانات المنشورة.",
+    "studentResults.loadError": "تعذر تحميل نتائجك",
+    "studentResults.empty": "لا توجد نتائج منشورة بعد",
+    "studentResults.emptyDescription": "تظهر النتائج هنا بعد أن تنشر المدرسة فترة الامتحان.",
+    "studentResults.tableCaption": "نتائج المواد",
+    "studentResults.subject": "المادة",
+    "studentResults.marks": "الدرجات",
+    "studentResults.result": "النتيجة",
+    "studentResults.passed": "ناجح",
+    "studentResults.notPassed": "غير ناجح",
+    "studentResults.total": "المجموع {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})"
   }
 }
