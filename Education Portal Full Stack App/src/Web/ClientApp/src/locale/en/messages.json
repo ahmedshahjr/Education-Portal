@@ -1812,6 +1812,13 @@
     "inventory.historyAsset": "Asset",
     "inventory.historySearch": "Search custody...",
     "inventory.noHistory": "Never handed over",
-    "inventory.noHistoryDescription": "This asset has not been handed to anyone yet."
+    "inventory.noHistoryDescription": "This asset has not been handed to anyone yet.",
+    "myTeachingDay.title": "My teaching day",
+    "myTeachingDay.subtitle": "Your lessons today, in time order. Only your own courses are shown.",
+    "myTeachingDay.loadError": "Your lessons could not be loaded",
+    "myTeachingDay.empty": "No lessons today",
+    "myTeachingDay.emptyDescription": "You have no lessons on the timetable for this day.",
+    "myTeachingDay.listLabel": "Today's lessons",
+    "nav.myTeachingDay": "My teaching day"
   }
 }

@@ -1814,6 +1814,13 @@
     "inventory.historyAsset": "اثاثہ",
     "inventory.historySearch": "تحویل میں تلاش کریں...",
     "inventory.noHistory": "پہلے کبھی نہیں سونپا گیا",
-    "inventory.noHistoryDescription": "یہ اثاثہ ابھی تک کسی کو نہیں سونپا گیا۔"
+    "inventory.noHistoryDescription": "یہ اثاثہ ابھی تک کسی کو نہیں سونپا گیا۔",
+    "nav.myTeachingDay": "میرا تدریسی دن",
+    "myTeachingDay.title": "میرا تدریسی دن",
+    "myTeachingDay.subtitle": "آج آپ کے پیریڈ وقت کی ترتیب سے۔ صرف آپ کے اپنے کورسز دکھائے جاتے ہیں۔",
+    "myTeachingDay.loadError": "آپ کے پیریڈ لوڈ نہیں ہو سکے",
+    "myTeachingDay.empty": "آج کوئی پیریڈ نہیں",
+    "myTeachingDay.emptyDescription": "اس دن کے لیے ٹائم ٹیبل میں آپ کا کوئی پیریڈ نہیں ہے۔",
+    "myTeachingDay.listLabel": "آج کے پیریڈ"
   }
 }

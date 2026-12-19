@@ -1814,6 +1814,13 @@
     "inventory.historyAsset": "الأصل",
     "inventory.historySearch": "ابحث في الحيازة...",
     "inventory.noHistory": "لم يُسلَّم من قبل",
-    "inventory.noHistoryDescription": "لم يُسلَّم هذا الأصل إلى أحد بعد."
+    "inventory.noHistoryDescription": "لم يُسلَّم هذا الأصل إلى أحد بعد.",
+    "nav.myTeachingDay": "يومي التدريسي",
+    "myTeachingDay.title": "يومي التدريسي",
+    "myTeachingDay.subtitle": "حصصك اليوم، مرتبة حسب الوقت. تظهر مقرراتك أنت فقط.",
+    "myTeachingDay.loadError": "تعذر تحميل حصصك",
+    "myTeachingDay.empty": "لا توجد حصص اليوم",
+    "myTeachingDay.emptyDescription": "ليس لديك حصص في الجدول الدراسي لهذا اليوم.",
+    "myTeachingDay.listLabel": "حصص اليوم"
   }
 }
