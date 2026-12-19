@@ -1922,6 +1922,9 @@
     "fees.tax.exempt": "معفاة",
     "fees.tax.standardRated": "خاضعة بالنسبة الأساسية",
     "fees.tax.zeroRated": "خاضعة بنسبة صفر",
-    "nav.feeHeads": "بنود الرسوم"
+    "nav.feeHeads": "بنود الرسوم",
+    "library.fineSettled": "تم دفع الغرامة البالغة {$amount}.",
+    "library.settleHeading": "دفع غرامة تأخير",
+    "library.settle": "تسجيل الغرامة كمدفوعة"
   }
 }

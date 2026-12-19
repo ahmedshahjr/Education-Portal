@@ -5,6 +5,7 @@ using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Library.Commands.AddLibraryBook;
 using EducationPortal.Application.Library.Commands.IssueLibraryLoan;
 using EducationPortal.Application.Library.Commands.ReturnLibraryLoan;
+using EducationPortal.Application.Library.Commands.SettleLibraryFine;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryCopy;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
 using EducationPortal.Domain.Constants;
@@ -40,6 +41,47 @@ public class LibraryCirculationTests : TestBase
         var fine = await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-100" });
         fine.ShouldBe(0m);
         (await CatalogAsync(campus)).Books.Single().AvailableCopies.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldSettleAnOverdueFineAtTheCounterOnlyOnce()
+    {
+        var school = await SetUpSchoolAsync("Library Counter", "library-counter.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Hana", UserType.Student);
+        await AddBookAsync(campus, "BK-300");
+
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-300", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await BackdateDueDateAsync("BK-300", DateTime.UtcNow.AddDays(-5));
+        var charged = await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-300" });
+        charged.ShouldBe(5m);
+
+        var settled = await TestApp.SendAsync<decimal>(new SettleLibraryFineCommand { CampusId = campus, Barcode = "BK-300" });
+        settled.ShouldBe(5m);
+
+        // A paid fine cannot be paid again.
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<decimal>(new SettleLibraryFineCommand { CampusId = campus, Barcode = "BK-300" }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseSettlingWhenTheCopyIsOpenOrTheReturnWasOnTime()
+    {
+        var school = await SetUpSchoolAsync("Library Counter Refuse", "library-counter-refuse.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Omar", UserType.Student);
+        await AddBookAsync(campus, "BK-310");
+        await AddBookAsync(campus, "BK-311");
+
+        // Still on loan: nothing to settle yet.
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-310", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<decimal>(new SettleLibraryFineCommand { CampusId = campus, Barcode = "BK-310" }));
+
+        // Returned on time: no fine is due.
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-311", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-311" });
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<decimal>(new SettleLibraryFineCommand { CampusId = campus, Barcode = "BK-311" }));
     }
 
     [Test]

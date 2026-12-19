@@ -1922,6 +1922,9 @@
     "fees.tax.exempt": "مستثنیٰ",
     "fees.tax.standardRated": "معیاری شرح",
     "fees.tax.zeroRated": "صفر شرح",
-    "nav.feeHeads": "فیس کے عنوانات"
+    "nav.feeHeads": "فیس کے عنوانات",
+    "library.fineSettled": "{$amount} کا جرمانہ ادا ہو گیا۔",
+    "library.settleHeading": "تاخیر کا جرمانہ ادا کریں",
+    "library.settle": "جرمانہ ادا شدہ درج کریں"
   }
 }

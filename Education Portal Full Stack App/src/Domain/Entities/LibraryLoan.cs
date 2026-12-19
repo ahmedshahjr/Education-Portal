@@ -61,6 +61,9 @@ public class LibraryLoan : BaseAuditableEntity, ITenantOwned
     /// <summary>The overdue fine charged on return, capped. Zero when returned on time.</summary>
     public decimal FineAmount { get; private set; }
 
+    /// <summary>The day the overdue fine was paid at the counter, or null while it is unpaid (EDP-20).</summary>
+    public DateOnly? FinePaidOn { get; private set; }
+
     public bool IsOpen => ReturnDate is null;
 
     /// <summary>Whether the open loan is past its due date on <paramref name="today"/>.</summary>
@@ -81,5 +84,31 @@ public class LibraryLoan : BaseAuditableEntity, ITenantOwned
 
         ReturnDate = returnDate;
         FineAmount = LibraryRules.FineFor(DueDate, returnDate);
+    }
+
+    /// <summary>Records that the fine on a returned loan was paid at the counter. Refused while the loan is open, when no fine is due, or when it is already paid.</summary>
+    public void SettleFine(DateOnly paidOn)
+    {
+        if (IsOpen)
+        {
+            throw new InvalidOperationException("A loan must be returned before its fine is settled.");
+        }
+
+        if (FineAmount <= 0m)
+        {
+            throw new InvalidOperationException("No fine is due on this loan.");
+        }
+
+        if (FinePaidOn is not null)
+        {
+            throw new InvalidOperationException("The fine on this loan is already settled.");
+        }
+
+        if (paidOn < ReturnDate)
+        {
+            throw new ArgumentException("A fine cannot be settled before the copy came back.", nameof(paidOn));
+        }
+
+        FinePaidOn = paidOn;
     }
 }

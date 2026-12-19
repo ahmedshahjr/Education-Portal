@@ -814,4 +814,7 @@
   <data name="ExamTermHasNoPapers" xml:space="preserve">
     <value>Add at least one subject paper before publishing the term.</value>
   </data>
+  <data name="LibraryNoFineDue" xml:space="preserve">
+    <value>There is no unpaid fine on this copy.</value>
+  </data>
 </root>
