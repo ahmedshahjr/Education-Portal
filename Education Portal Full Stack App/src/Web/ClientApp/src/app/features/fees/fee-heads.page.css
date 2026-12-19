@@ -1,0 +1,10 @@
+.fee-heads__heading {
+  margin-block: 1.5rem 0.5rem;
+}
+
+.fee-heads__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
