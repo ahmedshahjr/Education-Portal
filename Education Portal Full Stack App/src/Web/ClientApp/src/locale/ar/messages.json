@@ -2015,6 +2015,12 @@
     "studentResults.result": "النتيجة",
     "studentResults.passed": "ناجح",
     "studentResults.notPassed": "غير ناجح",
-    "studentResults.total": "المجموع {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})"
+    "studentResults.total": "المجموع {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
+    "nav.myTimetable": "جدولي الدراسي",
+    "studentTimetable.title": "جدولي الدراسي",
+    "studentTimetable.subtitle": "حصصك لهذا الفصل.",
+    "studentTimetable.loadError": "تعذر تحميل جدولك الدراسي",
+    "studentTimetable.empty": "لا توجد حصص بعد",
+    "studentTimetable.emptyDescription": "تظهر الحصص هنا بعد أن تضيفها المدرسة إلى موادك."
   }
 }

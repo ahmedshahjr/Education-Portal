@@ -551,6 +551,18 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'my-timetable',
+        canActivate: [
+          authGuard,
+          rightsGuard(MODULE_CODES.timetable, AccessRight.View),
+          moduleGuard(MODULE_CODES.timetable),
+        ],
+        loadComponent: () =>
+          import('./features/student-timetable/student-timetable.page').then(
+            (m) => m.StudentTimetablePage,
+          ),
+      },
+      {
         path: 'my-results',
         canActivate: [
           authGuard,

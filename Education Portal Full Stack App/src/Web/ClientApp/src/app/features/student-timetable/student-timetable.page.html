@@ -1,0 +1,49 @@
+<app-page-header
+  title="My timetable"
+  i18n-title="@@studentTimetable.title"
+  subtitle="Your lessons for this term."
+  i18n-subtitle="@@studentTimetable.subtitle"
+/>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Your timetable could not be loaded"
+    i18n-title="@@studentTimetable.loadError"
+    [description]="message"
+    actionLabel="Try again"
+    i18n-actionLabel="@@common.tryAgain"
+    (action)="load()"
+  />
+} @else if (lessons(); as items) {
+  @if (items.length === 0) {
+    <app-empty-state
+      icon="clock"
+      title="No lessons yet"
+      i18n-title="@@studentTimetable.empty"
+      description="Lessons appear here once the school adds them to your courses."
+      i18n-description="@@studentTimetable.emptyDescription"
+    />
+  } @else {
+    @for (day of days(); track day) {
+      <mat-card class="mm-card mm-elevated">
+        <mat-card-content>
+          <h2 class="student-timetable__day">{{ day }}</h2>
+          <ul class="student-timetable__list">
+            @for (lesson of lessonsOn(day); track lesson.id) {
+              <li class="student-timetable__lesson">
+                <span>{{ time(lesson.start) }}–{{ time(lesson.end) }}</span>
+                <strong>{{ lesson.courseName }}</strong>
+                @if (lesson.room) {
+                  <span>{{ lesson.room }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </mat-card-content>
+      </mat-card>
+    }
+  }
+} @else {
+  <app-loading-state />
+}

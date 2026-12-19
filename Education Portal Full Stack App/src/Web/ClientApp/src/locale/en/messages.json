@@ -2013,6 +2013,12 @@
     "studentResults.result": "Result",
     "studentResults.passed": "Passed",
     "studentResults.notPassed": "Not passed",
-    "studentResults.total": "Total {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})"
+    "studentResults.total": "Total {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
+    "nav.myTimetable": "My timetable",
+    "studentTimetable.title": "My timetable",
+    "studentTimetable.subtitle": "Your lessons for this term.",
+    "studentTimetable.loadError": "Your timetable could not be loaded",
+    "studentTimetable.empty": "No lessons yet",
+    "studentTimetable.emptyDescription": "Lessons appear here once the school adds them to your courses."
   }
 }
