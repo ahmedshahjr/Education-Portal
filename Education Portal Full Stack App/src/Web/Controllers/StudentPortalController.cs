@@ -1,4 +1,6 @@
+using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,7 +9,10 @@ namespace EducationPortal.Web.Controllers;
 /// <summary>The student's own view of the school portal (EDP-64). Read only; a student sees only their own records.</summary>
 [Route("api/StudentPortal")]
 [Microsoft.AspNetCore.Authorization.Authorize]
-public class StudentPortalController(IRequestRules rules, GetMyPublishedResultsQueryHandler getMyPublishedResults) : ApiControllerBase
+public class StudentPortalController(
+    IRequestRules rules,
+    GetMyPublishedResultsQueryHandler getMyPublishedResults,
+    GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary) : ApiControllerBase
 {
     [HttpGet("me/results")]
     [EndpointSummary("List my published results")]
@@ -17,5 +22,15 @@ public class StudentPortalController(IRequestRules rules, GetMyPublishedResultsQ
         var query = new GetMyPublishedResultsQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyPublishedResults.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/attendance")]
+    [EndpointSummary("My attendance per course")]
+    [EndpointDescription("Returns the signed-in student's attendance counts and percentage for each course, from the saved daily registers. Read only. Needs the Attendance module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyCourseAttendanceDto>>> GetMyAttendance(CancellationToken cancellationToken)
+    {
+        var query = new GetMyAttendanceSummaryQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyAttendanceSummary.Handle(query, cancellationToken));
     }
 }
