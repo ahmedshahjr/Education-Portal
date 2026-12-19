@@ -102,6 +102,30 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
     public IReadOnlyList<FeeInvoiceLine> Lines => _lines.AsReadOnly();
 
     /// <summary>
+    /// Takes a counter payment against the balance. It can not exceed the balance, and a voided invoice takes none. The
+    /// status becomes Paid at zero balance; an overdue invoice stays overdue until it is cleared.
+    /// </summary>
+    public void ApplyPayment(decimal amount)
+    {
+        if (Status == FeeInvoiceStatus.Voided)
+        {
+            throw new InvalidOperationException("A voided invoice takes no payment.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
+        if (amount > Balance)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), "A payment can not exceed the balance.");
+        }
+
+        Paid += amount;
+        Balance -= amount;
+        Status = Balance == 0m
+            ? FeeInvoiceStatus.Paid
+            : Status == FeeInvoiceStatus.Overdue ? FeeInvoiceStatus.Overdue : FeeInvoiceStatus.PartiallyPaid;
+    }
+
+    /// <summary>
     /// Accrues the late fines of an unpaid invoice that is past its due date: each line adds its own capped fine for the days
     /// overdue. Idempotent for the same day: the fine is recomputed, never added twice.
     /// </summary>

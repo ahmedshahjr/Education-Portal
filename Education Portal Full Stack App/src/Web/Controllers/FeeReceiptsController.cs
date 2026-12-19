@@ -1,0 +1,24 @@
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Fees.Commands.CollectFeePayment;
+using EducationPortal.Web.Filters;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EducationPortal.Web.Controllers;
+
+/// <summary>Counter collection of fee payments and their receipts (Fees module, EDP-42).</summary>
+[Route("api/FeeReceipts")]
+[Microsoft.AspNetCore.Authorization.Authorize]
+public class FeeReceiptsController(
+    IRequestRules rules,
+    CollectFeePaymentCommandHandler collectPayment) : ApiControllerBase
+{
+    [HttpPost]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Collect a fee payment at the counter")]
+    [EndpointDescription("Takes a payment against an invoice's balance and returns its receipt. A repeated request with the same idempotency key returns the first receipt. Needs the Fees module with the Create right on the invoice's campus.")]
+    public async Task<ActionResult<CollectFeePaymentResult>> CollectFeePayment(CollectFeePaymentCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await collectPayment.Handle(command, cancellationToken));
+    }
+}

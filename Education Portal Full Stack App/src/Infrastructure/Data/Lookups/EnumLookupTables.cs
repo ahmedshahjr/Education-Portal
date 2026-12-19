@@ -89,6 +89,7 @@ public static class EnumLookupTables
         Map<FeeConcession, FeeConcessionStatus>(builder, Tables[53], c => c.Status);
         Map<FeeConcession, FeeDiscountType>(builder, Tables[54], c => c.DiscountType);
         Map<FeeInvoice, FeeInvoiceStatus>(builder, Tables[55], i => i.Status);
+        Reference<FeeReceipt, PaymentMethod>(builder, r => r.Method);
         Map<JournalEntry, VoucherType>(builder, Tables[56], e => e.Type);
         Map<JournalEntry, JournalSource>(builder, Tables[57], e => e.Source);
         Map<JournalEntry, JournalStatus>(builder, Tables[58], e => e.Status);
