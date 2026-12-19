@@ -1925,6 +1925,13 @@
     "nav.feeHeads": "بنود الرسوم",
     "library.fineSettled": "تم دفع الغرامة البالغة {$amount}.",
     "library.settleHeading": "دفع غرامة تأخير",
-    "library.settle": "تسجيل الغرامة كمدفوعة"
+    "library.settle": "تسجيل الغرامة كمدفوعة",
+    "nav.myTeachingDay": "يومي التدريسي",
+    "myTeachingDay.title": "يومي التدريسي",
+    "myTeachingDay.subtitle": "حصصك اليوم، مرتبة حسب الوقت. تظهر مقرراتك أنت فقط.",
+    "myTeachingDay.loadError": "تعذر تحميل حصصك",
+    "myTeachingDay.empty": "لا توجد حصص اليوم",
+    "myTeachingDay.emptyDescription": "ليس لديك حصص في الجدول الدراسي لهذا اليوم.",
+    "myTeachingDay.listLabel": "حصص اليوم"
   }
 }

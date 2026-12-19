@@ -1923,6 +1923,13 @@
     "nav.feeHeads": "Fee heads",
     "library.fineSettled": "The fine of {$amount} is paid.",
     "library.settleHeading": "Pay an overdue fine",
-    "library.settle": "Mark fine as paid"
+    "library.settle": "Mark fine as paid",
+    "myTeachingDay.title": "My teaching day",
+    "myTeachingDay.subtitle": "Your lessons today, in time order. Only your own courses are shown.",
+    "myTeachingDay.loadError": "Your lessons could not be loaded",
+    "myTeachingDay.empty": "No lessons today",
+    "myTeachingDay.emptyDescription": "You have no lessons on the timetable for this day.",
+    "myTeachingDay.listLabel": "Today's lessons",
+    "nav.myTeachingDay": "My teaching day"
   }
 }

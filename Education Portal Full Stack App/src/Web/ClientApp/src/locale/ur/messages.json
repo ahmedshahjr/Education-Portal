@@ -1925,6 +1925,13 @@
     "nav.feeHeads": "فیس کے عنوانات",
     "library.fineSettled": "{$amount} کا جرمانہ ادا ہو گیا۔",
     "library.settleHeading": "تاخیر کا جرمانہ ادا کریں",
-    "library.settle": "جرمانہ ادا شدہ درج کریں"
+    "library.settle": "جرمانہ ادا شدہ درج کریں",
+    "nav.myTeachingDay": "میرا تدریسی دن",
+    "myTeachingDay.title": "میرا تدریسی دن",
+    "myTeachingDay.subtitle": "آج آپ کے پیریڈ وقت کی ترتیب سے۔ صرف آپ کے اپنے کورسز دکھائے جاتے ہیں۔",
+    "myTeachingDay.loadError": "آپ کے پیریڈ لوڈ نہیں ہو سکے",
+    "myTeachingDay.empty": "آج کوئی پیریڈ نہیں",
+    "myTeachingDay.emptyDescription": "اس دن کے لیے ٹائم ٹیبل میں آپ کا کوئی پیریڈ نہیں ہے۔",
+    "myTeachingDay.listLabel": "آج کے پیریڈ"
   }
 }
