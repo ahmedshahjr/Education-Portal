@@ -2026,6 +2026,12 @@
     "studentResults.result": "نتیجہ",
     "studentResults.passed": "کامیاب",
     "studentResults.notPassed": "ناکام",
-    "studentResults.total": "کل {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})"
+    "studentResults.total": "کل {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
+    "nav.myTimetable": "میرا ٹائم ٹیبل",
+    "studentTimetable.title": "میرا ٹائم ٹیبل",
+    "studentTimetable.subtitle": "اس دور کے آپ کے پیریڈ۔",
+    "studentTimetable.loadError": "آپ کا ٹائم ٹیبل لوڈ نہیں ہو سکا",
+    "studentTimetable.empty": "ابھی کوئی پیریڈ نہیں",
+    "studentTimetable.emptyDescription": "پیریڈ یہاں اس وقت دکھائی دیں گے جب اسکول انہیں آپ کے مضامین میں شامل کرے گا۔"
   }
 }
