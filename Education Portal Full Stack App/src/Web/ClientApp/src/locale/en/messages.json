@@ -1950,6 +1950,13 @@
     "fees.schedule.colLateFine": "Late fine per day",
     "fees.schedule.colCap": "Late fee cap",
     "fees.schedule.colSibling": "Sibling discount",
-    "nav.feeSchedules": "Fee schedules"
+    "nav.feeSchedules": "Fee schedules",
+    "myTeachingDay.title": "My teaching day",
+    "myTeachingDay.subtitle": "Your lessons today, in time order. Only your own courses are shown.",
+    "myTeachingDay.loadError": "Your lessons could not be loaded",
+    "myTeachingDay.empty": "No lessons today",
+    "myTeachingDay.emptyDescription": "You have no lessons on the timetable for this day.",
+    "myTeachingDay.listLabel": "Today's lessons",
+    "nav.myTeachingDay": "My teaching day"
   }
 }

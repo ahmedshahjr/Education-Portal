@@ -1952,6 +1952,13 @@
     "fees.schedule.colLateFine": "فی دن تاخیری جرمانہ",
     "fees.schedule.colCap": "تاخیری جرمانے کی حد",
     "fees.schedule.colSibling": "بہن بھائی کی رعایت",
-    "nav.feeSchedules": "فیس کے شیڈول"
+    "nav.feeSchedules": "فیس کے شیڈول",
+    "nav.myTeachingDay": "میرا تدریسی دن",
+    "myTeachingDay.title": "میرا تدریسی دن",
+    "myTeachingDay.subtitle": "آج آپ کے پیریڈ وقت کی ترتیب سے۔ صرف آپ کے اپنے کورسز دکھائے جاتے ہیں۔",
+    "myTeachingDay.loadError": "آپ کے پیریڈ لوڈ نہیں ہو سکے",
+    "myTeachingDay.empty": "آج کوئی پیریڈ نہیں",
+    "myTeachingDay.emptyDescription": "اس دن کے لیے ٹائم ٹیبل میں آپ کا کوئی پیریڈ نہیں ہے۔",
+    "myTeachingDay.listLabel": "آج کے پیریڈ"
   }
 }
