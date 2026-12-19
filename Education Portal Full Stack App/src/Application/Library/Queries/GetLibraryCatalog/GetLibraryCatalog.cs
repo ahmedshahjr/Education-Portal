@@ -91,6 +91,8 @@ public class GetLibraryCatalogQueryHandler
             }).ToListAsync(cancellationToken);
 
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var rules = await _context.LibrarySettings.AsNoTracking().Select(s => new { s.DailyFine, s.FineCap }).FirstOrDefaultAsync(cancellationToken)
+            ?? new { DailyFine = LibraryRules.DailyFine, FineCap = LibraryRules.FineCap };
         var loans = await (
             from loan in _context.LibraryLoans.AsNoTracking()
             join copy in _context.LibraryBookCopies.AsNoTracking() on loan.CopyId equals copy.Id
@@ -119,7 +121,7 @@ public class GetLibraryCatalogQueryHandler
             loans.Select(l =>
             {
                 var overdue = Math.Max(0, today.DayNumber - l.DueDate.DayNumber);
-                return new LibraryLoanDto(l.PublicId, l.CampusId, l.Barcode, l.Title, l.FirstName + " " + l.LastName, l.BorrowerType, l.IssueDate, l.DueDate, overdue, LibraryRules.FineFor(l.DueDate, today));
+                return new LibraryLoanDto(l.PublicId, l.CampusId, l.Barcode, l.Title, l.FirstName + " " + l.LastName, l.BorrowerType, l.IssueDate, l.DueDate, overdue, LibraryRules.FineFor(l.DueDate, today, rules.DailyFine, rules.FineCap));
             }).ToList());
     }
 }

@@ -1967,6 +1967,14 @@
     "fees.concession.status.revoked": "ملغى",
     "fees.concession.discount.percent": "نسبة مئوية",
     "fees.concession.discount.amount": "مبلغ",
-    "nav.feeConcessions": "إعفاءات الرسوم"
+    "nav.feeConcessions": "إعفاءات الرسوم",
+    "library.rulesHeading": "قواعد الإعارة",
+    "library.maxStudentLoans": "الإعارات لكل طالب",
+    "library.maxStaffLoans": "الإعارات لكل موظف",
+    "library.loanDays": "مدة الإعارة بالأيام",
+    "library.dailyFine": "الغرامة لكل يوم تأخير",
+    "library.fineCap": "أقصى غرامة لكل إعارة",
+    "library.saveRules": "حفظ القواعد",
+    "library.rulesSaved": "تم حفظ قواعد المكتبة."
   }
 }

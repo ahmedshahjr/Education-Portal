@@ -1967,6 +1967,14 @@
     "fees.concession.status.revoked": "منسوخ",
     "fees.concession.discount.percent": "فیصد",
     "fees.concession.discount.amount": "رقم",
-    "nav.feeConcessions": "فیس کی رعایتیں"
+    "nav.feeConcessions": "فیس کی رعایتیں",
+    "library.rulesHeading": "لائبریری کے قواعد",
+    "library.maxStudentLoans": "فی طالب علم کتابیں",
+    "library.maxStaffLoans": "فی عملہ رکن کتابیں",
+    "library.loanDays": "عرصہ دنوں میں",
+    "library.dailyFine": "فی تاخیر کا دن جرمانہ",
+    "library.fineCap": "ایک کتاب پر زیادہ سے زیادہ جرمانہ",
+    "library.saveRules": "قواعد محفوظ کریں",
+    "library.rulesSaved": "لائبریری کے قواعد محفوظ ہو گئے۔"
   }
 }

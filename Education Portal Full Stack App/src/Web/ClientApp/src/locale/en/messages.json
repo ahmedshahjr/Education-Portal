@@ -1965,6 +1965,14 @@
     "fees.concession.status.revoked": "Revoked",
     "fees.concession.discount.percent": "Percent",
     "fees.concession.discount.amount": "Amount",
-    "nav.feeConcessions": "Fee concessions"
+    "nav.feeConcessions": "Fee concessions",
+    "library.rulesHeading": "Circulation rules",
+    "library.maxStudentLoans": "Loans per student",
+    "library.maxStaffLoans": "Loans per staff member",
+    "library.loanDays": "Loan period in days",
+    "library.dailyFine": "Fine per late day",
+    "library.fineCap": "Most a loan can be fined",
+    "library.saveRules": "Save rules",
+    "library.rulesSaved": "The library rules are saved."
   }
 }
