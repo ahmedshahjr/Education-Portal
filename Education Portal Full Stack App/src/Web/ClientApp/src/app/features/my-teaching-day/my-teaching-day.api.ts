@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { API_BASE_URL, TimetableSlotDto } from '../../web-api-client';
+import { API_BASE_URL, MarkSheetSummaryDto, TimetableSlotDto } from '../../web-api-client';
 
 /**
  * The teacher's own day (EDP-18). The server derives the teacher from the signed-in account and returns only that teacher's
@@ -19,5 +19,12 @@ export class MyTeachingDayApi {
     return this.http
       .get<unknown[]>(`${this.baseUrl}/api/TeacherPortal/my-day`, { params })
       .pipe(map((rows) => rows.map((row) => TimetableSlotDto.fromJS(row))));
+  }
+
+  /** The mark sheets of the courses the signed-in teacher teaches (the Exams module). */
+  listMarkSheets(): Observable<MarkSheetSummaryDto[]> {
+    return this.http
+      .get<unknown[]>(`${this.baseUrl}/api/TeacherPortal/my-mark-sheets`)
+      .pipe(map((rows) => rows.map((row) => MarkSheetSummaryDto.fromJS(row))));
   }
 }
