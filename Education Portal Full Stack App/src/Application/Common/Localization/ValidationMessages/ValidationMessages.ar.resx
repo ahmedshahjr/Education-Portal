@@ -814,4 +814,7 @@
   <data name="ExamTermHasNoPapers" xml:space="preserve">
     <value>أضف مادة واحدة على الأقل قبل نشر الفترة.</value>
   </data>
+  <data name="LibraryNoFineDue" xml:space="preserve">
+    <value>لا توجد غرامة غير مدفوعة على هذه النسخة.</value>
+  </data>
 </root>

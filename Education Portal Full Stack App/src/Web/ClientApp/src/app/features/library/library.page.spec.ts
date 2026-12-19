@@ -89,4 +89,22 @@ describe('LibraryPage (integration)', () => {
     expect(JSON.parse(String(sent.request.body)).replacementCost).toBe(12.5);
     sent.flush(json({ id: 'book-2' }));
   });
+  it('marks the fine of a returned copy as paid, and refuses an empty barcode before any request', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+
+    const page = fixture.componentInstance;
+    page.settleFine();
+    http.expectNone((request) => request.method === 'POST');
+
+    page.settleForm.controls.barcode.setValue('BK-300');
+    page.settleFine();
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Library/loans/fine/settle');
+    expect(JSON.parse(String(sent.request.body)).barcode).toBe('BK-300');
+    sent.flush(json(5));
+    // The reply is read asynchronously, then the catalogue reloads.
+    await vi.waitFor(() => http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] })));
+  });
 });

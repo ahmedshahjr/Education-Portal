@@ -2105,6 +2105,15 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         /// <summary>
+        ///   Looks up a localized string similar to There is no unpaid fine on this copy..
+        /// </summary>
+        internal static string LibraryNoFineDue {
+            get {
+                return ResourceManager.GetString("LibraryNoFineDue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This copy is not on loan.
         /// </summary>
         internal static string LibraryCopyNotOnLoan {

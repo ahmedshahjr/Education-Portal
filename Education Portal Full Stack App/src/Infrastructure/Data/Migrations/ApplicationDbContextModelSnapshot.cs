@@ -3262,6 +3262,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)");
 
+                    b.Property<DateOnly?>("FinePaidOn")
+                        .HasColumnType("date");
+
                     b.Property<DateOnly>("IssueDate")
                         .HasColumnType("date");
 
