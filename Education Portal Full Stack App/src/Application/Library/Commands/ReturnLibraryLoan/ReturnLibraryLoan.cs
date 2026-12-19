@@ -5,6 +5,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Library.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -65,7 +66,8 @@ public class ReturnLibraryLoanCommandHandler
         }
 
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
-        loan.Return(today);
+        var settings = await LibrarySettingsLookup.ForSchoolAsync(_context, copy.SchoolId, cancellationToken);
+        loan.Return(today, settings.DailyFine, settings.FineCap);
         copy.Return();
         await _context.SaveChangesAsync(cancellationToken);
 

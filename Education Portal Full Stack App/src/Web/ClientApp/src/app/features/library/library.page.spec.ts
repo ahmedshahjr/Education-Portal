@@ -7,6 +7,8 @@ import { LibraryPage } from './library.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const CATALOG_URL = '/api/Library/catalog?campusId=campus-1';
+const RULES_URL = '/api/Library/settings';
+const DEFAULT_RULES = { maxStudentLoans: 2, maxStaffLoans: 5, loanDays: 14, dailyFine: 1, fineCap: 20 };
 
 const catalog = {
   books: [{ id: 'book-1', campusId: 'campus-1', isbn: null, title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: 'A-1', copies: 2, availableCopies: 1 }],
@@ -44,6 +46,7 @@ describe('LibraryPage (integration)', () => {
   it('shows the catalogue and the open loans with the fine so far', async () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
     await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
     http.expectOne(CATALOG_URL).flush(json(catalog));
 
@@ -61,6 +64,7 @@ describe('LibraryPage (integration)', () => {
 
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
     await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
 
@@ -74,6 +78,7 @@ describe('LibraryPage (integration)', () => {
   it('refuses a negative replacement cost before any request and sends the entered cost', async () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
     await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
 
@@ -92,6 +97,7 @@ describe('LibraryPage (integration)', () => {
   it('marks the fine of a returned copy as paid, and refuses an empty barcode before any request', async () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
     await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
 
@@ -106,5 +112,28 @@ describe('LibraryPage (integration)', () => {
     sent.flush(json(5));
     // The reply is read asynchronously, then the catalogue reloads.
     await vi.waitFor(() => http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] })));
+  });
+  it('shows the school rules, refuses a negative fine before any request, and sends the changed rules', async () => {
+    fixture.detectChanges();
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+
+    const page = fixture.componentInstance;
+    expect(page.rulesForm.controls.loanDays.value).toBe(14);
+
+    page.rulesForm.controls.dailyFine.setValue(-1);
+    page.saveRules();
+    http.expectNone((request) => request.method === 'PUT');
+
+    page.rulesForm.controls.dailyFine.setValue(2);
+    page.rulesForm.controls.loanDays.setValue(7);
+    page.saveRules();
+    const sent = http.expectOne((request) => request.method === 'PUT' && request.url === RULES_URL);
+    const body = JSON.parse(String(sent.request.body));
+    expect(body.loanDays).toBe(7);
+    expect(body.dailyFine).toBe(2);
+    sent.flush(null);
   });
 });
