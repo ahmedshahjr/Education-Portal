@@ -123,6 +123,7 @@ public interface IApplicationDbContext
 
     DbSet<FeeInvoice> FeeInvoices { get; }
     DbSet<FeeInvoiceLine> FeeInvoiceLines { get; }
+    DbSet<FeeReceipt> FeeReceipts { get; }
 
     DbSet<FeePosting> FeePostings { get; }
 
