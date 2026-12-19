@@ -265,6 +265,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'fees/heads',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
+        loadComponent: () => import('./features/fees/fee-heads.page').then((m) => m.FeeHeadsPage),
+      },
+      {
         path: 'fees/invoices',
         canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
         loadComponent: () => import('./features/fees/fee-invoices.page').then((m) => m.FeeInvoicesPage),
@@ -471,6 +476,18 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/timetable/timetable.page').then(
             (m) => m.TimetablePage,
+          ),
+      },
+      {
+        // The teacher's own day (EDP-18): only the signed-in teacher's lessons, so it needs the timetable right, not the admin one.
+        path: 'my-teaching-day',
+        canActivate: [
+          rightsGuard(MODULE_CODES.timetable, AccessRight.View),
+          moduleGuard(MODULE_CODES.timetable),
+        ],
+        loadComponent: () =>
+          import('./features/my-teaching-day/my-teaching-day.page').then(
+            (m) => m.MyTeachingDayPage,
           ),
       },
       {
