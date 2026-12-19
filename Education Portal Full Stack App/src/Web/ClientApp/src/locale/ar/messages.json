@@ -1932,6 +1932,14 @@
     "myTeachingDay.loadError": "تعذر تحميل حصصك",
     "myTeachingDay.empty": "لا توجد حصص اليوم",
     "myTeachingDay.emptyDescription": "ليس لديك حصص في الجدول الدراسي لهذا اليوم.",
-    "myTeachingDay.listLabel": "حصص اليوم"
+    "myTeachingDay.listLabel": "حصص اليوم",
+    "library.rulesHeading": "قواعد الإعارة",
+    "library.maxStudentLoans": "الإعارات لكل طالب",
+    "library.maxStaffLoans": "الإعارات لكل موظف",
+    "library.loanDays": "مدة الإعارة بالأيام",
+    "library.dailyFine": "الغرامة لكل يوم تأخير",
+    "library.fineCap": "أقصى غرامة لكل إعارة",
+    "library.saveRules": "حفظ القواعد",
+    "library.rulesSaved": "تم حفظ قواعد المكتبة."
   }
 }

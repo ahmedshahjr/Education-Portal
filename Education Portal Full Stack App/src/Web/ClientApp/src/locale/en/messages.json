@@ -1930,6 +1930,14 @@
     "myTeachingDay.empty": "No lessons today",
     "myTeachingDay.emptyDescription": "You have no lessons on the timetable for this day.",
     "myTeachingDay.listLabel": "Today's lessons",
-    "nav.myTeachingDay": "My teaching day"
+    "nav.myTeachingDay": "My teaching day",
+    "library.rulesHeading": "Circulation rules",
+    "library.maxStudentLoans": "Loans per student",
+    "library.maxStaffLoans": "Loans per staff member",
+    "library.loanDays": "Loan period in days",
+    "library.dailyFine": "Fine per late day",
+    "library.fineCap": "Most a loan can be fined",
+    "library.saveRules": "Save rules",
+    "library.rulesSaved": "The library rules are saved."
   }
 }

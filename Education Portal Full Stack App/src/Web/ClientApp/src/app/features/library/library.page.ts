@@ -20,10 +20,15 @@ import {
   LibraryLoanDto,
   ReturnLibraryLoanCommand,
   SettleLibraryFineCommand,
+  UpdateLibrarySettingsCommand,
 } from '../../web-api-client';
 import {
   AUTHOR_MAX_LENGTH,
   BARCODE_MAX_LENGTH,
+  RULE_MAX_DAILY_FINE,
+  RULE_MAX_FINE_CAP,
+  RULE_MAX_LOAN_DAYS,
+  RULE_MAX_LOANS,
   borrowerTypeLabel,
   CATEGORY_MAX_LENGTH,
   parseBarcodes,
@@ -113,8 +118,45 @@ export class LibraryPage {
   readonly borrowerTypes = [LibraryBorrowerType.Student, LibraryBorrowerType.Staff];
   readonly borrowerTypeLabel = borrowerTypeLabel;
 
+  /** The school's circulation rules. The limits are the server's, so a value out of range is shown in the field. */
+  readonly rulesForm = this.formBuilder.nonNullable.group({
+    maxStudentLoans: [2, [Validators.required, Validators.min(1), Validators.max(RULE_MAX_LOANS)]],
+    maxStaffLoans: [5, [Validators.required, Validators.min(1), Validators.max(RULE_MAX_LOANS)]],
+    loanDays: [14, [Validators.required, Validators.min(1), Validators.max(RULE_MAX_LOAN_DAYS)]],
+    dailyFine: [1, [Validators.required, Validators.min(0), Validators.max(RULE_MAX_DAILY_FINE)]],
+    fineCap: [20, [Validators.required, Validators.min(0), Validators.max(RULE_MAX_FINE_CAP)]],
+  });
+
   constructor() {
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+    this.loadRules();
+  }
+
+  protected loadRules(): void {
+    this.library.getSettings().subscribe({
+      next: (rules) => this.rulesForm.reset({ maxStudentLoans: rules.maxStudentLoans, maxStaffLoans: rules.maxStaffLoans, loanDays: rules.loanDays, dailyFine: rules.dailyFine, fineCap: rules.fineCap }),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  saveRules(): void {
+    if (this.rulesForm.invalid) {
+      this.rulesForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.rulesForm.getRawValue();
+    this.saving.set(true);
+    this.library.updateSettings(new UpdateLibrarySettingsCommand(value)).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.success($localize`:@@library.rulesSaved:The library rules are saved.`);
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
   }
 
   selectCampus(id: string): void {

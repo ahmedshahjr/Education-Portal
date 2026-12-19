@@ -5,6 +5,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Library.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -76,7 +77,8 @@ public class IssueLibraryLoanCommandHandler
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
 
         var openLoans = await _context.LibraryLoans.Where(l => l.BorrowerUserDetailsId == borrowerId && l.ReturnDate == null).ToListAsync(cancellationToken);
-        if (openLoans.Count >= LibraryRules.MaxLoansFor(request.BorrowerType))
+        var settings = await LibrarySettingsLookup.ForSchoolAsync(_context, copy.SchoolId, cancellationToken);
+        if (openLoans.Count >= settings.MaxLoansFor(request.BorrowerType))
         {
             throw Refuse(nameof(request.BorrowerId), ValidationMessages.LibraryLoanLimitReached);
         }
@@ -87,7 +89,7 @@ public class IssueLibraryLoanCommandHandler
         }
 
         copy.Issue();
-        _context.LibraryLoans.Add(LibraryLoan.Open(copy.SchoolId, campusId, copy.Id, borrowerId, request.BorrowerType, today));
+        _context.LibraryLoans.Add(LibraryLoan.Open(copy.SchoolId, campusId, copy.Id, borrowerId, request.BorrowerType, today, settings.LoanDays));
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(
