@@ -2001,6 +2001,8 @@
     "library.fineCap": "Most a loan can be fined",
     "library.saveRules": "Save rules",
     "library.rulesSaved": "The library rules are saved.",
+    "fees.pdf.column": "Invoice PDF",
+    "fees.pdf.download": "Download PDF",
     "nav.myResults": "My results",
     "studentResults.title": "My results",
     "studentResults.subtitle": "Your approved marks in published exam terms.",

@@ -2003,6 +2003,8 @@
     "library.fineCap": "أقصى غرامة لكل إعارة",
     "library.saveRules": "حفظ القواعد",
     "library.rulesSaved": "تم حفظ قواعد المكتبة.",
+    "fees.pdf.column": "ملف الفاتورة PDF",
+    "fees.pdf.download": "تحميل PDF",
     "nav.myResults": "نتائجي",
     "studentResults.title": "نتائجي",
     "studentResults.subtitle": "درجاتك المعتمدة في فترات الامتحانات المنشورة.",
