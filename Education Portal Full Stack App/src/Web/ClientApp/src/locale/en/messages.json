@@ -1902,6 +1902,9 @@
     "examReports.colMarks": "Marks",
     "examReports.colResult": "Result",
     "examReports.passed": "Passed",
-    "examReports.notPassed": "Not passed"
+    "examReports.notPassed": "Not passed",
+    "library.fineSettled": "The fine of {$amount} is paid.",
+    "library.settleHeading": "Pay an overdue fine",
+    "library.settle": "Mark fine as paid"
   }
 }

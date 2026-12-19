@@ -1904,6 +1904,9 @@
     "examReports.colMarks": "نمبر",
     "examReports.colResult": "نتیجہ",
     "examReports.passed": "پاس",
-    "examReports.notPassed": "فیل"
+    "examReports.notPassed": "فیل",
+    "library.fineSettled": "{$amount} کا جرمانہ ادا ہو گیا۔",
+    "library.settleHeading": "تاخیر کا جرمانہ ادا کریں",
+    "library.settle": "جرمانہ ادا شدہ درج کریں"
   }
 }
