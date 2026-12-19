@@ -176,6 +176,16 @@ jobs:
           echo "$HOME/.dotnet" >> "$GITHUB_PATH"
           echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
 
+      - name: Install .NET 11 runtime for the OpenAPI tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Microsoft.Extensions.ApiDescription.Server 11.x runs on the .NET 11 runtime
+          # during build (dotnet-getdocument). Add the shared runtime next to the SDK.
+          curl -sSfL https://dot.net/v1/dotnet-install.sh -o dotnet-install-11.sh
+          bash dotnet-install-11.sh --channel 11.0 --runtime dotnet --install-dir "$HOME/.dotnet"
+          "$HOME/.dotnet/dotnet" --list-runtimes
+
       - name: NuGet vulnerability audit (SEC-DEP-02)
         shell: bash
         working-directory: ${{ env.SOLUTION_DIR }}
