@@ -33,6 +33,7 @@ $bp-xs: 480px;
 
   --mm-error: #ff6692;
   --mm-error-rgb: 255, 102, 146;
+  --mm-on-error: #ffffff;
 
   --mm-pink-surface-rgb: 247, 68, 86;
   --mm-info: #539bff;
@@ -51,6 +52,8 @@ $bp-xs: 480px;
   --mm-bg-surface: #ffffff;
   --mm-bg-subtle: #f2f6fa;
   --mm-bg-hover: rgba(var(--mm-primary-rgb), 0.06);
+  --mm-state-hover-light: #f6f9fc;
+  --mm-checkbox-hover-light: #bdc3cd;
   --mm-bg-card-navy: #1f2a3d;
   --mm-bg-bar-muted: rgba(0, 0, 0, 0.07);
   --mm-bg-pink-bar-muted: rgba(231, 208, 217, 0.85);
@@ -70,7 +73,7 @@ $bp-xs: 480px;
 
   // Typography Scale
   --mm-font-sans:
-    'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --mm-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --mm-text-xs: 0.75rem; // 12px
@@ -117,7 +120,7 @@ $bp-xs: 480px;
   --mm-sidebar-width: 265px;
   --mm-sidebar-mini-width: 80px;
   --mm-header-height: 70px;
-  --mm-nav-item-height: 45px;
+  --mm-nav-item-height: 40px;
 
   // Transitions
   --mm-ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -164,11 +167,11 @@ html.theme-coral {
   --mm-primary-hover: #e47153;
 }
 
-// Dark Mode Tokens (matched to MaterialM Dark Mode)
+// Dark Mode Tokens (matched to MaterialM Angular 22 Dark Mode)
 html.dark-theme {
   color-scheme: dark;
 
-  --mm-bg-canvas: #141d2c;
+  --mm-bg-canvas: #1f2a3d;
   --mm-bg-surface: #1a2537;
   --mm-bg-subtle: #223047;
   --mm-bg-hover: rgba(var(--mm-primary-rgb), 0.12);
@@ -177,16 +180,19 @@ html.dark-theme {
   --mm-bg-pink-bar-muted: rgba(255, 102, 146, 0.2);
   --mm-bg-donut-track: rgba(0, 206, 182, 0.24);
 
-  --mm-text-primary: #f1f5f9;
+  --mm-text-primary: rgba(255, 255, 255, 0.9);
   --mm-text-body: #e2e8f0;
-  --mm-text-secondary: rgba(226, 232, 240, 0.72);
+  --mm-text-secondary: rgba(255, 255, 255, 0.67);
   --mm-text-muted: #94a3b8;
 
-  --mm-border-color: rgba(255, 255, 255, 0.09);
-  --mm-border-subtle: rgba(255, 255, 255, 0.08);
+  --mm-border-color: #2e3f50;
+  --mm-border-subtle: #2e3f50;
+  --mm-border-hover: #465670;
   --mm-border-pill: rgba(226, 232, 240, 0.35);
 
-  --mm-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28);
-  --mm-shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
+  --mm-state-hover-dark: #19212a;
+
+  --mm-shadow-card: 0 0 2px 0 rgba(0, 0, 0, 0.2);
+  --mm-shadow-sm: 0px 12px 24px -4px rgba(143, 176, 210, 0.02);
   --mm-scrollbar-thumb: rgba(255, 255, 255, 0.18);
 }
