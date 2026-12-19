@@ -147,7 +147,7 @@ Functional and acceptance tests start PostgreSQL through Aspire, so Docker must 
 
 ## Architecture overview
 
-The teacher's day (EDP-18) is served by `TeacherPortalController` (`/api/TeacherPortal/my-day`): the signed-in teacher's own lessons for one day, from the account's linked person. The portal is a **modular monolith**: one API, one Angular app and one PostgreSQL database, organised by Clean Architecture layers and by feature. That keeps the MVP simple to build, test and deploy. Each feature has its own folders (`Application/<Feature>/`, `Web/Controllers/<Feature>Controller.cs`), so one could move into its own service later if it ever needs to.
+The teacher's day (EDP-18) is served by `TeacherPortalController` (`/api/TeacherPortal/my-day`): the signed-in teacher's own lessons for one day, from the account's linked person. The student's day (EDP-64) is served read-only by `StudentPortalController` (`/api/StudentPortal/my-day`): the lessons of the classes the student is enrolled in. The portal is a **modular monolith**: one API, one Angular app and one PostgreSQL database, organised by Clean Architecture layers and by feature. That keeps the MVP simple to build, test and deploy. Each feature has its own folders (`Application/<Feature>/`, `Web/Controllers/<Feature>Controller.cs`), so one could move into its own service later if it ever needs to.
 
 ### Architecture flow diagram
 
