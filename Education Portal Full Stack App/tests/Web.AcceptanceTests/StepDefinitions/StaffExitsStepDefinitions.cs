@@ -11,7 +11,6 @@ public sealed class StaffExitsStepDefinitions(IObjectContainer container)
 {
     private const string CampusName = "Main Campus";
 
-    private SchoolSeeder.SeededSchool? _school;
     private StaffExitsPage? _exits;
 
     [BeforeScenario("ExitClearance")]
@@ -22,6 +21,7 @@ public sealed class StaffExitsStepDefinitions(IObjectContainer container)
         var page = await context.NewPageAsync();
         container.RegisterInstanceAs(context);
         container.RegisterInstanceAs(page);
+        container.RegisterInstanceAs(new SeededSchoolHolder());
     }
 
     [AfterScenario("ExitClearance")]
@@ -32,18 +32,20 @@ public sealed class StaffExitsStepDefinitions(IObjectContainer container)
 
     private IPage Page => container.Resolve<IPage>();
 
+    private SeededSchoolHolder Holder => container.Resolve<SeededSchoolHolder>();
+
     private StaffExitsPage Exits => _exits ??= new StaffExitsPage(Page);
 
     private string SchoolUrl(string path)
     {
-        var frontend = new UriBuilder(AspireSetup.App.GetEndpoint(Services.WebFrontend)) { Host = _school!.Domain };
+        var frontend = new UriBuilder(AspireSetup.App.GetEndpoint(Services.WebFrontend)) { Host = Holder.School!.Domain };
         return new Uri(frontend.Uri, path).ToString();
     }
 
     [Given("a school in {string} with a teacher and HR and Payroll enabled")]
     public async Task GivenASchoolWithATeacherAndHrAndPayrollEnabled(string countryName)
     {
-        _school = await SchoolSeeder.CreateSchoolWithTeacherAsync(withHrPayroll: true);
+        Holder.School = await SchoolSeeder.CreateSchoolWithTeacherAsync(withHrPayroll: true);
     }
 
     [When("the school administrator signs in on the school's domain")]
@@ -51,8 +53,8 @@ public sealed class StaffExitsStepDefinitions(IObjectContainer container)
     {
         await Page.GotoAsync(SchoolUrl("/login"));
         var inputs = Page.Locator("input");
-        await inputs.Nth(0).FillAsync(_school!.AdministratorEmail);
-        await inputs.Nth(1).FillAsync(_school.AdministratorPassword);
+        await inputs.Nth(0).FillAsync(Holder.School!.AdministratorEmail);
+        await inputs.Nth(1).FillAsync(Holder.School.AdministratorPassword);
         await Page.Locator("button[type=submit]").ClickAsync();
         await Page.WaitForURLAsync(url => !new Uri(url).AbsolutePath.StartsWith("/login", StringComparison.Ordinal));
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
