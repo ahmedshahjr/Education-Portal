@@ -23,13 +23,15 @@ public class GetMyTeachingDayQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _time;
 
-    public GetMyTeachingDayQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user, ICampusAccess campusAccess)
+    public GetMyTeachingDayQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user, ICampusAccess campusAccess, TimeProvider time)
     {
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
         _user = user;
+        _time = time;
     }
 
     public async Task<IReadOnlyList<TimetableSlotDto>> Handle(GetMyTeachingDayQuery request, CancellationToken cancellationToken)
@@ -40,7 +42,7 @@ public class GetMyTeachingDayQueryHandler
             return [];
         }
 
-        var date = request.Date ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var date = request.Date ?? DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
         var day = ToWeekday(date);
         var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Timetable, AccessRight.View, cancellationToken))?.ToList();
 
