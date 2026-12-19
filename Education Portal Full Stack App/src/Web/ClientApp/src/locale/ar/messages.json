@@ -1904,6 +1904,9 @@
     "examReports.colMarks": "الدرجات",
     "examReports.colResult": "النتيجة",
     "examReports.passed": "ناجح",
-    "examReports.notPassed": "غير ناجح"
+    "examReports.notPassed": "غير ناجح",
+    "library.fineSettled": "تم دفع الغرامة البالغة {$amount}.",
+    "library.settleHeading": "دفع غرامة تأخير",
+    "library.settle": "تسجيل الغرامة كمدفوعة"
   }
 }

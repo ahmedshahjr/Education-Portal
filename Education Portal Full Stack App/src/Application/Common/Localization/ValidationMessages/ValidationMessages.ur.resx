@@ -814,4 +814,7 @@
   <data name="ExamTermHasNoPapers" xml:space="preserve">
     <value>دور شائع کرنے سے پہلے کم از کم ایک پرچہ شامل کریں۔</value>
   </data>
+  <data name="LibraryNoFineDue" xml:space="preserve">
+    <value>اس نسخے پر کوئی غیر ادا شدہ جرمانہ نہیں ہے۔</value>
+  </data>
 </root>
