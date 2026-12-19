@@ -1907,6 +1907,14 @@
     "examReports.notPassed": "غير ناجح",
     "library.fineSettled": "تم دفع الغرامة البالغة {$amount}.",
     "library.settleHeading": "دفع غرامة تأخير",
-    "library.settle": "تسجيل الغرامة كمدفوعة"
+    "library.settle": "تسجيل الغرامة كمدفوعة",
+    "library.rulesHeading": "قواعد الإعارة",
+    "library.maxStudentLoans": "الإعارات لكل طالب",
+    "library.maxStaffLoans": "الإعارات لكل موظف",
+    "library.loanDays": "مدة الإعارة بالأيام",
+    "library.dailyFine": "الغرامة لكل يوم تأخير",
+    "library.fineCap": "أقصى غرامة لكل إعارة",
+    "library.saveRules": "حفظ القواعد",
+    "library.rulesSaved": "تم حفظ قواعد المكتبة."
   }
 }

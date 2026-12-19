@@ -1905,6 +1905,14 @@
     "examReports.notPassed": "Not passed",
     "library.fineSettled": "The fine of {$amount} is paid.",
     "library.settleHeading": "Pay an overdue fine",
-    "library.settle": "Mark fine as paid"
+    "library.settle": "Mark fine as paid",
+    "library.rulesHeading": "Circulation rules",
+    "library.maxStudentLoans": "Loans per student",
+    "library.maxStaffLoans": "Loans per staff member",
+    "library.loanDays": "Loan period in days",
+    "library.dailyFine": "Fine per late day",
+    "library.fineCap": "Most a loan can be fined",
+    "library.saveRules": "Save rules",
+    "library.rulesSaved": "The library rules are saved."
   }
 }
