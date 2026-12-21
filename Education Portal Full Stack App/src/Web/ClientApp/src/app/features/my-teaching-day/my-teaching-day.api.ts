@@ -27,4 +27,17 @@ export class MyTeachingDayApi {
       .get<unknown[]>(`${this.baseUrl}/api/TeacherPortal/my-mark-sheets`)
       .pipe(map((rows) => rows.map((row) => MarkSheetSummaryDto.fromJS(row))));
   }
+
+  /** Whether each of the teacher's courses has its attendance register saved and locked for today (the Attendance module). */
+  listRegisters(): Observable<MyDailyRegisterRow[]> {
+    return this.http.get<MyDailyRegisterRow[]>(`${this.baseUrl}/api/TeacherPortal/my-registers`);
+  }
+}
+
+/** A course's attendance state for the day, as the teacher's portal returns it. */
+export interface MyDailyRegisterRow {
+  readonly courseId: string;
+  readonly courseName: string;
+  readonly saved: boolean;
+  readonly locked: boolean;
 }

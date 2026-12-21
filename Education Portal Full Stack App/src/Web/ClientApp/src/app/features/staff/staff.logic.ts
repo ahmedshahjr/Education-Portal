@@ -1,5 +1,13 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
-import { Department, NonTeachingDepartment, ShiftRoster, ShiftRoster2, StaffContractType, StaffTrack } from '../../web-api-client';
+import {
+  Department,
+  NonTeachingDepartment,
+  SalaryChangeStatus,
+  ShiftRoster,
+  ShiftRoster2,
+  StaffContractType,
+  StaffTrack,
+} from '../../web-api-client';
 import { ageOn } from '../../shared/validation/date-validators';
 
 /** The limits the server checks (StaffProfile), repeated here so the form says what is wrong before it is sent. */
@@ -55,6 +63,20 @@ export function weeklyPeriodsValidator(): ValidatorFn {
  */
 export function departmentForApi(value: NonTeachingDepartment | null | undefined): Department | undefined {
   return value ? (value as unknown as Department) : undefined;
+}
+
+/** The largest monthly salary the server accepts (StaffSalaryChange.MaxAmount). */
+export const STAFF_SALARY_MAX = 10_000_000;
+
+export function salaryStatusLabel(status: SalaryChangeStatus | undefined): string {
+  switch (status) {
+    case SalaryChangeStatus.Approved:
+      return $localize`:@@staff.salaryApproved:Approved`;
+    case SalaryChangeStatus.Rejected:
+      return $localize`:@@staff.salaryRejected:Rejected`;
+    default:
+      return $localize`:@@staff.salaryPending:Pending`;
+  }
 }
 
 export function trackLabel(track: StaffTrack): string {
