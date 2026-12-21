@@ -1,0 +1,142 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { RightsService } from '../../core/rights/rights.service';
+import { ToastService } from '../../shared/services/toast.service';
+import {
+  AccessRight,
+  CampusDto,
+  CampusesClient,
+  ModuleCode,
+  RecordStaffAttendanceCommand,
+  StaffAttendanceClient,
+  StaffAttendanceDto,
+  StaffAttendanceStatus,
+  UserDetailsClient,
+  UserDetailsDto,
+} from '../../web-api-client';
+
+export const ATTENDANCE_STATUSES: readonly StaffAttendanceStatus[] = [
+  StaffAttendanceStatus.Present,
+  StaffAttendanceStatus.Absent,
+  StaffAttendanceStatus.Late,
+  StaffAttendanceStatus.HalfDay,
+  StaffAttendanceStatus.OnLeave,
+];
+
+/**
+ * The staff attendance register of one campus on one day (HR & Payroll, EDP-56): the marks already recorded, and a form to
+ * record one staff member's mark. The server decides what the user may change; the form only follows the user's rights.
+ */
+@Component({
+  selector: 'app-staff-attendance-page',
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  templateUrl: './staff-attendance.page.html',
+  styleUrl: './staff-attendance.page.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class StaffAttendancePage {
+  private readonly attendance = inject(StaffAttendanceClient);
+  private readonly campuses = inject(CampusesClient);
+  private readonly people = inject(UserDetailsClient);
+  private readonly rights = inject(RightsService);
+  private readonly toast = inject(ToastService);
+  private readonly fb = inject(FormBuilder);
+
+  protected readonly statuses = ATTENDANCE_STATUSES;
+  protected readonly campusList = signal<readonly CampusDto[]>([]);
+  protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
+  protected readonly register = signal<readonly StaffAttendanceDto[]>([]);
+  protected readonly busy = signal(false);
+  protected readonly canRecord = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
+
+  protected readonly view = this.fb.nonNullable.group({
+    campusId: ['', [Validators.required]],
+    date: [new Date().toISOString().slice(0, 10), [Validators.required]],
+  });
+
+  protected readonly form = this.fb.nonNullable.group({
+    staffId: ['', [Validators.required]],
+    status: [StaffAttendanceStatus.Present, [Validators.required]],
+    remarks: ['', [Validators.maxLength(500)]],
+  });
+
+  constructor() {
+    this.campuses.getCampuses().subscribe({
+      next: (list) => {
+        this.campusList.set(list);
+        if (list.length > 0 && !this.view.controls.campusId.value) {
+          this.view.controls.campusId.setValue(list[0].id);
+        }
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
+    this.people.getUserDetails(undefined).subscribe({
+      next: (list) => this.staffList.set(list),
+      error: (error: unknown) => this.toast.error(error),
+    });
+    this.view.valueChanges.subscribe(() => this.load());
+    this.load();
+  }
+
+  protected load(): void {
+    const { campusId, date } = this.view.getRawValue();
+    if (!campusId || !date) {
+      this.register.set([]);
+      return;
+    }
+    const day = new Date(date);
+    this.attendance.getRegister(undefined, campusId, day, day).subscribe({
+      next: (rows) => this.register.set(rows),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  protected statusLabel(status: StaffAttendanceStatus): string {
+    switch (status) {
+      case StaffAttendanceStatus.Present:
+        return $localize`:@@staffAttendance.status.present:Present`;
+      case StaffAttendanceStatus.Absent:
+        return $localize`:@@staffAttendance.status.absent:Absent`;
+      case StaffAttendanceStatus.Late:
+        return $localize`:@@staffAttendance.status.late:Late`;
+      case StaffAttendanceStatus.HalfDay:
+        return $localize`:@@staffAttendance.status.halfDay:Half day`;
+      case StaffAttendanceStatus.OnLeave:
+        return $localize`:@@staffAttendance.status.onLeave:On leave`;
+    }
+  }
+
+  protected record(): void {
+    if (this.form.invalid || this.view.invalid || this.busy()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const { campusId, date } = this.view.getRawValue();
+    const value = this.form.getRawValue();
+    this.busy.set(true);
+    this.attendance
+      .recordAttendance(undefined, new RecordStaffAttendanceCommand({
+        staffId: value.staffId,
+        campusId,
+        date: new Date(date),
+        status: value.status,
+        remarks: value.remarks.trim() || undefined,
+      }))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.form.reset({ staffId: '', status: StaffAttendanceStatus.Present, remarks: '' });
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.toast.error(error);
+        },
+      });
+  }
+}

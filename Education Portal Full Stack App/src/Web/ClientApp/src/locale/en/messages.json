@@ -2087,6 +2087,22 @@
     "vouchers.reverse": "Reverse",
     "vouchers.title": "Journal vouchers",
     "vouchers.type": "Type",
-    "vouchers.unbalanced": "The debits and credits must be equal, with at least two lines, each with a debit or a credit."
+    "vouchers.unbalanced": "The debits and credits must be equal, with at least two lines, each with a debit or a credit.",
+    "nav.staffAttendance": "Staff attendance",
+    "staffAttendance.title": "Staff attendance",
+    "staffAttendance.view.campus": "Campus",
+    "staffAttendance.view.date": "Date",
+    "staffAttendance.form.staff": "Staff member",
+    "staffAttendance.form.status": "Status",
+    "staffAttendance.form.remarks": "Remarks",
+    "staffAttendance.form.record": "Record",
+    "staffAttendance.col.staff": "Staff",
+    "staffAttendance.col.status": "Status",
+    "staffAttendance.col.remarks": "Remarks",
+    "staffAttendance.status.present": "Present",
+    "staffAttendance.status.absent": "Absent",
+    "staffAttendance.status.late": "Late",
+    "staffAttendance.status.halfDay": "Half day",
+    "staffAttendance.status.onLeave": "On leave"
   }
 }
