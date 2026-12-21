@@ -61,6 +61,7 @@ public static class DatabaseSchemas
         [typeof(LibraryLoan)] = Schools,
         [typeof(StaffClearanceAlert)] = Schools,
         [typeof(StaffAttendance)] = Schools,
+        [typeof(LeaveApplication)] = Schools,
         [typeof(StaffProfile)] = Schools,
         [typeof(SchoolProfile)] = Schools,
         [typeof(SchoolCurriculum)] = Schools,
