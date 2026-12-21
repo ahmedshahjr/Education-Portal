@@ -1,4 +1,6 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Exams.Common;
+using EducationPortal.Application.TeacherPortal.Queries.GetMyMarkSheets;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyTeachingDay;
 using EducationPortal.Application.Timetable.Common;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +10,10 @@ namespace EducationPortal.Web.Controllers;
 /// <summary>The teacher's own daily workspace (EDP-18). Every read is derived from the signed-in account, never from the client.</summary>
 [Route("api/TeacherPortal")]
 [Microsoft.AspNetCore.Authorization.Authorize]
-public class TeacherPortalController(IRequestRules rules, GetMyTeachingDayQueryHandler getMyTeachingDay) : ApiControllerBase
+public class TeacherPortalController(
+    IRequestRules rules,
+    GetMyTeachingDayQueryHandler getMyTeachingDay,
+    GetMyMarkSheetsQueryHandler getMyMarkSheets) : ApiControllerBase
 {
     [HttpGet("my-day")]
     [EndpointSummary("My teaching day")]
@@ -18,5 +23,15 @@ public class TeacherPortalController(IRequestRules rules, GetMyTeachingDayQueryH
         var query = new GetMyTeachingDayQuery { Date = date };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyTeachingDay.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("my-mark-sheets")]
+    [EndpointSummary("My mark sheets")]
+    [EndpointDescription("Returns the mark sheets of the courses the signed-in teacher teaches, with their status and the principal's return remarks, optionally for one exam term. Needs the Exams module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MarkSheetSummaryDto>>> GetMyMarkSheets(Guid? examTermId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyMarkSheetsQuery { ExamTermId = examTermId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyMarkSheets.Handle(query, cancellationToken));
     }
 }

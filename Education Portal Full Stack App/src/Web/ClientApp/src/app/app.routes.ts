@@ -551,6 +551,18 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'my-results',
+        canActivate: [
+          authGuard,
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/student-results/student-results.page').then(
+            (m) => m.StudentResultsPage,
+          ),
+      },
+      {
         path: 'my-children',
         canActivate: [
           authGuard,

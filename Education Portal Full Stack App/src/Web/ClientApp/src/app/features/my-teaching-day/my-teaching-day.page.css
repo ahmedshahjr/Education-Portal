@@ -25,3 +25,13 @@
 .mm-my-day__room {
   color: var(--mm-on-surface-variant, #555);
 }
+
+.mm-my-day__heading {
+  margin: 0 0 12px;
+  font-size: 1.125rem;
+}
+
+.mm-my-day__remarks {
+  color: var(--mm-on-surface-variant, inherit);
+  font-style: italic;
+}
