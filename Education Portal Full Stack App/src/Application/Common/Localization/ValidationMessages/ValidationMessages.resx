@@ -717,6 +717,9 @@
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>The amount has at most two decimal places.</value>
   </data>
+  <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
+    <value>This receipt has already been reversed.</value>
+  </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>A fee schedule for this fee head, grade and year already exists in the campus.</value>
   </data>

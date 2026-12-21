@@ -9,6 +9,12 @@ import { StaffProfilePage } from './staff-profile.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
+/** Opens the tab at the given position (0 is the overview) and lets it render. */
+const openTab = (fixture: { detectChanges: () => void }, element: HTMLElement, index: number) => {
+  element.querySelectorAll<HTMLElement>('[role="tab"]')[index]?.click();
+  fixture.detectChanges();
+};
+
 const setup = (id: string) => {
   TestBed.configureTestingModule({
     imports: [StaffProfilePage],
@@ -47,7 +53,7 @@ describe('StaffProfilePage', () => {
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
-      fixture.detectChanges();
+      openTab(fixture, element, 1);
       expect(element.textContent).toContain('MSc Mathematics');
       expect(element.textContent).not.toContain('Designation');
     });
@@ -74,7 +80,7 @@ describe('StaffProfilePage', () => {
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
-      fixture.detectChanges();
+      openTab(fixture, element, 2);
       expect(element.textContent).toContain('85000');
       expect(element.textContent).toContain('Pending');
     });
@@ -104,7 +110,7 @@ describe('StaffProfilePage', () => {
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
-      fixture.detectChanges();
+      openTab(fixture, element, 2);
       expect(element.textContent).toContain('Bank account ending in');
     });
 

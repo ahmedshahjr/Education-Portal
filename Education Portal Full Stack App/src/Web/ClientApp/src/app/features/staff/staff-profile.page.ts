@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatTabsModule } from '@angular/material/tabs';
 import { problemMessages } from '../../core/http/problem-details';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
@@ -41,7 +42,16 @@ import {
  */
 @Component({
   selector: 'app-staff-profile-page',
-  imports: [CalendarDatePipe, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, PageHeaderComponent, ReactiveFormsModule],
+  imports: [
+    CalendarDatePipe,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatTabsModule,
+    PageHeaderComponent,
+    ReactiveFormsModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-profile.page.html',
   styleUrl: './staff.css',
@@ -75,6 +85,9 @@ export class StaffProfilePage implements OnInit {
   protected readonly canRequestSalary = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit);
   protected readonly canDecideSalary = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve);
   protected readonly canEditSecure = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit);
+  protected readonly canViewCompensation = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.View);
+  protected readonly teachingTabLabel = $localize`:@@staff.tabTeaching:Teaching profile`;
+  protected readonly nonTeachingTabLabel = $localize`:@@staff.tabNonTeaching:Non-teaching profile`;
   protected readonly regionalStaffIdControl = new FormControl<string>('', { nonNullable: true, validators: [regionalStaffIdValidator()] });
   protected readonly ibanControl = new FormControl<string>('', { nonNullable: true, validators: [ibanValidator()] });
   protected readonly secureError = signal<string | null>(null);

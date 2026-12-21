@@ -1,126 +1,136 @@
 <app-page-header [title]="heading()" [subtitle]="code()"></app-page-header>
 
-<mat-card class="mm-card mm-elevated">
-  <mat-card-content>
-    @if (loadError(); as message) {
-      <p class="mm-staff__error" role="alert">{{ message }}</p>
-    }
+@if (loadError(); as message) {
+  <p class="mm-staff__error" role="alert">{{ message }}</p>
+}
 
-    @if (profile(); as p) {
-      <dl class="mm-staff__facts">
-        <dt i18n="@@staff.track">Track</dt>
-        <dd>{{ trackLabel(p.track) }}</dd>
+@if (profile(); as p) {
+  <mat-tab-group animationDuration="0ms" class="mm-staff__tabs" preserveContent>
+    <mat-tab i18n-label="@@staff.tabOverview" label="Overview and contract">
+      <mat-card class="mm-card mm-elevated">
+        <mat-card-content>
+          <dl class="mm-staff__facts">
+            <dt i18n="@@staff.track">Track</dt>
+            <dd>{{ trackLabel(p.track) }}</dd>
 
-        <dt i18n="@@staff.campus">Primary campus</dt>
-        <dd>{{ p.campusName }}</dd>
+            <dt i18n="@@staff.campus">Primary campus</dt>
+            <dd>{{ p.campusName }}</dd>
 
-        <dt i18n="@@staff.contract">Contract type</dt>
-        <dd>{{ contractLabel(p.contractType) }}</dd>
+            <dt i18n="@@staff.contract">Contract type</dt>
+            <dd>{{ contractLabel(p.contractType) }}</dd>
 
-        <dt i18n="@@staff.joiningDate">Joining date</dt>
-        <dd>{{ p.joiningDate | calendarDate }}</dd>
+            <dt i18n="@@staff.joiningDate">Joining date</dt>
+            <dd>{{ p.joiningDate | calendarDate }}</dd>
+          </dl>
+        </mat-card-content>
+      </mat-card>
+    </mat-tab>
 
-        @if (p.track === teaching) {
-          <dt i18n="@@staff.qualification">Highest qualification</dt>
-          <dd>{{ p.highestQualification }}</dd>
+    <mat-tab [label]="p.track === teaching ? teachingTabLabel : nonTeachingTabLabel">
+      <mat-card class="mm-card mm-elevated">
+        <mat-card-content>
+          <dl class="mm-staff__facts">
+            @if (p.track === teaching) {
+              <dt i18n="@@staff.qualification">Highest qualification</dt>
+              <dd>{{ p.highestQualification }}</dd>
 
-          <dt i18n="@@staff.weeklyPeriods">Maximum weekly periods</dt>
-          <dd>{{ p.maxWeeklyPeriods }}</dd>
+              <dt i18n="@@staff.weeklyPeriods">Maximum weekly periods</dt>
+              <dd>{{ p.maxWeeklyPeriods }}</dd>
 
-          <dt i18n="@@staff.substitute">Can cover for absent colleagues</dt>
-          <dd>{{ p.substituteEligible ? 'Yes' : 'No' }}</dd>
-        } @else {
-          <dt i18n="@@staff.department">Department</dt>
-          <dd>{{ department(p.department) }}</dd>
+              <dt i18n="@@staff.substitute">Can cover for absent colleagues</dt>
+              <dd>{{ p.substituteEligible ? 'Yes' : 'No' }}</dd>
+            } @else {
+              <dt i18n="@@staff.department">Department</dt>
+              <dd>{{ department(p.department) }}</dd>
 
-          <dt i18n="@@staff.designation">Designation</dt>
-          <dd>{{ p.designation }}</dd>
+              <dt i18n="@@staff.designation">Designation</dt>
+              <dd>{{ p.designation }}</dd>
 
-          <dt i18n="@@staff.shift">Shift roster</dt>
-          <dd>{{ shift(p.shiftRoster) }}</dd>
-        }
-      </dl>
-    }
-  </mat-card-content>
-</mat-card>
-
-<mat-card class="mm-card mm-elevated">
-  <mat-card-content>
-    <h2 class="mm-staff__section" i18n="@@staff.salaryHeading">Salary changes</h2>
-
-    @if (salaryError(); as message) {
-      <p class="mm-staff__error" role="alert">{{ message }}</p>
-    }
-
-    @if (salaryChanges().length === 0) {
-      <p i18n="@@staff.salaryNone">No salary changes yet.</p>
-    } @else {
-      <ul class="mm-staff__list">
-        @for (change of salaryChanges(); track change.id) {
-          <li>
-            <span>{{ change.amount }}</span>
-            <span>{{ salaryStatusLabel(change.status) }}</span>
-            <span>{{ change.requestedAt | calendarDate }}</span>
-            @if (change.status === salaryPending && canDecideSalary()) {
-              <button mat-button type="button" (click)="decideSalary(change, true)" i18n="@@staff.salaryApprove">Approve</button>
-              <button mat-button type="button" (click)="decideSalary(change, false)" i18n="@@staff.salaryReject">Reject</button>
+              <dt i18n="@@staff.shift">Shift roster</dt>
+              <dd>{{ shift(p.shiftRoster) }}</dd>
             }
-          </li>
-        }
-      </ul>
+          </dl>
+        </mat-card-content>
+      </mat-card>
+    </mat-tab>
+
+    @if (canViewCompensation()) {
+      <mat-tab i18n-label="@@staff.tabCompensation" label="Compensation and bank">
+        <mat-card class="mm-card mm-elevated">
+          <mat-card-content>
+            <h2 class="mm-staff__section" i18n="@@staff.salaryHeading">Salary changes</h2>
+
+            @if (salaryError(); as message) {
+              <p class="mm-staff__error" role="alert">{{ message }}</p>
+            }
+
+            @if (salaryChanges().length === 0) {
+              <p i18n="@@staff.salaryNone">No salary changes yet.</p>
+            } @else {
+              <ul class="mm-staff__list">
+                @for (change of salaryChanges(); track change.id) {
+                  <li>
+                    <span>{{ change.amount }}</span>
+                    <span>{{ salaryStatusLabel(change.status) }}</span>
+                    <span>{{ change.requestedAt | calendarDate }}</span>
+                    @if (change.status === salaryPending && canDecideSalary()) {
+                      <button mat-button type="button" (click)="decideSalary(change, true)" i18n="@@staff.salaryApprove">Approve</button>
+                      <button mat-button type="button" (click)="decideSalary(change, false)" i18n="@@staff.salaryReject">Reject</button>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (canRequestSalary()) {
+              <form class="mm-staff__form" (submit)="$event.preventDefault(); requestSalary()">
+                <mat-form-field>
+                  <mat-label i18n="@@staff.salaryAmount">New monthly salary</mat-label>
+                  <input matInput type="number" min="0.01" [max]="maxSalary" [formControl]="salaryForm" />
+                  @if (salaryForm.hasError('required') && salaryForm.touched) {
+                    <mat-error i18n="@@staff.salaryRequired">Enter the new salary.</mat-error>
+                  } @else if (salaryForm.invalid && salaryForm.touched) {
+                    <mat-error i18n="@@staff.salaryRange">Enter an amount above 0 and at most 10,000,000.</mat-error>
+                  }
+                </mat-form-field>
+                <button mat-flat-button type="submit" i18n="@@staff.salaryRequest">Request change</button>
+              </form>
+            }
+
+            @if (canEditSecure()) {
+              <h2 class="mm-staff__section" i18n="@@staff.secureHeading">Staff ID and bank account</h2>
+
+              @if (secureError(); as message) {
+                <p class="mm-staff__error" role="alert">{{ message }}</p>
+              }
+
+              <p>
+                <span i18n="@@staff.regionalStaffIdSaved">Regional staff ID ending in</span> {{ p.regionalStaffIdLast4 || '-' }}
+                &middot;
+                <span i18n="@@staff.ibanSaved">Bank account ending in</span> {{ p.ibanLast4 || '-' }}
+              </p>
+
+              <form class="mm-staff__form" (submit)="$event.preventDefault(); saveSecureDetails()">
+                <mat-form-field>
+                  <mat-label i18n="@@staff.regionalStaffId">Regional staff ID</mat-label>
+                  <input matInput [formControl]="regionalStaffIdControl" maxlength="30" autocomplete="off" />
+                  @if (regionalStaffIdControl.invalid && regionalStaffIdControl.touched) {
+                    <mat-error i18n="@@staff.regionalStaffIdInvalid">Use letters, digits and dashes, up to 30 characters.</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label i18n="@@staff.iban">Bank account (IBAN)</mat-label>
+                  <input matInput [formControl]="ibanControl" autocomplete="off" />
+                  @if (ibanControl.invalid && ibanControl.touched) {
+                    <mat-error i18n="@@staff.ibanInvalid">Enter a valid IBAN, 15 to 34 characters.</mat-error>
+                  }
+                </mat-form-field>
+                <button mat-flat-button type="submit" i18n="@@staff.secureSave">Save</button>
+              </form>
+            }
+          </mat-card-content>
+        </mat-card>
+      </mat-tab>
     }
-
-    @if (canRequestSalary()) {
-      <form class="mm-staff__form" (submit)="$event.preventDefault(); requestSalary()">
-        <mat-form-field>
-          <mat-label i18n="@@staff.salaryAmount">New monthly salary</mat-label>
-          <input matInput type="number" min="0.01" [max]="maxSalary" [formControl]="salaryForm" />
-          @if (salaryForm.hasError('required') && salaryForm.touched) {
-            <mat-error i18n="@@staff.salaryRequired">Enter the new salary.</mat-error>
-          } @else if (salaryForm.invalid && salaryForm.touched) {
-            <mat-error i18n="@@staff.salaryRange">Enter an amount above 0 and at most 10,000,000.</mat-error>
-          }
-        </mat-form-field>
-        <button mat-flat-button type="submit" i18n="@@staff.salaryRequest">Request change</button>
-      </form>
-    }
-  </mat-card-content>
-</mat-card>
-
-@if (profile() && canEditSecure()) {
-  <mat-card class="mm-card mm-elevated">
-    <mat-card-content>
-      <h2 class="mm-staff__section" i18n="@@staff.secureHeading">Staff ID and bank account</h2>
-
-      @if (secureError(); as message) {
-        <p class="mm-staff__error" role="alert">{{ message }}</p>
-      }
-
-      @if (profile(); as p) {
-        <p>
-          <span i18n="@@staff.regionalStaffIdSaved">Regional staff ID ending in</span> {{ p.regionalStaffIdLast4 || '-' }}
-          &middot;
-          <span i18n="@@staff.ibanSaved">Bank account ending in</span> {{ p.ibanLast4 || '-' }}
-        </p>
-      }
-
-      <form class="mm-staff__form" (submit)="$event.preventDefault(); saveSecureDetails()">
-        <mat-form-field>
-          <mat-label i18n="@@staff.regionalStaffId">Regional staff ID</mat-label>
-          <input matInput [formControl]="regionalStaffIdControl" maxlength="30" autocomplete="off" />
-          @if (regionalStaffIdControl.invalid && regionalStaffIdControl.touched) {
-            <mat-error i18n="@@staff.regionalStaffIdInvalid">Use letters, digits and dashes, up to 30 characters.</mat-error>
-          }
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label i18n="@@staff.iban">Bank account (IBAN)</mat-label>
-          <input matInput [formControl]="ibanControl" autocomplete="off" />
-          @if (ibanControl.invalid && ibanControl.touched) {
-            <mat-error i18n="@@staff.ibanInvalid">Enter a valid IBAN, 15 to 34 characters.</mat-error>
-          }
-        </mat-form-field>
-        <button mat-flat-button type="submit" i18n="@@staff.secureSave">Save</button>
-      </form>
-    </mat-card-content>
-  </mat-card>
+  </mat-tab-group>
 }
