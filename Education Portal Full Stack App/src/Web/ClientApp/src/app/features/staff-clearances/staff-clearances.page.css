@@ -1,0 +1,18 @@
+.staff-clearances__form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: start;
+}
+
+.staff-clearances__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.staff-clearances__table th,
+.staff-clearances__table td {
+  padding: 8px;
+  text-align: start;
+  border-bottom: 1px solid var(--mm-outline, #ddd);
+}
