@@ -1429,8 +1429,36 @@
       <FileName>Entities\FeeReceipt.cs</FileName>
     </TypeIdentifier>
   </Class>
-  <Class Name="EducationPortal.Domain.Entities.FeeReceiptReversal" Collapsed="true">
+  <Class Name="EducationPortal.Domain.Entities.LeaveApplication" Collapsed="true">
     <Position X="0.5" Y="81.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\LeaveApplication.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.LeaveStatus" Collapsed="true">
+    <Position X="2.75" Y="81.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\LeaveStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.LeaveType" Collapsed="true">
+    <Position X="5" Y="81.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\LeaveType.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Leave.LeaveDayCounter" Collapsed="true">
+    <Position X="7.25" Y="81.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Leave\LeaveDayCounter.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.FeeReceiptReversal" Collapsed="true">
+    <Position X="0.5" Y="84.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\FeeReceiptReversal.cs</FileName>
