@@ -54,3 +54,44 @@
     </mat-card-content>
   </mat-card>
 }
+
+@if (attendanceOn) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-my-day__heading" i18n="@@myTeachingDay.registersHeading">Attendance today</h2>
+      @if (registersError(); as message) {
+        <app-empty-state
+          icon="alert-triangle"
+          title="Your registers could not be loaded"
+          i18n-title="@@myTeachingDay.registersLoadError"
+          [description]="message"
+          actionLabel="Try again"
+          i18n-actionLabel="@@common.tryAgain"
+          (action)="loadRegisters()"
+        />
+      } @else if (registers(); as rows) {
+        @if (rows.length === 0) {
+          <app-empty-state
+            icon="check-square"
+            title="No courses"
+            i18n-title="@@myTeachingDay.registersEmpty"
+            description="You have no courses to take a register for."
+            i18n-description="@@myTeachingDay.registersEmptyDescription"
+          />
+        } @else {
+          <ul class="mm-my-day__list" aria-label="Attendance today" i18n-aria-label="@@myTeachingDay.registersLabel">
+            @for (row of rows; track row.courseId) {
+              <li class="mm-my-day__row">
+                <span class="mm-my-day__course">{{ row.courseName }}</span>
+                <span class="mm-my-day__room">{{ registerLabel(row) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      } @else {
+        <app-loading-state />
+      }
+    </mat-card-content>
+  </mat-card>
+}
+

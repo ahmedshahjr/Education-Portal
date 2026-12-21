@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Exams.Common;
+using EducationPortal.Application.TeacherPortal.Queries.GetMyDailyRegisters;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyMarkSheets;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyTeachingDay;
 using EducationPortal.Application.Timetable.Common;
@@ -13,7 +14,8 @@ namespace EducationPortal.Web.Controllers;
 public class TeacherPortalController(
     IRequestRules rules,
     GetMyTeachingDayQueryHandler getMyTeachingDay,
-    GetMyMarkSheetsQueryHandler getMyMarkSheets) : ApiControllerBase
+    GetMyMarkSheetsQueryHandler getMyMarkSheets,
+    GetMyDailyRegistersQueryHandler getMyDailyRegisters) : ApiControllerBase
 {
     [HttpGet("my-day")]
     [EndpointSummary("My teaching day")]
@@ -33,5 +35,15 @@ public class TeacherPortalController(
         var query = new GetMyMarkSheetsQuery { ExamTermId = examTermId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyMarkSheets.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("my-registers")]
+    [EndpointSummary("My attendance registers for a day")]
+    [EndpointDescription("Returns, for each course the signed-in teacher teaches, whether its attendance register is saved and locked for the day (defaulting to today). Needs the Attendance module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyDailyRegisterDto>>> GetMyDailyRegisters(DateOnly? date, CancellationToken cancellationToken)
+    {
+        var query = new GetMyDailyRegistersQuery { Date = date };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyDailyRegisters.Handle(query, cancellationToken));
     }
 }
