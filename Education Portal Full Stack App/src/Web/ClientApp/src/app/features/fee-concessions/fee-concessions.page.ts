@@ -54,6 +54,7 @@ export class FeeConcessionsPage {
 
   protected readonly kinds = CONCESSION_KINDS;
   protected readonly discountTypes = [FeeDiscountType.Percent, FeeDiscountType.Amount];
+  protected readonly decisions = FeeConcessionDecision;
   protected readonly rows = signal<readonly FeeConcessionDto[]>([]);
   protected readonly studentList = signal<readonly StudentDirectoryItemDto[]>([]);
   protected readonly campusList = signal<readonly CampusDto[]>([]);
