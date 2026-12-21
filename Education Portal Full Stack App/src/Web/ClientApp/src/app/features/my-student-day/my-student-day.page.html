@@ -1,0 +1,12 @@
+<app-page-header
+  title="My day"
+  i18n-title="@@myStudentDay.title"
+  subtitle="Your lessons today, in time order. Only the classes you are enrolled in are shown."
+  i18n-subtitle="@@myStudentDay.subtitle"
+/>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <app-day-lessons [source]="loadLessons" />
+  </mat-card-content>
+</mat-card>

@@ -2066,6 +2066,7 @@
     "fees.counter.reference": "حوالہ",
     "fees.counter.collect": "ادائیگی وصول کریں",
     "fees.counter.receipt": "رسید {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG} جاری کر دی گئی۔",
-    "fees.counter.collected": "ادائیگی ریکارڈ ہو گئی۔"
+    "fees.counter.collected": "ادائیگی ریکارڈ ہو گئی۔",
+    "nav.myStudentDay": "میرا دن"
   }
 }

@@ -2066,6 +2066,7 @@
     "fees.counter.reference": "المرجع",
     "fees.counter.collect": "تسجيل الدفعة",
     "fees.counter.receipt": "تم إصدار الإيصال {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG}.",
-    "fees.counter.collected": "تم تسجيل الدفعة."
+    "fees.counter.collected": "تم تسجيل الدفعة.",
+    "nav.myStudentDay": "يومي"
   }
 }

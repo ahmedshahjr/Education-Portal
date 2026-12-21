@@ -2064,6 +2064,7 @@
     "fees.counter.reference": "Reference",
     "fees.counter.collect": "Take payment",
     "fees.counter.receipt": "Receipt {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG} was issued.",
-    "fees.counter.collected": "The payment is recorded."
+    "fees.counter.collected": "The payment is recorded.",
+    "nav.myStudentDay": "My day"
   }
 }
