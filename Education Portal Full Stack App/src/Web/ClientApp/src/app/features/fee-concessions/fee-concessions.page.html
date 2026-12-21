@@ -76,8 +76,8 @@
           <td>
             @if (canDecide()) {
               @if (row.status === 'Pending') {
-                <button mat-stroked-button type="button" [disabled]="busy()" (click)="decide(row, 'Approve')" i18n="@@feeConcessions.action.approve">Approve</button>
-                <button mat-stroked-button type="button" [disabled]="busy()" (click)="decide(row, 'Reject')" i18n="@@feeConcessions.action.reject">Reject</button>
+                <button mat-stroked-button type="button" [disabled]="busy()" (click)="decide(row, decisions.Approve)" i18n="@@feeConcessions.action.approve">Approve</button>
+                <button mat-stroked-button type="button" [disabled]="busy()" (click)="decide(row, decisions.Reject)" i18n="@@feeConcessions.action.reject">Reject</button>
               }
               @if (row.status === 'Approved') {
                 <button mat-stroked-button type="button" [disabled]="busy()" (click)="revoke(row)" i18n="@@feeConcessions.action.revoke">Revoke</button>
