@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
 using EducationPortal.Application.ExitClearances.Commands.CompleteExitClearance;
+using EducationPortal.Application.ExitClearances.Commands.RecheckExitClearance;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.ExitClearances.Queries.GetExitClearances;
@@ -20,6 +21,7 @@ public class ExitClearancesController(
     StartExitClearanceCommandHandler start,
     ClearExitDepartmentCommandHandler clearDepartment,
     CompleteExitClearanceCommandHandler complete,
+    RecheckExitClearanceCommandHandler recheck,
     GetNoDuesCertificateQueryHandler noDuesCertificate,
     INoDuesCertificateRenderer certificateRenderer) : ApiControllerBase
 {
@@ -65,6 +67,18 @@ public class ExitClearancesController(
         var request = new CompleteExitClearanceCommand { ExitId = id };
         await rules.CheckAsync(request, cancellationToken);
         await complete.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/recheck")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Re-check the automatic departments of an exit")]
+    [EndpointDescription("Clears the Library and Inventory departments once the person has no open loan or asset. Needs the HR & Payroll module and the Create right on the campus.")]
+    public async Task<IActionResult> Recheck(Guid id, CancellationToken cancellationToken)
+    {
+        var request = new RecheckExitClearanceCommand { ExitId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await recheck.Handle(request, cancellationToken);
         return NoContent();
     }
 

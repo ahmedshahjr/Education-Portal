@@ -5,6 +5,9 @@ using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Library.Commands.AddLibraryBook;
 using EducationPortal.Application.Library.Commands.IssueLibraryLoan;
 using EducationPortal.Application.Library.Commands.ReturnLibraryLoan;
+using EducationPortal.Application.Library.Commands.SettleLibraryFine;
+using EducationPortal.Application.Library.Commands.UpdateLibrarySettings;
+using EducationPortal.Application.Library.Queries.GetLibrarySettings;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryCopy;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
 using EducationPortal.Domain.Constants;
@@ -40,6 +43,95 @@ public class LibraryCirculationTests : TestBase
         var fine = await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-100" });
         fine.ShouldBe(0m);
         (await CatalogAsync(campus)).Books.Single().AvailableCopies.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldApplyTheSchoolsOwnLoanRulesAndKeepThemToItself()
+    {
+        var one = await SetUpSchoolAsync("Library Rules One", "library-rules-one.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(one.Id);
+        TestApp.UseTenant(one.Id);
+        var student = await TestApp.PersonAsync(one.Id, "Yusuf", UserType.Student);
+
+        // Until the school changes them, the defaults apply.
+        var defaults = await TestApp.SendAsync<LibrarySettingsDto>(new GetLibrarySettingsQuery());
+        defaults.ShouldBe(new LibrarySettingsDto(LibraryRules.MaxStudentLoans, LibraryRules.MaxStaffLoans, LibraryRules.LoanDays, LibraryRules.DailyFine, LibraryRules.FineCap));
+
+        await TestApp.SendAsync(new UpdateLibrarySettingsCommand { MaxStudentLoans = 1, MaxStaffLoans = 5, LoanDays = 7, DailyFine = 2m, FineCap = 10m });
+        (await TestApp.SendAsync<LibrarySettingsDto>(new GetLibrarySettingsQuery())).MaxStudentLoans.ShouldBe(1);
+
+        // One loan is the school's limit for a student.
+        await AddBookAsync(campus, "BK-400");
+        await AddBookAsync(campus, "BK-401");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-400", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-401", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student }));
+
+        // Three days late at 2 a day is 6, under the school's cap of 10.
+        await BackdateDueDateAsync("BK-400", DateTime.UtcNow.AddDays(-3));
+        var fine = await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-400" });
+        fine.ShouldBe(6m);
+
+        // Another school keeps the defaults.
+        var two = await SetUpSchoolAsync("Library Rules Two", "library-rules-two.localhost");
+        TestApp.UseTenant(two.Id);
+        (await TestApp.SendAsync<LibrarySettingsDto>(new GetLibrarySettingsQuery())).MaxStudentLoans.ShouldBe(LibraryRules.MaxStudentLoans);
+    }
+
+    [Test]
+    public async Task ShouldRefuseInvalidLibraryRulesAndAModuleThatIsOff()
+    {
+        var school = await SetUpSchoolAsync("Library Rules Invalid", "library-rules-invalid.localhost");
+        TestApp.UseTenant(school.Id);
+
+        // A negative fine and a zero loan period are refused.
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new UpdateLibrarySettingsCommand { MaxStudentLoans = 2, MaxStaffLoans = 5, LoanDays = 14, DailyFine = -1m, FineCap = 20m }));
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new UpdateLibrarySettingsCommand { MaxStudentLoans = 2, MaxStaffLoans = 5, LoanDays = 0, DailyFine = 1m, FineCap = 20m }));
+
+        // A school without the Library module is refused.
+        var off = await SetUpSchoolAsync("Library Rules Off", "library-rules-off.localhost", includeLibrary: false);
+        TestApp.UseTenant(off.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new UpdateLibrarySettingsCommand { MaxStudentLoans = 2, MaxStaffLoans = 5, LoanDays = 14, DailyFine = 1m, FineCap = 20m }));
+    }
+
+    [Test]
+    public async Task ShouldSettleAnOverdueFineAtTheCounterOnlyOnce()
+    {
+        var school = await SetUpSchoolAsync("Library Counter", "library-counter.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Hana", UserType.Student);
+        await AddBookAsync(campus, "BK-300");
+
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-300", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await BackdateDueDateAsync("BK-300", DateTime.UtcNow.AddDays(-5));
+        var charged = await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-300" });
+        charged.ShouldBe(5m);
+
+        var settled = await TestApp.SendAsync<decimal>(new SettleLibraryFineCommand { CampusId = campus, Barcode = "BK-300" });
+        settled.ShouldBe(5m);
+
+        // A paid fine cannot be paid again.
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<decimal>(new SettleLibraryFineCommand { CampusId = campus, Barcode = "BK-300" }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseSettlingWhenTheCopyIsOpenOrTheReturnWasOnTime()
+    {
+        var school = await SetUpSchoolAsync("Library Counter Refuse", "library-counter-refuse.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Omar", UserType.Student);
+        await AddBookAsync(campus, "BK-310");
+        await AddBookAsync(campus, "BK-311");
+
+        // Still on loan: nothing to settle yet.
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-310", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<decimal>(new SettleLibraryFineCommand { CampusId = campus, Barcode = "BK-310" }));
+
+        // Returned on time: no fine is due.
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-311", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-311" });
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<decimal>(new SettleLibraryFineCommand { CampusId = campus, Barcode = "BK-311" }));
     }
 
     [Test]

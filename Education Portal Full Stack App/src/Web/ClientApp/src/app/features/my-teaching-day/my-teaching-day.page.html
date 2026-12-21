@@ -1,0 +1,90 @@
+<app-page-header
+  title="My teaching day"
+  i18n-title="@@myTeachingDay.title"
+  subtitle="Your lessons today, in time order. Only your own courses are shown."
+  i18n-subtitle="@@myTeachingDay.subtitle"
+/>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    @if (loadError(); as message) {
+      <app-empty-state
+        icon="alert-triangle"
+        title="Your lessons could not be loaded"
+        i18n-title="@@myTeachingDay.loadError"
+        [description]="message"
+        actionLabel="Try again"
+        i18n-actionLabel="@@common.tryAgain"
+        (action)="load()"
+      />
+    } @else if (lessons(); as rows) {
+      @if (rows.length === 0) {
+        <app-empty-state
+          icon="clock"
+          title="No lessons today"
+          i18n-title="@@myTeachingDay.empty"
+          description="You have no lessons on the timetable for this day."
+          i18n-description="@@myTeachingDay.emptyDescription"
+        />
+      } @else {
+        <ol class="mm-my-day__list" aria-label="Today's lessons" i18n-aria-label="@@myTeachingDay.listLabel">
+          @for (lesson of rows; track lesson.id) {
+            <li class="mm-my-day__row">
+              <span class="mm-my-day__time">{{ time(lesson.start) }} – {{ time(lesson.end) }}</span>
+              <span class="mm-my-day__course">{{ lesson.courseName }}</span>
+              @if (lesson.room) {
+                <span class="mm-my-day__room">{{ lesson.room }}</span>
+              }
+            </li>
+          }
+        </ol>
+      }
+    } @else {
+      <app-loading-state />
+    }
+  </mat-card-content>
+</mat-card>
+
+@if (examsOn) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-my-day__heading" i18n="@@myTeachingDay.sheetsHeading">Mark sheets</h2>
+      @if (sheetsError(); as message) {
+        <app-empty-state
+          icon="alert-triangle"
+          title="Your mark sheets could not be loaded"
+          i18n-title="@@myTeachingDay.sheetsLoadError"
+          [description]="message"
+          actionLabel="Try again"
+          i18n-actionLabel="@@common.tryAgain"
+          (action)="loadSheets()"
+        />
+      } @else if (sheets(); as rows) {
+        @if (rows.length === 0) {
+          <app-empty-state
+            icon="check-square"
+            title="No mark sheets"
+            i18n-title="@@myTeachingDay.sheetsEmpty"
+            description="You have no mark sheets for your courses yet."
+            i18n-description="@@myTeachingDay.sheetsEmptyDescription"
+          />
+        } @else {
+          <ul class="mm-my-day__list" aria-label="Mark sheets" i18n-aria-label="@@myTeachingDay.sheetsLabel">
+            @for (sheet of rows; track sheet.paperId) {
+              <li class="mm-my-day__row">
+                <span class="mm-my-day__course">{{ sheet.courseName }}</span>
+                <span class="mm-my-day__time">{{ paperDay(sheet) }}</span>
+                <span class="mm-my-day__room">{{ statusLabel(sheet.status) }}</span>
+                @if (sheet.returnRemarks) {
+                  <span class="mm-my-day__remarks">{{ sheet.returnRemarks }}</span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      } @else {
+        <app-loading-state />
+      }
+    </mat-card-content>
+  </mat-card>
+}

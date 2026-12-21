@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.ValueObjects;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -20,19 +21,22 @@ public class IdentityService : IIdentityService
     private readonly IUserClaimsPrincipalFactory<ApplicationUser> _userClaimsPrincipalFactory;
     private readonly IAuthorizationService _authorizationService;
     private readonly ITenantResolver _tenantResolver;
+    private readonly IApplicationDbContext _context;
 
     public IdentityService(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         IUserClaimsPrincipalFactory<ApplicationUser> userClaimsPrincipalFactory,
         IAuthorizationService authorizationService,
-        ITenantResolver tenantResolver)
+        ITenantResolver tenantResolver,
+        IApplicationDbContext context)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _userClaimsPrincipalFactory = userClaimsPrincipalFactory;
         _authorizationService = authorizationService;
         _tenantResolver = tenantResolver;
+        _context = context;
     }
 
     public async Task<string?> GetUserNameAsync(string userId)
@@ -143,6 +147,36 @@ public class IdentityService : IIdentityService
         return await accounts.Select(u => u.Id).ToListAsync();
     }
 
+    /// <summary>
+    /// The account a sign-in identifier names: an email (it contains <c>@</c>) or an international phone number in the school.
+    /// A phone that more than one person of the school has matches no account, so the sign-in is refused rather than guessed.
+    /// </summary>
+    private async Task<ApplicationUser?> FindSignInAccountAsync(int schoolId, string identifier)
+    {
+        if (identifier.Contains('@'))
+        {
+            return await _userManager.FindByEmailAsync(identifier);
+        }
+
+        var phone = ContactRules.NormalizeE164(identifier);
+        if (phone is null)
+        {
+            return null;
+        }
+
+        var personIds = await _context.UserDetails.AsNoTracking()
+            .Where(p => p.SchoolId == schoolId && p.PhoneE164 == phone)
+            .Select(p => p.Id)
+            .Take(2)
+            .ToListAsync();
+        if (personIds.Count != 1)
+        {
+            return null;
+        }
+
+        return await _userManager.Users.FirstOrDefaultAsync(u => u.SchoolId == schoolId && u.UserDetailsId == personIds[0]);
+    }
+
     public async Task<int?> FindPersonIdOfAccountAsync(string userId)
     {
         return await _userManager.Users
@@ -251,9 +285,9 @@ public class IdentityService : IIdentityService
         return result.ToApplicationResult();
     }
 
-    public async Task<PasswordSignInResult> PasswordSignInAsync(int schoolId, bool hostIsMaster, string email, string password)
+    public async Task<PasswordSignInResult> PasswordSignInAsync(int schoolId, bool hostIsMaster, string identifier, string password)
     {
-        var user = await _userManager.FindByEmailAsync(email);
+        var user = await FindSignInAccountAsync(schoolId, identifier.Trim());
 
         // An account of a school without a domain may sign in on the master tenant's domain, and only there.
         var hostedOnMaster = user is not null

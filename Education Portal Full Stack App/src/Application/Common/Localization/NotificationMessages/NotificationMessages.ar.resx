@@ -7,4 +7,6 @@
   <data name="RenewalReminderSubject" xml:space="preserve"><value>تنتهي فترة اشتراكك قريباً</value></data>
   <data name="RenewalReminderBody" xml:space="preserve"><value>تنتهي فترة اشتراك مدرستك في {0}. سدّد فاتورة التجديد قبل ذلك ليستمر عمل الوحدات.</value><comment>{0} is the period end date, formatted in the school’s culture and time zone.</comment></data>
   <data name="BroadcastFooter" xml:space="preserve"><value>أُرسلت من مدرستك عبر بوابة التعليم.</value><comment>Added under every broadcast, in the school's language.</comment></data>
+  <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>تنتهي إحدى شهادات الموظفين قريباً</value></data>
+  <data name="StaffClearanceAlertBody" xml:space="preserve"><value>تنتهي إحدى شهادات الموظفين في مدرستك في {0}. افتح قائمة شهادات الموظفين لتجديدها قبل ذلك.</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
 </root>

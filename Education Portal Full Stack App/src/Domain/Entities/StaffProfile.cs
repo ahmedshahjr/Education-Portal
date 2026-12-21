@@ -202,4 +202,15 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         IbanLast4 = last4;
         IbanBlindIndex = blindIndex;
     }
+
+    /// <summary>The current monthly salary, set only by an approved salary change (EDP-52). Null until one is approved.</summary>
+    public decimal? MonthlySalary { get; private set; }
+
+    /// <summary>Sets the monthly salary. Called only when a salary change is approved.</summary>
+    public void SetMonthlySalary(decimal amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(amount, (decimal)StaffSalaryChange.MaxAmount, nameof(amount));
+        MonthlySalary = decimal.Round(amount, 2);
+    }
 }

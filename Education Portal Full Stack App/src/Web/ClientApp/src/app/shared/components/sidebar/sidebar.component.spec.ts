@@ -127,4 +127,32 @@ describe('SidebarComponent with the real sign-in, modules and rights (integratio
     });
     expect(hrefs()).not.toContain(routeOf('timetable'));
   });
+
+  it('shows admissions, households and the chart of accounts only to users with View in their module', async () => {
+    const withRights = await renderSidebar({
+      administrator: false,
+      master: false,
+      modules: ['Admissions', 'Students', 'Accounting'],
+      rights: [
+        { module: 'Admissions', rights: [{ right: 'View' }] },
+        { module: 'Students', rights: [{ right: 'View' }] },
+        { module: 'Accounting', rights: [{ right: 'View' }] },
+      ],
+    });
+    expect(withRights.hrefs()).toContain(routeOf('admissions'));
+    expect(withRights.hrefs()).toContain(routeOf('households'));
+    expect(withRights.hrefs()).toContain(routeOf('chart-of-accounts'));
+  });
+
+  it('hides admissions, households and the chart of accounts when the module is off', async () => {
+    const { hrefs } = await renderSidebar({
+      administrator: false,
+      master: false,
+      modules: [],
+      rights: [{ module: 'Admissions', rights: [{ right: 'View' }] }],
+    });
+    expect(hrefs()).not.toContain(routeOf('admissions'));
+    expect(hrefs()).not.toContain(routeOf('households'));
+    expect(hrefs()).not.toContain(routeOf('chart-of-accounts'));
+  });
 });

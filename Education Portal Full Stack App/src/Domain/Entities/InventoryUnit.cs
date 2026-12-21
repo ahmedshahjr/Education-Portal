@@ -93,6 +93,17 @@ public class InventoryUnit : BaseAuditableEntity, ITenantOwned
         CurrentHolderUserDetailsId = null;
     }
 
+    /// <summary>Marks a unit repaired after maintenance: it becomes available again. Only a unit in maintenance can be finished.</summary>
+    public void FinishMaintenance()
+    {
+        if (Status != InventoryStatus.Maintenance)
+        {
+            throw new InvalidOperationException("Only an asset in maintenance can be marked as repaired.");
+        }
+
+        Status = InventoryStatus.Available;
+    }
+
     /// <summary>Retires the unit for good. Refused while it is issued.</summary>
     public void Retire()
     {

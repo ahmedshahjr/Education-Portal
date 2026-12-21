@@ -66,7 +66,10 @@ public interface IApplicationDbContext
     DbSet<LibraryBookCopy> LibraryBookCopies { get; }
 
     DbSet<LibraryLoan> LibraryLoans { get; }
+
+    DbSet<LibrarySettings> LibrarySettings { get; }
     /// <summary>Employment records of the school's staff, one per person on one track (EDP-52).</summary>
+    DbSet<StaffSalaryChange> StaffSalaryChanges { get; }
     DbSet<StaffProfile> StaffProfiles { get; }
 
     DbSet<StaffClearanceAlert> StaffClearanceAlerts { get; }
@@ -121,6 +124,10 @@ public interface IApplicationDbContext
     DbSet<FeeSchedule> FeeSchedules { get; }
 
     DbSet<FeeInvoice> FeeInvoices { get; }
+    DbSet<FeeInvoiceLine> FeeInvoiceLines { get; }
+    DbSet<FeeReceipt> FeeReceipts { get; }
+
+    DbSet<FeePosting> FeePostings { get; }
 
     DbSet<FeeInstallment> FeeInstallments { get; }
     DbSet<SchoolPhoto> SchoolPhotos { get; }
@@ -170,6 +177,12 @@ public interface IApplicationDbContext
     DbSet<AttendanceRegister> AttendanceRegisters { get; }
 
     DbSet<AttendanceMark> AttendanceMarks { get; }
+
+    DbSet<ExamTerm> ExamTerms { get; }
+
+    DbSet<ExamPaper> ExamPapers { get; }
+
+    DbSet<MarkSheet> MarkSheets { get; }
 
     DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts { get; }
 

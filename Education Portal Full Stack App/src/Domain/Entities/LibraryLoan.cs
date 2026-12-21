@@ -15,7 +15,7 @@ public class LibraryLoan : BaseAuditableEntity, ITenantOwned
         // For EF Core.
     }
 
-    private LibraryLoan(int schoolId, int campusId, int copyId, int borrowerUserDetailsId, LibraryBorrowerType borrowerType, DateOnly issueDate)
+    private LibraryLoan(int schoolId, int campusId, int copyId, int borrowerUserDetailsId, LibraryBorrowerType borrowerType, DateOnly issueDate, int loanDays)
     {
         SchoolId = schoolId;
         CampusId = campusId;
@@ -23,22 +23,23 @@ public class LibraryLoan : BaseAuditableEntity, ITenantOwned
         BorrowerUserDetailsId = borrowerUserDetailsId;
         BorrowerType = borrowerType;
         IssueDate = issueDate;
-        DueDate = issueDate.AddDays(LibraryRules.LoanDays);
+        DueDate = issueDate.AddDays(loanDays);
     }
 
-    /// <summary>Opens a loan on the day of issue, due after <see cref="LibraryRules.LoanDays"/> days.</summary>
-    public static LibraryLoan Open(int schoolId, int campusId, int copyId, int borrowerUserDetailsId, LibraryBorrowerType borrowerType, DateOnly issueDate)
+    /// <summary>Opens a loan on the day of issue, due after the school's loan period.</summary>
+    public static LibraryLoan Open(int schoolId, int campusId, int copyId, int borrowerUserDetailsId, LibraryBorrowerType borrowerType, DateOnly issueDate, int loanDays)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(copyId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(borrowerUserDetailsId);
+        ArgumentOutOfRangeException.ThrowIfLessThan(loanDays, 1);
         if (!Enum.IsDefined(borrowerType))
         {
             throw new ArgumentOutOfRangeException(nameof(borrowerType), borrowerType, "Unknown borrower type.");
         }
 
-        return new LibraryLoan(schoolId, campusId, copyId, borrowerUserDetailsId, borrowerType, issueDate);
+        return new LibraryLoan(schoolId, campusId, copyId, borrowerUserDetailsId, borrowerType, issueDate, loanDays);
     }
 
     public int SchoolId { get; private set; }
@@ -61,13 +62,16 @@ public class LibraryLoan : BaseAuditableEntity, ITenantOwned
     /// <summary>The overdue fine charged on return, capped. Zero when returned on time.</summary>
     public decimal FineAmount { get; private set; }
 
+    /// <summary>The day the overdue fine was paid at the counter, or null while it is unpaid (EDP-20).</summary>
+    public DateOnly? FinePaidOn { get; private set; }
+
     public bool IsOpen => ReturnDate is null;
 
     /// <summary>Whether the open loan is past its due date on <paramref name="today"/>.</summary>
     public bool IsOverdueOn(DateOnly today) => IsOpen && today > DueDate;
 
     /// <summary>Closes the loan and computes the fine. Refused once closed; a return cannot be before the issue date.</summary>
-    public void Return(DateOnly returnDate)
+    public void Return(DateOnly returnDate, decimal dailyFine, decimal fineCap)
     {
         if (ReturnDate is not null)
         {
@@ -80,6 +84,32 @@ public class LibraryLoan : BaseAuditableEntity, ITenantOwned
         }
 
         ReturnDate = returnDate;
-        FineAmount = LibraryRules.FineFor(DueDate, returnDate);
+        FineAmount = LibraryRules.FineFor(DueDate, returnDate, dailyFine, fineCap);
+    }
+
+    /// <summary>Records that the fine on a returned loan was paid at the counter. Refused while the loan is open, when no fine is due, or when it is already paid.</summary>
+    public void SettleFine(DateOnly paidOn)
+    {
+        if (IsOpen)
+        {
+            throw new InvalidOperationException("A loan must be returned before its fine is settled.");
+        }
+
+        if (FineAmount <= 0m)
+        {
+            throw new InvalidOperationException("No fine is due on this loan.");
+        }
+
+        if (FinePaidOn is not null)
+        {
+            throw new InvalidOperationException("The fine on this loan is already settled.");
+        }
+
+        if (paidOn < ReturnDate)
+        {
+            throw new ArgumentException("A fine cannot be settled before the copy came back.", nameof(paidOn));
+        }
+
+        FinePaidOn = paidOn;
     }
 }

@@ -1,0 +1,155 @@
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { problemMessages } from '../../core/http/problem-details';
+import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
+import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { ToastService } from '../../shared/services/toast.service';
+import {
+  AccrueLateFinesCommand,
+  BillFeesCommand,
+  CampusesClient,
+  FeeInvoiceDto,
+  FeeInvoicesClient,
+} from '../../web-api-client';
+import { ACADEMIC_YEAR_MAX_LENGTH, BILLING_PERIOD_PATTERN, invoiceStatusLabel } from './fee-invoices.logic';
+
+/**
+ * Fee invoices of a campus (EDP-41): the invoices of one billing period, a form that bills a period, and the action that
+ * accrues late fines. The server checks every rule again; the forms mirror its limits first.
+ */
+@Component({
+  selector: 'app-fee-invoices-page',
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    DataTableComponent,
+    EmptyStateComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './fee-invoices.page.html',
+  styleUrl: './fee-invoices.page.css',
+})
+export class FeeInvoicesPage {
+  private readonly invoices = inject(FeeInvoicesClient);
+  private readonly campusesClient = inject(CampusesClient);
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly toast = inject(ToastService);
+  private readonly document = inject(DOCUMENT);
+  private readonly pdfCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('pdfCell');
+
+  readonly campuses = signal<readonly CampusOption[]>([]);
+  readonly campusId = signal<string | null>(null);
+  readonly billingPeriod = signal<string | null>(null);
+  readonly rows = signal<readonly FeeInvoiceDto[] | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly saving = signal(false);
+
+  protected readonly columns = computed<DataTableColumn<FeeInvoiceDto>[]>(() => [
+    { key: 'number', header: $localize`:@@fees.column.number:Invoice`, valueFn: (i) => i.number, sortable: true },
+    { key: 'period', header: $localize`:@@fees.column.period:Period`, valueFn: (i) => i.billingPeriod, sortable: true },
+    { key: 'due', header: $localize`:@@fees.column.due:Due date`, valueFn: (i) => i.dueDate.toISOString().slice(0, 10), sortable: true },
+    { key: 'net', header: $localize`:@@fees.column.net:Net`, valueFn: (i) => i.net.toFixed(2), sortable: true },
+    { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (i) => i.lateFine.toFixed(2) },
+    { key: 'balance', header: $localize`:@@fees.column.balance:Balance`, valueFn: (i) => i.balance.toFixed(2), sortable: true },
+    { key: 'status', header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
+    { key: 'pdf', header: $localize`:@@fees.pdf.column:Invoice PDF`, sortable: false, cell: this.pdfCell() },
+  ]);
+
+  /** The billing form: the academic year and the billing period (YYYY-MM) to bill. */
+  readonly billForm = this.formBuilder.nonNullable.group({
+    academicYear: ['', [Validators.required, Validators.maxLength(ACADEMIC_YEAR_MAX_LENGTH)]],
+    billingPeriod: ['', [Validators.required, Validators.pattern(BILLING_PERIOD_PATTERN)]],
+  });
+
+  protected readonly maxAcademicYear = ACADEMIC_YEAR_MAX_LENGTH;
+
+  constructor() {
+    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+  }
+
+  selectCampus(id: string): void {
+    this.campusId.set(id);
+    this.rows.set(null);
+    this.load();
+  }
+
+  protected load(): void {
+    const campus = this.campusId();
+    if (campus === null) {
+      return;
+    }
+
+    this.loadError.set(null);
+    this.invoices.getFeeInvoices(campus, this.billingPeriod() ?? undefined, undefined).subscribe({
+      next: (list) => this.rows.set(list),
+      error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+    });
+  }
+
+  bill(): void {
+    const campus = this.campusId();
+    if (campus === null || this.billForm.invalid) {
+      this.billForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.billForm.getRawValue();
+    this.saving.set(true);
+    this.invoices.billFees(new BillFeesCommand({ campusId: campus, academicYear: value.academicYear, billingPeriod: value.billingPeriod })).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.success($localize`:@@fees.billed:The period is billed.`);
+        this.billingPeriod.set(value.billingPeriod);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  /** Downloads the invoice as a PDF file (EDP-41). The server checks the campus and the View right. */
+  protected downloadPdf(invoice: FeeInvoiceDto): void {
+    this.invoices.getFeeInvoicePdf(invoice.id).subscribe({
+      next: (file) => this.saveFile(file.data, `${invoice.number}.pdf`),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  private saveFile(data: Blob, fileName: string): void {
+    const url = URL.createObjectURL(data);
+    const link = this.document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  protected accrueLateFines(): void {
+    this.saving.set(true);
+    this.invoices.accrueLateFines(new AccrueLateFinesCommand()).subscribe({
+      next: (count) => {
+        this.saving.set(false);
+        this.toast.success($localize`:@@fees.lateFinesAccrued:Late fines are accrued on ${count}:INTERPOLATION: invoices.`);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+}

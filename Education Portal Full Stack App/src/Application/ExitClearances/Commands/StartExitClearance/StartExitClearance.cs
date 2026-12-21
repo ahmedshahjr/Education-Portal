@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.ExitClearances.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -51,12 +52,14 @@ public class StartExitClearanceCommandHandler
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
     private readonly ICampusAccess _campusAccess;
+    private readonly TimeProvider _timeProvider;
 
-    public StartExitClearanceCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public StartExitClearanceCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider timeProvider)
     {
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
+        _timeProvider = timeProvider;
     }
 
     public async Task<Guid> Handle(StartExitClearanceCommand request, CancellationToken cancellationToken)
@@ -88,6 +91,7 @@ public class StartExitClearanceCommandHandler
         }
 
         var exit = ExitClearance.Start(schoolId, campusId, staffId, request.Type, request.ExitDate, request.Reason);
+        await ExitClearanceChecks.ClearAutomaticallyAsync(_context, exit, _timeProvider.GetUtcNow(), cancellationToken);
         _context.ExitClearances.Add(exit);
         await _context.SaveChangesAsync(cancellationToken);
 

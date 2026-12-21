@@ -1,20 +1,25 @@
 using EducationPortal.Application.Common.Exceptions;
-using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Fees.Commands.AccrueLateFines;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.CreateFeeHead;
 using EducationPortal.Application.Fees.Commands.CreateFeeSchedule;
+using EducationPortal.Application.Fees.Commands.DecideFeeConcession;
+using EducationPortal.Application.Fees.Commands.ProposeFeeConcession;
 using EducationPortal.Application.Fees.Commands.SplitFeeInvoice;
 using EducationPortal.Application.Fees.Common;
+using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
-using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -113,7 +118,122 @@ public class BulkBillingTests : TestBase
             new BillFeesCommand { CampusId = Guid.NewGuid(), AcademicYear = "2026-27", BillingPeriod = "2026-04" }));
     }
 
+    [Test]
+    public async Task ShouldApplyApprovedConcessionsValidInThePeriodAndSkipPendingOnes()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Bill Concession", "bill-concession.localhost");
+        var student = await AdmitAsync("Ali", "Khan", "+15555550440", "Class 1", campus);
+        var percent = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Merit,
+            DiscountType = FeeDiscountType.Percent,
+            Value = 20m,
+            ValidFrom = new DateOnly(2026, 4, 1),
+            ValidTo = new DateOnly(2026, 6, 30),
+            Reason = "Merit list 2026",
+        });
+        var amount = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Need,
+            DiscountType = FeeDiscountType.Amount,
+            Value = 100m,
+            ValidFrom = new DateOnly(2026, 4, 1),
+            ValidTo = new DateOnly(2026, 4, 30),
+            Reason = "Need assessment",
+        });
+        var expired = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Waiver,
+            DiscountType = FeeDiscountType.Percent,
+            Value = 50m,
+            ValidFrom = new DateOnly(2026, 1, 1),
+            ValidTo = new DateOnly(2026, 2, 28),
+            Reason = "Winter waiver",
+        });
+        await TestApp.RunAsUserAsync(school.Id, "principal@bill-concession.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = percent, Decision = FeeConcessionDecision.Approve, Reason = "Approved" });
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = amount, Decision = FeeConcessionDecision.Approve, Reason = "Approved" });
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = expired, Decision = FeeConcessionDecision.Approve, Reason = "Approved" });
+
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" })).Single();
+        invoice.Gross.ShouldBe(1000m);
+        invoice.Discount.ShouldBe(300m);
+        invoice.Net.ShouldBe(700m);
+    }
+
     /// <summary>A UAE school with the Fees module, a tuition head and a Class 1 schedule (1000, 10% sibling discount, fines 2 a day capped at 50).</summary>
+    [Test]
+    public async Task ShouldReturnAPdfDocumentForAnInvoice()
+    {
+        var (_, campus) = await SetUpSchoolAsync("Invoice Pdf", "invoice-pdf.localhost");
+        await AdmitAsync("Ali", "Khan", "+15555550530", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-07" });
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-07" })).Single();
+
+        var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetFeeInvoicePdfQuery { InvoiceId = invoice.Id });
+
+        fileName.ShouldBe($"{invoice.Number}.pdf");
+        System.Text.Encoding.ASCII.GetString(content, 0, 5).ShouldBe("%PDF-");
+    }
+
+    [Test]
+    public async Task ShouldNotFindAPdfForAnInvoiceThatDoesNotExist()
+    {
+        await SetUpSchoolAsync("Invoice Missing", "invoice-missing.localhost");
+
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<(byte[] Content, string FileName)>(new GetFeeInvoicePdfQuery { InvoiceId = Guid.NewGuid() }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAPdfToAUserWithoutAccessToTheInvoicesCampus()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Invoice Pdf Campus", "invoice-pdf-campus.localhost");
+        await AdmitAsync("Ali", "Khan", "+15555550531", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-08" });
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-08" })).Single();
+
+        var userId = await TestApp.RunAsUserAsync(school.Id, "clerk@invoice-pdf-campus.localhost", TestApp.AdministratorPassword, []);
+        await GiveFeesViewWithoutCampusAsync(school.Id, userId);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<(byte[] Content, string FileName)>(new GetFeeInvoicePdfQuery { InvoiceId = invoice.Id }));
+    }
+
+    /// <summary>Gives the account the Fees View right on every campus, but makes it a person with no campus assigned.</summary>
+    private static async Task GiveFeesViewWithoutCampusAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var role = SchoolRole.Create(schoolId, "Fees viewer");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Fees);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, false, false, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+
+        var person = UserDetails.Create(schoolId, "Fees", null, "Clerk", UserType.Staff, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
+        await context.SaveChangesAsync();
+    }
+
     private static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(string name, string domain)
     {
         await TestApp.RunAsAdministratorAsync();

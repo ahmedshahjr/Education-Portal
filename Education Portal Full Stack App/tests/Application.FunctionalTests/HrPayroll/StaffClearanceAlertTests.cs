@@ -67,6 +67,38 @@ public class StaffClearanceAlertTests : TestBase
     }
 
     /// <summary>Runs the daily job as the master tenant, once, at <paramref name="now"/>.</summary>
+    [Test]
+    public async Task ShouldDeliverTheAlertOnceToTheSchoolsAdministratorsAndMarkItSent()
+    {
+        var school = await TestApp.AddSchoolAsync("Alerts Three", "alerts-three.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@alerts-three.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var driver = await AddStaffAsync(school.Id, "Tariq", "Driver");
+
+        TestApp.UseTenant(school.Id);
+        var clearance = await TestApp.SendAsync<Guid>(new RecordStaffClearanceCommand { StaffId = driver, CampusId = campus, Type = ClearanceType.DrivingLicence });
+        await TestApp.SendAsync(new UpdateStaffClearanceStatusCommand { Id = clearance, Status = ClearanceStatus.Verified, ExpiryDate = Today.AddDays(10) });
+
+        // The first run queues the alert and the outbox messages for the administrator; the second run queues nothing new.
+        await RunJobAsync(DateTimeOffset.UtcNow);
+        await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, DateTimeOffset.UtcNow, CancellationToken.None);
+        await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None);
+
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school.Id));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var messages = await context.OutboxMessages.AsNoTracking()
+            .Where(m => m.SchoolId == school.Id && m.SourceKey.StartsWith("staff-clearance:"))
+            .ToListAsync();
+        messages.Count.ShouldBe(2);
+        messages.Single(m => m.Channel == OutboxChannel.InApp).Status.ShouldBe(OutboxStatus.Sent);
+        messages.Single(m => m.Channel == OutboxChannel.Email).RecipientAccountId.ShouldNotBeNullOrEmpty();
+
+        var alert = await context.StaffClearanceAlerts.AsNoTracking().SingleAsync();
+        alert.SentAt.ShouldNotBeNull();
+    }
+
     private static async Task<int> RunJobAsync(DateTimeOffset now) =>
         (await StaffClearanceAlertJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, now, CancellationToken.None))
         ?? throw new InvalidOperationException("The master tenant is missing.");

@@ -73,7 +73,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<LibraryBookCopy> LibraryBookCopies => Set<LibraryBookCopy>();
 
     public DbSet<LibraryLoan> LibraryLoans => Set<LibraryLoan>();
+
+    public DbSet<LibrarySettings> LibrarySettings => Set<LibrarySettings>();
     public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
+
+    public DbSet<StaffSalaryChange> StaffSalaryChanges => Set<StaffSalaryChange>();
 
     public DbSet<StaffClearanceAlert> StaffClearanceAlerts => Set<StaffClearanceAlert>();
 
@@ -112,6 +116,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<FeeSchedule> FeeSchedules => Set<FeeSchedule>();
 
     public DbSet<FeeInvoice> FeeInvoices => Set<FeeInvoice>();
+    public DbSet<FeeInvoiceLine> FeeInvoiceLines => Set<FeeInvoiceLine>();
+    public DbSet<FeeReceipt> FeeReceipts => Set<FeeReceipt>();
+
+    public DbSet<FeePosting> FeePostings => Set<FeePosting>();
 
     public DbSet<FeeInstallment> FeeInstallments => Set<FeeInstallment>();
 
@@ -177,6 +185,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<AttendanceRegister> AttendanceRegisters => Set<AttendanceRegister>();
 
     public DbSet<AttendanceMark> AttendanceMarks => Set<AttendanceMark>();
+
+    public DbSet<ExamTerm> ExamTerms => Set<ExamTerm>();
+
+    public DbSet<ExamPaper> ExamPapers => Set<ExamPaper>();
+
+    public DbSet<MarkSheet> MarkSheets => Set<MarkSheet>();
 
     public DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts => Set<AttendanceAbsenceAlert>();
 

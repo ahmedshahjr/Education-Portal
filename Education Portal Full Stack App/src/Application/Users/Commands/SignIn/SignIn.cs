@@ -3,30 +3,44 @@ using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Modules.Common;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Domain.ValueObjects;
 
 namespace EducationPortal.Application.Users.Commands.SignIn;
 
 /// <summary>
-/// Signs a user in with email and password. This is the one request that runs before sign-in
+/// Signs a user in with an email or a normalised phone number, and a password. This is the one request that runs before sign-in
 /// (SEC-AUTHN-01); its endpoint is rate limited and antiforgery protected, and every outcome is audited.
 /// Only accounts of the school that owns the request's domain can sign in there (AGENTS.md section 2). On success the
 /// answer carries the school's enabled modules, so the app can show its menu without another request.
 /// </summary>
 public record SignInCommand
 {
-    public string Email { get; init; } = string.Empty;
+    /// <summary>The account's email, or the person's international phone number (E.164, with a leading +).</summary>
+    public string Identifier { get; init; } = string.Empty;
 
     public string Password { get; init; } = string.Empty;
 }
 
 public class SignInCommandValidator : AbstractValidator<SignInCommand>
 {
+    /// <summary>An email address (it contains @), or a phone number in +country form (ContactRules.NormalizeE164).</summary>
+    private static bool IsEmailOrInternationalPhone(string identifier)
+    {
+        var trimmed = identifier.Trim();
+        return trimmed.Contains('@')
+            ? ContactRules.IsValidEmail(trimmed)
+            : ContactRules.NormalizeE164(trimmed) is not null;
+    }
+
     public SignInCommandValidator()
     {
-        RuleFor(c => c.Email)
+        // An email or a phone in +country form. The format is checked before any password, which says nothing about whether an
+        // account exists; an unknown identifier that passes the format gets the same generic answer as a wrong password.
+        RuleFor(c => c.Identifier)
             .NotEmpty()
             .MaximumLength(256)
-            .EmailAddress();
+            .Must(IsEmailOrInternationalPhone)
+            .WithMessage(_ => ValidationMessages.SignInIdentifierInvalid);
 
         RuleFor(c => c.Password)
             .NotEmpty()
@@ -71,7 +85,7 @@ public class SignInCommandHandler
     {
         var schoolId = _tenant.SchoolId;
 
-        var result = await _identityService.PasswordSignInAsync(schoolId, _tenant.IsMaster, request.Email, request.Password);
+        var result = await _identityService.PasswordSignInAsync(schoolId, _tenant.IsMaster, request.Identifier, request.Password);
         var succeeded = result.Status == PasswordSignInStatus.Succeeded;
 
         var eventType = result.Status switch

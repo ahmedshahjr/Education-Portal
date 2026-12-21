@@ -19,10 +19,16 @@ import {
   LibraryClient,
   LibraryLoanDto,
   ReturnLibraryLoanCommand,
+  SettleLibraryFineCommand,
+  UpdateLibrarySettingsCommand,
 } from '../../web-api-client';
 import {
   AUTHOR_MAX_LENGTH,
   BARCODE_MAX_LENGTH,
+  RULE_MAX_DAILY_FINE,
+  RULE_MAX_FINE_CAP,
+  RULE_MAX_LOAN_DAYS,
+  RULE_MAX_LOANS,
   borrowerTypeLabel,
   CATEGORY_MAX_LENGTH,
   parseBarcodes,
@@ -85,6 +91,7 @@ export class LibraryPage {
     author: ['', [Validators.required, Validators.maxLength(AUTHOR_MAX_LENGTH)]],
     category: ['', [Validators.required, Validators.maxLength(CATEGORY_MAX_LENGTH)]],
     shelfLocation: ['', [Validators.maxLength(SHELF_MAX_LENGTH)]],
+    replacementCost: [0, [Validators.required, Validators.min(0)]],
     barcodes: ['', [Validators.required]],
   });
 
@@ -98,6 +105,11 @@ export class LibraryPage {
     barcode: ['', [Validators.required, Validators.maxLength(BARCODE_MAX_LENGTH)]],
   });
 
+  /** The counter form: the barcode of a returned copy whose overdue fine is paid now. */
+  readonly settleForm = this.formBuilder.nonNullable.group({
+    barcode: ['', [Validators.required, Validators.maxLength(BARCODE_MAX_LENGTH)]],
+  });
+
   readonly maxBarcode = BARCODE_MAX_LENGTH;
   readonly maxTitle = TITLE_MAX_LENGTH;
   readonly maxAuthor = AUTHOR_MAX_LENGTH;
@@ -106,8 +118,45 @@ export class LibraryPage {
   readonly borrowerTypes = [LibraryBorrowerType.Student, LibraryBorrowerType.Staff];
   readonly borrowerTypeLabel = borrowerTypeLabel;
 
+  /** The school's circulation rules. The limits are the server's, so a value out of range is shown in the field. */
+  readonly rulesForm = this.formBuilder.nonNullable.group({
+    maxStudentLoans: [2, [Validators.required, Validators.min(1), Validators.max(RULE_MAX_LOANS)]],
+    maxStaffLoans: [5, [Validators.required, Validators.min(1), Validators.max(RULE_MAX_LOANS)]],
+    loanDays: [14, [Validators.required, Validators.min(1), Validators.max(RULE_MAX_LOAN_DAYS)]],
+    dailyFine: [1, [Validators.required, Validators.min(0), Validators.max(RULE_MAX_DAILY_FINE)]],
+    fineCap: [20, [Validators.required, Validators.min(0), Validators.max(RULE_MAX_FINE_CAP)]],
+  });
+
   constructor() {
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+    this.loadRules();
+  }
+
+  protected loadRules(): void {
+    this.library.getSettings().subscribe({
+      next: (rules) => this.rulesForm.reset({ maxStudentLoans: rules.maxStudentLoans, maxStaffLoans: rules.maxStaffLoans, loanDays: rules.loanDays, dailyFine: rules.dailyFine, fineCap: rules.fineCap }),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  saveRules(): void {
+    if (this.rulesForm.invalid) {
+      this.rulesForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.rulesForm.getRawValue();
+    this.saving.set(true);
+    this.library.updateSettings(new UpdateLibrarySettingsCommand(value)).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.success($localize`:@@library.rulesSaved:The library rules are saved.`);
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
   }
 
   selectCampus(id: string): void {
@@ -139,11 +188,11 @@ export class LibraryPage {
     const value = this.addForm.getRawValue();
     this.saving.set(true);
     this.library
-      .addBook(new AddLibraryBookCommand({ campusId: campus, title: value.title, author: value.author, category: value.category, shelfLocation: value.shelfLocation || undefined, replacementCost: 0, barcodes }))
+      .addBook(new AddLibraryBookCommand({ campusId: campus, title: value.title, author: value.author, category: value.category, shelfLocation: value.shelfLocation || undefined, replacementCost: value.replacementCost, barcodes }))
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.addForm.reset({ title: '', author: '', category: '', shelfLocation: '', barcodes: '' });
+          this.addForm.reset({ title: '', author: '', category: '', shelfLocation: '', replacementCost: 0, barcodes: '' });
           this.toast.success($localize`:@@library.added:The title and its copies are added.`);
           this.load();
         },
@@ -192,6 +241,28 @@ export class LibraryPage {
         this.saving.set(false);
         this.returnForm.reset({ barcode: '' });
         this.toast.success(fine > 0 ? $localize`:@@library.returnedFine:The copy is back. A fine of ${fine}:fine: is charged.` : $localize`:@@library.returned:The copy is back.`);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  settleFine(): void {
+    const campus = this.campusId();
+    if (campus === null || this.settleForm.invalid) {
+      this.settleForm.markAllAsTouched();
+      return;
+    }
+
+    this.saving.set(true);
+    this.library.settleFine(new SettleLibraryFineCommand({ campusId: campus, barcode: this.settleForm.getRawValue().barcode })).subscribe({
+      next: (amount) => {
+        this.saving.set(false);
+        this.settleForm.reset({ barcode: '' });
+        this.toast.success($localize`:@@library.fineSettled:The fine of ${amount}:amount: is paid.`);
         this.load();
       },
       error: (error: unknown) => {

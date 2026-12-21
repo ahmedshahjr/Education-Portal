@@ -265,6 +265,26 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'fees/heads',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
+        loadComponent: () => import('./features/fees/fee-heads.page').then((m) => m.FeeHeadsPage),
+      },
+      {
+        path: 'fees/concessions',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
+        loadComponent: () => import('./features/fees/fee-concessions.page').then((m) => m.FeeConcessionsPage),
+      },
+      {
+        path: 'fees/schedules',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
+        loadComponent: () => import('./features/fees/fee-schedules.page').then((m) => m.FeeSchedulesPage),
+      },
+      {
+        path: 'fees/invoices',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
+        loadComponent: () => import('./features/fees/fee-invoices.page').then((m) => m.FeeInvoicesPage),
+      },
+      {
         path: 'inventory',
         canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
         loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
@@ -408,6 +428,51 @@ export const routes: Routes = [
           import('./features/exams/exams.page').then((m) => m.ExamsPage),
       },
       {
+        path: 'exam-terms',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/exam-terms/exam-terms.page').then((m) => m.ExamTermsPage),
+      },
+      {
+        path: 'exam-terms/:termId',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/exam-terms/exam-term-detail.page').then((m) => m.ExamTermDetailPage),
+      },
+      {
+        path: 'exam-terms/:termId/results',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/exam-terms/exam-results.page').then((m) => m.ExamResultsPage),
+      },
+      {
+        path: 'exam-terms/:termId/mark-sheets/:paperId',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/exam-terms/mark-sheet.page').then((m) => m.MarkSheetPage),
+      },
+      {
+        path: 'exam-reports',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/exam-reports/exam-reports.page').then((m) => m.ExamReportsPage),
+      },
+      {
         path: 'attendance',
         canActivate: [rightsGuard(MODULE_CODES.attendance, AccessRight.View), moduleGuard(MODULE_CODES.attendance)],
         loadComponent: () => import('./features/attendance/attendance-register.page').then((m) => m.AttendanceRegisterPage),
@@ -421,6 +486,18 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/timetable/timetable.page').then(
             (m) => m.TimetablePage,
+          ),
+      },
+      {
+        // The teacher's own day (EDP-18): only the signed-in teacher's lessons, so it needs the timetable right, not the admin one.
+        path: 'my-teaching-day',
+        canActivate: [
+          rightsGuard(MODULE_CODES.timetable, AccessRight.View),
+          moduleGuard(MODULE_CODES.timetable),
+        ],
+        loadComponent: () =>
+          import('./features/my-teaching-day/my-teaching-day.page').then(
+            (m) => m.MyTeachingDayPage,
           ),
       },
       {
@@ -471,6 +548,30 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/calendar/calendar-month.page').then(
             (m) => m.CalendarMonthPage,
+          ),
+      },
+      {
+        path: 'my-results',
+        canActivate: [
+          authGuard,
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/student-results/student-results.page').then(
+            (m) => m.StudentResultsPage,
+          ),
+      },
+      {
+        path: 'my-timetable',
+        canActivate: [
+          authGuard,
+          rightsGuard(MODULE_CODES.timetable, AccessRight.View),
+          moduleGuard(MODULE_CODES.timetable),
+        ],
+        loadComponent: () =>
+          import('./features/student-timetable/student-timetable.page').then(
+            (m) => m.StudentTimetablePage,
           ),
       },
       {

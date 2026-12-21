@@ -1,8 +1,11 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
+using EducationPortal.Application.StaffProfiles.Commands.DecideSalaryChange;
+using EducationPortal.Application.StaffProfiles.Commands.RequestSalaryChange;
 using EducationPortal.Application.StaffProfiles.Commands.SetStaffSecureDetails;
 using EducationPortal.Application.StaffProfiles.Dtos;
 using EducationPortal.Application.StaffProfiles.Queries.GetStaffProfile;
+using EducationPortal.Application.StaffProfiles.Queries.GetSalaryChanges;
 using EducationPortal.Application.StaffProfiles.Queries.GetStaffProfiles;
 using EducationPortal.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
@@ -18,7 +21,10 @@ public class StaffProfilesController(
     OnboardStaffCommandHandler onboardStaff,
     GetStaffProfilesQueryHandler getStaffProfiles,
     GetStaffProfileQueryHandler getStaffProfile,
-    SetStaffSecureDetailsCommandHandler setSecureDetails) : ApiControllerBase
+    SetStaffSecureDetailsCommandHandler setSecureDetails,
+    RequestSalaryChangeCommandHandler requestSalaryChange,
+    DecideSalaryChangeCommandHandler decideSalaryChange,
+    GetSalaryChangesQueryHandler getSalaryChanges) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the staff directory")]
@@ -59,6 +65,39 @@ public class StaffProfilesController(
         var command = body with { Id = id };
         await rules.CheckAsync(command, cancellationToken);
         await setSecureDetails.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("{id:guid}/salary-changes")]
+    [EndpointSummary("List a staff member's salary change requests")]
+    [EndpointDescription("Returns the salary change requests of one staff member, newest first, without the approver's identity. Needs the HR & Payroll module and the View right on the member's campus.")]
+    public async Task<ActionResult<IReadOnlyList<SalaryChangeDto>>> GetSalaryChanges(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetSalaryChangesQuery { StaffId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getSalaryChanges.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/salary-changes")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Request a salary change")]
+    [EndpointDescription("Requests a new monthly salary for a staff member. A second person with the Approve right must approve it (owner dual control). Needs the HR & Payroll module and the Edit right on the member's campus.")]
+    public async Task<ActionResult<Guid>> RequestSalaryChange(Guid id, [FromBody] RequestSalaryChangeCommand body, CancellationToken cancellationToken)
+    {
+        var command = body with { StaffId = id };
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await requestSalaryChange.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("salary-changes/{changeId:guid}/decision")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Approve or reject a salary change")]
+    [EndpointDescription("Approves or rejects a pending salary change. The person who requested it cannot decide it. Needs the HR & Payroll module and the Approve right on the member's campus.")]
+    public async Task<IActionResult> DecideSalaryChange(Guid changeId, [FromBody] DecideSalaryChangeCommand body, CancellationToken cancellationToken)
+    {
+        var command = body with { ChangeId = changeId };
+        await rules.CheckAsync(command, cancellationToken);
+        await decideSalaryChange.Handle(command, cancellationToken);
         return NoContent();
     }
 }
