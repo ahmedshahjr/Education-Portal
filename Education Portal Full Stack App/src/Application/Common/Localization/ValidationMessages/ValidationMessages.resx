@@ -705,6 +705,15 @@
   <data name="FeeHeadCodeTaken" xml:space="preserve">
     <value>A fee head with this code already exists in the school.</value>
   </data>
+  <data name="FeePaymentExceedsBalance" xml:space="preserve">
+    <value>The payment is more than the amount still owed on the invoice.</value>
+  </data>
+  <data name="FeeInvoiceNotPayable" xml:space="preserve">
+    <value>This invoice is voided and takes no payment.</value>
+  </data>
+  <data name="FeeAmountTwoDecimals" xml:space="preserve">
+    <value>The amount has at most two decimal places.</value>
+  </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>A fee schedule for this fee head, grade and year already exists in the campus.</value>
   </data>

@@ -705,6 +705,15 @@
   <data name="FeeHeadCodeTaken" xml:space="preserve">
     <value>اس کوڈ کی فیس کی قسم اسکول میں پہلے سے موجود ہے۔</value>
   </data>
+  <data name="FeePaymentExceedsBalance" xml:space="preserve">
+    <value>ادائیگی اس رقم سے زیادہ ہے جو انوائس پر ابھی باقی ہے۔</value>
+  </data>
+  <data name="FeeInvoiceNotPayable" xml:space="preserve">
+    <value>یہ انوائس منسوخ ہے اور اس پر کوئی ادائیگی قبول نہیں ہوتی۔</value>
+  </data>
+  <data name="FeeAmountTwoDecimals" xml:space="preserve">
+    <value>رقم میں زیادہ سے زیادہ دو اعشاریہ ہو سکتے ہیں۔</value>
+  </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>اس فیس کی قسم، جماعت اور سال کے لیے کیمپس میں پہلے سے جدول موجود ہے۔</value>
   </data>

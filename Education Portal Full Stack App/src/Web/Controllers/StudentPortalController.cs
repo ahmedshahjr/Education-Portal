@@ -2,6 +2,8 @@ using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
+using EducationPortal.Application.StudentPortal.Queries.GetMyStudentDay;
+using EducationPortal.Application.Timetable.Common;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EducationPortal.Web.Controllers;
@@ -12,6 +14,7 @@ namespace EducationPortal.Web.Controllers;
 public class StudentPortalController(
     IRequestRules rules,
     GetMyPublishedResultsQueryHandler getMyPublishedResults,
+    GetMyStudentDayQueryHandler getMyStudentDay,
     GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary) : ApiControllerBase
 {
     [HttpGet("me/results")]
@@ -22,6 +25,16 @@ public class StudentPortalController(
         var query = new GetMyPublishedResultsQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyPublishedResults.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("my-day")]
+    [EndpointSummary("My student day")]
+    [EndpointDescription("Returns the signed-in student's lessons for one day, defaulting to today, for the classes the student is enrolled in. Read only. Needs the Timetable module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<TimetableSlotDto>>> GetMyStudentDay(DateOnly? date, CancellationToken cancellationToken)
+    {
+        var query = new GetMyStudentDayQuery { Date = date };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyStudentDay.Handle(query, cancellationToken));
     }
 
     [HttpGet("me/attendance")]
