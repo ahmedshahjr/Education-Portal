@@ -70,6 +70,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'calendar', label: $localize`:@@nav.calendar:Calendar`, icon: 'calendar', route: '/calendar', access: 'everyone', module: MODULE_CODES.school },
       { id: 'staff', label: $localize`:@@nav.staff:Staff`, icon: 'users', route: '/staff', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'staff-onboard', label: $localize`:@@nav.staffOnboard:Onboard staff`, icon: 'user-plus', route: '/staff/onboard', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.Create },
+      { id: 'staff-attendance', label: $localize`:@@nav.staffAttendance:Staff attendance`, icon: 'check-square', route: '/staff-attendance', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'class-offerings', label: $localize`:@@nav.classOfferings:Class offerings`, icon: 'book-open', route: '/class-offerings', access: 'school-administrator', module: MODULE_CODES.school },
       { id: 'audit', label: $localize`:@@nav.audit:Change history`, icon: 'file-text', route: '/audit', access: 'everyone', right: AccessRight.ViewHistory },
       { id: 'my-children', label: $localize`:@@nav.myChildren:My children`, icon: 'users', route: '/my-children', access: 'parent', module: MODULE_CODES.students },

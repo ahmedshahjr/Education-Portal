@@ -2054,6 +2054,22 @@
     "fees.counter.reference": "حوالہ",
     "fees.counter.collect": "ادائیگی وصول کریں",
     "fees.counter.receipt": "رسید {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG} جاری کر دی گئی۔",
-    "fees.counter.collected": "ادائیگی ریکارڈ ہو گئی۔"
+    "fees.counter.collected": "ادائیگی ریکارڈ ہو گئی۔",
+    "nav.staffAttendance": "عملہ کی حاضری",
+    "staffAttendance.title": "عملہ کی حاضری",
+    "staffAttendance.view.campus": "کیمپس",
+    "staffAttendance.view.date": "تاریخ",
+    "staffAttendance.form.staff": "ملازم",
+    "staffAttendance.form.status": "حیثیت",
+    "staffAttendance.form.remarks": "تبصرے",
+    "staffAttendance.form.record": "ریکارڈ کریں",
+    "staffAttendance.col.staff": "ملازم",
+    "staffAttendance.col.status": "حیثیت",
+    "staffAttendance.col.remarks": "تبصرے",
+    "staffAttendance.status.present": "حاضر",
+    "staffAttendance.status.absent": "غیر حاضر",
+    "staffAttendance.status.late": "تاخیر سے",
+    "staffAttendance.status.halfDay": "آدھا دن",
+    "staffAttendance.status.onLeave": "چھٹی پر"
   }
 }
