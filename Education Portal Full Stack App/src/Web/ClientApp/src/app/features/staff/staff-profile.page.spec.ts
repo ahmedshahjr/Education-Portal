@@ -50,4 +50,31 @@ describe('StaffProfilePage', () => {
       expect(element.textContent).not.toContain('Designation');
     });
   });
+
+  it('lists the salary changes of the staff member and shows that a pending one is waiting', async () => {
+    const { fixture, http, element } = setup('staff-2');
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/StaffProfiles/staff-2').flush(
+      json({
+        id: 'staff-2',
+        employeeCode: 'EMP-0002-0002',
+        firstName: 'Omar',
+        lastName: 'Ali',
+        campusName: 'North Campus',
+        track: 'NonTeaching',
+        contractType: 'Permanent',
+        joiningDate: '2026-08-01',
+      }),
+    );
+    http.expectOne((r) => r.url === '/api/StaffProfiles/staff-2/salary-changes').flush(
+      json([{ id: 'chg-1', amount: 85000, status: 'Pending', requestedAt: '2026-12-20T10:00:00Z' }]),
+    );
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent).toContain('85000');
+      expect(element.textContent).toContain('Pending');
+    });
+  });
 });
