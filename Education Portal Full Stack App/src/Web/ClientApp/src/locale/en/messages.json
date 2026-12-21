@@ -2030,6 +2030,13 @@
     "studentTimetable.subtitle": "Your lessons today.",
     "studentTimetable.loadError": "Your timetable could not be loaded",
     "studentTimetable.empty": "No lessons today",
-    "studentTimetable.emptyDescription": "Lessons for today appear here once the school adds them to your courses."
+    "studentTimetable.emptyDescription": "Lessons for today appear here once the school adds them to your courses.",
+    "nav.myStudentDay": "My day",
+    "myStudentDay.title": "My day",
+    "myStudentDay.subtitle": "Your lessons today, in time order. Only the classes you are enrolled in are shown.",
+    "myStudentDay.loadError": "Your lessons could not be loaded",
+    "myStudentDay.empty": "No lessons today",
+    "myStudentDay.emptyDescription": "No lessons are on the timetable for your classes today.",
+    "myStudentDay.listLabel": "Today's lessons"
   }
 }
