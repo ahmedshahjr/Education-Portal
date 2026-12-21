@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { MyTeachingDayPage } from './my-teaching-day.page';
 
@@ -81,5 +82,39 @@ describe('MyTeachingDayPage', () => {
     const retry = [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Try again'));
     retry!.click();
     http.expectOne('/api/TeacherPortal/my-day').flush(json([]));
+  });
+
+  it('lists my mark sheets with their status and any return remarks, when the Exams module is on', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    });
+    const modules = TestBed.inject(ModulesService);
+    const http = TestBed.inject(HttpTestingController);
+    modules.load().subscribe();
+    http
+      .expectOne((r) => r.url.endsWith('/api/Modules/enabled'))
+      .flush(new Blob([JSON.stringify(['Exams', 'Timetable'])], { type: 'application/json' }));
+    // The generated client reads the body asynchronously, so wait until the module list is in.
+    await vi.waitFor(() => expect(modules.isEnabled(MODULE_CODES.exams)).toBe(true));
+    const fixture = TestBed.createComponent(MyTeachingDayPage);
+    fixture.detectChanges();
+    http.expectOne('/api/TeacherPortal/my-day').flush(json([]));
+    http.expectOne('/api/TeacherPortal/my-mark-sheets').flush(
+      json([
+        { paperId: 'p1', assessmentId: 'a1', courseName: 'Physics 9A', paperDate: '2027-01-10', maximumMarks: 100, passingMarks: 40, status: 'ReturnedForCorrection', returnRemarks: 'Recheck Sara' },
+        { paperId: 'p2', assessmentId: 'a2', courseName: 'Physics 10B', paperDate: '2027-01-11', maximumMarks: 100, passingMarks: 40, status: 'Approved' },
+      ])
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Physics 9A');
+    });
+
+    const text = element.textContent ?? '';
+    expect(text).toContain('Returned');
+    expect(text).toContain('Recheck Sara');
+    expect(text).toContain('Approved');
+    expect(text).toContain('2027-01-10');
   });
 });

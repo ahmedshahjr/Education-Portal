@@ -705,6 +705,15 @@
   <data name="FeeHeadCodeTaken" xml:space="preserve">
     <value>يوجد بالفعل نوع رسوم بهذا الرمز في المدرسة.</value>
   </data>
+  <data name="FeePaymentExceedsBalance" xml:space="preserve">
+    <value>المبلغ المدفوع أكبر من المبلغ المتبقي على الفاتورة.</value>
+  </data>
+  <data name="FeeInvoiceNotPayable" xml:space="preserve">
+    <value>هذه الفاتورة ملغاة ولا تقبل أي دفعة.</value>
+  </data>
+  <data name="FeeAmountTwoDecimals" xml:space="preserve">
+    <value>يجب ألا يزيد المبلغ على منزلتين عشريتين.</value>
+  </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>يوجد جدول رسوم لهذا النوع والصف والسنة في الفرع بالفعل.</value>
   </data>

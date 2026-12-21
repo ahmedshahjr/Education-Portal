@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -8,7 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
-import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -45,6 +46,8 @@ export class FeeInvoicesPage {
   private readonly campusesClient = inject(CampusesClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private readonly document = inject(DOCUMENT);
+  private readonly pdfCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('pdfCell');
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -53,7 +56,7 @@ export class FeeInvoicesPage {
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
 
-  protected readonly columns: DataTableColumn<FeeInvoiceDto>[] = [
+  protected readonly columns = computed<DataTableColumn<FeeInvoiceDto>[]>(() => [
     { key: 'number', header: $localize`:@@fees.column.number:Invoice`, valueFn: (i) => i.number, sortable: true },
     { key: 'period', header: $localize`:@@fees.column.period:Period`, valueFn: (i) => i.billingPeriod, sortable: true },
     { key: 'due', header: $localize`:@@fees.column.due:Due date`, valueFn: (i) => i.dueDate.toISOString().slice(0, 10), sortable: true },
@@ -61,7 +64,8 @@ export class FeeInvoicesPage {
     { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (i) => i.lateFine.toFixed(2) },
     { key: 'balance', header: $localize`:@@fees.column.balance:Balance`, valueFn: (i) => i.balance.toFixed(2), sortable: true },
     { key: 'status', header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
-  ];
+    { key: 'pdf', header: $localize`:@@fees.pdf.column:Invoice PDF`, sortable: false, cell: this.pdfCell() },
+  ]);
 
   /** The billing form: the academic year and the billing period (YYYY-MM) to bill. */
   readonly billForm = this.formBuilder.nonNullable.group({
@@ -115,6 +119,23 @@ export class FeeInvoicesPage {
         this.toast.error(error);
       },
     });
+  }
+
+  /** Downloads the invoice as a PDF file (EDP-41). The server checks the campus and the View right. */
+  protected downloadPdf(invoice: FeeInvoiceDto): void {
+    this.invoices.getFeeInvoicePdf(invoice.id).subscribe({
+      next: (file) => this.saveFile(file.data, `${invoice.number}.pdf`),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  private saveFile(data: Blob, fileName: string): void {
+    const url = URL.createObjectURL(data);
+    const link = this.document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   protected accrueLateFines(): void {

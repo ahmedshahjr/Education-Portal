@@ -1003,6 +1003,33 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The payment is more than the amount still owed on the invoice.
+        /// </summary>
+        internal static string FeePaymentExceedsBalance {
+            get {
+                return ResourceManager.GetString("FeePaymentExceedsBalance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This invoice is voided and takes no payment.
+        /// </summary>
+        internal static string FeeInvoiceNotPayable {
+            get {
+                return ResourceManager.GetString("FeeInvoiceNotPayable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The amount has at most two decimal places.
+        /// </summary>
+        internal static string FeeAmountTwoDecimals {
+            get {
+                return ResourceManager.GetString("FeeAmountTwoDecimals", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This fee head is inactive. Activate it before you set a schedule for it.
         /// </summary>
         internal static string FeeHeadInactive {
