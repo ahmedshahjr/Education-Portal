@@ -126,6 +126,30 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
     }
 
     /// <summary>
+    /// Gives back a counter payment that was reversed. The balance grows by the amount; the status follows the paid amount and
+    /// keeps Overdue while the invoice is overdue.
+    /// </summary>
+    public void ReverseReceipt(decimal amount)
+    {
+        if (Status == FeeInvoiceStatus.Voided)
+        {
+            throw new InvalidOperationException("A voided invoice has no payment to reverse.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
+        if (amount > Paid)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), "A reversal can not exceed the amount paid.");
+        }
+
+        Paid -= amount;
+        Balance += amount;
+        Status = Status == FeeInvoiceStatus.Overdue
+            ? FeeInvoiceStatus.Overdue
+            : Paid == 0m ? FeeInvoiceStatus.Issued : FeeInvoiceStatus.PartiallyPaid;
+    }
+
+    /// <summary>
     /// Accrues the late fines of an unpaid invoice that is past its due date: each line adds its own capped fine for the days
     /// overdue. Idempotent for the same day: the fine is recomputed, never added twice.
     /// </summary>

@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.CollectFeePayment;
+using EducationPortal.Application.Fees.Commands.ReverseFeeReceipt;
 using EducationPortal.Application.Fees.Commands.CreateFeeHead;
 using EducationPortal.Application.Fees.Commands.CreateFeeSchedule;
 using EducationPortal.Application.Fees.Common;
@@ -113,6 +114,106 @@ public class CollectFeePaymentTests : TestBase
         await TestApp.RunAsUserAsync(school.Id, "admin@collect-module-off.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
 
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<CollectFeePaymentResult>(Payment(Guid.NewGuid(), 100m)));
+    }
+
+    [Test]
+    public async Task ShouldReverseAReceiptAndGiveTheBalanceBack()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Reverse Back", "reverse-back.localhost");
+        await AdmitAsync("Ali", "Khan", "+15555550701", "Class 1", campus);
+        var invoice = await BillOneInvoiceAsync(campus, "2026-04");
+        var receipt = await TestApp.SendAsync<CollectFeePaymentResult>(Payment(invoice.Id, 400m));
+
+        await TestApp.RunAsUserAsync(school.Id, "approver@reverse-back.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new ReverseFeeReceiptCommand { ReceiptId = receipt.ReceiptId, Reason = "Entered against the wrong student" });
+
+        var after = await InvoiceAsync(invoice.Id);
+        after.Paid.ShouldBe(0m);
+        after.Balance.ShouldBe(1000m);
+        after.Status.ShouldBe(FeeInvoiceStatus.Issued);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheCollectorReversingTheirOwnReceipt()
+    {
+        var (_, campus) = await SetUpSchoolAsync("Reverse Own", "reverse-own.localhost");
+        await AdmitAsync("Omar", "Ali", "+15555550702", "Class 1", campus);
+        var invoice = await BillOneInvoiceAsync(campus, "2026-04");
+        var receipt = await TestApp.SendAsync<CollectFeePaymentResult>(Payment(invoice.Id, 400m));
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync(new ReverseFeeReceiptCommand { ReceiptId = receipt.ReceiptId, Reason = "Changed my mind" }));
+
+        (await InvoiceAsync(invoice.Id)).Paid.ShouldBe(400m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseASecondReversalOfTheSameReceipt()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Reverse Twice", "reverse-twice.localhost");
+        await AdmitAsync("Zara", "Noor", "+15555550703", "Class 1", campus);
+        var invoice = await BillOneInvoiceAsync(campus, "2026-04");
+        var receipt = await TestApp.SendAsync<CollectFeePaymentResult>(Payment(invoice.Id, 400m));
+
+        await TestApp.RunAsUserAsync(school.Id, "approver@reverse-twice.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new ReverseFeeReceiptCommand { ReceiptId = receipt.ReceiptId, Reason = "First reversal" });
+
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync(new ReverseFeeReceiptCommand { ReceiptId = receipt.ReceiptId, Reason = "Second reversal" }));
+
+        (await InvoiceAsync(invoice.Id)).Balance.ShouldBe(1000m);
+    }
+
+    [Test]
+    public void ShouldRefuseAReversalWithoutAReason()
+    {
+        var validator = new ReverseFeeReceiptCommandValidator();
+
+        validator.Validate(new ReverseFeeReceiptCommand { ReceiptId = Guid.NewGuid(), Reason = "   " }).IsValid.ShouldBeFalse();
+        validator.Validate(new ReverseFeeReceiptCommand { ReceiptId = Guid.NewGuid(), Reason = "Wrong student" }).IsValid.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAReversalForAnApproverWithoutAccessToTheReceiptsCampus()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Reverse Denied", "reverse-denied.localhost");
+        await AdmitAsync("Sami", "Rafi", "+15555550704", "Class 1", campus);
+        var invoice = await BillOneInvoiceAsync(campus, "2026-04");
+        var receipt = await TestApp.SendAsync<CollectFeePaymentResult>(Payment(invoice.Id, 400m));
+
+        var userId = await TestApp.RunAsUserAsync(school.Id, "principal@reverse-denied.localhost", TestApp.AdministratorPassword, []);
+        await GiveApproveWithoutCampusAsync(school.Id, userId);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync(new ReverseFeeReceiptCommand { ReceiptId = receipt.ReceiptId, Reason = "Not my campus" }));
+    }
+
+    private static async Task GiveApproveWithoutCampusAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var role = SchoolRole.Create(schoolId, "Fees approver");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Fees);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canApprove: true, canExport: false, canViewHistory: false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+
+        var person = UserDetails.Create(schoolId, "Principal", null, "Office", UserType.Staff, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
     }
 
     private static CollectFeePaymentCommand Payment(Guid invoiceId, decimal amount, Guid? key = null) => new()
