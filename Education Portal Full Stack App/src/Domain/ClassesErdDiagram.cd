@@ -1457,6 +1457,7 @@
       <FileName>Leave\LeaveDayCounter.cs</FileName>
     </TypeIdentifier>
   </Class>
+<<<<<<< HEAD
   <Class Name="EducationPortal.Domain.Entities.FeeReceiptReversal" Collapsed="true">
     <Position X="0.5" Y="84.25" Width="1.75" />
     <TypeIdentifier>
@@ -1464,5 +1465,7 @@
       <FileName>Entities\FeeReceiptReversal.cs</FileName>
     </TypeIdentifier>
   </Class>
+=======
+>>>>>>> origin/development
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>
