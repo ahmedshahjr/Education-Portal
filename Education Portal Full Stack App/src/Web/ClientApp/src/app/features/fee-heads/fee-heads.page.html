@@ -1,0 +1,66 @@
+<h1 i18n="@@feeHeads.title">Fee heads</h1>
+
+@if (canCreate()) {
+  <mat-card>
+    <form class="fee-heads__form" [formGroup]="form" (ngSubmit)="add()">
+      <mat-form-field>
+        <mat-label i18n="@@feeHeads.form.code">Code</mat-label>
+        <input matInput formControlName="code" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@feeHeads.form.name">Name</mat-label>
+        <input matInput formControlName="name" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@feeHeads.form.tax">Tax classification</mat-label>
+        <mat-select formControlName="taxClassification">
+          @for (tax of taxClassifications; track tax) {
+            <mat-option [value]="tax">{{ taxLabel(tax) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@feeHeads.form.add">Add fee head</button>
+    </form>
+  </mat-card>
+}
+
+<mat-card>
+  <table class="fee-heads__table">
+    <thead>
+      <tr>
+        <th i18n="@@feeHeads.col.code">Code</th>
+        <th i18n="@@feeHeads.col.name">Name</th>
+        <th i18n="@@feeHeads.col.tax">Tax classification</th>
+        <th i18n="@@feeHeads.col.status">Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (head of feeHeads(); track head.id) {
+        <tr>
+          <td>{{ head.code }}</td>
+          <td>{{ head.name }}</td>
+          <td>{{ taxLabel(head.taxClassification) }}</td>
+          <td>
+            @if (head.isActive) {
+              <span i18n="@@feeHeads.status.active">Active</span>
+            } @else {
+              <span i18n="@@feeHeads.status.inactive">Inactive</span>
+            }
+          </td>
+          <td>
+            @if (canEdit()) {
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggleActive(head)">
+                @if (head.isActive) {
+                  <span i18n="@@feeHeads.action.deactivate">Deactivate</span>
+                } @else {
+                  <span i18n="@@feeHeads.action.activate">Activate</span>
+                }
+              </button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</mat-card>

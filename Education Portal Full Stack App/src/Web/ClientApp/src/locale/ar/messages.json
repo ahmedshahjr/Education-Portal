@@ -1904,6 +1904,23 @@
     "examReports.colMarks": "الدرجات",
     "examReports.colResult": "النتيجة",
     "examReports.passed": "ناجح",
-    "examReports.notPassed": "غير ناجح"
+    "examReports.notPassed": "غير ناجح",
+    "nav.feeHeads": "بنود الرسوم",
+    "feeHeads.title": "بنود الرسوم",
+    "feeHeads.form.code": "الرمز",
+    "feeHeads.form.name": "الاسم",
+    "feeHeads.form.tax": "تصنيف الضريبة",
+    "feeHeads.form.add": "إضافة بند رسوم",
+    "feeHeads.col.code": "الرمز",
+    "feeHeads.col.name": "الاسم",
+    "feeHeads.col.tax": "تصنيف الضريبة",
+    "feeHeads.col.status": "الحالة",
+    "feeHeads.status.active": "نشط",
+    "feeHeads.status.inactive": "غير نشط",
+    "feeHeads.action.deactivate": "إلغاء التفعيل",
+    "feeHeads.action.activate": "تفعيل",
+    "feeHeads.tax.standard": "خاضع للضريبة بالنسبة القياسية",
+    "feeHeads.tax.zero": "خاضع للضريبة بنسبة صفر",
+    "feeHeads.tax.exempt": "معفى"
   }
 }

@@ -1904,6 +1904,23 @@
     "examReports.colMarks": "نمبر",
     "examReports.colResult": "نتیجہ",
     "examReports.passed": "پاس",
-    "examReports.notPassed": "فیل"
+    "examReports.notPassed": "فیل",
+    "nav.feeHeads": "فیس کے عنوانات",
+    "feeHeads.title": "فیس کے عنوانات",
+    "feeHeads.form.code": "کوڈ",
+    "feeHeads.form.name": "نام",
+    "feeHeads.form.tax": "ٹیکس کی درجہ بندی",
+    "feeHeads.form.add": "فیس کا عنوان شامل کریں",
+    "feeHeads.col.code": "کوڈ",
+    "feeHeads.col.name": "نام",
+    "feeHeads.col.tax": "ٹیکس کی درجہ بندی",
+    "feeHeads.col.status": "حیثیت",
+    "feeHeads.status.active": "فعال",
+    "feeHeads.status.inactive": "غیر فعال",
+    "feeHeads.action.deactivate": "غیر فعال کریں",
+    "feeHeads.action.activate": "فعال کریں",
+    "feeHeads.tax.standard": "معیاری شرح",
+    "feeHeads.tax.zero": "صفر شرح",
+    "feeHeads.tax.exempt": "مستثنیٰ"
   }
 }

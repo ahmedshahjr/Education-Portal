@@ -1,0 +1,18 @@
+.fee-heads__form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: start;
+}
+
+.fee-heads__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.fee-heads__table th,
+.fee-heads__table td {
+  padding: 8px;
+  text-align: start;
+  border-bottom: 1px solid var(--mm-outline, #ddd);
+}

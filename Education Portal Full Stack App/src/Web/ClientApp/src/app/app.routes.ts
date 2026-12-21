@@ -270,6 +270,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/fees/fee-invoices.page').then((m) => m.FeeInvoicesPage),
       },
       {
+        path: 'fee-heads',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
+        loadComponent: () => import('./features/fee-heads/fee-heads.page').then((m) => m.FeeHeadsPage),
+      },
+      {
         path: 'inventory',
         canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
         loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),

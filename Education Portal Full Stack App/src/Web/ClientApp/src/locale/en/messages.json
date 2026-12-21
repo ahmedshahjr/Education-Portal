@@ -1902,6 +1902,23 @@
     "examReports.colMarks": "Marks",
     "examReports.colResult": "Result",
     "examReports.passed": "Passed",
-    "examReports.notPassed": "Not passed"
+    "examReports.notPassed": "Not passed",
+    "nav.feeHeads": "Fee heads",
+    "feeHeads.title": "Fee heads",
+    "feeHeads.form.code": "Code",
+    "feeHeads.form.name": "Name",
+    "feeHeads.form.tax": "Tax classification",
+    "feeHeads.form.add": "Add fee head",
+    "feeHeads.col.code": "Code",
+    "feeHeads.col.name": "Name",
+    "feeHeads.col.tax": "Tax classification",
+    "feeHeads.col.status": "Status",
+    "feeHeads.status.active": "Active",
+    "feeHeads.status.inactive": "Inactive",
+    "feeHeads.action.deactivate": "Deactivate",
+    "feeHeads.action.activate": "Activate",
+    "feeHeads.tax.standard": "Standard rated",
+    "feeHeads.tax.zero": "Zero rated",
+    "feeHeads.tax.exempt": "Exempt"
   }
 }
