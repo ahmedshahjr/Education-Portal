@@ -31,7 +31,34 @@ public class StaffDirectoryPage(IPage page) : BasePage(page)
         await Page.GetByRole(AriaRole.Button, new() { Name = "Onboard", Exact = true }).ClickAsync();
     }
 
-    public Task AssertWeeklyPeriods(int weeklyPeriods)
-        => Assertions.Expect(Page.Locator("dt", new() { HasText = "Maximum weekly periods" })
+    public async Task AssertWeeklyPeriods(int weeklyPeriods)
+    {
+        await OpenTab("Teaching profile");
+        await Assertions.Expect(Page.Locator("dt", new() { HasText = "Maximum weekly periods" })
             .Locator("xpath=following-sibling::dd[1]")).ToHaveTextAsync(weeklyPeriods.ToString());
+    }
+
+    public async Task OpenTab(string name)
+        => await Page.GetByRole(AriaRole.Tab, new() { Name = name, Exact = true }).ClickAsync();
+
+    public async Task RequestSalary(decimal amount)
+    {
+        await OpenTab("Compensation and bank");
+        await Page.GetByRole(AriaRole.Spinbutton, new() { Name = "New monthly salary", Exact = true }).FillAsync(amount.ToString("0", System.Globalization.CultureInfo.InvariantCulture));
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Request change", Exact = true }).ClickAsync();
+    }
+
+    public Task AssertSalaryChange(decimal amount, string status)
+        => Assertions.Expect(Page.Locator("li", new() { HasText = amount.ToString("0", System.Globalization.CultureInfo.InvariantCulture) })
+            .Filter(new() { HasText = status })).ToBeVisibleAsync();
+
+    public async Task SaveBankAccount(string iban)
+    {
+        await OpenTab("Compensation and bank");
+        await Page.GetByRole(AriaRole.Textbox, new() { Name = "Bank account (IBAN)", Exact = true }).FillAsync(iban);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+    }
+
+    public Task AssertBankAccountEndsWith(string last4)
+        => Assertions.Expect(Page.GetByText($"Bank account ending in {last4}")).ToBeVisibleAsync();
 }

@@ -51,4 +51,20 @@ public sealed class StaffDirectoryStepDefinitions(IObjectContainer container)
     [Then("the staff profile shows the maximum weekly periods {int}")]
     public Task ThenTheStaffProfileShowsTheWeeklyPeriods(int weeklyPeriods)
         => Staff.AssertWeeklyPeriods(weeklyPeriods);
+
+    [When("the school administrator requests a monthly salary of {int} on the compensation tab")]
+    public Task WhenTheSchoolAdministratorRequestsASalary(int amount)
+        => Staff.RequestSalary(amount);
+
+    [Then("the salary changes list shows {int} as pending")]
+    public Task ThenTheSalaryChangesListShowsAPendingChange(int amount)
+        => Staff.AssertSalaryChange(amount, "Pending");
+
+    [When("the school administrator saves the bank account {string}")]
+    public Task WhenTheSchoolAdministratorSavesTheBankAccount(string iban)
+        => Staff.SaveBankAccount(iban);
+
+    [Then("the bank account shows it ends in {string}")]
+    public Task ThenTheBankAccountEndsIn(string last4)
+        => Staff.AssertBankAccountEndsWith(last4);
 }
