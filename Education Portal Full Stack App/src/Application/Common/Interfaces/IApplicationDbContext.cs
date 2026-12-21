@@ -124,6 +124,7 @@ public interface IApplicationDbContext
     DbSet<FeeInvoice> FeeInvoices { get; }
     DbSet<FeeInvoiceLine> FeeInvoiceLines { get; }
     DbSet<FeeReceipt> FeeReceipts { get; }
+    DbSet<FeeReceiptReversal> FeeReceiptReversals { get; }
 
     DbSet<FeePosting> FeePostings { get; }
 

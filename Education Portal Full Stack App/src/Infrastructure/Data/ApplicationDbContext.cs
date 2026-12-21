@@ -116,6 +116,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<FeeInvoice> FeeInvoices => Set<FeeInvoice>();
     public DbSet<FeeInvoiceLine> FeeInvoiceLines => Set<FeeInvoiceLine>();
     public DbSet<FeeReceipt> FeeReceipts => Set<FeeReceipt>();
+    public DbSet<FeeReceiptReversal> FeeReceiptReversals => Set<FeeReceiptReversal>();
 
     public DbSet<FeePosting> FeePostings => Set<FeePosting>();
 

@@ -714,6 +714,9 @@
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>رقم میں زیادہ سے زیادہ دو اعشاریہ ہو سکتے ہیں۔</value>
   </data>
+  <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
+    <value>یہ رسید پہلے ہی منسوخ ہو چکی ہے۔</value>
+  </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>اس فیس کی قسم، جماعت اور سال کے لیے کیمپس میں پہلے سے جدول موجود ہے۔</value>
   </data>

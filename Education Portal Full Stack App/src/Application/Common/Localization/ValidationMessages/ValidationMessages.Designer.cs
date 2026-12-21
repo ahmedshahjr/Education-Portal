@@ -1030,6 +1030,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This receipt has already been reversed.
+        /// </summary>
+        internal static string FeeReceiptAlreadyReversed {
+            get {
+                return ResourceManager.GetString("FeeReceiptAlreadyReversed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This fee head is inactive. Activate it before you set a schedule for it.
         /// </summary>
         internal static string FeeHeadInactive {
