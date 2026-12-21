@@ -506,6 +506,18 @@ export const routes: Routes = [
           ),
       },
       {
+        // The student's own day (EDP-64): the lessons of the classes the student is enrolled in.
+        path: 'my-student-day',
+        canActivate: [
+          rightsGuard(MODULE_CODES.timetable, AccessRight.View),
+          moduleGuard(MODULE_CODES.timetable),
+        ],
+        loadComponent: () =>
+          import('./features/my-student-day/my-student-day.page').then(
+            (m) => m.MyStudentDayPage,
+          ),
+      },
+      {
         path: 'events',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
         loadComponent: () =>
