@@ -1,4 +1,6 @@
+using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using EducationPortal.Application.StudentPortal.Queries.GetMyStudentDay;
 using EducationPortal.Application.Timetable.Common;
@@ -12,7 +14,8 @@ namespace EducationPortal.Web.Controllers;
 public class StudentPortalController(
     IRequestRules rules,
     GetMyPublishedResultsQueryHandler getMyPublishedResults,
-    GetMyStudentDayQueryHandler getMyStudentDay) : ApiControllerBase
+    GetMyStudentDayQueryHandler getMyStudentDay,
+    GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary) : ApiControllerBase
 {
     [HttpGet("me/results")]
     [EndpointSummary("List my published results")]
@@ -32,5 +35,15 @@ public class StudentPortalController(
         var query = new GetMyStudentDayQuery { Date = date };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyStudentDay.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/attendance")]
+    [EndpointSummary("My attendance per course")]
+    [EndpointDescription("Returns the signed-in student's attendance counts and percentage for each course, from the saved daily registers. Read only. Needs the Attendance module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyCourseAttendanceDto>>> GetMyAttendance(CancellationToken cancellationToken)
+    {
+        var query = new GetMyAttendanceSummaryQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyAttendanceSummary.Handle(query, cancellationToken));
     }
 }

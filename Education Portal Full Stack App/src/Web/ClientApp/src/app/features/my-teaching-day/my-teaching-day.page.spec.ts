@@ -117,4 +117,35 @@ describe('MyTeachingDayPage', () => {
     expect(text).toContain('Approved');
     expect(text).toContain('2027-01-10');
   });
+
+  it('lists each of my courses with its register state today, when the Attendance module is on', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    });
+    const modules = TestBed.inject(ModulesService);
+    const http = TestBed.inject(HttpTestingController);
+    modules.load().subscribe();
+    http
+      .expectOne((r) => r.url.endsWith('/api/Modules/enabled'))
+      .flush(new Blob([JSON.stringify(['Attendance'])], { type: 'application/json' }));
+    await vi.waitFor(() => expect(modules.isEnabled(MODULE_CODES.attendance)).toBe(true));
+    const fixture = TestBed.createComponent(MyTeachingDayPage);
+    fixture.detectChanges();
+    http.expectOne('/api/TeacherPortal/my-day').flush(json([]));
+    http.expectOne((r) => r.url === '/api/TeacherPortal/my-registers').flush(
+      json([
+        { courseId: 'c1', courseName: 'Art', saved: false, locked: false },
+        { courseId: 'c2', courseName: 'Math', saved: true, locked: true },
+      ])
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Math');
+    });
+
+    const text = element.textContent ?? '';
+    expect(text).toContain('Not taken yet');
+    expect(text).toContain('Locked');
+  });
 });
