@@ -88,6 +88,8 @@ public interface IApplicationDbContext
 
     DbSet<TimetableSlot> TimetableSlots { get; }
 
+    DbSet<Assignment> Assignments { get; }
+
     DbSet<GradingScale> GradingScales { get; }
 
     DbSet<GradingBand> GradingBands { get; }

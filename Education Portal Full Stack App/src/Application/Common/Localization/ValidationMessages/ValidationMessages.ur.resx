@@ -486,6 +486,9 @@
   <data name="TimetableClassClash" xml:space="preserve">
     <value>کلاس کا اس وقت پہلے ہی ایک پیریڈ ہے (پیریڈ {0})۔</value>
   </data>
+  <data name="HomeworkDueBeforePublished" xml:space="preserve">
+    <value>اسائنمنٹ کی آخری تاریخ اس کی اشاعت سے پہلے نہیں ہو سکتی۔</value>
+  </data>
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>پیریڈ شروع ہونے کے بعد ختم ہوتا ہے۔</value>
   </data>

@@ -1,0 +1,107 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Homework.Commands.PublishAssignment;
+using EducationPortal.Application.Homework.Common;
+using EducationPortal.Application.Homework.Queries.GetAssignments;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace EducationPortal.Application.FunctionalTests.Homework;
+
+/// <summary>
+/// Publishing and listing assignments (EDP-61, slice 1). Covers the valid case, a due time before the publish time, a course of
+/// another school, and a school without the LMS module.
+/// </summary>
+public class PublishAssignmentTests : TestBase
+{
+    private static readonly DateTimeOffset Published = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
+
+    [Test]
+    public async Task ShouldPublishTheAssignmentAndListItForTheCourse()
+    {
+        var setUp = await SetUpCourseAsync("Homework One", "homework-one.localhost");
+
+        var id = await TestApp.SendAsync<Guid>(PublishCommand(setUp, dueAt: Published.AddDays(3)));
+
+        var list = await TestApp.SendAsync<IReadOnlyList<AssignmentDto>>(new GetAssignmentsQuery { CourseId = setUp.CourseId });
+        var published = list.ShouldHaveSingleItem();
+        published.Id.ShouldBe(id);
+        published.Title.ShouldBe("Fractions worksheet");
+        published.Instructions.ShouldBe("Solve questions 1 to 10.");
+        published.SubmissionMode.ShouldBe(AssignmentSubmissionMode.DigitalUpload);
+        published.DueAt.ShouldBe(Published.AddDays(3));
+    }
+
+    [Test]
+    public async Task ShouldRefuseADueTimeBeforeThePublishTime()
+    {
+        var setUp = await SetUpCourseAsync("Homework Due", "homework-due.localhost");
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(PublishCommand(setUp, dueAt: Published.AddMinutes(-1))));
+    }
+
+    [Test]
+    public async Task ShouldRefuseACourseOfAnotherSchool()
+    {
+        var mine = await SetUpCourseAsync("Homework Mine", "homework-mine.localhost");
+        var theirs = await SetUpCourseAsync("Homework Theirs", "homework-theirs.localhost");
+        TestApp.UseTenant(mine.School.Id);
+
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<Guid>(PublishCommand(theirs, dueAt: Published.AddDays(1))));
+    }
+
+    [Test]
+    public async Task ShouldRefuseWhenTheLmsModuleIsOff()
+    {
+        var setUp = await SetUpCourseAsync("Homework No Module", "homework-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<Guid>(PublishCommand(setUp, dueAt: Published.AddDays(1))));
+        refused.ModuleCode.ShouldBe(ModuleCode.Lms);
+    }
+
+    private static PublishAssignmentCommand PublishCommand(CourseSetUp setUp, DateTimeOffset dueAt) => new()
+    {
+        CourseId = setUp.CourseId,
+        CampusId = setUp.CampusId,
+        Title = "Fractions worksheet",
+        Instructions = "Solve questions 1 to 10.",
+        PublishedAt = Published,
+        DueAt = dueAt,
+        SubmissionMode = AssignmentSubmissionMode.DigitalUpload,
+    };
+
+    /// <summary>A school with a course, its teacher and the main campus, with the LMS module on unless the test turns it off.</summary>
+    private sealed record CourseSetUp(EntityIds School, Guid CourseId, Guid CampusId);
+
+    private static async Task<CourseSetUp> SetUpCourseAsync(string name, string domain, ModuleCode[]? modules = null)
+    {
+        var school = await TestApp.AddSchoolAsync(name, domain);
+        await TestApp.SubscribeAsync(school.Id, modules ?? [ModuleCode.Lms, ModuleCode.Students, ModuleCode.AcademicSetup]);
+        await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+
+        var campusId = await TestApp.MainCampusIdAsync(school.Id);
+        var offering = ClassOffering.Create(school.Id, campusId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
+        await TestApp.AddAsync(offering);
+
+        var teacher = UserDetails.Create(school.Id, "Sara", null, "Teacher", UserType.Teacher, null);
+        await TestApp.AddAsync(teacher);
+        var course = Course.Create(school.Id, offering.Id, "Math", teacher.Id, campusId);
+        await TestApp.AddAsync(course);
+
+        return new CourseSetUp(school, course.PublicId, await CampusPublicIdAsync(school.Id));
+    }
+
+    private static async Task<Guid> CampusPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId).Select(c => c.PublicId).FirstAsync();
+    }
+}
