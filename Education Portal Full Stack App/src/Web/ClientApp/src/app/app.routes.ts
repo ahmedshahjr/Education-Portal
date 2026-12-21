@@ -568,6 +568,18 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'my-attendance',
+        canActivate: [
+          authGuard,
+          rightsGuard(MODULE_CODES.attendance, AccessRight.View),
+          moduleGuard(MODULE_CODES.attendance),
+        ],
+        loadComponent: () =>
+          import('./features/student-attendance/student-attendance.page').then(
+            (m) => m.StudentAttendancePage,
+          ),
+      },
+      {
         path: 'my-results',
         canActivate: [
           authGuard,

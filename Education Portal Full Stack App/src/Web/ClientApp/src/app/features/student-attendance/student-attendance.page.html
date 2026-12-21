@@ -1,0 +1,62 @@
+<app-page-header
+  title="My attendance"
+  i18n-title="@@studentAttendance.title"
+  subtitle="Your attendance in each course."
+  i18n-subtitle="@@studentAttendance.subtitle"
+/>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Your attendance could not be loaded"
+    i18n-title="@@studentAttendance.loadError"
+    [description]="message"
+    actionLabel="Try again"
+    i18n-actionLabel="@@common.tryAgain"
+    (action)="load()"
+  />
+} @else if (courses(); as items) {
+  @if (items.length === 0) {
+    <app-empty-state
+      icon="check-square"
+      title="No attendance recorded yet"
+      i18n-title="@@studentAttendance.empty"
+      description="Attendance appears here once a teacher saves the daily register."
+      i18n-description="@@studentAttendance.emptyDescription"
+    />
+  } @else {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <table class="student-attendance__table">
+          <caption class="student-attendance__caption" i18n="@@studentAttendance.tableCaption">Attendance by course</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@studentAttendance.course">Course</th>
+              <th scope="col" i18n="@@studentAttendance.present">Present</th>
+              <th scope="col" i18n="@@studentAttendance.absent">Absent</th>
+              <th scope="col" i18n="@@studentAttendance.late">Late</th>
+              <th scope="col" i18n="@@studentAttendance.halfDay">Half day</th>
+              <th scope="col" i18n="@@studentAttendance.excused">Excused</th>
+              <th scope="col" i18n="@@studentAttendance.percentage">Attendance</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (course of items; track course.courseId) {
+              <tr>
+                <td>{{ course.courseName }}</td>
+                <td>{{ course.counts.present }}</td>
+                <td>{{ course.counts.absent }}</td>
+                <td>{{ course.counts.late }}</td>
+                <td>{{ course.counts.halfDay }}</td>
+                <td>{{ course.counts.excused }}</td>
+                <td>{{ percentage(course.counts.percentage) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </mat-card-content>
+    </mat-card>
+  }
+} @else {
+  <app-loading-state />
+}
