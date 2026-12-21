@@ -2055,12 +2055,6 @@
     "fees.counter.collect": "ادائیگی وصول کریں",
     "fees.counter.receipt": "رسید {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG} جاری کر دی گئی۔",
     "fees.counter.collected": "ادائیگی ریکارڈ ہو گئی۔",
-    "nav.myStudentDay": "میرا دن",
-    "myStudentDay.title": "میرا دن",
-    "myStudentDay.subtitle": "آج آپ کے پیریڈ وقت کی ترتیب سے۔ صرف وہ کلاسیں دکھائی جاتی ہیں جن میں آپ داخل ہیں۔",
-    "myStudentDay.loadError": "آپ کے پیریڈ لوڈ نہیں ہو سکے",
-    "myStudentDay.empty": "آج کوئی پیریڈ نہیں",
-    "myStudentDay.emptyDescription": "آج آپ کی کلاسوں کے ٹائم ٹیبل میں کوئی پیریڈ نہیں ہے۔",
-    "myStudentDay.listLabel": "آج کے پیریڈ"
+    "nav.myStudentDay": "میرا دن"
   }
 }

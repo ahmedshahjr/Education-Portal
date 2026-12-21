@@ -495,6 +495,18 @@ export const routes: Routes = [
       },
       {
         // The teacher's own day (EDP-18): only the signed-in teacher's lessons, so it needs the timetable right, not the admin one.
+        path: 'my-teaching-day',
+        canActivate: [
+          rightsGuard(MODULE_CODES.timetable, AccessRight.View),
+          moduleGuard(MODULE_CODES.timetable),
+        ],
+        loadComponent: () =>
+          import('./features/my-teaching-day/my-teaching-day.page').then(
+            (m) => m.MyTeachingDayPage,
+          ),
+      },
+      {
+        // The student's own day (EDP-64): the lessons of the classes the student is enrolled in.
         path: 'my-student-day',
         canActivate: [
           rightsGuard(MODULE_CODES.timetable, AccessRight.View),

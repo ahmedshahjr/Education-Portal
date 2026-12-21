@@ -2053,12 +2053,6 @@
     "fees.counter.collect": "Take payment",
     "fees.counter.receipt": "Receipt {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG} was issued.",
     "fees.counter.collected": "The payment is recorded.",
-    "nav.myStudentDay": "My day",
-    "myStudentDay.title": "My day",
-    "myStudentDay.subtitle": "Your lessons today, in time order. Only the classes you are enrolled in are shown.",
-    "myStudentDay.loadError": "Your lessons could not be loaded",
-    "myStudentDay.empty": "No lessons today",
-    "myStudentDay.emptyDescription": "No lessons are on the timetable for your classes today.",
-    "myStudentDay.listLabel": "Today's lessons"
+    "nav.myStudentDay": "My day"
   }
 }

@@ -2055,12 +2055,6 @@
     "fees.counter.collect": "تسجيل الدفعة",
     "fees.counter.receipt": "تم إصدار الإيصال {$START_TAG_STRONG}{$INTERPOLATION}{$CLOSE_TAG_STRONG}.",
     "fees.counter.collected": "تم تسجيل الدفعة.",
-    "nav.myStudentDay": "يومي",
-    "myStudentDay.title": "يومي",
-    "myStudentDay.subtitle": "حصصك اليوم، مرتبة حسب الوقت. تظهر الفصول التي أنت مسجل فيها فقط.",
-    "myStudentDay.loadError": "تعذر تحميل حصصك",
-    "myStudentDay.empty": "لا توجد حصص اليوم",
-    "myStudentDay.emptyDescription": "لا توجد حصص في الجدول الدراسي لفصولك اليوم.",
-    "myStudentDay.listLabel": "حصص اليوم"
+    "nav.myStudentDay": "يومي"
   }
 }
