@@ -1950,6 +1950,22 @@
     "feeConcessions.status.revoked": "Revoked",
     "feeConcessions.action.approve": "Approve",
     "feeConcessions.action.reject": "Reject",
-    "feeConcessions.action.revoke": "Revoke"
+    "feeConcessions.action.revoke": "Revoke",
+    "nav.staffAttendance": "Staff attendance",
+    "staffAttendance.title": "Staff attendance",
+    "staffAttendance.view.campus": "Campus",
+    "staffAttendance.view.date": "Date",
+    "staffAttendance.form.staff": "Staff member",
+    "staffAttendance.form.status": "Status",
+    "staffAttendance.form.remarks": "Remarks",
+    "staffAttendance.form.record": "Record",
+    "staffAttendance.col.staff": "Staff",
+    "staffAttendance.col.status": "Status",
+    "staffAttendance.col.remarks": "Remarks",
+    "staffAttendance.status.present": "Present",
+    "staffAttendance.status.absent": "Absent",
+    "staffAttendance.status.late": "Late",
+    "staffAttendance.status.halfDay": "Half day",
+    "staffAttendance.status.onLeave": "On leave"
   }
 }

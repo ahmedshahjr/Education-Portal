@@ -1952,6 +1952,22 @@
     "feeConcessions.status.revoked": "ملغى",
     "feeConcessions.action.approve": "اعتماد",
     "feeConcessions.action.reject": "رفض",
-    "feeConcessions.action.revoke": "إلغاء"
+    "feeConcessions.action.revoke": "إلغاء",
+    "nav.staffAttendance": "حضور الموظفين",
+    "staffAttendance.title": "حضور الموظفين",
+    "staffAttendance.view.campus": "الحرم",
+    "staffAttendance.view.date": "التاريخ",
+    "staffAttendance.form.staff": "الموظف",
+    "staffAttendance.form.status": "الحالة",
+    "staffAttendance.form.remarks": "ملاحظات",
+    "staffAttendance.form.record": "تسجيل",
+    "staffAttendance.col.staff": "الموظف",
+    "staffAttendance.col.status": "الحالة",
+    "staffAttendance.col.remarks": "ملاحظات",
+    "staffAttendance.status.present": "حاضر",
+    "staffAttendance.status.absent": "غائب",
+    "staffAttendance.status.late": "متأخر",
+    "staffAttendance.status.halfDay": "نصف يوم",
+    "staffAttendance.status.onLeave": "في إجازة"
   }
 }

@@ -280,6 +280,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/fee-concessions/fee-concessions.page').then((m) => m.FeeConcessionsPage),
       },
       {
+        path: 'staff-attendance',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View)],
+        loadComponent: () => import('./features/staff-attendance/staff-attendance.page').then((m) => m.StaffAttendancePage),
+      },
+      {
         path: 'inventory',
         canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
         loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),

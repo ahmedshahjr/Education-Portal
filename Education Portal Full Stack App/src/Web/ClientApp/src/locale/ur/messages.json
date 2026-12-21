@@ -1952,6 +1952,22 @@
     "feeConcessions.status.revoked": "منسوخ",
     "feeConcessions.action.approve": "منظور کریں",
     "feeConcessions.action.reject": "مسترد کریں",
-    "feeConcessions.action.revoke": "منسوخ کریں"
+    "feeConcessions.action.revoke": "منسوخ کریں",
+    "nav.staffAttendance": "عملہ کی حاضری",
+    "staffAttendance.title": "عملہ کی حاضری",
+    "staffAttendance.view.campus": "کیمپس",
+    "staffAttendance.view.date": "تاریخ",
+    "staffAttendance.form.staff": "ملازم",
+    "staffAttendance.form.status": "حیثیت",
+    "staffAttendance.form.remarks": "تبصرے",
+    "staffAttendance.form.record": "ریکارڈ کریں",
+    "staffAttendance.col.staff": "ملازم",
+    "staffAttendance.col.status": "حیثیت",
+    "staffAttendance.col.remarks": "تبصرے",
+    "staffAttendance.status.present": "حاضر",
+    "staffAttendance.status.absent": "غیر حاضر",
+    "staffAttendance.status.late": "تاخیر سے",
+    "staffAttendance.status.halfDay": "آدھا دن",
+    "staffAttendance.status.onLeave": "چھٹی پر"
   }
 }
