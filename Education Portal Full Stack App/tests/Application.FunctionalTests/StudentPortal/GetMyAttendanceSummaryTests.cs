@@ -1,6 +1,7 @@
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Attendance.Common;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
@@ -77,13 +78,23 @@ public class GetMyAttendanceSummaryTests : TestBase
         (await TestApp.SendAsync<IReadOnlyList<MyCourseAttendanceDto>>(new GetMyAttendanceSummaryQuery())).ShouldBeEmpty();
     }
 
+    [Test]
+    public async Task ShouldRefuseTheSummaryWhenTheAttendanceModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Attendance No Module", "attendance-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+        AsStudent(setUp, setUp.Ali);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<MyCourseAttendanceDto>>(new GetMyAttendanceSummaryQuery()));
+        refused.ModuleCode.ShouldBe(ModuleCode.Attendance);
+    }
+
     private static void AsStudent(Setup setUp, Guid studentPublicId) =>
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[studentPublicId], [Roles.Administrator]);
 
-    private static async Task<Setup> SetUpAsync(string name, string domain)
+    private static async Task<Setup> SetUpAsync(string name, string domain, ModuleCode[]? modules = null)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Attendance, ModuleCode.Students, ModuleCode.AcademicSetup]);
+        await TestApp.SubscribeAsync(school.Id, modules ?? [ModuleCode.Attendance, ModuleCode.Students, ModuleCode.AcademicSetup]);
         TestApp.UseTenant(school.Id);
         var campusId = await TestApp.MainCampusIdAsync(school.Id);
         var offering = ClassOffering.Create(school.Id, campusId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
