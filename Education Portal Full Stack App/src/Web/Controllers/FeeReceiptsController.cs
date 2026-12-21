@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Commands.CollectFeePayment;
+using EducationPortal.Application.Fees.Commands.ReverseFeeReceipt;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,7 +11,8 @@ namespace EducationPortal.Web.Controllers;
 [Microsoft.AspNetCore.Authorization.Authorize]
 public class FeeReceiptsController(
     IRequestRules rules,
-    CollectFeePaymentCommandHandler collectPayment) : ApiControllerBase
+    CollectFeePaymentCommandHandler collectPayment,
+    ReverseFeeReceiptCommandHandler reverseReceipt) : ApiControllerBase
 {
     [HttpPost]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
@@ -20,5 +22,18 @@ public class FeeReceiptsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await collectPayment.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/reversal")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Reverse a counter receipt")]
+    [EndpointDescription("Reverses a receipt with a reason and gives the amount back to the invoice's balance. The collector cannot approve their own reversal, and a receipt is reversed once. Needs the Fees module with the Approve right on the receipt's campus.")]
+    public async Task<IActionResult> ReverseFeeReceipt(Guid id, ReverseFeeReceiptCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { ReceiptId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await reverseReceipt.Handle(request, cancellationToken);
+        return NoContent();
     }
 }
