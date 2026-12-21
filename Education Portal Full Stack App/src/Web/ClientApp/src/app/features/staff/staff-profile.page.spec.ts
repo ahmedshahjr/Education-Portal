@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { StaffProfilePage } from './staff-profile.page';
 
@@ -16,6 +17,7 @@ const setup = (id: string) => {
       provideHttpClientTesting(),
       provideRouter([]),
       { provide: API_BASE_URL, useValue: '' },
+      { provide: RightsService, useValue: { can: () => true, canAnywhere: () => true, isParent: () => false } },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['id', id]]) as never } } },
     ],
   });
@@ -76,5 +78,52 @@ describe('StaffProfilePage', () => {
       expect(element.textContent).toContain('85000');
       expect(element.textContent).toContain('Pending');
     });
+  });
+
+  it('refuses an invalid IBAN before any request is sent, and sends a valid one to the server', async () => {
+    const { fixture, http, element } = setup('staff-3');
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/StaffProfiles/staff-3').flush(
+      json({
+        id: 'staff-3',
+        employeeCode: 'EMP-0002-0003',
+        firstName: 'Sara',
+        lastName: 'Noor',
+        campusName: 'North Campus',
+        track: 'Teaching',
+        contractType: 'Permanent',
+        highestQualification: 'BSc',
+        maxWeeklyPeriods: 20,
+        substituteEligible: false,
+        joiningDate: '2026-08-01',
+        regionalStaffIdLast4: '1234',
+        ibanLast4: '0000',
+      }),
+    );
+    http.expectOne((r) => r.url === '/api/StaffProfiles/staff-3/salary-changes').flush(json([]));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Bank account ending in');
+    });
+
+    const control = fixture.componentInstance['ibanControl'];
+    control.setValue('DE00 1234');
+    control.markAsTouched();
+    fixture.detectChanges();
+    expect(control.invalid).toBe(true);
+    http.expectNone((r) => r.url === '/api/StaffProfiles/staff-3' && r.method === 'PUT');
+
+    control.setValue('GB82 WEST 1234 5698 7654 32');
+    fixture.componentInstance['regionalStaffIdControl'].setValue('EMP-77');
+    fixture.componentInstance['saveSecureDetails']();
+    const request = http.expectOne((r) => r.url === '/api/StaffProfiles/staff-3/secure-details');
+    expect(JSON.parse(request.request.body as string)).toEqual({
+      id: 'staff-3',
+      regionalStaffId: 'EMP-77',
+      iban: 'GB82 WEST 1234 5698 7654 32',
+    });
+    request.flush(null);
   });
 });

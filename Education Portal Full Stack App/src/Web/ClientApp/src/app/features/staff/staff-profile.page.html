@@ -86,3 +86,41 @@
     }
   </mat-card-content>
 </mat-card>
+
+@if (profile() && canEditSecure()) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-staff__section" i18n="@@staff.secureHeading">Staff ID and bank account</h2>
+
+      @if (secureError(); as message) {
+        <p class="mm-staff__error" role="alert">{{ message }}</p>
+      }
+
+      @if (profile(); as p) {
+        <p>
+          <span i18n="@@staff.regionalStaffIdSaved">Regional staff ID ending in</span> {{ p.regionalStaffIdLast4 || '-' }}
+          &middot;
+          <span i18n="@@staff.ibanSaved">Bank account ending in</span> {{ p.ibanLast4 || '-' }}
+        </p>
+      }
+
+      <form class="mm-staff__form" (submit)="$event.preventDefault(); saveSecureDetails()">
+        <mat-form-field>
+          <mat-label i18n="@@staff.regionalStaffId">Regional staff ID</mat-label>
+          <input matInput [formControl]="regionalStaffIdControl" maxlength="30" autocomplete="off" />
+          @if (regionalStaffIdControl.invalid && regionalStaffIdControl.touched) {
+            <mat-error i18n="@@staff.regionalStaffIdInvalid">Use letters, digits and dashes, up to 30 characters.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label i18n="@@staff.iban">Bank account (IBAN)</mat-label>
+          <input matInput [formControl]="ibanControl" autocomplete="off" />
+          @if (ibanControl.invalid && ibanControl.touched) {
+            <mat-error i18n="@@staff.ibanInvalid">Enter a valid IBAN, 15 to 34 characters.</mat-error>
+          }
+        </mat-form-field>
+        <button mat-flat-button type="submit" i18n="@@staff.secureSave">Save</button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+}

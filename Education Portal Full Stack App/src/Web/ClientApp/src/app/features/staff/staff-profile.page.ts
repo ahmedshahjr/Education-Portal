@@ -16,6 +16,7 @@ import {
   ModuleCode,
   NonTeachingDepartment,
   RequestSalaryChangeCommand,
+  SetStaffSecureDetailsCommand,
   SalaryChangeDto,
   SalaryChangeStatus,
   ShiftRoster,
@@ -23,7 +24,16 @@ import {
   StaffProfilesClient,
   StaffTrack,
 } from '../../web-api-client';
-import { contractLabel, departmentLabel, salaryStatusLabel, shiftLabel, STAFF_SALARY_MAX, trackLabel } from './staff.logic';
+import {
+  contractLabel,
+  departmentLabel,
+  ibanValidator,
+  regionalStaffIdValidator,
+  salaryStatusLabel,
+  shiftLabel,
+  STAFF_SALARY_MAX,
+  trackLabel,
+} from './staff.logic';
 
 /**
  * One staff member's profile (HR & Payroll module, EDP-52): the contract, and the fields of their track only. Another school's
@@ -64,14 +74,56 @@ export class StaffProfilePage implements OnInit {
   ]);
   protected readonly canRequestSalary = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit);
   protected readonly canDecideSalary = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve);
+  protected readonly canEditSecure = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit);
+  protected readonly regionalStaffIdControl = new FormControl<string>('', { nonNullable: true, validators: [regionalStaffIdValidator()] });
+  protected readonly ibanControl = new FormControl<string>('', { nonNullable: true, validators: [ibanValidator()] });
+  protected readonly secureError = signal<string | null>(null);
 
   ngOnInit(): void {
+    this.loadProfile();
+    this.loadSalaryChanges();
+  }
+
+  protected loadProfile(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     this.client.getStaffProfile(id).subscribe({
       next: (profile) => this.profile.set(profile),
       error: (err: unknown) => this.loadError.set(problemMessages(err)[0] ?? ''),
     });
-    this.loadSalaryChanges();
+  }
+
+  /** Saves the regional staff id and/or the IBAN. An empty field leaves the saved value unchanged; the server encrypts both. */
+  protected saveSecureDetails(): void {
+    const regionalStaffId = this.regionalStaffIdControl.value.trim();
+    const iban = this.ibanControl.value.trim();
+    if (this.regionalStaffIdControl.invalid || this.ibanControl.invalid) {
+      this.regionalStaffIdControl.markAsTouched();
+      this.ibanControl.markAsTouched();
+      return;
+    }
+    if (regionalStaffId === '' && iban === '') {
+      return;
+    }
+    const id = this.route.snapshot.paramMap.get('id') ?? '';
+    this.client
+      .setSecureDetails(
+        id,
+        new SetStaffSecureDetailsCommand({
+          id,
+          regionalStaffId: regionalStaffId === '' ? undefined : regionalStaffId,
+          iban: iban === '' ? undefined : iban,
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.regionalStaffIdControl.reset('');
+          this.ibanControl.reset('');
+          this.secureError.set(null);
+          this.toast.success($localize`:@@staff.secureSaved:Staff ID and bank account saved.`);
+          this.loadProfile();
+        },
+        error: (err: unknown) => this.secureError.set(problemMessages(err)[0] ?? ''),
+      });
   }
 
   protected loadSalaryChanges(): void {

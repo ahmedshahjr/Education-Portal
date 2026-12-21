@@ -16,6 +16,9 @@ export const STAFF_MIN_WEEKLY_PERIODS = 1;
 export const STAFF_MAX_WEEKLY_PERIODS = 45;
 export const STAFF_QUALIFICATION_MAX_LENGTH = 100;
 export const STAFF_DESIGNATION_MAX_LENGTH = 100;
+export const STAFF_IBAN_MIN_LENGTH = 15;
+export const STAFF_IBAN_MAX_LENGTH = 34;
+export const STAFF_REGIONAL_ID_MAX_LENGTH = 30;
 
 /** A staff member must be at least 18 on the given day (the server's StaffTooYoung). Blank dates are left to `required`. */
 export function adultOnValidator(today: Date): ValidatorFn {
@@ -139,4 +142,49 @@ export function shiftLabel(shift: ShiftRoster): string {
 /** The shift is sent as the generated client's `ShiftRoster2` type; see `departmentForApi` for why. */
 export function shiftForApi(value: ShiftRoster | null | undefined): ShiftRoster2 | undefined {
   return value ? (value as unknown as ShiftRoster2) : undefined;
+}
+
+/**
+ * Mirrors the server's IBAN rule (ISO 13616, mod-97): spaces are ignored, letters are upper-cased, the length is 15 to 34,
+ * two letters and two digits come first, and the rearranged number leaves remainder 1.
+ */
+export function isValidIban(value: string): boolean {
+  const iban = value.replace(/\s+/g, '').toUpperCase();
+  if (iban.length < STAFF_IBAN_MIN_LENGTH || iban.length > STAFF_IBAN_MAX_LENGTH) {
+    return false;
+  }
+
+  if (!/^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/.test(iban)) {
+    return false;
+  }
+
+  let remainder = 0;
+  for (const ch of iban.slice(4) + iban.slice(0, 4)) {
+    const digits = /[0-9]/.test(ch) ? ch : String(ch.charCodeAt(0) - 55);
+    for (const digit of digits) {
+      remainder = (remainder * 10 + Number(digit)) % 97;
+    }
+  }
+
+  return remainder === 1;
+}
+
+/** An empty IBAN leaves the saved one unchanged; a filled one must be valid. */
+export function ibanValidator(): ValidatorFn {
+  return (control) => {
+    const value = typeof control.value === 'string' ? control.value.trim() : '';
+    return value === '' || isValidIban(value) ? null : { iban: true };
+  };
+}
+
+/** An empty regional staff id leaves the saved one unchanged; a filled one uses letters, digits and dashes, up to 30. */
+export function regionalStaffIdValidator(): ValidatorFn {
+  return (control) => {
+    const value = typeof control.value === 'string' ? control.value.trim() : '';
+    if (value === '') {
+      return null;
+    }
+
+    return value.length <= STAFF_REGIONAL_ID_MAX_LENGTH && /^[A-Za-z0-9-]+$/.test(value) ? null : { regionalStaffId: true };
+  };
 }
