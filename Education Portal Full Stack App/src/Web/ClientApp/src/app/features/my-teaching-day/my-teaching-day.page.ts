@@ -8,7 +8,7 @@ import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.log
 import { MarkSheetSummaryDto, MarkSheetStatus } from '../../web-api-client';
 import { DayLessonsComponent } from './day-lessons.component';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
-import { MyTeachingDayApi } from './my-teaching-day.api';
+import { MyDailyRegisterRow, MyTeachingDayApi } from './my-teaching-day.api';
 
 /**
  * The teacher's own day (EDP-18): today's lessons, in time order. The server limits the list to the signed-in teacher's
@@ -33,10 +33,37 @@ export class MyTeachingDayPage {
   protected readonly sheets = signal<readonly MarkSheetSummaryDto[] | null>(null);
   protected readonly sheetsError = signal<string | null>(null);
 
+  /** Whether the school has the Attendance module, so the registers section is shown. */
+  protected readonly attendanceOn = this.modules.isEnabled(MODULE_CODES.attendance);
+  protected readonly registers = signal<readonly MyDailyRegisterRow[] | null>(null);
+  protected readonly registersError = signal<string | null>(null);
+
   constructor() {
     if (this.examsOn) {
       this.loadSheets();
     }
+    if (this.attendanceOn) {
+      this.loadRegisters();
+    }
+  }
+
+  protected loadRegisters(): void {
+    this.registersError.set(null);
+    this.registers.set(null);
+    this.api.listRegisters().subscribe({
+      next: (rows) => this.registers.set(rows),
+      error: (error: unknown) => this.registersError.set(problemMessages(error)[0]),
+    });
+  }
+
+  /** The state of a course's register for today, as the teacher reads it. */
+  protected registerLabel(row: MyDailyRegisterRow): string {
+    if (row.locked) {
+      return $localize`:@@myTeachingDay.registerLocked:Locked`;
+    }
+    return row.saved
+      ? $localize`:@@myTeachingDay.registerSaved:Saved`
+      : $localize`:@@myTeachingDay.registerNotTaken:Not taken yet`;
   }
 
   protected loadSheets(): void {
