@@ -183,6 +183,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
 
+    public DbSet<Assignment> Assignments => Set<Assignment>();
+
     public DbSet<AttendanceRegister> AttendanceRegisters => Set<AttendanceRegister>();
 
     public DbSet<AttendanceMark> AttendanceMarks => Set<AttendanceMark>();

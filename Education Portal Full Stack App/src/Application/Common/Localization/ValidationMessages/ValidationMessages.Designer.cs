@@ -1291,6 +1291,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to An assignment is due before it is published.
+        /// </summary>
+        internal static string HomeworkDueBeforePublished {
+            get {
+                return ResourceManager.GetString("HomeworkDueBeforePublished", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A lesson ends after it starts.
         /// </summary>
         internal static string TimetableEndsAfterStart {

@@ -486,6 +486,9 @@
   <data name="TimetableClassClash" xml:space="preserve">
     <value>الصف لديه حصة بالفعل في هذا الوقت (الحصة {0}).</value>
   </data>
+  <data name="HomeworkDueBeforePublished" xml:space="preserve">
+    <value>يجب أن يكون موعد تسليم الواجب بعد نشره.</value>
+  </data>
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>تنتهي الحصة بعد بدايتها.</value>
   </data>

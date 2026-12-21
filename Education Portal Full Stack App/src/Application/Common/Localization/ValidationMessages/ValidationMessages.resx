@@ -486,6 +486,9 @@
   <data name="TimetableClassClash" xml:space="preserve">
     <value>The class already has a lesson at this time (lesson {0}).</value>
   </data>
+  <data name="HomeworkDueBeforePublished" xml:space="preserve">
+    <value>An assignment is due before it is published.</value>
+  </data>
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>A lesson ends after it starts.</value>
   </data>
