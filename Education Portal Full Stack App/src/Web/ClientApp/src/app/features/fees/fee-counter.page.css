@@ -1,0 +1,17 @@
+.fee-counter__campus {
+  min-width: 16rem;
+}
+
+.fee-counter__heading {
+  margin-block: 1.5rem 0.5rem;
+}
+
+.fee-counter__form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 32rem;
+}
+
+.fee-counter__receipt {
+  margin-block-start: 1rem;
+}

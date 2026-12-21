@@ -42,6 +42,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'fee-concessions', label: $localize`:@@nav.feeConcessions:Fee concessions`, icon: 'receipt', route: '/fees/concessions', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
       { id: 'fee-schedules', label: $localize`:@@nav.feeSchedules:Fee schedules`, icon: 'receipt', route: '/fees/schedules', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
       { id: 'fee-invoices', label: $localize`:@@nav.feeInvoices:Fee invoices`, icon: 'receipt', route: '/fees/invoices', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
+      { id: 'fee-counter', label: $localize`:@@nav.feeCounter:Fee counter`, icon: 'receipt', route: '/fees/counter', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.Create },
       { id: 'inventory', label: $localize`:@@nav.inventory:Inventory`, icon: 'blocks', route: '/inventory', access: 'school-user', module: MODULE_CODES.inventory, right: AccessRight.View },
       { id: 'data-locks', label: $localize`:@@nav.dataLocks:Period data locks`, icon: 'lock', route: '/data-locks', access: 'school-user', module: MODULE_CODES.dataLocks, right: AccessRight.View },
       { id: 'chart-of-accounts', label: $localize`:@@nav.chartOfAccounts:Chart of accounts`, icon: 'book-open', route: '/chart-of-accounts', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
