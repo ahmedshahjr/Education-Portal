@@ -35,3 +35,23 @@
 .mm-staff__facts dd {
   margin: 0;
 }
+
+.mm-staff__section {
+  margin-block: 0 var(--mm-space-3, 12px);
+  font: inherit;
+  font-weight: 600;
+}
+
+.mm-staff__list {
+  margin: 0 0 var(--mm-space-3, 12px);
+  padding: 0;
+  list-style: none;
+}
+
+.mm-staff__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mm-space-2, 8px);
+  padding-block: var(--mm-space-1, 4px);
+}
