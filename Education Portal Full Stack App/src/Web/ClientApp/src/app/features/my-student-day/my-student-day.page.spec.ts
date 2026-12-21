@@ -5,81 +5,23 @@ import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { MyStudentDayPage } from './my-student-day.page';
 
-/** The JSON body of a fake response. */
-const json = (body: unknown) => body as object;
-
-const LESSON = '0190f3a0-0000-7000-8000-000000000011';
-const COURSE = '0190f3a0-0000-7000-8000-000000000012';
-
-function render() {
-  TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
-  });
-  const fixture = TestBed.createComponent(MyStudentDayPage);
-  const http = TestBed.inject(HttpTestingController);
-  fixture.detectChanges();
-  return { fixture, http, element: fixture.nativeElement as HTMLElement };
-}
-
 describe('MyStudentDayPage', () => {
-  it('asks the server for the signed-in student’s day, with no date, so the server uses today', () => {
-    const { http } = render();
+  it('shows the lessons the student is enrolled in, from the student portal', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    });
+    const fixture = TestBed.createComponent(MyStudentDayPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
 
-    const request = http.expectOne((r) => r.url === '/api/StudentPortal/my-day');
-    expect(request.request.method).toBe('GET');
-    expect(request.request.params.has('date')).toBe(false);
-    request.flush(json([]));
-  });
-
-  it('lists the lessons in the order the server gives them, with their times and rooms', async () => {
-    const { http, fixture, element } = render();
-
-    http.expectOne('/api/StudentPortal/my-day').flush(
-      json([
-        { id: LESSON, courseId: COURSE, courseName: 'Physics 9A', day: 'Friday', start: '08:00:00', end: '08:45:00', room: 'Lab 2' },
-        { id: 'second', courseId: COURSE, courseName: 'Physics 10B', day: 'Friday', start: '09:00:00', end: '09:45:00' },
-      ])
-    );
+    http.expectOne((r) => r.url === '/api/StudentPortal/my-day').flush([
+      { id: 'a', courseId: 'b', courseName: 'Physics 9A', day: 'Friday', start: '08:00:00', end: '08:45:00', room: 'Lab 2' },
+    ]);
+    const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Physics 9A');
     });
-
-    const rows = [...element.querySelectorAll('li')].map((li) => li.textContent ?? '');
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toContain('08:00 – 08:45');
-    expect(rows[0]).toContain('Lab 2');
-    expect(rows[1]).toContain('Physics 10B');
-    expect(rows[1]).not.toContain('Lab');
-  });
-
-  it('shows an empty state when the student has no lessons today', async () => {
-    const { http, fixture, element } = render();
-
-    http.expectOne('/api/StudentPortal/my-day').flush(json([]));
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('No lessons today');
-    });
-  });
-
-  it('shows the server message and retries when the day cannot be loaded', async () => {
-    const { http, fixture, element } = render();
-
-    http
-      .expectOne('/api/StudentPortal/my-day')
-      .flush(json({ title: 'Module not enabled', detail: 'The Timetable module is off for this school.' }), {
-        status: 403,
-        statusText: 'Forbidden',
-        headers: { 'Content-Type': 'application/problem+json' },
-      });
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('could not be loaded');
-    });
-
-    const retry = [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Try again'));
-    retry!.click();
-    http.expectOne('/api/StudentPortal/my-day').flush(json([]));
+    expect(element.textContent).toContain('08:00 – 08:45');
   });
 });

@@ -5,8 +5,8 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
-import { weekdayLabel } from '../timetable/timetable.logic';
-import { MarkSheetSummaryDto, MarkSheetStatus, TimetableSlotDto } from '../../web-api-client';
+import { MarkSheetSummaryDto, MarkSheetStatus } from '../../web-api-client';
+import { DayLessonsComponent } from './day-lessons.component';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { MyTeachingDayApi } from './my-teaching-day.api';
 
@@ -16,7 +16,7 @@ import { MyTeachingDayApi } from './my-teaching-day.api';
  */
 @Component({
   selector: 'app-my-teaching-day-page',
-  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent],
+  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-teaching-day.page.html',
   styleUrl: './my-teaching-day.page.css',
@@ -24,8 +24,8 @@ import { MyTeachingDayApi } from './my-teaching-day.api';
 export class MyTeachingDayPage {
   private readonly api = inject(MyTeachingDayApi);
 
-  protected readonly lessons = signal<readonly TimetableSlotDto[] | null>(null);
-  protected readonly loadError = signal<string | null>(null);
+  /** The lessons of today, shown by the lessons list. */
+  protected readonly loadLessons = () => this.api.listLessons(null);
 
   private readonly modules = inject(ModulesService);
   /** Whether the school has the Exams module, so the mark sheets section is shown. */
@@ -34,7 +34,6 @@ export class MyTeachingDayPage {
   protected readonly sheetsError = signal<string | null>(null);
 
   constructor() {
-    this.load();
     if (this.examsOn) {
       this.loadSheets();
     }
@@ -66,23 +65,5 @@ export class MyTeachingDayPage {
       case MarkSheetStatus.Approved:
         return $localize`:@@myTeachingDay.sheetApproved:Approved`;
     }
-  }
-
-  protected load(): void {
-    this.loadError.set(null);
-    this.lessons.set(null);
-    this.api.listLessons(null).subscribe({
-      next: (rows) => this.lessons.set(rows),
-      error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
-    });
-  }
-
-  protected day(lesson: TimetableSlotDto): string {
-    return weekdayLabel(lesson.day);
-  }
-
-  /** The start or end time as HH:mm, from the server's time of day. */
-  protected time(value: string): string {
-    return value.slice(0, 5);
   }
 }

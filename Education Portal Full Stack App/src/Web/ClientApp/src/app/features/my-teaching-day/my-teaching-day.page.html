@@ -7,41 +7,7 @@
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    @if (loadError(); as message) {
-      <app-empty-state
-        icon="alert-triangle"
-        title="Your lessons could not be loaded"
-        i18n-title="@@myTeachingDay.loadError"
-        [description]="message"
-        actionLabel="Try again"
-        i18n-actionLabel="@@common.tryAgain"
-        (action)="load()"
-      />
-    } @else if (lessons(); as rows) {
-      @if (rows.length === 0) {
-        <app-empty-state
-          icon="clock"
-          title="No lessons today"
-          i18n-title="@@myTeachingDay.empty"
-          description="You have no lessons on the timetable for this day."
-          i18n-description="@@myTeachingDay.emptyDescription"
-        />
-      } @else {
-        <ol class="mm-my-day__list" aria-label="Today's lessons" i18n-aria-label="@@myTeachingDay.listLabel">
-          @for (lesson of rows; track lesson.id) {
-            <li class="mm-my-day__row">
-              <span class="mm-my-day__time">{{ time(lesson.start) }} – {{ time(lesson.end) }}</span>
-              <span class="mm-my-day__course">{{ lesson.courseName }}</span>
-              @if (lesson.room) {
-                <span class="mm-my-day__room">{{ lesson.room }}</span>
-              }
-            </li>
-          }
-        </ol>
-      }
-    } @else {
-      <app-loading-state />
-    }
+    <app-day-lessons [source]="loadLessons" />
   </mat-card-content>
 </mat-card>
 
