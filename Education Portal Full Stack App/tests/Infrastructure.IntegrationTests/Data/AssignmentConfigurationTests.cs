@@ -38,4 +38,23 @@ public class AssignmentConfigurationTests
 
         index.IsUnique.ShouldBeFalse();
     }
+
+    [Test]
+    public void ShouldKeepOneSubmissionPerStudentAndAssignment()
+    {
+        var builder = new ModelBuilder();
+        builder.ApplyConfiguration(new AssignmentSubmissionConfiguration());
+
+        var index = builder.Model.FindEntityType(typeof(AssignmentSubmission))!
+            .GetIndexes()
+            .Single(i => i.Properties.Select(p => p.Name).SequenceEqual([
+                nameof(AssignmentSubmission.SchoolId),
+                nameof(AssignmentSubmission.AssignmentId),
+                nameof(AssignmentSubmission.StudentUserDetailsId),
+            ]));
+
+        index.IsUnique.ShouldBeTrue();
+        builder.Model.FindEntityType(typeof(AssignmentSubmission))!.FindProperty(nameof(AssignmentSubmission.Feedback))!.GetMaxLength()
+            .ShouldBe(Assignment.FeedbackMaxLength);
+    }
 }

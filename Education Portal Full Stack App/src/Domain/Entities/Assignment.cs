@@ -11,13 +11,14 @@ public class Assignment : BaseAuditableEntity, ITenantOwned
 {
     public const int TitleMaxLength = 200;
     public const int InstructionsMaxLength = 4000;
+    public const int FeedbackMaxLength = 1000;
 
     private Assignment()
     {
         // For EF Core.
     }
 
-    private Assignment(int schoolId, int courseId, int campusId, string title, string? instructions, DateTimeOffset publishedAt, DateTimeOffset dueAt, AssignmentSubmissionMode submissionMode)
+    private Assignment(int schoolId, int courseId, int campusId, string title, string? instructions, DateTimeOffset publishedAt, DateTimeOffset dueAt, AssignmentSubmissionMode submissionMode, decimal? maxMarks)
     {
         SchoolId = schoolId;
         CourseId = courseId;
@@ -27,9 +28,10 @@ public class Assignment : BaseAuditableEntity, ITenantOwned
         PublishedAt = publishedAt;
         DueAt = dueAt;
         SubmissionMode = submissionMode;
+        MaxMarks = maxMarks;
     }
 
-    public static Assignment Create(int schoolId, int courseId, int campusId, string title, string? instructions, DateTimeOffset publishedAt, DateTimeOffset dueAt, AssignmentSubmissionMode submissionMode)
+    public static Assignment Create(int schoolId, int courseId, int campusId, string title, string? instructions, DateTimeOffset publishedAt, DateTimeOffset dueAt, AssignmentSubmissionMode submissionMode, decimal? maxMarks)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(courseId);
@@ -54,7 +56,12 @@ public class Assignment : BaseAuditableEntity, ITenantOwned
             throw new ArgumentException("An assignment is due at or after the time it is published.", nameof(dueAt));
         }
 
-        return new Assignment(schoolId, courseId, campusId, trimmedTitle, trimmedInstructions, publishedAt, dueAt, submissionMode);
+        if (maxMarks is { } marks && marks <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxMarks), "Maximum marks are above zero.");
+        }
+
+        return new Assignment(schoolId, courseId, campusId, trimmedTitle, trimmedInstructions, publishedAt, dueAt, submissionMode, maxMarks);
     }
 
     public int SchoolId { get; private set; }
@@ -72,4 +79,7 @@ public class Assignment : BaseAuditableEntity, ITenantOwned
     public DateTimeOffset DueAt { get; private set; }
 
     public AssignmentSubmissionMode SubmissionMode { get; private set; }
+
+    /// <summary>The most marks a student can get, or null when the assignment is not scored.</summary>
+    public decimal? MaxMarks { get; private set; }
 }

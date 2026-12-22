@@ -1492,15 +1492,22 @@
       <FileName>Enums\PromotionDecision.cs</FileName>
     </TypeIdentifier>
   </Enum>
-  <Class Name="EducationPortal.Domain.Entities.SubstituteAssignment" Collapsed="true">
+  <Class Name="EducationPortal.Domain.Entities.AssignmentSubmission" Collapsed="true">
     <Position X="0.5" Y="89.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\AssignmentSubmission.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.SubstituteAssignment" Collapsed="true">
+    <Position X="0.5" Y="91.75" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\SubstituteAssignment.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Enum Name="EducationPortal.Domain.Enums.SubstitutionStatus" Collapsed="true">
-    <Position X="2.75" Y="89.25" Width="1.75" />
+    <Position X="2.75" Y="91.75" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\SubstitutionStatus.cs</FileName>
