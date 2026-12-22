@@ -126,6 +126,7 @@ public static class DatabaseSchemas
         [typeof(Score)] = Academics,
         [typeof(TimetableSlot)] = Academics,
         [typeof(Assignment)] = Lms,
+        [typeof(AssignmentSubmission)] = Lms,
         [typeof(AttendanceRegister)] = Attendance,
         [typeof(ExamTerm)] = Exams,
         [typeof(ExamPaper)] = Exams,

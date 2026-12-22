@@ -11,4 +11,5 @@ public sealed record AssignmentDto(
     string? Instructions,
     DateTimeOffset PublishedAt,
     DateTimeOffset DueAt,
-    AssignmentSubmissionMode SubmissionMode);
+    AssignmentSubmissionMode SubmissionMode,
+    decimal? MaxMarks);

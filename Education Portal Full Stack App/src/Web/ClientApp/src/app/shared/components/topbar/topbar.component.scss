@@ -82,3 +82,15 @@
   width: 15rem;
   margin-inline-end: 8px;
 }
+
+.mm-shortcuts {
+  width: min(360px, 90vw);
+  padding: 8px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.mm-shortcuts .mm-apps-tile {
+  text-decoration: none;
+  color: inherit;
+}

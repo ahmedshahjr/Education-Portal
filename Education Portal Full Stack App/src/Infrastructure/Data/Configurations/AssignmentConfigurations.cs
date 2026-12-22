@@ -17,3 +17,17 @@ public class AssignmentConfiguration : IEntityTypeConfiguration<Assignment>
         builder.HasIndex(a => new { a.SchoolId, a.CourseId, a.PublishedAt });
     }
 }
+
+public class AssignmentSubmissionConfiguration : IEntityTypeConfiguration<AssignmentSubmission>
+{
+    public void Configure(EntityTypeBuilder<AssignmentSubmission> builder)
+    {
+        builder.Property(s => s.Feedback).HasMaxLength(Assignment.FeedbackMaxLength);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(s => s.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Assignment>().WithMany().HasForeignKey(s => s.AssignmentId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(s => s.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // One submission per student and assignment, so a regrade updates the row (EDP-61).
+        builder.HasIndex(s => new { s.SchoolId, s.AssignmentId, s.StudentUserDetailsId }).IsUnique();
+    }
+}

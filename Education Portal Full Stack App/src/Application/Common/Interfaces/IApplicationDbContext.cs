@@ -94,6 +94,8 @@ public interface IApplicationDbContext
 
     DbSet<Assignment> Assignments { get; }
 
+    DbSet<AssignmentSubmission> AssignmentSubmissions { get; }
+
     DbSet<GradingScale> GradingScales { get; }
 
     DbSet<GradingBand> GradingBands { get; }
