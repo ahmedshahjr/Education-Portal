@@ -52,6 +52,7 @@ public static class DatabaseSchemas
         [typeof(ExitClearance)] = Schools,
         [typeof(Club)] = Academics,
         [typeof(ClubMembership)] = Academics,
+        [typeof(HomeroomAssignment)] = Academics,
         [typeof(InventoryUnit)] = Schools,
         [typeof(AssetCustodyLog)] = Schools,
         [typeof(ParentStudent)] = Schools,
@@ -94,6 +95,7 @@ public static class DatabaseSchemas
         [typeof(FeeInstallment)] = Fees,
         [typeof(FeeReceipt)] = Fees,
         [typeof(FeeReceiptReversal)] = Fees,
+        [typeof(FeeReceiptPosting)] = Fees,
         [typeof(SyncOperation)] = Sync,
         [typeof(DualPaymentConflict)] = Sync,
 

@@ -98,6 +98,8 @@ public interface IApplicationDbContext
 
     DbSet<ClubMembership> ClubMemberships { get; }
 
+    DbSet<HomeroomAssignment> HomeroomAssignments { get; }
+
     DbSet<Assignment> Assignments { get; }
 
     DbSet<AssignmentSubmission> AssignmentSubmissions { get; }
@@ -147,6 +149,8 @@ public interface IApplicationDbContext
     DbSet<FeeReceiptReversal> FeeReceiptReversals { get; }
 
     DbSet<FeePosting> FeePostings { get; }
+
+    DbSet<FeeReceiptPosting> FeeReceiptPostings { get; }
 
     DbSet<FeeInstallment> FeeInstallments { get; }
     DbSet<SchoolPhoto> SchoolPhotos { get; }

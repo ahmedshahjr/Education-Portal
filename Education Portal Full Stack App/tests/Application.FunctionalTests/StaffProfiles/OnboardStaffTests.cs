@@ -39,6 +39,7 @@ public class OnboardStaffTests : TestBase
 
         var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
         profile.Track.ShouldBe(StaffTrack.Teaching);
+        profile.PersonId.ShouldBe(teacher);
         profile.EmployeeCode.ShouldBe($"EMP-{campusCode}-0001");
         profile.HighestQualification.ShouldBe("MSc Mathematics");
         profile.MaxWeeklyPeriods.ShouldBe(24);

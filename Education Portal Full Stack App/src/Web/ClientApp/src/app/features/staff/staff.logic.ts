@@ -1,5 +1,7 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import {
+  ClearanceStanding,
+  ClearanceType,
   Department,
   NonTeachingDepartment,
   SalaryChangeStatus,
@@ -11,6 +13,36 @@ import {
 import { ageOn } from '../../shared/validation/date-validators';
 
 /** The limits the server checks (StaffProfile), repeated here so the form says what is wrong before it is sent. */
+/** The label of a clearance type, in the user's language. Same message ids as the staff clearances screen. */
+export function clearanceTypeLabel(type: ClearanceType): string {
+  switch (type) {
+    case ClearanceType.DrivingLicence:
+      return $localize`:@@staffClearances.type.drivingLicence:Driving licence`;
+    case ClearanceType.PoliceClearance:
+      return $localize`:@@staffClearances.type.policeClearance:Police clearance`;
+    case ClearanceType.GoodConductCertificate:
+      return $localize`:@@staffClearances.type.goodConduct:Good conduct certificate`;
+    case ClearanceType.TeachingPermit:
+      return $localize`:@@staffClearances.type.teachingPermit:Teaching permit`;
+  }
+}
+
+/** The label of a clearance's standing today, in the user's language. Same message ids as the staff clearances screen. */
+export function clearanceStandingLabel(standing: ClearanceStanding): string {
+  switch (standing) {
+    case ClearanceStanding.Pending:
+      return $localize`:@@staffClearances.standing.pending:Pending`;
+    case ClearanceStanding.Verified:
+      return $localize`:@@staffClearances.standing.verified:Verified`;
+    case ClearanceStanding.ExpiringSoon:
+      return $localize`:@@staffClearances.standing.expiringSoon:Expiring soon`;
+    case ClearanceStanding.Expired:
+      return $localize`:@@staffClearances.standing.expired:Expired`;
+    case ClearanceStanding.Failed:
+      return $localize`:@@staffClearances.standing.failed:Failed`;
+  }
+}
+
 export const STAFF_MIN_AGE = 18;
 export const STAFF_MIN_WEEKLY_PERIODS = 1;
 export const STAFF_MAX_WEEKLY_PERIODS = 45;
