@@ -1417,6 +1417,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Please confirm that you agree to the privacy and data notice before you send this.
+        /// </summary>
+        internal static string PublicEnquiryConsentRequired {
+            get {
+                return ResourceManager.GetString("PublicEnquiryConsentRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to An event ends after it starts.
         /// </summary>
         internal static string EventEndsAfterStart {

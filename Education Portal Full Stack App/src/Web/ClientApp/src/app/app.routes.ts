@@ -11,6 +11,7 @@ import {
 } from './core/auth/auth.guards';
 import { AccessRight } from './web-api-client';
 import { MODULE_CODES } from './core/modules/modules.service';
+import { publicSiteMatchGuard } from './features/public-site/public-site.guard';
 
 export const routes: Routes = [
   {
@@ -43,6 +44,14 @@ export const routes: Routes = [
       import('./features/account/change-password.page').then(
         (m) => m.ChangePasswordPage,
       ),
+  },
+  {
+    // The root address: a visitor sees the school's public microsite, a signed-in user the app below (EDP-73).
+    path: '',
+    pathMatch: 'full',
+    canMatch: [publicSiteMatchGuard],
+    loadComponent: () =>
+      import('./features/public-site/public-site.page').then((m) => m.PublicSitePage),
   },
   {
     path: '',
