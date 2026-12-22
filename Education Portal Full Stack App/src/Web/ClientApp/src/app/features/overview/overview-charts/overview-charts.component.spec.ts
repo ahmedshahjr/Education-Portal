@@ -13,7 +13,12 @@ const campus = (id: string, schoolName: string) =>
     cityName: undefined,
   });
 
-const school = (name: string, isActive: boolean, campusCount: number): SchoolCampusOverviewDto =>
+const school = (
+  name: string,
+  isActive: boolean,
+  campusCount: number,
+  subscriptionStatus?: string
+): SchoolCampusOverviewDto =>
   new SchoolCampusOverviewDto({
     id: `${name}-id`,
     name,
@@ -21,6 +26,8 @@ const school = (name: string, isActive: boolean, campusCount: number): SchoolCam
     countryName: 'Pakistan',
     isActive,
     campuses: Array.from({ length: campusCount }, (_, i) => campus(`${name}-c${i}`, name)),
+    // The generated type for this field is a class, so the test sets the string the server sends.
+    subscriptionStatus: subscriptionStatus as unknown as SchoolCampusOverviewDto['subscriptionStatus'],
   });
 
 function render(schools: SchoolCampusOverviewDto[]) {
@@ -34,12 +41,30 @@ describe('OverviewChartsComponent (integration)', () => {
   it('draws the status donut from the real active and inactive counts', () => {
     const el = render([school('Alpha', true, 2), school('Beta', false, 1), school('Gamma', true, 3)]);
 
-    const svg = el.querySelector('svg.mm-donut__svg');
+    const [activeDonut] = el.querySelectorAll('.mm-donut');
+    const svg = activeDonut.querySelector('svg.mm-donut__svg');
     expect(svg?.getAttribute('aria-label')).toContain('2 active and 1 inactive');
-    expect(el.querySelector('.mm-donut__total')?.textContent?.trim()).toBe('3');
-    const legend = [...el.querySelectorAll('.mm-chart-legend__value')].map((node) => node.textContent?.trim());
+    expect(activeDonut.querySelector('.mm-donut__total')?.textContent?.trim()).toBe('3');
+    const legend = [...activeDonut.querySelectorAll('.mm-chart-legend__value')].map((node) => node.textContent?.trim());
     expect(legend).toEqual(['2', '1']);
-    expect(el.querySelectorAll('.mm-donut__segment').length).toBe(2);
+    expect(activeDonut.querySelectorAll('.mm-donut__segment').length).toBe(2);
+  });
+
+  it('draws the subscription donut from each school\'s real subscription status, with no subscription counted apart', () => {
+    const el = render([
+      school('Alpha', true, 1, 'Trial'),
+      school('Beta', true, 1, 'Active'),
+      school('Gamma', true, 1, 'PastDue'),
+      school('Delta', false, 1, 'Suspended'),
+      school('Epsilon', true, 1),
+    ]);
+
+    const [, subDonut] = el.querySelectorAll('.mm-donut');
+    const svg = subDonut.querySelector('svg.mm-donut__svg');
+    expect(svg?.getAttribute('aria-label')).toContain('1 on trial, 1 on an active plan, 1 past due, 1 suspended and 1 with no subscription');
+    const legend = [...subDonut.querySelectorAll('.mm-chart-legend__value')].map((node) => node.textContent?.trim());
+    expect(legend).toEqual(['1', '1', '1', '1', '1']);
+    expect(subDonut.querySelectorAll('.mm-donut__segment').length).toBe(5);
   });
 
   it('lists campuses per school as bars sorted by count, with the widest bar at 100%', () => {

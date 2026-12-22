@@ -2405,6 +2405,13 @@
     "myChildren.homeworkError": "تعذر تحميل الواجبات المنزلية",
     "myChildren.homeworkLabel": "الواجبات المنزلية",
     "myChildren.tabAttendance": "الحضور",
-    "myChildren.tabHomework": "الواجبات المنزلية"
+    "myChildren.tabHomework": "الواجبات المنزلية",
+    "overview.chart.subTitle": "المدارس حسب الاشتراك",
+    "overview.chart.trial": "تجريبي",
+    "overview.chart.subActive": "خطة نشطة",
+    "overview.chart.pastDue": "متأخر السداد",
+    "overview.chart.suspended": "موقوف",
+    "overview.chart.noSubscription": "بلا اشتراك",
+    "overview.chart.subSummary": "{$trial} في الفترة التجريبية، و{$active} على خطة نشطة، و{$pastDue} متأخرة السداد، و{$suspended} موقوفة، و{$none} بلا اشتراك"
   }
 }

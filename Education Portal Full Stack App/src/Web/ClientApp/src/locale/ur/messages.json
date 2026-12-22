@@ -2405,6 +2405,13 @@
     "myChildren.homeworkError": "ہوم ورک لوڈ نہیں ہو سکا",
     "myChildren.homeworkLabel": "ہوم ورک",
     "myChildren.tabAttendance": "حاضری",
-    "myChildren.tabHomework": "ہوم ورک"
+    "myChildren.tabHomework": "ہوم ورک",
+    "overview.chart.subTitle": "سبسکرپشن کے مطابق اسکول",
+    "overview.chart.trial": "آزمائشی",
+    "overview.chart.subActive": "فعال پلان",
+    "overview.chart.pastDue": "ادائیگی باقی",
+    "overview.chart.suspended": "معطل",
+    "overview.chart.noSubscription": "کوئی سبسکرپشن نہیں",
+    "overview.chart.subSummary": "{$trial} آزمائشی مدت پر، {$active} فعال پلان پر، {$pastDue} ادائیگی باقی، {$suspended} معطل اور {$none} بغیر سبسکرپشن کے"
   }
 }

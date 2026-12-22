@@ -2405,6 +2405,13 @@
     "myChildren.homeworkError": "Homework could not be loaded",
     "myChildren.homeworkLabel": "Homework",
     "myChildren.tabAttendance": "Attendance",
-    "myChildren.tabHomework": "Homework"
+    "myChildren.tabHomework": "Homework",
+    "overview.chart.subTitle": "Schools by subscription",
+    "overview.chart.trial": "Trial",
+    "overview.chart.subActive": "Active plan",
+    "overview.chart.pastDue": "Past due",
+    "overview.chart.suspended": "Suspended",
+    "overview.chart.noSubscription": "No subscription",
+    "overview.chart.subSummary": "{$trial} on trial, {$active} on an active plan, {$pastDue} past due, {$suspended} suspended and {$none} with no subscription"
   }
 }
