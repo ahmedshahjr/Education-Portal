@@ -1,0 +1,97 @@
+<h1 i18n="@@staffLeave.title">Staff leave</h1>
+
+<mat-card>
+  <form class="staff-leave__form" [formGroup]="view">
+    <mat-form-field>
+      <mat-label i18n="@@staffLeave.view.campus">Campus</mat-label>
+      <mat-select formControlName="campusId">
+        @for (c of campusList(); track c.id) {
+          <mat-option [value]="c.id">{{ c.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </form>
+</mat-card>
+
+@if (canApply()) {
+  <mat-card>
+    <form class="staff-leave__form" [formGroup]="form" (ngSubmit)="apply()">
+      <mat-form-field>
+        <mat-label i18n="@@staffLeave.form.staff">Staff member</mat-label>
+        <mat-select formControlName="staffId">
+          @for (p of staffList(); track p.id) {
+            <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@staffLeave.form.type">Leave type</mat-label>
+        <mat-select formControlName="type">
+          @for (t of types; track t) {
+            <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@staffLeave.form.start">First day</mat-label>
+        <input matInput type="date" formControlName="startDate" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@staffLeave.form.end">Last day</mat-label>
+        <input matInput type="date" formControlName="endDate" />
+        @if (form.hasError('endsBeforeStart')) {
+          <mat-error i18n="@@staffLeave.form.endBeforeStart">The last day cannot be before the first day.</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@staffLeave.form.reason">Reason</mat-label>
+        <input matInput formControlName="reason" [maxlength]="maxLength" />
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffLeave.form.apply">Apply for leave</button>
+    </form>
+  </mat-card>
+}
+
+<mat-card>
+  @if (canDecide()) {
+    <mat-form-field class="staff-leave__remarks">
+      <mat-label i18n="@@staffLeave.decide.remarks">Decision remarks</mat-label>
+      <input matInput [formControl]="remarks" [maxlength]="maxLength" />
+    </mat-form-field>
+  }
+  <table class="staff-leave__table">
+    <thead>
+      <tr>
+        <th i18n="@@staffLeave.col.staff">Staff member</th>
+        <th i18n="@@staffLeave.col.type">Type</th>
+        <th i18n="@@staffLeave.col.dates">Dates</th>
+        <th i18n="@@staffLeave.col.days">Billable days</th>
+        <th i18n="@@staffLeave.col.reason">Reason</th>
+        <th i18n="@@staffLeave.col.status">Status</th>
+        @if (canDecide()) {
+          <th i18n="@@staffLeave.col.decide">Decision</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of applications(); track row.id) {
+        <tr>
+          <td>{{ row.staffName }}</td>
+          <td>{{ typeLabel(row.type) }}</td>
+          <td>{{ row.startDate | calendarDate }} – {{ row.endDate | calendarDate }}</td>
+          <td>{{ row.billableDays }}</td>
+          <td>{{ row.reason }}</td>
+          <td>{{ statusLabel(row.status) }}</td>
+          @if (canDecide()) {
+            <td>
+              @if (row.status === 'Pending') {
+                <button mat-button type="button" [disabled]="busy()" (click)="decide(row, true)" i18n="@@staffLeave.decide.approve">Approve</button>
+                <button mat-button type="button" [disabled]="busy()" (click)="decide(row, false)" i18n="@@staffLeave.decide.reject">Reject</button>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</mat-card>

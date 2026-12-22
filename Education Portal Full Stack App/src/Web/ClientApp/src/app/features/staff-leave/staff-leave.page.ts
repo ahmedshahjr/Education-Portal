@@ -1,0 +1,200 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { RightsService } from '../../core/rights/rights.service';
+import { ToastService } from '../../shared/services/toast.service';
+import {
+  AccessRight,
+  ApplyLeaveCommand,
+  CampusDto,
+  CampusesClient,
+  DecideLeaveCommand,
+  LeaveApplicationDto,
+  LeaveClient,
+  LeaveStatus,
+  LeaveType,
+  ModuleCode,
+  UserDetailsClient,
+  UserDetailsDto,
+} from '../../web-api-client';
+
+export const LEAVE_TYPES: readonly LeaveType[] = [
+  LeaveType.Annual,
+  LeaveType.Sick,
+  LeaveType.Casual,
+  LeaveType.Parental,
+  LeaveType.Unpaid,
+];
+
+/** The reason and the decision remarks are both capped at 500 characters on the server (EDP-57). */
+const TEXT_MAX_LENGTH = 500;
+
+/**
+ * The last day must not be before the first day (the server's DateRangeInvalid). Both are `yyyy-mm-dd` strings from native
+ * date inputs, which sort in date order, so they compare as text. A blank date is left to `required`.
+ */
+function endsOnOrAfterStart(group: AbstractControl): ValidationErrors | null {
+  const start = group.get('startDate')?.value as string | undefined;
+  const end = group.get('endDate')?.value as string | undefined;
+  return start && end && end < start ? { endsBeforeStart: true } : null;
+}
+
+/**
+ * Staff leave of one campus (HR & Payroll, EDP-57): the applications on the campus, a form to apply for leave (Create right),
+ * and approve or reject buttons for pending applications (Approve right). The server decides what the user may do; the page
+ * only follows the user's rights and mirrors the server's checks so a wrong value is shown before a request is sent.
+ */
+@Component({
+  selector: 'app-staff-leave-page',
+  imports: [CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  templateUrl: './staff-leave.page.html',
+  styleUrl: './staff-leave.page.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class StaffLeavePage {
+  private readonly leave = inject(LeaveClient);
+  private readonly campuses = inject(CampusesClient);
+  private readonly people = inject(UserDetailsClient);
+  private readonly rights = inject(RightsService);
+  private readonly toast = inject(ToastService);
+  private readonly fb = inject(FormBuilder);
+
+  protected readonly types = LEAVE_TYPES;
+  protected readonly maxLength = TEXT_MAX_LENGTH;
+  protected readonly campusList = signal<readonly CampusDto[]>([]);
+  protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
+  protected readonly applications = signal<readonly LeaveApplicationDto[]>([]);
+  protected readonly busy = signal(false);
+  protected readonly canApply = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
+  protected readonly canDecide = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve));
+
+  protected readonly view = this.fb.nonNullable.group({
+    campusId: ['', [Validators.required]],
+  });
+
+  protected readonly form = this.fb.nonNullable.group(
+    {
+      staffId: ['', [Validators.required]],
+      type: [LeaveType.Annual, [Validators.required]],
+      startDate: [new Date().toISOString().slice(0, 10), [Validators.required]],
+      endDate: [new Date().toISOString().slice(0, 10), [Validators.required]],
+      reason: ['', [Validators.required, Validators.maxLength(TEXT_MAX_LENGTH)]],
+    },
+    { validators: [endsOnOrAfterStart] },
+  );
+
+  protected readonly remarks = this.fb.nonNullable.control('', [Validators.maxLength(TEXT_MAX_LENGTH)]);
+
+  constructor() {
+    this.campuses.getCampuses().subscribe({
+      next: (list) => {
+        this.campusList.set(list);
+        if (list.length > 0 && !this.view.controls.campusId.value) {
+          this.view.controls.campusId.setValue(list[0].id);
+        }
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
+    this.people.getUserDetails(undefined).subscribe({
+      next: (list) => this.staffList.set(list),
+      error: (error: unknown) => this.toast.error(error),
+    });
+    this.view.valueChanges.subscribe(() => this.load());
+    this.load();
+  }
+
+  protected load(): void {
+    const { campusId } = this.view.getRawValue();
+    if (!campusId) {
+      this.applications.set([]);
+      return;
+    }
+    this.leave.getLeave(undefined, campusId, undefined).subscribe({
+      next: (rows) => this.applications.set(rows),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  protected typeLabel(type: LeaveType): string {
+    switch (type) {
+      case LeaveType.Annual:
+        return $localize`:@@staffLeave.type.annual:Annual`;
+      case LeaveType.Sick:
+        return $localize`:@@staffLeave.type.sick:Sick`;
+      case LeaveType.Casual:
+        return $localize`:@@staffLeave.type.casual:Casual`;
+      case LeaveType.Parental:
+        return $localize`:@@staffLeave.type.parental:Parental`;
+      case LeaveType.Unpaid:
+        return $localize`:@@staffLeave.type.unpaid:Unpaid`;
+    }
+  }
+
+  protected statusLabel(status: LeaveStatus): string {
+    switch (status) {
+      case LeaveStatus.Pending:
+        return $localize`:@@staffLeave.status.pending:Pending`;
+      case LeaveStatus.Approved:
+        return $localize`:@@staffLeave.status.approved:Approved`;
+      case LeaveStatus.Rejected:
+        return $localize`:@@staffLeave.status.rejected:Rejected`;
+    }
+  }
+
+  protected apply(): void {
+    if (this.form.invalid || this.view.invalid || this.busy()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const { campusId } = this.view.getRawValue();
+    const value = this.form.getRawValue();
+    this.busy.set(true);
+    this.leave
+      .apply(undefined, new ApplyLeaveCommand({
+        staffId: value.staffId,
+        campusId,
+        type: value.type,
+        startDate: new Date(value.startDate),
+        endDate: new Date(value.endDate),
+        reason: value.reason.trim(),
+      }))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.form.reset({ staffId: '', type: LeaveType.Annual, startDate: new Date().toISOString().slice(0, 10), endDate: new Date().toISOString().slice(0, 10), reason: '' });
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.toast.error(error);
+        },
+      });
+  }
+
+  protected decide(row: LeaveApplicationDto, approve: boolean): void {
+    if (this.remarks.invalid || this.busy()) {
+      this.remarks.markAsTouched();
+      return;
+    }
+    this.busy.set(true);
+    const remarks = this.remarks.value.trim();
+    this.leave
+      .decide2(row.id, undefined, new DecideLeaveCommand({ leaveId: row.id, approve, remarks: remarks || undefined }))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.remarks.reset('');
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.toast.error(error);
+        },
+      });
+  }
+}
