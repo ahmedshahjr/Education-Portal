@@ -1,9 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
+import { dateKey } from '../academic-calendar/academic-calendar.logic';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
@@ -48,7 +54,21 @@ const PAGE_SIZE = 25;
  */
 @Component({
   selector: 'app-audit-page',
-  imports: [FormsModule, MatCardModule, MatTableModule, MatButtonModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, LocalDatePipe],
+  imports: [
+    ReactiveFormsModule,
+    MatCardModule,
+    MatTableModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatDatepickerModule,
+    PageHeaderComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+    LocalDatePipe,
+  ],
+  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audit.page.html',
   styleUrl: './audit.page.css',
@@ -65,10 +85,12 @@ export class AuditPage {
   protected readonly page = signal(0);
   protected readonly hasNext = signal(false);
 
-  /** The filters as the form holds them: '' means no filter. Dates are yyyy-mm-dd. */
-  protected entityType = '';
-  protected fromDate = '';
-  protected toDate = '';
+  /** The filter form: '' or no date means no filter. Dates are picked in the user's own calendar. */
+  protected readonly filters = new FormGroup({
+    entityType: new FormControl('', { nonNullable: true }),
+    fromDate: new FormControl<Date | null>(null),
+    toDate: new FormControl<Date | null>(null),
+  });
 
   protected readonly firstShown = computed(() => (this.entries()?.length ? this.page() * PAGE_SIZE + 1 : 0));
 
@@ -84,9 +106,9 @@ export class AuditPage {
       .getChangeAudit(
         this.page() * PAGE_SIZE,
         PAGE_SIZE + 1,
-        this.entityType || undefined,
-        this.fromDate ? new Date(`${this.fromDate}T00:00:00Z`) : undefined,
-        this.toDate ? new Date(`${this.toDate}T23:59:59Z`) : undefined
+        this.filters.getRawValue().entityType || undefined,
+        this.dayStart(this.filters.getRawValue().fromDate),
+        this.dayEnd(this.filters.getRawValue().toDate)
       )
       .subscribe({
         next: (rows) => {
@@ -110,6 +132,16 @@ export class AuditPage {
   protected next(): void {
     this.page.update((p) => p + 1);
     this.load();
+  }
+
+  /** The first instant of a chosen local day, sent as UTC midnight of that calendar date (the server's day key). */
+  private dayStart(day: Date | null): Date | undefined {
+    return day ? new Date(`${dateKey(day)}T00:00:00Z`) : undefined;
+  }
+
+  /** The last instant of a chosen local day, sent as the end of that calendar date. */
+  private dayEnd(day: Date | null): Date | undefined {
+    return day ? new Date(`${dateKey(day)}T23:59:59Z`) : undefined;
   }
 
   /** Who made the change, as the reader sees it. */

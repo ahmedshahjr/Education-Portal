@@ -174,6 +174,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<TransportRoute> TransportRoutes => Set<TransportRoute>();
 
+    public DbSet<RouteStop> RouteStops => Set<RouteStop>();
+
+    public DbSet<StudentTransportAllocation> StudentTransportAllocations => Set<StudentTransportAllocation>();
+
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
 
     public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();

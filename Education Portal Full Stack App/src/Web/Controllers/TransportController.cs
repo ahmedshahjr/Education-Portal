@@ -1,3 +1,6 @@
+using EducationPortal.Application.Transport.Commands.AddRouteStop;
+using EducationPortal.Application.Transport.Commands.AllocateStudentToStop;
+using EducationPortal.Application.Transport.Commands.AssignRouteVehicle;
 using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
 using EducationPortal.Application.Transport.Common;
@@ -17,7 +20,10 @@ public class TransportController(
     GetVehiclesQueryHandler getVehicles,
     CreateVehicleCommandHandler createVehicle,
     GetTransportRoutesQueryHandler getRoutes,
-    CreateTransportRouteCommandHandler createRoute) : ApiControllerBase
+    CreateTransportRouteCommandHandler createRoute,
+    AddRouteStopCommandHandler addRouteStop,
+    AssignRouteVehicleCommandHandler assignRouteVehicle,
+    AllocateStudentToStopCommandHandler allocateStudent) : ApiControllerBase
 {
     [HttpGet("vehicles")]
     [EndpointSummary("List vehicles")]
@@ -59,5 +65,40 @@ public class TransportController(
         var request = command with { SchoolId = schoolId };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await createRoute.Handle(request, cancellationToken));
+    }
+
+    [HttpPost("routes/{id:guid}/stops")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Add a route stop")]
+    [EndpointDescription("Adds an ordered pickup stop to a route. Needs the Transport module and the Create right.")]
+    public async Task<ActionResult<Guid>> AddStop(Guid? schoolId, Guid id, AddRouteStopCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, RouteId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await addRouteStop.Handle(request, cancellationToken));
+    }
+
+    [HttpPut("routes/{id:guid}/vehicle")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Assign a route's vehicle")]
+    [EndpointDescription("Sets the vehicle that runs a route; its seat count caps the route. Needs the Transport module and the Edit right.")]
+    public async Task<IActionResult> AssignVehicle(Guid? schoolId, Guid id, AssignRouteVehicleCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, RouteId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await assignRouteVehicle.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("routes/{id:guid}/allocations")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Allocate a student to a stop")]
+    [EndpointDescription("Gives a student a seat on a route at one of its stops, if the route has a free seat. Needs the Transport module and the Create right.")]
+    public async Task<ActionResult<Guid>> AllocateStudent(Guid? schoolId, Guid id, AllocateStudentToStopCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, RouteId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await allocateStudent.Handle(request, cancellationToken));
     }
 }

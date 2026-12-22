@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Communication.Common;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -58,13 +59,15 @@ public class CollectFeePaymentCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IUser _user;
     private readonly TimeProvider _clock;
+    private readonly IIdentityService _identityService;
 
-    public CollectFeePaymentCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, IUser user, TimeProvider clock)
+    public CollectFeePaymentCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, IUser user, TimeProvider clock, IIdentityService identityService)
     {
         _context = context;
         _campusAccess = campusAccess;
         _user = user;
         _clock = clock;
+        _identityService = identityService;
     }
 
     public async Task<CollectFeePaymentResult> Handle(CollectFeePaymentCommand request, CancellationToken cancellationToken)
@@ -112,9 +115,29 @@ public class CollectFeePaymentCommandHandler
         _context.FeeReceipts.Add(receipt);
         // The ledger outbox row is saved with the receipt, so a payment is posted to the ledger exactly once (EDP-42).
         _context.FeeReceiptPostings.Add(FeeReceiptPosting.Queue(receipt));
+        await QueueReceiptNoticesAsync(invoice.SchoolId, invoice.StudentUserDetailsId, receipt.Number, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
         return new CollectFeePaymentResult(receipt.PublicId, receipt.Number);
+    }
+
+    /// <summary>Tells each guardian with financial notices on that a payment was received for their child (EDP-13).</summary>
+    private async Task QueueReceiptNoticesAsync(int schoolId, int studentUserDetailsId, string receiptNumber, CancellationToken cancellationToken)
+    {
+        var links = await GuardianMessages.GuardianLinksAsync(_context, schoolId, [studentUserDetailsId], GuardianMessages.Notice.Financial, cancellationToken);
+        if (links.Count == 0)
+        {
+            return;
+        }
+
+        var language = await GuardianNoticeMessage.SchoolLanguageAsync(_context, schoolId, cancellationToken);
+        var (subject, body) = GuardianNoticeMessage.FeeReceipt(language, receiptNumber);
+        var now = _clock.GetUtcNow();
+        foreach (var link in links)
+        {
+            await GuardianMessages.QueueForGuardianAsync(
+                _context, _identityService, schoolId, link.GuardianUserDetailsId, subject, body, $"fee-receipt:{receiptNumber}:{link.GuardianUserDetailsId}", now, cancellationToken);
+        }
     }
 
     /// <summary>

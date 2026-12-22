@@ -9,4 +9,12 @@
   <data name="BroadcastFooter" xml:space="preserve"><value>یہ پیغام آپ کے اسکول نے ایجوکیشن پورٹل کے ذریعے بھیجا ہے۔</value><comment>Added under every broadcast, in the school's language.</comment></data>
   <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>عملے کی ایک سند جلد ختم ہو رہی ہے</value></data>
   <data name="StaffClearanceAlertBody" xml:space="preserve"><value>آپ کے اسکول میں عملے کی ایک سند {0} کو ختم ہو رہی ہے۔ اس سے پہلے عملے کی سندوں کی فہرست کھول کر اسے تجدید کریں۔</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
+  <data name="FeeInvoiceSubject" xml:space="preserve"><value>فیس کا انوائس جاری ہو گیا</value></data>
+  <data name="FeeInvoiceBody" xml:space="preserve"><value>آپ کے بچے کے لیے فیس کا انوائس {0} جاری ہوا۔ اس کی آخری تاریخ {1} ہے۔ تفصیلات کے لیے پورٹل میں فیس کا سیکشن کھولیں۔</value></data>
+  <data name="FeeReceiptSubject" xml:space="preserve"><value>فیس کی ادائیگی موصول ہوئی</value></data>
+  <data name="FeeReceiptBody" xml:space="preserve"><value>ہمیں آپ کے بچے کی فیس کی ادائیگی موصول ہوئی۔ رسید نمبر {0}۔ شکریہ۔</value></data>
+  <data name="ExamResultsSubject" xml:space="preserve"><value>امتحانی نتائج شائع ہو گئے</value></data>
+  <data name="ExamResultsBody" xml:space="preserve"><value>آپ کے بچے کے امتحانی نتائج اب شائع ہو چکے ہیں۔ انہیں دیکھنے کے لیے پورٹل میں امتحانات کا سیکشن کھولیں۔</value></data>
+  <data name="AbsenceAlertSubject" xml:space="preserve"><value>آپ کے بچے کی غیر حاضری درج ہوئی</value></data>
+  <data name="AbsenceAlertBody" xml:space="preserve"><value>آپ کے بچے کی {0} کو غیر حاضری درج ہوئی۔ اگر یہ درست نہیں ہے تو اسکول سے رابطہ کریں۔</value></data>
 </root>
