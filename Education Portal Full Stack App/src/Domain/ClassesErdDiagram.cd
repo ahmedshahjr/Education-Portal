@@ -1051,20 +1051,6 @@
       <FileName>Enums\ExitType.cs</FileName>
     </TypeIdentifier>
   </Enum>
-  <Class Name="EducationPortal.Domain.Entities.ExitClearance" Collapsed="true">
-    <Position X="0.5" Y="41.75" Width="1.75" />
-    <TypeIdentifier>
-      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Entities\ExitClearance.cs</FileName>
-    </TypeIdentifier>
-  </Class>
-  <Enum Name="EducationPortal.Domain.Enums.ExitClearanceStatus" Collapsed="true">
-    <Position X="2.75" Y="41.75" Width="1.75" />
-    <TypeIdentifier>
-      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Enums\ExitClearanceStatus.cs</FileName>
-    </TypeIdentifier>
-  </Enum>
   <Class Name="EducationPortal.Domain.Entities.StaffClearanceAlert" Collapsed="true">
     <Position X="0.5" Y="44.25" Width="1.75" />
     <TypeIdentifier>
@@ -1478,9 +1464,6 @@
       <FileName>Enums\AssignmentSubmissionMode.cs</FileName>
     </TypeIdentifier>
   </Enum>
-<<<<<<< HEAD
-<<<<<<< HEAD
->>>>>>> origin/development
   <Class Name="EducationPortal.Domain.Entities.EmployeeLoan" Collapsed="true">
     <Position X="0.5" Y="86.75" Width="1.75" />
     <TypeIdentifier>
@@ -1502,9 +1485,6 @@
       <FileName>Enums\EmployeeLoanStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
-=======
->>>>>>> origin/development
-=======
   <Enum Name="EducationPortal.Domain.Enums.EnrolmentStatus" Collapsed="true">
     <Position X="0.5" Y="86.75" Width="1.75" />
     <TypeIdentifier>
@@ -1519,9 +1499,6 @@
       <FileName>Enums\PromotionDecision.cs</FileName>
     </TypeIdentifier>
   </Enum>
-<<<<<<< HEAD
->>>>>>> origin/development
-=======
   <Class Name="EducationPortal.Domain.Entities.AssignmentSubmission" Collapsed="true">
     <Position X="0.5" Y="89.25" Width="1.75" />
     <TypeIdentifier>
@@ -1529,7 +1506,6 @@
       <FileName>Entities\AssignmentSubmission.cs</FileName>
     </TypeIdentifier>
   </Class>
->>>>>>> origin/development
   <Class Name="EducationPortal.Domain.Entities.Club" Collapsed="true">
     <Position X="0.5" Y="91.75" Width="1.75" />
     <TypeIdentifier>
