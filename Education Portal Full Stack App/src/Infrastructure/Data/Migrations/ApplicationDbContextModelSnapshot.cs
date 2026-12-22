@@ -567,6 +567,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("StudentUserDetailsId")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
 

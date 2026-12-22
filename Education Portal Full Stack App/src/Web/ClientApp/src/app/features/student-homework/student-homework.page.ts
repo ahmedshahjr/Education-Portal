@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
@@ -13,7 +14,7 @@ import { AssignmentSubmissionMode, MyHomeworkDto, StudentPortalClient } from '..
  */
 @Component({
   selector: 'app-student-homework-page',
-  imports: [LocalDatePipe, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent],
+  imports: [LocalDatePipe, MatButtonModule, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-homework.page.html',
   styleUrl: './student-homework.page.css',
@@ -23,6 +24,8 @@ export class StudentHomeworkPage {
 
   protected readonly assignments = signal<readonly MyHomeworkDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
+  protected readonly handInError = signal<string | null>(null);
+  protected readonly handingIn = signal<string | null>(null);
 
   protected readonly submissionMode = AssignmentSubmissionMode;
 
@@ -35,6 +38,22 @@ export class StudentHomeworkPage {
     this.studentPortal.getMyHomework().subscribe({
       next: (items) => this.assignments.set(items),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+    });
+  }
+
+  /** Marks the assignment as handed in, then reloads the list so the time shows (EDP-64). */
+  protected handIn(item: MyHomeworkDto): void {
+    this.handInError.set(null);
+    this.handingIn.set(item.id);
+    this.studentPortal.submitMyHomework(item.id).subscribe({
+      next: () => {
+        this.handingIn.set(null);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.handingIn.set(null);
+        this.handInError.set(problemMessages(error)[0]);
+      },
     });
   }
 }

@@ -43,6 +43,15 @@ public class AssignmentSubmission : BaseAuditableEntity, ITenantOwned
 
     public string? Feedback { get; private set; }
 
+    /// <summary>When the student marked the work as handed in (EDP-64). Null until then; the first mark is kept.</summary>
+    public DateTimeOffset? SubmittedAt { get; private set; }
+
+    /// <summary>Records that the student has handed the work in. Marking it again keeps the first time.</summary>
+    public void MarkSubmitted(DateTimeOffset at)
+    {
+        SubmittedAt ??= at;
+    }
+
     /// <summary>Records the score (0 up to the maximum marks) and the optional feedback. A regrade replaces the earlier one.</summary>
     public void Grade(decimal score, decimal maxMarks, string? feedback)
     {

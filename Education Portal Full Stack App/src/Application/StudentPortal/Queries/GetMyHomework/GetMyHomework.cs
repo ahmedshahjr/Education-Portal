@@ -15,7 +15,8 @@ public sealed record MyHomeworkDto(
     string? Instructions,
     DateTimeOffset PublishedAt,
     DateTimeOffset DueAt,
-    AssignmentSubmissionMode SubmissionMode);
+    AssignmentSubmissionMode SubmissionMode,
+    DateTimeOffset? SubmittedAt);
 
 /// <summary>
 /// The homework published to the classes the signed-in student is enrolled in (EDP-64), soonest due first. Only the student's own
@@ -57,6 +58,9 @@ public class GetMyHomeworkQueryHandler
             .Where(e => e.StudentUserDetailsId == personId.Value)
             .Select(e => e.ClassOfferingId);
 
+        var submittedAt = _context.AssignmentSubmissions.AsNoTracking()
+            .Where(s => s.StudentUserDetailsId == personId.Value);
+
         var rows = await (
             from assignment in _context.Assignments.AsNoTracking()
             join course in _context.Courses.AsNoTracking() on assignment.CourseId equals course.Id
@@ -74,11 +78,12 @@ public class GetMyHomeworkQueryHandler
                 assignment.PublishedAt,
                 assignment.DueAt,
                 assignment.SubmissionMode,
+                SubmittedAt = submittedAt.Where(s => s.AssignmentId == assignment.Id).Select(s => s.SubmittedAt).FirstOrDefault(),
             })
             .ToListAsync(cancellationToken);
 
         return rows
-            .Select(r => new MyHomeworkDto(r.PublicId, r.CourseId, r.Name, r.CampusId, r.Title, r.Instructions, r.PublishedAt, r.DueAt, r.SubmissionMode))
+            .Select(r => new MyHomeworkDto(r.PublicId, r.CourseId, r.Name, r.CampusId, r.Title, r.Instructions, r.PublishedAt, r.DueAt, r.SubmissionMode, r.SubmittedAt))
             .ToList();
     }
 }

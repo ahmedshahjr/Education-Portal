@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Domain.Academics;
 using EducationPortal.Domain.Constants;
@@ -51,6 +52,54 @@ public class GetMyHomeworkTests : TestBase
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
 
         var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery()));
+        refused.ModuleCode.ShouldBe(ModuleCode.Lms);
+    }
+
+    [Test]
+    public async Task ShouldRecordTheStudentsHandInAndShowItInTheList()
+    {
+        var setUp = await SetUpAsync("Homework Hand In", "homework-hand-in.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = assignmentId });
+
+        var item = (await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery())).ShouldHaveSingleItem();
+        item.SubmittedAt.ShouldNotBeNull();
+    }
+
+    [Test]
+    public async Task ShouldKeepTheFirstHandInTimeWhenTheStudentMarksItAgain()
+    {
+        var setUp = await SetUpAsync("Homework Hand In Again", "homework-hand-in-again.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = assignmentId });
+        var first = (await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery())).ShouldHaveSingleItem().SubmittedAt;
+
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = assignmentId });
+
+        var again = (await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery())).ShouldHaveSingleItem().SubmittedAt;
+        again.ShouldBe(first);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAHandInForHomeworkOfAnotherClass()
+    {
+        var setUp = await SetUpAsync("Homework Other Class", "homework-other-class.localhost");
+        var otherAssignment = await TestApp.SendAsync<Guid>(Publish(setUp.OtherCourseId, setUp.CampusId, "Other class essay", Published.AddDays(1)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = otherAssignment }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAHandInWhenTheLmsModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Homework Hand In No Module", "homework-hand-in-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = Guid.NewGuid() }));
         refused.ModuleCode.ShouldBe(ModuleCode.Lms);
     }
 
