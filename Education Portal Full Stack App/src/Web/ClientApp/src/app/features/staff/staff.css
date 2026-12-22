@@ -17,6 +17,19 @@
   justify-content: flex-end;
 }
 
+.mm-staff__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.mm-staff__table th,
+.mm-staff__table td {
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
+  text-align: start;
+  border-block-end: 1px solid var(--mm-outline-variant, #d8d8d8);
+}
+
 .mm-staff__error {
   color: var(--mm-error, #b3261e);
 }

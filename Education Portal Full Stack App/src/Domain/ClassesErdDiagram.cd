@@ -1625,15 +1625,22 @@
       <FileName>Enums\PayrollRunStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
-  <Class Name="EducationPortal.Domain.Entities.TransportRoute" Collapsed="true">
+  <Class Name="EducationPortal.Domain.Entities.HomeroomAssignment" Collapsed="true">
     <Position X="0.5" Y="106.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\HomeroomAssignment.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.TransportRoute" Collapsed="true">
+    <Position X="0.5" Y="109.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\TransportRoute.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Class Name="EducationPortal.Domain.Entities.Vehicle" Collapsed="true">
-    <Position X="2.75" Y="106.75" Width="1.75" />
+    <Position X="2.75" Y="109.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\Vehicle.cs</FileName>

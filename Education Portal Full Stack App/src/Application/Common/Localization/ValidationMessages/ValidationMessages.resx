@@ -889,6 +889,15 @@
   <data name="ClubInactive" xml:space="preserve">
     <value>This club is inactive and takes no new members.</value>
   </data>
+  <data name="HomeroomSectionTaken" xml:space="preserve">
+    <value>Another teacher already holds this homeroom section.</value>
+  </data>
+  <data name="HomeroomClassNotOnCampus" xml:space="preserve">
+    <value>This class is not offered on the chosen campus.</value>
+  </data>
+  <data name="HomeroomTeacherNotTeacher" xml:space="preserve">
+    <value>The homeroom teacher must be a teacher of the school.</value>
+  </data>
   <data name="StudentAlreadyInClub" xml:space="preserve">
     <value>This student is already on the club roster.</value>
   </data>
