@@ -1,6 +1,8 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Commands.CollectFeePayment;
 using EducationPortal.Application.Fees.Commands.ReverseFeeReceipt;
+using EducationPortal.Application.Fees.Common;
+using EducationPortal.Application.Fees.Queries.GetFeeReceipts;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,8 +14,18 @@ namespace EducationPortal.Web.Controllers;
 public class FeeReceiptsController(
     IRequestRules rules,
     CollectFeePaymentCommandHandler collectPayment,
-    ReverseFeeReceiptCommandHandler reverseReceipt) : ApiControllerBase
+    ReverseFeeReceiptCommandHandler reverseReceipt,
+    GetFeeReceiptsQueryHandler getReceipts) : ApiControllerBase
 {
+    [HttpGet]
+    [EndpointSummary("List counter receipts")]
+    [EndpointDescription("Returns the receipts of the campuses the user may see, newest first, with whether each was reversed. Filter by campus. Needs the Fees module with the View right.")]
+    public async Task<ActionResult<IReadOnlyList<FeeReceiptDto>>> GetFeeReceipts([FromQuery] GetFeeReceiptsQuery query, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getReceipts.Handle(query, cancellationToken));
+    }
+
     [HttpPost]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Collect a fee payment at the counter")]
