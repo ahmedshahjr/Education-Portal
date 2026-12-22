@@ -178,6 +178,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<StudentTransportAllocation> StudentTransportAllocations => Set<StudentTransportAllocation>();
 
+    public DbSet<RouteDelay> RouteDelays => Set<RouteDelay>();
+
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
 
     public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();

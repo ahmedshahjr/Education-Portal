@@ -4,6 +4,7 @@ using EducationPortal.Application.Transport.Commands.AssignRouteVehicle;
 using EducationPortal.Application.Transport.Commands.AssignVehicleDriver;
 using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
+using EducationPortal.Application.Transport.Commands.ReportRouteDelay;
 using EducationPortal.Application.Transport.Common;
 using EducationPortal.Application.Transport.Queries.GetTransportRoutes;
 using EducationPortal.Application.Transport.Queries.GetVehicles;
@@ -25,7 +26,8 @@ public class TransportController(
     AddRouteStopCommandHandler addRouteStop,
     AssignRouteVehicleCommandHandler assignRouteVehicle,
     AllocateStudentToStopCommandHandler allocateStudent,
-    AssignVehicleDriverCommandHandler assignDriver) : ApiControllerBase
+    AssignVehicleDriverCommandHandler assignDriver,
+    ReportRouteDelayCommandHandler reportDelay) : ApiControllerBase
 {
     [HttpGet("vehicles")]
     [EndpointSummary("List vehicles")]
@@ -102,6 +104,17 @@ public class TransportController(
         var request = command with { SchoolId = schoolId, RouteId = id };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await allocateStudent.Handle(request, cancellationToken));
+    }
+
+    [HttpPost("routes/{id:guid}/delays")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Report a route delay")]
+    [EndpointDescription("Records a delay on a route and notifies the guardians of the students seated on it. Needs the Transport module and the Create right.")]
+    public async Task<ActionResult<Guid>> ReportDelay(Guid? schoolId, Guid id, ReportRouteDelayCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, RouteId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await reportDelay.Handle(request, cancellationToken));
     }
 
     [HttpPut("vehicles/{id:guid}/driver")]

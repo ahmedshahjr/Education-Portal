@@ -56,6 +56,7 @@ public static class DatabaseSchemas
         [typeof(TransportRoute)] = Transport,
         [typeof(RouteStop)] = Transport,
         [typeof(StudentTransportAllocation)] = Transport,
+        [typeof(RouteDelay)] = Transport,
         [typeof(ClubMembership)] = Academics,
         [typeof(HomeroomAssignment)] = Academics,
         [typeof(InventoryUnit)] = Schools,

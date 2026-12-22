@@ -104,6 +104,8 @@ public interface IApplicationDbContext
 
     DbSet<StudentTransportAllocation> StudentTransportAllocations { get; }
 
+    DbSet<RouteDelay> RouteDelays { get; }
+
     DbSet<ClubMembership> ClubMemberships { get; }
 
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }
