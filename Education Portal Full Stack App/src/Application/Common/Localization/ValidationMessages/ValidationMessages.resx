@@ -486,6 +486,15 @@
   <data name="TimetableClassClash" xml:space="preserve">
     <value>The class already has a lesson at this time (lesson {0}).</value>
   </data>
+  <data name="HomeworkNotScored" xml:space="preserve">
+    <value>This assignment is not scored.</value>
+  </data>
+  <data name="HomeworkStudentNotInClass" xml:space="preserve">
+    <value>The student is not in this course's class.</value>
+  </data>
+  <data name="HomeworkScoreAboveMax" xml:space="preserve">
+    <value>The score is above the maximum marks.</value>
+  </data>
   <data name="HomeworkDueBeforePublished" xml:space="preserve">
     <value>An assignment is due before it is published.</value>
   </data>

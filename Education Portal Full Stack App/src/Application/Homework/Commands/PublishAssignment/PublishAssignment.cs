@@ -30,6 +30,9 @@ public record PublishAssignmentCommand
     public DateTimeOffset DueAt { get; init; }
 
     public AssignmentSubmissionMode SubmissionMode { get; init; }
+
+    /// <summary>The most marks for the assignment; null when it is not scored.</summary>
+    public decimal? MaxMarks { get; init; }
 }
 
 public class PublishAssignmentCommandValidator : AbstractValidator<PublishAssignmentCommand>
@@ -41,6 +44,7 @@ public class PublishAssignmentCommandValidator : AbstractValidator<PublishAssign
         RuleFor(c => c.Title).NotEmpty().MaximumLength(Assignment.TitleMaxLength);
         RuleFor(c => c.Instructions).MaximumLength(Assignment.InstructionsMaxLength);
         RuleFor(c => c.SubmissionMode).IsInEnum();
+        RuleFor(c => c.MaxMarks).GreaterThan(0).When(c => c.MaxMarks.HasValue);
         RuleFor(c => c.DueAt).GreaterThanOrEqualTo(c => c.PublishedAt).WithMessage(_ => ValidationMessages.HomeworkDueBeforePublished);
     }
 }
@@ -80,7 +84,7 @@ public class PublishAssignmentCommandHandler
         await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, teacherId, cancellationToken);
 
         var assignment = Assignment.Create(
-            _tenant.SchoolId, courseId, campusId, request.Title, request.Instructions, request.PublishedAt, request.DueAt, request.SubmissionMode);
+            _tenant.SchoolId, courseId, campusId, request.Title, request.Instructions, request.PublishedAt, request.DueAt, request.SubmissionMode, request.MaxMarks);
         _context.Assignments.Add(assignment);
         await _context.SaveChangesAsync(cancellationToken);
 

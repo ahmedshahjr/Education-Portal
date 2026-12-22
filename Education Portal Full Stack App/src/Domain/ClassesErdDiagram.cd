@@ -1484,5 +1484,12 @@
     </TypeIdentifier>
   </Enum>
 >>>>>>> origin/development
+  <Class Name="EducationPortal.Domain.Entities.AssignmentSubmission" Collapsed="true">
+    <Position X="0.5" Y="86.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\AssignmentSubmission.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

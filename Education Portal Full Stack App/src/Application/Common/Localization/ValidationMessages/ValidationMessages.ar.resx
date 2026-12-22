@@ -486,6 +486,15 @@
   <data name="TimetableClassClash" xml:space="preserve">
     <value>الصف لديه حصة بالفعل في هذا الوقت (الحصة {0}).</value>
   </data>
+  <data name="HomeworkNotScored" xml:space="preserve">
+    <value>هذا الواجب غير مُقيَّم.</value>
+  </data>
+  <data name="HomeworkStudentNotInClass" xml:space="preserve">
+    <value>الطالب ليس في فصل هذه المادة.</value>
+  </data>
+  <data name="HomeworkScoreAboveMax" xml:space="preserve">
+    <value>الدرجة أعلى من الدرجة القصوى.</value>
+  </data>
   <data name="HomeworkDueBeforePublished" xml:space="preserve">
     <value>يجب أن يكون موعد تسليم الواجب بعد نشره.</value>
   </data>

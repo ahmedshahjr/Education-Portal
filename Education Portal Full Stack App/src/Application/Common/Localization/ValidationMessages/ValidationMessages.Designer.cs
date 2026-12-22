@@ -1291,6 +1291,33 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This assignment is not scored.
+        /// </summary>
+        internal static string HomeworkNotScored {
+            get {
+                return ResourceManager.GetString("HomeworkNotScored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The student is not in this course's class.
+        /// </summary>
+        internal static string HomeworkStudentNotInClass {
+            get {
+                return ResourceManager.GetString("HomeworkStudentNotInClass", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The score is above the maximum marks.
+        /// </summary>
+        internal static string HomeworkScoreAboveMax {
+            get {
+                return ResourceManager.GetString("HomeworkScoreAboveMax", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to An assignment is due before it is published.
         /// </summary>
         internal static string HomeworkDueBeforePublished {
