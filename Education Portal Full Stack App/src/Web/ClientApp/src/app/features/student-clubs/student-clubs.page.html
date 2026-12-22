@@ -1,0 +1,52 @@
+<app-page-header
+  title="My clubs"
+  i18n-title="@@studentClubs.title"
+  subtitle="The clubs you belong to."
+  i18n-subtitle="@@studentClubs.subtitle"
+/>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Your clubs could not be loaded"
+    i18n-title="@@studentClubs.loadError"
+    [description]="message"
+    actionLabel="Try again"
+    i18n-actionLabel="@@common.tryAgain"
+    (action)="load()"
+  />
+} @else if (clubs(); as items) {
+  @if (items.length === 0) {
+    <app-empty-state
+      icon="users"
+      title="You are not in a club yet"
+      i18n-title="@@studentClubs.empty"
+      description="Clubs you join appear here."
+      i18n-description="@@studentClubs.emptyDescription"
+    />
+  } @else {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <table class="student-clubs__table">
+          <caption class="student-clubs__caption" i18n="@@studentClubs.tableCaption">Your clubs</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@studentClubs.club">Club</th>
+              <th scope="col" i18n="@@studentClubs.about">About</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (club of items; track club.id) {
+              <tr>
+                <td><span class="student-clubs__name">{{ club.name }}</span></td>
+                <td>{{ club.description ?? '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </mat-card-content>
+    </mat-card>
+  }
+} @else {
+  <app-loading-state />
+}

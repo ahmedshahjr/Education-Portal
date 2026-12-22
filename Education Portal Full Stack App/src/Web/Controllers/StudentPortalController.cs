@@ -1,6 +1,7 @@
 using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
+using EducationPortal.Application.StudentPortal.Queries.GetMyClubs;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using EducationPortal.Application.StudentPortal.Queries.GetMyStudentDay;
@@ -17,7 +18,8 @@ public class StudentPortalController(
     GetMyPublishedResultsQueryHandler getMyPublishedResults,
     GetMyStudentDayQueryHandler getMyStudentDay,
     GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary,
-    GetMyHomeworkQueryHandler getMyHomework) : ApiControllerBase
+    GetMyHomeworkQueryHandler getMyHomework,
+    GetMyClubsQueryHandler getMyClubs) : ApiControllerBase
 {
     [HttpGet("me/results")]
     [EndpointSummary("List my published results")]
@@ -57,5 +59,15 @@ public class StudentPortalController(
         var query = new GetMyHomeworkQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyHomework.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/clubs")]
+    [EndpointSummary("My clubs")]
+    [EndpointDescription("Returns the clubs the signed-in student is a member of, by name. Read only. Needs the Clubs module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyClubDto>>> GetMyClubs(CancellationToken cancellationToken)
+    {
+        var query = new GetMyClubsQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyClubs.Handle(query, cancellationToken));
     }
 }
