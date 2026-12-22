@@ -2213,6 +2213,10 @@
     "studentClubs.emptyDescription": "جن کلبز میں آپ شامل ہوں گے وہ یہاں نظر آئیں گے۔",
     "studentClubs.tableCaption": "آپ کے کلب",
     "studentClubs.club": "کلب",
-    "studentClubs.about": "تفصیل"
+    "studentClubs.about": "تفصیل",
+    "dashboard.kpi.activeStaff": "فعال عملہ",
+    "dashboard.kpi.allCampuses": "تمام کیمپس",
+    "dashboard.kpi.export": "CSV برآمد کریں",
+    "dashboard.kpi.open": "کھولیں"
   }
 }

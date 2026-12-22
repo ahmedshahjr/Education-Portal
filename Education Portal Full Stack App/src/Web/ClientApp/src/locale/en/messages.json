@@ -2211,6 +2211,10 @@
     "studentClubs.emptyDescription": "Clubs you join appear here.",
     "studentClubs.tableCaption": "Your clubs",
     "studentClubs.club": "Club",
-    "studentClubs.about": "About"
+    "studentClubs.about": "About",
+    "dashboard.kpi.activeStaff": "Active staff",
+    "dashboard.kpi.allCampuses": "All campuses",
+    "dashboard.kpi.export": "Export CSV",
+    "dashboard.kpi.open": "Open"
   }
 }

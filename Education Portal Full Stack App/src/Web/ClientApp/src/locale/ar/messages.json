@@ -501,7 +501,7 @@
     "communication.channelEmail": "البريد الإلكتروني",
     "communication.channelInApp": "داخل التطبيق",
     "communication.channelWhatsApp": "واتساب",
-    "communication.channelSms": "رسالة نصية",
+    "communication.channelSms": "رسالة نصية قصيرة",
     "communication.colAttempts": "المحاولات",
     "communication.colChannel": "القناة",
     "communication.colCreated": "وُضعت في الطابور في",
@@ -2213,6 +2213,10 @@
     "studentClubs.emptyDescription": "تظهر هنا النوادي التي تنضم إليها.",
     "studentClubs.tableCaption": "نواديك",
     "studentClubs.club": "النادي",
-    "studentClubs.about": "نبذة"
+    "studentClubs.about": "نبذة",
+    "dashboard.kpi.activeStaff": "الموظفون النشطون",
+    "dashboard.kpi.allCampuses": "جميع الفروع",
+    "dashboard.kpi.export": "تصدير CSV",
+    "dashboard.kpi.open": "فتح"
   }
 }
