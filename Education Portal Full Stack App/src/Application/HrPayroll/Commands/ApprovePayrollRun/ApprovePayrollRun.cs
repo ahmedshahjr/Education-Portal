@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -53,6 +54,7 @@ public class ApprovePayrollRunCommandHandler
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
         var runId = await _context.PayrollRuns.Where(r => r.SchoolId == schoolId).ResolveIdAsync(request.RunId, cancellationToken);
         var run = await _context.PayrollRuns
+            .Include("_lines")
             .Include("_loanRecoveries")
             .FirstAsync(r => r.Id == runId, cancellationToken);
 
@@ -83,6 +85,8 @@ public class ApprovePayrollRunCommandHandler
             }
         }
 
+        // The ledger entry is queued in the same save as the approval (EDP-59); the ledger job posts it later.
+        _context.PayrollPostings.Add(PayrollPosting.Queue(run));
         await _context.SaveChangesAsync(cancellationToken);
     }
 }

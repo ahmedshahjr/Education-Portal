@@ -1,8 +1,10 @@
+using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.DecideEmployeeLoan;
+using EducationPortal.Application.HrPayroll.Commands.PostPayrollPostings;
 using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Common;
@@ -204,10 +206,10 @@ public class PayrollRunTests : TestBase
     /// Creates a school with the HR and payroll and staff modules, an administrator (the preparer) and a second administrator
     /// (the approver). The administrator is signed in at the end.
     /// </summary>
-    private static async Task<PayrollSchool> SetUpSchoolAsync(string name, string domain)
+    private static async Task<PayrollSchool> SetUpSchoolAsync(string name, string domain, bool withLedger = false)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll, ModuleCode.Staff]);
+        await TestApp.SubscribeAsync(school.Id, withLedger ? [ModuleCode.HrPayroll, ModuleCode.Staff, ModuleCode.Accounting] : [ModuleCode.HrPayroll, ModuleCode.Staff]);
         var adminId = await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         var approverId = await TestApp.RunAsUserAsync(school.Id, $"approver@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         var payrollSchool = new PayrollSchool(school.Id, adminId, approverId);
@@ -318,5 +320,73 @@ public class PayrollRunTests : TestBase
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
+    }
+
+    [Test]
+    public async Task ShouldPostAnApprovedRunOnceAsABalancedLedgerEntry()
+    {
+        var school = await SetUpSchoolAsync("Payroll Ledger", "payroll-ledger.localhost", withLedger: true);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await PaidStaffAsync(school, campus, "Bilal", 500m);
+        await ApproveLoanAsync(school, await RequestLoanAsync(school, campus, hina, principal: 300m, installments: 3));
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+
+        var first = await TestApp.SendAsync<PostPayrollPostingsResult>(new PostPayrollPostingsCommand { Now = LedgerNow });
+        var second = await TestApp.SendAsync<PostPayrollPostingsResult>(new PostPayrollPostingsCommand { Now = LedgerNow });
+
+        first.ShouldBe(new PostPayrollPostingsResult(1, 0));
+        second.ShouldBe(new PostPayrollPostingsResult(0, 0));
+        var postings = await ReadPayrollPostingsAsync(school.Id);
+        postings.Single().Status.ShouldBe(PayrollPostingStatus.Posted);
+        postings.Single().JournalEntryId.ShouldNotBeNull();
+        var entries = await ReadPayrollEntriesAsync(school.Id);
+        entries.Count.ShouldBe(1);
+        entries.Single().Lines.Count.ShouldBe(3);
+        entries.Single().Lines.Sum(l => l.Debit).ShouldBe(1500m);
+        entries.Single().Lines.Sum(l => l.Credit).ShouldBe(1500m);
+    }
+
+    [Test]
+    public async Task ShouldKeepThePayrollPostingFailedWithItsReasonWhenTheChartIsMissing()
+    {
+        var school = await SetUpSchoolAsync("Payroll No Chart", "payroll-no-chart.localhost", withLedger: true);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Noor", 700m);
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+
+        var result = await TestApp.SendAsync<PostPayrollPostingsResult>(new PostPayrollPostingsCommand { Now = LedgerNow });
+
+        result.ShouldBe(new PostPayrollPostingsResult(0, 1));
+        var posting = (await ReadPayrollPostingsAsync(school.Id)).Single();
+        posting.Status.ShouldBe(PayrollPostingStatus.Failed);
+        posting.Attempts.ShouldBe(1);
+        posting.LastError.ShouldNotBeNullOrWhiteSpace();
+        posting.JournalEntryId.ShouldBeNull();
+    }
+
+    private static readonly DateTimeOffset LedgerNow = new(2027, 3, 2, 6, 0, 0, TimeSpan.Zero);
+
+    private static async Task<List<PayrollPosting>> ReadPayrollPostingsAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.PayrollPostings.AsNoTracking().Where(p => p.SchoolId == schoolId).ToListAsync();
+    }
+
+    private static async Task<List<JournalEntry>> ReadPayrollEntriesAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.JournalEntries.AsNoTracking().Include(e => e.Lines).Where(e => e.SchoolId == schoolId && e.Source == JournalSource.Payroll).ToListAsync();
     }
 }
