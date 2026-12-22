@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignments;
@@ -13,7 +14,8 @@ namespace EducationPortal.Web.Controllers;
 public class AssignmentsController(
     IRequestRules rules,
     PublishAssignmentCommandHandler publishAssignment,
-    GetAssignmentsQueryHandler getAssignments) : ApiControllerBase
+    GetAssignmentsQueryHandler getAssignments,
+    GradeAssignmentCommandHandler gradeAssignment) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the assignments of a course")]
@@ -33,5 +35,16 @@ public class AssignmentsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await publishAssignment.Handle(command, cancellationToken));
+    }
+
+    [HttpPut("grade")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Grade a student's assignment")]
+    [EndpointDescription("Records a student's score and feedback on a scored assignment. Only the course's teacher or an administrator, for a campus the user is assigned to, and only for a student in the course's class. Needs the LMS module and the Edit right.")]
+    public async Task<IActionResult> GradeAssignment(GradeAssignmentCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await gradeAssignment.Handle(command, cancellationToken);
+        return NoContent();
     }
 }
