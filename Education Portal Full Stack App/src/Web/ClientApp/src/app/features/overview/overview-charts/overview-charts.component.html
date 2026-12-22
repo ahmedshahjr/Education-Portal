@@ -1,0 +1,81 @@
+<section class="mm-overview-charts" aria-label="Schools at a glance" i18n-aria-label="@@overview.chart.section">
+  <div class="mm-grid">
+    <div class="mm-col-6 mm-col-md-12">
+      <mat-card class="mm-card mm-elevated mm-chart-card">
+        <mat-card-content>
+          <h2 class="mm-chart-card__title" i18n="@@overview.chart.statusTitle">Schools by status</h2>
+          @if (schoolTotal() === 0) {
+            <p class="mm-chart-card__empty" i18n="@@overview.chart.noSchools">No schools yet, so there is nothing to chart.</p>
+          } @else {
+            <div class="mm-donut">
+              <svg
+                class="mm-donut__svg"
+                viewBox="0 0 100 100"
+                role="img"
+                [attr.aria-label]="statusSummary()"
+                focusable="false"
+              >
+                <circle class="mm-donut__track" cx="50" cy="50" [attr.r]="radius" transform="rotate(-90 50 50)" />
+                @for (slice of statusSlices(); track slice.key) {
+                  @if (slice.count > 0) {
+                    <circle
+                      class="mm-donut__segment"
+                      [class.mm-donut__segment--active]="slice.key === 'active'"
+                      [class.mm-donut__segment--inactive]="slice.key === 'inactive'"
+                      cx="50"
+                      cy="50"
+                      [attr.r]="radius"
+                      [attr.stroke-dasharray]="slice.dash"
+                      [attr.stroke-dashoffset]="slice.offset"
+                      transform="rotate(-90 50 50)"
+                    />
+                  }
+                }
+                <text class="mm-donut__total" x="50" y="50" text-anchor="middle" dominant-baseline="central">
+                  {{ schoolTotal() }}
+                </text>
+              </svg>
+              <ul class="mm-chart-legend">
+                @for (slice of statusSlices(); track slice.key) {
+                  <li class="mm-chart-legend__item">
+                    <span
+                      class="mm-chart-legend__swatch"
+                      [class.mm-chart-legend__swatch--active]="slice.key === 'active'"
+                      [class.mm-chart-legend__swatch--inactive]="slice.key === 'inactive'"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="mm-chart-legend__label">{{ slice.label }}</span>
+                    <strong class="mm-chart-legend__value">{{ slice.count }}</strong>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="mm-col-6 mm-col-md-12">
+      <mat-card class="mm-card mm-elevated mm-chart-card">
+        <mat-card-content>
+          <h2 class="mm-chart-card__title" i18n="@@overview.chart.campusTitle">Campuses per school</h2>
+          @if (!hasCampuses()) {
+            <p class="mm-chart-card__empty" i18n="@@overview.chart.noCampuses">No campuses yet, so there is nothing to chart.</p>
+          } @else {
+            <ul class="mm-bar-chart">
+              @for (bar of campusBars(); track $index) {
+                <li class="mm-bar-chart__row">
+                  <span class="mm-bar-chart__name">{{ bar.name }}</span>
+                  <span class="mm-bar-chart__track" aria-hidden="true">
+                    <span class="mm-bar-chart__fill" [style.inline-size.%]="bar.width"></span>
+                  </span>
+                  <strong class="mm-bar-chart__value">{{ bar.count }}</strong>
+                </li>
+              }
+            </ul>
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+</section>
