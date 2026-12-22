@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
@@ -58,7 +58,7 @@ public class SettleLibraryFineCommandHandler
         var copy = await _context.LibraryBookCopies.FirstOrDefaultAsync(c => c.CampusId == campusId && c.Barcode == barcode, cancellationToken)
             ?? throw new NotFoundException(barcode, nameof(LibraryBookCopy));
         var loan = await _context.LibraryLoans
-            .Where(l => l.CopyId == copy.Id && l.ReturnDate != null && l.FineAmount > 0 && l.FinePaidOn == null)
+            .Where(l => l.CopyId == copy.Id && l.ReturnDate != null && l.FineAmount > 0 && l.FinePaidOn == null && l.FeeInvoiceId == null)
             .OrderByDescending(l => l.ReturnDate)
             .FirstOrDefaultAsync(cancellationToken);
         if (loan is null)

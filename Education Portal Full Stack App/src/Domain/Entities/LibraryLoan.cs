@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Common;
+﻿using EducationPortal.Domain.Common;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Domain.Entities;
@@ -87,12 +87,44 @@ public class LibraryLoan : BaseAuditableEntity, ITenantOwned
         FineAmount = LibraryRules.FineFor(DueDate, returnDate, dailyFine, fineCap);
     }
 
+    /// <summary>The fee invoice the fine was posted to, when the Fees module took it (EDP-11). Null while the fine is paid at the counter.</summary>
+    public int? FeeInvoiceId { get; private set; }
+
+    public FeeInvoice? FeeInvoice { get; private set; }
+
+    /// <summary>Posts the fine of a returned loan to the borrower's fee invoice, once. Refused while the loan is open or the fine is paid or posted.</summary>
+    public void PostFineToFees(FeeInvoice invoice)
+    {
+        ArgumentNullException.ThrowIfNull(invoice);
+        if (IsOpen)
+        {
+            throw new InvalidOperationException("A loan must be returned before its fine is posted.");
+        }
+
+        if (FineAmount <= 0m)
+        {
+            throw new InvalidOperationException("No fine is due on this loan.");
+        }
+
+        if (FeeInvoice is not null || FeeInvoiceId is not null || FinePaidOn is not null)
+        {
+            throw new InvalidOperationException("This fine is already posted or paid.");
+        }
+
+        FeeInvoice = invoice;
+    }
+
     /// <summary>Records that the fine on a returned loan was paid at the counter. Refused while the loan is open, when no fine is due, or when it is already paid.</summary>
     public void SettleFine(DateOnly paidOn)
     {
         if (IsOpen)
         {
             throw new InvalidOperationException("A loan must be returned before its fine is settled.");
+        }
+
+        if (FeeInvoice is not null || FeeInvoiceId is not null)
+        {
+            throw new InvalidOperationException("This fine is paid through the student's fees.");
         }
 
         if (FineAmount <= 0m)

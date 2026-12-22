@@ -4083,6 +4083,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<DateOnly>("DueDate")
                         .HasColumnType("date");
 
+                    b.Property<int?>("FeeInvoiceId")
+                        .HasColumnType("integer");
+
                     b.Property<decimal>("FineAmount")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)");
@@ -4120,6 +4123,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("BorrowerUserDetailsId");
 
                     b.HasIndex("CampusId");
+
+                    b.HasIndex("FeeInvoiceId");
 
                     b.HasIndex("CopyId", "ReturnDate");
 
@@ -13182,6 +13187,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("EducationPortal.Domain.Entities.FeeInvoice", "FeeInvoice")
+                        .WithMany()
+                        .HasForeignKey("FeeInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("EducationPortal.Domain.Entities.School", null)
                         .WithMany()
                         .HasForeignKey("SchoolId")
@@ -13193,6 +13203,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("FeeInvoice");
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.LibrarySettings", b =>
