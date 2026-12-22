@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -515,6 +515,9 @@
   </data>
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>پیریڈ شروع ہونے کے بعد ختم ہوتا ہے۔</value>
+  </data>
+  <data name="SubstituteRangeTooLong" xml:space="preserve">
+    <value>مدت زیادہ سے زیادہ {0} دن ہو سکتی ہے۔</value>
   </data>
   <data name="SectionFull" xml:space="preserve">
     <value>اس کلاس میں کوئی خالی نشست نہیں ہے۔</value>

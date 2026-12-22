@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -515,6 +515,9 @@
   </data>
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>تنتهي الحصة بعد بدايتها.</value>
+  </data>
+  <data name="SubstituteRangeTooLong" xml:space="preserve">
+    <value>يمكن أن تمتد الفترة {0} يومًا كحد أقصى.</value>
   </data>
   <data name="SectionFull" xml:space="preserve">
     <value>لا يوجد مقعد شاغر في هذا الصف.</value>
