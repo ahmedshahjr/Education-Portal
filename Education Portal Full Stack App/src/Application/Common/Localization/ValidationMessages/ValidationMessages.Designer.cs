@@ -1309,6 +1309,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The range can be at most {0} days..
+        /// </summary>
+        internal static string SubstituteRangeTooLong {
+            get {
+                return ResourceManager.GetString("SubstituteRangeTooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This class has no free seat.
         /// </summary>
         internal static string SectionFull {

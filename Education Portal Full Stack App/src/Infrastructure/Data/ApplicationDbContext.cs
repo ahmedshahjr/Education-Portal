@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using System.Reflection;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Common;
@@ -182,6 +182,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<Score> Scores => Set<Score>();
 
     public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
+
+    public DbSet<SubstituteAssignment> SubstituteAssignments => Set<SubstituteAssignment>();
 
     public DbSet<Assignment> Assignments => Set<Assignment>();
 

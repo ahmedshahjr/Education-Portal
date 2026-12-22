@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 
 namespace EducationPortal.Application.Common.Interfaces;
 
@@ -89,6 +89,8 @@ public interface IApplicationDbContext
     DbSet<Score> Scores { get; }
 
     DbSet<TimetableSlot> TimetableSlots { get; }
+
+    DbSet<SubstituteAssignment> SubstituteAssignments { get; }
 
     DbSet<Assignment> Assignments { get; }
 
