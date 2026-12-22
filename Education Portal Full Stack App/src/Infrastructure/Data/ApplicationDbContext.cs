@@ -160,6 +160,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Shift> Shifts => Set<Shift>();
 
+    public DbSet<Club> Clubs => Set<Club>();
+
+    public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
+
+    public DbSet<StudentAchievement> StudentAchievements => Set<StudentAchievement>();
+
     public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
 
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
@@ -185,9 +191,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
 
-    public DbSet<Club> Clubs => Set<Club>();
 
-    public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
 
     public DbSet<Assignment> Assignments => Set<Assignment>();
 

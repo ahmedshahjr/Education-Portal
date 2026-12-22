@@ -207,4 +207,10 @@ public enum SecurityAuditEventType
 
     /// <summary>A staff member's salary change was requested, approved or rejected (EDP-52). Never records the amount.</summary>
     StaffSalaryChanged = 71,
+
+    /// <summary>A club was added, changed, or a student was put on or taken off its roster (EDP-62).</summary>
+    ClubChanged = 72,
+
+    /// <summary>An achievement of a student was logged (EDP-62). Never records the remarks.</summary>
+    StudentAchievementRecorded = 73,
 }

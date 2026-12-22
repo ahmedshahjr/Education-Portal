@@ -856,4 +856,25 @@
   <data name="LibraryNoFineDue" xml:space="preserve">
     <value>There is no unpaid fine on this copy.</value>
   </data>
+  <data name="ClubNameTaken" xml:space="preserve">
+    <value>The campus already has a club with this name.</value>
+  </data>
+  <data name="ClubFull" xml:space="preserve">
+    <value>This club has no free seats left.</value>
+  </data>
+  <data name="ClubInactive" xml:space="preserve">
+    <value>This club is inactive and takes no new members.</value>
+  </data>
+  <data name="StudentAlreadyInClub" xml:space="preserve">
+    <value>This student is already on the club roster.</value>
+  </data>
+  <data name="StudentNotOnClubCampus" xml:space="preserve">
+    <value>This student is not assigned to the club's campus.</value>
+  </data>
+  <data name="ClubCapacityBelowMembers" xml:space="preserve">
+    <value>The seat capacity cannot be less than the number of members.</value>
+  </data>
+  <data name="ClubOnAnotherCampus" xml:space="preserve">
+    <value>The club belongs to another campus.</value>
+  </data>
 </root>
