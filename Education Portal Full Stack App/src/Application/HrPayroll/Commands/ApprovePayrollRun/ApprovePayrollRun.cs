@@ -1,0 +1,88 @@
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
+using EducationPortal.Domain.Enums;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+
+namespace EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
+
+/// <summary>
+/// A second person approves a draft payroll run (EDP-59). Approval makes the run immutable and marks its loan instalments
+/// recovered, in the same save. The person who prepared the run is refused, even an administrator. Needs the Approve right
+/// on HR &amp; Payroll and the run's campus.
+/// </summary>
+[Authorize(Module = ModuleCode.HrPayroll, Right = AccessRight.Approve)]
+public record ApprovePayrollRunCommand
+{
+    /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
+    public Guid? SchoolId { get; init; }
+
+    /// <summary>The run's public id.</summary>
+    public Guid RunId { get; init; }
+}
+
+public class ApprovePayrollRunCommandValidator : AbstractValidator<ApprovePayrollRunCommand>
+{
+    public ApprovePayrollRunCommandValidator()
+    {
+        RuleFor(c => c.RunId).NotEmpty();
+    }
+}
+
+public class ApprovePayrollRunCommandHandler
+{
+    private readonly ICampusAccess _campusAccess;
+    private readonly IApplicationDbContext _context;
+    private readonly ICurrentTenant _tenant;
+    private readonly IUser _user;
+    private readonly TimeProvider _clock;
+
+    public ApprovePayrollRunCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user, TimeProvider clock)
+    {
+        _campusAccess = campusAccess;
+        _context = context;
+        _tenant = tenant;
+        _user = user;
+        _clock = clock;
+    }
+
+    public async Task Handle(ApprovePayrollRunCommand request, CancellationToken cancellationToken)
+    {
+        var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
+        var runId = await _context.PayrollRuns.Where(r => r.SchoolId == schoolId).ResolveIdAsync(request.RunId, cancellationToken);
+        var run = await _context.PayrollRuns
+            .Include("_loanRecoveries")
+            .FirstAsync(r => r.Id == runId, cancellationToken);
+
+        await _campusAccess.EnsureCampusAsync(run.CampusId, ModuleCode.HrPayroll, AccessRight.Approve, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _clock, run.CampusId, DataLockSection.HrPayrollRuns, run.BillingMonth, cancellationToken);
+
+        // The run refuses a second approval and the preparer itself; nothing changes before that check passes.
+        run.Approve(_user.Id ?? string.Empty, _clock.GetUtcNow());
+
+        var instalmentIds = run.LoanRecoveries.Select(r => r.EmployeeLoanInstallmentId).ToHashSet();
+        if (instalmentIds.Count > 0)
+        {
+            var loans = await _context.EmployeeLoans
+                .Include("_installments")
+                .Where(l => l.CampusId == run.CampusId && l.SchoolId == schoolId)
+                .ToListAsync(cancellationToken);
+
+            var recovered = 0;
+            foreach (var installment in loans.SelectMany(l => l.Installments).Where(i => instalmentIds.Contains(i.Id)))
+            {
+                installment.MarkRecovered();
+                recovered++;
+            }
+
+            if (recovered != instalmentIds.Count)
+            {
+                throw new InvalidOperationException("A loan instalment of this run is no longer open.");
+            }
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+}

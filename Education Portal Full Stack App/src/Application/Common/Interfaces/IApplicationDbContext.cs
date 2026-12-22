@@ -123,6 +123,8 @@ public interface IApplicationDbContext
     /// <summary>Staff exits with the 3-department clearance (EDP-54). Covered by the tenant query filter (SEC-AUTHZ-03).</summary>
     DbSet<ExitClearance> ExitClearances { get; }
 
+    DbSet<PayrollRun> PayrollRuns { get; }
+
     DbSet<InventoryUnit> InventoryUnits { get; }
 
     DbSet<AssetCustodyLog> AssetCustodyLogs { get; }
