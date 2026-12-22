@@ -1,0 +1,93 @@
+<app-page-header
+  title="Homework"
+  i18n-title="@@homework.title"
+  subtitle="Publish homework to one of your courses and see what is already published to it."
+  i18n-subtitle="@@homework.subtitle"
+></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@homework.publishHeading">Publish homework</h2>
+    <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="publish()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colCourse">Course</mat-label>
+        <mat-select formControlName="courseId">
+          @for (course of lookups.courses(); track course.id) {
+            <mat-option [value]="course.id">{{ course.name }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.courseId.hasError('required')) {
+          <mat-error i18n="@@homework.required">This field is required.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colTitle">Title</mat-label>
+        <input matInput formControlName="title" [maxlength]="titleMax" />
+        @if (form.controls.title.hasError('required')) {
+          <mat-error i18n="@@homework.required">This field is required.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colInstructions">Instructions</mat-label>
+        <textarea matInput formControlName="instructions" rows="4" [maxlength]="instructionsMax"></textarea>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colDue">Due</mat-label>
+        <input matInput type="datetime-local" formControlName="dueAt" dir="ltr" />
+        @if (form.controls.dueAt.hasError('required')) {
+          <mat-error i18n="@@homework.required">This field is required.</mat-error>
+        }
+        @if (form.controls.dueAt.hasError('dueInPast')) {
+          <mat-error i18n="@@homework.dueInPast">The due date must be later than now.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colMode">Submission</mat-label>
+        <mat-select formControlName="submissionMode">
+          @for (mode of submissionModes; track mode) {
+            <mat-option [value]="mode">{{ modeLabel(mode) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colMaxMarks">Max marks</mat-label>
+        <input matInput type="number" min="0.01" step="0.5" formControlName="maxMarks" dir="ltr" />
+        <mat-hint i18n="@@homework.maxMarksHint">Leave empty for homework that is not scored.</mat-hint>
+        @if (form.controls.maxMarks.hasError('min')) {
+          <mat-error i18n="@@homework.maxMarksPositive">Max marks must be greater than zero.</mat-error>
+        }
+      </mat-form-field>
+
+      <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@homework.publish">Publish homework</button>
+    </form>
+
+    @if (formError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+  </mat-card-content>
+</mat-card>
+
+@if (form.controls.courseId.value) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-ac__heading" i18n="@@homework.listHeading">Published homework</h2>
+      @if (listError(); as message) {
+        <p class="mm-ac__error" role="alert">{{ message }}</p>
+      }
+      <app-data-table
+        [data]="list() ?? []"
+        [columns]="columns"
+        [loading]="list() === null && !listError()"
+        searchPlaceholder="Search homework..."
+        i18n-searchPlaceholder="@@homework.search"
+        emptyTitle="No homework published yet"
+        i18n-emptyTitle="@@homework.emptyTitle"
+      ></app-data-table>
+    </mat-card-content>
+  </mat-card>
+}
