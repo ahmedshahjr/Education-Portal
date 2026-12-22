@@ -2485,6 +2485,19 @@
     "staffLeave.type.unpaid": "بدون راتب",
     "staffLeave.status.pending": "قيد الانتظار",
     "staffLeave.status.approved": "موافق عليها",
-    "staffLeave.status.rejected": "مرفوضة"
+    "staffLeave.status.rejected": "مرفوضة",
+    "homework.gradeHeading": "تقييم واجب",
+    "homework.gradeMaxMarks": "الدرجة القصوى: {$INTERPOLATION}",
+    "homework.notScoredGrade": "هذا الواجب غير مُقيَّم، لذلك لا يمكن تقييمه.",
+    "homework.noStudents": "لا يوجد طلاب مسجلون في هذا الصف بعد.",
+    "homework.colStudent": "الطالب",
+    "homework.colScore": "الدرجة",
+    "homework.colFeedback": "الملاحظات",
+    "homework.colSave": "حفظ",
+    "homework.saveGrade": "حفظ التقييم",
+    "homework.scoreRequired": "أدخل الدرجة.",
+    "homework.scoreRange": "يجب أن تكون الدرجة بين صفر والدرجة القصوى.",
+    "homework.feedbackTooLong": "الملاحظات طويلة جدًا.",
+    "homework.graded": "تم حفظ التقييم."
   }
 }

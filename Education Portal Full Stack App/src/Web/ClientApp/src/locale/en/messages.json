@@ -2485,6 +2485,19 @@
     "staffLeave.type.unpaid": "Unpaid",
     "staffLeave.status.pending": "Pending",
     "staffLeave.status.approved": "Approved",
-    "staffLeave.status.rejected": "Rejected"
+    "staffLeave.status.rejected": "Rejected",
+    "homework.gradeHeading": "Grade a homework",
+    "homework.gradeMaxMarks": "Max marks: {$INTERPOLATION}",
+    "homework.notScoredGrade": "This homework is not scored, so it cannot be graded.",
+    "homework.noStudents": "No students are enrolled in this class yet.",
+    "homework.colStudent": "Student",
+    "homework.colScore": "Score",
+    "homework.colFeedback": "Feedback",
+    "homework.colSave": "Save",
+    "homework.saveGrade": "Save grade",
+    "homework.scoreRequired": "Enter a score.",
+    "homework.scoreRange": "The score is between zero and the maximum marks.",
+    "homework.feedbackTooLong": "Feedback is too long.",
+    "homework.graded": "Grade saved."
   }
 }

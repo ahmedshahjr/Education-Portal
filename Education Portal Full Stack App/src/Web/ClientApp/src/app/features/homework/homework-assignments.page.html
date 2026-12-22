@@ -88,6 +88,93 @@
         emptyTitle="No homework published yet"
         i18n-emptyTitle="@@homework.emptyTitle"
       ></app-data-table>
+
+      @if (list(); as rows) {
+        @if (rows.length > 0) {
+          <h3 class="mm-ac__heading" i18n="@@homework.gradeHeading">Grade a homework</h3>
+          <div class="mm-hw__picks">
+            @for (assignment of rows; track assignment.id) {
+              <button mat-stroked-button type="button" (click)="openGrading(assignment)">{{ assignment.title }}</button>
+            }
+          </div>
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (graded(); as assignment) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-ac__heading">{{ assignment.title }}</h2>
+      @if (assignment.maxMarks) {
+        <p class="mm-ac__muted" i18n="@@homework.gradeMaxMarks">Max marks: {{ assignment.maxMarks }}</p>
+      } @else {
+        <p class="mm-ac__muted" role="status" i18n="@@homework.notScoredGrade">This homework is not scored, so it cannot be graded.</p>
+      }
+
+      @if (rosterError(); as message) {
+        <p class="mm-ac__error" role="alert">{{ message }}</p>
+      }
+
+      @if (roster(); as rows) {
+        @if (rows.length === 0) {
+          <p class="mm-ac__muted" i18n="@@homework.noStudents">No students are enrolled in this class yet.</p>
+        } @else {
+          <table class="mm-hw__table">
+            <thead>
+              <tr>
+                <th i18n="@@homework.colStudent">Student</th>
+                <th i18n="@@homework.colScore">Score</th>
+                <th i18n="@@homework.colFeedback">Feedback</th>
+                <th><span class="mm-ac__muted" i18n="@@homework.colSave">Save</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows; track row.studentId) {
+                <tr>
+                  <td>{{ row.firstName }} {{ row.lastName }}</td>
+                  <td>
+                    <input
+                      class="mm-hw__input"
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      dir="ltr"
+                      [attr.max]="assignment.maxMarks"
+                      [value]="draftOf(row.studentId).score ?? ''"
+                      (input)="setScore(row.studentId, $any($event.target).value)"
+                      [attr.aria-label]="row.firstName + ' ' + row.lastName"
+                    />
+                  </td>
+                  <td>
+                    <textarea
+                      class="mm-hw__feedback"
+                      rows="2"
+                      [attr.maxlength]="feedbackMax"
+                      [value]="draftOf(row.studentId).feedback"
+                      (input)="setFeedback(row.studentId, $any($event.target).value)"
+                      [attr.aria-label]="row.firstName + ' ' + row.lastName"
+                    ></textarea>
+                  </td>
+                  <td>
+                    <button
+                      mat-flat-button
+                      type="button"
+                      [disabled]="!assignment.maxMarks || rowError(row.studentId) !== null || draftOf(row.studentId).score === null"
+                      (click)="saveGrade(row)"
+                      i18n="@@homework.saveGrade"
+                    >Save grade</button>
+                    @if (rowError(row.studentId); as message) {
+                      <p class="mm-hw__row-error" role="alert">{{ message }}</p>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
     </mat-card-content>
   </mat-card>
 }
