@@ -32,8 +32,9 @@ export function deliveryChannelLabel(channel: OutboxChannel): string {
       return $localize`:@@communication.channelEmail:Email`;
     case OutboxChannel.InApp:
       return $localize`:@@communication.channelInApp:In app`;
-    default:
-      // Channels added to the API later (WhatsApp, Sms) have no translated label yet; show the channel name.
-      return channel;
+    case OutboxChannel.WhatsApp:
+      return $localize`:@@communication.channelWhatsApp:WhatsApp`;
+    case OutboxChannel.Sms:
+      return $localize`:@@communication.channelSms:SMS`;
   }
 }
