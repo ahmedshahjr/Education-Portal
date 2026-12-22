@@ -1,7 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
-import { configureStudentPortalTesting, jsonBody } from '../student-portal/student-portal.testing';
+import { describe, expect, it } from 'vitest';
+import { configureStudentPortalTesting, expectScreenToShow, jsonBody } from '../student-portal/student-portal.testing';
 import { StudentHomeworkPage } from './student-homework.page';
 
 describe('StudentHomeworkPage', () => {
@@ -26,12 +26,8 @@ describe('StudentHomeworkPage', () => {
       ])
     );
 
+    await expectScreenToShow(fixture, 'Fractions worksheet');
     const element = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(element.textContent).toContain('Fractions worksheet');
-    });
     expect(element.textContent).toContain('Math');
     expect(element.textContent).toContain('Upload online');
   });
@@ -43,12 +39,7 @@ describe('StudentHomeworkPage', () => {
     fixture.detectChanges();
     http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([]));
 
-    const element = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(element.textContent).toContain('No homework yet');
-    });
+    await expectScreenToShow(fixture, 'No homework yet');
   });
 
   it('shows the load error with a retry', async () => {
@@ -58,11 +49,6 @@ describe('StudentHomeworkPage', () => {
     fixture.detectChanges();
     http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody({ title: 'Forbidden', status: 403 }), { status: 403, statusText: 'Forbidden' });
 
-    const element = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(element.textContent).toContain('Your homework could not be loaded');
-    });
+    await expectScreenToShow(fixture, 'Your homework could not be loaded');
   });
 });
