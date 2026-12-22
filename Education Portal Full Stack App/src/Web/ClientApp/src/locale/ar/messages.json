@@ -2151,6 +2151,26 @@
     "staffClearances.standing.expired": "منتهٍ",
     "staffClearances.standing.failed": "مرفوض",
     "staffClearances.recorded": "تم تسجيل التصريح.",
-    "staffClearances.updated": "تم تحديث التصريح."
+    "staffClearances.updated": "تم تحديث التصريح.",
+    "nav.feeReceipts": "إيصالات الرسوم",
+    "fees.receipts.active": "سارٍ",
+    "fees.receipts.amount": "المبلغ",
+    "fees.receipts.chooseCampus": "اختر فرعًا",
+    "fees.receipts.chooseCampusDescription": "تُحفظ الإيصالات لكل فرع. اختر فرعًا لعرضها.",
+    "fees.receipts.date": "تاريخ الاستلام",
+    "fees.receipts.invoice": "الفاتورة",
+    "fees.receipts.loadError": "تعذر تحميل الإيصالات",
+    "fees.receipts.method": "طريقة الدفع",
+    "fees.receipts.none": "لا توجد إيصالات",
+    "fees.receipts.noneDescription": "تظهر الإيصالات هنا بعد تسجيل دفعة في الشباك.",
+    "fees.receipts.number": "الإيصال",
+    "fees.receipts.reason": "السبب",
+    "fees.receipts.receiptLabel": "الإيصال",
+    "fees.receipts.reverse": "عكس الإيصال",
+    "fees.receipts.reverseHeading": "عكس إيصال",
+    "fees.receipts.reversed": "معكوس",
+    "fees.receipts.reversedToast": "تم عكس الإيصال وعادت قيمته إلى رصيد الفاتورة.",
+    "fees.receipts.search": "البحث في الإيصالات...",
+    "fees.receipts.status": "الحالة"
   }
 }

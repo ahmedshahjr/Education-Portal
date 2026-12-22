@@ -3,6 +3,7 @@ using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.CollectFeePayment;
 using EducationPortal.Application.Fees.Commands.ReverseFeeReceipt;
+using EducationPortal.Application.Fees.Queries.GetFeeReceipts;
 using EducationPortal.Application.Fees.Commands.CreateFeeHead;
 using EducationPortal.Application.Fees.Commands.CreateFeeSchedule;
 using EducationPortal.Application.Fees.Common;
@@ -173,6 +174,27 @@ public class CollectFeePaymentTests : TestBase
 
         validator.Validate(new ReverseFeeReceiptCommand { ReceiptId = Guid.NewGuid(), Reason = "   " }).IsValid.ShouldBeFalse();
         validator.Validate(new ReverseFeeReceiptCommand { ReceiptId = Guid.NewGuid(), Reason = "Wrong student" }).IsValid.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldListReceiptsAndShowWhichWereReversed()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Receipts List", "receipts-list.localhost");
+        await AdmitAsync("Hana", "Iqbal", "+15555550705", "Class 1", campus);
+        var invoice = await BillOneInvoiceAsync(campus, "2026-04");
+        var first = await TestApp.SendAsync<CollectFeePaymentResult>(Payment(invoice.Id, 300m));
+        var second = await TestApp.SendAsync<CollectFeePaymentResult>(Payment(invoice.Id, 200m));
+
+        await TestApp.RunAsUserAsync(school.Id, "approver@receipts-list.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new ReverseFeeReceiptCommand { ReceiptId = first.ReceiptId, Reason = "Duplicate entry" });
+
+        var receipts = await TestApp.SendAsync<IReadOnlyList<FeeReceiptDto>>(new GetFeeReceiptsQuery { CampusId = campus });
+
+        receipts.Count.ShouldBe(2);
+        receipts.Single(r => r.Id == first.ReceiptId).Reversed.ShouldBeTrue();
+        receipts.Single(r => r.Id == second.ReceiptId).Reversed.ShouldBeFalse();
+        receipts.Single(r => r.Id == second.ReceiptId).Amount.ShouldBe(200m);
     }
 
     [Test]
