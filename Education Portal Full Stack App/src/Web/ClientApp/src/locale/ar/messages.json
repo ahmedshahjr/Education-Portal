@@ -2395,6 +2395,13 @@
     "homework.noCampus": "صف هذا المقرر غير مرتبط بفرع، لذلك لا يمكن نشر واجب له.",
     "homework.published": "تم نشر الواجب.",
     "field.hidePassword": "إخفاء كلمة المرور",
-    "field.showPassword": "إظهار كلمة المرور"
+    "field.showPassword": "إظهار كلمة المرور",
+    "overview.chart.subTitle": "المدارس حسب الاشتراك",
+    "overview.chart.trial": "تجريبي",
+    "overview.chart.subActive": "خطة نشطة",
+    "overview.chart.pastDue": "متأخر السداد",
+    "overview.chart.suspended": "موقوف",
+    "overview.chart.noSubscription": "بلا اشتراك",
+    "overview.chart.subSummary": "{$trial} في الفترة التجريبية، و{$active} على خطة نشطة، و{$pastDue} متأخرة السداد، و{$suspended} موقوفة، و{$none} بلا اشتراك"
   }
 }

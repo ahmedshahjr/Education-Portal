@@ -2395,6 +2395,13 @@
     "homework.noCampus": "اس کورس کی کلاس کسی کیمپس پر نہیں ہے، اس لیے اس میں ہوم ورک شائع نہیں کیا جا سکتا۔",
     "homework.published": "ہوم ورک شائع ہو گیا۔",
     "field.hidePassword": "پاس ورڈ چھپائیں",
-    "field.showPassword": "پاس ورڈ دکھائیں"
+    "field.showPassword": "پاس ورڈ دکھائیں",
+    "overview.chart.subTitle": "سبسکرپشن کے مطابق اسکول",
+    "overview.chart.trial": "آزمائشی",
+    "overview.chart.subActive": "فعال پلان",
+    "overview.chart.pastDue": "ادائیگی باقی",
+    "overview.chart.suspended": "معطل",
+    "overview.chart.noSubscription": "کوئی سبسکرپشن نہیں",
+    "overview.chart.subSummary": "{$trial} آزمائشی مدت پر، {$active} فعال پلان پر، {$pastDue} ادائیگی باقی، {$suspended} معطل اور {$none} بغیر سبسکرپشن کے"
   }
 }
