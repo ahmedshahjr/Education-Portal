@@ -42,9 +42,11 @@ public class AllocateStudentToStopCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly TimeProvider _time;
 
-    public AllocateStudentToStopCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public AllocateStudentToStopCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider time)
     {
+        _time = time;
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
@@ -86,7 +88,7 @@ public class AllocateStudentToStopCommandHandler
             throw TransportRules.Invalid("RouteId", ValidationMessages.TransportNoSeatsLeft);
         }
 
-        var allocation = StudentTransportAllocation.Create(schoolId, route.CampusId, student.UserDetailsId, route.Id, stop.Id, DateOnly.FromDateTime(DateTime.UtcNow));
+        var allocation = StudentTransportAllocation.Create(schoolId, route.CampusId, student.UserDetailsId, route.Id, stop.Id, DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime));
         _context.StudentTransportAllocations.Add(allocation);
         await _context.SaveChangesAsync(cancellationToken);
 
