@@ -1,5 +1,6 @@
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.PromoteStudents;
+using EducationPortal.Application.Academics.Queries.GetClassEnrolments;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
@@ -205,6 +206,49 @@ public class PromoteStudentsTests : TestBase
         var module = await context.Modules.SingleAsync(m => m.Code == code);
         if (active) module.Activate(); else module.Deactivate();
         await context.SaveChangesAsync();
+    }
+
+    [Test]
+    public async Task ShouldListTheStudentsOfAClassWithTheirEnrolmentStatus()
+    {
+        var school = await SetUpSchoolAsync("Promote List", "promote-list.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var ali = await AdmitAsync("Ali", "Khan");
+        var sara = await AdmitAsync("Sara", "Ahmed");
+        var thisYear = await ClassOfferingAsync(campus, ClassLevel.Class1, "2026-27", seats: 30);
+        var nextYear = await ClassOfferingAsync(campus, ClassLevel.Class2, "2027-28", seats: 30);
+        await EnrolAsync(ali, thisYear);
+        await EnrolAsync(sara, thisYear);
+        await TestApp.SendAsync<PromotionResultDto>(new PromoteStudentsCommand
+        {
+            SourceClassOfferingId = thisYear,
+            PromoteToClassOfferingId = nextYear,
+            Decisions = [new PromotionDecisionItem { StudentId = ali, Decision = PromotionDecision.Promote }],
+        });
+
+        var list = await TestApp.SendAsync<IReadOnlyList<ClassEnrolmentDto>>(new GetClassEnrolmentsQuery { ClassOfferingId = thisYear });
+
+        list.Select(e => (e.StudentId, e.Status)).ShouldBe([(ali, EnrolmentStatus.Completed), (sara, EnrolmentStatus.Active)]);
+    }
+
+    [Test]
+    public async Task ShouldNotListAnotherSchoolsClassAndRefuseAUserWithoutTheExamsRight()
+    {
+        var two = await SetUpSchoolAsync("Promote List Two", "promote-list-two.localhost");
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        TestApp.UseTenant(two.Id);
+        var classOfTwo = await ClassOfferingAsync(campusOfTwo, ClassLevel.Class1, "2026-27", seats: 30);
+
+        var one = await SetUpSchoolAsync("Promote List One", "promote-list-one.localhost");
+        TestApp.UseTenant(one.Id);
+        var campusOfOne = await MainCampusPublicIdAsync(one.Id);
+        var classOfOne = await ClassOfferingAsync(campusOfOne, ClassLevel.Class1, "2026-27", seats: 30);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<ClassEnrolmentDto>>(new GetClassEnrolmentsQuery { ClassOfferingId = classOfTwo }));
+
+        await TestApp.RunAsUserAsync(one.Id, "clerk@promote-list-one.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(one.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<ClassEnrolmentDto>>(new GetClassEnrolmentsQuery { ClassOfferingId = classOfOne }));
     }
 
     private static async Task<List<EnrolmentRow>> ReadEnrolmentsAsync(int schoolId)
