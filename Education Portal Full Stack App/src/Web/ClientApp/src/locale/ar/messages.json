@@ -2264,6 +2264,17 @@
     "yearEnd.summary": "ترقية: {$INTERPOLATION} · إعادة: {$INTERPOLATION_1} · تخرج: {$INTERPOLATION_2}",
     "yearEnd.title": "ترقية نهاية العام",
     "yearEnd.toClass": "صف العام الدراسي التالي",
-    "yearEnd.yearError": "يجب أن يكون صف العام التالي في سنة دراسية مختلفة عن الصف الذي تتم الترقية منه."
+    "yearEnd.yearError": "يجب أن يكون صف العام التالي في سنة دراسية مختلفة عن الصف الذي تتم الترقية منه.",
+    "module.clubs.name": "النوادي",
+    "module.clubs.description": "نوادي الطلاب وأعضاؤها.",
+    "nav.myClubs": "نواديّ",
+    "studentClubs.title": "نواديّ",
+    "studentClubs.subtitle": "النوادي التي أنت عضو فيها.",
+    "studentClubs.loadError": "تعذّر تحميل نواديك",
+    "studentClubs.empty": "أنت لست عضوًا في أي نادٍ بعد",
+    "studentClubs.emptyDescription": "تظهر هنا النوادي التي تنضم إليها.",
+    "studentClubs.tableCaption": "نواديك",
+    "studentClubs.club": "النادي",
+    "studentClubs.about": "نبذة"
   }
 }

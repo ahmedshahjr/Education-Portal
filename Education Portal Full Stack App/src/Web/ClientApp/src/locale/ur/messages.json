@@ -2264,6 +2264,17 @@
     "yearEnd.summary": "ترقی: {$INTERPOLATION} · دوبارہ: {$INTERPOLATION_1} · فارغ التحصیل: {$INTERPOLATION_2}",
     "yearEnd.title": "سال کے آخر میں ترقی",
     "yearEnd.toClass": "اگلے سال کی کلاس",
-    "yearEnd.yearError": "اگلے سال کی کلاس کا تعلیمی سال اس کلاس سے مختلف ہونا چاہیے جس سے ترقی ہو رہی ہے۔"
+    "yearEnd.yearError": "اگلے سال کی کلاس کا تعلیمی سال اس کلاس سے مختلف ہونا چاہیے جس سے ترقی ہو رہی ہے۔",
+    "module.clubs.name": "کلبز",
+    "module.clubs.description": "طلبہ کے کلب اور ان کے ارکان۔",
+    "nav.myClubs": "میرے کلب",
+    "studentClubs.title": "میرے کلب",
+    "studentClubs.subtitle": "وہ کلب جن کے آپ رکن ہیں۔",
+    "studentClubs.loadError": "آپ کے کلب لوڈ نہیں ہو سکے",
+    "studentClubs.empty": "آپ ابھی کسی کلب میں نہیں ہیں",
+    "studentClubs.emptyDescription": "جن کلبز میں آپ شامل ہوں گے وہ یہاں نظر آئیں گے۔",
+    "studentClubs.tableCaption": "آپ کے کلب",
+    "studentClubs.club": "کلب",
+    "studentClubs.about": "تفصیل"
   }
 }

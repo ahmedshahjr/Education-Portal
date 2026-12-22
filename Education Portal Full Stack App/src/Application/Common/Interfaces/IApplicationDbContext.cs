@@ -94,6 +94,10 @@ public interface IApplicationDbContext
 
     DbSet<SubstituteAssignment> SubstituteAssignments { get; }
 
+    DbSet<Club> Clubs { get; }
+
+    DbSet<ClubMembership> ClubMemberships { get; }
+
     DbSet<Assignment> Assignments { get; }
 
     DbSet<AssignmentSubmission> AssignmentSubmissions { get; }

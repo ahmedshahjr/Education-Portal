@@ -2262,6 +2262,17 @@
     "yearEnd.summary": "Promote: {$INTERPOLATION} · Repeat: {$INTERPOLATION_1} · Graduate: {$INTERPOLATION_2}",
     "yearEnd.title": "Year-end promotion",
     "yearEnd.toClass": "Next-year class",
-    "yearEnd.yearError": "The next-year class must be in a different academic year from the class being promoted from."
+    "yearEnd.yearError": "The next-year class must be in a different academic year from the class being promoted from.",
+    "module.clubs.name": "Clubs",
+    "module.clubs.description": "Student clubs and their members.",
+    "nav.myClubs": "My clubs",
+    "studentClubs.title": "My clubs",
+    "studentClubs.subtitle": "The clubs you belong to.",
+    "studentClubs.loadError": "Your clubs could not be loaded",
+    "studentClubs.empty": "You are not in a club yet",
+    "studentClubs.emptyDescription": "Clubs you join appear here.",
+    "studentClubs.tableCaption": "Your clubs",
+    "studentClubs.club": "Club",
+    "studentClubs.about": "About"
   }
 }

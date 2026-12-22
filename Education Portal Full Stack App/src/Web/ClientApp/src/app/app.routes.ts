@@ -605,6 +605,18 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'my-clubs',
+        canActivate: [
+          authGuard,
+          rightsGuard(MODULE_CODES.clubs, AccessRight.View),
+          moduleGuard(MODULE_CODES.clubs),
+        ],
+        loadComponent: () =>
+          import('./features/student-clubs/student-clubs.page').then(
+            (m) => m.StudentClubsPage,
+          ),
+      },
+      {
         path: 'my-homework',
         canActivate: [
           authGuard,
