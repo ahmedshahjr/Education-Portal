@@ -17,8 +17,14 @@ public sealed record KpiCampusValueDto(Guid CampusId, string CampusName, int Val
 /// </summary>
 public sealed record KpiCardDto(string Key, ModuleCode Module, int Value, IReadOnlyList<KpiCampusValueDto> ByCampus);
 
+/// <summary>One currency's total. Money is never added across currencies.</summary>
+public sealed record KpiCurrencyTotalDto(string CurrencyCode, decimal Amount);
+
+/// <summary>A money KPI card: one total per ISO 4217 currency, never summed across currencies.</summary>
+public sealed record KpiMoneyCardDto(string Key, ModuleCode Module, IReadOnlyList<KpiCurrencyTotalDto> Totals);
+
 /// <summary>The KPI cards the user may see. A card is omitted, never shown as zero, when its module is off or its right is missing.</summary>
-public sealed record DashboardKpisDto(IReadOnlyList<KpiCardDto> Cards);
+public sealed record DashboardKpisDto(IReadOnlyList<KpiCardDto> Cards, IReadOnlyList<KpiMoneyCardDto> MoneyCards);
 
 /// <summary>
 /// The live KPI cards of the school dashboard (EDP-50). Read only, computed on the server from the database on every request,
@@ -30,35 +36,56 @@ public sealed record GetDashboardKpisQuery
 {
     /// <summary>Only this campus. Optional; a campus the user may not view is refused.</summary>
     public Guid? CampusId { get; init; }
+
+    /// <summary>
+    /// The first day of the period for the period-based cards (fees collected). Optional; without it the period is open at the start.
+    /// Snapshot cards (students, staff) ignore the period.
+    /// </summary>
+    public DateOnly? FromDate { get; init; }
+
+    /// <summary>The last day of the period for the period-based cards. Optional; without it the period is open at the end.</summary>
+    public DateOnly? ToDate { get; init; }
+}
+
+public class GetDashboardKpisQueryValidator : AbstractValidator<GetDashboardKpisQuery>
+{
+    public GetDashboardKpisQueryValidator()
+    {
+        RuleFor(q => q.ToDate).Must((q, to) => to is null || q.FromDate is null || to >= q.FromDate);
+    }
 }
 
 public class GetDashboardKpisQueryHandler
 {
     public const string ActiveStudentsKey = "active-students";
     public const string ActiveStaffKey = "active-staff";
+    public const string FeesCollectedKey = "fees-collected";
 
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
     private readonly ICampusAccess _campusAccess;
     private readonly IModuleAccess _moduleAccess;
+    private readonly ITenantLocaleSettings _locale;
 
     public GetDashboardKpisQueryHandler(
         IApplicationDbContext context,
         ICurrentTenant tenant,
         ICampusAccess campusAccess,
-        IModuleAccess moduleAccess)
+        IModuleAccess moduleAccess,
+        ITenantLocaleSettings locale)
     {
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
         _moduleAccess = moduleAccess;
+        _locale = locale;
     }
 
     public async Task<DashboardKpisDto> Handle(GetDashboardKpisQuery request, CancellationToken cancellationToken)
     {
         if (_tenant.IsMaster)
         {
-            return new DashboardKpisDto([]);
+            return new DashboardKpisDto([], []);
         }
 
         var schoolId = _tenant.SchoolId;
@@ -82,7 +109,55 @@ public class GetDashboardKpisQueryHandler
             cards.Add(staff);
         }
 
-        return new DashboardKpisDto(cards);
+        var moneyCards = new List<KpiMoneyCardDto>();
+        var fees = await FeesCollectedCardAsync(schoolId, campusId, request.FromDate, request.ToDate, cancellationToken);
+        if (fees is not null)
+        {
+            moneyCards.Add(fees);
+        }
+
+        return new DashboardKpisDto(cards, moneyCards);
+    }
+
+    /// <summary>
+    /// Fees collected in the period: counter receipts less their reversals, in the school's currency (one total per currency).
+    /// Null when the Fees module is off, the user has no View right, or the school has no country and so no currency.
+    /// </summary>
+    private async Task<KpiMoneyCardDto?> FeesCollectedCardAsync(
+        int schoolId, int? campusId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
+    {
+        if (!await _moduleAccess.HasModuleAsync(schoolId, ModuleCode.Fees, campusId, cancellationToken))
+        {
+            return null;
+        }
+
+        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Fees, AccessRight.View, cancellationToken))?.ToList();
+        if (allowed is { Count: 0 })
+        {
+            return null;
+        }
+
+        var currency = (await _locale.GetAsync(cancellationToken)).CurrencyCode;
+        if (currency is null)
+        {
+            return null;
+        }
+
+        var receipts = _context.FeeReceipts.AsNoTracking()
+            .Where(r => allowed == null || allowed.Contains(r.CampusId))
+            .Where(r => campusId == null || r.CampusId == campusId)
+            .Where(r => from == null || r.ReceivedOn >= from)
+            .Where(r => to == null || r.ReceivedOn <= to);
+
+        var received = await receipts.SumAsync(r => (decimal?)r.Amount, cancellationToken) ?? 0m;
+        var reversed = await (from v in _context.FeeReceiptReversals.AsNoTracking()
+                              join r in receipts on v.FeeReceiptId equals r.Id
+                              select v.Amount).SumAsync(a => (decimal?)a, cancellationToken) ?? 0m;
+
+        return new KpiMoneyCardDto(
+            FeesCollectedKey,
+            ModuleCode.Fees,
+            [new KpiCurrencyTotalDto(currency, received - reversed)]);
     }
 
     /// <summary>Active students with a membership in a campus the user may view. Null when the card is not visible to the user.</summary>

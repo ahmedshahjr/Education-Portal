@@ -1,35 +1,53 @@
-import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { RouterLink } from '@angular/router';
 import { CampusFilterComponent, CampusOption } from '../../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../../shared/components/campus-filter/load-campus-options';
-import { CampusesClient, DashboardClient, DashboardKpisDto, KpiCardDto } from '../../../web-api-client';
+import { CampusesClient, DashboardKpisDto, KpiCardDto, KpiMoneyCardDto } from '../../../web-api-client';
+import { DashboardKpisApi } from './dashboard-kpis.api';
 import { kpiCardsToCsv } from './kpi-csv';
 
 /**
  * The live KPI cards of the school dashboard (EDP-50). The server decides which cards the user may see and filters every number
- * by campus; this component only shows them, filters by campus, links each card to its screen and exports what is on screen.
- * A card the server leaves out is not drawn, so a user without a module or right sees fewer cards, not zeros.
+ * by campus and period; this component shows them, filters by campus and period, links each card to its screen and exports what
+ * is on screen. A card the server leaves out is not drawn, so a user without a module or right sees fewer cards, not zeros.
  */
 @Component({
   selector: 'app-dashboard-kpis',
-  imports: [DecimalPipe, MatButtonModule, MatCardModule, RouterLink, CampusFilterComponent],
+  imports: [CurrencyPipe, DecimalPipe, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, RouterLink, CampusFilterComponent],
+  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-kpis.component.html',
   styleUrl: './dashboard-kpis.component.scss',
 })
 export class DashboardKpisComponent {
-  private readonly dashboard = inject(DashboardClient);
+  private readonly dashboard = inject(DashboardKpisApi);
   private readonly campusesClient = inject(CampusesClient);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly cards = signal<KpiCardDto[] | null>(null);
+  protected readonly moneyCards = signal<KpiMoneyCardDto[]>([]);
   protected readonly failed = signal(false);
   protected readonly campuses = signal<readonly CampusOption[]>([]);
   protected readonly selectedCampus = signal<string | null>(null);
+  protected readonly from = signal<Date | null>(null);
+  protected readonly to = signal<Date | null>(null);
+
+  /** The same rule the server applies: the period's last day is not before its first day. Mirrored so the page says so first. */
+  protected readonly periodValid = computed(() => {
+    const from = this.from();
+    const to = this.to();
+    return !from || !to || to.getTime() >= from.getTime();
+  });
+
+  protected readonly isEmpty = computed(() => (this.cards()?.length ?? 0) + this.moneyCards().length === 0);
 
   constructor() {
     this.load();
@@ -42,36 +60,55 @@ export class DashboardKpisComponent {
     this.load();
   }
 
+  /** Sets the first and last day of the period and reloads the cards. An incomplete or reversed period is not sent. */
+  protected choosePeriod(from: Date | null, to: Date | null): void {
+    this.from.set(from);
+    this.to.set(to);
+    if (this.periodValid()) {
+      this.load();
+    }
+  }
+
   private load(): void {
+    if (!this.periodValid()) {
+      return;
+    }
     this.failed.set(false);
     this.dashboard
-      .getKpis(this.selectedCampus() ?? undefined)
+      .kpis(this.selectedCampus(), this.from(), this.to())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (dto: DashboardKpisDto) => this.cards.set(dto.cards),
+        next: (dto: DashboardKpisDto) => {
+          this.cards.set(dto.cards);
+          this.moneyCards.set(dto.moneyCards);
+        },
         error: () => this.failed.set(true),
       });
   }
 
   /** The label of a KPI card, by its key. Unknown keys are not shown. */
-  protected label(card: KpiCardDto): string {
+  protected label(card: { key: string }): string {
     switch (card.key) {
       case 'active-students':
         return $localize`:@@dashboard.kpi.activeStudents:Active students`;
       case 'active-staff':
         return $localize`:@@dashboard.kpi.activeStaff:Active staff`;
+      case 'fees-collected':
+        return $localize`:@@dashboard.kpi.feesCollected:Fees collected`;
       default:
         return '';
     }
   }
 
   /** The screen a card drills into, or null when the card has none. */
-  protected drillDown(card: KpiCardDto): string | null {
+  protected drillDown(card: { key: string }): string | null {
     switch (card.key) {
       case 'active-students':
         return '/students';
       case 'active-staff':
         return '/staff';
+      case 'fees-collected':
+        return '/fees/receipts';
       default:
         return null;
     }
@@ -80,11 +117,11 @@ export class DashboardKpisComponent {
   /** Exports the cards on screen as CSV, so the file shows the same numbers as the page. */
   protected exportCsv(): void {
     const cards = this.cards();
-    if (!cards || cards.length === 0) {
+    if (!cards || this.isEmpty()) {
       return;
     }
     const allCampuses = $localize`:@@dashboard.kpi.allCampuses:All campuses`;
-    const csv = kpiCardsToCsv(cards, (card) => this.label(card), allCampuses);
+    const csv = kpiCardsToCsv(cards, (card) => this.label(card), allCampuses, this.moneyCards());
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
