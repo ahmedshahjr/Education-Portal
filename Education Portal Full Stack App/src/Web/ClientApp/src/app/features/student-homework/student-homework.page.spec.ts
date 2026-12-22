@@ -1,26 +1,17 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { configureStudentPortalTesting, jsonBody } from '../student-portal/student-portal.testing';
 import { StudentHomeworkPage } from './student-homework.page';
-
-const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
-
-function configure() {
-  TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
-  });
-}
 
 describe('StudentHomeworkPage', () => {
   it('shows each assignment with its course and how it is submitted', async () => {
-    configure();
+    configureStudentPortalTesting();
     const fixture = TestBed.createComponent(StudentHomeworkPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/StudentPortal/me/homework').flush(
-      blob([
+      jsonBody([
         {
           id: '0190f3a0-0000-7000-8000-000000000003',
           courseId: '0190f3a0-0000-7000-8000-000000000004',
@@ -46,11 +37,11 @@ describe('StudentHomeworkPage', () => {
   });
 
   it('shows the empty state when no homework is published', async () => {
-    configure();
+    configureStudentPortalTesting();
     const fixture = TestBed.createComponent(StudentHomeworkPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    http.expectOne('/api/StudentPortal/me/homework').flush(blob([]));
+    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([]));
 
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(async () => {
@@ -61,11 +52,11 @@ describe('StudentHomeworkPage', () => {
   });
 
   it('shows the load error with a retry', async () => {
-    configure();
+    configureStudentPortalTesting();
     const fixture = TestBed.createComponent(StudentHomeworkPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    http.expectOne('/api/StudentPortal/me/homework').flush(blob({ title: 'Forbidden', status: 403 }), { status: 403, statusText: 'Forbidden' });
+    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody({ title: 'Forbidden', status: 403 }), { status: 403, statusText: 'Forbidden' });
 
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(async () => {
