@@ -35,6 +35,7 @@ public static class DependencyInjection
         // Excel reading and writing for the bulk student import (EDP-32). Stateless, so one instance serves every request.
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IStudentWorkbook, EducationPortal.Infrastructure.StudentImport.ClosedXmlStudentWorkbook>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.INoDuesCertificateRenderer, EducationPortal.Infrastructure.Documents.PdfSharpNoDuesCertificateRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPayslipRenderer, EducationPortal.Infrastructure.Documents.PdfPayslipRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeInvoicePdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeInvoiceRenderer>();
 
         builder.Services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();

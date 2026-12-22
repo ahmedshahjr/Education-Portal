@@ -1,8 +1,10 @@
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRun;
+using EducationPortal.Application.HrPayroll.Queries.GetPayslip;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRuns;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
@@ -18,7 +20,9 @@ public class PayrollRunsController(
     GetPayrollRunsQueryHandler getRuns,
     GetPayrollRunQueryHandler getRun,
     PreparePayrollRunCommandHandler prepare,
-    ApprovePayrollRunCommandHandler approve) : ApiControllerBase
+    ApprovePayrollRunCommandHandler approve,
+    GetPayslipQueryHandler getPayslip,
+    IPayslipRenderer payslipRenderer) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the payroll runs of a campus")]
@@ -60,5 +64,17 @@ public class PayrollRunsController(
         await rules.CheckAsync(command, cancellationToken);
         await approve.Handle(command, cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("{id:guid}/payslips/{staffId:guid}")]
+    [Produces("application/pdf")]
+    [EndpointSummary("The payslip of a staff member in an approved run")]
+    [EndpointDescription("The PDF payslip of one staff member in a payroll run that is approved. A draft run has no payslips. Needs the HR & Payroll module and the View right on the run's campus.")]
+    public async Task<IActionResult> GetPayslip(Guid id, Guid staffId, CancellationToken cancellationToken)
+    {
+        var query = new GetPayslipQuery { RunId = id, StaffId = staffId };
+        await rules.CheckAsync(query, cancellationToken);
+        var payslip = await getPayslip.Handle(query, cancellationToken);
+        return File(payslipRenderer.Render(payslip), "application/pdf", "payslip.pdf");
     }
 }
