@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Homework.Common;
@@ -20,16 +21,24 @@ public class GetAssignmentsQueryHandler
 {
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
+    private readonly IIdentityService _identityService;
+    private readonly IUser _user;
 
-    public GetAssignmentsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    public GetAssignmentsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user)
     {
         _campusAccess = campusAccess;
         _context = context;
+        _identityService = identityService;
+        _user = user;
     }
 
     public async Task<IReadOnlyList<AssignmentDto>> Handle(GetAssignmentsQuery request, CancellationToken cancellationToken)
     {
         var courseId = await _context.Courses.ResolveIdAsync(request.CourseId, cancellationToken);
+        var teacherId = await _context.Courses.Where(c => c.Id == courseId).Select(c => c.TeacherUserDetailsId).SingleAsync(cancellationToken);
+        // A teacher lists the assignments of their own courses only (AGENTS.md section 2). Students read them through their own
+        // portal (EDP-64), not through this query.
+        await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, teacherId, cancellationToken);
         var allowedCampuses = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Lms, AccessRight.View, cancellationToken);
         var allowedIds = allowedCampuses?.ToList();
 
@@ -53,7 +62,8 @@ public class GetAssignmentsQueryHandler
                 a.Instructions,
                 a.PublishedAt,
                 a.DueAt,
-                a.SubmissionMode))
+                a.SubmissionMode,
+                a.MaxMarks))
             .ToList();
     }
 }
