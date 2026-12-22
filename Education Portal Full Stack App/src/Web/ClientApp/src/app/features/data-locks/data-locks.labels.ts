@@ -39,6 +39,10 @@ export function sectionLabel(section: DataLockSection): string {
       return $localize`:@@dataLocks.section.hrStaffAttendanceAndLeaves:HR: staff attendance and leaves`;
     case DataLockSection.HrPayrollRuns:
       return $localize`:@@dataLocks.section.hrPayrollRuns:HR: payroll runs and loan recovery`;
+    case DataLockSection.LibraryCirculation:
+      return $localize`:@@dataLocks.section.libraryCirculation:Library: loans, returns and write-offs`;
+    case DataLockSection.InventoryCustody:
+      return $localize`:@@dataLocks.section.inventoryCustody:Inventory: asset custody and retirement`;
   }
 }
 

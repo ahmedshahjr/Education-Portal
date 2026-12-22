@@ -2,6 +2,7 @@ using Ardalis.GuardClauses;
 using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -47,8 +48,11 @@ public class WriteOffLibraryCopyCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly ISecurityAuditLog _auditLog;
 
-    public WriteOffLibraryCopyCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, ISecurityAuditLog auditLog)
+    private readonly TimeProvider _timeProvider;
+
+    public WriteOffLibraryCopyCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, ISecurityAuditLog auditLog, TimeProvider timeProvider)
     {
+        _timeProvider = timeProvider;
         _context = context;
         _campusAccess = campusAccess;
         _auditLog = auditLog;
@@ -58,6 +62,7 @@ public class WriteOffLibraryCopyCommandHandler
     {
         var campusId = await _context.Campuses.ResolveIdAsync(request.CampusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Library, AccessRight.Approve, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, campusId, DataLockSection.LibraryCirculation, DataLockRules.Today(_timeProvider), cancellationToken);
 
         var barcode = request.Barcode.Trim();
         var copy = await _context.LibraryBookCopies.FirstOrDefaultAsync(c => c.CampusId == campusId && c.Barcode == barcode, cancellationToken)
