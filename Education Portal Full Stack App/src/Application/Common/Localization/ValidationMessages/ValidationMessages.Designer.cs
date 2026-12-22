@@ -796,6 +796,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to This reset link is invalid or has expired. Request a new one..
+        /// </summary>
+        internal static string PasswordResetTokenInvalid {
+            get {
+                return ResourceManager.GetString("PasswordResetTokenInvalid", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Enter an email address, or a phone number with its country code, such as +92 300 1234567..
         /// </summary>
         internal static string SignInIdentifierInvalid {

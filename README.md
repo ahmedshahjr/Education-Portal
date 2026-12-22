@@ -772,6 +772,8 @@ sequenceDiagram
 
 The identifier is an email (it contains `@`) or an E.164 phone. `IdentityService.FindSignInAccountAsync` looks the phone up among the school's people, and then checks the password of the account linked to that person.
 
+**Forgotten password (EDP-51).** `POST /api/Users/password-reset` takes the same identifier, finds the account of this school (`IdentityService.FindPasswordResetAccountAsync`) and emails a single-use link to `/reset-password#userId=…&token=…` on the address the request came to (`IRequestOrigin`). It always answers `202`, so the response never shows whether an account exists. The link is valid for 30 minutes (`DataProtectionTokenProviderOptions`), and changing the password ends it and every session. `POST /api/Users/password-reset/complete` checks the token and the password policy, then sets the new password. Both are anonymous, rate limited and antiforgery protected, and both are audited (`PasswordResetRequested`, `PasswordReset`). The emailed text is English for now.
+
 ```mermaid
 sequenceDiagram
     autonumber

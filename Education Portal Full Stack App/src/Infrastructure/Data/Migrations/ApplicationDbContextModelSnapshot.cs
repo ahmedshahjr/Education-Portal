@@ -9474,6 +9474,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 71,
                             Name = "StaffSalaryChanged"
+                        },
+                        new
+                        {
+                            Id = 72,
+                            Name = "PasswordResetRequested"
+                        },
+                        new
+                        {
+                            Id = 73,
+                            Name = "PasswordReset"
                         });
                 });
 

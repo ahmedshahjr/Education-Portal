@@ -357,6 +357,9 @@
   <data name="LongitudeInvalid" xml:space="preserve">
     <value>Longitude must be between -180 and 180.</value>
   </data>
+  <data name="PasswordResetTokenInvalid" xml:space="preserve">
+    <value>This reset link is invalid or has expired. Request a new one.</value>
+  </data>
   <data name="SignInIdentifierInvalid" xml:space="preserve">
     <value>Enter an email address, or a phone number with its country code, such as +92 300 1234567.</value>
   </data>

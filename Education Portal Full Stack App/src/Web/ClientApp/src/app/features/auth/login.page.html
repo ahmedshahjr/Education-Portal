@@ -68,6 +68,7 @@
           <p id="login-error" class="mm-auth-error" role="alert">{{ message }}</p>
         }
 
+        <a mat-button routerLink="/forgot-password" class="mm-auth-forgot" i18n="@@login.forgotPassword">Forgot your password?</a>
         <button mat-flat-button type="submit" class="mm-auth-submit" [disabled]="busy()" i18n="@@login.submit">Sign in</button>
         <a mat-stroked-button routerLink="/register-school" class="mm-auth-register" i18n="@@login.registerSchool">Register school</a>
       </form>
