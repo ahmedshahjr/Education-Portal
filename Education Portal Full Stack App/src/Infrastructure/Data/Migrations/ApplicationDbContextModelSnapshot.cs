@@ -8701,6 +8701,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 18,
                             Name = "HrPayrollRuns"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Name = "LibraryCirculation"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Name = "InventoryCustody"
                         });
                 });
 

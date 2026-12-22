@@ -2113,6 +2113,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A student with a library book or a school asset still out cannot leave. Return them first.
+        /// </summary>
+        internal static string StudentStatusItemsOutstanding {
+            get {
+                return ResourceManager.GetString("StudentStatusItemsOutstanding", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This person still teaches courses. Give those courses to another teacher before the exit is completed.
         /// </summary>
         internal static string ExitStillTeachesCourses {

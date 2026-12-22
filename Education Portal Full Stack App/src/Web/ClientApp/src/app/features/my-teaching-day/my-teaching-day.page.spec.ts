@@ -148,4 +148,32 @@ describe('MyTeachingDayPage', () => {
     expect(text).toContain('Not taken yet');
     expect(text).toContain('Locked');
   });
+
+  it('lists my homeroom sections with their class, year and section, when the Attendance module is on', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    });
+    const modules = TestBed.inject(ModulesService);
+    const http = TestBed.inject(HttpTestingController);
+    modules.load().subscribe();
+    http
+      .expectOne((r) => r.url.endsWith('/api/Modules/enabled'))
+      .flush(new Blob([JSON.stringify(['Attendance'])], { type: 'application/json' }));
+    await vi.waitFor(() => expect(modules.isEnabled(MODULE_CODES.attendance)).toBe(true));
+    const fixture = TestBed.createComponent(MyTeachingDayPage);
+    fixture.detectChanges();
+    http.expectOne('/api/TeacherPortal/my-day').flush(json([]));
+    http.expectOne((r) => r.url === '/api/TeacherPortal/my-registers').flush(json([]));
+    http.expectOne('/api/Homerooms/mine').flush(
+      new Blob([JSON.stringify([{ id: 'h1', level: 'Class1', academicYear: '2026-27', section: 'A', campusId: 'k1' }])], { type: 'application/json' })
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('section A');
+    });
+
+    const rows = [...element.querySelectorAll('li')].map((li) => li.textContent ?? '');
+    expect(rows.some((row) => row.includes('Class1') && row.includes('2026-27') && row.includes('section A'))).toBe(true);
+  });
 });

@@ -1,6 +1,7 @@
 using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -61,6 +62,7 @@ public class ReturnAssetCustodyCommandHandler
         var unitId = await _context.InventoryUnits.ResolveIdAsync(request.UnitId, cancellationToken);
         var unit = await _context.InventoryUnits.FirstAsync(u => u.Id == unitId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(unit.CampusId, ModuleCode.Inventory, AccessRight.Edit, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, unit.CampusId, DataLockSection.InventoryCustody, DataLockRules.Today(_timeProvider), cancellationToken);
 
         if (unit.Status != InventoryStatus.Issued)
         {

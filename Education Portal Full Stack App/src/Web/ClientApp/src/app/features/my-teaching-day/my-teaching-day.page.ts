@@ -5,7 +5,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
-import { MarkSheetSummaryDto, MarkSheetStatus } from '../../web-api-client';
+import { HomeroomsClient, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto } from '../../web-api-client';
 import { DayLessonsComponent } from './day-lessons.component';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { MyDailyRegisterRow, MyTeachingDayApi } from './my-teaching-day.api';
@@ -38,14 +38,30 @@ export class MyTeachingDayPage {
   protected readonly registers = signal<readonly MyDailyRegisterRow[] | null>(null);
   protected readonly registersError = signal<string | null>(null);
 
+  private readonly homeroomClient = inject(HomeroomsClient);
+  /** The homeroom sections the teacher is the homeroom teacher of (the Attendance module). */
+  protected readonly homerooms = signal<readonly MyHomeroomSectionDto[] | null>(null);
+  protected readonly homeroomsError = signal<string | null>(null);
+
   constructor() {
     if (this.examsOn) {
       this.loadSheets();
     }
     if (this.attendanceOn) {
       this.loadRegisters();
+      this.loadHomerooms();
     }
   }
+
+  protected loadHomerooms(): void {
+    this.homeroomsError.set(null);
+    this.homerooms.set(null);
+    this.homeroomClient.getMine().subscribe({
+      next: (rows) => this.homerooms.set(rows),
+      error: (error: unknown) => this.homeroomsError.set(problemMessages(error)[0]),
+    });
+  }
+  
 
   protected loadRegisters(): void {
     this.registersError.set(null);

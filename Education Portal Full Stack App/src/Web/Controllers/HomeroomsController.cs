@@ -18,7 +18,7 @@ public class HomeroomsController(
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Assign a homeroom teacher")]
     [EndpointDescription("Makes a teacher the homeroom teacher of one section of a class on a campus. Needs the Academic setup module.")]
-    public async Task<ActionResult<Guid>> Assign(Guid? schoolId, AssignHomeroomTeacherCommand command, CancellationToken cancellationToken)
+    public async Task<ActionResult<Guid>> AssignTeacher(Guid? schoolId, AssignHomeroomTeacherCommand command, CancellationToken cancellationToken)
     {
         var request = command with { SchoolId = schoolId };
         await rules.CheckAsync(request, cancellationToken);

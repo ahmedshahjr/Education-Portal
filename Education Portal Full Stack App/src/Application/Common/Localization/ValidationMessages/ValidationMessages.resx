@@ -633,6 +633,9 @@
   <data name="StudentHasNoAdmissionForm" xml:space="preserve">
     <value>This student has no admission form yet, so they cannot join a household.</value>
   </data>
+  <data name="StudentStatusItemsOutstanding" xml:space="preserve">
+    <value>A student with a library book or a school asset still out cannot leave. Return them first.</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>This student cannot move to that status.</value>
   </data>
