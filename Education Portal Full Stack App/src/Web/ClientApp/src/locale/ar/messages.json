@@ -2335,6 +2335,24 @@
     "publicSite.message": "رسالة (اختياري)",
     "publicSite.consent": "أوافق على أن تحتفظ المدرسة بهذه التفاصيل وأن تتواصل معي بشأن هذا الاستفسار.",
     "publicSite.submit": "إرسال الاستفسار",
-    "publicSite.unavailable": "هذه الصفحة غير متاحة."
+    "publicSite.unavailable": "هذه الصفحة غير متاحة.",
+    "fees.aging.bucket1To30": "متأخرة من 1 إلى 30 يومًا",
+    "fees.aging.bucket31To60": "متأخرة من 31 إلى 60 يومًا",
+    "fees.aging.bucket61To90": "متأخرة من 61 إلى 90 يومًا",
+    "fees.aging.bucket91Plus": "متأخرة أكثر من 90 يومًا",
+    "fees.aging.invoice": "الفاتورة",
+    "fees.aging.dueDate": "تاريخ الاستحقاق",
+    "fees.aging.daysPastDue": "أيام التأخير",
+    "fees.aging.bucket": "الفئة",
+    "fees.aging.balance": "الرصيد",
+    "fees.aging.export": "تصدير CSV",
+    "fees.aging.chooseCampus": "اختر فرعًا",
+    "fees.aging.chooseCampusDescription": "تُعرض الأرصدة المتأخرة لكل فرع. اختر فرعًا لعرضها.",
+    "fees.aging.loadError": "تعذر تحميل التقرير",
+    "fees.aging.search": "ابحث في الفواتير المتأخرة...",
+    "fees.aging.none": "لا توجد أرصدة متأخرة",
+    "fees.aging.noneDescription": "كل فاتورة في هذا الفرع مدفوعة أو لم يحن موعدها بعد.",
+    "fees.aging.invoices": "فاتورة",
+    "nav.feeAging": "الرسوم المتأخرة"
   }
 }

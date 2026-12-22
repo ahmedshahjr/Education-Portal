@@ -2335,6 +2335,24 @@
     "publicSite.message": "پیغام (اختیاری)",
     "publicSite.consent": "میں اس بات سے اتفاق کرتا/کرتی ہوں کہ اسکول یہ تفصیلات محفوظ رکھ سکتا ہے اور اس درخواست کے بارے میں مجھ سے رابطہ کر سکتا ہے۔",
     "publicSite.submit": "درخواست بھیجیں",
-    "publicSite.unavailable": "یہ صفحہ دستیاب نہیں ہے۔"
+    "publicSite.unavailable": "یہ صفحہ دستیاب نہیں ہے۔",
+    "fees.aging.bucket1To30": "1 سے 30 دن تاخیر",
+    "fees.aging.bucket31To60": "31 سے 60 دن تاخیر",
+    "fees.aging.bucket61To90": "61 سے 90 دن تاخیر",
+    "fees.aging.bucket91Plus": "90 دن سے زائد تاخیر",
+    "fees.aging.invoice": "انوائس",
+    "fees.aging.dueDate": "آخری تاریخ",
+    "fees.aging.daysPastDue": "تاخیر کے دن",
+    "fees.aging.bucket": "زمرہ",
+    "fees.aging.balance": "بقایا",
+    "fees.aging.export": "CSV برآمد کریں",
+    "fees.aging.chooseCampus": "کیمپس منتخب کریں",
+    "fees.aging.chooseCampusDescription": "متاخر بقایا جات ہر کیمپس کے لیے دکھائے جاتے ہیں۔ دیکھنے کے لیے ایک منتخب کریں۔",
+    "fees.aging.loadError": "رپورٹ لوڈ نہیں ہو سکی",
+    "fees.aging.search": "متاخر انوائسز تلاش کریں...",
+    "fees.aging.none": "کوئی متاخر بقایا نہیں",
+    "fees.aging.noneDescription": "اس کیمپس کی ہر انوائس ادا ہو چکی ہے یا ابھی اس کی تاریخ نہیں آئی۔",
+    "fees.aging.invoices": "انوائسز",
+    "nav.feeAging": "متاخر فیسیں"
   }
 }

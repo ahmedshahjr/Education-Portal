@@ -2333,6 +2333,24 @@
     "publicSite.message": "Message (optional)",
     "publicSite.consent": "I agree that the school may store these details and contact me about this enquiry.",
     "publicSite.submit": " Send enquiry ",
-    "publicSite.unavailable": "This page is not available."
+    "publicSite.unavailable": "This page is not available.",
+    "fees.aging.bucket1To30": "1 to 30 days overdue",
+    "fees.aging.bucket31To60": "31 to 60 days overdue",
+    "fees.aging.bucket61To90": "61 to 90 days overdue",
+    "fees.aging.bucket91Plus": "Over 90 days overdue",
+    "fees.aging.invoice": "Invoice",
+    "fees.aging.dueDate": "Due date",
+    "fees.aging.daysPastDue": "Days past due",
+    "fees.aging.bucket": "Bucket",
+    "fees.aging.balance": "Balance",
+    "fees.aging.export": "Export CSV",
+    "fees.aging.chooseCampus": "Choose a campus",
+    "fees.aging.chooseCampusDescription": "Overdue balances are reported per campus. Choose one to see them.",
+    "fees.aging.loadError": "The report could not be loaded",
+    "fees.aging.search": "Search overdue invoices...",
+    "fees.aging.none": "No overdue balances",
+    "fees.aging.noneDescription": "Every invoice of this campus is paid or not yet due.",
+    "fees.aging.invoices": "invoices",
+    "nav.feeAging": "Overdue fees"
   }
 }
