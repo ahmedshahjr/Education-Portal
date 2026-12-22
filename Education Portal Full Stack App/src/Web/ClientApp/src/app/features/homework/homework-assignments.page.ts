@@ -10,12 +10,15 @@ import { problemMessages } from '../../core/http/problem-details';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { AssignmentDto, AssignmentsClient, AssignmentSubmissionMode } from '../../web-api-client';
+import { AssignmentDto, AssignmentsClient, AssignmentSubmissionDto, AssignmentSubmissionMode, GradeAssignmentCommand } from '../../web-api-client';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import {
   buildPublishCommand,
   campusForCourse,
   dueAfterNowValidator,
+  GradeDraft,
+  gradeDraftError,
+  HOMEWORK_FEEDBACK_MAX_LENGTH,
   HOMEWORK_INSTRUCTIONS_MAX_LENGTH,
   HOMEWORK_TITLE_MAX_LENGTH,
 } from './homework-assignments.logic';
@@ -39,7 +42,7 @@ import {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './homework-assignments.page.html',
-  styleUrl: '../academics/academics.css',
+  styleUrls: ['../academics/academics.css', './homework-assignments.page.css'],
 })
 export class HomeworkAssignmentsPage {
   private readonly assignments = inject(AssignmentsClient);
@@ -65,6 +68,14 @@ export class HomeworkAssignmentsPage {
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
 
+  /** The assignment being graded, its class roster with the saved grades, and the grades typed but not yet saved. */
+  protected readonly graded = signal<AssignmentDto | null>(null);
+  protected readonly roster = signal<readonly AssignmentSubmissionDto[] | null>(null);
+  protected readonly rosterError = signal<string | null>(null);
+  protected readonly drafts = signal<Readonly<Record<string, GradeDraft>>>({});
+  protected readonly gradeErrors = signal<Readonly<Record<string, string>>>({});
+  protected readonly feedbackMax = HOMEWORK_FEEDBACK_MAX_LENGTH;
+
   protected readonly columns: DataTableColumn<AssignmentDto>[] = [
     { key: 'title', header: $localize`:@@homework.colTitle:Title`, valueFn: (a) => a.title },
     { key: 'dueAt', header: $localize`:@@homework.colDue:Due`, valueFn: (a) => new Date(a.dueAt).toLocaleString() },
@@ -82,6 +93,79 @@ export class HomeworkAssignmentsPage {
     return mode === AssignmentSubmissionMode.DigitalUpload
       ? $localize`:@@homework.modeDigital:Digital upload`
       : $localize`:@@homework.modePhysical:Physical notebook`;
+  }
+
+  protected openGrading(assignment: AssignmentDto): void {
+    this.graded.set(assignment);
+    this.roster.set(null);
+    this.rosterError.set(null);
+    this.drafts.set({});
+    this.gradeErrors.set({});
+    this.assignments.getAssignmentSubmissions(assignment.id).subscribe({
+      next: (rows) => {
+        this.roster.set(rows);
+        this.drafts.set(Object.fromEntries(rows.map((row) => [row.studentId, { score: row.score ?? null, feedback: row.feedback ?? '' }])));
+      },
+      error: (error: unknown) => this.rosterError.set(problemMessages(error)[0]),
+    });
+  }
+
+  protected draftOf(studentId: string): GradeDraft {
+    return this.drafts()[studentId] ?? { score: null, feedback: '' };
+  }
+
+  protected setScore(studentId: string, value: string): void {
+    const score = value.trim() === '' ? null : Number(value);
+    this.updateDraft(studentId, { ...this.draftOf(studentId), score });
+  }
+
+  protected setFeedback(studentId: string, value: string): void {
+    this.updateDraft(studentId, { ...this.draftOf(studentId), feedback: value });
+  }
+
+  /** Why a row cannot be saved yet, or null. Shown next to the row before any request is sent. */
+  protected rowError(studentId: string): string | null {
+    const assignment = this.graded();
+    if (!assignment?.maxMarks) return null;
+    const code = gradeDraftError(this.draftOf(studentId), assignment.maxMarks);
+    if (code === 'scoreRequired') return $localize`:@@homework.scoreRequired:Enter a score.`;
+    if (code === 'scoreRange') return $localize`:@@homework.scoreRange:The score is between zero and the maximum marks.`;
+    if (code === 'feedbackTooLong') return $localize`:@@homework.feedbackTooLong:Feedback is too long.`;
+    return this.gradeErrors()[studentId] || null;
+  }
+
+  protected saveGrade(row: AssignmentSubmissionDto): void {
+    const assignment = this.graded();
+    const draft = this.draftOf(row.studentId);
+    if (!assignment || this.rowError(row.studentId) !== null || draft.score === null) return;
+    this.assignments
+      .gradeAssignment(new GradeAssignmentCommand({ assignmentId: assignment.id, studentId: row.studentId, score: draft.score, feedback: draft.feedback.trim() || undefined }))
+      .subscribe({
+        next: () => {
+          this.toast.success($localize`:@@homework.graded:Grade saved.`);
+          this.updateRoster(row.studentId, draft);
+          this.setRowError(row.studentId, null);
+        },
+        error: (error: unknown) => this.setRowError(row.studentId, problemMessages(error)[0]),
+      });
+  }
+
+  private updateDraft(studentId: string, draft: GradeDraft): void {
+    this.drafts.update((all) => ({ ...all, [studentId]: draft }));
+  }
+
+  private updateRoster(studentId: string, saved: GradeDraft): void {
+    this.roster.update((rows) =>
+      (rows ?? []).map((row) =>
+        row.studentId === studentId
+          ? new AssignmentSubmissionDto({ studentId, firstName: row.firstName, lastName: row.lastName, score: saved.score ?? undefined, feedback: saved.feedback.trim() || undefined })
+          : row
+      )
+    );
+  }
+
+  private setRowError(studentId: string, message: string | null): void {
+    this.gradeErrors.update((all) => ({ ...all, [studentId]: message ?? '' }));
   }
 
   protected loadList(courseId: string): void {

@@ -1,0 +1,25 @@
+.mm-hw__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mm-hw__table th,
+.mm-hw__table td {
+  padding: 8px;
+  text-align: start;
+  vertical-align: top;
+}
+
+.mm-hw__input {
+  width: 96px;
+}
+
+.mm-hw__feedback {
+  width: 100%;
+  min-width: 200px;
+}
+
+.mm-hw__row-error {
+  color: var(--mm-error, #b3261e);
+  margin: 4px 0 0;
+}

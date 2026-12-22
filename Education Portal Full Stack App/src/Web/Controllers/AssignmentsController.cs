@@ -3,6 +3,7 @@ using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignments;
+using EducationPortal.Application.Homework.Queries.GetAssignmentSubmissions;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,7 +16,8 @@ public class AssignmentsController(
     IRequestRules rules,
     PublishAssignmentCommandHandler publishAssignment,
     GetAssignmentsQueryHandler getAssignments,
-    GradeAssignmentCommandHandler gradeAssignment) : ApiControllerBase
+    GradeAssignmentCommandHandler gradeAssignment,
+    GetAssignmentSubmissionsQueryHandler getAssignmentSubmissions) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the assignments of a course")]
@@ -35,6 +37,16 @@ public class AssignmentsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await publishAssignment.Handle(command, cancellationToken));
+    }
+
+    [HttpGet("{assignmentId:guid}/submissions")]
+    [EndpointSummary("List the students of an assignment with their grades")]
+    [EndpointDescription("Lists every student in the course's class with the score and feedback recorded for the assignment (empty until graded). Only the course's teacher or an administrator, for a campus the user is assigned to. Needs the LMS module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<AssignmentSubmissionDto>>> GetAssignmentSubmissions(Guid assignmentId, CancellationToken cancellationToken)
+    {
+        var query = new GetAssignmentSubmissionsQuery { AssignmentId = assignmentId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getAssignmentSubmissions.Handle(query, cancellationToken));
     }
 
     [HttpPut("grade")]

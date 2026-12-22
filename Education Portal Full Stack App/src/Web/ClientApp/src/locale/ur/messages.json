@@ -2488,6 +2488,19 @@
     "staffLeave.type.unpaid": "بغیر تنخواہ",
     "staffLeave.status.pending": "زیرِ التوا",
     "staffLeave.status.approved": "منظور شدہ",
-    "staffLeave.status.rejected": "مسترد شدہ"
+    "staffLeave.status.rejected": "مسترد شدہ",
+    "homework.gradeHeading": "ہوم ورک کو نمبر دیں",
+    "homework.gradeMaxMarks": "زیادہ سے زیادہ نمبر: {$INTERPOLATION}",
+    "homework.notScoredGrade": "اس ہوم ورک کے نمبر نہیں ہیں، اس لیے اسے نمبر نہیں دیے جا سکتے۔",
+    "homework.noStudents": "اس کلاس میں ابھی کوئی طالب علم داخل نہیں ہے۔",
+    "homework.colStudent": "طالب علم",
+    "homework.colScore": "نمبر",
+    "homework.colFeedback": "رائے",
+    "homework.colSave": "محفوظ کریں",
+    "homework.saveGrade": "نمبر محفوظ کریں",
+    "homework.scoreRequired": "نمبر لکھیں۔",
+    "homework.scoreRange": "نمبر صفر اور زیادہ سے زیادہ نمبر کے درمیان ہونے چاہئیں۔",
+    "homework.feedbackTooLong": "رائے بہت لمبی ہے۔",
+    "homework.graded": "نمبر محفوظ ہو گئے۔"
   }
 }

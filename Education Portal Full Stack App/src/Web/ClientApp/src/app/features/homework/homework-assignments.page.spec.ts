@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL, AssignmentSubmissionMode } from '../../web-api-client';
+import { API_BASE_URL, AssignmentDto, AssignmentSubmissionMode } from '../../web-api-client';
 import { HomeworkAssignmentsPage } from './homework-assignments.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -10,6 +10,9 @@ const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'applic
 const COURSE = '0190f3a0-0000-7000-8000-000000000001';
 const OFFERING = '0190f3a0-0000-7000-8000-000000000002';
 const CAMPUS = '0190f3a0-0000-7000-8000-000000000003';
+const HOMEWORK = '0190f3a0-0000-7000-8000-000000000020';
+const ALI = '0190f3a0-0000-7000-8000-000000000011';
+const SARA = '0190f3a0-0000-7000-8000-000000000012';
 
 const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
 /** A value for the datetime-local input, in local time (the form reads it the same way). */
@@ -114,5 +117,75 @@ describe('HomeworkAssignmentsPage', () => {
     const page = ctx.fixture.componentInstance as unknown as { busy(): boolean };
     await vi.waitFor(() => expect(page.busy()).toBe(false));
     ctx.http.match((r) => r.url.startsWith('/api/Assignments')).forEach((request) => request.flush(blob([])));
+  });
+  describe('grading', () => {
+    const homework = () =>
+      new AssignmentDto({
+        id: HOMEWORK,
+        courseId: COURSE,
+        campusId: CAMPUS,
+        title: 'Fractions worksheet',
+        instructions: undefined,
+        publishedAt: new Date(),
+        dueAt: new Date(Date.now() + 86_400_000),
+        submissionMode: AssignmentSubmissionMode.DigitalUpload,
+        maxMarks: 10,
+      });
+
+    const roster = [
+      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', score: 7, feedback: 'Good' },
+      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', score: undefined, feedback: undefined },
+    ];
+
+    async function openRoster() {
+      const ctx = await render();
+      (ctx.fixture.componentInstance as unknown as { openGrading(a: AssignmentDto): void }).openGrading(homework());
+      ctx.http.expectOne(`/api/Assignments/${HOMEWORK}/submissions`).flush(blob(roster));
+      await vi.waitFor(() => {
+        ctx.fixture.detectChanges();
+        expect(ctx.element.textContent).toContain('Sara Ahmed');
+      });
+      return ctx;
+    }
+
+    function rowOf(element: HTMLElement, name: string): HTMLElement {
+      return [...element.querySelectorAll('tbody tr')].find((tr) => tr.textContent?.includes(name)) as HTMLElement;
+    }
+
+    it('shows every student of the class with the grade already saved', async () => {
+      const ctx = await openRoster();
+
+      expect(rowOf(ctx.element, 'Ali Khan').querySelector('input')?.value).toBe('7');
+      expect(rowOf(ctx.element, 'Sara Ahmed').querySelector('input')?.value).toBe('');
+    });
+
+    it('saves a score within the maximum marks and sends the grade to the server', async () => {
+      const ctx = await openRoster();
+      const input = rowOf(ctx.element, 'Sara Ahmed').querySelector('input') as HTMLInputElement;
+      input.value = '8';
+      input.dispatchEvent(new Event('input'));
+      ctx.fixture.detectChanges();
+
+      (rowOf(ctx.element, 'Sara Ahmed').querySelector('button') as HTMLButtonElement).click();
+
+      const put = ctx.http.expectOne((r) => r.method === 'PUT' && r.url === '/api/Assignments/grade');
+      const sent = JSON.parse(put.request.body as string) as Record<string, unknown>;
+      expect(sent['assignmentId']).toBe(HOMEWORK);
+      expect(sent['studentId']).toBe(SARA);
+      expect(sent['score']).toBe(8);
+      put.flush(null, { status: 204, statusText: 'No Content' });
+    });
+
+    it('refuses a score above the maximum marks before any request is sent', async () => {
+      const ctx = await openRoster();
+      const input = rowOf(ctx.element, 'Sara Ahmed').querySelector('input') as HTMLInputElement;
+      input.value = '11';
+      input.dispatchEvent(new Event('input'));
+      ctx.fixture.detectChanges();
+
+      expect(rowOf(ctx.element, 'Sara Ahmed').textContent).toContain('The score is between zero and the maximum marks.');
+      expect((rowOf(ctx.element, 'Sara Ahmed').querySelector('button') as HTMLButtonElement).disabled).toBe(true);
+      ctx.http.expectNone((r) => r.method === 'PUT');
+    });
   });
 });

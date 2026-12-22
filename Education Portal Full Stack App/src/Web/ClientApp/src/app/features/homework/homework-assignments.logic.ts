@@ -49,3 +49,20 @@ export function buildPublishCommand(value: PublishFormValue, now: Date): Publish
     maxMarks: value.maxMarks ?? undefined,
   });
 }
+
+/** The longest feedback the server accepts (Assignment.FeedbackMaxLength). */
+export const HOMEWORK_FEEDBACK_MAX_LENGTH = 1000;
+
+/** One student's grade as typed on the grading table, before it is saved. */
+export interface GradeDraft {
+  score: number | null;
+  feedback: string;
+}
+
+/** The reason a grade cannot be saved, or null when it can. The same rules as the server (GradeAssignmentCommandValidator, Grade). */
+export function gradeDraftError(draft: GradeDraft, maxMarks: number): 'scoreRequired' | 'scoreRange' | 'feedbackTooLong' | null {
+  if (draft.score === null || Number.isNaN(draft.score)) return 'scoreRequired';
+  if (draft.score < 0 || draft.score > maxMarks) return 'scoreRange';
+  if (draft.feedback.trim().length > HOMEWORK_FEEDBACK_MAX_LENGTH) return 'feedbackTooLong';
+  return null;
+}
