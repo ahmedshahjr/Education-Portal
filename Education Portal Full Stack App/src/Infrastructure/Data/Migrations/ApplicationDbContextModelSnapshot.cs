@@ -7888,6 +7888,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
 
+                    b.Property<int?>("DriverUserDetailsId")
+                        .HasColumnType("integer");
+
                     b.Property<DateOnly>("FitnessExpiry")
                         .HasColumnType("date");
 

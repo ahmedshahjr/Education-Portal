@@ -2,6 +2,7 @@ using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.Transport.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -65,6 +66,13 @@ public class AllocateStudentToStopCommandHandler
         }
 
         var vehicle = await _context.Vehicles.FirstAsync(v => v.Id == vehicleId, cancellationToken);
+
+        // Dispatch is refused while the vehicle's driver is not cleared (EDP-71 driver gate, re-checked here).
+        if (vehicle.DriverUserDetailsId is { } driverId)
+        {
+            await StaffClearanceRules.EnsureClearedAsync(_context, _time, driverId, ClearanceType.DrivingLicence, cancellationToken);
+            await StaffClearanceRules.EnsureClearedAsync(_context, _time, driverId, ClearanceType.PoliceClearance, cancellationToken);
+        }
 
         var stop = await _context.RouteStops.FirstOrDefaultAsync(s => s.SchoolId == schoolId && s.RouteId == route.Id && s.PublicId == request.StopId, cancellationToken);
         Guard.Against.NotFound(request.StopId, stop);

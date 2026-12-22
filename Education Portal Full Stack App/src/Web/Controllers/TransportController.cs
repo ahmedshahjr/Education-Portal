@@ -1,6 +1,7 @@
 using EducationPortal.Application.Transport.Commands.AddRouteStop;
 using EducationPortal.Application.Transport.Commands.AllocateStudentToStop;
 using EducationPortal.Application.Transport.Commands.AssignRouteVehicle;
+using EducationPortal.Application.Transport.Commands.AssignVehicleDriver;
 using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
 using EducationPortal.Application.Transport.Common;
@@ -23,7 +24,8 @@ public class TransportController(
     CreateTransportRouteCommandHandler createRoute,
     AddRouteStopCommandHandler addRouteStop,
     AssignRouteVehicleCommandHandler assignRouteVehicle,
-    AllocateStudentToStopCommandHandler allocateStudent) : ApiControllerBase
+    AllocateStudentToStopCommandHandler allocateStudent,
+    AssignVehicleDriverCommandHandler assignDriver) : ApiControllerBase
 {
     [HttpGet("vehicles")]
     [EndpointSummary("List vehicles")]
@@ -100,5 +102,18 @@ public class TransportController(
         var request = command with { SchoolId = schoolId, RouteId = id };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await allocateStudent.Handle(request, cancellationToken));
+    }
+
+    [HttpPut("vehicles/{id:guid}/driver")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Assign a vehicle's driver")]
+    [EndpointDescription("Sets the driver of a vehicle. The driver needs a verified, unexpired driving licence and police clearance. Needs the Transport module and the Edit right.")]
+    public async Task<IActionResult> AssignDriver(Guid? schoolId, Guid id, AssignVehicleDriverCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, VehicleId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await assignDriver.Handle(request, cancellationToken);
+        return NoContent();
     }
 }
