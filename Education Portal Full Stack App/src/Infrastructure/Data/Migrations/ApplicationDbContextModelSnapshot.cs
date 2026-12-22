@@ -3878,6 +3878,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset?>("DeadLetteredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("DeliveredVia")
+                        .HasColumnType("integer");
+
                     b.Property<string>("LastError")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -3926,6 +3929,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasAlternateKey("PublicId");
 
                     b.HasIndex("Channel");
+
+                    b.HasIndex("DeliveredVia");
 
                     b.HasIndex("Status", "NextAttemptAt");
 
@@ -8666,6 +8671,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 2,
                             Name = "InApp"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "WhatsApp"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Sms"
                         });
                 });
 
@@ -11622,6 +11637,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("Channel")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.OutboxChannel>", null)
+                        .WithMany()
+                        .HasForeignKey("DeliveredVia")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.OutboxStatus>", null)
                         .WithMany()
