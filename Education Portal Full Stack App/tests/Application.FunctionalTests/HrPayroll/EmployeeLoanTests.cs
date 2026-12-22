@@ -6,6 +6,7 @@ using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.GetEmployeeLoans;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -81,6 +82,23 @@ public class EmployeeLoanTests : TestBase
         var loan = await TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand { StaffId = teacher, CampusId = campus, Principal = 200m, InstallmentCount = 2, StartRecoveryMonth = StartMonth, Reason = "Books." });
 
         await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new DecideEmployeeLoanCommand { LoanId = loan, Approve = true }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseADecisionByAUserWhoLacksTheApproveRight()
+    {
+        var school = await SetUpSchoolAsync("Loan No Approve", "loan-no-approve.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Lubna", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var loan = await TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand { StaffId = teacher, CampusId = campus, Principal = 600m, InstallmentCount = 3, StartRecoveryMonth = StartMonth, Reason = "Medical bills." });
+
+        var viewerId = await TestApp.RunAsUserAsync(school.Id, "viewer@loan-no-approve.localhost", TestApp.AdministratorPassword, []);
+        await GiveViewWithoutApproveAsync(school.Id, viewerId);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new DecideEmployeeLoanCommand { LoanId = loan, Approve = true }));
     }
 
     [Test]
@@ -190,6 +208,24 @@ public class EmployeeLoanTests : TestBase
     {
         await TestApp.RunAsUserAsync(schoolId, $"approver@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         TestApp.UseTenant(schoolId);
+    }
+
+    /// <summary>Gives a user the View right on HR and payroll across every campus, without Approve.</summary>
+    private static async Task GiveViewWithoutApproveAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var role = SchoolRole.Create(schoolId, "HR viewer");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.HrPayroll);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canApprove: false, canExport: false, canViewHistory: false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+        await context.SaveChangesAsync();
     }
 
     private static async Task<Guid> AddStaffAsync(int schoolId, string firstName, string lastName)
