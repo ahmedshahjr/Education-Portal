@@ -1,0 +1,72 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { problemMessages } from '../../core/http/problem-details';
+import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
+import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
+import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { CampusesClient, FeeAgingBucketDto, FeeAgingReportClient, FeeAgingReportDto, FeeAgingRowDto } from '../../web-api-client';
+import { agingBucketLabel, agingExportUrl } from './fee-aging.logic';
+
+/**
+ * Defaulter aging (EDP-42): overdue fee balances of a campus in four buckets by days past due, with the invoices behind them.
+ * The server decides what each user sees; the export link is shown to everyone and the server refuses it without the Export right.
+ */
+@Component({
+  selector: 'app-fee-aging-page',
+  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './fee-aging.page.html',
+  styleUrl: './fee-aging.page.css',
+})
+export class FeeAgingPage {
+  private readonly reportClient = inject(FeeAgingReportClient);
+  private readonly campusesClient = inject(CampusesClient);
+
+  readonly campuses = signal<readonly CampusOption[]>([]);
+  readonly campusId = signal<string | null>(null);
+  readonly report = signal<FeeAgingReportDto | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+
+  protected readonly columns: DataTableColumn<FeeAgingRowDto>[] = [
+    { key: 'invoice', header: $localize`:@@fees.aging.invoice:Invoice`, valueFn: (r) => r.invoiceNumber, sortable: true },
+    { key: 'due', header: $localize`:@@fees.aging.dueDate:Due date`, valueFn: (r) => r.dueDate.toISOString().slice(0, 10), sortable: true },
+    { key: 'days', header: $localize`:@@fees.aging.daysPastDue:Days past due`, valueFn: (r) => String(r.daysPastDue), sortable: true },
+    { key: 'bucket', header: $localize`:@@fees.aging.bucket:Bucket`, valueFn: (r) => agingBucketLabel(r.bucket) },
+    { key: 'balance', header: $localize`:@@fees.aging.balance:Balance`, valueFn: (r) => String(r.balance), sortable: true },
+  ];
+
+  constructor() {
+    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+  }
+
+  selectCampus(id: string): void {
+    this.campusId.set(id);
+    this.report.set(null);
+    this.load();
+  }
+
+  protected load(): void {
+    const campus = this.campusId();
+    if (campus === null) {
+      return;
+    }
+
+    this.loadError.set(null);
+    this.reportClient.getFeeAgingReport(campus).subscribe({
+      next: (result) => this.report.set(result),
+      error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+    });
+  }
+
+  protected bucketLabel(bucket: FeeAgingBucketDto): string {
+    return agingBucketLabel(bucket.bucket);
+  }
+
+  protected exportUrl(): string {
+    return agingExportUrl(this.campusId());
+  }
+}

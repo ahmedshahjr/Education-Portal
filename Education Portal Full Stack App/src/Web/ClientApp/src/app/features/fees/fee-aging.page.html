@@ -1,0 +1,52 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <div class="fee-aging__toolbar">
+      <mat-form-field appearance="outline" class="fee-aging__campus">
+        <mat-label i18n="@@fees.campus">Campus</mat-label>
+        <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @if (campusId() !== null) {
+        <a mat-stroked-button class="fee-aging__export" [href]="exportUrl()" download i18n="@@fees.aging.export">Export CSV</a>
+      }
+    </div>
+
+    @if (campusId() === null) {
+      <app-empty-state
+        icon="clock"
+        title="Choose a campus"
+        i18n-title="@@fees.aging.chooseCampus"
+        description="Overdue balances are reported per campus. Choose one to see them."
+        i18n-description="@@fees.aging.chooseCampusDescription"
+      />
+    } @else if (loadError(); as message) {
+      <app-empty-state icon="alert-triangle" title="The report could not be loaded" i18n-title="@@fees.aging.loadError" [description]="message" />
+    } @else {
+      <div class="fee-aging__buckets">
+        @for (bucket of report()?.buckets ?? []; track bucket.bucket) {
+          <div class="fee-aging__bucket">
+            <span class="fee-aging__bucket-label">{{ bucketLabel(bucket) }}</span>
+            <span class="fee-aging__bucket-amount">{{ bucket.amount }}</span>
+            <span class="fee-aging__bucket-count">{{ bucket.count }} <span i18n="@@fees.aging.invoices">invoices</span></span>
+          </div>
+        }
+      </div>
+
+      <app-data-table
+        [data]="report()?.rows ?? []"
+        [columns]="columns"
+        [loading]="report() === null"
+        searchPlaceholder="Search overdue invoices..."
+        i18n-searchPlaceholder="@@fees.aging.search"
+        emptyTitle="No overdue balances"
+        i18n-emptyTitle="@@fees.aging.none"
+        emptyDescription="Every invoice of this campus is paid or not yet due."
+        i18n-emptyDescription="@@fees.aging.noneDescription"
+      />
+    }
+  </mat-card-content>
+</mat-card>
