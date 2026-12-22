@@ -36,6 +36,17 @@ public class EmployeeLoanInstallment : BaseEntity, ITenantOwned
 
     public decimal Amount { get; private set; }
 
-    /// <summary>True once payroll has deducted the instalment (EDP-59 sets it).</summary>
+    /// <summary>True once an approved payroll run has deducted the instalment (EDP-59).</summary>
     public bool IsRecovered { get; private set; }
+
+    /// <summary>Marks the instalment recovered by an approved payroll run. Once only.</summary>
+    public void MarkRecovered()
+    {
+        if (IsRecovered)
+        {
+            throw new InvalidOperationException("The instalment is already recovered.");
+        }
+
+        IsRecovered = true;
+    }
 }
