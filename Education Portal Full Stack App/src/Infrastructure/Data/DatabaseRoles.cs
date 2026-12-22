@@ -33,6 +33,7 @@ public static class DatabaseRoles
         [DatabaseSchemas.Attendance] = FullTableRights,
         [DatabaseSchemas.Lms] = FullTableRights,
         [DatabaseSchemas.Exams] = FullTableRights,
+        [DatabaseSchemas.Sync] = AppendOnlyRights,
         [DatabaseSchemas.Audit] = AppendOnlyRights,
         [DatabaseSchemas.Lookups] = ReadOnlyRights,
     };

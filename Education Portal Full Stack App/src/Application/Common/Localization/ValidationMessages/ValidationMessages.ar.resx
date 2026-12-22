@@ -741,6 +741,15 @@
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>يجب ألا يزيد المبلغ على منزلتين عشريتين.</value>
   </data>
+  <data name="SyncBatchSize" xml:space="preserve">
+    <value>يجب أن تحتوي الدفعة على عملية واحدة إلى 100 عملية.</value>
+  </data>
+  <data name="SyncOperationIdsNotUnique" xml:space="preserve">
+    <value>يجب أن يكون لكل عملية في الدفعة معرّف عملية خاص بها.</value>
+  </data>
+  <data name="SyncIdRequired" xml:space="preserve">
+    <value>تحتاج الدفعة والعملية والفاتورة إلى معرّف.</value>
+  </data>
   <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
     <value>تم عكس هذا الإيصال بالفعل.</value>
   </data>

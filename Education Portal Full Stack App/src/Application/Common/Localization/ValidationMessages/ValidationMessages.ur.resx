@@ -741,6 +741,15 @@
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>رقم میں زیادہ سے زیادہ دو اعشاریہ ہو سکتے ہیں۔</value>
   </data>
+  <data name="SyncBatchSize" xml:space="preserve">
+    <value>دفعے میں 1 سے 100 کارروائیاں ہونی چاہئیں۔</value>
+  </data>
+  <data name="SyncOperationIdsNotUnique" xml:space="preserve">
+    <value>دفعے کی ہر کارروائی کا اپنا کلائنٹ کارروائی شناخت کنندہ ہونا چاہیے۔</value>
+  </data>
+  <data name="SyncIdRequired" xml:space="preserve">
+    <value>دفعے، کارروائی اور انوائس میں سے ہر ایک کو شناخت کنندہ درکار ہے۔</value>
+  </data>
   <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
     <value>یہ رسید پہلے ہی منسوخ ہو چکی ہے۔</value>
   </data>
