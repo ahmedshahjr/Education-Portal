@@ -20,11 +20,8 @@
   margin-block-end: var(--mm-space-3);
 }
 
-.mm-audit__filter {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mm-space-1);
-  font-size: var(--mm-text-sm);
+.mm-audit__filters mat-form-field {
+  min-width: 180px;
 }
 
 .mm-audit__sentence {
