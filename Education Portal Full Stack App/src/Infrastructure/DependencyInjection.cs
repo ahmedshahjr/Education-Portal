@@ -72,6 +72,7 @@ public static class DependencyInjection
         ConfigureSessions(builder.Services);
 
         builder.Services.AddTransient<IIdentityService, IdentityService>();
+        builder.Services.AddScoped<IRequestOrigin, RequestOrigin>();
         builder.Services.AddScoped<ISecurityAuditLog, SecurityAuditLog>();
         builder.Services.AddScoped<IFieldEncryptor, AeadFieldEncryptor>();
         builder.Services.AddScoped<IBlindIndexHasher, BlindIndexHasher>();
@@ -127,6 +128,9 @@ public static class DependencyInjection
             .AddSignInManager()
             .AddDefaultTokenProviders()
             .AddPasswordValidator<PasswordPolicyValidator>();
+
+        // A password reset link works for 30 minutes (EDP-51). The default is a day.
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromMinutes(30));
     }
 
     private static void ConfigureSessions(IServiceCollection services)

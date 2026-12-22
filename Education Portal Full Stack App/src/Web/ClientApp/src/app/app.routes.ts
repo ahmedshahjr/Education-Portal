@@ -21,6 +21,18 @@ export const routes: Routes = [
       import('./features/auth/login.page').then((m) => m.LoginPage),
   },
   {
+    path: 'forgot-password',
+    title: $localize`:@@forgotPassword.pageTitle:Forgot your password`,
+    loadComponent: () =>
+      import('./features/auth/forgot-password.page').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    path: 'reset-password',
+    title: $localize`:@@resetPassword.pageTitle:Choose a new password`,
+    loadComponent: () =>
+      import('./features/auth/reset-password.page').then((m) => m.ResetPasswordPage),
+  },
+  {
     path: 'register-school',
     title: $localize`:@@registerSchool.pageTitle:Register your school`,
     loadComponent: () =>
@@ -530,6 +542,11 @@ export const routes: Routes = [
         path: 'attendance',
         canActivate: [rightsGuard(MODULE_CODES.attendance, AccessRight.View), moduleGuard(MODULE_CODES.attendance)],
         loadComponent: () => import('./features/attendance/attendance-register.page').then((m) => m.AttendanceRegisterPage),
+      },
+      {
+        path: 'homework',
+        canActivate: [rightsGuard(MODULE_CODES.lms, AccessRight.View), moduleGuard(MODULE_CODES.lms)],
+        loadComponent: () => import('./features/homework/homework-assignments.page').then((m) => m.HomeworkAssignmentsPage),
       },
       {
         path: 'timetable',

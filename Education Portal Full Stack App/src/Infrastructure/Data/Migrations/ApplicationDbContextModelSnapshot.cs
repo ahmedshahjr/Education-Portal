@@ -10100,6 +10100,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 73,
                             Name = "StudentAchievementRecorded"
+                        },
+                        new
+                        {
+                            Id = 74,
+                            Name = "PasswordResetRequested"
+                        },
+                        new
+                        {
+                            Id = 75,
+                            Name = "PasswordReset"
                         });
                 });
 

@@ -357,6 +357,9 @@
   <data name="LongitudeInvalid" xml:space="preserve">
     <value>طول البلد -180 اور 180 کے درمیان ہونا چاہیے۔</value>
   </data>
+  <data name="PasswordResetTokenInvalid" xml:space="preserve">
+    <value>یہ ری سیٹ لنک غلط ہے یا اس کی مدت ختم ہو چکی ہے۔ نیا لنک طلب کریں۔</value>
+  </data>
   <data name="SignInIdentifierInvalid" xml:space="preserve">
     <value>ای میل پتہ درج کریں، یا ملک کے کوڈ کے ساتھ فون نمبر، جیسے +92 300 1234567۔</value>
   </data>

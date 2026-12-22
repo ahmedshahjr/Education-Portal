@@ -335,6 +335,59 @@ public class IdentityService : IIdentityService
         return new PasswordSignInResult(status, user.Id, hostedOnMaster && result.Succeeded ? user.SchoolId : null);
     }
 
+    public async Task<PasswordResetAccount?> FindPasswordResetAccountAsync(int schoolId, string identifier)
+    {
+        // The same lookup as sign-in: a phone is matched only inside this school, and an email only for an account of this school.
+        var user = await FindSignInAccountAsync(schoolId, identifier);
+
+        if (user is null || user.SchoolId != schoolId || string.IsNullOrWhiteSpace(user.Email))
+        {
+            return null;
+        }
+
+        return new PasswordResetAccount(user.Id, user.Email);
+    }
+
+    public async Task<string> GeneratePasswordResetTokenAsync(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId)
+            ?? throw new InvalidOperationException("The account to reset the password of is missing.");
+
+        return await _userManager.GeneratePasswordResetTokenAsync(user);
+    }
+
+    public async Task<bool> IsPasswordResetTokenValidAsync(string userId, string token)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+
+        return user is not null
+            && await _userManager.VerifyUserTokenAsync(user, TokenOptions.DefaultProvider, UserManager<ApplicationUser>.ResetPasswordTokenPurpose, token);
+    }
+
+    public async Task<Result> ResetPasswordAsync(string userId, string token, string newPassword)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+
+        if (user is null)
+        {
+            return Result.Failure(["The reset link is invalid or has expired."]);
+        }
+
+        // Checks the token and the policy, saves the new hash and rotates the security stamp, which ends every session.
+        var reset = await _userManager.ResetPasswordAsync(user, token, newPassword);
+        if (!reset.Succeeded)
+        {
+            return reset.ToApplicationResult();
+        }
+
+        // The person chose this password, so a one-time-password block (if any) ends and the failed attempts start again.
+        user.MustChangePassword = false;
+        await _userManager.UpdateAsync(user);
+        await _userManager.ResetAccessFailedCountAsync(user);
+
+        return Result.Success();
+    }
+
     public async Task SignOutAsync(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId);
