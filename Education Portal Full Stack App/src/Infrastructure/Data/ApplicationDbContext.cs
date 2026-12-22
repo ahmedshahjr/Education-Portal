@@ -100,6 +100,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     /// <summary>Staff exits with the 3-department clearance (EDP-54). Covered by the tenant query filter (SEC-AUTHZ-03).</summary>
     public DbSet<ExitClearance> ExitClearances => Set<ExitClearance>();
 
+    public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+
     public DbSet<InventoryUnit> InventoryUnits => Set<InventoryUnit>();
 
     public DbSet<AssetCustodyLog> AssetCustodyLogs => Set<AssetCustodyLog>();

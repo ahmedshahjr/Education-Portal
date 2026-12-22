@@ -1,0 +1,64 @@
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
+using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
+using EducationPortal.Application.HrPayroll.Common;
+using EducationPortal.Application.HrPayroll.Queries.GetPayrollRun;
+using EducationPortal.Application.HrPayroll.Queries.GetPayrollRuns;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Web.Filters;
+using Microsoft.AspNetCore.Mvc;
+
+namespace EducationPortal.Web.Controllers;
+
+/// <summary>The monthly payroll runs of a campus (EDP-59, HR &amp; Payroll module). Each action checks the module and rights first.</summary>
+[Route("api/PayrollRuns")]
+[Microsoft.AspNetCore.Authorization.Authorize]
+public class PayrollRunsController(
+    IRequestRules rules,
+    GetPayrollRunsQueryHandler getRuns,
+    GetPayrollRunQueryHandler getRun,
+    PreparePayrollRunCommandHandler prepare,
+    ApprovePayrollRunCommandHandler approve) : ApiControllerBase
+{
+    [HttpGet]
+    [EndpointSummary("List the payroll runs of a campus")]
+    [EndpointDescription("Returns the monthly payroll runs of the campus, newest month first, with their totals. Optional status. Needs the HR & Payroll module and the View right on the campus.")]
+    public async Task<ActionResult<IReadOnlyList<PayrollRunSummaryDto>>> GetRuns([FromQuery] Guid campusId, [FromQuery] PayrollRunStatus? status, CancellationToken cancellationToken)
+    {
+        var query = new GetPayrollRunsQuery { CampusId = campusId, Status = status };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getRuns.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("{id:guid}")]
+    [EndpointSummary("Get a payroll run")]
+    [EndpointDescription("Returns one payroll run with every staff member's basic pay, loan deductions and net pay. Needs the HR & Payroll module and the View right on its campus.")]
+    public async Task<ActionResult<PayrollRunDetailDto>> GetRun(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetPayrollRunQuery { RunId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getRun.Handle(query, cancellationToken));
+    }
+
+    [HttpPost]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Prepare a monthly payroll run")]
+    [EndpointDescription("Prepares the draft payroll of a campus for a billing month: the staff with a salary, less the loan instalments due. One run per campus and month. Needs the HR & Payroll module and the Create right on the campus.")]
+    public async Task<ActionResult<Guid>> Prepare(PreparePayrollRunCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await prepare.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/approve")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Approve a payroll run")]
+    [EndpointDescription("A second person approves a draft run. The run becomes immutable and its loan instalments are recovered. The preparer is refused. Needs the HR & Payroll module and the Approve right on the campus.")]
+    public async Task<IActionResult> Approve(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new ApprovePayrollRunCommand { RunId = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await approve.Handle(command, cancellationToken);
+        return NoContent();
+    }
+}

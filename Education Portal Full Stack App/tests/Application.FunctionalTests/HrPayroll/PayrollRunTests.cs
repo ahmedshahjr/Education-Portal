@@ -1,0 +1,322 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
+using EducationPortal.Application.HrPayroll.Commands.DecideEmployeeLoan;
+using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
+using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
+using EducationPortal.Application.HrPayroll.Common;
+using EducationPortal.Application.HrPayroll.Queries.GetEmployeeLoans;
+using EducationPortal.Application.HrPayroll.Queries.GetPayrollRun;
+using EducationPortal.Application.HrPayroll.Queries.GetPayrollRuns;
+using EducationPortal.Application.StaffProfiles.Commands.DecideSalaryChange;
+using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
+using EducationPortal.Application.StaffProfiles.Commands.RequestSalaryChange;
+using EducationPortal.Application.Users.Commands.CreateUserDetails;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+
+namespace EducationPortal.Application.FunctionalTests.HrPayroll;
+
+/// <summary>
+/// The monthly payroll run (EDP-59): a preparer drafts it from the paid staff less the loan instalments due, a second person
+/// approves it, and approval recovers the instalments. Covers the totals, the preparer's refusal, one run per month, the closed
+/// period, a negative net pay, and the denial cases: another school, a campus the user is not assigned to, a user without the
+/// Create right, and the HR and payroll module switched off.
+/// </summary>
+public class PayrollRunTests : TestBase
+{
+    private static readonly DateOnly Dob = new(1990, 5, 1);
+    private static readonly DateOnly Joining = new(2026, 8, 1);
+    private static readonly DateOnly RunMonth = new(2027, 2, 15);
+    private static readonly DateOnly FebruaryFirst = new(2027, 2, 1);
+
+    [Test]
+    public async Task ShouldPrepareApproveAndRecoverTheDueLoanInstalment()
+    {
+        var school = await SetUpSchoolAsync("Payroll Happy", "payroll-happy.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await PaidStaffAsync(school, campus, "Bilal", 500m);
+        var loan = await RequestLoanAsync(school, campus, hina, principal: 300m, installments: 3);
+        await ApproveLoanAsync(school, loan);
+
+        var run = await PrepareAsync(campus, RunMonth);
+
+        var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+        draft.Status.ShouldBe(PayrollRunStatus.Draft);
+        draft.BillingMonth.ShouldBe(FebruaryFirst);
+        draft.Lines.Count.ShouldBe(2);
+        draft.Lines.Single(l => l.StaffName == "Hina Staff").ShouldSatisfyAllConditions(
+            l => l.Basic.ShouldBe(1000m),
+            l => l.LoanDeductions.ShouldBe(100m),
+            l => l.NetPay.ShouldBe(900m));
+        draft.TotalBasic.ShouldBe(1500m);
+        draft.TotalDeductions.ShouldBe(100m);
+        draft.TotalNet.ShouldBe(1400m);
+        draft.CanApprove.ShouldBeFalse("the preparer cannot approve the run");
+
+        // The loan is still open until a second person approves the run.
+        var loanBefore = (await LoansAsync(campus)).ShouldHaveSingleItem();
+        loanBefore.Installments.Single(i => i.Number == 1).IsRecovered.ShouldBeFalse();
+
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+
+        var approved = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+        approved.Status.ShouldBe(PayrollRunStatus.Approved);
+        approved.ApprovedAt.ShouldNotBeNull();
+        var loanAfter = (await LoansAsync(campus)).ShouldHaveSingleItem();
+        loanAfter.Installments.Single(i => i.Number == 1).IsRecovered.ShouldBeTrue();
+        loanAfter.RemainingBalance.ShouldBe(200m);
+
+        // An approved run is final: it cannot be approved again.
+        AsApprover(school);
+        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run }));
+        AsAdmin(school);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnApprovalByThePersonWhoPreparedTheRun()
+    {
+        var school = await SetUpSchoolAsync("Payroll Self", "payroll-self.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Zara", 800m);
+        var run = await PrepareAsync(campus, RunMonth);
+
+        // Even an administrator with every right cannot approve the run they prepared.
+        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run }));
+        (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Status.ShouldBe(PayrollRunStatus.Draft);
+    }
+
+    [Test]
+    public async Task ShouldRefuseASecondRunForTheSameCampusAndMonth()
+    {
+        var school = await SetUpSchoolAsync("Payroll Twice", "payroll-twice.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Noor", 700m);
+        await PrepareAsync(campus, RunMonth);
+
+        await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, new DateOnly(2027, 2, 28)));
+        (await RunsAsync(campus)).Count.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAPayrollWithNoStaffWhoHaveASalary()
+    {
+        var school = await SetUpSchoolAsync("Payroll Empty", "payroll-empty.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+
+        await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, RunMonth));
+    }
+
+    [Test]
+    public async Task ShouldRefuseALoanDeductionThatWouldMakeTheNetPayNegative()
+    {
+        var school = await SetUpSchoolAsync("Payroll Negative", "payroll-negative.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var rashid = await PaidStaffAsync(school, campus, "Rashid", 500m);
+        var loan = await RequestLoanAsync(school, campus, rashid, principal: 1000m, installments: 1);
+        await ApproveLoanAsync(school, loan);
+
+        await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, RunMonth));
+        (await RunsAsync(campus)).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAPreparationInsideAClosedPayrollPeriod()
+    {
+        var school = await SetUpSchoolAsync("Payroll Lock", "payroll-lock.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Imran", 600m);
+
+        // A cutoff cannot be after today, so the closed period is a past month: the cutoff covers October 2026.
+        var closedMonth = new DateOnly(2026, 10, 15);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.HrPayrollRuns, CutoffDate = new DateOnly(2026, 11, 1) });
+        await Should.ThrowAsync<DataLockViolationException>(() => PrepareCommandAsync(campus, closedMonth));
+        (await RunsAsync(campus)).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldNotShowOrPrepareAnotherSchoolsPayrollRun()
+    {
+        var one = await SetUpSchoolAsync("Payroll Isolation One", "payroll-iso-one.localhost");
+        var two = await SetUpSchoolAsync("Payroll Isolation Two", "payroll-iso-two.localhost");
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        await PaidStaffAsync(two, campusOfTwo, "Omar", 900m);
+        var runOfTwo = await PrepareAsync(campusOfTwo, RunMonth);
+
+        TestApp.UseTenant(one.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetPayrollRunQuery { RunId = runOfTwo }));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = runOfTwo }));
+        await Should.ThrowAsync<NotFoundException>(() => PrepareCommandAsync(campusOfTwo, RunMonth));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<PayrollRunSummaryDto>>(new GetPayrollRunsQuery { CampusId = campusOfTwo }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseACampusTheUserIsNotAssignedTo()
+    {
+        var school = await SetUpSchoolAsync("Payroll Campus", "payroll-campus.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Sana", 650m);
+        await TestApp.RunAsUserAsync(school.Id, "clerk@payroll-campus.localhost", TestApp.AdministratorPassword, []);
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<PayrollRunSummaryDto>>(new GetPayrollRunsQuery { CampusId = campus }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => PrepareCommandAsync(campus, RunMonth));
+    }
+
+    [Test]
+    public async Task ShouldRefusePreparingWithoutTheCreateRight()
+    {
+        var school = await SetUpSchoolAsync("Payroll Rights", "payroll-rights.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Hamza", 550m);
+
+        var viewerId = await TestApp.RunAsUserAsync(school.Id, "viewer@payroll-rights.localhost", TestApp.AdministratorPassword, []);
+        await GiveViewWithoutCreateAsync(school.Id, viewerId);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => PrepareCommandAsync(campus, RunMonth));
+        (await TestApp.SendAsync<IReadOnlyList<PayrollRunSummaryDto>>(new GetPayrollRunsQuery { CampusId = campus })).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseThePayrollWhenTheHrPayrollModuleIsNotEnabled()
+    {
+        var school = await TestApp.AddSchoolAsync("Payroll Module", "payroll-module.localhost");
+        await TestApp.RunAsUserAsync(school.Id, "admin@payroll-module.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<PayrollRunSummaryDto>>(new GetPayrollRunsQuery { CampusId = campus }));
+    }
+
+    /// <summary>
+    /// Creates a school with the HR and payroll and staff modules, an administrator (the preparer) and a second administrator
+    /// (the approver). The administrator is signed in at the end.
+    /// </summary>
+    private static async Task<PayrollSchool> SetUpSchoolAsync(string name, string domain)
+    {
+        var school = await TestApp.AddSchoolAsync(name, domain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll, ModuleCode.Staff]);
+        var adminId = await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var approverId = await TestApp.RunAsUserAsync(school.Id, $"approver@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var payrollSchool = new PayrollSchool(school.Id, adminId, approverId);
+        AsAdmin(payrollSchool);
+        return payrollSchool;
+    }
+
+    private static void AsAdmin(PayrollSchool school) => TestApp.RunAsExistingUser(school.Id, school.AdminId, [Roles.Administrator]);
+
+    private static void AsApprover(PayrollSchool school) => TestApp.RunAsExistingUser(school.Id, school.ApproverId, [Roles.Administrator]);
+
+    /// <summary>
+    /// Creates a teacher with a salary. The salary change is requested by the administrator and approved by the second
+    /// administrator (dual control), so the payroll preparer is never the decider.
+    /// </summary>
+    private static async Task<Guid> PaidStaffAsync(PayrollSchool school, Guid campus, string firstName, decimal salary)
+    {
+        AsAdmin(school);
+        var person = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = firstName, LastName = "Staff", UserType = UserType.Teacher });
+        var staffId = await TestApp.SendAsync<Guid>(TeachingCommand(person, campus));
+        var change = await TestApp.SendAsync<Guid>(new RequestSalaryChangeCommand { StaffId = staffId, Amount = salary });
+        AsApprover(school);
+        await TestApp.SendAsync(new DecideSalaryChangeCommand { ChangeId = change, Approve = true });
+        AsAdmin(school);
+        return person;
+    }
+
+    private static async Task<Guid> RequestLoanAsync(PayrollSchool school, Guid campus, Guid staff, decimal principal, int installments)
+    {
+        AsAdmin(school);
+        return await TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand
+        {
+            StaffId = staff,
+            CampusId = campus,
+            Principal = principal,
+            InstallmentCount = installments,
+            StartRecoveryMonth = RunMonth,
+            Reason = "Advance for payroll test.",
+        });
+    }
+
+    /// <summary>The second administrator approves the loan, so its instalments exist before the payroll is prepared.</summary>
+    private static async Task ApproveLoanAsync(PayrollSchool school, Guid loan)
+    {
+        AsApprover(school);
+        await TestApp.SendAsync(new DecideEmployeeLoanCommand { LoanId = loan, Approve = true });
+        AsAdmin(school);
+    }
+
+    private sealed record PayrollSchool(int Id, string AdminId, string ApproverId);
+
+    private static async Task<Guid> PrepareAsync(Guid campus, DateOnly month) => await PrepareCommandAsync(campus, month);
+
+    private static async Task<Guid> PrepareCommandAsync(Guid campus, DateOnly month) =>
+        await TestApp.SendAsync<Guid>(new PreparePayrollRunCommand { CampusId = campus, BillingMonth = month });
+
+    private static async Task<IReadOnlyList<PayrollRunSummaryDto>> RunsAsync(Guid campus) =>
+        await TestApp.SendAsync<IReadOnlyList<PayrollRunSummaryDto>>(new GetPayrollRunsQuery { CampusId = campus });
+
+    private static async Task<IReadOnlyList<EmployeeLoanDto>> LoansAsync(Guid campus) =>
+        await TestApp.SendAsync<IReadOnlyList<EmployeeLoanDto>>(new GetEmployeeLoansQuery { CampusId = campus });
+
+    private static OnboardStaffCommand TeachingCommand(Guid person, Guid campusId) => new()
+    {
+        UserDetailsId = person,
+        CampusId = campusId,
+        Track = StaffTrack.Teaching,
+        ContractType = StaffContractType.Permanent,
+        DateOfBirth = Dob,
+        JoiningDate = Joining,
+        HighestQualification = "BSc",
+        MaxWeeklyPeriods = 20,
+        SubstituteEligible = false,
+    };
+
+    /// <summary>Gives a user the View right on HR and payroll across every campus, without the Create or Approve right.</summary>
+    private static async Task GiveViewWithoutCreateAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var role = SchoolRole.Create(schoolId, "Payroll viewer");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.HrPayroll);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canApprove: false, canExport: false, canViewHistory: false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+
+        // The viewer is also a person assigned to the main campus, so only the missing Create right can refuse the run.
+        var person = UserDetails.Create(schoolId, "Payroll", null, "Viewer", UserType.Staff, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+        context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campus.Id));
+
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
+    }
+}
