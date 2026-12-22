@@ -326,6 +326,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/staff-attendance/staff-attendance.page').then((m) => m.StaffAttendancePage),
       },
       {
+        path: 'staff-leave',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View)],
+        loadComponent: () => import('./features/staff-leave/staff-leave.page').then((m) => m.StaffLeavePage),
+      },
+      {
         path: 'staff-clearances',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View)],
         loadComponent: () => import('./features/staff-clearances/staff-clearances.page').then((m) => m.StaffClearancesPage),
