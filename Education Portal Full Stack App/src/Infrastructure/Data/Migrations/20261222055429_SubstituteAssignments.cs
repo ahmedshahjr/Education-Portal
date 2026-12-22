@@ -164,7 +164,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "academics",
                 table: "SubstituteAssignments",
                 column: "TimetableSlotId");
-
             migrationBuilder.Sql("""
                 ALTER TABLE "academics"."SubstituteAssignments" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "academics"."SubstituteAssignments" FORCE ROW LEVEL SECURITY;

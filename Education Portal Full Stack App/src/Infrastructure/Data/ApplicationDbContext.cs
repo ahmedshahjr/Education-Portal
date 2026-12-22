@@ -186,6 +186,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
 
     public DbSet<SubstituteAssignment> SubstituteAssignments => Set<SubstituteAssignment>();
+    public DbSet<Club> Clubs => Set<Club>();
+
+    public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
 
     public DbSet<Assignment> Assignments => Set<Assignment>();
 
