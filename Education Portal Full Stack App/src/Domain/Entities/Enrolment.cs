@@ -1,4 +1,5 @@
 using EducationPortal.Domain.Common;
+using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Domain.Entities;
 
@@ -31,4 +32,41 @@ public class Enrolment : BaseAuditableEntity, ITenantOwned
     public int StudentUserDetailsId { get; private set; }
 
     public int ClassOfferingId { get; private set; }
+
+    /// <summary>Where the enrolment stands. Only an <see cref="EnrolmentStatus.Active"/> enrolment can be promoted or graduated.</summary>
+    public EnrolmentStatus Status { get; private set; } = EnrolmentStatus.Active;
+
+    /// <summary>The enrolment this one continues from at a year-end promotion, or <c>null</c> for a first enrolment.</summary>
+    public int? PreviousEnrolmentId { get; private set; }
+
+    /// <summary>
+    /// Closes this enrolment as <see cref="EnrolmentStatus.Completed"/> and returns the next-year enrolment in
+    /// <paramref name="nextClassOfferingId"/>, chained to this one. Refused unless this enrolment is active.
+    /// </summary>
+    public Enrolment ContinueInto(int nextClassOfferingId)
+    {
+        EnsureActive();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nextClassOfferingId);
+
+        Status = EnrolmentStatus.Completed;
+        return new Enrolment(SchoolId, StudentUserDetailsId, nextClassOfferingId) { PreviousEnrolmentId = Id };
+    }
+
+    /// <summary>Closes this enrolment as <see cref="EnrolmentStatus.Graduated"/>. Terminal. Refused unless this enrolment is active.</summary>
+    public void Graduate()
+    {
+        EnsureActive();
+        Status = EnrolmentStatus.Graduated;
+    }
+
+    /// <summary>True while the enrolment is still open for the school year.</summary>
+    public bool IsActive => Status == EnrolmentStatus.Active;
+
+    private void EnsureActive()
+    {
+        if (Status != EnrolmentStatus.Active)
+        {
+            throw new InvalidOperationException($"An enrolment that is {Status} cannot move to this state.");
+        }
+    }
 }
