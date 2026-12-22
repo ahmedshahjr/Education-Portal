@@ -1390,6 +1390,42 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The file is larger than 5 MB.
+        /// </summary>
+        internal static string HomeworkFileTooLarge {
+            get {
+                return ResourceManager.GetString("HomeworkFileTooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file must be a PDF, PNG or JPEG.
+        /// </summary>
+        internal static string HomeworkFileType {
+            get {
+                return ResourceManager.GetString("HomeworkFileType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file did not pass the malware check, so it was not stored.
+        /// </summary>
+        internal static string HomeworkFileInfected {
+            get {
+                return ResourceManager.GetString("HomeworkFileInfected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This homework is handed in on paper, so no file is uploaded.
+        /// </summary>
+        internal static string HomeworkNotUploadable {
+            get {
+                return ResourceManager.GetString("HomeworkNotUploadable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to An assignment is due before it is published.
         /// </summary>
         internal static string HomeworkDueBeforePublished {

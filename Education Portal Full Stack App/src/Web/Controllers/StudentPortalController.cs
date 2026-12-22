@@ -1,6 +1,10 @@
 using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
+using EducationPortal.Application.StudentPortal.Commands.UploadMyHomeworkFile;
+using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkFile;
+using EducationPortal.Application.Homework.Common;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyClubs;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
@@ -22,7 +26,9 @@ public class StudentPortalController(
     GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary,
     GetMyHomeworkQueryHandler getMyHomework,
     GetMyClubsQueryHandler getMyClubs,
-    SubmitMyHomeworkCommandHandler submitMyHomework) : ApiControllerBase
+    SubmitMyHomeworkCommandHandler submitMyHomework,
+    UploadMyHomeworkFileCommandHandler uploadMyHomeworkFile,
+    GetMyHomeworkFileQueryHandler getMyHomeworkFile) : ApiControllerBase
 {
     [HttpGet("me/results")]
     [EndpointSummary("List my published results")]
@@ -84,5 +90,52 @@ public class StudentPortalController(
         await rules.CheckAsync(command, cancellationToken);
         await submitMyHomework.Handle(command, cancellationToken);
         return NoContent();
+    }
+
+    [HttpPost("me/homework/{assignmentId:guid}/file")]
+    [RequestSizeLimit(HomeworkFileRules.MaxBytes + 64 * 1024)]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Upload my homework file")]
+    [EndpointDescription("Stores the signed-in student's PDF, PNG or JPEG of at most 5 MB for one of their class's homework, after a malware scan. A new upload replaces the earlier file. Needs the LMS module and the View right.")]
+    public async Task<IActionResult> UploadMyHomeworkFile(Guid assignmentId, [FromForm] HomeworkFileForm form, CancellationToken cancellationToken)
+    {
+        if (form.File is null)
+        {
+            return BadRequest();
+        }
+
+        // Read at most one byte past the limit, so an oversized file is refused without being held in memory.
+        await using var stream = form.File.OpenReadStream();
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, HomeworkFileRules.MaxBytes + 1, cancellationToken);
+
+        var command = new UploadMyHomeworkFileCommand
+        {
+            AssignmentId = assignmentId,
+            FileName = form.File.FileName,
+            Content = buffer.ToArray(),
+        };
+        await rules.CheckAsync(command, cancellationToken);
+        await uploadMyHomeworkFile.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("me/homework/{assignmentId:guid}/file")]
+    [EndpointSummary("Download my homework file")]
+    [EndpointDescription("Returns the signed-in student's own uploaded file for one homework, as an attachment. Needs the LMS module and the View right.")]
+    public async Task<IActionResult> GetMyHomeworkFile(Guid assignmentId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyHomeworkFileQuery { AssignmentId = assignmentId };
+        await rules.CheckAsync(query, cancellationToken);
+        var file = await getMyHomeworkFile.Handle(query, cancellationToken);
+        return HomeworkFileResult(file);
+    }
+
+    private FileContentResult HomeworkFileResult(HomeworkFileDto file)
+    {
+        // Always an attachment, never inline: a browser must not render a student's file as a page (EDP-61, SEC-WEB).
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers.CacheControl = "no-store";
+        return File(file.Content, file.ContentType, file.FileName);
     }
 }
