@@ -500,6 +500,8 @@
     "common.tryAgain": "حاول مرة أخرى",
     "communication.channelEmail": "البريد الإلكتروني",
     "communication.channelInApp": "داخل التطبيق",
+    "communication.channelSms": "رسالة نصية قصيرة",
+    "communication.channelWhatsApp": "واتساب",
     "communication.colAttempts": "المحاولات",
     "communication.colChannel": "القناة",
     "communication.colCreated": "وُضعت في الطابور في",

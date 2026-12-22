@@ -498,6 +498,8 @@
     "common.tryAgain": "Try again",
     "communication.channelEmail": "Email",
     "communication.channelInApp": "In app",
+    "communication.channelSms": "SMS",
+    "communication.channelWhatsApp": "WhatsApp",
     "communication.colAttempts": "Attempts",
     "communication.colChannel": "Channel",
     "communication.colCreated": "Queued at",
