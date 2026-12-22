@@ -2152,7 +2152,6 @@
     "staffClearances.standing.failed": "مرفوض",
     "staffClearances.recorded": "تم تسجيل التصريح.",
     "staffClearances.updated": "تم تحديث التصريح.",
-<<<<<<< HEAD
     "overview.chart.section": "المدارس في لمحة",
     "overview.chart.statusTitle": "المدارس حسب الحالة",
     "overview.chart.noSchools": "لا توجد مدارس بعد، لذلك لا يوجد ما يُرسم.",
@@ -2161,8 +2160,7 @@
     "overview.chart.active": "نشطة",
     "overview.chart.inactive": "غير نشطة",
     "overview.chart.statusSummary": "{$active} مدرسة نشطة و{$inactive} غير نشطة",
-    "overview.chart.otherSchools": "مدارس أخرى"
-=======
+    "overview.chart.otherSchools": "مدارس أخرى",
     "nav.feeReceipts": "إيصالات الرسوم",
     "fees.receipts.active": "سارٍ",
     "fees.receipts.amount": "المبلغ",
@@ -2183,6 +2181,5 @@
     "fees.receipts.reversedToast": "تم عكس الإيصال وعادت قيمته إلى رصيد الفاتورة.",
     "fees.receipts.search": "البحث في الإيصالات...",
     "fees.receipts.status": "الحالة"
->>>>>>> origin/development
   }
 }

@@ -2152,7 +2152,6 @@
     "staffClearances.standing.failed": "ناکام",
     "staffClearances.recorded": "کلیئرنس ریکارڈ ہو گئی۔",
     "staffClearances.updated": "کلیئرنس اپ ڈیٹ ہو گئی۔",
-<<<<<<< HEAD
     "overview.chart.section": "اسکولوں کا ایک نظر میں جائزہ",
     "overview.chart.statusTitle": "حیثیت کے مطابق اسکول",
     "overview.chart.noSchools": "ابھی کوئی اسکول نہیں، اس لیے چارٹ کے لیے کچھ نہیں۔",
@@ -2161,8 +2160,7 @@
     "overview.chart.active": "فعال",
     "overview.chart.inactive": "غیر فعال",
     "overview.chart.statusSummary": "{$active} فعال اور {$inactive} غیر فعال اسکول",
-    "overview.chart.otherSchools": "دیگر اسکول"
-=======
+    "overview.chart.otherSchools": "دیگر اسکول",
     "nav.feeReceipts": "فیس رسیدیں",
     "fees.receipts.active": "فعال",
     "fees.receipts.amount": "رقم",
@@ -2183,6 +2181,5 @@
     "fees.receipts.reversedToast": "رسید منسوخ ہو گئی اور رقم انوائس کے بقایا میں واپس آ گئی۔",
     "fees.receipts.search": "رسیدیں تلاش کریں...",
     "fees.receipts.status": "حالت"
->>>>>>> origin/development
   }
 }

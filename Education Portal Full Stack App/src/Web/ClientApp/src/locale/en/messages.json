@@ -2150,7 +2150,6 @@
     "staffClearances.standing.failed": "Failed",
     "staffClearances.recorded": "Clearance recorded.",
     "staffClearances.updated": "Clearance updated.",
-<<<<<<< HEAD
     "overview.chart.section": "Schools at a glance",
     "overview.chart.statusTitle": "Schools by status",
     "overview.chart.noSchools": "No schools yet, so there is nothing to chart.",
@@ -2159,8 +2158,7 @@
     "overview.chart.active": "Active",
     "overview.chart.inactive": "Inactive",
     "overview.chart.statusSummary": "{$active} active and {$inactive} inactive schools",
-    "overview.chart.otherSchools": "Other schools"
-=======
+    "overview.chart.otherSchools": "Other schools",
     "nav.feeReceipts": "Fee receipts",
     "fees.receipts.active": "Active",
     "fees.receipts.amount": "Amount",
@@ -2181,6 +2179,5 @@
     "fees.receipts.reversedToast": "The receipt is reversed and the balance is back on the invoice.",
     "fees.receipts.search": "Search receipts...",
     "fees.receipts.status": "Status"
->>>>>>> origin/development
   }
 }
