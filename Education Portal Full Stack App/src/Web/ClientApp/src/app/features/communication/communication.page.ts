@@ -76,7 +76,7 @@ export class CommunicationPage implements OnInit {
     (this.logs() ?? []).map((log) => ({
       id: log.id,
       subject: log.subject,
-      channel: deliveryChannelLabel(log.channel),
+      channel: deliveryChannelLabel(log.deliveredVia ?? log.channel),
       status: log.status,
       statusLabel: deliveryStatusLabel(log.status),
       attempts: log.attempts,

@@ -1,3 +1,8 @@
+using EducationPortal.Application.Users.Commands.SetPersonCampuses;
+using EducationPortal.Application.Users.Commands.CreateUserDetails;
+using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
+using EducationPortal.Application.Parents.Commands.LinkStudent;
+using EducationPortal.Application.FunctionalTests.StudentPortal;
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.RecordScore;
 using EducationPortal.Application.AcademicCalendar.Common;
@@ -226,6 +231,44 @@ public class MarkSheetApprovalTests : TestBase
 
         await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId }));
         await Should.ThrowAsync<ValidationException>(() => RecordAsync(assessmentId, setUp.Zain, 50m));
+    }
+
+    [Test]
+    public async Task ShouldQueueAResultsNoticeToAGuardianWhenTheTermIsPublished()
+    {
+        var setUp = await SetUpAsync("Exam Notice", "exam-notice.localhost");
+        var guardian = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Hina", LastName = "Khan", UserType = UserType.Parent, Phone = "+15555550141" });
+        await TestApp.SendAsync(new LinkStudentCommand { ParentId = guardian, StudentId = setUp.Ali });
+        await TestApp.SendAsync(new SetGuardianAuthorityCommand
+        {
+            ParentId = guardian,
+            StudentId = setUp.Ali,
+            HasLegalCustody = true,
+            CanCollectStudent = true,
+            ReceivesAcademicNotices = true,
+            ReceivesFinancialNotices = false,
+        });
+        await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = setUp.Ali, CampusIds = [setUp.CampusPublicId] });
+        var account = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "exam-notice.localhost", "hina", guardian);
+        AsSubmitter(setUp);
+
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await RecordAsync(assessmentId, setUp.Sara, 35m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(setUp.School.Id));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await context.OutboxMessages
+            .CountAsync(m => m.RecipientAccountId == account && m.Channel == OutboxChannel.InApp && m.SourceKey.StartsWith("exam-results:")))
+            .ShouldBe(1);
     }
 
     [Test]

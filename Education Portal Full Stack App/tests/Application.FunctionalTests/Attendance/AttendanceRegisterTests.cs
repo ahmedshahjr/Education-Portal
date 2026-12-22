@@ -8,6 +8,7 @@ using EducationPortal.Application.Attendance.Queries.GetDailyRegister;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.FunctionalTests.StudentPortal;
 using EducationPortal.Application.Parents.Commands.LinkStudent;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
@@ -108,6 +109,41 @@ public class AttendanceRegisterTests : TestBase
 
         (await TestApp.CountAsync<AttendanceAbsenceAlert>()).ShouldBe(1);
         (await GuardianOfAlertAsync()).ShouldBe(notified);
+    }
+
+    [Test]
+    public async Task ShouldQueueOneAbsenceNoticeToTheGuardianAccountAndNotOnResave()
+    {
+        var setUp = await SetUpClassAsync("Register Notices", "register-notices.localhost");
+        var guardian = await AddGuardianAsync(setUp, setUp.Sara, receivesAcademicNotices: true, "+15555550131");
+        var account = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "register-notices.localhost", "hina", guardian);
+        await RunAsAdministratorAgainAsync(setUp.School.Id, "register-notices.localhost");
+        var absent = new[]
+        {
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Absent, null),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+        };
+
+        await SaveMarksAsync(setUp, Today, absent);
+        await SaveMarksAsync(setUp, Today, absent);
+
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(setUp.School.Id));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var notices = await context.OutboxMessages
+            .Where(m => m.RecipientAccountId == account && m.Channel == OutboxChannel.InApp && m.SourceKey.StartsWith("absence:"))
+            .ToListAsync();
+        notices.Count.ShouldBe(1);
+    }
+
+    /// <summary>Runs again as the school's administrator, after a guardian account was created in the test.</summary>
+    private static async Task RunAsAdministratorAgainAsync(int schoolId, string domain)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var administrator = await userManager.FindByNameAsync($"admin@{domain}");
+        TestApp.RunAsExistingUser(schoolId, administrator!.Id, [Roles.Administrator]);
     }
 
     [Test]

@@ -19,7 +19,7 @@ async function render() {
     .flush(
       blob([
         { id: 'l1', subject: 'Exam week', channel: 'Email', status: 'DeadLetter', attempts: 3, created: '2026-12-01T08:00:00Z', sentAt: null, lastError: 'InvalidOperationException' },
-        { id: 'l2', subject: 'Sports day', channel: 'Email', status: 'Sent', attempts: 1, created: '2026-12-02T08:00:00Z', sentAt: '2026-12-02T08:01:00Z', lastError: null },
+        { id: 'l2', subject: 'Sports day', channel: 'WhatsApp', deliveredVia: 'Sms', status: 'Sent', attempts: 1, created: '2026-12-02T08:00:00Z', sentAt: '2026-12-02T08:01:00Z', lastError: null },
       ])
     );
   const element = fixture.nativeElement as HTMLElement;
@@ -38,6 +38,7 @@ describe('CommunicationPage', () => {
     const text = element.textContent ?? '';
     expect(text).toContain('Sports day');
     expect(text).toContain('Sent');
+    expect(text).toContain('SMS');
     expect(text).toContain('Failed');
   });
 

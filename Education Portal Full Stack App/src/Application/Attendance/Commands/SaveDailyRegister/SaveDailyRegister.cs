@@ -6,6 +6,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Communication.Common;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -208,12 +209,28 @@ public class SaveDailyRegisterCommandHandler
             .Select(a => (a.StudentUserDetailsId, a.GuardianUserDetailsId))
             .ToHashSet();
 
+        var language = await GuardianNoticeMessage.SchoolLanguageAsync(_context, schoolId, cancellationToken);
+        var (subject, body) = GuardianNoticeMessage.AbsenceAlert(language, date);
+        var now = _clock.GetUtcNow();
         foreach (var guardian in guardians)
         {
             if (alreadyQueued.Add((guardian.StudentUserDetailsId, guardian.ParentUserDetailsId)))
             {
                 _context.AttendanceAbsenceAlerts.Add(
                     AttendanceAbsenceAlert.Queue(schoolId, campusId, guardian.StudentUserDetailsId, guardian.ParentUserDetailsId, date));
+
+                // The guardian hears of the absence in the inbox and by email (EDP-13). The key holds the day, the student and the guardian,
+                // so the same absence is never queued twice.
+                await GuardianMessages.QueueForGuardianAsync(
+                    _context,
+                    _identityService,
+                    schoolId,
+                    guardian.ParentUserDetailsId,
+                    subject,
+                    body,
+                    $"absence:{date:yyyyMMdd}:{guardian.StudentUserDetailsId}:{guardian.ParentUserDetailsId}",
+                    now,
+                    cancellationToken);
             }
         }
     }
