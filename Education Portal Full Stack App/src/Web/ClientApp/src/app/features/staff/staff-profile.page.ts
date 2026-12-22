@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,11 +10,19 @@ import { problemMessages } from '../../core/http/problem-details';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { departmentOf, exitDepartmentLabel, exitStatusLabel } from '../exit-clearances/exit-clearances.logic';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
+  ClearanceStanding,
+  ClearanceType,
   DecideSalaryChangeCommand,
+  ExitClearanceDto,
+  ExitClearancesClient,
+  ExitDepartment,
   ModuleCode,
+  StaffClearanceDto,
+  StaffClearancesClient,
   NonTeachingDepartment,
   RequestSalaryChangeCommand,
   SetStaffSecureDetailsCommand,
@@ -29,6 +37,8 @@ import {
   contractLabel,
   departmentLabel,
   ibanValidator,
+  clearanceStandingLabel,
+  clearanceTypeLabel,
   regionalStaffIdValidator,
   salaryStatusLabel,
   shiftLabel,
@@ -58,6 +68,8 @@ import {
 })
 export class StaffProfilePage implements OnInit {
   private readonly client = inject(StaffProfilesClient);
+  private readonly clearancesClient = inject(StaffClearancesClient);
+  private readonly exitsClient = inject(ExitClearancesClient);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   protected readonly rights = inject(RightsService);
@@ -91,6 +103,28 @@ export class StaffProfilePage implements OnInit {
   protected readonly regionalStaffIdControl = new FormControl<string>('', { nonNullable: true, validators: [regionalStaffIdValidator()] });
   protected readonly ibanControl = new FormControl<string>('', { nonNullable: true, validators: [ibanValidator()] });
   protected readonly secureError = signal<string | null>(null);
+  /** Once the profile is in, loads this person's clearances and exits. It runs after the profile response, not inside it. */
+  private readonly loadPersonRecords = effect(() => {
+    const profile = this.profile();
+    if (profile) {
+      untracked(() => {
+        this.loadClearances(profile);
+        this.loadExits(profile);
+      });
+    }
+  });
+  protected readonly clearances = signal<StaffClearanceDto[]>([]);
+  protected readonly clearanceError = signal<string | null>(null);
+  protected readonly exits = signal<ExitClearanceDto[]>([]);
+  protected readonly exitError = signal<string | null>(null);
+  protected readonly clearanceTypeLabel = clearanceTypeLabel;
+  protected readonly clearanceStandingLabel = clearanceStandingLabel;
+  protected readonly exitStatusLabel = exitStatusLabel;
+  protected readonly exitDepartmentLabel = exitDepartmentLabel;
+  protected readonly departmentOf = departmentOf;
+  protected readonly departments: readonly ExitDepartment[] = [ExitDepartment.Library, ExitDepartment.Inventory, ExitDepartment.Loans];
+  protected readonly clearedText = $localize`:@@exitClearances.clearedBadge:Cleared`;
+  protected readonly waitingText = $localize`:@@exitClearances.pendingBadge:Waiting`;
 
   ngOnInit(): void {
     this.loadProfile();
@@ -102,6 +136,22 @@ export class StaffProfilePage implements OnInit {
     this.client.getStaffProfile(id).subscribe({
       next: (profile) => this.profile.set(profile),
       error: (err: unknown) => this.loadError.set(problemMessages(err)[0] ?? ''),
+    });
+  }
+
+  /** This person's clearances on the profile's campus. The server limits the list to the campus; the page keeps this person's rows. */
+  protected loadClearances(profile: StaffProfileDto): void {
+    this.clearancesClient.getClearances(undefined, profile.campusId, undefined, undefined).subscribe({
+      next: (rows) => this.clearances.set(rows.filter((row) => row.staffId === profile.personId)),
+      error: (err: unknown) => this.clearanceError.set(problemMessages(err)[0] ?? ''),
+    });
+  }
+
+  /** This person's exits on the profile's campus, with each department's sign-off. Actions stay on the exit screen. */
+  protected loadExits(profile: StaffProfileDto): void {
+    this.exitsClient.getExits(profile.campusId, undefined).subscribe({
+      next: (rows) => this.exits.set(rows.filter((row) => row.staffId === profile.personId)),
+      error: (err: unknown) => this.exitError.set(problemMessages(err)[0] ?? ''),
     });
   }
 

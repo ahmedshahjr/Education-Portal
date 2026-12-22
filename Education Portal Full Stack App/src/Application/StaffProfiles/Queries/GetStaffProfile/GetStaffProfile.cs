@@ -40,6 +40,7 @@ public class GetStaffProfileQueryHandler
         return new StaffProfileDto
         {
             Id = staff.PublicId,
+            PersonId = person.PublicId,
             EmployeeCode = staff.EmployeeCode,
             FirstName = person.FirstName,
             LastName = person.LastName,
