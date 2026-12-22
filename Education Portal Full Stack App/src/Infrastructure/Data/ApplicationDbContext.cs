@@ -102,6 +102,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
 
+    public DbSet<PayrollPosting> PayrollPostings => Set<PayrollPosting>();
+
     public DbSet<InventoryUnit> InventoryUnits => Set<InventoryUnit>();
 
     public DbSet<AssetCustodyLog> AssetCustodyLogs => Set<AssetCustodyLog>();

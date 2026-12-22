@@ -133,6 +133,8 @@ public interface IApplicationDbContext
 
     DbSet<PayrollRun> PayrollRuns { get; }
 
+    DbSet<PayrollPosting> PayrollPostings { get; }
+
     DbSet<InventoryUnit> InventoryUnits { get; }
 
     DbSet<AssetCustodyLog> AssetCustodyLogs { get; }

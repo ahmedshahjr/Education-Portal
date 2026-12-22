@@ -1,4 +1,5 @@
 using EducationPortal.Application.Accounting.Commands.PostFeePostings;
+using EducationPortal.Application.HrPayroll.Commands.PostPayrollPostings;
 using EducationPortal.Application.Accounting.Commands.PostFeeReceiptPostings;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Web.Services;
@@ -75,6 +76,10 @@ public sealed class FeePostingJob : IJob
         // The counter receipts of EDP-42 are posted in the same run.
         var receipts = services.GetRequiredService<PostFeeReceiptPostingsCommandHandler>();
         await receipts.Handle(new PostFeeReceiptPostingsCommand { Now = now }, cancellationToken);
+
+        // The approved payroll runs of EDP-59 are posted in the same run.
+        var payroll = services.GetRequiredService<PostPayrollPostingsCommandHandler>();
+        await payroll.Handle(new PostPayrollPostingsCommand { Now = now }, cancellationToken);
         return result;
     }
 }

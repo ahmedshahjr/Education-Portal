@@ -76,6 +76,7 @@ public static class DatabaseSchemas
         [typeof(PayrollRun)] = Schools,
         [typeof(PayrollLine)] = Schools,
         [typeof(PayrollLoanRecovery)] = Schools,
+        [typeof(PayrollPosting)] = Schools,
         [typeof(StaffProfile)] = Schools,
         [typeof(SchoolProfile)] = Schools,
         [typeof(SchoolCurriculum)] = Schools,
