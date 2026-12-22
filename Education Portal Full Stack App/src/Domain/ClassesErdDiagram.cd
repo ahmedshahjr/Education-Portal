@@ -1606,5 +1606,19 @@
       <FileName>Enums\SyncOutcome.cs</FileName>
     </TypeIdentifier>
   </Enum>
+  <Class Name="EducationPortal.Domain.Entities.StudentAchievement" Collapsed="true">
+    <Position X="0.5" Y="101.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\StudentAchievement.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.AchievementCategory" Collapsed="true">
+    <Position X="2.75" Y="101.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\AchievementCategory.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

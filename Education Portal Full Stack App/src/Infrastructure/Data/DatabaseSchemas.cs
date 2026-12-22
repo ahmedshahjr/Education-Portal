@@ -97,6 +97,7 @@ public static class DatabaseSchemas
         [typeof(AcademicYear)] = Academics,
         [typeof(Term)] = Academics,
         [typeof(Shift)] = Academics,
+        [typeof(StudentAchievement)] = Academics,
         [typeof(Holiday)] = Academics,
         [typeof(PeriodLock)] = Academics,
         [typeof(PeriodLockChange)] = Academics,
