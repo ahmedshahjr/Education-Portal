@@ -2151,6 +2151,26 @@
     "staffClearances.standing.expired": "میعاد ختم",
     "staffClearances.standing.failed": "ناکام",
     "staffClearances.recorded": "کلیئرنس ریکارڈ ہو گئی۔",
-    "staffClearances.updated": "کلیئرنس اپ ڈیٹ ہو گئی۔"
+    "staffClearances.updated": "کلیئرنس اپ ڈیٹ ہو گئی۔",
+    "nav.feeReceipts": "فیس رسیدیں",
+    "fees.receipts.active": "فعال",
+    "fees.receipts.amount": "رقم",
+    "fees.receipts.chooseCampus": "کیمپس منتخب کریں",
+    "fees.receipts.chooseCampusDescription": "رسیدیں ہر کیمپس کے لیے محفوظ ہوتی ہیں۔ دیکھنے کے لیے ایک کیمپس منتخب کریں۔",
+    "fees.receipts.date": "وصولی کی تاریخ",
+    "fees.receipts.invoice": "انوائس",
+    "fees.receipts.loadError": "رسیدیں لوڈ نہیں ہو سکیں",
+    "fees.receipts.method": "طریقہ",
+    "fees.receipts.none": "کوئی رسید نہیں",
+    "fees.receipts.noneDescription": "کاؤنٹر پر ادائیگی لینے کے بعد رسیدیں یہاں نظر آئیں گی۔",
+    "fees.receipts.number": "رسید",
+    "fees.receipts.reason": "وجہ",
+    "fees.receipts.receiptLabel": "رسید",
+    "fees.receipts.reverse": "رسید منسوخ کریں",
+    "fees.receipts.reverseHeading": "ایک رسید منسوخ کریں",
+    "fees.receipts.reversed": "منسوخ شدہ",
+    "fees.receipts.reversedToast": "رسید منسوخ ہو گئی اور رقم انوائس کے بقایا میں واپس آ گئی۔",
+    "fees.receipts.search": "رسیدیں تلاش کریں...",
+    "fees.receipts.status": "حالت"
   }
 }

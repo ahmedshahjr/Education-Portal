@@ -2149,6 +2149,26 @@
     "staffClearances.standing.expired": "Expired",
     "staffClearances.standing.failed": "Failed",
     "staffClearances.recorded": "Clearance recorded.",
-    "staffClearances.updated": "Clearance updated."
+    "staffClearances.updated": "Clearance updated.",
+    "nav.feeReceipts": "Fee receipts",
+    "fees.receipts.active": "Active",
+    "fees.receipts.amount": "Amount",
+    "fees.receipts.chooseCampus": "Choose a campus",
+    "fees.receipts.chooseCampusDescription": "Receipts are kept per campus. Choose one to see them.",
+    "fees.receipts.date": "Received on",
+    "fees.receipts.invoice": "Invoice",
+    "fees.receipts.loadError": "Receipts could not be loaded",
+    "fees.receipts.method": "Method",
+    "fees.receipts.none": "No receipts",
+    "fees.receipts.noneDescription": "Receipts appear here once a payment is taken at the counter.",
+    "fees.receipts.number": "Receipt",
+    "fees.receipts.reason": "Reason",
+    "fees.receipts.receiptLabel": "Receipt",
+    "fees.receipts.reverse": "Reverse receipt",
+    "fees.receipts.reverseHeading": "Reverse a receipt",
+    "fees.receipts.reversed": "Reversed",
+    "fees.receipts.reversedToast": "The receipt is reversed and the balance is back on the invoice.",
+    "fees.receipts.search": "Search receipts...",
+    "fees.receipts.status": "Status"
   }
 }
