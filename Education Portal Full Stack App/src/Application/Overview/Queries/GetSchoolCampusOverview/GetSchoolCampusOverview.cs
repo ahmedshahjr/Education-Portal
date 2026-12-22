@@ -8,8 +8,18 @@ namespace EducationPortal.Application.Overview.Queries.GetSchoolCampusOverview;
 /// <summary>One campus in the master's overview: its code, its kind and its place (province and city) when it has one.</summary>
 public sealed record CampusOverviewDto(Guid Id, string Name, string Code, CampusKind Kind, string? StateName, string? CityName);
 
-/// <summary>One school in the master's overview, with its campuses in order (main campus first).</summary>
-public sealed record SchoolCampusOverviewDto(Guid Id, string Name, string? Domain, string? CountryName, bool IsActive, IReadOnlyList<CampusOverviewDto> Campuses);
+/// <summary>
+/// One school in the master's overview, with its campuses in order (main campus first). <c>SubscriptionStatus</c> is the status of
+/// the school's one subscription that is not cancelled, or null when it has none.
+/// </summary>
+public sealed record SchoolCampusOverviewDto(
+    Guid Id,
+    string Name,
+    string? Domain,
+    string? CountryName,
+    bool IsActive,
+    IReadOnlyList<CampusOverviewDto> Campuses,
+    SubscriptionStatus? SubscriptionStatus);
 
 /// <summary>
 /// Lists every school with its campuses, for the master portal's dashboard. The master tenant is the software seller and owns
@@ -43,6 +53,10 @@ public class GetSchoolCampusOverviewQueryHandler
                 s.Domain,
                 s.IsActive,
                 CountryName = _context.Countries.Where(c => c.Id == s.CountryId).Select(c => c.Name).FirstOrDefault(),
+                SubscriptionStatus = _context.Subscriptions
+                    .Where(sub => sub.SchoolId == s.Id && sub.Status != SubscriptionStatus.Cancelled)
+                    .Select(sub => (SubscriptionStatus?)sub.Status)
+                    .FirstOrDefault(),
             })
             .ToListAsync(cancellationToken);
 
@@ -75,7 +89,8 @@ public class GetSchoolCampusOverviewQueryHandler
                 s.IsActive,
                 bySchool[s.Id]
                     .Select(c => new CampusOverviewDto(c.PublicId, c.Name, c.Code, c.Kind, c.StateName, c.CityName))
-                    .ToList()))
+                    .ToList(),
+                s.SubscriptionStatus))
             .ToList();
     }
 }

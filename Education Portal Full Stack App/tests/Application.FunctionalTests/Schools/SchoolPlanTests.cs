@@ -88,7 +88,7 @@ public class SchoolPlanTests : TestBase
         (await response.Content.ReadFromJsonAsync<TrialNoticeReadModel>(Json))!.IsTrial.ShouldBeFalse();
     }
 
-    private static async Task<Guid> RegisterAsync()
+    internal static async Task<Guid> RegisterAsync()
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var countryId = (await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Countries.SingleAsync(c => c.Code == "PK")).PublicId;
