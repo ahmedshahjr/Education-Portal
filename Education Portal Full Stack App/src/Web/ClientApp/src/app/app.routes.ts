@@ -457,6 +457,17 @@ export const routes: Routes = [
           import('./features/exams/exams.page').then((m) => m.ExamsPage),
       },
       {
+        path: 'year-end-promotions',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.Approve),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/year-end-promotions/year-end-promotions.page').then(
+            (m) => m.YearEndPromotionsPage,
+          ),
+      },
+      {
         path: 'exam-terms',
         canActivate: [
           rightsGuard(MODULE_CODES.exams, AccessRight.View),
@@ -515,6 +526,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/timetable/timetable.page').then(
             (m) => m.TimetablePage,
+          ),
+      },
+      {
+        path: 'timetable/substitutes',
+        canActivate: [
+          rightsGuard(MODULE_CODES.timetable, AccessRight.View),
+          moduleGuard(MODULE_CODES.timetable),
+        ],
+        loadComponent: () =>
+          import('./features/substitutes/substitutes.page').then(
+            (m) => m.SubstitutesPage,
           ),
       },
       {
@@ -589,6 +611,18 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/calendar/calendar-month.page').then(
             (m) => m.CalendarMonthPage,
+          ),
+      },
+      {
+        path: 'my-clubs',
+        canActivate: [
+          authGuard,
+          rightsGuard(MODULE_CODES.clubs, AccessRight.View),
+          moduleGuard(MODULE_CODES.clubs),
+        ],
+        loadComponent: () =>
+          import('./features/student-clubs/student-clubs.page').then(
+            (m) => m.StudentClubsPage,
           ),
       },
       {

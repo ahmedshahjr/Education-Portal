@@ -40,4 +40,6 @@ public enum ModuleCode
     Accounting = 19,
     // Paid: serialized assets and staff custody (EDP-68).
     Inventory = 20,
+    // Paid: student clubs and their members (EDP-64).
+    Clubs = 21,
 }

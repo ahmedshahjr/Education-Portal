@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data.Lookups;
 using EducationPortal.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +49,8 @@ public static class DatabaseSchemas
         [typeof(StudentStatusChange)] = Schools,
         [typeof(TransferCertificate)] = Schools,
         [typeof(ExitClearance)] = Schools,
+        [typeof(Club)] = Academics,
+        [typeof(ClubMembership)] = Academics,
         [typeof(InventoryUnit)] = Schools,
         [typeof(AssetCustodyLog)] = Schools,
         [typeof(ParentStudent)] = Schools,
@@ -62,6 +64,8 @@ public static class DatabaseSchemas
         [typeof(StaffClearanceAlert)] = Schools,
         [typeof(StaffAttendance)] = Schools,
         [typeof(LeaveApplication)] = Schools,
+        [typeof(EmployeeLoan)] = Schools,
+        [typeof(EmployeeLoanInstallment)] = Schools,
         [typeof(StaffProfile)] = Schools,
         [typeof(SchoolProfile)] = Schools,
         [typeof(SchoolCurriculum)] = Schools,
@@ -123,6 +127,7 @@ public static class DatabaseSchemas
         [typeof(Assessment)] = Academics,
         [typeof(Score)] = Academics,
         [typeof(TimetableSlot)] = Academics,
+        [typeof(SubstituteAssignment)] = Academics,
         [typeof(Assignment)] = Lms,
         [typeof(AssignmentSubmission)] = Lms,
         [typeof(AttendanceRegister)] = Attendance,

@@ -1,0 +1,23 @@
+.student-clubs__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.student-clubs__table th,
+.student-clubs__table td {
+  padding-block: var(--mm-space-2, 8px);
+  padding-inline: var(--mm-space-2, 8px);
+  border-block-end: 1px solid var(--mm-border, #e0e0e0);
+  vertical-align: top;
+}
+
+.student-clubs__caption {
+  caption-side: top;
+  text-align: start;
+  padding-block-end: var(--mm-space-2, 8px);
+}
+
+.student-clubs__name {
+  font-weight: 600;
+}

@@ -35,6 +35,7 @@ public sealed record GetDashboardKpisQuery
 public class GetDashboardKpisQueryHandler
 {
     public const string ActiveStudentsKey = "active-students";
+    public const string ActiveStaffKey = "active-staff";
 
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -75,6 +76,12 @@ public class GetDashboardKpisQueryHandler
             cards.Add(students);
         }
 
+        var staff = await ActiveStaffCardAsync(schoolId, campusId, cancellationToken);
+        if (staff is not null)
+        {
+            cards.Add(staff);
+        }
+
         return new DashboardKpisDto(cards);
     }
 
@@ -113,5 +120,35 @@ public class GetDashboardKpisQueryHandler
             .ToListAsync(cancellationToken);
 
         return new KpiCardDto(ActiveStudentsKey, ModuleCode.Students, total, byCampus);
+    }
+
+    /// <summary>Staff profiles (teaching and non-teaching) in a campus the user may view. Null when the card is not visible to the user.</summary>
+    private async Task<KpiCardDto?> ActiveStaffCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken)
+    {
+        if (!await _moduleAccess.HasModuleAsync(schoolId, ModuleCode.Staff, campusId, cancellationToken))
+        {
+            return null;
+        }
+
+        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Staff, AccessRight.View, cancellationToken))?.ToList();
+        if (allowed is { Count: 0 })
+        {
+            return null;
+        }
+
+        var staff = _context.StaffProfiles.AsNoTracking()
+            .Where(p => allowed == null || allowed.Contains(p.CampusId))
+            .Where(p => campusId == null || p.CampusId == campusId);
+
+        var total = await staff.CountAsync(cancellationToken);
+
+        var byCampus = await (from p in staff
+                              join c in _context.Campuses.AsNoTracking() on p.CampusId equals c.Id
+                              group c by new { c.PublicId, c.Name } into g
+                              orderby g.Key.Name
+                              select new KpiCampusValueDto(g.Key.PublicId, g.Key.Name, g.Count()))
+            .ToListAsync(cancellationToken);
+
+        return new KpiCardDto(ActiveStaffKey, ModuleCode.Staff, total, byCampus);
     }
 }

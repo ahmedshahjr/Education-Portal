@@ -1,0 +1,85 @@
+<app-page-header [title]="pageTitle" />
+
+@if (loadError()) {
+  <p class="error" role="alert">{{ loadError() }}</p>
+}
+
+<mat-card class="panel">
+  <div class="pickers">
+    <mat-form-field>
+      <mat-label i18n="@@yearEnd.fromClass">Class the students leave</mat-label>
+      <mat-select [value]="sourceId()" (valueChange)="chooseSource($event)">
+        @for (c of classes(); track c.id) {
+          <mat-option [value]="c.id">{{ classLabel(c) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label i18n="@@yearEnd.toClass">Next-year class</mat-label>
+      <mat-select [value]="promoteToId()" (valueChange)="promoteToId.set($event)">
+        @for (c of classes(); track c.id) {
+          <mat-option [value]="c.id">{{ classLabel(c) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label i18n="@@yearEnd.repeatClass">Class for students who repeat</mat-label>
+      <mat-select [value]="repeatInId()" (valueChange)="repeatInId.set($event)">
+        @for (c of classes(); track c.id) {
+          <mat-option [value]="c.id">{{ classLabel(c) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (targetError() === 'campus') {
+    <p class="error" role="alert" i18n="@@yearEnd.campusError">The next-year class must be on the same campus as the class being promoted from.</p>
+  }
+  @if (targetError() === 'year') {
+    <p class="error" role="alert" i18n="@@yearEnd.yearError">The next-year class must be in a different academic year from the class being promoted from.</p>
+  }
+  @if (repeatMissing()) {
+    <p class="error" role="alert" i18n="@@yearEnd.repeatError">Choose the class for students who repeat.</p>
+  }
+</mat-card>
+
+@if (rows().length > 0) {
+  <mat-card class="panel">
+    <table class="students">
+      <thead>
+        <tr>
+          <th i18n="@@yearEnd.student">Student</th>
+          <th i18n="@@yearEnd.choice">Decision</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.studentId) {
+          <tr>
+            <td>{{ row.firstName }} {{ row.lastName }}</td>
+            <td>
+              <mat-form-field>
+                <mat-select [value]="row.choice" (valueChange)="setChoice(row.studentId, $event)" [attr.aria-label]="row.firstName">
+                  @for (choice of choices; track choice) {
+                    <mat-option [value]="choice">{{ choiceLabel(choice) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <p class="summary" i18n="@@yearEnd.summary">Promote: {{ counts().Promote }} · Repeat: {{ counts().Repeat }} · Graduate: {{ counts().Graduate }}</p>
+
+    <button mat-flat-button type="button" [disabled]="!canSubmit()" (click)="submit()" i18n="@@yearEnd.submit">Run promotion</button>
+  </mat-card>
+}
+
+@if (result(); as summary) {
+  <mat-card class="panel" role="status">
+    <p i18n="@@yearEnd.result">Promoted {{ summary.promoted }}, repeated {{ summary.repeated }}, graduated {{ summary.graduated }}, skipped {{ summary.skipped }}.</p>
+  </mat-card>
+}
