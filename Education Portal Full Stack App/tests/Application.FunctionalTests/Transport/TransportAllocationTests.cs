@@ -1,0 +1,134 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Enums;
+
+namespace EducationPortal.Application.FunctionalTests.Transport;
+
+/// <summary>
+/// Route stops, the vehicle of a route and student seats (EDP-71 step 2). A route's seats are capped by its vehicle, a student holds one
+/// open seat at a time, a student must be on the route's campus, and a route without a vehicle takes no students.
+/// </summary>
+public class TransportAllocationTests : TestBase
+{
+    private const string SchoolDomain = "school1.localhost";
+    private const string AdminEmail = "admin@school1.local";
+
+    [Test]
+    public async Task ShouldCapAStopsRouteAtTheVehicleSeatsAndOneSeatPerStudent()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Transport, ModuleCode.Students, ModuleCode.AcademicSetup]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+
+        var vehicle = await CreateAsync(admin, "/api/Transport/vehicles", new
+        {
+            campusId = campus,
+            plateNumber = "RTE-100",
+            seatCapacity = 1,
+            fitnessExpiry = "2027-06-30",
+            insuranceExpiry = "2027-03-31",
+        });
+        var route = await CreateAsync(admin, "/api/Transport/routes", new { campusId = campus, name = "West loop" });
+        var stop = await CreateAsync(admin, $"/api/Transport/routes/{route}/stops", new { name = "Gulberg gate", pickupTime = "07:10:00", sequence = 1 });
+
+        // No vehicle yet: the route takes no students.
+        var first = await CreateStudentOnCampusAsync(admin, campus, "Ali", "Khan");
+        (await admin.PostAsync($"/api/Transport/routes/{route}/allocations", new { stopId = stop, studentId = first })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        (await admin.PutAsync($"/api/Transport/routes/{route}/vehicle", new { vehicleId = vehicle })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await CreateAllocationAsync(admin, route, stop, first)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // One seat only, and the student already holds one.
+        var second = await CreateStudentOnCampusAsync(admin, campus, "Sara", "Malik");
+        (await CreateAllocationAsync(admin, route, stop, second)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await CreateAllocationAsync(admin, route, stop, first)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAStudentWhoIsNotOnTheRoutesCampus()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Transport, ModuleCode.Students, ModuleCode.AcademicSetup]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+        var vehicle = await CreateAsync(admin, "/api/Transport/vehicles", new
+        {
+            campusId = campus,
+            plateNumber = "RTE-200",
+            seatCapacity = 5,
+            fitnessExpiry = "2027-06-30",
+            insuranceExpiry = "2027-03-31",
+        });
+        var route = await CreateAsync(admin, "/api/Transport/routes", new { campusId = campus, name = "East loop" });
+        var stop = await CreateAsync(admin, $"/api/Transport/routes/{route}/stops", new { name = "Model Town", pickupTime = "07:20:00", sequence = 1 });
+        (await admin.PutAsync($"/api/Transport/routes/{route}/vehicle", new { vehicleId = vehicle })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // The student is admitted but is not assigned to the campus through the directory's campus list.
+        var student = await CreateStudentAsync(admin, "Hira", "Shah");
+        (await admin.PutAsync($"/api/UserDetails/{student}/campuses", new { campusIds = Array.Empty<Guid>() })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await CreateAllocationAsync(admin, route, stop, student)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    private static Task<HttpResponseMessage> CreateAllocationAsync(HttpSession admin, Guid route, Guid stop, Guid student) =>
+        admin.PostAsync($"/api/Transport/routes/{route}/allocations", new { stopId = stop, studentId = student });
+
+    private static async Task<Guid> CreateAsync(HttpSession admin, string path, object body)
+    {
+        using var response = await admin.PostAsync(path, body);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return await response.Content.ReadFromJsonAsync<Guid>();
+    }
+
+    private static async Task<Guid> CreateStudentOnCampusAsync(HttpSession admin, Guid campus, string firstName, string lastName)
+    {
+        var student = await CreateStudentAsync(admin, firstName, lastName);
+        (await admin.PutAsync($"/api/UserDetails/{student}/campuses", new { campusIds = new[] { campus } })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        return student;
+    }
+
+    private static async Task<Guid> CreateStudentAsync(HttpSession admin, string firstName, string lastName)
+    {
+        using var response = await admin.PostAsync("/api/StudentAdmissions", new
+        {
+            firstName,
+            lastName,
+            dateOfBirth = "2014-05-01",
+            gender = "Male",
+            fatherName = "Usman Khan",
+            nationality = "Pakistani",
+            address = "House 1, Street 2",
+            city = "Lahore",
+            classApplied = "Class 5",
+            guardianPhone = "+923001234567",
+            admissionDate = "2026-01-15",
+        });
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        return await response.Content.ReadFromJsonAsync<Guid>();
+    }
+
+    private static async Task<Guid> MainCampusAsync(HttpSession admin) =>
+        (await ReadJsonAsync(admin, "/api/Campuses")).EnumerateArray()
+            .Single(c => c.GetProperty("kind").GetString() == nameof(CampusKind.Main))
+            .GetProperty("id").GetGuid();
+
+    private static async Task<JsonElement> ReadJsonAsync(HttpSession session, string path)
+    {
+        using var response = await session.GetAsync(path);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
+    }
+
+    private static async Task<HttpSession> SignInToSchoolAsync(int schoolId, string domain, string email)
+    {
+        await TestApp.RunAsUserAsync(schoolId, email, TestApp.AdministratorPassword, [Roles.Administrator]);
+        var session = TestHttp.CreateDevelopmentSession(domain);
+        using var response = await session.SignInAsync(email, TestApp.AdministratorPassword);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return session;
+    }
+}
