@@ -31,6 +31,9 @@ public record StaffProfileDto
 {
     public Guid Id { get; init; }
 
+    /// <summary>The person's public id (UserDetails). Clearances and exits are recorded against it.</summary>
+    public Guid PersonId { get; init; }
+
     public string EmployeeCode { get; init; } = string.Empty;
 
     public string FirstName { get; init; } = string.Empty;

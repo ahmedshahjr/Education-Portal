@@ -104,6 +104,53 @@
               </div>
             </ng-template>
           </mat-tab>
+          <mat-tab label="Fees" i18n-label="@@myChildren.tabFees">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (feesError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Fees could not be loaded"
+                    i18n-title="@@myChildren.feesError"
+                    [description]="message"
+                  />
+                } @else if (fees(); as data) {
+                  @if (pdfError(); as message) {
+                    <app-empty-state icon="alert-triangle" title="The invoice could not be downloaded" i18n-title="@@myChildren.pdfError" [description]="message" />
+                  }
+                  <h3 class="mm-my-children__heading" i18n="@@myChildren.invoicesHeading">Invoices</h3>
+                  @if (data.invoices.length === 0) {
+                    <app-empty-state icon="receipt" title="No invoices yet" i18n-title="@@myChildren.invoicesEmpty" />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Invoices" i18n-aria-label="@@myChildren.invoicesLabel">
+                      @for (invoice of data.invoices; track invoice.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ invoice.number }} <span class="mm-my-children__meta">({{ invoice.billingPeriod }})</span></span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.invoiceSummary">Balance {{ invoice.balance | number: '1.2-2' }}, due {{ invoice.dueDate | calendarDate }}, {{ statusLabel(invoice) }}</span>
+                          <button mat-stroked-button type="button" (click)="downloadInvoice(invoice)" i18n="@@myChildren.downloadInvoice">Download PDF</button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  <h3 class="mm-my-children__heading" i18n="@@myChildren.receiptsHeading">Receipts</h3>
+                  @if (data.receipts.length === 0) {
+                    <app-empty-state icon="receipt" title="No payments received yet" i18n-title="@@myChildren.receiptsEmpty" />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Receipts" i18n-aria-label="@@myChildren.receiptsLabel">
+                      @for (receipt of data.receipts; track receipt.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ receipt.number }} <span class="mm-my-children__meta">({{ receipt.invoiceNumber }})</span></span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.receiptSummary">{{ receipt.amount | number: '1.2-2' }}, {{ receipt.receivedOn | calendarDate }}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
         </mat-tab-group>
       }
     } @else {

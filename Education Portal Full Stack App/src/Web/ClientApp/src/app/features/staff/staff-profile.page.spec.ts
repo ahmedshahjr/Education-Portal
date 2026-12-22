@@ -9,10 +9,37 @@ import { StaffProfilePage } from './staff-profile.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
+/** A profile as the server sends it; the new tests change only what they need. */
+const profileOf = (id: string, extra: Record<string, unknown>) => ({
+  id,
+  campusId: 'campus-1',
+  campusName: 'North Campus',
+  contractType: 'Permanent',
+  joiningDate: '2026-08-01',
+  ...extra,
+});
+
 /** Opens the tab at the given position (0 is the overview) and lets it render. */
 const openTab = (fixture: { detectChanges: () => void }, element: HTMLElement, index: number) => {
   element.querySelectorAll<HTMLElement>('[role="tab"]')[index]?.click();
   fixture.detectChanges();
+};
+
+/** Opens a profile with an empty salary list, the two requests the page sends first. Records are answered by the caller. */
+const openProfileWithRecords = async (id: string, profile: Record<string, unknown>) => {
+  const { fixture, http, element } = setup(id);
+  fixture.detectChanges();
+  http.expectOne((r) => r.url === `/api/StaffProfiles/${id}`).flush(json(profile));
+  http.expectOne((r) => r.url === `/api/StaffProfiles/${id}/salary-changes`).flush(json([]));
+  return { fixture, http, element };
+};
+
+/** Runs change detection until the page has issued a matching request, then answers it. */
+const answer = async (fixture: { detectChanges: () => void }, http: HttpTestingController, match: (url: string) => boolean, body: Blob) => {
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    http.expectOne((r) => match(r.url)).flush(body);
+  });
 };
 
 const setup = (id: string) => {
@@ -83,6 +110,57 @@ describe('StaffProfilePage', () => {
       openTab(fixture, element, 2);
       expect(element.textContent).toContain('85000');
       expect(element.textContent).toContain('Pending');
+    });
+  });
+
+  it('lists only this person’s clearances on the compliance tab', async () => {
+    const { fixture, http, element } = await openProfileWithRecords(
+      'staff-4',
+      profileOf('staff-4', { personId: 'person-4', employeeCode: 'EMP-0002-0004', firstName: 'Ali', lastName: 'Raza', track: 'Teaching' }),
+    );
+    await answer(fixture, http, (u) => u.startsWith('/api/StaffClearances'), json([
+      { id: 'c-1', staffId: 'person-4', staffName: 'Ali Raza', campusId: 'campus-1', type: 'PoliceClearance', status: 'Verified', standing: 'Verified', expiryDate: '2027-06-30' },
+      { id: 'c-2', staffId: 'person-9', staffName: 'Other Person', campusId: 'campus-1', type: 'TeachingPermit', status: 'Pending', standing: 'Pending', expiryDate: null },
+    ]));
+    await answer(fixture, http, (u) => u.startsWith('/api/ExitClearances'), json([]));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      openTab(fixture, element, 3);
+      expect(element.textContent).toContain('Police clearance');
+      expect(element.textContent).toContain('Verified');
+      expect(element.textContent).not.toContain('Teaching permit');
+    });
+  });
+
+  it('shows the exit of this person with each department’s sign-off', async () => {
+    const { fixture, http, element } = await openProfileWithRecords(
+      'staff-5',
+      profileOf('staff-5', { personId: 'person-5', employeeCode: 'EMP-0002-0005', firstName: 'Zara', lastName: 'Ahmed', track: 'NonTeaching', contractType: 'Contractual' }),
+    );
+    await answer(fixture, http, (u) => u.startsWith('/api/StaffClearances'), json([]));
+    await answer(fixture, http, (u) => u.startsWith('/api/ExitClearances'), json([
+      {
+        id: 'x-1',
+        staffId: 'person-5',
+        staffName: 'Zara Ahmed',
+        campusId: 'campus-1',
+        type: 'Resignation',
+        exitDate: '2026-12-31',
+        status: 'InProgress',
+        library: { cleared: true, clearedAt: '2026-12-20T10:00:00Z', remarks: null },
+        inventory: { cleared: false, clearedAt: null, remarks: null },
+        loans: { cleared: false, clearedAt: null, remarks: null },
+        completedAt: null,
+      },
+    ]));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      openTab(fixture, element, 4);
+      expect(element.textContent).toContain('In progress');
+      expect(element.textContent).toContain('Library');
+      expect(element.textContent).toContain('Waiting');
     });
   });
 

@@ -16,6 +16,41 @@ const attendanceAli = [
   { courseId: 'k-1', courseName: 'Math', counts: { present: 8, absent: 1, late: 0, excused: 1, halfDay: 0, percentage: 90 } },
 ];
 
+const feesAli = {
+  invoices: [
+    {
+      id: 'i-1',
+      number: 'INV-2026-0001',
+      studentId: 'c-1',
+      campusId: 'p-1',
+      academicYear: '2026-27',
+      billingPeriod: '2026-04',
+      dueDate: '2026-04-05',
+      gross: 1000,
+      discount: 0,
+      net: 1000,
+      lateFine: 0,
+      paid: 400,
+      balance: 600,
+      status: 'PartiallyPaid',
+    },
+  ],
+  receipts: [
+    {
+      id: 'r-1',
+      number: 'RCP-0001',
+      invoiceId: 'i-1',
+      invoiceNumber: 'INV-2026-0001',
+      campusId: 'p-1',
+      amount: 400,
+      method: 'Cash',
+      receivedOn: '2026-04-10',
+      reference: null,
+      reversed: false,
+    },
+  ],
+};
+
 const homeworkAli = [
   {
     id: 'h-1',
@@ -49,6 +84,7 @@ describe('MyChildrenPage', () => {
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -109,6 +145,28 @@ describe('MyChildrenPage', () => {
       await fixture.whenStable();
       fixture.detectChanges();
       expect(element.textContent ?? '').toContain('No students linked yet');
+    });
+  });
+
+  it('shows the linked child fees with the balance, the receipt and the download button', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent?.includes('Fees'));
+      tab?.click();
+      fixture.detectChanges();
+      const text = element.textContent ?? '';
+      expect(text).toContain('INV-2026-0001');
+      expect(text).toContain('Balance 600.00');
+      expect(text).toContain('RCP-0001');
+      expect(text).toContain('Download PDF');
     });
   });
 });

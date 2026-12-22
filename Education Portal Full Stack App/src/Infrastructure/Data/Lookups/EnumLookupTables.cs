@@ -101,6 +101,7 @@ public static class EnumLookupTables
         Map<AttendanceMark, AttendanceStatus>(builder, Tables[63], m => m.Status);
         Map<StaffAttendance, StaffAttendanceStatus>(builder, Tables[64], a => a.Status);
         Map<FeePosting, FeePostingStatus>(builder, Tables[65], p => p.Status);
+        Reference<FeeReceiptPosting, FeePostingStatus>(builder, p => p.Status);
         Map<StaffSalaryChange, SalaryChangeStatus>(builder, Tables[66], c => c.Status);
         Map<MarkSheet, MarkSheetStatus>(builder, Tables[67], s => s.Status);
         Map<LeaveApplication, LeaveType>(builder, Tables[68], a => a.Type);

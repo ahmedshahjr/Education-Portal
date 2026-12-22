@@ -2113,6 +2113,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A student with a library book or a school asset still out cannot leave. Return them first.
+        /// </summary>
+        internal static string StudentStatusItemsOutstanding {
+            get {
+                return ResourceManager.GetString("StudentStatusItemsOutstanding", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This person still teaches courses. Give those courses to another teacher before the exit is completed.
         /// </summary>
         internal static string ExitStillTeachesCourses {
@@ -2317,6 +2326,24 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         /// <summary>
+        ///   Looks up a localized string similar to A vehicle with this plate number already exists on the campus.
+        /// </summary>
+        internal static string TransportPlateTaken {
+            get {
+                return ResourceManager.GetString("TransportPlateTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The campus already has a route with this name.
+        /// </summary>
+        internal static string TransportRouteNameTaken {
+            get {
+                return ResourceManager.GetString("TransportRouteNameTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The campus already has a club with this name.
         /// </summary>
         internal static string ClubNameTaken {
@@ -2346,6 +2373,24 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to This student is already on the club roster.
         /// </summary>
+        internal static string HomeroomSectionTaken {
+            get {
+                return ResourceManager.GetString("HomeroomSectionTaken", resourceCulture);
+            }
+        }
+
+        internal static string HomeroomClassNotOnCampus {
+            get {
+                return ResourceManager.GetString("HomeroomClassNotOnCampus", resourceCulture);
+            }
+        }
+
+        internal static string HomeroomTeacherNotTeacher {
+            get {
+                return ResourceManager.GetString("HomeroomTeacherNotTeacher", resourceCulture);
+            }
+        }
+
         internal static string StudentAlreadyInClub {
             get {
                 return ResourceManager.GetString("StudentAlreadyInClub", resourceCulture);

@@ -130,6 +130,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<FeePosting> FeePostings => Set<FeePosting>();
 
+    public DbSet<FeeReceiptPosting> FeeReceiptPostings => Set<FeeReceiptPosting>();
+
     public DbSet<FeeInstallment> FeeInstallments => Set<FeeInstallment>();
 
     public DbSet<SchoolPhoto> SchoolPhotos => Set<SchoolPhoto>();
@@ -168,7 +170,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Club> Clubs => Set<Club>();
 
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+
+    public DbSet<TransportRoute> TransportRoutes => Set<TransportRoute>();
+
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
+
+    public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();
 
     public DbSet<StudentAchievement> StudentAchievements => Set<StudentAchievement>();
 

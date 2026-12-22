@@ -633,6 +633,9 @@
   <data name="StudentHasNoAdmissionForm" xml:space="preserve">
     <value>اس طالب علم کا ابھی داخلہ فارم نہیں ہے، اس لیے وہ خاندان میں شامل نہیں ہو سکتا۔</value>
   </data>
+  <data name="StudentStatusItemsOutstanding" xml:space="preserve">
+    <value>جس طالب علم کے پاس لائبریری کی کتاب یا اسکول کا اثاثہ ابھی موجود ہے وہ منتقل یا خارج نہیں ہو سکتا۔ پہلے واپس کروائیں۔</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>طالب علم کو اس حیثیت میں منتقل نہیں کیا جا سکتا۔</value>
   </data>
@@ -874,6 +877,12 @@
   <data name="LibraryNoFineDue" xml:space="preserve">
     <value>اس نسخے پر کوئی غیر ادا شدہ جرمانہ نہیں ہے۔</value>
   </data>
+  <data name="TransportPlateTaken" xml:space="preserve">
+    <value>اس برانچ میں اس نمبر پلیٹ کی گاڑی پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="TransportRouteNameTaken" xml:space="preserve">
+    <value>اس برانچ میں اس نام کا روٹ پہلے سے موجود ہے۔</value>
+  </data>
   <data name="ClubNameTaken" xml:space="preserve">
     <value>اس برانچ میں اس نام کا کلب پہلے سے موجود ہے۔</value>
   </data>
@@ -882,6 +891,15 @@
   </data>
   <data name="ClubInactive" xml:space="preserve">
     <value>یہ کلب غیر فعال ہے اور نئے ارکان نہیں لیتا۔</value>
+  </data>
+  <data name="HomeroomSectionTaken" xml:space="preserve">
+    <value>اس ہوم روم سیکشن پر پہلے سے ایک اور استاد مقرر ہے۔</value>
+  </data>
+  <data name="HomeroomClassNotOnCampus" xml:space="preserve">
+    <value>یہ کلاس منتخب کیے گئے کیمپس میں پیش نہیں کی جاتی۔</value>
+  </data>
+  <data name="HomeroomTeacherNotTeacher" xml:space="preserve">
+    <value>ہوم روم استاد اسکول کا استاد ہونا چاہیے۔</value>
   </data>
   <data name="StudentAlreadyInClub" xml:space="preserve">
     <value>یہ طالب علم پہلے ہی کلب کی فہرست میں ہے۔</value>

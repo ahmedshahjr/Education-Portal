@@ -23,6 +23,7 @@ import {
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
+import { clearanceStandingLabel, clearanceTypeLabel } from '../staff/staff.logic';
 
 export const CLEARANCE_TYPES: readonly ClearanceType[] = [
   ClearanceType.DrivingLicence,
@@ -131,16 +132,7 @@ export class StaffClearancesPage {
   }
 
   protected typeLabel(type: ClearanceType): string {
-    switch (type) {
-      case ClearanceType.DrivingLicence:
-        return $localize`:@@staffClearances.type.drivingLicence:Driving licence`;
-      case ClearanceType.PoliceClearance:
-        return $localize`:@@staffClearances.type.policeClearance:Police clearance`;
-      case ClearanceType.GoodConductCertificate:
-        return $localize`:@@staffClearances.type.goodConduct:Good conduct certificate`;
-      case ClearanceType.TeachingPermit:
-        return $localize`:@@staffClearances.type.teachingPermit:Teaching permit`;
-    }
+    return clearanceTypeLabel(type);
   }
 
   protected statusLabel(status: ClearanceStatus): string {
@@ -155,18 +147,7 @@ export class StaffClearancesPage {
   }
 
   protected standingLabel(standing: ClearanceStanding): string {
-    switch (standing) {
-      case ClearanceStanding.Pending:
-        return $localize`:@@staffClearances.standing.pending:Pending`;
-      case ClearanceStanding.Verified:
-        return $localize`:@@staffClearances.standing.verified:Verified`;
-      case ClearanceStanding.ExpiringSoon:
-        return $localize`:@@staffClearances.standing.expiringSoon:Expiring soon`;
-      case ClearanceStanding.Expired:
-        return $localize`:@@staffClearances.standing.expired:Expired`;
-      case ClearanceStanding.Failed:
-        return $localize`:@@staffClearances.standing.failed:Failed`;
-    }
+    return clearanceStandingLabel(standing);
   }
 
   protected record(): void {
