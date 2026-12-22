@@ -41,6 +41,11 @@
   overflow-x: hidden;
 }
 
+/* The mini rail overlays the page, so the page keeps room for it at the start edge (right to left mirrors it). */
+.mm-shell__content--rail {
+  padding-inline-start: var(--mm-sidebar-mini-width);
+}
+
 .mm-shell__main {
   flex: 1;
   padding: 20px 16px 32px;
