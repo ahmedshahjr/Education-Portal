@@ -1,0 +1,91 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { API_BASE_URL } from '../../web-api-client';
+import { YearEndPromotionsPage } from './year-end-promotions.page';
+
+const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+const offering = (id: string, year: string) => ({
+  id,
+  campusId: 'main',
+  level: 'Class1',
+  academicYear: year,
+  monthlyFee: 1000,
+  admissionFee: null,
+  currencyCode: 'USD',
+  seatsTotal: 30,
+  seatsAvailable: 30,
+  status: 'Open',
+  showFee: true,
+});
+
+const setup = () => {
+  TestBed.configureTestingModule({
+    imports: [YearEndPromotionsPage],
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+  });
+  const fixture = TestBed.createComponent(YearEndPromotionsPage);
+  return { fixture, http: TestBed.inject(HttpTestingController) };
+};
+
+describe('YearEndPromotionsPage', () => {
+  it('lists the active students of the chosen class and sends the chosen decisions', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), offering('b', '2027-28')]));
+
+    fixture.componentInstance['chooseSource']('a');
+    http
+      .expectOne(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments'))
+      .flush(json([
+        { studentId: 's1', firstName: 'Ali', lastName: 'Khan', status: 'Active' },
+        { studentId: 's2', firstName: 'Sara', lastName: 'Ahmed', status: 'Graduated' },
+      ]));
+    fixture.componentInstance['promoteToId'].set('b');
+    fixture.detectChanges();
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Ali Khan');
+    });
+    expect(fixture.nativeElement.textContent).not.toContain('Sara Ahmed');
+    expect(fixture.componentInstance['canSubmit']()).toBe(true);
+
+    fixture.componentInstance['submit']();
+    const post = http.expectOne('/api/Enrolments/promotions');
+    expect(JSON.parse(post.request.body as string).decisions).toEqual([{ studentId: 's1', decision: 'Promote' }]);
+    post.flush(json({ promoted: 1, repeated: 0, graduated: 0, skipped: 0 }));
+    // The screen reads the class again after a promotion; answer that read so nothing is left pending.
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).flush(json([]));
+    });
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Promoted 1, repeated 0, graduated 0, skipped 0.');
+    });
+  });
+
+  it('will not submit a next-year class in the same academic year', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), offering('b', '2026-27')]));
+
+    fixture.componentInstance['chooseSource']('a');
+    http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).flush(json([{ studentId: 's1', firstName: 'Ali', lastName: 'Khan', status: 'Active' }]));
+    fixture.componentInstance['promoteToId'].set('b');
+    fixture.detectChanges();
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.componentInstance['targetError']()).toBe('year');
+      expect(fixture.nativeElement.textContent).toContain('Ali Khan');
+    });
+    expect(fixture.componentInstance['canSubmit']()).toBe(false);
+  });
+});

@@ -61,6 +61,8 @@ public interface IApplicationDbContext
 
     DbSet<LeaveApplication> LeaveApplications { get; }
 
+    DbSet<EmployeeLoan> EmployeeLoans { get; }
+
     DbSet<LibraryBook> LibraryBooks { get; }
 
     DbSet<LibraryBookCopy> LibraryBookCopies { get; }
@@ -89,6 +91,10 @@ public interface IApplicationDbContext
     DbSet<Score> Scores { get; }
 
     DbSet<TimetableSlot> TimetableSlots { get; }
+
+    DbSet<Club> Clubs { get; }
+
+    DbSet<ClubMembership> ClubMemberships { get; }
 
     DbSet<Assignment> Assignments { get; }
 

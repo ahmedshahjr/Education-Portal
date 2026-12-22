@@ -1,5 +1,6 @@
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.PromoteStudents;
+using EducationPortal.Application.Academics.Queries.GetClassEnrolments;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ namespace EducationPortal.Web.Controllers;
 /// <summary>Enrolments of students in class offerings (ADR-019).</summary>
 [Route("api/Enrolments")]
 [Microsoft.AspNetCore.Authorization.Authorize]
-public class EnrolmentsController(IRequestRules rules, EnrolStudentCommandHandler enrolStudent, PromoteStudentsCommandHandler promoteStudents) : ApiControllerBase
+public class EnrolmentsController(IRequestRules rules, EnrolStudentCommandHandler enrolStudent, PromoteStudentsCommandHandler promoteStudents, GetClassEnrolmentsQueryHandler getClassEnrolments) : ApiControllerBase
 {
     [HttpPost]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
@@ -29,5 +30,15 @@ public class EnrolmentsController(IRequestRules rules, EnrolStudentCommandHandle
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await promoteStudents.Handle(command, cancellationToken));
+    }
+
+    [HttpGet]
+    [EndpointSummary("List the students of a class")]
+    [EndpointDescription("Returns the students enrolled in one class offering with each enrolment's status. Needs the Academic setup and Exams View rights on the class's campus.")]
+    public async Task<ActionResult<IReadOnlyList<ClassEnrolmentDto>>> GetClassEnrolments([FromQuery] Guid classOfferingId, CancellationToken cancellationToken)
+    {
+        var query = new GetClassEnrolmentsQuery { ClassOfferingId = classOfferingId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getClassEnrolments.Handle(query, cancellationToken));
     }
 }

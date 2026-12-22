@@ -21,3 +21,10 @@ Scenario: Arabic lays the school's menu out right to left
     When the teacher signs in on the school's domain
     And the teacher switches the language to "العربية"
     Then the page direction is right to left
+
+Scenario: A teacher sees the attendance card on My teaching day when the Attendance module is on
+    Given a school in "United Arab Emirates" with a teacher who holds the Teacher role and the Attendance module
+    When the teacher signs in on the school's domain
+    And the teacher opens the "/my-teaching-day" page
+    Then the heading "My teaching day" is visible
+    And the heading "Attendance today" is visible

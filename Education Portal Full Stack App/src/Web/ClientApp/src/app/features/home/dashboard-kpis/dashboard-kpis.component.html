@@ -1,3 +1,10 @@
+<div class="mm-kpi-toolbar">
+  <app-campus-filter [campuses]="campuses()" (selected)="choose($event)" />
+  @if (cards()?.length) {
+    <button mat-stroked-button type="button" (click)="exportCsv()" i18n="@@dashboard.kpi.export">Export CSV</button>
+  }
+</div>
+
 @if (failed()) {
   <p class="mm-kpi-error" role="alert" i18n="@@dashboard.kpi.loadFailed">The dashboard could not be loaded. Try again later.</p>
 } @else if (cards() === null) {
@@ -20,6 +27,9 @@
                 </li>
               }
             </ul>
+          }
+          @if (drillDown(card); as link) {
+            <a mat-button [routerLink]="link" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
           }
         </mat-card-content>
       </mat-card>

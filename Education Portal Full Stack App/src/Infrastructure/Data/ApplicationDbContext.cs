@@ -85,6 +85,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<LeaveApplication> LeaveApplications => Set<LeaveApplication>();
 
+    public DbSet<EmployeeLoan> EmployeeLoans => Set<EmployeeLoan>();
+
     public DbSet<AccountRole> AccountRoles => Set<AccountRole>();
 
     public DbSet<UserCampus> UserCampuses => Set<UserCampus>();
@@ -182,6 +184,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<Score> Scores => Set<Score>();
 
     public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
+
+    public DbSet<Club> Clubs => Set<Club>();
+
+    public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
 
     public DbSet<Assignment> Assignments => Set<Assignment>();
 
