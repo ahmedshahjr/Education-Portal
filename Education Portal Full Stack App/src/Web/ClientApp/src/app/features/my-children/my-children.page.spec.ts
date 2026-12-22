@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { MyChildrenPage } from './my-children.page';
@@ -68,6 +68,24 @@ const homeworkAli = [
 /** Requests go out after the previous reply has been read, which is asynchronous, so wait for each one to appear. */
 const expectRequest = (http: HttpTestingController, url: string) =>
   vi.waitFor(() => http.expectOne((request) => request.url.replace(/\?$/, '') === url));
+
+/** Types into a form control of the page by its name. */
+const typeInto = (element: HTMLElement, name: string, value: string) => {
+  const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[formcontrolname="${name}"]`);
+  expect(input).not.toBeNull();
+  input!.value = value;
+  input!.dispatchEvent(new Event('input'));
+};
+
+/** Opens the Leave requests tab and waits for its form. */
+const openLeaveTab = async (fixture: ComponentFixture<MyChildrenPage>, element: HTMLElement) => {
+  const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Leave requests'));
+  tab?.click();
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(element.querySelector('[formcontrolname="startDate"]')).not.toBeNull();
+  });
+};
 
 /** Answers the first child's page with nothing in it, so a leave test starts from the leave tab. */
 const flushChildPageEmpty = async (http: HttpTestingController) => {
@@ -244,23 +262,10 @@ describe('MyChildrenPage', () => {
     fixture.detectChanges();
     await flushChildPageEmpty(http);
 
-    const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Leave requests'));
-    tab?.click();
-    fixture.detectChanges();
-
-    const setInput = (name: string, value: string) => {
-      const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[formcontrolname="${name}"]`);
-      expect(input).not.toBeNull();
-      input!.value = value;
-      input!.dispatchEvent(new Event('input'));
-    };
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.querySelector('[formcontrolname="startDate"]')).not.toBeNull();
-    });
-    setInput('startDate', '2027-01-10');
-    setInput('endDate', '2027-01-12');
-    setInput('reason', 'Family wedding');
+    await openLeaveTab(fixture, element);
+    typeInto(element, 'startDate', '2027-01-10');
+    typeInto(element, 'endDate', '2027-01-12');
+    typeInto(element, 'reason', 'Family wedding');
     fixture.detectChanges();
 
     element.querySelector('form')!.dispatchEvent(new Event('submit'));
@@ -285,20 +290,10 @@ describe('MyChildrenPage', () => {
     fixture.detectChanges();
     await flushChildPageEmpty(http);
 
-    const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Leave requests'));
-    tab?.click();
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.querySelector('[formcontrolname="startDate"]')).not.toBeNull();
-    });
-    const setInput = (name: string, value: string) => {
-      const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[formcontrolname="${name}"]`)!;
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
-    };
-    setInput('startDate', '2027-01-12');
-    setInput('endDate', '2027-01-10');
-    setInput('reason', 'Family wedding');
+    await openLeaveTab(fixture, element);
+    typeInto(element, 'startDate', '2027-01-12');
+    typeInto(element, 'endDate', '2027-01-10');
+    typeInto(element, 'reason', 'Family wedding');
     fixture.detectChanges();
 
     element.querySelector('form')!.dispatchEvent(new Event('submit'));
