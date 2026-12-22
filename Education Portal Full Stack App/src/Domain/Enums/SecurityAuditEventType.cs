@@ -208,9 +208,15 @@ public enum SecurityAuditEventType
     /// <summary>A staff member's salary change was requested, approved or rejected (EDP-52). Never records the amount.</summary>
     StaffSalaryChanged = 71,
 
+    /// <summary>A club was added, changed, or a student was put on or taken off its roster (EDP-62).</summary>
+    ClubChanged = 72,
+
+    /// <summary>An achievement of a student was logged (EDP-62). Never records the remarks.</summary>
+    StudentAchievementRecorded = 73,
+
     /// <summary>Someone asked for a password reset link. Never records the identifier or the address it was sent to (EDP-51).</summary>
-    PasswordResetRequested = 72,
+    PasswordResetRequested = 74,
 
     /// <summary>A password was reset with an emailed link (EDP-51). Never records the password or the token.</summary>
-    PasswordReset = 73,
+    PasswordReset = 75,
 }

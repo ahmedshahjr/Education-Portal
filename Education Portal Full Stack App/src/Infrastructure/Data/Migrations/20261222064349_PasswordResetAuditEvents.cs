@@ -18,8 +18,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 columns: new[] { "Id", "Name" },
                 values: new object[,]
                 {
-                    { 72, "PasswordResetRequested" },
-                    { 73, "PasswordReset" }
+                    { 74, "PasswordResetRequested" },
+                    { 75, "PasswordReset" }
                 });
         }
 
@@ -30,13 +30,13 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 keyColumn: "Id",
-                keyValue: 72);
+                keyValue: 74);
 
             migrationBuilder.DeleteData(
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 keyColumn: "Id",
-                keyValue: 73);
+                keyValue: 75);
         }
     }
 }

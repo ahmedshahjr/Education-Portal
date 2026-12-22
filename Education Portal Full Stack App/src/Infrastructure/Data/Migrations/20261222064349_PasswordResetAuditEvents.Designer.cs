@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261222061858_PasswordResetAuditEvents")]
+    [Migration("20261222064349_PasswordResetAuditEvents")]
     partial class PasswordResetAuditEvents
     {
         /// <inheritdoc />
@@ -6295,6 +6295,68 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.ToTable("States", "schools");
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.StudentAchievement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("AchievedOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("CampusId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ClubId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("text");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StudentProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("Category");
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.ToTable("StudentAchievements", "academics");
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.StudentImportBatch", b =>
                 {
                     b.Property<int>("Id")
@@ -7236,6 +7298,53 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 5,
                             Name = "Expense"
+                        });
+                });
+
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.AchievementCategory>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AchievementCategories", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Academic"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Sports"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Arts"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Leadership"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Community"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "Other"
                         });
                 });
 
@@ -9837,11 +9946,21 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         new
                         {
                             Id = 72,
-                            Name = "PasswordResetRequested"
+                            Name = "ClubChanged"
                         },
                         new
                         {
                             Id = 73,
+                            Name = "StudentAchievementRecorded"
+                        },
+                        new
+                        {
+                            Id = 74,
+                            Name = "PasswordResetRequested"
+                        },
+                        new
+                        {
+                            Id = 75,
                             Name = "PasswordReset"
                         });
                 });
@@ -12913,6 +13032,21 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.StateType>", null)
                         .WithMany()
                         .HasForeignKey("Type")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.StudentAchievement", b =>
+                {
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.AchievementCategory>", null)
+                        .WithMany()
+                        .HasForeignKey("Category")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
