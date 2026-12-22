@@ -26,3 +26,12 @@
     padding-block: 4px;
   }
 }
+
+.mm-kpi-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 16px;
+}
