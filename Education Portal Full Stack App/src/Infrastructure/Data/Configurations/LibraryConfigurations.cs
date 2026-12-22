@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -44,6 +44,7 @@ public class LibraryLoanConfiguration : IEntityTypeConfiguration<LibraryLoan>
         builder.HasOne<Campus>().WithMany().HasForeignKey(l => l.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<LibraryBookCopy>().WithMany().HasForeignKey(l => l.CopyId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UserDetails>().WithMany().HasForeignKey(l => l.BorrowerUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(l => l.FeeInvoice).WithMany().HasForeignKey(l => l.FeeInvoiceId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(l => l.FineAmount).HasPrecision(12, 2);
 

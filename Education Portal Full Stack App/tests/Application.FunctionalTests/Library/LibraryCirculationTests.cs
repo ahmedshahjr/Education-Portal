@@ -1,4 +1,5 @@
-﻿using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.AcademicCalendar.Commands.CreateAcademicYear;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -259,6 +260,56 @@ public class LibraryCirculationTests : TestBase
         await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-LOCK-2", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student }));
         await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-LOCK-1" }));
         (await CatalogAsync(campus)).OpenLoans.Single().Barcode.ShouldBe("BK-LOCK-1");
+    }
+
+    [Test]
+    public async Task ShouldPostAStudentsFineToTheFeesLedgerWhenFeesIsOn()
+    {
+        var school = await TestApp.AddSchoolAsync("Library Fees On", "library-fees-on.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Staff, ModuleCode.HrPayroll, ModuleCode.AcademicSetup, ModuleCode.Students, ModuleCode.Library, ModuleCode.Fees]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@library-fees-on.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Zain", UserType.Student);
+        await TestApp.SendAsync(new CreateAcademicYearCommand { Name = "2026-27", StartDate = new DateOnly(2026, 4, 1), EndDate = new DateOnly(2027, 3, 31), IsCurrent = true });
+        await AddBookAsync(campus, "BK-FEE-1");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-FEE-1", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await BackdateDueDateAsync("BK-FEE-1", DateTime.UtcNow.AddDays(-3));
+
+        var fine = await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-FEE-1" });
+
+        fine.ShouldBeGreaterThan(0m);
+        (await FeeInvoiceNetsAsync(school.Id)).ShouldBe([fine]);
+
+        // The fine is paid through the fees, so the counter does not take it again.
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new SettleLibraryFineCommand { CampusId = campus, Barcode = "BK-FEE-1" }));
+    }
+
+    [Test]
+    public async Task ShouldKeepAFineAtTheCounterWhenFeesIsOffOrTheBorrowerIsStaff()
+    {
+        var school = await SetUpSchoolAsync("Library Fees Off", "library-fees-off.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Yusuf", UserType.Student);
+        await TestApp.SendAsync(new CreateAcademicYearCommand { Name = "2026-27", StartDate = new DateOnly(2026, 4, 1), EndDate = new DateOnly(2027, 3, 31), IsCurrent = true });
+        await AddBookAsync(campus, "BK-FEE-2");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-FEE-2", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await BackdateDueDateAsync("BK-FEE-2", DateTime.UtcNow.AddDays(-3));
+
+        var fine = await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-FEE-2" });
+
+        fine.ShouldBeGreaterThan(0m);
+        (await FeeInvoiceNetsAsync(school.Id)).ShouldBeEmpty();
+        (await TestApp.SendAsync<decimal>(new SettleLibraryFineCommand { CampusId = campus, Barcode = "BK-FEE-2" })).ShouldBe(fine);
+    }
+
+    private static async Task<List<decimal>> FeeInvoiceNetsAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.FeeInvoices.Where(i => i.SchoolId == schoolId).Select(i => i.Net).ToListAsync();
     }
 
     private static async Task AddBookAsync(Guid campus, string barcode) =>

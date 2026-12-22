@@ -1,4 +1,4 @@
-using Ardalis.GuardClauses;
+﻿using Ardalis.GuardClauses;
 using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
@@ -41,11 +41,13 @@ public class ReturnLibraryLoanCommandHandler
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
     private readonly ISecurityAuditLog _auditLog;
+    private readonly IModuleAccess _modules;
     private readonly TimeProvider _timeProvider;
 
-    public ReturnLibraryLoanCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, ISecurityAuditLog auditLog, TimeProvider timeProvider)
+    public ReturnLibraryLoanCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, ISecurityAuditLog auditLog, TimeProvider timeProvider, IModuleAccess modules)
     {
         _context = context;
+        _modules = modules;
         _campusAccess = campusAccess;
         _auditLog = auditLog;
         _timeProvider = timeProvider;
@@ -69,9 +71,16 @@ public class ReturnLibraryLoanCommandHandler
 
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
         var settings = await LibrarySettingsLookup.ForSchoolAsync(_context, copy.SchoolId, cancellationToken);
-        loan.Return(today, settings.DailyFine, settings.FineCap);
-        copy.Return();
-        await _context.SaveChangesAsync(cancellationToken);
+        var fine = await _context.ExecuteInTransactionAsync(async ct =>
+        {
+            loan.Return(today, settings.DailyFine, settings.FineCap);
+            copy.Return();
+
+            // A student's fine goes to the fees ledger when Fees is on; otherwise it waits at the counter (EDP-11).
+            await LibraryFinePosting.TryPostToFeesAsync(_context, _modules, loan, today, ct);
+            await _context.SaveChangesAsync(ct);
+            return loan.FineAmount;
+        }, cancellationToken);
 
         await _auditLog.WriteAsync(
             SecurityAuditEventType.LibraryChanged,
@@ -79,6 +88,6 @@ public class ReturnLibraryLoanCommandHandler
             targetType: nameof(LibraryLoan),
             targetId: loan.Id.ToString(CultureInfo.InvariantCulture));
 
-        return loan.FineAmount;
+        return fine;
     }
 }
