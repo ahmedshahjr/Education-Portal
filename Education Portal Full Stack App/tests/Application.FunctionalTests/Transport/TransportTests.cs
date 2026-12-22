@@ -1,0 +1,124 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Enums;
+
+namespace EducationPortal.Application.FunctionalTests.Transport;
+
+/// <summary>
+/// The fleet and routes of a campus (Transport module, EDP-71 step 1). A plate and a route name are unique per campus, another school
+/// never reads or changes them, and every request is refused while the Transport module is off for the school.
+/// </summary>
+public class TransportTests : TestBase
+{
+    private const string SchoolDomain = "school1.localhost";
+    private const string OtherSchoolDomain = "school2.localhost";
+    private const string AdminEmail = "admin@school1.local";
+    private const string OtherAdminEmail = "admin@school2.local";
+
+    [Test]
+    public async Task ShouldAddAndListVehiclesAndRoutesOnACampus()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Transport]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+
+        await CreateAsync(admin, "/api/Transport/vehicles", Vehicle("lhr-1234", campus, seats: 40));
+        (await admin.PostAsync("/api/Transport/vehicles", Vehicle("LHR-1234", campus, seats: 40))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var vehicles = await ReadJsonAsync(admin, $"/api/Transport/vehicles?campusId={campus}");
+        var vehicle = vehicles.EnumerateArray().Single();
+        vehicle.GetProperty("plateNumber").GetString().ShouldBe("LHR-1234");
+        vehicle.GetProperty("seatCapacity").GetInt32().ShouldBe(40);
+
+        await CreateAsync(admin, "/api/Transport/routes", new { campusId = campus, name = "North loop" });
+        (await admin.PostAsync("/api/Transport/routes", new { campusId = campus, name = "North loop" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ReadJsonAsync(admin, "/api/Transport/routes")).EnumerateArray().Single().GetProperty("name").GetString().ShouldBe("North loop");
+    }
+
+    [Test]
+    public async Task ShouldRefuseVehiclesWithZeroSeats()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Transport]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+
+        (await admin.PostAsync("/api/Transport/vehicles", Vehicle("KHI-0001", campus, seats: 0))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task ShouldNeverLetAnotherSchoolReadOrChangeTransport()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var one = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        var two = await TestApp.AddSchoolAsync("School Two", OtherSchoolDomain);
+        await TestApp.SubscribeAsync(one.Id, [ModuleCode.Transport]);
+        await TestApp.SubscribeAsync(two.Id, [ModuleCode.Transport]);
+        using var adminOne = await SignInToSchoolAsync(one.Id, SchoolDomain, AdminEmail);
+        using var adminTwo = await SignInToSchoolAsync(two.Id, OtherSchoolDomain, OtherAdminEmail);
+        var campusOne = await MainCampusAsync(adminOne);
+        var campusTwo = await MainCampusAsync(adminTwo);
+
+        await CreateAsync(adminOne, "/api/Transport/vehicles", Vehicle("ISB-7001", campusOne, seats: 30));
+
+        // The other school sees none of it and cannot add a vehicle to the first school's campus.
+        (await ReadJsonAsync(adminTwo, "/api/Transport/vehicles")).GetArrayLength().ShouldBe(0);
+        (await adminTwo.PostAsync("/api/Transport/vehicles", Vehicle("ISB-7002", campusOne, seats: 30))).StatusCode.ShouldNotBe(HttpStatusCode.OK);
+        (await ReadJsonAsync(adminTwo, $"/api/Transport/vehicles?campusId={campusTwo}")).GetArrayLength().ShouldBe(0);
+    }
+
+    [Test]
+    public async Task ShouldRefuseEveryTransportRequestWhenTheModuleIsNotOnForTheSchool()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+
+        (await admin.GetAsync("/api/Transport/vehicles")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await admin.PostAsync("/api/Transport/vehicles", Vehicle("ABC-1", campus, seats: 10))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await admin.PostAsync("/api/Transport/routes", new { campusId = campus, name = "East" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    private static object Vehicle(string plate, Guid campus, int seats) => new
+    {
+        campusId = campus,
+        plateNumber = plate,
+        seatCapacity = seats,
+        fitnessExpiry = "2027-06-30",
+        insuranceExpiry = "2027-03-31",
+    };
+
+    private static async Task<Guid> CreateAsync(HttpSession admin, string path, object body)
+    {
+        using var response = await admin.PostAsync(path, body);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return await response.Content.ReadFromJsonAsync<Guid>();
+    }
+
+    private static async Task<Guid> MainCampusAsync(HttpSession admin) =>
+        (await ReadJsonAsync(admin, "/api/Campuses")).EnumerateArray()
+            .Single(c => c.GetProperty("kind").GetString() == nameof(CampusKind.Main))
+            .GetProperty("id").GetGuid();
+
+    private static async Task<JsonElement> ReadJsonAsync(HttpSession session, string path)
+    {
+        using var response = await session.GetAsync(path);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
+    }
+
+    private static async Task<HttpSession> SignInToSchoolAsync(int schoolId, string domain, string email)
+    {
+        await TestApp.RunAsUserAsync(schoolId, email, TestApp.AdministratorPassword, [Roles.Administrator]);
+        var session = TestHttp.CreateDevelopmentSession(domain);
+        using var response = await session.SignInAsync(email, TestApp.AdministratorPassword);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return session;
+    }
+}

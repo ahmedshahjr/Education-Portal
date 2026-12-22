@@ -1639,5 +1639,19 @@
       <FileName>Entities\FeeReceiptPosting.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Class Name="EducationPortal.Domain.Entities.TransportRoute" Collapsed="true">
+    <Position X="0.5" Y="111.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\TransportRoute.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.Vehicle" Collapsed="true">
+    <Position X="2.75" Y="111.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\Vehicle.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

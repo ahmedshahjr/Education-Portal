@@ -633,6 +633,9 @@
   <data name="StudentHasNoAdmissionForm" xml:space="preserve">
     <value>لا يوجد لهذا الطالب استمارة قبول بعد، لذلك لا يمكنه الانضمام إلى أسرة.</value>
   </data>
+  <data name="StudentStatusItemsOutstanding" xml:space="preserve">
+    <value>لا يمكن لطالب لديه كتاب من المكتبة أو أصل مدرسي لم يُعَد أن يغادر. يُرجى إعادته أولاً.</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>لا يمكن نقل الطالب إلى هذه الحالة.</value>
   </data>
@@ -873,6 +876,12 @@
   </data>
   <data name="LibraryNoFineDue" xml:space="preserve">
     <value>لا توجد غرامة غير مدفوعة على هذه النسخة.</value>
+  </data>
+  <data name="TransportPlateTaken" xml:space="preserve">
+    <value>توجد مركبة بهذا الرقم اللوحي في الفرع بالفعل.</value>
+  </data>
+  <data name="TransportRouteNameTaken" xml:space="preserve">
+    <value>لدى الفرع مسار بهذا الاسم بالفعل.</value>
   </data>
   <data name="ClubNameTaken" xml:space="preserve">
     <value>لدى الفرع نادٍ بهذا الاسم بالفعل.</value>

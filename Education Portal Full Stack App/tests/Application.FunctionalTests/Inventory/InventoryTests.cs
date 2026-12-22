@@ -1,4 +1,5 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.Inventory.Commands.FinishAssetMaintenance;
@@ -199,6 +200,21 @@ public class InventoryTests : TestBase
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new RetireInventoryUnitCommand { UnitId = Guid.NewGuid() }));
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new FinishAssetMaintenanceCommand { UnitId = Guid.NewGuid() }));
         campus.ShouldNotBe(Guid.Empty);
+    }
+
+    [Test]
+    public async Task ShouldRefuseCustodyChangesOnACampusWhoseInventoryCutoffCoversToday()
+    {
+        var school = await SetUpSchoolAsync("Inventory Lock", "inventory-lock.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Sara", "Ahmed");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "PRJ-LOCK-1", Name = "Projector", Category = "AV" });
+
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.InventoryCustody, CutoffDate = DateOnly.FromDateTime(DateTime.UtcNow) });
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" }));
+        (await ListAsync(campus)).Single().Status.ShouldBe(InventoryStatus.Available);
     }
 
     private static async Task<IReadOnlyList<InventoryUnitDto>> ListAsync(Guid? campus) =>

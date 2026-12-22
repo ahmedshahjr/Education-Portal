@@ -62,4 +62,29 @@ describe('FeeCounterPage (integration)', () => {
 
     http.expectNone((r) => r.method === 'POST');
   });
+
+  it('sends a valid payment once and shows the receipt number', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    const listed = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeInvoices')));
+    listed.flush(json([invoice('a', 600)]));
+
+    const page = fixture.componentInstance;
+    await vi.waitFor(() => expect(page.openInvoices().map((i) => i.id)).toEqual(['a']));
+    page.form.patchValue({ invoiceId: 'a', amount: 250, receivedOn: new Date(2026, 3, 10) });
+    page.collect();
+
+    const payment = await vi.waitFor(() => http.expectOne((r) => r.method === 'POST'));
+    const sent = JSON.parse(payment.request.body as string);
+    expect(sent).toMatchObject({ invoiceId: 'a', amount: 250, method: 'Cash' });
+    expect(sent.idempotencyKey).toBeTruthy();
+    payment.flush(json({ number: 'RCPT-0001' }));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('RCPT-0001');
+    });
+    const reload = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeInvoices')));
+    reload.flush(json([invoice('a', 350)]));
+  });
 });

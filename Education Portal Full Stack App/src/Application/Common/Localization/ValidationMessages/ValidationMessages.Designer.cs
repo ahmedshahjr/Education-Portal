@@ -2113,6 +2113,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A student with a library book or a school asset still out cannot leave. Return them first.
+        /// </summary>
+        internal static string StudentStatusItemsOutstanding {
+            get {
+                return ResourceManager.GetString("StudentStatusItemsOutstanding", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This person still teaches courses. Give those courses to another teacher before the exit is completed.
         /// </summary>
         internal static string ExitStillTeachesCourses {
@@ -2316,6 +2325,24 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("StatementPeriodInvalid", resourceCulture);
             }
         }
+        /// <summary>
+        ///   Looks up a localized string similar to A vehicle with this plate number already exists on the campus.
+        /// </summary>
+        internal static string TransportPlateTaken {
+            get {
+                return ResourceManager.GetString("TransportPlateTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The campus already has a route with this name.
+        /// </summary>
+        internal static string TransportRouteNameTaken {
+            get {
+                return ResourceManager.GetString("TransportRouteNameTaken", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to The campus already has a club with this name.
         /// </summary>

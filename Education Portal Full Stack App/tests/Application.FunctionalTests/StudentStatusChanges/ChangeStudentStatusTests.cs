@@ -1,5 +1,11 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
+using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
+using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
+using EducationPortal.Application.Library.Commands.ReturnLibraryLoan;
+using EducationPortal.Application.Library.Commands.IssueLibraryLoan;
+using EducationPortal.Application.Library.Commands.AddLibraryBook;
 using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
 using EducationPortal.Application.StudentStatusChanges.Commands.ChangeStudentStatus;
@@ -119,6 +125,45 @@ public class ChangeStudentStatusTests : TestBase
         await GiveRightsAsync(one.Id, userId, ModuleCode.Students, view: true, edit: true, approve: true, assignMainCampus: false);
         TestApp.UseTenant(one.Id);
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<StudentStatusChangeDto>(Change(studentOfOne, StudentStatus.Suspended, "Other campus")));
+    }
+
+    [Test]
+    public async Task ShouldKeepAStudentWithABookOnLoanFromLeavingUntilItIsReturned()
+    {
+        var school = await TestApp.AddSchoolAsync("Status Library", "status-library.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.Library]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@status-library.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await AdmitAndEnrolAsync(await ClassOfferingAsync(campus), "Ali", "Khan");
+        await TestApp.SendAsync<Guid>(new AddLibraryBookCommand { CampusId = campus, Title = "Atlas", Author = "Author", Category = "Geography", ShelfLocation = "G-1", ReplacementCost = 12m, Barcodes = ["BK-STATUS-1"] });
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-STATUS-1", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentStatusChangeDto>(Change(student, StudentStatus.TransferredOut, "Moving away")));
+        (await ProfileStatusAsync(school.Id, student)).ShouldBe(StudentStatus.Active);
+
+        await TestApp.SendAsync(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-STATUS-1" });
+        var left = await TestApp.SendAsync<StudentStatusChangeDto>(Change(student, StudentStatus.TransferredOut, "Moving away"));
+        left.TransferCertificateNumber.ShouldNotBeNull();
+    }
+
+    [Test]
+    public async Task ShouldKeepAStudentWhoHoldsASchoolAssetFromLeavingUntilItIsReturned()
+    {
+        var school = await TestApp.AddSchoolAsync("Status Asset", "status-asset.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.Inventory]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@status-asset.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await AdmitAndEnrolAsync(await ClassOfferingAsync(campus), "Sara", "Ahmed");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "TAB-STATUS-1", Name = "Tablet", Category = "IT" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = student, IssueCondition = "Good" });
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentStatusChangeDto>(Change(student, StudentStatus.Withdrawn, "Left the school")));
+
+        await TestApp.SendAsync(new ReturnAssetCustodyCommand { UnitId = unit, ReturnCondition = "Good", NeedsRepair = false });
+        var left = await TestApp.SendAsync<StudentStatusChangeDto>(Change(student, StudentStatus.Withdrawn, "Left the school"));
+        left.TransferCertificateNumber.ShouldNotBeNull();
     }
 
     private static ChangeStudentStatusCommand Change(Guid student, StudentStatus status, string reason, DateOnly? effective = null) =>

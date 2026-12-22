@@ -633,6 +633,9 @@
   <data name="StudentHasNoAdmissionForm" xml:space="preserve">
     <value>This student has no admission form yet, so they cannot join a household.</value>
   </data>
+  <data name="StudentStatusItemsOutstanding" xml:space="preserve">
+    <value>A student with a library book or a school asset still out cannot leave. Return them first.</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>This student cannot move to that status.</value>
   </data>
@@ -873,6 +876,12 @@
   </data>
   <data name="LibraryNoFineDue" xml:space="preserve">
     <value>There is no unpaid fine on this copy.</value>
+  </data>
+  <data name="TransportPlateTaken" xml:space="preserve">
+    <value>A vehicle with this plate number already exists on the campus.</value>
+  </data>
+  <data name="TransportRouteNameTaken" xml:space="preserve">
+    <value>The campus already has a route with this name.</value>
   </data>
   <data name="ClubNameTaken" xml:space="preserve">
     <value>The campus already has a club with this name.</value>
