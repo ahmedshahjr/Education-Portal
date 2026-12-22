@@ -2501,6 +2501,16 @@
     "homework.scoreRequired": "نمبر لکھیں۔",
     "homework.scoreRange": "نمبر صفر اور زیادہ سے زیادہ نمبر کے درمیان ہونے چاہئیں۔",
     "homework.feedbackTooLong": "رائے بہت لمبی ہے۔",
-    "homework.graded": "نمبر محفوظ ہو گئے۔"
+    "homework.graded": "نمبر محفوظ ہو گئے۔",
+    "myChildren.resultsEmpty": "ابھی تک کوئی رپورٹ کارڈ شائع نہیں ہوا",
+    "myChildren.resultsEmptyDescription": "مدرسہ امتحانی مدت شائع کرنے کے بعد نمبر یہاں ظاہر ہوں گے۔",
+    "myChildren.resultsError": "رپورٹ کارڈ لوڈ نہیں ہو سکے",
+    "myChildren.resultsLabel": "رپورٹ کارڈ",
+    "myChildren.resultsTotal": "کل {$INTERPOLATION} میں سے {$INTERPOLATION_1}، {$INTERPOLATION_2}",
+    "myChildren.tabResults": "رپورٹ کارڈ",
+    "myChildren.tabTimetable": "ٹائم ٹیبل",
+    "myChildren.timetableEmpty": "آج کوئی پیریڈ نہیں",
+    "myChildren.timetableError": "ٹائم ٹیبل لوڈ نہیں ہو سکا",
+    "myChildren.timetableLabel": "آج کے پیریڈ"
   }
 }

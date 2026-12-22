@@ -2501,6 +2501,16 @@
     "homework.scoreRequired": "أدخل الدرجة.",
     "homework.scoreRange": "يجب أن تكون الدرجة بين صفر والدرجة القصوى.",
     "homework.feedbackTooLong": "الملاحظات طويلة جدًا.",
-    "homework.graded": "تم حفظ التقييم."
+    "homework.graded": "تم حفظ التقييم.",
+    "myChildren.resultsEmpty": "لا توجد بطاقات تقرير منشورة بعد",
+    "myChildren.resultsEmptyDescription": "تظهر الدرجات هنا بعد أن تنشر المدرسة فترة الامتحان.",
+    "myChildren.resultsError": "تعذر تحميل بطاقات التقرير",
+    "myChildren.resultsLabel": "بطاقات التقرير",
+    "myChildren.resultsTotal": "المجموع {$INTERPOLATION} من {$INTERPOLATION_1}، {$INTERPOLATION_2}",
+    "myChildren.tabResults": "بطاقات التقرير",
+    "myChildren.tabTimetable": "الجدول",
+    "myChildren.timetableEmpty": "لا توجد حصص اليوم",
+    "myChildren.timetableError": "تعذر تحميل الجدول",
+    "myChildren.timetableLabel": "حصص اليوم"
   }
 }
