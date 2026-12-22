@@ -1,0 +1,67 @@
+<app-page-header
+  title="My homework"
+  i18n-title="@@studentHomework.title"
+  subtitle="Assignments for your classes."
+  i18n-subtitle="@@studentHomework.subtitle"
+/>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Your homework could not be loaded"
+    i18n-title="@@studentHomework.loadError"
+    [description]="message"
+    actionLabel="Try again"
+    i18n-actionLabel="@@common.tryAgain"
+    (action)="load()"
+  />
+} @else if (assignments(); as items) {
+  @if (items.length === 0) {
+    <app-empty-state
+      icon="file-text"
+      title="No homework yet"
+      i18n-title="@@studentHomework.empty"
+      description="Homework appears here once a teacher publishes it for your class."
+      i18n-description="@@studentHomework.emptyDescription"
+    />
+  } @else {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <table class="student-homework__table">
+          <caption class="student-homework__caption" i18n="@@studentHomework.tableCaption">Homework by course</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@studentHomework.assignment">Assignment</th>
+              <th scope="col" i18n="@@studentHomework.course">Course</th>
+              <th scope="col" i18n="@@studentHomework.due">Due</th>
+              <th scope="col" i18n="@@studentHomework.howToSubmit">How to submit</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track item.id) {
+              <tr>
+                <td>
+                  <span class="student-homework__title">{{ item.title }}</span>
+                  @if (item.instructions) {
+                    <span class="student-homework__instructions">{{ item.instructions }}</span>
+                  }
+                </td>
+                <td>{{ item.courseName }}</td>
+                <td>{{ item.dueAt | localDate }}</td>
+                <td>
+                  @if (item.submissionMode === submissionMode.DigitalUpload) {
+                    <span i18n="@@studentHomework.modeDigital">Upload online</span>
+                  } @else {
+                    <span i18n="@@studentHomework.modePhysical">Written in notebook</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </mat-card-content>
+    </mat-card>
+  }
+} @else {
+  <app-loading-state />
+}
