@@ -66,7 +66,8 @@ const homeworkAli = [
 ];
 
 /** Requests go out after the previous reply has been read, which is asynchronous, so wait for each one to appear. */
-const expectRequest = (http: HttpTestingController, url: string) => vi.waitFor(() => http.expectOne(url));
+const expectRequest = (http: HttpTestingController, url: string) =>
+  vi.waitFor(() => http.expectOne((request) => request.url.replace(/\?$/, '') === url));
 
 const setup = () => {
   TestBed.configureTestingModule({
@@ -167,6 +168,64 @@ describe('MyChildrenPage', () => {
       expect(text).toContain('Balance 600.00');
       expect(text).toContain('RCP-0001');
       expect(text).toContain('Download PDF');
+    });
+  });
+  it('shows the report card and the timetable of the selected child', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(
+      json([
+        {
+          examTermId: 't-1',
+          examTermName: 'Mid Term',
+          academicYear: '2026-27',
+          subjects: [{ subject: 'Math', obtained: 80, maximum: 100, passed: true }],
+          total: 80,
+          maximum: 100,
+          percentage: 80,
+        },
+      ]),
+    );
+    (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(
+      json([
+        {
+          id: 's-1',
+          courseId: 'k-1',
+          courseName: 'Math',
+          day: 'Monday',
+          start: '09:00:00',
+          end: '10:00:00',
+          campusId: null,
+          room: 'Room 2',
+        },
+      ]),
+    );
+
+    const openTab = (label: string) => {
+      const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes(label));
+      tab?.click();
+      fixture.detectChanges();
+    };
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      openTab('Report cards');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('Mid Term');
+      expect(element.textContent ?? '').toContain('80%');
+    });
+
+    openTab('Timetable');
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('Room 2');
+      expect(element.textContent ?? '').toContain('09:00 to 10:00');
     });
   });
 });

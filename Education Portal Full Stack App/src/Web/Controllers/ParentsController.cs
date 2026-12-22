@@ -1,11 +1,15 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
+using EducationPortal.Application.Parents.Queries.GetMyChildPublishedResults;
+using EducationPortal.Application.Parents.Queries.GetMyChildTimetable;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoicePdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildFees;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomework;
 using EducationPortal.Application.Parents.Queries.GetMyChildren;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
+using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
+using EducationPortal.Application.Timetable.Common;
 using EducationPortal.Application.Users.Dtos;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,7 +24,9 @@ public class ParentsController(
     GetMyChildAttendanceQueryHandler getMyChildAttendance,
     GetMyChildHomeworkQueryHandler getMyChildHomework,
     GetMyChildFeesQueryHandler getMyChildFees,
-    GetMyChildFeeInvoicePdfQueryHandler getMyChildFeeInvoicePdf) : ApiControllerBase
+    GetMyChildFeeInvoicePdfQueryHandler getMyChildFeeInvoicePdf,
+    GetMyChildPublishedResultsQueryHandler getMyChildPublishedResults,
+    GetMyChildTimetableQueryHandler getMyChildTimetable) : ApiControllerBase
 {
     [HttpGet("me/children")]
     [EndpointSummary("List my children")]
@@ -72,5 +78,25 @@ public class ParentsController(
         await rules.CheckAsync(query, cancellationToken);
         var (content, fileName) = await getMyChildFeeInvoicePdf.Handle(query, cancellationToken);
         return File(content, "application/pdf", fileName);
+    }
+
+    [HttpGet("me/children/{studentId:guid}/results")]
+    [EndpointSummary("My child's published results")]
+    [EndpointDescription("Returns one linked child's approved marks in published exam terms (report cards), per term. Drafts are never shown. Refused with 403 unless the parent is linked to the child with academic notices on. Read only. Needs the Exams module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyTermResultDto>>> GetMyChildResults(Guid studentId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildPublishedResultsQuery { StudentId = studentId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyChildPublishedResults.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/children/{studentId:guid}/timetable")]
+    [EndpointSummary("My child's timetable for a day")]
+    [EndpointDescription("Returns one linked child's lessons for one day (default today, UTC), for the classes the child is enrolled in. Refused with 403 unless the parent is linked to the child with academic notices on. Read only. Needs the Timetable module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<TimetableSlotDto>>> GetMyChildTimetable(Guid studentId, DateOnly? date, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildTimetableQuery { StudentId = studentId, Date = date };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyChildTimetable.Handle(query, cancellationToken));
     }
 }

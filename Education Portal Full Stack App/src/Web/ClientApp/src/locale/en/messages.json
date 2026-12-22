@@ -2501,6 +2501,16 @@
     "homework.scoreRequired": "Enter a score.",
     "homework.scoreRange": "The score is between zero and the maximum marks.",
     "homework.feedbackTooLong": "Feedback is too long.",
-    "homework.graded": "Grade saved."
+    "homework.graded": "Grade saved.",
+    "myChildren.resultsEmpty": "No published report cards yet",
+    "myChildren.resultsEmptyDescription": "Marks appear here once the school publishes the exam term.",
+    "myChildren.resultsError": "Report cards could not be loaded",
+    "myChildren.resultsLabel": "Report cards",
+    "myChildren.resultsTotal": "Total {$INTERPOLATION} of {$INTERPOLATION_1}, {$INTERPOLATION_2}",
+    "myChildren.tabResults": "Report cards",
+    "myChildren.tabTimetable": "Timetable",
+    "myChildren.timetableEmpty": "No lessons today",
+    "myChildren.timetableError": "Timetable could not be loaded",
+    "myChildren.timetableLabel": "Today's lessons"
   }
 }

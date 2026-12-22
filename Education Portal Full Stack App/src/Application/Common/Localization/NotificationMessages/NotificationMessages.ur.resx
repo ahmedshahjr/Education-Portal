@@ -17,4 +17,6 @@
   <data name="ExamResultsBody" xml:space="preserve"><value>آپ کے بچے کے امتحانی نتائج اب شائع ہو چکے ہیں۔ انہیں دیکھنے کے لیے پورٹل میں امتحانات کا سیکشن کھولیں۔</value></data>
   <data name="AbsenceAlertSubject" xml:space="preserve"><value>آپ کے بچے کی غیر حاضری درج ہوئی</value></data>
   <data name="AbsenceAlertBody" xml:space="preserve"><value>آپ کے بچے کی {0} کو غیر حاضری درج ہوئی۔ اگر یہ درست نہیں ہے تو اسکول سے رابطہ کریں۔</value></data>
+  <data name="TransportDelaySubject" xml:space="preserve"><value>آپ کے بچے کی بس کے راستے میں تاخیر</value></data>
+  <data name="TransportDelayBody" xml:space="preserve"><value>{0} کا راستہ تقریباً {1} منٹ تاخیر سے چل رہا ہے۔ تازہ ترین معلومات کے لیے پورٹل کا ٹرانسپورٹ سیکشن دیکھیں۔</value><comment>{0} is the route name and {1} the delay in minutes.</comment></data>
 </root>

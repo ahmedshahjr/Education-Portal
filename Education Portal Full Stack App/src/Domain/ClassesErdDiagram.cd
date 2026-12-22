@@ -1653,7 +1653,6 @@
       <FileName>Entities\Vehicle.cs</FileName>
     </TypeIdentifier>
   </Class>
-<<<<<<< HEAD
   <Enum Name="EducationPortal.Domain.Enums.DashboardView" Collapsed="true">
     <Position X="0.5" Y="114.25" Width="1.75" />
     <TypeIdentifier>
@@ -1661,7 +1660,6 @@
       <FileName>Enums\DashboardView.cs</FileName>
     </TypeIdentifier>
   </Enum>
-=======
   <Class Name="EducationPortal.Domain.Entities.RouteStop" Collapsed="true">
     <Position X="0.5" Y="114.25" Width="1.75" />
     <TypeIdentifier>
@@ -1676,16 +1674,22 @@
       <FileName>Entities\StudentTransportAllocation.cs</FileName>
     </TypeIdentifier>
   </Class>
->>>>>>> origin/development
-  <Class Name="EducationPortal.Domain.Entities.PayrollPosting" Collapsed="true">
+  <Class Name="EducationPortal.Domain.Entities.RouteDelay" Collapsed="true">
     <Position X="0.5" Y="116.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\RouteDelay.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.PayrollPosting" Collapsed="true">
+    <Position X="0.5" Y="119.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\PayrollPosting.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Enum Name="EducationPortal.Domain.Enums.PayrollPostingStatus" Collapsed="true">
-    <Position X="2.75" Y="116.75" Width="1.75" />
+    <Position X="2.75" Y="119.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\PayrollPostingStatus.cs</FileName>

@@ -71,6 +71,82 @@
             </ng-template>
           </mat-tab>
 
+          <mat-tab label="Report cards" i18n-label="@@myChildren.tabResults">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (resultsError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Report cards could not be loaded"
+                    i18n-title="@@myChildren.resultsError"
+                    [description]="message"
+                  />
+                } @else if (results(); as terms) {
+                  @if (terms.length === 0) {
+                    <app-empty-state
+                      icon="file-text"
+                      title="No published report cards yet"
+                      i18n-title="@@myChildren.resultsEmpty"
+                      description="Marks appear here once the school publishes the exam term."
+                      i18n-description="@@myChildren.resultsEmptyDescription"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Report cards" i18n-aria-label="@@myChildren.resultsLabel">
+                      @for (term of terms; track term.examTermId) {
+                        <li class="mm-my-children__row">
+                          <span>{{ term.examTermName }} <span class="mm-my-children__meta">({{ term.academicYear }})</span></span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.resultsTotal">Total {{ term.total }} of {{ term.maximum }}, {{ percentage(term.percentage) }}</span>
+                        </li>
+                        @for (subject of term.subjects; track subject.subject) {
+                          <li class="mm-my-children__row mm-my-children__row--sub">
+                            <span>{{ subject.subject }}</span>
+                            <span class="mm-my-children__meta">{{ subject.obtained }} / {{ subject.maximum }}</span>
+                          </li>
+                        }
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+
+          <mat-tab label="Timetable" i18n-label="@@myChildren.tabTimetable">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (timetableError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Timetable could not be loaded"
+                    i18n-title="@@myChildren.timetableError"
+                    [description]="message"
+                  />
+                } @else if (timetable(); as lessons) {
+                  @if (lessons.length === 0) {
+                    <app-empty-state
+                      icon="calendar"
+                      title="No lessons today"
+                      i18n-title="@@myChildren.timetableEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Today's lessons" i18n-aria-label="@@myChildren.timetableLabel">
+                      @for (lesson of lessons; track lesson.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ lesson.courseName }}</span>
+                          <span class="mm-my-children__meta">{{ clock(lesson.start) }} to {{ clock(lesson.end) }}@if (lesson.room) {, {{ lesson.room }}}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+
           <mat-tab label="Homework" i18n-label="@@myChildren.tabHomework">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">

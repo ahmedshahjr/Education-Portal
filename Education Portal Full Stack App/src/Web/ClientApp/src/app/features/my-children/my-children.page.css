@@ -32,3 +32,8 @@
   margin-block: var(--mm-space-3) var(--mm-space-1);
   font-weight: 600;
 }
+
+.mm-my-children__row--sub {
+  padding-inline-start: var(--mm-space-4);
+  font-weight: 400;
+}
