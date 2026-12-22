@@ -1,9 +1,13 @@
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeeReceiptsPage } from './fee-receipts.page';
 import { REVERSAL_REASON_MAX_LENGTH } from './fee-receipts.logic';
+
+/** The campus a dashboard drill-down names in the URL; null when none. Set by a test before the page is created. */
+let requestedCampus: string | null = null;
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -27,7 +31,7 @@ describe('FeeReceiptsPage (integration)', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [FeeReceiptsPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(requestedCampus ? { campusId: requestedCampus } : {}); } } } }],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(FeeReceiptsPage);
@@ -61,5 +65,19 @@ describe('FeeReceiptsPage (integration)', () => {
 
     expect(page.form.controls.reason.invalid).toBe(true);
     http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('opens the campus that the dashboard drill-down names', () => {
+    requestedCampus = 'campus-2';
+    try {
+      const second = TestBed.createComponent(FeeReceiptsPage);
+      second.detectChanges();
+      http.match('/api/Campuses').forEach((r) => r.flush(json([{ id: 'campus-1', name: 'Main campus' }, { id: 'campus-2', name: 'North campus' }])));
+      const receipts = http.expectOne((r) => r.url.startsWith('/api/FeeReceipts'));
+      expect(receipts.request.urlWithParams).toContain('campus-2');
+      receipts.flush(json([]));
+    } finally {
+      requestedCampus = null;
+    }
   });
 });
