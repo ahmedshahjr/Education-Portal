@@ -68,6 +68,22 @@ public class LeaveApplicationTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRecordASecurityAuditEventWhenALeaveIsDecided()
+    {
+        var school = await SetUpSchoolAsync("Leave Audit", "leave-audit.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Nida", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var leave = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(50), EndDate = Today.AddDays(50), Reason = "Appointment." });
+        await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = leave, Approve = true });
+
+        var entry = await AuditEventAsync(SecurityAuditEventType.LeaveDecided, leave);
+        entry.TargetType.ShouldBe(nameof(LeaveApplication));
+        entry.Outcome.ShouldBe(SecurityAuditOutcome.Success);
+    }
+
+    [Test]
     public async Task ShouldRejectOverlappingLeaveButAllowItAfterARejection()
     {
         var school = await SetUpSchoolAsync("Leave Overlap", "leave-overlap.localhost");
@@ -137,6 +153,15 @@ public class LeaveApplicationTests : TestBase
 
         TestApp.UseTenant(school.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<LeaveApplicationDto>>(new GetLeaveApplicationsQuery { CampusId = campus }));
+    }
+
+    /// <summary>Reads the security audit rows of one event type for one target, as the master tenant.</summary>
+    private static async Task<SecurityAuditEvent> AuditEventAsync(SecurityAuditEventType eventType, Guid target)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.SecurityAuditEvents.SingleAsync(e => e.EventType == eventType && e.TargetId == target.ToString());
     }
 
     /// <summary>Creates a school with the HR and payroll module and an administrator.</summary>

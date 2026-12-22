@@ -102,6 +102,38 @@ public class EmployeeLoanTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRecordASecurityAuditEventWhenALoanIsDecided()
+    {
+        var school = await SetUpSchoolAsync("Loan Audit", "loan-audit.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Rabia", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var loan = await TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand { StaffId = teacher, CampusId = campus, Principal = 800m, InstallmentCount = 4, StartRecoveryMonth = StartMonth, Reason = "Rent deposit." });
+
+        await RunAsSecondApproverAsync(school.Id, "loan-audit.localhost");
+        await TestApp.SendAsync(new DecideEmployeeLoanCommand { LoanId = loan, Approve = true });
+
+        var entry = await AuditEventAsync(SecurityAuditEventType.EmployeeLoanDecided, loan);
+        entry.TargetType.ShouldBe(nameof(EmployeeLoan));
+        entry.Outcome.ShouldBe(SecurityAuditOutcome.Success);
+    }
+
+    [Test]
+    public async Task ShouldRefuseALoanDecisionWithoutASignIn()
+    {
+        var school = await SetUpSchoolAsync("Loan Anonymous", "loan-anonymous.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Tariq", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var loan = await TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand { StaffId = teacher, CampusId = campus, Principal = 150m, InstallmentCount = 1, StartRecoveryMonth = StartMonth, Reason = "Books." });
+
+        TestApp.SignOut();
+        await Should.ThrowAsync<UnauthorizedAccessException>(() => TestApp.SendAsync(new DecideEmployeeLoanCommand { LoanId = loan, Approve = true }));
+    }
+
+    [Test]
     public async Task ShouldRejectALoanWithoutCreatingInstalments()
     {
         var school = await SetUpSchoolAsync("Loan Reject", "loan-reject.localhost");
@@ -192,6 +224,15 @@ public class EmployeeLoanTests : TestBase
 
         TestApp.UseTenant(school.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<EmployeeLoanDto>>(new GetEmployeeLoansQuery { CampusId = campus }));
+    }
+
+    /// <summary>Reads the security audit rows of one event type for one target, as the master tenant.</summary>
+    private static async Task<SecurityAuditEvent> AuditEventAsync(SecurityAuditEventType eventType, Guid target)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.SecurityAuditEvents.SingleAsync(e => e.EventType == eventType && e.TargetId == target.ToString());
     }
 
     /// <summary>Creates a school with the HR and payroll module and an administrator.</summary>

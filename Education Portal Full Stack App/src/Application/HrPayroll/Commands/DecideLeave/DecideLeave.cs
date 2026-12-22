@@ -39,9 +39,11 @@ public class DecideLeaveCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly ISecurityAuditLog _auditLog;
 
-    public DecideLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public DecideLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, ISecurityAuditLog auditLog)
     {
+        _auditLog = auditLog;
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
@@ -64,5 +66,10 @@ public class DecideLeaveCommandHandler
         }
 
         await _context.SaveChangesAsync(cancellationToken);
+        await _auditLog.WriteAsync(
+            SecurityAuditEventType.LeaveDecided,
+            SecurityAuditOutcome.Success,
+            targetType: nameof(LeaveApplication),
+            targetId: leave.PublicId.ToString());
     }
 }
