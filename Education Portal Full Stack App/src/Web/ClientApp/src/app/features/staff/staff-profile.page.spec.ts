@@ -9,6 +9,16 @@ import { StaffProfilePage } from './staff-profile.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
+/** A profile as the server sends it; the new tests change only what they need. */
+const profileOf = (id: string, extra: Record<string, unknown>) => ({
+  id,
+  campusId: 'campus-1',
+  campusName: 'North Campus',
+  contractType: 'Permanent',
+  joiningDate: '2026-08-01',
+  ...extra,
+});
+
 /** Opens the tab at the given position (0 is the overview) and lets it render. */
 const openTab = (fixture: { detectChanges: () => void }, element: HTMLElement, index: number) => {
   element.querySelectorAll<HTMLElement>('[role="tab"]')[index]?.click();
@@ -98,18 +108,7 @@ describe('StaffProfilePage', () => {
     const { fixture, http, element } = setup('staff-4');
     fixture.detectChanges();
     http.expectOne((r) => r.url === '/api/StaffProfiles/staff-4').flush(
-      json({
-        id: 'staff-4',
-        personId: 'person-4',
-        campusId: 'campus-1',
-        employeeCode: 'EMP-0002-0004',
-        firstName: 'Ali',
-        lastName: 'Raza',
-        campusName: 'North Campus',
-        track: 'Teaching',
-        contractType: 'Permanent',
-        joiningDate: '2026-08-01',
-      }),
+      json(profileOf('staff-4', { personId: 'person-4', employeeCode: 'EMP-0002-0004', firstName: 'Ali', lastName: 'Raza', track: 'Teaching' })),
     );
     http.expectOne((r) => r.url === '/api/StaffProfiles/staff-4/salary-changes').flush(json([]));
     await answer(fixture, http, (u) => u.startsWith('/api/StaffClearances'),
@@ -133,18 +132,7 @@ describe('StaffProfilePage', () => {
     const { fixture, http, element } = setup('staff-5');
     fixture.detectChanges();
     http.expectOne((r) => r.url === '/api/StaffProfiles/staff-5').flush(
-      json({
-        id: 'staff-5',
-        personId: 'person-5',
-        campusId: 'campus-1',
-        employeeCode: 'EMP-0002-0005',
-        firstName: 'Zara',
-        lastName: 'Ahmed',
-        campusName: 'North Campus',
-        track: 'NonTeaching',
-        contractType: 'Contractual',
-        joiningDate: '2026-08-01',
-      }),
+      json(profileOf('staff-5', { personId: 'person-5', employeeCode: 'EMP-0002-0005', firstName: 'Zara', lastName: 'Ahmed', track: 'NonTeaching', contractType: 'Contractual' })),
     );
     http.expectOne((r) => r.url === '/api/StaffProfiles/staff-5/salary-changes').flush(json([]));
     fixture.detectChanges();
