@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -518,6 +518,9 @@
   </data>
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>A lesson ends after it starts.</value>
+  </data>
+  <data name="SubstituteRangeTooLong" xml:space="preserve">
+    <value>The range can be at most {0} days.</value>
   </data>
   <data name="SectionFull" xml:space="preserve">
     <value>This class has no free seat.</value>

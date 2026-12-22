@@ -532,6 +532,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'timetable/substitutes',
+        canActivate: [
+          rightsGuard(MODULE_CODES.timetable, AccessRight.View),
+          moduleGuard(MODULE_CODES.timetable),
+        ],
+        loadComponent: () =>
+          import('./features/substitutes/substitutes.page').then(
+            (m) => m.SubstitutesPage,
+          ),
+      },
+      {
         // The teacher's own day (EDP-18): only the signed-in teacher's lessons, so it needs the timetable right, not the admin one.
         path: 'my-teaching-day',
         canActivate: [
