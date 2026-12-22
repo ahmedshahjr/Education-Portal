@@ -238,7 +238,7 @@ public class CollectFeePaymentTests : TestBase
         await userManager.UpdateAsync(user);
     }
 
-    private static CollectFeePaymentCommand Payment(Guid invoiceId, decimal amount, Guid? key = null) => new()
+    internal static CollectFeePaymentCommand Payment(Guid invoiceId, decimal amount, Guid? key = null) => new()
     {
         InvoiceId = invoiceId,
         Amount = amount,
@@ -248,20 +248,20 @@ public class CollectFeePaymentTests : TestBase
         IdempotencyKey = key ?? Guid.NewGuid(),
     };
 
-    private static async Task<FeeInvoiceDto> BillOneInvoiceAsync(Guid campus, string period)
+    internal static async Task<FeeInvoiceDto> BillOneInvoiceAsync(Guid campus, string period)
     {
         await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = period });
         var invoices = await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = period });
         return invoices.Single();
     }
 
-    private static async Task<FeeInvoiceDto> InvoiceAsync(Guid invoiceId)
+    internal static async Task<FeeInvoiceDto> InvoiceAsync(Guid invoiceId)
     {
         var invoices = await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" });
         return invoices.Single(i => i.Id == invoiceId);
     }
 
-    private static async Task GiveFeesCreateWithoutCampusAsync(int schoolId, string userId)
+    internal static async Task GiveFeesCreateWithoutCampusAsync(int schoolId, string userId)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
@@ -286,12 +286,12 @@ public class CollectFeePaymentTests : TestBase
         await userManager.UpdateAsync(user);
     }
 
-    private static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(string name, string domain)
+    internal static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(string name, string domain)
     {
         await TestApp.RunAsAdministratorAsync();
         var country = await TestApp.AddCountryAsync("AE", name, ["en"], "en", "Asia/Dubai", "AED");
         var school = await TestApp.AddSchoolAsync(name, domain, country.Id);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, ModuleCode.UsersRoles]);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, ModuleCode.UsersRoles, ModuleCode.Accounting]);
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         var campus = await CampusOfAsync(school.Id);
         var head = await TestApp.SendAsync<Guid>(new CreateFeeHeadCommand { Code = "TUITION", Name = "Tuition", TaxClassification = FeeTaxClassification.ZeroRated });
@@ -310,7 +310,7 @@ public class CollectFeePaymentTests : TestBase
         return (school, campus);
     }
 
-    private static async Task<Guid> AdmitAsync(string firstName, string lastName, string guardianPhone, string classApplied, Guid campus)
+    internal static async Task<Guid> AdmitAsync(string firstName, string lastName, string guardianPhone, string classApplied, Guid campus)
     {
         var student = await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
         {

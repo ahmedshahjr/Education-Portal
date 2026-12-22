@@ -138,6 +138,10 @@ public interface IApplicationDbContext
     DbSet<FeeInvoice> FeeInvoices { get; }
     DbSet<FeeInvoiceLine> FeeInvoiceLines { get; }
     DbSet<FeeReceipt> FeeReceipts { get; }
+
+    DbSet<SyncOperation> SyncOperations { get; }
+
+    DbSet<DualPaymentConflict> DualPaymentConflicts { get; }
     DbSet<FeeReceiptReversal> FeeReceiptReversals { get; }
 
     DbSet<FeePosting> FeePostings { get; }

@@ -122,6 +122,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<FeeReceipt> FeeReceipts => Set<FeeReceipt>();
     public DbSet<FeeReceiptReversal> FeeReceiptReversals => Set<FeeReceiptReversal>();
 
+    public DbSet<SyncOperation> SyncOperations => Set<SyncOperation>();
+
+    public DbSet<DualPaymentConflict> DualPaymentConflicts => Set<DualPaymentConflict>();
+
     public DbSet<FeePosting> FeePostings => Set<FeePosting>();
 
     public DbSet<FeeInstallment> FeeInstallments => Set<FeeInstallment>();

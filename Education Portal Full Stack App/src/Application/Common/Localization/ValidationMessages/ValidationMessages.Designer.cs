@@ -1029,6 +1029,24 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         
+        internal static string SyncBatchSize {
+            get {
+                return ResourceManager.GetString("SyncBatchSize", resourceCulture);
+            }
+        }
+        
+        internal static string SyncOperationIdsNotUnique {
+            get {
+                return ResourceManager.GetString("SyncOperationIdsNotUnique", resourceCulture);
+            }
+        }
+        
+        internal static string SyncIdRequired {
+            get {
+                return ResourceManager.GetString("SyncIdRequired", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to This receipt has already been reversed.
         /// </summary>
