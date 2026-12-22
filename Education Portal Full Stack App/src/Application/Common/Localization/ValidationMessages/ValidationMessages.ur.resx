@@ -859,4 +859,25 @@
   <data name="LibraryNoFineDue" xml:space="preserve">
     <value>اس نسخے پر کوئی غیر ادا شدہ جرمانہ نہیں ہے۔</value>
   </data>
+  <data name="ClubNameTaken" xml:space="preserve">
+    <value>اس برانچ میں اس نام کا کلب پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="ClubFull" xml:space="preserve">
+    <value>اس کلب میں اب کوئی خالی نشست نہیں ہے۔</value>
+  </data>
+  <data name="ClubInactive" xml:space="preserve">
+    <value>یہ کلب غیر فعال ہے اور نئے ارکان نہیں لیتا۔</value>
+  </data>
+  <data name="StudentAlreadyInClub" xml:space="preserve">
+    <value>یہ طالب علم پہلے ہی کلب کی فہرست میں ہے۔</value>
+  </data>
+  <data name="StudentNotOnClubCampus" xml:space="preserve">
+    <value>یہ طالب علم کلب کے برانچ کو تفویض نہیں ہے۔</value>
+  </data>
+  <data name="ClubCapacityBelowMembers" xml:space="preserve">
+    <value>نشستوں کی تعداد ارکان کی تعداد سے کم نہیں ہو سکتی۔</value>
+  </data>
+  <data name="ClubOnAnotherCampus" xml:space="preserve">
+    <value>کلب کسی اور برانچ سے تعلق رکھتا ہے۔</value>
+  </data>
 </root>

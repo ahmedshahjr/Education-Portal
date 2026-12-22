@@ -859,4 +859,25 @@
   <data name="LibraryNoFineDue" xml:space="preserve">
     <value>لا توجد غرامة غير مدفوعة على هذه النسخة.</value>
   </data>
+  <data name="ClubNameTaken" xml:space="preserve">
+    <value>لدى الفرع نادٍ بهذا الاسم بالفعل.</value>
+  </data>
+  <data name="ClubFull" xml:space="preserve">
+    <value>لم يعد في هذا النادي مقاعد شاغرة.</value>
+  </data>
+  <data name="ClubInactive" xml:space="preserve">
+    <value>هذا النادي غير نشط ولا يقبل أعضاء جددًا.</value>
+  </data>
+  <data name="StudentAlreadyInClub" xml:space="preserve">
+    <value>هذا الطالب مسجل في قائمة النادي بالفعل.</value>
+  </data>
+  <data name="StudentNotOnClubCampus" xml:space="preserve">
+    <value>هذا الطالب غير مسجل في فرع النادي.</value>
+  </data>
+  <data name="ClubCapacityBelowMembers" xml:space="preserve">
+    <value>لا يمكن أن تكون السعة أقل من عدد الأعضاء.</value>
+  </data>
+  <data name="ClubOnAnotherCampus" xml:space="preserve">
+    <value>النادي يتبع فرعًا آخر.</value>
+  </data>
 </root>
