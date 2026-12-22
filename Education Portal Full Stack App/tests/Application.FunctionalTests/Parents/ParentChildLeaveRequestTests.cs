@@ -20,6 +20,9 @@ public class ParentChildLeaveRequestTests : TestBase
         ModuleCode.Lms, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.ParentCommunication,
     ];
 
+    private static Task<Guid> ApplyAsync(Guid studentId, DateOnly startDate, DateOnly endDate, string reason = "Family wedding") =>
+        TestApp.SendAsync<Guid>(new ApplyStudentLeaveCommand { StudentId = studentId, StartDate = startDate, EndDate = endDate, Reason = reason });
+
     [Test]
     public async Task ShouldRecordTheLeaveRequestOnTheChildsCampusAsPending()
     {
@@ -28,13 +31,7 @@ public class ParentChildLeaveRequestTests : TestBase
         await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = setUp.AliId, CampusIds = [setUp.CampusId] });
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
-        await TestApp.SendAsync<Guid>(new ApplyStudentLeaveCommand
-        {
-            StudentId = setUp.AliId,
-            StartDate = new DateOnly(2027, 1, 10),
-            EndDate = new DateOnly(2027, 1, 12),
-            Reason = "Family wedding",
-        });
+        await ApplyAsync(setUp.AliId, new DateOnly(2027, 1, 10), new DateOnly(2027, 1, 12));
 
         var requests = await TestApp.SendAsync<IReadOnlyList<MyChildLeaveRequestDto>>(new GetMyChildLeaveRequestsQuery { StudentId = setUp.AliId });
         var request = requests.ShouldHaveSingleItem();
@@ -50,13 +47,7 @@ public class ParentChildLeaveRequestTests : TestBase
         var setUp = await ParentFixtures.SetUpAsync("Parent Leave Dates", "parent-leave-dates.localhost", ModulesWithParentCommunication);
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
 
-        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new ApplyStudentLeaveCommand
-        {
-            StudentId = setUp.AliId,
-            StartDate = new DateOnly(2027, 1, 12),
-            EndDate = new DateOnly(2027, 1, 10),
-            Reason = "Family wedding",
-        }));
+        await Should.ThrowAsync<ValidationException>(() => ApplyAsync(setUp.AliId, new DateOnly(2027, 1, 12), new DateOnly(2027, 1, 10)));
     }
 
     [Test]
@@ -65,13 +56,7 @@ public class ParentChildLeaveRequestTests : TestBase
         var setUp = await ParentFixtures.SetUpAsync("Parent Leave Unlinked", "parent-leave-unlinked.localhost", ModulesWithParentCommunication);
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
 
-        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(new ApplyStudentLeaveCommand
-        {
-            StudentId = setUp.ZaraId,
-            StartDate = new DateOnly(2027, 1, 10),
-            EndDate = new DateOnly(2027, 1, 10),
-            Reason = "Family wedding",
-        }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => ApplyAsync(setUp.ZaraId, new DateOnly(2027, 1, 10), new DateOnly(2027, 1, 10)));
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
             TestApp.SendAsync<IReadOnlyList<MyChildLeaveRequestDto>>(new GetMyChildLeaveRequestsQuery { StudentId = setUp.ZaraId }));
     }
@@ -82,13 +67,7 @@ public class ParentChildLeaveRequestTests : TestBase
         var setUp = await ParentFixtures.SetUpAsync("Parent Leave No Campus", "parent-leave-no-campus.localhost", ModulesWithParentCommunication);
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
 
-        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(new ApplyStudentLeaveCommand
-        {
-            StudentId = setUp.AliId,
-            StartDate = new DateOnly(2027, 1, 10),
-            EndDate = new DateOnly(2027, 1, 10),
-            Reason = "Family wedding",
-        }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => ApplyAsync(setUp.AliId, new DateOnly(2027, 1, 10), new DateOnly(2027, 1, 10)));
     }
 
     [Test]
@@ -97,12 +76,6 @@ public class ParentChildLeaveRequestTests : TestBase
         var setUp = await ParentFixtures.SetUpAsync("Parent Leave Module Off", "parent-leave-module-off.localhost");
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
 
-        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<Guid>(new ApplyStudentLeaveCommand
-        {
-            StudentId = setUp.AliId,
-            StartDate = new DateOnly(2027, 1, 10),
-            EndDate = new DateOnly(2027, 1, 10),
-            Reason = "Family wedding",
-        }));
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => ApplyAsync(setUp.AliId, new DateOnly(2027, 1, 10), new DateOnly(2027, 1, 10)));
     }
 }

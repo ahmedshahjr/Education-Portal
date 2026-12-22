@@ -69,6 +69,16 @@ const homeworkAli = [
 const expectRequest = (http: HttpTestingController, url: string) =>
   vi.waitFor(() => http.expectOne((request) => request.url.replace(/\?$/, '') === url));
 
+/** Answers the first child's page with nothing in it, so a leave test starts from the leave tab. */
+const flushChildPageEmpty = async (http: HttpTestingController) => {
+  (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json([]));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
+};
+
 const setup = () => {
   TestBed.configureTestingModule({
     imports: [MyChildrenPage],
@@ -232,12 +242,7 @@ describe('MyChildrenPage', () => {
   it('sends a leave request for the selected child and lists it as waiting for the school', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json([]));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
+    await flushChildPageEmpty(http);
 
     const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Leave requests'));
     tab?.click();
@@ -278,12 +283,7 @@ describe('MyChildrenPage', () => {
   it('does not send a leave request whose last day is before its first day', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json([]));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
+    await flushChildPageEmpty(http);
 
     const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Leave requests'));
     tab?.click();
