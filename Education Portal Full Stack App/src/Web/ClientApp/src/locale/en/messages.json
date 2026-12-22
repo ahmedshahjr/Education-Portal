@@ -2395,6 +2395,13 @@
     "homework.modeDigital": "Digital upload",
     "homework.modePhysical": "Physical notebook",
     "homework.noCampus": "This course's class is not on a campus, so homework cannot be published to it.",
-    "homework.published": "Homework published."
+    "homework.published": "Homework published.",
+    "overview.chart.subTitle": "Schools by subscription",
+    "overview.chart.trial": "Trial",
+    "overview.chart.subActive": "Active plan",
+    "overview.chart.pastDue": "Past due",
+    "overview.chart.suspended": "Suspended",
+    "overview.chart.noSubscription": "No subscription",
+    "overview.chart.subSummary": "{$trial} on trial, {$active} on an active plan, {$pastDue} past due, {$suspended} suspended and {$none} with no subscription"
   }
 }
