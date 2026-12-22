@@ -98,6 +98,8 @@ public interface IApplicationDbContext
 
     DbSet<ClubMembership> ClubMemberships { get; }
 
+    DbSet<HomeroomAssignment> HomeroomAssignments { get; }
+
     DbSet<Assignment> Assignments { get; }
 
     DbSet<AssignmentSubmission> AssignmentSubmissions { get; }

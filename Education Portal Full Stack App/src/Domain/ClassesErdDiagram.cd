@@ -1625,8 +1625,15 @@
       <FileName>Enums\PayrollRunStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
-  <Class Name="EducationPortal.Domain.Entities.FeeReceiptPosting" Collapsed="true">
+  <Class Name="EducationPortal.Domain.Entities.HomeroomAssignment" Collapsed="true">
     <Position X="0.5" Y="106.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\HomeroomAssignment.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.FeeReceiptPosting" Collapsed="true">
+    <Position X="0.5" Y="109.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\FeeReceiptPosting.cs</FileName>

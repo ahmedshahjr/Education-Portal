@@ -2346,6 +2346,24 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to This student is already on the club roster.
         /// </summary>
+        internal static string HomeroomSectionTaken {
+            get {
+                return ResourceManager.GetString("HomeroomSectionTaken", resourceCulture);
+            }
+        }
+
+        internal static string HomeroomClassNotOnCampus {
+            get {
+                return ResourceManager.GetString("HomeroomClassNotOnCampus", resourceCulture);
+            }
+        }
+
+        internal static string HomeroomTeacherNotTeacher {
+            get {
+                return ResourceManager.GetString("HomeroomTeacherNotTeacher", resourceCulture);
+            }
+        }
+
         internal static string StudentAlreadyInClub {
             get {
                 return ResourceManager.GetString("StudentAlreadyInClub", resourceCulture);

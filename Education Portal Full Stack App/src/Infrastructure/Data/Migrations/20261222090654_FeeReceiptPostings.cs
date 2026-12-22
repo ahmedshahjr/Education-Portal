@@ -124,6 +124,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "fees",
                 table: "FeeReceiptPostings",
                 columns: new[] { "TenantId", "SchoolId" });
+
             migrationBuilder.Sql("""
                 ALTER TABLE "fees"."FeeReceiptPostings" ENABLE ROW LEVEL SECURITY;
                 ALTER TABLE "fees"."FeeReceiptPostings" FORCE ROW LEVEL SECURITY;
@@ -138,15 +139,15 @@ namespace EducationPortal.Infrastructure.Data.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropTable(
+                name: "FeeReceiptPostings",
+                schema: "fees");
+
             migrationBuilder.Sql("""
                 DROP TRIGGER IF EXISTS "TenantFromSchool" ON "fees"."FeeReceiptPostings";
                 DROP POLICY IF EXISTS "TenantIsolation" ON "fees"."FeeReceiptPostings";
                 ALTER TABLE "fees"."FeeReceiptPostings" DISABLE ROW LEVEL SECURITY;
                 """);
-
-            migrationBuilder.DropTable(
-                name: "FeeReceiptPostings",
-                schema: "fees");
         }
     }
 }
