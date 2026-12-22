@@ -52,6 +52,7 @@ public static class DatabaseSchemas
         [typeof(ExitClearance)] = Schools,
         [typeof(Club)] = Academics,
         [typeof(ClubMembership)] = Academics,
+        [typeof(HomeroomAssignment)] = Academics,
         [typeof(InventoryUnit)] = Schools,
         [typeof(AssetCustodyLog)] = Schools,
         [typeof(ParentStudent)] = Schools,
