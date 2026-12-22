@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,9 +38,11 @@ public class DecideEmployeeLoanCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly IUser _user;
     private readonly TimeProvider _clock;
+    private readonly ISecurityAuditLog _auditLog;
 
-    public DecideEmployeeLoanCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user, TimeProvider clock)
+    public DecideEmployeeLoanCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user, TimeProvider clock, ISecurityAuditLog auditLog)
     {
+        _auditLog = auditLog;
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
@@ -66,5 +69,10 @@ public class DecideEmployeeLoanCommandHandler
         }
 
         await _context.SaveChangesAsync(cancellationToken);
+        await _auditLog.WriteAsync(
+            SecurityAuditEventType.EmployeeLoanDecided,
+            SecurityAuditOutcome.Success,
+            targetType: nameof(EmployeeLoan),
+            targetId: loan.PublicId.ToString());
     }
 }

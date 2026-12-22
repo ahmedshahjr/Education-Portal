@@ -219,4 +219,10 @@ public enum SecurityAuditEventType
 
     /// <summary>A password was reset with an emailed link (EDP-51). Never records the password or the token.</summary>
     PasswordReset = 75,
+
+    /// <summary>A leave application was approved or rejected (EDP-57). Never records the reason or remarks.</summary>
+    LeaveDecided = 76,
+
+    /// <summary>An employee loan was approved or rejected (EDP-58). Never records the amount or the reason.</summary>
+    EmployeeLoanDecided = 77,
 }
