@@ -1425,6 +1425,7 @@
     "nav.students": "طلبہ",
     "nav.subscription": "میری سبسکرپشن",
     "nav.timetable": "ٹائم ٹیبل",
+    "nav.yearEndPromotions": "سال کے آخر میں ترقی",
     "notifications.empty": "آپ کے لیے کوئی اطلاع نہیں۔",
     "notifications.noUnreadLabel": "اطلاعات، کوئی نہ پڑھی ہوئی نہیں",
     "notifications.title": "اطلاعات",
@@ -2200,6 +2201,22 @@
     "vouchers.reverse": "ریورس کریں",
     "vouchers.title": "جرنل واؤچرز",
     "vouchers.type": "قسم",
-    "vouchers.unbalanced": "ڈیبٹ اور کریڈٹ برابر ہونے چاہئیں، کم از کم دو لائنوں کے ساتھ، ہر لائن میں ڈیبٹ یا کریڈٹ۔"
+    "vouchers.unbalanced": "ڈیبٹ اور کریڈٹ برابر ہونے چاہئیں، کم از کم دو لائنوں کے ساتھ، ہر لائن میں ڈیبٹ یا کریڈٹ۔",
+    "yearEnd.campusError": "اگلے سال کی کلاس اسی کیمپس میں ہونی چاہیے جس سے ترقی ہو رہی ہے۔",
+    "yearEnd.choice": "فیصلہ",
+    "yearEnd.choiceGraduate": "فارغ التحصیل",
+    "yearEnd.choicePromote": "ترقی",
+    "yearEnd.choiceRepeat": "دوبارہ",
+    "yearEnd.done": "ترقی مکمل ہوئی۔",
+    "yearEnd.fromClass": "وہ کلاس جسے طلباء چھوڑ رہے ہیں",
+    "yearEnd.repeatClass": "دوبارہ پڑھنے والے طلباء کی کلاس",
+    "yearEnd.repeatError": "دوبارہ پڑھنے والے طلباء کے لیے کلاس منتخب کریں۔",
+    "yearEnd.result": "{$INTERPOLATION} ترقی یافتہ، {$INTERPOLATION_1} دوبارہ، {$INTERPOLATION_2} فارغ التحصیل، {$INTERPOLATION_3} چھوڑے گئے۔",
+    "yearEnd.student": "طالب علم",
+    "yearEnd.submit": "ترقی چلائیں",
+    "yearEnd.summary": "ترقی: {$INTERPOLATION} · دوبارہ: {$INTERPOLATION_1} · فارغ التحصیل: {$INTERPOLATION_2}",
+    "yearEnd.title": "سال کے آخر میں ترقی",
+    "yearEnd.toClass": "اگلے سال کی کلاس",
+    "yearEnd.yearError": "اگلے سال کی کلاس کا تعلیمی سال اس کلاس سے مختلف ہونا چاہیے جس سے ترقی ہو رہی ہے۔"
   }
 }
