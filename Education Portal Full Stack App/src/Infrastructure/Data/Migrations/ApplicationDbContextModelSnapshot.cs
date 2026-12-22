@@ -10705,6 +10705,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 77,
                             Name = "EmployeeLoanDecided"
+                        },
+                        new
+                        {
+                            Id = 78,
+                            Name = "HomeroomAssigned"
                         });
                 });
 

@@ -225,4 +225,7 @@ public enum SecurityAuditEventType
 
     /// <summary>An employee loan was approved or rejected (EDP-58). Never records the amount or the reason.</summary>
     EmployeeLoanDecided = 77,
+
+    /// <summary>A teacher was named the homeroom teacher of a section (EDP-63). Records the section's id, never the teacher's name.</summary>
+    HomeroomAssigned = 78,
 }
