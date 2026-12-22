@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +13,7 @@ public static class EnumLookupTables
     /// tests (Respawn) leaves them alone.
     /// </summary>
     public static IReadOnlyList<string> Tables { get; } =
-        ["SecurityAuditEventTypes", "SecurityAuditOutcomes", "BrandingImageKinds", "SchoolRequestStatuses", "StateTypes", "BillingCycles", "SubscriptionStatuses", "TenantModuleStatuses", "DataRegions", "InvoiceStatuses", "PaymentMethods", "AddOnRequestStatuses", "ChangeAuditActions", "CampusKinds", "UserTypes", "Genders", "ModuleCodes", "SchoolGenderPolicies", "CurriculumKinds", "FacilityKinds", "ClassLevels", "AdmissionStatuses", "PhotoKinds", "EnquiryChannels", "EnquiryStatuses", "FollowUpKinds", "VisitStatuses", "ReviewStatuses", "ReviewerRelations", "Weekdays", "EventAudiences", "AcademicYearStatuses", "HolidayTypes", "HolidayAudiences", "CalendarEventTypes", "CalendarEventAudiences", "DaysOfWeek", "IdentityDocumentTypes", "DataLockSections", "PeriodLockChangeKinds", "StudentImportOutcomes", "StudentStatuses", "StaffTracks", "StaffContractTypes", "NonTeachingDepartments", "ShiftRosters", "ExitTypes", "ClearanceTypes", "ClearanceStatuses", "FeeTaxClassifications", "AccountTypes", "InventoryStatuses", "FeeConcessionKinds", "FeeConcessionStatuses", "FeeDiscountTypes", "FeeInvoiceStatuses", "VoucherTypes", "JournalSources", "JournalStatuses", "OutboxChannels", "OutboxStatuses", "LibraryCopyStatuses", "LibraryBorrowerTypes", "AttendanceStatuses", "StaffAttendanceStatuses", "FeePostingStatuses", "SalaryChangeStatuses", "MarkSheetStatuses", "LeaveTypes", "LeaveStatuses", "AssignmentSubmissionModes", "EnrolmentStatuses", "EmployeeLoanStatuses", "SyncOutcomes"];
+        ["SecurityAuditEventTypes", "SecurityAuditOutcomes", "BrandingImageKinds", "SchoolRequestStatuses", "StateTypes", "BillingCycles", "SubscriptionStatuses", "TenantModuleStatuses", "DataRegions", "InvoiceStatuses", "PaymentMethods", "AddOnRequestStatuses", "ChangeAuditActions", "CampusKinds", "UserTypes", "Genders", "ModuleCodes", "SchoolGenderPolicies", "CurriculumKinds", "FacilityKinds", "ClassLevels", "AdmissionStatuses", "PhotoKinds", "EnquiryChannels", "EnquiryStatuses", "FollowUpKinds", "VisitStatuses", "ReviewStatuses", "ReviewerRelations", "Weekdays", "EventAudiences", "AcademicYearStatuses", "HolidayTypes", "HolidayAudiences", "CalendarEventTypes", "CalendarEventAudiences", "DaysOfWeek", "IdentityDocumentTypes", "DataLockSections", "PeriodLockChangeKinds", "StudentImportOutcomes", "StudentStatuses", "StaffTracks", "StaffContractTypes", "NonTeachingDepartments", "ShiftRosters", "ExitTypes", "ClearanceTypes", "ClearanceStatuses", "FeeTaxClassifications", "AccountTypes", "InventoryStatuses", "FeeConcessionKinds", "FeeConcessionStatuses", "FeeDiscountTypes", "FeeInvoiceStatuses", "VoucherTypes", "JournalSources", "JournalStatuses", "OutboxChannels", "OutboxStatuses", "LibraryCopyStatuses", "LibraryBorrowerTypes", "AttendanceStatuses", "StaffAttendanceStatuses", "FeePostingStatuses", "SalaryChangeStatuses", "MarkSheetStatuses", "LeaveTypes", "LeaveStatuses", "AssignmentSubmissionModes", "EnrolmentStatuses", "EmployeeLoanStatuses", "SubstitutionStatuses", "SyncOutcomes"];
 
     internal static void Configure(ModelBuilder builder)
     {
@@ -108,7 +108,8 @@ public static class EnumLookupTables
         Map<Assignment, AssignmentSubmissionMode>(builder, Tables[70], a => a.SubmissionMode);
         Map<Enrolment, EnrolmentStatus>(builder, Tables[71], e => e.Status);
         Map<EmployeeLoan, EmployeeLoanStatus>(builder, Tables[72], l => l.Status);
-        Map<SyncOperation, SyncOutcome>(builder, Tables[73], o => o.Outcome);
+        Map<SubstituteAssignment, SubstitutionStatus>(builder, Tables[73], a => a.Status);
+        Map<SyncOperation, SyncOutcome>(builder, Tables[74], o => o.Outcome);
     }
 
     // A nullable enum column (TColumn is TEnum?) is allowed to be empty; its lookup table is the one of TEnum.

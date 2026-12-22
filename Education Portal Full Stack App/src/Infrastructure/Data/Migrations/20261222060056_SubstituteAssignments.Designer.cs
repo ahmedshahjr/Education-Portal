@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261222055851_SyncBatchIdempotency")]
-    partial class SyncBatchIdempotency
+    [Migration("20261222060056_SubstituteAssignments")]
+    partial class SubstituteAssignments
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1769,76 +1769,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("TenantId", "SchoolId");
 
                     b.ToTable("Courses", "academics");
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.DualPaymentConflict", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("CampusId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("Created")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CreatedBy")
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset>("DetectedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<decimal>("ExcessAmount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
-                    b.Property<int>("FeeInvoiceId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("FeeReceiptId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("JournalEntryId")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("LastModified")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("LastModifiedBy")
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("PublicId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("SchoolId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TenantId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasAlternateKey("PublicId");
-
-                    b.HasIndex("CampusId");
-
-                    b.HasIndex("FeeInvoiceId");
-
-                    b.HasIndex("FeeReceiptId");
-
-                    b.HasIndex("JournalEntryId");
-
-                    b.HasIndex("SchoolId", "FeeInvoiceId");
-
-                    b.HasIndex("SchoolId", "FeeReceiptId")
-                        .IsUnique();
-
-                    b.HasIndex("TenantId", "SchoolId");
-
-                    b.ToTable("DualPaymentConflicts", "sync");
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.EmployeeLoan", b =>
@@ -6689,7 +6619,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("EducationPortal.Domain.Entities.SyncOperation", b =>
+            modelBuilder.Entity("EducationPortal.Domain.Entities.SubstituteAssignment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -6697,17 +6627,15 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTimeOffset>("AppliedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("BatchId")
-                        .HasColumnType("uuid");
+                    b.Property<int>("AbsentUserDetailsId")
+                        .HasColumnType("integer");
 
                     b.Property<int>("CampusId")
                         .HasColumnType("integer");
 
-                    b.Property<Guid>("ClientOperationId")
-                        .HasColumnType("uuid");
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("timestamp with time zone");
@@ -6715,14 +6643,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
 
-                    b.Property<int?>("DualPaymentConflictId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("FeeInvoiceId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("FeeReceiptId")
-                        .HasColumnType("integer");
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
 
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
@@ -6730,44 +6652,47 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<string>("LastModifiedBy")
                         .HasColumnType("text");
 
-                    b.Property<int>("Outcome")
-                        .HasColumnType("integer");
-
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
-
-                    b.Property<string>("RejectionCode")
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)");
 
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SubstituteUserDetailsId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TimetableSlotId")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasAlternateKey("PublicId");
 
-                    b.HasIndex("CampusId");
+                    b.HasIndex("AbsentUserDetailsId");
 
-                    b.HasIndex("DualPaymentConflictId");
+                    b.HasIndex("Status");
 
-                    b.HasIndex("FeeInvoiceId");
+                    b.HasIndex("SubstituteUserDetailsId");
 
-                    b.HasIndex("FeeReceiptId");
+                    b.HasIndex("TimetableSlotId");
 
-                    b.HasIndex("Outcome");
-
-                    b.HasIndex("SchoolId", "BatchId");
+                    b.HasIndex("CampusId", "Date");
 
                     b.HasIndex("TenantId", "SchoolId");
 
-                    b.HasIndex("SchoolId", "CampusId", "ClientOperationId")
-                        .IsUnique();
+                    b.HasIndex("SchoolId", "SubstituteUserDetailsId", "Date");
 
-                    b.ToTable("SyncOperations", "sync");
+                    b.HasIndex("SchoolId", "TimetableSlotId", "Date")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 2");
+
+                    b.ToTable("SubstituteAssignments", "academics");
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.Tenant", b =>
@@ -10264,7 +10189,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.SyncOutcome>", b =>
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.SubstitutionStatus>", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("integer");
@@ -10276,23 +10201,23 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("SyncOutcomes", "lookups");
+                    b.ToTable("SubstitutionStatuses", "lookups");
 
                     b.HasData(
                         new
                         {
                             Id = 1,
-                            Name = "Applied"
+                            Name = "Uncovered"
                         },
                         new
                         {
                             Id = 2,
-                            Name = "Conflict"
+                            Name = "Covered"
                         },
                         new
                         {
                             Id = 3,
-                            Name = "Rejected"
+                            Name = "Cancelled"
                         });
                 });
 
@@ -11383,45 +11308,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .WithMany()
                         .HasForeignKey("TeacherUserDetailsId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("EducationPortal.Domain.Entities.DualPaymentConflict", b =>
-                {
-                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
-                        .WithMany()
-                        .HasForeignKey("CampusId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.FeeInvoice", null)
-                        .WithMany()
-                        .HasForeignKey("FeeInvoiceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.FeeReceipt", null)
-                        .WithMany()
-                        .HasForeignKey("FeeReceiptId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.JournalEntry", null)
-                        .WithMany()
-                        .HasForeignKey("JournalEntryId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.School", null)
-                        .WithMany()
-                        .HasForeignKey("SchoolId")
-                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
@@ -13152,33 +13038,17 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("EducationPortal.Domain.Entities.SyncOperation", b =>
+            modelBuilder.Entity("EducationPortal.Domain.Entities.SubstituteAssignment", b =>
                 {
+                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
+                        .WithMany()
+                        .HasForeignKey("AbsentUserDetailsId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("EducationPortal.Domain.Entities.Campus", null)
                         .WithMany()
                         .HasForeignKey("CampusId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.DualPaymentConflict", null)
-                        .WithMany()
-                        .HasForeignKey("DualPaymentConflictId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("EducationPortal.Domain.Entities.FeeInvoice", null)
-                        .WithMany()
-                        .HasForeignKey("FeeInvoiceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EducationPortal.Domain.Entities.FeeReceipt", null)
-                        .WithMany()
-                        .HasForeignKey("FeeReceiptId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.SyncOutcome>", null)
-                        .WithMany()
-                        .HasForeignKey("Outcome")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -13188,9 +13058,27 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.SubstitutionStatus>", null)
+                        .WithMany()
+                        .HasForeignKey("Status")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
+                        .WithMany()
+                        .HasForeignKey("SubstituteUserDetailsId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.TimetableSlot", null)
+                        .WithMany()
+                        .HasForeignKey("TimetableSlotId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

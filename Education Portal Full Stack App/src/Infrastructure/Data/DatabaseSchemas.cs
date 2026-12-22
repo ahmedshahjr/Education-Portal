@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data.Lookups;
 using EducationPortal.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -130,6 +130,7 @@ public static class DatabaseSchemas
         [typeof(Assessment)] = Academics,
         [typeof(Score)] = Academics,
         [typeof(TimetableSlot)] = Academics,
+        [typeof(SubstituteAssignment)] = Academics,
         [typeof(Assignment)] = Lms,
         [typeof(AssignmentSubmission)] = Lms,
         [typeof(AttendanceRegister)] = Attendance,
