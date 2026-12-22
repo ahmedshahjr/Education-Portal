@@ -525,6 +525,9 @@
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>لا يُسجَّل هنا إلا مكالمة هاتفية أو زيارة شخصية.</value>
   </data>
+  <data name="PublicEnquiryConsentRequired" xml:space="preserve">
+    <value>يُرجى تأكيد موافقتك على إشعار الخصوصية وحماية البيانات قبل الإرسال.</value>
+  </data>
   <data name="EventEndsAfterStart" xml:space="preserve">
     <value>ينتهي الحدث بعد بدايته.</value>
   </data>

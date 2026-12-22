@@ -106,6 +106,7 @@ public static class DependencyInjection
 
             var signInPermitLimit = builder.Configuration.GetValue<int>("RateLimiting:SignInPermitLimit", 5);
             var schoolRequestPermitLimit = builder.Configuration.GetValue<int>("RateLimiting:SchoolRequestPermitLimit", 5);
+            var publicEnquiryPermitLimit = builder.Configuration.GetValue<int>("RateLimiting:PublicEnquiryPermitLimit", 10);
 
             // Sign-in attempts per client address and minute (SEC-WEB-07). Each account is protected separately by
             // the lockout in Identity.
@@ -124,6 +125,16 @@ public static class DependencyInjection
                 factory: _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = schoolRequestPermitLimit,
+                    Window = TimeSpan.FromHours(1),
+                    QueueLimit = 0,
+                }));
+
+            // Enquiries from a public page per client address and hour (SEC-WEB-07). Separate from the other policies.
+            options.AddPolicy(RateLimitPolicies.PublicEnquiry, context => RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = publicEnquiryPermitLimit,
                     Window = TimeSpan.FromHours(1),
                     QueueLimit = 0,
                 }));
