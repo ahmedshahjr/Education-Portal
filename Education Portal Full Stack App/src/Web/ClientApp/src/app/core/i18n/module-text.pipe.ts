@@ -72,6 +72,10 @@ const MODULE_TEXT: Readonly<Partial<Record<ModuleCode, ModuleText>>> = {
     name: $localize`:@@module.transport.name:Transport`,
     description: $localize`:@@module.transport.description:Routes, vehicles and student transport.`,
   },
+  Clubs: {
+    name: $localize`:@@module.clubs.name:Clubs`,
+    description: $localize`:@@module.clubs.description:Student clubs and their members.`,
+  },
   Inventory: {
     name: $localize`:@@module.inventory.name:Inventory`,
     description: $localize`:@@module.inventory.description:Serialized school assets and staff custody.`,

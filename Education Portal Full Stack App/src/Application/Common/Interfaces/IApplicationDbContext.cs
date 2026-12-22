@@ -90,6 +90,10 @@ public interface IApplicationDbContext
 
     DbSet<TimetableSlot> TimetableSlots { get; }
 
+    DbSet<Club> Clubs { get; }
+
+    DbSet<ClubMembership> ClubMemberships { get; }
+
     DbSet<Assignment> Assignments { get; }
 
     DbSet<AssignmentSubmission> AssignmentSubmissions { get; }

@@ -498,6 +498,8 @@
     "common.tryAgain": "Try again",
     "communication.channelEmail": "Email",
     "communication.channelInApp": "In app",
+    "communication.channelWhatsApp": "WhatsApp",
+    "communication.channelSms": "SMS",
     "communication.colAttempts": "Attempts",
     "communication.colChannel": "Channel",
     "communication.colCreated": "Queued at",
@@ -2198,6 +2200,17 @@
     "vouchers.reverse": "Reverse",
     "vouchers.title": "Journal vouchers",
     "vouchers.type": "Type",
-    "vouchers.unbalanced": "The debits and credits must be equal, with at least two lines, each with a debit or a credit."
+    "vouchers.unbalanced": "The debits and credits must be equal, with at least two lines, each with a debit or a credit.",
+    "module.clubs.name": "Clubs",
+    "module.clubs.description": "Student clubs and their members.",
+    "nav.myClubs": "My clubs",
+    "studentClubs.title": "My clubs",
+    "studentClubs.subtitle": "The clubs you belong to.",
+    "studentClubs.loadError": "Your clubs could not be loaded",
+    "studentClubs.empty": "You are not in a club yet",
+    "studentClubs.emptyDescription": "Clubs you join appear here.",
+    "studentClubs.tableCaption": "Your clubs",
+    "studentClubs.club": "Club",
+    "studentClubs.about": "About"
   }
 }

@@ -500,6 +500,8 @@
     "common.tryAgain": "دوبارہ کوشش کریں",
     "communication.channelEmail": "ای میل",
     "communication.channelInApp": "ایپ کے اندر",
+    "communication.channelWhatsApp": "واٹس ایپ",
+    "communication.channelSms": "ایس ایم ایس",
     "communication.colAttempts": "کوششیں",
     "communication.colChannel": "ذریعہ",
     "communication.colCreated": "قطار میں لگا",
@@ -2200,6 +2202,17 @@
     "vouchers.reverse": "ریورس کریں",
     "vouchers.title": "جرنل واؤچرز",
     "vouchers.type": "قسم",
-    "vouchers.unbalanced": "ڈیبٹ اور کریڈٹ برابر ہونے چاہئیں، کم از کم دو لائنوں کے ساتھ، ہر لائن میں ڈیبٹ یا کریڈٹ۔"
+    "vouchers.unbalanced": "ڈیبٹ اور کریڈٹ برابر ہونے چاہئیں، کم از کم دو لائنوں کے ساتھ، ہر لائن میں ڈیبٹ یا کریڈٹ۔",
+    "module.clubs.name": "کلبز",
+    "module.clubs.description": "طلبہ کے کلب اور ان کے ارکان۔",
+    "nav.myClubs": "میرے کلب",
+    "studentClubs.title": "میرے کلب",
+    "studentClubs.subtitle": "وہ کلب جن کے آپ رکن ہیں۔",
+    "studentClubs.loadError": "آپ کے کلب لوڈ نہیں ہو سکے",
+    "studentClubs.empty": "آپ ابھی کسی کلب میں نہیں ہیں",
+    "studentClubs.emptyDescription": "جن کلبز میں آپ شامل ہوں گے وہ یہاں نظر آئیں گے۔",
+    "studentClubs.tableCaption": "آپ کے کلب",
+    "studentClubs.club": "کلب",
+    "studentClubs.about": "تفصیل"
   }
 }

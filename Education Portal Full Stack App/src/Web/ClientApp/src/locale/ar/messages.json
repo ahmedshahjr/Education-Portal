@@ -500,6 +500,8 @@
     "common.tryAgain": "حاول مرة أخرى",
     "communication.channelEmail": "البريد الإلكتروني",
     "communication.channelInApp": "داخل التطبيق",
+    "communication.channelWhatsApp": "واتساب",
+    "communication.channelSms": "رسالة نصية",
     "communication.colAttempts": "المحاولات",
     "communication.colChannel": "القناة",
     "communication.colCreated": "وُضعت في الطابور في",
@@ -2200,6 +2202,17 @@
     "vouchers.reverse": "عكس",
     "vouchers.title": "قيود اليومية",
     "vouchers.type": "النوع",
-    "vouchers.unbalanced": "يجب أن يتساوى المدين والدائن، بسطرين على الأقل، وكل سطر بمدين أو دائن."
+    "vouchers.unbalanced": "يجب أن يتساوى المدين والدائن، بسطرين على الأقل، وكل سطر بمدين أو دائن.",
+    "module.clubs.name": "النوادي",
+    "module.clubs.description": "نوادي الطلاب وأعضاؤها.",
+    "nav.myClubs": "نواديّ",
+    "studentClubs.title": "نواديّ",
+    "studentClubs.subtitle": "النوادي التي أنت عضو فيها.",
+    "studentClubs.loadError": "تعذّر تحميل نواديك",
+    "studentClubs.empty": "أنت لست عضوًا في أي نادٍ بعد",
+    "studentClubs.emptyDescription": "تظهر هنا النوادي التي تنضم إليها.",
+    "studentClubs.tableCaption": "نواديك",
+    "studentClubs.club": "النادي",
+    "studentClubs.about": "نبذة"
   }
 }
