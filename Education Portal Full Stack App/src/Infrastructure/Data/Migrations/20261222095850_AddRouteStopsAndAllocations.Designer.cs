@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261222095026_AddRouteStopsAndAllocations")]
+    [Migration("20261222095850_AddRouteStopsAndAllocations")]
     partial class AddRouteStopsAndAllocations
     {
         /// <inheritdoc />
@@ -8704,6 +8704,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 18,
                             Name = "HrPayrollRuns"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            Name = "LibraryCirculation"
+                        },
+                        new
+                        {
+                            Id = 20,
+                            Name = "InventoryCustody"
                         });
                 });
 

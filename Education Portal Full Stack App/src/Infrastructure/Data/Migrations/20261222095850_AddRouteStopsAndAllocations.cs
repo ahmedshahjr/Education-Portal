@@ -202,6 +202,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 CREATE TRIGGER "TenantFromSchool" BEFORE INSERT OR UPDATE ON "transport"."StudentTransportAllocations"
                     FOR EACH ROW EXECUTE FUNCTION public.education_portal_set_tenant();
                 """);
+
         }
 
         /// <inheritdoc />
