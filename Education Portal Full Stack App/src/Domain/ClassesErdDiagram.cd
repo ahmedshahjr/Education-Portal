@@ -1457,8 +1457,6 @@
       <FileName>Leave\LeaveDayCounter.cs</FileName>
     </TypeIdentifier>
   </Class>
-<<<<<<< HEAD
-<<<<<<< HEAD
   <Class Name="EducationPortal.Domain.Entities.FeeReceiptReversal" Collapsed="true">
     <Position X="0.5" Y="84.25" Width="1.75" />
     <TypeIdentifier>
@@ -1466,9 +1464,6 @@
       <FileName>Entities\FeeReceiptReversal.cs</FileName>
     </TypeIdentifier>
   </Class>
-=======
->>>>>>> origin/development
-=======
   <Class Name="EducationPortal.Domain.Entities.Assignment" Collapsed="true">
     <Position X="0.5" Y="84.25" Width="1.75" />
     <TypeIdentifier>
@@ -1483,6 +1478,7 @@
       <FileName>Enums\AssignmentSubmissionMode.cs</FileName>
     </TypeIdentifier>
   </Enum>
+<<<<<<< HEAD
 >>>>>>> origin/development
   <Class Name="EducationPortal.Domain.Entities.EmployeeLoan" Collapsed="true">
     <Position X="0.5" Y="86.75" Width="1.75" />
@@ -1505,5 +1501,7 @@
       <FileName>Enums\EmployeeLoanStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
+=======
+>>>>>>> origin/development
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>
