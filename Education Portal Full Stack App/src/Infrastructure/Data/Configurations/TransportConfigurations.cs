@@ -54,3 +54,13 @@ public class StudentTransportAllocationConfiguration : IEntityTypeConfiguration<
         builder.HasIndex(a => new { a.SchoolId, a.RouteId });
     }
 }
+
+public class RouteDelayConfiguration : IEntityTypeConfiguration<RouteDelay>
+{
+    public void Configure(EntityTypeBuilder<RouteDelay> builder)
+    {
+        builder.Property(d => d.Reason).HasMaxLength(RouteDelay.ReasonMaxLength);
+        builder.HasOne<TransportRoute>().WithMany().HasForeignKey(d => d.RouteId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(d => new { d.SchoolId, d.RouteId });
+    }
+}

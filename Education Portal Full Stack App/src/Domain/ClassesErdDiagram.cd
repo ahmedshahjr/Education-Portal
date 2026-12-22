@@ -1677,5 +1677,12 @@
     </TypeIdentifier>
   </Class>
 >>>>>>> origin/development
+  <Class Name="EducationPortal.Domain.Entities.RouteDelay" Collapsed="true">
+    <Position X="0.5" Y="116.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\RouteDelay.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>
