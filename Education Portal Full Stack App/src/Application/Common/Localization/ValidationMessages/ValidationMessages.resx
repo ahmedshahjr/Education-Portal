@@ -675,6 +675,9 @@
   <data name="ExitAlreadyCompleted" xml:space="preserve">
     <value>This exit is already completed.</value>
   </data>
+  <data name="PayslipRunNotApproved" xml:space="preserve">
+    <value>The payslip is available only after the payroll run is approved.</value>
+  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>All three departments must clear before the exit is completed.</value>
   </data>

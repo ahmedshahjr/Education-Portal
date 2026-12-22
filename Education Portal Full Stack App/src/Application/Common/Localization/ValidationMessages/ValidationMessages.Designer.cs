@@ -2104,6 +2104,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The payslip is available only after the payroll run is approved.
+        /// </summary>
+        internal static string PayslipRunNotApproved {
+            get {
+                return ResourceManager.GetString("PayslipRunNotApproved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to All three departments must clear before the exit is completed.
         /// </summary>
         internal static string ExitDepartmentsNotCleared {
