@@ -54,6 +54,32 @@ public class CampusAccessTests : TestBase
     }
 
     [Test]
+    public async Task ShouldKeepClubsToTheCampusesAPersonIsAssignedTo()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Campus Access", SchoolDomain);
+        using var admin = await SignInAdministratorAsync(school.Id, SchoolDomain, "admin@campus-access.local");
+        var main = await MainCampusAsync(admin);
+        var north = await AddCampusAsync(school.Id, "North", "0002");
+        var person = await AddPersonWithAccountAsync(admin);
+        await GiveAcademicSetupRoleAsync(admin, person);
+        (await admin.PutAsync($"/api/UserDetails/{person}/campuses", new { campusIds = new[] { main } })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var northClub = await admin.PostAsync("/api/Clubs", new { campusId = north, name = "North robotics", category = "Robotics", advisorId = person, capacity = 10 });
+        northClub.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var northClubId = await northClub.Content.ReadFromJsonAsync<Guid>();
+
+        using var teacher = await SignInPersonAsync();
+
+        // Their own campus works; North is refused for writes, reads and the list (EDP-62, ADR-027).
+        (await teacher.PostAsync("/api/Clubs", new { campusId = north, name = "Sneaky", category = "Debate", advisorId = person, capacity = 5 })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await teacher.PostAsync("/api/Clubs", new { campusId = main, name = "Main debate", category = "Debate", advisorId = person, capacity = 5 })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await teacher.GetAsync($"/api/Clubs?campusId={north}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await teacher.GetAsync($"/api/Clubs/{northClubId}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        var listed = await ReadJsonAsync(teacher, "/api/Clubs");
+        listed.EnumerateArray().Select(c => c.GetProperty("name").GetString()).ShouldBe(["Main debate"]);
+    }
+
+    [Test]
     public async Task ShouldRefuseAPersonWithoutACampusOrWithoutTheRight()
     {
         await TestApp.RunAsAdministratorAsync();

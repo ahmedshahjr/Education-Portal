@@ -2289,5 +2289,68 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("StatementPeriodInvalid", resourceCulture);
             }
         }
+        /// <summary>
+        ///   Looks up a localized string similar to The campus already has a club with this name.
+        /// </summary>
+        internal static string ClubNameTaken {
+            get {
+                return ResourceManager.GetString("ClubNameTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This club has no free seats left.
+        /// </summary>
+        internal static string ClubFull {
+            get {
+                return ResourceManager.GetString("ClubFull", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This club is inactive and takes no new members.
+        /// </summary>
+        internal static string ClubInactive {
+            get {
+                return ResourceManager.GetString("ClubInactive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This student is already on the club roster.
+        /// </summary>
+        internal static string StudentAlreadyInClub {
+            get {
+                return ResourceManager.GetString("StudentAlreadyInClub", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This student is not assigned to the club's campus.
+        /// </summary>
+        internal static string StudentNotOnClubCampus {
+            get {
+                return ResourceManager.GetString("StudentNotOnClubCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The seat capacity cannot be less than the number of members.
+        /// </summary>
+        internal static string ClubCapacityBelowMembers {
+            get {
+                return ResourceManager.GetString("ClubCapacityBelowMembers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The club belongs to another campus.
+        /// </summary>
+        internal static string ClubOnAnotherCampus {
+            get {
+                return ResourceManager.GetString("ClubOnAnotherCampus", resourceCulture);
+            }
+        }
+        
     }
 }
