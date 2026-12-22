@@ -448,6 +448,17 @@ export const routes: Routes = [
           import('./features/exams/exams.page').then((m) => m.ExamsPage),
       },
       {
+        path: 'year-end-promotions',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.Approve),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/year-end-promotions/year-end-promotions.page').then(
+            (m) => m.YearEndPromotionsPage,
+          ),
+      },
+      {
         path: 'exam-terms',
         canActivate: [
           rightsGuard(MODULE_CODES.exams, AccessRight.View),

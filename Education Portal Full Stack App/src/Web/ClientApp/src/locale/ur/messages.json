@@ -2217,6 +2217,23 @@
     "dashboard.kpi.activeStaff": "فعال عملہ",
     "dashboard.kpi.allCampuses": "تمام کیمپس",
     "dashboard.kpi.export": "CSV برآمد کریں",
-    "dashboard.kpi.open": "کھولیں"
+    "dashboard.kpi.open": "کھولیں",
+    "nav.yearEndPromotions": "سال کے آخر میں ترقی",
+    "yearEnd.campusError": "اگلے سال کی کلاس اسی کیمپس میں ہونی چاہیے جس سے ترقی ہو رہی ہے۔",
+    "yearEnd.choice": "فیصلہ",
+    "yearEnd.choiceGraduate": "فارغ التحصیل",
+    "yearEnd.choicePromote": "ترقی",
+    "yearEnd.choiceRepeat": "دوبارہ",
+    "yearEnd.done": "ترقی مکمل ہوئی۔",
+    "yearEnd.fromClass": "وہ کلاس جسے طلباء چھوڑ رہے ہیں",
+    "yearEnd.repeatClass": "دوبارہ پڑھنے والے طلباء کی کلاس",
+    "yearEnd.repeatError": "دوبارہ پڑھنے والے طلباء کے لیے کلاس منتخب کریں۔",
+    "yearEnd.result": "{$INTERPOLATION} ترقی یافتہ، {$INTERPOLATION_1} دوبارہ، {$INTERPOLATION_2} فارغ التحصیل، {$INTERPOLATION_3} چھوڑے گئے۔",
+    "yearEnd.student": "طالب علم",
+    "yearEnd.submit": "ترقی چلائیں",
+    "yearEnd.summary": "ترقی: {$INTERPOLATION} · دوبارہ: {$INTERPOLATION_1} · فارغ التحصیل: {$INTERPOLATION_2}",
+    "yearEnd.title": "سال کے آخر میں ترقی",
+    "yearEnd.toClass": "اگلے سال کی کلاس",
+    "yearEnd.yearError": "اگلے سال کی کلاس کا تعلیمی سال اس کلاس سے مختلف ہونا چاہیے جس سے ترقی ہو رہی ہے۔"
   }
 }
