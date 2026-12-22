@@ -883,6 +883,15 @@
   <data name="ClubInactive" xml:space="preserve">
     <value>هذا النادي غير نشط ولا يقبل أعضاء جددًا.</value>
   </data>
+  <data name="HomeroomSectionTaken" xml:space="preserve">
+    <value>مُعلِّم آخر يشغل هذه الشعبة الصفية بالفعل.</value>
+  </data>
+  <data name="HomeroomClassNotOnCampus" xml:space="preserve">
+    <value>هذا الصف غير مُتاح في الفرع المختار.</value>
+  </data>
+  <data name="HomeroomTeacherNotTeacher" xml:space="preserve">
+    <value>يجب أن يكون معلم الشعبة الصفية معلماً في المدرسة.</value>
+  </data>
   <data name="StudentAlreadyInClub" xml:space="preserve">
     <value>هذا الطالب مسجل في قائمة النادي بالفعل.</value>
   </data>
