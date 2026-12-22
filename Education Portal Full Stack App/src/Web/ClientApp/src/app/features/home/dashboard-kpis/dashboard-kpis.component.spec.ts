@@ -95,6 +95,20 @@ describe('DashboardKpisComponent', () => {
     again.flush({ cards: [studentsCard], moneyCards: [] });
   });
 
+  it('keeps the chosen campus on each drill-down link', async () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [studentsCard], moneyCards: [] });
+    answerCampuses([{ id: 'c1', name: 'Main Campus' }, { id: 'c2', name: 'North Campus' }]);
+
+    fixture.componentInstance['choose']('c2');
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [studentsCard], moneyCards: [] });
+    fixture.detectChanges();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a.mm-kpi-open');
+    expect(link?.getAttribute('href')).toBe('/students?campusId=c2');
+  });
+
   it('sends the period as calendar dates, and does not send a period that ends before it starts', async () => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();

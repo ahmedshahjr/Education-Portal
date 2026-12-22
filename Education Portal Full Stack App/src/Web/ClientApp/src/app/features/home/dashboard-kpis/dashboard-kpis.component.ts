@@ -121,6 +121,11 @@ export class DashboardKpisComponent {
     }
   }
 
+  /** The campus the drill-down opens with: the campus chosen on the dashboard, or none for every campus. */
+  protected campusQuery(): { campusId: string | null } {
+    return { campusId: this.selectedCampus() };
+  }
+
   /** The screen a card drills into, or null when the card has none. */
   protected drillDown(card: { key: string }): string | null {
     switch (card.key) {
