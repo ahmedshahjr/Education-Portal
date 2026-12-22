@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.ExitClearances.Common;
 
 /// <summary>
-/// The automatic checks of an exit (EDP-54, EDP-67, EDP-68). The Library department clears when the person has no open loan, and
-/// the Inventory department when they hold no asset. Neither is ever un-cleared here. Loans stays a manual sign-off until the
-/// employee loans of EDP-16 exist.
+/// The automatic checks of an exit (EDP-54, EDP-67, EDP-68). The Library department clears when the person has no open loan, the
+/// Inventory department when they hold no asset, and the Loans department when they have no employee loan still waiting for a
+/// decision and no instalment still to recover (EDP-16). None is ever un-cleared here.
 /// </summary>
 public static class ExitClearanceChecks
 {
@@ -25,5 +25,21 @@ public static class ExitClearanceChecks
         {
             exit.Clear(ExitDepartment.Inventory, null, now);
         }
+
+        if (exit.LoansClearedAt is null && !await HasOpenEmployeeLoanAsync(context, exit.StaffUserDetailsId, cancellationToken))
+        {
+            exit.Clear(ExitDepartment.Loans, null, now);
+        }
+    }
+
+    private static async Task<bool> HasOpenEmployeeLoanAsync(IApplicationDbContext context, int staffUserDetailsId, CancellationToken cancellationToken)
+    {
+        // The instalments are not mapped as a queryable set, so the open loans are read and their schedules checked in memory.
+        var loans = await context.EmployeeLoans
+            .Where(l => l.UserDetailsId == staffUserDetailsId
+                        && (l.Status == EmployeeLoanStatus.Pending || l.Status == EmployeeLoanStatus.Active))
+            .ToListAsync(cancellationToken);
+
+        return loans.Any(l => l.Status == EmployeeLoanStatus.Pending || l.Installments.Any(i => !i.IsRecovered));
     }
 }

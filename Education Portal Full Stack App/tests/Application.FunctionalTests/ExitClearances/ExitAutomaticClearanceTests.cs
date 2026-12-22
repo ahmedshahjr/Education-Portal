@@ -19,8 +19,8 @@ using Shouldly;
 namespace EducationPortal.Application.FunctionalTests.ExitClearances;
 
 /// <summary>
-/// The automatic checks of the exit (EDP-54): the Library and Inventory departments clear by themselves when the leaving person
-/// holds no book and no asset, and the recheck clears them once they are returned. Loans stays a manual sign-off.
+/// The automatic checks of the exit (EDP-54): the Library, Inventory and Loans departments clear by themselves when the leaving
+/// person holds no book, no asset and no open employee loan, and the Library and Inventory recheck clears them once returned.
 /// </summary>
 public class ExitAutomaticClearanceTests : TestBase
 {
@@ -37,8 +37,35 @@ public class ExitAutomaticClearanceTests : TestBase
         var exit = (await ListAsync(campus)).Single();
         exit.Library.Cleared.ShouldBeTrue();
         exit.Inventory.Cleared.ShouldBeTrue();
-        exit.Loans.Cleared.ShouldBeFalse("Loans waits for EDP-16 and stays a manual sign-off");
-        exit.Status.ShouldBe(ExitClearanceStatus.InProgress);
+        exit.Loans.Cleared.ShouldBeTrue();
+        exit.Status.ShouldBe(ExitClearanceStatus.Cleared);
+    }
+
+    [Test]
+    public async Task ShouldLeaveLoansOpenWhileAnApprovedLoanStillHasInstalmentsToRecover()
+    {
+        var school = await SetUpSchoolAsync("Auto Loans", "auto-loans.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await TestApp.PersonAsync(school.Id, "Hina", UserType.Teacher, "Malik");
+        var loan = EmployeeLoan.Request(
+            school.Id,
+            await TestApp.FindIdAsync<Campus>(campus),
+            await TestApp.FindIdAsync<UserDetails>(teacher),
+            1000m,
+            2,
+            new DateOnly(2027, 2, 1),
+            "Advance for a family emergency.",
+            0);
+        loan.Approve("approver-user-id", DateTimeOffset.UtcNow);
+        await TestApp.AddAsync(loan);
+
+        await TestApp.SendAsync<Guid>(Start(campus, teacher));
+
+        var exit = (await ListAsync(campus)).Single();
+        exit.Loans.Cleared.ShouldBeFalse();
+        exit.Library.Cleared.ShouldBeTrue();
+        exit.Inventory.Cleared.ShouldBeTrue();
     }
 
     [Test]
