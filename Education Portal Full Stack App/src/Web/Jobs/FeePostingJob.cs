@@ -1,4 +1,5 @@
 using EducationPortal.Application.Accounting.Commands.PostFeePostings;
+using EducationPortal.Application.Accounting.Commands.PostFeeReceiptPostings;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Web.Services;
 using Microsoft.EntityFrameworkCore;
@@ -69,6 +70,11 @@ public sealed class FeePostingJob : IJob
         currentTenant.GrantMasterBypass();
 
         var handler = services.GetRequiredService<PostFeePostingsCommandHandler>();
-        return await handler.Handle(new PostFeePostingsCommand { Now = now }, cancellationToken);
+        var result = await handler.Handle(new PostFeePostingsCommand { Now = now }, cancellationToken);
+
+        // The counter receipts of EDP-42 are posted in the same run.
+        var receipts = services.GetRequiredService<PostFeeReceiptPostingsCommandHandler>();
+        await receipts.Handle(new PostFeeReceiptPostingsCommand { Now = now }, cancellationToken);
+        return result;
     }
 }

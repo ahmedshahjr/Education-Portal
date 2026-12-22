@@ -110,6 +110,8 @@ public class CollectFeePaymentCommandHandler
 
         invoice.ApplyPayment(request.Amount);
         _context.FeeReceipts.Add(receipt);
+        // The ledger outbox row is saved with the receipt, so a payment is posted to the ledger exactly once (EDP-42).
+        _context.FeeReceiptPostings.Add(FeeReceiptPosting.Queue(receipt));
         await _context.SaveChangesAsync(cancellationToken);
 
         return new CollectFeePaymentResult(receipt.PublicId, receipt.Number);
