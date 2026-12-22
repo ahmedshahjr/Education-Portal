@@ -465,6 +465,21 @@
   <data name="StudentAlreadyEnrolled" xml:space="preserve">
     <value>هذا الطالب مسجل بالفعل في هذا الصف.</value>
   </data>
+  <data name="PromotionTargetSameCampus" xml:space="preserve">
+    <value>يجب أن يكون الصف المنقول إليه في الفرع نفسه للصف الحالي.</value>
+  </data>
+  <data name="PromotionTargetYearMustDiffer" xml:space="preserve">
+    <value>يجب أن يكون الصف المنقول إليه في سنة دراسية مختلفة عن الصف الحالي.</value>
+  </data>
+  <data name="PromotionStudentNotActive" xml:space="preserve">
+    <value>هذا الطالب غير نشط في الصف الذي يُنقل منه.</value>
+  </data>
+  <data name="PromotionNotEnoughSeats" xml:space="preserve">
+    <value>لا توجد مقاعد شاغرة كافية في الصف لهؤلاء الطلاب.</value>
+  </data>
+  <data name="PromotionRepeatClassRequired" xml:space="preserve">
+    <value>مطلوب صف لإعادة الطلاب فيه عند اختيار الإعادة.</value>
+  </data>
   <data name="AssessmentWeightsTooHigh" xml:space="preserve">
     <value>لا يمكن أن يتجاوز مجموع أوزان تقييمات المقرر 100.</value>
   </data>

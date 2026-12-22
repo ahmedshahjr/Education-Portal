@@ -1478,8 +1478,22 @@
       <FileName>Enums\AssignmentSubmissionMode.cs</FileName>
     </TypeIdentifier>
   </Enum>
-  <Class Name="EducationPortal.Domain.Entities.AssignmentSubmission" Collapsed="true">
+  <Enum Name="EducationPortal.Domain.Enums.EnrolmentStatus" Collapsed="true">
     <Position X="0.5" Y="86.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\EnrolmentStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.PromotionDecision" Collapsed="true">
+    <Position X="2.75" Y="86.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\PromotionDecision.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Entities.AssignmentSubmission" Collapsed="true">
+    <Position X="0.5" Y="89.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\AssignmentSubmission.cs</FileName>

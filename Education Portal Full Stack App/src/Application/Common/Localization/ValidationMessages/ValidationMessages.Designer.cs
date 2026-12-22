@@ -1237,6 +1237,51 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The next-year class must be on the same campus as the class being promoted from.
+        /// </summary>
+        internal static string PromotionTargetSameCampus {
+            get {
+                return ResourceManager.GetString("PromotionTargetSameCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The next-year class must be in a different academic year from the class being promoted from.
+        /// </summary>
+        internal static string PromotionTargetYearMustDiffer {
+            get {
+                return ResourceManager.GetString("PromotionTargetYearMustDiffer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This student is not active in the class being promoted from.
+        /// </summary>
+        internal static string PromotionStudentNotActive {
+            get {
+                return ResourceManager.GetString("PromotionStudentNotActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The class does not have enough free seats for these students.
+        /// </summary>
+        internal static string PromotionNotEnoughSeats {
+            get {
+                return ResourceManager.GetString("PromotionNotEnoughSeats", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A class to repeat students in is required when a student is to repeat.
+        /// </summary>
+        internal static string PromotionRepeatClassRequired {
+            get {
+                return ResourceManager.GetString("PromotionRepeatClassRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The weights of the course's assessments cannot add up to more than 100.
         /// </summary>
         internal static string AssessmentWeightsTooHigh {
