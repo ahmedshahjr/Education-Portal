@@ -404,6 +404,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'clubs',
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
+          moduleGuard(MODULE_CODES.academicSetup),
+        ],
+        loadComponent: () =>
+          import('./features/clubs/clubs.page').then((m) => m.ClubsPage),
+      },
+      {
         path: 'student-admissions',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.students)],
         loadComponent: () =>

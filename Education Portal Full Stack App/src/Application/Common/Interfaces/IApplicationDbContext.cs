@@ -168,6 +168,15 @@ public interface IApplicationDbContext
     /// <summary>The shifts of each campus.</summary>
     DbSet<Shift> Shifts { get; }
 
+    /// <summary>The co-curricular clubs of each campus (EDP-62).</summary>
+    DbSet<Club> Clubs { get; }
+
+    /// <summary>The students on each club's roster (EDP-62).</summary>
+    DbSet<ClubMembership> ClubMemberships { get; }
+
+    /// <summary>The achievements of students, logged by staff (EDP-62).</summary>
+    DbSet<StudentAchievement> StudentAchievements { get; }
+
     DbSet<LedgerAccount> LedgerAccounts { get; }
 
     DbSet<JournalEntry> JournalEntries { get; }

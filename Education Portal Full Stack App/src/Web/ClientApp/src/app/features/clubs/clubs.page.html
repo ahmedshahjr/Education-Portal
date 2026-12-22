@@ -1,0 +1,240 @@
+<app-page-header
+  title="Clubs and activities"
+  i18n-title="@@clubs.title"
+  subtitle="The co-curricular clubs of each campus, their rosters and the achievements of their students."
+  i18n-subtitle="@@clubs.subtitle"
+></app-page-header>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Clubs could not be loaded"
+    i18n-title="@@clubs.loadError"
+    [description]="message"
+  />
+} @else {
+  <app-campus-filter [campuses]="campusOptions()" (selected)="selectedCampusId.set($event)" />
+
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <div class="mm-clubs__heading">
+        @if (editing() === null) {
+          <button mat-flat-button type="button" (click)="startAdd()" i18n="@@clubs.add">Add club</button>
+        }
+        <mat-checkbox [checked]="showInactive()" (change)="showInactive.set($event.checked)" i18n="@@clubs.showInactive">
+          Show inactive clubs
+        </mat-checkbox>
+      </div>
+
+      @if (clubs() === null) {
+        <p i18n="@@clubs.loading">Loading clubs...</p>
+      } @else if (visibleRows().length === 0) {
+        <app-empty-state
+          icon="users"
+          title="No clubs yet"
+          i18n-title="@@clubs.empty"
+          description="Clubs added for a campus appear here."
+          i18n-description="@@clubs.emptyDescription"
+        />
+      } @else {
+        <table class="mm-clubs__table" aria-describedby="clubs-caption">
+          <caption id="clubs-caption" class="mm-visually-hidden" i18n="@@clubs.caption">Clubs of the school</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@clubs.colName">Club name</th>
+              <th scope="col" i18n="@@clubs.colCategory">Category</th>
+              <th scope="col" i18n="@@clubs.colCampus">Campus</th>
+              <th scope="col" i18n="@@clubs.colAdvisor">Faculty advisor</th>
+              <th scope="col" i18n="@@clubs.colMembers">Members / capacity</th>
+              <th scope="col" i18n="@@clubs.colStatus">Status</th>
+              <th scope="col" i18n="@@common.actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (club of visibleRows(); track club.id) {
+              <tr>
+                <td>{{ club.name }}</td>
+                <td>{{ categoryLabel(club.category) }}</td>
+                <td>{{ club.campusName }}</td>
+                <td>{{ club.advisorName }}</td>
+                <td>{{ club.members }} / {{ club.capacity }}</td>
+                <td>
+                  @if (club.isActive) {
+                    <ng-container i18n="@@clubs.active">Active</ng-container>
+                  } @else {
+                    <ng-container i18n="@@clubs.inactive">Inactive</ng-container>
+                  }
+                </td>
+                <td>
+                  <button mat-button type="button" (click)="select(club)" i18n="@@clubs.manageRoster">Roster and achievements</button>
+                  <button mat-button type="button" (click)="startEdit(club)" i18n="@@clubs.edit">Edit</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  @if (editing() !== null) {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <h2 class="mm-clubs__heading">
+          @if (editing() === 'new') {
+            <ng-container i18n="@@clubs.addHeading">Add a club</ng-container>
+          } @else {
+            <ng-container i18n="@@clubs.editHeading">Edit club</ng-container>
+          }
+        </h2>
+        <form class="mm-clubs__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.colName">Club name</mat-label>
+            <input matInput formControlName="name" [maxlength]="limits.name" autocomplete="off" />
+            @if (form.controls.name.hasError('required')) {
+              <mat-error i18n="@@clubs.nameRequired">Enter the club's name.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.colCampus">Campus</mat-label>
+            <mat-select formControlName="campusId">
+              @for (campus of campusOptions(); track campus.id) {
+                <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.colCategory">Category</mat-label>
+            <mat-select formControlName="category">
+              @for (category of categories; track category) {
+                <mat-option [value]="category">{{ categoryLabel(category) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.colAdvisor">Faculty advisor</mat-label>
+            <mat-select formControlName="advisorId">
+              @for (advisor of advisors(); track advisor.id) {
+                <mat-option [value]="advisor.id">{{ advisor.firstName }} {{ advisor.lastName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.capacity">Seat capacity</mat-label>
+            <input matInput type="number" formControlName="capacity" [min]="limits.capacityMin" [max]="limits.capacityMax" />
+            @if (form.controls.capacity.invalid) {
+              <mat-error i18n="@@clubs.capacityInvalid">Use a number of seats from 1 to 500.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.schedule">Meeting schedule</mat-label>
+            <input matInput formControlName="schedule" [maxlength]="limits.schedule" autocomplete="off" />
+          </mat-form-field>
+
+          <mat-checkbox formControlName="isActive" i18n="@@clubs.activeCheck">Active (takes new members)</mat-checkbox>
+
+          @for (error of errors(); track error) {
+            <p class="mm-clubs__error" role="alert">{{ error }}</p>
+          }
+
+          <div class="mm-clubs__actions">
+            <button mat-button type="button" (click)="cancelEdit()" i18n="@@common.cancel">Cancel</button>
+            <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@common.save">Save</button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (detail(); as club) {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <h2 class="mm-clubs__heading">{{ club.club.name }}</h2>
+        <p i18n="@@clubs.seatsLeft">Seats left: {{ seatsLeft(club.club) }}</p>
+
+        <h3 i18n="@@clubs.roster">Roster</h3>
+        <ul class="mm-clubs__list">
+          @for (member of club.members; track member.studentId) {
+            <li>
+              <span>{{ member.name }}</span>
+              <button mat-button type="button" (click)="removeMember(member.studentId)" i18n="@@clubs.remove">Remove</button>
+            </li>
+          } @empty {
+            <li i18n="@@clubs.noMembers">No students on the roster yet.</li>
+          }
+        </ul>
+
+        <form class="mm-clubs__roster-form" [formGroup]="memberForm" (ngSubmit)="addMember()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.student">Student</mat-label>
+            <mat-select formControlName="studentId">
+              @for (student of students(); track student.id) {
+                <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <div class="mm-clubs__actions">
+            <button mat-flat-button type="submit" i18n="@@clubs.addMember">Add to roster</button>
+          </div>
+        </form>
+
+        <h3 i18n="@@clubs.achievements">Achievements</h3>
+        <ul class="mm-clubs__list">
+          @for (item of club.achievements; track item.id) {
+            <li>
+              <span>{{ item.studentName }}: {{ item.title }} ({{ achievementLabel(item.category) }}, {{ item.achievedOn | calendarDate }})</span>
+            </li>
+          } @empty {
+            <li i18n="@@clubs.noAchievements">No achievements logged for this club yet.</li>
+          }
+        </ul>
+
+        <form class="mm-clubs__roster-form" [formGroup]="achievementForm" (ngSubmit)="logAchievement()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.student">Student</mat-label>
+            <mat-select formControlName="studentId">
+              @for (student of students(); track student.id) {
+                <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.achievementCategory">Achievement type</mat-label>
+            <mat-select formControlName="category">
+              @for (category of achievementCategories; track category) {
+                <mat-option [value]="category">{{ achievementLabel(category) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.achievementTitle">Title</mat-label>
+            <input matInput formControlName="title" [maxlength]="limits.title" autocomplete="off" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.achievedOn">Date</mat-label>
+            <input matInput [matDatepicker]="achievedPicker" formControlName="achievedOn" />
+            <mat-datepicker-toggle matIconSuffix [for]="achievedPicker" />
+            <mat-datepicker #achievedPicker />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.remarks">Remarks</mat-label>
+            <input matInput formControlName="remarks" [maxlength]="limits.remarks" autocomplete="off" />
+          </mat-form-field>
+
+          <div class="mm-clubs__actions">
+            <button mat-flat-button type="submit" i18n="@@clubs.logAchievement">Log achievement</button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
+}
