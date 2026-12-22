@@ -1375,7 +1375,6 @@
     "modules.title": "Modules",
     "myChildren.empty": "No students linked yet",
     "myChildren.emptyDescription": "The school links your children to your account.",
-    "myChildren.listLabel": "Your children",
     "myChildren.loadError": "Your children could not be loaded",
     "myChildren.subtitle": "The students linked to your account.",
     "myChildren.title": "My children",
@@ -2395,6 +2394,17 @@
     "homework.modeDigital": "Digital upload",
     "homework.modePhysical": "Physical notebook",
     "homework.noCampus": "This course's class is not on a campus, so homework cannot be published to it.",
-    "homework.published": "Homework published."
+    "homework.published": "Homework published.",
+    "myChildren.attendanceCounts": "Present {$INTERPOLATION}, Absent {$INTERPOLATION_1}, Late {$INTERPOLATION_2}, Excused {$INTERPOLATION_3}, {$INTERPOLATION_4}",
+    "myChildren.attendanceEmpty": "No attendance recorded yet",
+    "myChildren.attendanceError": "Attendance could not be loaded",
+    "myChildren.attendanceLabel": "Attendance per course",
+    "myChildren.childLabel": "Child",
+    "myChildren.homeworkDue": "Due {$INTERPOLATION}",
+    "myChildren.homeworkEmpty": "No homework published",
+    "myChildren.homeworkError": "Homework could not be loaded",
+    "myChildren.homeworkLabel": "Homework",
+    "myChildren.tabAttendance": "Attendance",
+    "myChildren.tabHomework": "Homework"
   }
 }
