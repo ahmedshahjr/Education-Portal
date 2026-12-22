@@ -1,14 +1,18 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
+import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { MyCourseAttendanceDto, MyHomeworkDto, ParentsClient, UserDetailsDto } from '../../web-api-client';
+import { invoiceStatusLabel } from '../fees/fee-invoices.logic';
+import { FeeInvoiceDto, MyChildFeesDto, MyCourseAttendanceDto, MyHomeworkDto, ParentsClient, UserDetailsDto } from '../../web-api-client';
 
 /**
  * A parent's own portal (EDP-65): a child switcher, then the selected child's attendance and homework. Every child is read
@@ -17,7 +21,10 @@ import { MyCourseAttendanceDto, MyHomeworkDto, ParentsClient, UserDetailsDto } f
 @Component({
   selector: 'app-my-children-page',
   imports: [
+    CalendarDatePipe,
+    DecimalPipe,
     LocalDatePipe,
+    MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
     MatSelectModule,
@@ -41,6 +48,9 @@ export class MyChildrenPage {
   protected readonly attendanceError = signal<string | null>(null);
   protected readonly homework = signal<readonly MyHomeworkDto[] | null>(null);
   protected readonly homeworkError = signal<string | null>(null);
+  protected readonly fees = signal<MyChildFeesDto | null>(null);
+  protected readonly feesError = signal<string | null>(null);
+  protected readonly pdfError = signal<string | null>(null);
 
   constructor() {
     this.load();
@@ -66,7 +76,14 @@ export class MyChildrenPage {
     this.attendanceError.set(null);
     this.homework.set(null);
     this.homeworkError.set(null);
+    this.fees.set(null);
+    this.feesError.set(null);
+    this.pdfError.set(null);
 
+    this.parents.getMyChildFees(childId).subscribe({
+      next: (fees) => this.ifSelected(childId, () => this.fees.set(fees)),
+      error: (error: unknown) => this.ifSelected(childId, () => this.feesError.set(problemMessages(error)[0])),
+    });
     this.parents.getMyChildAttendance(childId).subscribe({
       next: (rows) => this.ifSelected(childId, () => this.attendance.set(rows)),
       error: (error: unknown) => this.ifSelected(childId, () => this.attendanceError.set(problemMessages(error)[0])),
@@ -83,6 +100,26 @@ export class MyChildrenPage {
 
   protected percentage(value: number | undefined): string {
     return value === undefined || value === null ? '-' : `${Math.round(value)}%`;
+  }
+
+  protected statusLabel(invoice: FeeInvoiceDto): string {
+    return invoiceStatusLabel(invoice.status);
+  }
+
+  /** Downloads one of the selected child's invoices. The server refuses an invoice of a child whose fees are not linked to the parent. */
+  protected downloadInvoice(invoice: FeeInvoiceDto): void {
+    this.pdfError.set(null);
+    this.parents.getMyChildFeeInvoicePdf(invoice.id).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file.data);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${invoice.number}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (error: unknown) => this.pdfError.set(problemMessages(error)[0]),
+    });
   }
 
   private ifSelected(childId: string, apply: () => void): void {

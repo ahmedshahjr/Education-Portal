@@ -27,3 +27,8 @@
   font-weight: 400;
   color: var(--mm-text-muted, inherit);
 }
+
+.mm-my-children__heading {
+  margin-block: var(--mm-space-3) var(--mm-space-1);
+  font-weight: 600;
+}

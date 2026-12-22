@@ -1,5 +1,7 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
+using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoicePdf;
+using EducationPortal.Application.Parents.Queries.GetMyChildFees;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomework;
 using EducationPortal.Application.Parents.Queries.GetMyChildren;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
@@ -16,7 +18,9 @@ public class ParentsController(
     IRequestRules rules,
     GetMyChildrenQueryHandler getMyChildren,
     GetMyChildAttendanceQueryHandler getMyChildAttendance,
-    GetMyChildHomeworkQueryHandler getMyChildHomework) : ApiControllerBase
+    GetMyChildHomeworkQueryHandler getMyChildHomework,
+    GetMyChildFeesQueryHandler getMyChildFees,
+    GetMyChildFeeInvoicePdfQueryHandler getMyChildFeeInvoicePdf) : ApiControllerBase
 {
     [HttpGet("me/children")]
     [EndpointSummary("List my children")]
@@ -46,5 +50,27 @@ public class ParentsController(
         var query = new GetMyChildHomeworkQuery { StudentId = studentId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyChildHomework.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/children/{studentId:guid}/fees")]
+    [EndpointSummary("My child's fee invoices and receipts")]
+    [EndpointDescription("Returns one linked child's fee invoices (not voided) and counter receipts. Refused with 403 unless the parent is linked to the child with financial notices on. Read only. Needs the Fees module and the View right.")]
+    public async Task<ActionResult<MyChildFeesDto>> GetMyChildFees(Guid studentId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildFeesQuery { StudentId = studentId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyChildFees.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/fee-invoices/{id:guid}/pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("Download my child's fee invoice as PDF")]
+    [EndpointDescription("Returns a fee invoice as PDF when the parent is linked to the invoice's student with financial notices on. Read only. Needs the Fees module and the View right.")]
+    public async Task<IActionResult> GetMyChildFeeInvoicePdf(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildFeeInvoicePdfQuery { InvoiceId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getMyChildFeeInvoicePdf.Handle(query, cancellationToken);
+        return File(content, "application/pdf", fileName);
     }
 }
