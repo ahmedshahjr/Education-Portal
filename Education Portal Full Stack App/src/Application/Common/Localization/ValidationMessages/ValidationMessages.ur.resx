@@ -883,6 +883,15 @@
   <data name="ClubInactive" xml:space="preserve">
     <value>یہ کلب غیر فعال ہے اور نئے ارکان نہیں لیتا۔</value>
   </data>
+  <data name="HomeroomSectionTaken" xml:space="preserve">
+    <value>اس ہوم روم سیکشن پر پہلے سے ایک اور استاد مقرر ہے۔</value>
+  </data>
+  <data name="HomeroomClassNotOnCampus" xml:space="preserve">
+    <value>یہ کلاس منتخب کیے گئے کیمپس میں پیش نہیں کی جاتی۔</value>
+  </data>
+  <data name="HomeroomTeacherNotTeacher" xml:space="preserve">
+    <value>ہوم روم استاد اسکول کا استاد ہونا چاہیے۔</value>
+  </data>
   <data name="StudentAlreadyInClub" xml:space="preserve">
     <value>یہ طالب علم پہلے ہی کلب کی فہرست میں ہے۔</value>
   </data>
