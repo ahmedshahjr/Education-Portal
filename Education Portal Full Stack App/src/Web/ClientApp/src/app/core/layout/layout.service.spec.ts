@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { LayoutService } from './layout.service';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LayoutService, THEME_SWITCHING_CLASS } from './layout.service';
 
 describe('LayoutService', () => {
   let service: LayoutService;
@@ -61,5 +61,32 @@ describe('LayoutService', () => {
     expect(restored.sidebarMode()).toBe('mini');
     expect(restored.cardStyle()).toBe('border');
     expect(restored.containerWidth()).toBe('full');
+  });
+
+  it('switches the theme with transitions off, then removes the class again', () => {
+    const html = document.documentElement;
+    const toggle = html.classList.toggle.bind(html.classList);
+    let switchingWhenThemeChanged = false;
+    const spy = vi.spyOn(html.classList, 'toggle').mockImplementation((token: string, force?: boolean) => {
+      if (token === 'dark-theme') {
+        switchingWhenThemeChanged = html.classList.contains(THEME_SWITCHING_CLASS);
+      }
+      return toggle(token, force);
+    });
+
+    service.toggleThemeMode();
+    TestBed.tick();
+    spy.mockRestore();
+
+    expect(html.classList.contains('dark-theme')).toBe(true);
+    expect(html.classList.contains(THEME_SWITCHING_CLASS)).toBe(false);
+    expect(switchingWhenThemeChanged).toBe(true);
+  });
+
+  it('does not add the switching class when the theme does not change', () => {
+    service.setCardStyle('border');
+    TestBed.tick();
+
+    expect(document.documentElement.classList.contains(THEME_SWITCHING_CLASS)).toBe(false);
   });
 });
