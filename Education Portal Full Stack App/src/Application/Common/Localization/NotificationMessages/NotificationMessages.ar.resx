@@ -17,4 +17,6 @@
   <data name="ExamResultsBody" xml:space="preserve"><value>نُشرت نتائج امتحانات ابنك الآن. افتح قسم الامتحانات في البوابة لعرضها.</value></data>
   <data name="AbsenceAlertSubject" xml:space="preserve"><value>سُجّل غياب ابنك</value></data>
   <data name="AbsenceAlertBody" xml:space="preserve"><value>سُجّل غياب ابنك في {0}. تواصل مع المدرسة إذا كان ذلك غير صحيح.</value></data>
+  <data name="TransportDelaySubject" xml:space="preserve"><value>تأخر في مسار الحافلة لابنك</value></data>
+  <data name="TransportDelayBody" xml:space="preserve"><value>مسار {0} متأخر نحو {1} دقيقة. راجع قسم النقل في البوابة لمعرفة آخر المستجدات.</value><comment>{0} is the route name and {1} the delay in minutes.</comment></data>
 </root>

@@ -675,6 +675,9 @@
   <data name="ExitAlreadyCompleted" xml:space="preserve">
     <value>This exit is already completed.</value>
   </data>
+  <data name="PayslipRunNotApproved" xml:space="preserve">
+    <value>The payslip is available only after the payroll run is approved.</value>
+  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>All three departments must clear before the exit is completed.</value>
   </data>
@@ -930,5 +933,17 @@
   </data>
   <data name="ClubOnAnotherCampus" xml:space="preserve">
     <value>The club belongs to another campus.</value>
+  </data>
+  <data name="HomeworkFileTooLarge" xml:space="preserve">
+    <value>The file is larger than 5 MB.</value>
+  </data>
+  <data name="HomeworkFileType" xml:space="preserve">
+    <value>The file must be a PDF, PNG or JPEG.</value>
+  </data>
+  <data name="HomeworkFileInfected" xml:space="preserve">
+    <value>The file did not pass the malware check, so it was not stored.</value>
+  </data>
+  <data name="HomeworkNotUploadable" xml:space="preserve">
+    <value>This homework is handed in on paper, so no file is uploaded.</value>
   </data>
 </root>

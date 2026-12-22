@@ -13,7 +13,9 @@ import { CampusFilterComponent, CampusOption } from '../../../shared/components/
 import { loadCampusOptions } from '../../../shared/components/campus-filter/load-campus-options';
 import { CampusesClient, DashboardKpisDto, KpiCardDto, KpiMoneyCardDto } from '../../../web-api-client';
 import { DashboardKpisApi, DashboardViewName } from './dashboard-kpis.api';
-import { kpiCardsToCsv } from './kpi-csv';
+import { kpiCardsToCsv, kpiRows } from './kpi-csv';
+import { kpiRowsToPdf } from './kpi-pdf';
+import { dateKey } from '../../academic-calendar/academic-calendar.logic';
 
 /**
  * The live KPI cards of the school dashboard (EDP-50). The server decides which cards the user may see and filters every number
@@ -121,6 +123,11 @@ export class DashboardKpisComponent {
     }
   }
 
+  /** The campus the drill-down opens with: the campus chosen on the dashboard, or none for every campus. */
+  protected campusQuery(): { campusId: string | null } {
+    return { campusId: this.selectedCampus() };
+  }
+
   /** The screen a card drills into, or null when the card has none. */
   protected drillDown(card: { key: string }): string | null {
     switch (card.key) {
@@ -136,6 +143,28 @@ export class DashboardKpisComponent {
   }
 
   /** Exports the cards on screen as CSV, so the file shows the same numbers as the page. */
+  /** The dashboard table as a PDF: the title, the campus and period on screen, then every row (EDP-50). */
+  protected exportPdf(): void {
+    const cards = this.cards();
+    if (!cards || this.isEmpty()) {
+      return;
+    }
+    const allCampuses = $localize`:@@dashboard.kpi.allCampuses:All campuses`;
+    const rows = kpiRows(cards, (card) => this.label(card), allCampuses, this.moneyCards());
+    const campus = this.campuses().find((option) => option.id === this.selectedCampus())?.name ?? allCampuses;
+    const from = this.from();
+    const to = this.to();
+    const period = from && to ? `${dateKey(from)} to ${dateKey(to)}` : $localize`:@@dashboard.kpi.allDates:All dates`;
+    const title = $localize`:@@dashboard.kpi.pdfTitle:School dashboard`;
+    const subtitle = `${campus} · ${period}`;
+    const url = URL.createObjectURL(kpiRowsToPdf(rows, title, subtitle));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'dashboard-kpis.pdf';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   protected exportCsv(): void {
     const cards = this.cards();
     if (!cards || this.isEmpty()) {

@@ -3,7 +3,11 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
+using EducationPortal.Application.StudentPortal.Commands.UploadMyHomeworkFile;
+using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkFile;
+using FluentValidation;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Domain.Academics;
 using EducationPortal.Domain.Constants;
@@ -100,6 +104,90 @@ public class GetMyHomeworkTests : TestBase
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
 
         var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = Guid.NewGuid() }));
+        refused.ModuleCode.ShouldBe(ModuleCode.Lms);
+    }
+
+    private static readonly byte[] PdfBytes = [.. "%PDF-1.4\n%fake homework\n"u8];
+    private static readonly byte[] PngBytes = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x00];
+
+    [Test]
+    public async Task ShouldStoreTheStudentsFileAndReturnItForDownload()
+    {
+        var setUp = await SetUpAsync("Homework File Store", "homework-file-store.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "../my work.pdf", Content = PdfBytes });
+
+        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId });
+        file.ContentType.ShouldBe("application/pdf");
+        file.FileName.ShouldBe("my work.pdf");
+        file.Content.ShouldBe(PdfBytes);
+    }
+
+    [Test]
+    public async Task ShouldReplaceTheEarlierFileWithANewUpload()
+    {
+        var setUp = await SetUpAsync("Homework File Replace", "homework-file-replace.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+        await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "first.pdf", Content = PdfBytes });
+
+        await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "second.png", Content = PngBytes });
+
+        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId });
+        file.ContentType.ShouldBe("image/png");
+        file.Content.ShouldBe(PngBytes);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAFileThatIsInfectedAndStoreNothing()
+    {
+        var setUp = await SetUpAsync("Homework File Infected", "homework-file-infected.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+        byte[] infected = [.. PdfBytes, .. System.Text.Encoding.ASCII.GetBytes(HomeworkFileScannerFake.EicarTestString)];
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "virus.pdf", Content = infected }));
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAFileThatIsNotAPdfPngOrJpegOrIsTooLarge()
+    {
+        var validator = new UploadMyHomeworkFileCommandValidator();
+        var assignmentId = Guid.NewGuid();
+
+        var notAllowed = await validator.ValidateAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "notes.exe", Content = "MZ fake program"u8.ToArray() });
+        notAllowed.IsValid.ShouldBeFalse();
+        notAllowed.Errors.Any(e => e.PropertyName == nameof(UploadMyHomeworkFileCommand.Content)).ShouldBeTrue();
+
+        var tooLarge = await validator.ValidateAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, Content = [.. PdfBytes, .. new byte[HomeworkFileRules.MaxBytes]] });
+        tooLarge.IsValid.ShouldBeFalse();
+        tooLarge.Errors.Any(e => e.PropertyName == nameof(UploadMyHomeworkFileCommand.Content)).ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnUploadForAnotherClassesHomework()
+    {
+        var setUp = await SetUpAsync("Homework File Other Class", "homework-file-other-class.localhost");
+        var otherAssignment = await TestApp.SendAsync<Guid>(Publish(setUp.OtherCourseId, setUp.CampusId, "Other class essay", Published.AddDays(1)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = otherAssignment, Content = PdfBytes }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnUploadWhenTheLmsModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Homework File No Module", "homework-file-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = Guid.NewGuid(), Content = PdfBytes }));
         refused.ModuleCode.ShouldBe(ModuleCode.Lms);
     }
 

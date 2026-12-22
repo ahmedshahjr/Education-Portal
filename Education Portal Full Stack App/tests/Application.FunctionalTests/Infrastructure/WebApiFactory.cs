@@ -45,6 +45,9 @@ public class WebApiFactory(string ownerConnectionString) : WebApplicationFactory
                 .AddSingleton<IWhatsAppSender, MessagingChannelFake>()
                 .RemoveAll<ISmsSender>()
                 .AddSingleton<ISmsSender, MessagingChannelFake>()
+                // Homework files are scanned by a fake that never leaves the test host (HomeworkFileScannerFake).
+                .RemoveAll<EducationPortal.Application.Common.Interfaces.IHomeworkFileScanner>()
+                .AddSingleton<EducationPortal.Application.Common.Interfaces.IHomeworkFileScanner, HomeworkFileScannerFake>()
                 .RemoveAll<ITenantSecretProvider>()
                 .AddScoped<ITenantSecretProvider, Security.FakeTenantSecretStore>()
                 // A test-only use case of the paid Fees module, so the module refusal can be checked end to end (ModuleDenialTests).

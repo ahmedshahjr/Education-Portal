@@ -10,6 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { ToastService } from '../../shared/services/toast.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
+import { ActivatedRoute } from '@angular/router';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
@@ -132,6 +133,11 @@ export class StudentDirectoryPage {
   ];
 
   constructor() {
+    // A dashboard drill-down names the campus to show; the server still checks it on every request.
+    const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('campusId');
+    if (requested) {
+      this.campusScope.select(requested);
+    }
     // Reload whenever the staff member picks another campus; the server still checks the campus on every request.
     effect(() => {
       const campusId = this.campusScope.selectedId();

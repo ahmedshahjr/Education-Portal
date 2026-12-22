@@ -35,7 +35,19 @@ public static class DependencyInjection
         // Excel reading and writing for the bulk student import (EDP-32). Stateless, so one instance serves every request.
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IStudentWorkbook, EducationPortal.Infrastructure.StudentImport.ClosedXmlStudentWorkbook>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.INoDuesCertificateRenderer, EducationPortal.Infrastructure.Documents.PdfSharpNoDuesCertificateRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPayslipRenderer, EducationPortal.Infrastructure.Documents.PdfPayslipRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeInvoicePdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeInvoiceRenderer>();
+
+        // Homework files are scanned by ClamAV when it is configured; otherwise uploads are refused (fail closed, EDP-61).
+        builder.Services.Configure<EducationPortal.Infrastructure.Scanning.ClamAvOptions>(builder.Configuration.GetSection(EducationPortal.Infrastructure.Scanning.ClamAvOptions.SectionName));
+        if (!string.IsNullOrWhiteSpace(builder.Configuration[$"{EducationPortal.Infrastructure.Scanning.ClamAvOptions.SectionName}:Host"]))
+        {
+            builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IHomeworkFileScanner, EducationPortal.Infrastructure.Scanning.ClamAvHomeworkFileScanner>();
+        }
+        else
+        {
+            builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IHomeworkFileScanner, EducationPortal.Infrastructure.Scanning.NotConfiguredHomeworkFileScanner>();
+        }
 
         builder.Services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
         // Every commercial change with its old and new values, in the same save (ADR-016).

@@ -675,6 +675,9 @@
   <data name="ExitAlreadyCompleted" xml:space="preserve">
     <value>تم إكمال إنهاء الخدمة هذا بالفعل.</value>
   </data>
+  <data name="PayslipRunNotApproved" xml:space="preserve">
+    <value>لا يتوفر كشف الراتب إلا بعد اعتماد مسير الرواتب.</value>
+  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>يجب أن تُنهي الأقسام الثلاثة إخلاء طرفها قبل إكمال إنهاء الخدمة.</value>
   </data>
@@ -930,5 +933,17 @@
   </data>
   <data name="ClubOnAnotherCampus" xml:space="preserve">
     <value>النادي يتبع فرعًا آخر.</value>
+  </data>
+  <data name="HomeworkFileTooLarge" xml:space="preserve">
+    <value>حجم الملف أكبر من 5 ميغابايت.</value>
+  </data>
+  <data name="HomeworkFileType" xml:space="preserve">
+    <value>يجب أن يكون الملف PDF أو PNG أو JPEG.</value>
+  </data>
+  <data name="HomeworkFileInfected" xml:space="preserve">
+    <value>لم يجتز الملف فحص البرامج الضارة، ولم يُحفظ.</value>
+  </data>
+  <data name="HomeworkNotUploadable" xml:space="preserve">
+    <value>يُسلَّم هذا الواجب ورقيًا، لذلك لا يُرفع ملف.</value>
   </data>
 </root>

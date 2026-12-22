@@ -25,6 +25,7 @@
   }
   @if (!isEmpty() && cards() !== null) {
     <button mat-stroked-button type="button" (click)="exportCsv()" i18n="@@dashboard.kpi.export">Export CSV</button>
+    <button mat-stroked-button type="button" (click)="exportPdf()" i18n="@@dashboard.kpi.exportPdf">Export PDF</button>
   }
 </div>
 
@@ -56,7 +57,7 @@
             </ul>
           }
           @if (drillDown(card); as link) {
-            <a mat-button [routerLink]="link" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
+            <a mat-button [routerLink]="link" [queryParams]="campusQuery()" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
           }
         </mat-card-content>
       </mat-card>
@@ -69,7 +70,7 @@
             <p class="mm-kpi-value">{{ total.amount | currency: total.currencyCode }}</p>
           }
           @if (drillDown(money); as link) {
-            <a mat-button [routerLink]="link" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
+            <a mat-button [routerLink]="link" [queryParams]="campusQuery()" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
           }
         </mat-card-content>
       </mat-card>

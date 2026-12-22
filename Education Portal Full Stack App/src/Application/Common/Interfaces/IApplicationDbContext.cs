@@ -106,6 +106,8 @@ public interface IApplicationDbContext
 
     DbSet<StudentTransportAllocation> StudentTransportAllocations { get; }
 
+    DbSet<RouteDelay> RouteDelays { get; }
+
     DbSet<ClubMembership> ClubMemberships { get; }
 
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }
@@ -113,6 +115,8 @@ public interface IApplicationDbContext
     DbSet<Assignment> Assignments { get; }
 
     DbSet<AssignmentSubmission> AssignmentSubmissions { get; }
+
+    DbSet<AssignmentSubmissionFile> AssignmentSubmissionFiles { get; }
 
     DbSet<GradingScale> GradingScales { get; }
 
@@ -134,6 +138,8 @@ public interface IApplicationDbContext
     DbSet<ExitClearance> ExitClearances { get; }
 
     DbSet<PayrollRun> PayrollRuns { get; }
+
+    DbSet<PayrollPosting> PayrollPostings { get; }
 
     DbSet<InventoryUnit> InventoryUnits { get; }
 

@@ -104,6 +104,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
 
+    public DbSet<PayrollPosting> PayrollPostings => Set<PayrollPosting>();
+
     public DbSet<InventoryUnit> InventoryUnits => Set<InventoryUnit>();
 
     public DbSet<AssetCustodyLog> AssetCustodyLogs => Set<AssetCustodyLog>();
@@ -180,6 +182,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<StudentTransportAllocation> StudentTransportAllocations => Set<StudentTransportAllocation>();
 
+    public DbSet<RouteDelay> RouteDelays => Set<RouteDelay>();
+
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
 
     public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();
@@ -218,6 +222,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<Assignment> Assignments => Set<Assignment>();
 
     public DbSet<AssignmentSubmission> AssignmentSubmissions => Set<AssignmentSubmission>();
+
+    public DbSet<AssignmentSubmissionFile> AssignmentSubmissionFiles => Set<AssignmentSubmissionFile>();
 
     public DbSet<AttendanceRegister> AttendanceRegisters => Set<AttendanceRegister>();
 

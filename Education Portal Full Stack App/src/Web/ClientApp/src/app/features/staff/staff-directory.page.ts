@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatSelectModule } from '@angular/material/select';
@@ -35,6 +35,7 @@ interface StaffRow {
 export class StaffDirectoryPage implements OnInit {
   private readonly client = inject(StaffProfilesClient);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly tracks = [StaffTrack.Teaching, StaffTrack.NonTeaching];
   protected readonly trackLabel = trackLabel;
@@ -76,7 +77,7 @@ export class StaffDirectoryPage implements OnInit {
 
   protected load(): void {
     this.loadError.set(null);
-    this.client.getStaffProfiles(this.track() ?? undefined, undefined).subscribe({
+    this.client.getStaffProfiles(this.track() ?? undefined, this.route.snapshot.queryParamMap.get('campusId') ?? undefined).subscribe({
       next: (list) => this.staff.set(list),
       error: (err: unknown) => this.loadError.set(problemMessages(err)[0] ?? ''),
     });

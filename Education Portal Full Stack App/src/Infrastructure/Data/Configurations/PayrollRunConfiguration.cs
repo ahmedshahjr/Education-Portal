@@ -32,3 +32,24 @@ public class PayrollRunConfiguration : IEntityTypeConfiguration<PayrollRun>
         builder.HasIndex(r => new { r.SchoolId, r.Status });
     }
 }
+
+public class PayrollPostingConfiguration : IEntityTypeConfiguration<PayrollPosting>
+{
+    public void Configure(EntityTypeBuilder<PayrollPosting> builder)
+    {
+        builder.ToTable("PayrollPostings");
+        builder.HasOne<School>().WithMany().HasForeignKey(p => p.SchoolId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(p => p.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(p => p.Run).WithMany().HasForeignKey(p => p.PayrollRunId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(p => p.JournalEntry).WithMany().HasForeignKey(p => p.JournalEntryId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(p => p.Gross).HasPrecision(18, 4);
+        builder.Property(p => p.Deductions).HasPrecision(18, 4);
+        builder.Property(p => p.Net).HasPrecision(18, 4);
+        builder.Property(p => p.LastError).HasMaxLength(PayrollPosting.ErrorMaxLength);
+
+        // One ledger entry per approved run, so a retry or a second job run never posts a run twice.
+        builder.HasIndex(p => p.PayrollRunId).IsUnique();
+        builder.HasIndex(p => new { p.SchoolId, p.Status });
+    }
+}
