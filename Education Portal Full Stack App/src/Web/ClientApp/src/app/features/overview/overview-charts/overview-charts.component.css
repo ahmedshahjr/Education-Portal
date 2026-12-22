@@ -1,0 +1,146 @@
+:host {
+  display: block;
+}
+
+.mm-overview-charts {
+  margin-bottom: var(--mm-space-6);
+}
+
+.mm-chart-card {
+  height: 100%;
+}
+
+.mm-chart-card__title {
+  margin: 0 0 var(--mm-space-4);
+  font-size: var(--mm-text-lg);
+  font-weight: 600;
+  color: var(--mm-text-primary);
+}
+
+.mm-chart-card__empty {
+  margin: 0;
+  color: var(--mm-text-secondary);
+}
+
+.mm-donut {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mm-space-6);
+}
+
+.mm-donut__svg {
+  inline-size: 180px;
+  block-size: 180px;
+  flex-shrink: 0;
+}
+
+.mm-donut__track {
+  fill: none;
+  stroke: var(--mm-border-color);
+  stroke-width: 14;
+}
+
+.mm-donut__segment {
+  fill: none;
+  stroke-width: 14;
+}
+
+.mm-donut__segment--active {
+  stroke: var(--mm-success);
+}
+
+.mm-donut__segment--inactive {
+  stroke: var(--mm-warning);
+}
+
+.mm-donut__total {
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--mm-text-primary);
+}
+
+.mm-chart-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-inline-size: 160px;
+}
+
+.mm-chart-legend__item {
+  display: flex;
+  align-items: center;
+  gap: var(--mm-space-2);
+  color: var(--mm-text-secondary);
+}
+
+.mm-chart-legend__swatch {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.mm-chart-legend__swatch--active {
+  background: var(--mm-success);
+}
+
+.mm-chart-legend__swatch--inactive {
+  background: var(--mm-warning);
+}
+
+.mm-chart-legend__label {
+  flex: 1;
+}
+
+.mm-chart-legend__value {
+  color: var(--mm-text-primary);
+}
+
+.mm-bar-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mm-bar-chart__row {
+  display: grid;
+  grid-template-columns: minmax(96px, 30%) 1fr auto;
+  align-items: center;
+  gap: var(--mm-space-3);
+}
+
+.mm-bar-chart__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mm-text-secondary);
+  text-align: start;
+}
+
+.mm-bar-chart__track {
+  display: block;
+  block-size: 10px;
+  border-radius: 999px;
+  background: var(--mm-border-color);
+  overflow: hidden;
+}
+
+.mm-bar-chart__fill {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--mm-primary);
+}
+
+.mm-bar-chart__value {
+  color: var(--mm-text-primary);
+  min-inline-size: 2ch;
+  text-align: end;
+}
