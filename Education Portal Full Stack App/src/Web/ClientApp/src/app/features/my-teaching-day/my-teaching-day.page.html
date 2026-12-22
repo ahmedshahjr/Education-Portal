@@ -94,4 +94,39 @@
     </mat-card-content>
   </mat-card>
 }
-
+@if (attendanceOn) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-my-day__heading" i18n="@@myTeachingDay.homeroomHeading">Homeroom sections</h2>
+      @if (homeroomsError(); as message) {
+        <app-empty-state
+          icon="alert-triangle"
+          title="Your homeroom sections could not be loaded"
+          i18n-title="@@myTeachingDay.homeroomLoadError"
+          [description]="message"
+          actionLabel="Try again"
+          i18n-actionLabel="@@common.tryAgain"
+          (action)="loadHomerooms()"
+        />
+      } @else if (homerooms(); as rows) {
+        @if (rows.length === 0) {
+          <app-empty-state
+            icon="users"
+            title="No homeroom sections"
+            i18n-title="@@myTeachingDay.homeroomEmpty"
+            description="You are not the homeroom teacher of any section."
+            i18n-description="@@myTeachingDay.homeroomEmptyDescription"
+          />
+        } @else {
+          <ul>
+            @for (row of rows; track row.id) {
+              <li i18n="@@myTeachingDay.homeroomRow">Class {{ row.level }}, {{ row.academicYear }}, section {{ row.section }}</li>
+            }
+          </ul>
+        }
+      } @else {
+        <app-loading-state />
+      }
+    </mat-card-content>
+  </mat-card>
+}
