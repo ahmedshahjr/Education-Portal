@@ -25,7 +25,8 @@ public static class SchoolSeeder
     /// <summary>Creates a UAE school with its administrator, a campus, the built-in roles and a teacher holding the Teacher role.</summary>
     /// <param name="withHrPayroll">Subscribes the school to the paid HR &amp; Payroll module (EDP-54 exits need it).</param>
     /// <param name="withAttendance">Subscribes the school to the paid Attendance module (My teaching day's register card needs it).</param>
-    public static async Task<SeededSchool> CreateSchoolWithTeacherAsync(bool withHrPayroll = false, bool withAttendance = false)
+    /// <param name="withFees">Subscribes the school to the paid Fees module (the counter and fee invoices need it).</param>
+    public static async Task<SeededSchool> CreateSchoolWithTeacherAsync(bool withHrPayroll = false, bool withAttendance = false, bool withFees = false)
     {
         var suffix = Guid.NewGuid().ToString("N")[..10];
         var domain = $"nav-{suffix}.localhost";
@@ -55,6 +56,11 @@ public static class SchoolSeeder
             if (withAttendance)
             {
                 paidModules.Add("Attendance");
+            }
+
+            if (withFees)
+            {
+                paidModules.Add("Fees");
             }
 
             if (paidModules.Count > 0)
@@ -118,6 +124,49 @@ public static class SchoolSeeder
 
     private static string AdministratorNewPassword(string suffix) => $"Navigation-Admin-Changed-{suffix}-2026!";
 
+    /// <summary>
+    /// Gives a school, created with <c>withFees</c>, one student with a billed invoice of 1000 for April 2026 at its first campus:
+    /// a fee head, a schedule for Class 1, the admission, the campus assignment and the bulk billing, all through the API as the
+    /// school administrator would do them.
+    /// </summary>
+    public static async Task SeedOpenFeeInvoiceAsync(SeededSchool school)
+    {
+        var webApi = AspireSetup.App.GetEndpoint(Services.WebApi);
+        using var admin = new SchoolClient(webApi, school.Domain);
+        await admin.LoginAsync(school.AdministratorEmail, school.AdministratorPassword);
+
+        var campusId = await admin.FirstCampusIdAsync();
+        var feeHeadId = await admin.PostAsync("/api/FeeHeads", new { code = "TUITION", name = "Tuition", taxClassification = "ZeroRated" });
+        await admin.PostAsync("/api/FeeSchedules", new
+        {
+            campusId,
+            academicYear = "2026-27",
+            level = "Class1",
+            feeHeadId,
+            amount = 1000,
+            dueDay = 5,
+            lateFeePerDay = 2,
+            lateFeeCap = 50,
+            siblingDiscountPercent = 0,
+        });
+        var studentId = await admin.PostAsync("/api/StudentAdmissions", new
+        {
+            firstName = "Sara",
+            lastName = "Student",
+            dateOfBirth = "2015-04-01",
+            gender = "Female",
+            fatherName = "Test Father",
+            nationality = "Emirati",
+            address = "1 Test Road",
+            city = "Dubai",
+            classApplied = "Class 1",
+            guardianPhone = "+971501234568",
+            admissionDate = "2026-03-01",
+        });
+        await admin.PutAsync($"/api/UserDetails/{studentId}/campuses", new { campusIds = new[] { campusId } });
+        await admin.PostAsync("/api/FeeInvoices/bill", new { campusId, academicYear = "2026-27", billingPeriod = "2026-04" });
+    }
+
     /// <summary>A cookie-keeping client for one host name (the school's domain or the master tenant's domain).</summary>
     private sealed class SchoolClient : IDisposable
     {
@@ -164,6 +213,13 @@ public static class SchoolSeeder
         }
 
         private Task<string> FindUaeCountryIdAsync() => FindCountryIdAsync(UnitedArabEmiratesName);
+
+        public async Task<string> FirstCampusIdAsync()
+        {
+            var json = await SendAsync(HttpMethod.Get, "/api/Campuses", null);
+            var campuses = json is JsonArray ? json.AsArray() : json!["items"]!.AsArray();
+            return campuses[0]!["id"]!.GetValue<string>();
+        }
 
         public async Task<string> FindRoleIdAsync(string name)
         {
