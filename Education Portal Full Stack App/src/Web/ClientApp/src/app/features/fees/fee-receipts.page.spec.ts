@@ -1,0 +1,65 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FeeReceiptsPage } from './fee-receipts.page';
+import { REVERSAL_REASON_MAX_LENGTH } from './fee-receipts.logic';
+
+const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+const receipt = (id: string, reversed: boolean) => ({
+  id,
+  number: `RCP-${id}`,
+  invoiceId: 'invoice-1',
+  invoiceNumber: 'INV-1',
+  campusId: 'campus-1',
+  amount: 300,
+  method: 'Cash',
+  receivedOn: '2026-04-10T00:00:00Z',
+  reference: null,
+  reversed,
+});
+
+describe('FeeReceiptsPage (integration)', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<FeeReceiptsPage>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [FeeReceiptsPage],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(FeeReceiptsPage);
+  });
+
+  afterEach(() => http.verify());
+
+  it('shows reversed receipts as reversed and offers only the active ones to reverse', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    const request = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')));
+    request.flush(json([receipt('a', true), receipt('b', false)]));
+
+    const page = fixture.componentInstance;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.reversible().map((r) => r.id)).toEqual(['b']);
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Reversed');
+    });
+  });
+
+  it('refuses a reason longer than the server limit before any request is sent', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    const request = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')));
+    request.flush(json([receipt('b', false)]));
+
+    const page = fixture.componentInstance;
+    page.form.patchValue({ receiptId: 'b', reason: 'X'.repeat(REVERSAL_REASON_MAX_LENGTH + 1) });
+    page.reverse();
+
+    expect(page.form.controls.reason.invalid).toBe(true);
+    http.expectNone((r) => r.method === 'POST');
+  });
+});

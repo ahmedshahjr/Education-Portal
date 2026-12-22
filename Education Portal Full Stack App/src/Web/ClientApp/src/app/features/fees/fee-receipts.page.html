@@ -1,0 +1,55 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <mat-form-field appearance="outline" class="fee-receipts__campus">
+      <mat-label i18n="@@fees.campus">Campus</mat-label>
+      <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+        @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (campusId() === null) {
+      <app-empty-state
+        icon="receipt"
+        title="Choose a campus"
+        i18n-title="@@fees.receipts.chooseCampus"
+        description="Receipts are kept per campus. Choose one to see them."
+        i18n-description="@@fees.receipts.chooseCampusDescription"
+      />
+    } @else if (loadError(); as message) {
+      <app-empty-state icon="alert-triangle" title="Receipts could not be loaded" i18n-title="@@fees.receipts.loadError" [description]="message" />
+    } @else {
+      <app-data-table
+        [data]="rows() ?? []"
+        [columns]="columns"
+        [loading]="rows() === null"
+        searchPlaceholder="Search receipts..."
+        i18n-searchPlaceholder="@@fees.receipts.search"
+        emptyTitle="No receipts"
+        i18n-emptyTitle="@@fees.receipts.none"
+        emptyDescription="Receipts appear here once a payment is taken at the counter."
+        i18n-emptyDescription="@@fees.receipts.noneDescription"
+      />
+
+      @if (reversible().length > 0) {
+        <h2 class="fee-receipts__heading" i18n="@@fees.receipts.reverseHeading">Reverse a receipt</h2>
+        <form class="fee-receipts__form" [formGroup]="form" (ngSubmit)="reverse()">
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@fees.receipts.receiptLabel">Receipt</mat-label>
+            <mat-select formControlName="receiptId">
+              @for (receipt of reversible(); track receipt.id) {
+                <mat-option [value]="receipt.id">{{ receipt.number }} ({{ receipt.amount }})</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@fees.receipts.reason">Reason</mat-label>
+            <input matInput formControlName="reason" [maxlength]="maxReason" />
+          </mat-form-field>
+          <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@fees.receipts.reverse">Reverse receipt</button>
+        </form>
+      }
+    }
+  </mat-card-content>
+</mat-card>
