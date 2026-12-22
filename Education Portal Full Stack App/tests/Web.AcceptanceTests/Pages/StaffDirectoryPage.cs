@@ -59,6 +59,12 @@ public class StaffDirectoryPage(IPage page) : BasePage(page)
         await Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
     }
 
+    public Task AssertClearanceStanding(string standing)
+        => Assertions.Expect(Page.Locator("tbody tr", new() { HasText = standing }).First).ToBeVisibleAsync();
+
+    public Task AssertExitStatus(string status)
+        => Assertions.Expect(Page.GetByText(status, new() { Exact = true })).ToBeVisibleAsync();
+
     public Task AssertBankAccountEndsWith(string last4)
         => Assertions.Expect(Page.GetByText($"Bank account ending in {last4}")).ToBeVisibleAsync();
 }

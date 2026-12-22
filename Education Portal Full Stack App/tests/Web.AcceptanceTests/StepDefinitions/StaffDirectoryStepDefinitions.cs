@@ -64,6 +64,18 @@ public sealed class StaffDirectoryStepDefinitions(IObjectContainer container)
     public Task WhenTheSchoolAdministratorSavesTheBankAccount(string iban)
         => Staff.SaveBankAccount(iban);
 
+    [When("the school administrator opens the {string} tab")]
+    public Task WhenTheSchoolAdministratorOpensTheTab(string name)
+        => Staff.OpenTab(name);
+
+    [Then("the clearances tab shows a clearance with standing {string}")]
+    public Task ThenTheClearancesTabShowsTheStanding(string standing)
+        => Staff.AssertClearanceStanding(standing);
+
+    [Then("the exit tab shows the status {string}")]
+    public Task ThenTheExitTabShowsTheStatus(string status)
+        => Staff.AssertExitStatus(status);
+
     [Then("the bank account shows it ends in {string}")]
     public Task ThenTheBankAccountEndsIn(string last4)
         => Staff.AssertBankAccountEndsWith(last4);
