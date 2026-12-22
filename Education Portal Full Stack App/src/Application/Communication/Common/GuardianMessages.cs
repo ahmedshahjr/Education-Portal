@@ -18,8 +18,8 @@ public static class GuardianMessages
     /// <summary>Which guardian flag decides whether a guardian is reached.</summary>
     public enum Notice
     {
-        Academic,
-        Financial,
+        Academic = 1,
+        Financial = 2,
     }
 
     /// <summary>
