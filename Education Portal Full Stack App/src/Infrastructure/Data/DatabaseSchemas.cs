@@ -98,6 +98,7 @@ public static class DatabaseSchemas
         [typeof(FeeInstallment)] = Fees,
         [typeof(FeeReceipt)] = Fees,
         [typeof(FeeReceiptReversal)] = Fees,
+        [typeof(FeeReceiptPosting)] = Fees,
         [typeof(SyncOperation)] = Sync,
         [typeof(DualPaymentConflict)] = Sync,
 

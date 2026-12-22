@@ -154,6 +154,8 @@ public interface IApplicationDbContext
 
     DbSet<FeePosting> FeePostings { get; }
 
+    DbSet<FeeReceiptPosting> FeeReceiptPostings { get; }
+
     DbSet<FeeInstallment> FeeInstallments { get; }
     DbSet<SchoolPhoto> SchoolPhotos { get; }
     DbSet<AdmissionEnquiry> AdmissionEnquiries { get; }
