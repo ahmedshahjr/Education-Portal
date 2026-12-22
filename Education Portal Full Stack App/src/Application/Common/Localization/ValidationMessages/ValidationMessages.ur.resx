@@ -675,6 +675,9 @@
   <data name="ExitAlreadyCompleted" xml:space="preserve">
     <value>یہ اخراج پہلے ہی مکمل ہو چکا ہے۔</value>
   </data>
+  <data name="PayslipRunNotApproved" xml:space="preserve">
+    <value>پے سلپ صرف اس وقت دستیاب ہے جب پے رول رن منظور ہو جائے۔</value>
+  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>اخراج مکمل کرنے سے پہلے تینوں محکموں کو کلیئر کرنا ہوگا۔</value>
   </data>

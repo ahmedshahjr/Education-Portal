@@ -122,6 +122,29 @@ public static class SchoolSeeder
         return new SeededSchool(domain, teacherEmail, adminEmail, AdministratorNewPassword(suffix));
     }
 
+    /// <summary>Creates a UAE school with its administrator, a teacher and one open class (Class 1, 2026-27) at its campus, for the homeroom scenario.</summary>
+    public static async Task<SeededSchool> CreateSchoolWithClassAndTeacherAsync()
+    {
+        var school = await CreateSchoolWithTeacherAsync();
+        var webApi = AspireSetup.App.GetEndpoint(Services.WebApi);
+        using var admin = new SchoolClient(webApi, school.Domain);
+        await admin.LoginAsync(school.AdministratorEmail, school.AdministratorPassword);
+        await admin.PostAsync("/api/ClassOfferings", new
+        {
+            campusId = await admin.FirstCampusIdAsync(),
+            level = "Class1",
+            academicYear = "2026-27",
+            monthlyFee = 1000,
+            admissionFee = (decimal?)null,
+            currencyCode = "AED",
+            seatsTotal = 30,
+            seatsAvailable = 30,
+            status = "Open",
+            showFee = true,
+        });
+        return school;
+    }
+
     private static string AdministratorNewPassword(string suffix) => $"Navigation-Admin-Changed-{suffix}-2026!";
 
     /// <summary>

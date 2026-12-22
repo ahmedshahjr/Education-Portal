@@ -1,10 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { StaffDirectoryPage } from './staff-directory.page';
+
+/** The campus a dashboard drill-down names in the URL; null when none. Set by a test before the page is created. */
+let requestedCampus: string | null = null;
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -24,7 +27,13 @@ const teacher = {
 const setup = () => {
   TestBed.configureTestingModule({
     imports: [StaffDirectoryPage],
-    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideRouter([]),
+      { provide: API_BASE_URL, useValue: '' },
+      { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(requestedCampus ? { campusId: requestedCampus } : {}); } } } },
+    ],
   });
   const fixture = TestBed.createComponent(StaffDirectoryPage);
   return { fixture, http: TestBed.inject(HttpTestingController), element: fixture.nativeElement as HTMLElement };
@@ -69,5 +78,16 @@ describe('StaffDirectoryPage', () => {
       fixture.detectChanges();
       expect(element.querySelector('[role="alert"]')?.textContent).toContain('You do not have permission to do this.');
     });
+  });
+
+  it('lists only the campus that the dashboard drill-down names', () => {
+    requestedCampus = 'campus-1';
+    try {
+      const { fixture, http } = setup();
+      fixture.detectChanges();
+      http.expectOne((r) => r.url === '/api/StaffProfiles?campusId=campus-1').flush(json([]));
+    } finally {
+      requestedCampus = null;
+    }
   });
 });

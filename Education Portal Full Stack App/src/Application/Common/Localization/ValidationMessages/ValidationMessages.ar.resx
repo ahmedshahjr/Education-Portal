@@ -675,6 +675,9 @@
   <data name="ExitAlreadyCompleted" xml:space="preserve">
     <value>تم إكمال إنهاء الخدمة هذا بالفعل.</value>
   </data>
+  <data name="PayslipRunNotApproved" xml:space="preserve">
+    <value>لا يتوفر كشف الراتب إلا بعد اعتماد مسير الرواتب.</value>
+  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>يجب أن تُنهي الأقسام الثلاثة إخلاء طرفها قبل إكمال إنهاء الخدمة.</value>
   </data>

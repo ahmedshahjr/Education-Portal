@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -36,6 +37,7 @@ export class FeeReceiptsPage {
   private readonly campusesClient = inject(CampusesClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -64,6 +66,11 @@ export class FeeReceiptsPage {
   readonly reversible = () => (this.rows() ?? []).filter((r) => !r.reversed);
 
   constructor() {
+    // A dashboard drill-down names the campus to show; the server still checks it on every request.
+    const requested = this.route.snapshot.queryParamMap.get('campusId');
+    if (requested) {
+      this.selectCampus(requested);
+    }
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
   }
 

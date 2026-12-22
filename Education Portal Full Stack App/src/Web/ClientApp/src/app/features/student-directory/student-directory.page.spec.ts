@@ -2,10 +2,16 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
+import { ToastService } from '../../shared/services/toast.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { StudentDirectoryPage } from './student-directory.page';
+
+/** The campus a dashboard drill-down names in the URL; null when none. Set by a test before the page is created. */
+let requestedCampus: string | null = null;
+const select = vi.fn();
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -45,7 +51,9 @@ const setup = (campusId = 'campus-1') => {
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: API_BASE_URL, useValue: '' },
-      { provide: CampusScopeService, useValue: { selectedId: signal(campusId) } },
+      { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+      { provide: CampusScopeService, useValue: { selectedId: signal(campusId), select } },
+      { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(requestedCampus ? { campusId: requestedCampus } : {}); } } } },
     ],
   });
   const fixture = TestBed.createComponent(StudentDirectoryPage);
@@ -162,5 +170,18 @@ describe('StudentDirectoryPage', () => {
         .forEach((r) => r.flush(json(r.request.url === '/api/Students/stu-1' ? profile : [student])));
       http.verify();
     });
+  });
+
+  it('selects the campus that the dashboard drill-down names', () => {
+    requestedCampus = 'campus-2';
+    select.mockClear();
+    try {
+      const { fixture, http } = setup('campus-1');
+      fixture.detectChanges();
+      expect(select).toHaveBeenCalledWith('campus-2');
+      http.match(() => true).forEach((r) => r.flush(json([])));
+    } finally {
+      requestedCampus = null;
+    }
   });
 });
