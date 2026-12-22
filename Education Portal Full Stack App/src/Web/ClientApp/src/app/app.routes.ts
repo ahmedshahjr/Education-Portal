@@ -509,6 +509,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/attendance/attendance-register.page').then((m) => m.AttendanceRegisterPage),
       },
       {
+        path: 'homework',
+        canActivate: [rightsGuard(MODULE_CODES.lms, AccessRight.View), moduleGuard(MODULE_CODES.lms)],
+        loadComponent: () => import('./features/homework/homework-assignments.page').then((m) => m.HomeworkAssignmentsPage),
+      },
+      {
         path: 'timetable',
         canActivate: [
           rightsGuard(MODULE_CODES.timetable, AccessRight.View),

@@ -68,6 +68,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'year-end-promotions', label: $localize`:@@nav.yearEndPromotions:Year-end promotion`, icon: 'check-square', route: '/year-end-promotions', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.Approve },
       { id: 'exam-terms', label: $localize`:@@nav.examTerms:Exam terms`, icon: 'check-square', route: '/exam-terms', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
       { id: 'attendance', label: $localize`:@@nav.attendance:Attendance`, icon: 'check-square', route: '/attendance', access: 'school-user', module: MODULE_CODES.attendance, right: AccessRight.View },
+      { id: 'homework', label: $localize`:@@nav.homework:Homework`, icon: 'file-text', route: '/homework', access: 'school-user', module: MODULE_CODES.lms, right: AccessRight.View },
       { id: 'timetable', label: $localize`:@@nav.timetable:Timetable`, icon: 'clock', route: '/timetable', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
       { id: 'substitutes', label: $localize`:@@nav.substitutes:Substitute teachers`, icon: 'user-plus', route: '/timetable/substitutes', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
       { id: 'my-teaching-day', label: $localize`:@@nav.myTeachingDay:My teaching day`, icon: 'clock', route: '/my-teaching-day', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
