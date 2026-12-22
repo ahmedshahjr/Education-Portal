@@ -4,6 +4,9 @@ import { map, Observable } from 'rxjs';
 import { API_BASE_URL, DashboardKpisDto } from '../../../web-api-client';
 import { dateKey } from '../../academic-calendar/academic-calendar.logic';
 
+/** A card set the user can pick. The server shows only the cards of that set, and never more than the user's rights allow. */
+export type DashboardViewName = 'All' | 'Principal' | 'Accountant';
+
 /**
  * Reads the dashboard KPI cards with the period as `yyyy-MM-dd` query values. The generated client sends a date as an ISO
  * timestamp in a query string, which the server does not read as a calendar date, so this service builds the query itself
@@ -14,8 +17,8 @@ export class DashboardKpisApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL, { optional: true }) ?? '';
 
-  kpis(campusId: string | null, from: Date | null, to: Date | null): Observable<DashboardKpisDto> {
-    let params = new HttpParams();
+  kpis(campusId: string | null, from: Date | null, to: Date | null, view: DashboardViewName): Observable<DashboardKpisDto> {
+    let params = new HttpParams().set('view', view);
     if (campusId) {
       params = params.set('campusId', campusId);
     }

@@ -115,6 +115,21 @@ describe('DashboardKpisComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).not.toBeNull();
   });
 
+  it('asks the server for the chosen card set and shows only that set', async () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [studentsCard, staffCard], moneyCards: [] });
+    answerCampuses();
+
+    fixture.componentInstance['chooseView']('Accountant');
+
+    const sent = http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis'));
+    expect(sent.request.params.get('view')).toBe('Accountant');
+    sent.flush({ cards: [], moneyCards: [feesCard] });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.mm-kpi-label')?.textContent).toContain('Fees collected');
+  });
+
   it('shows the empty message when the user may see no card', async () => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();

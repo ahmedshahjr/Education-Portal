@@ -1,0 +1,17 @@
+namespace EducationPortal.Domain.Enums;
+
+/// <summary>
+/// The dashboard card set a user picks (EDP-50). A view only chooses which cards are shown; each card is still checked against
+/// the module and the View right, so a view never shows a figure the user may not see.
+/// </summary>
+public enum DashboardView
+{
+    /// <summary>Every card the user may see.</summary>
+    All = 0,
+
+    /// <summary>The principal's cards: students and staff.</summary>
+    Principal = 1,
+
+    /// <summary>The accountant's cards: fees collected.</summary>
+    Accountant = 2,
+}

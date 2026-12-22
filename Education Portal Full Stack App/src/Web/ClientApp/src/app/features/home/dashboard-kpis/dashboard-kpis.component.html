@@ -1,6 +1,14 @@
 <div class="mm-kpi-toolbar">
   <app-campus-filter [campuses]="campuses()" (selected)="choose($event)" />
   <mat-form-field appearance="outline" class="mm-kpi-period">
+    <mat-label i18n="@@dashboard.kpi.viewLabel">Card set</mat-label>
+    <mat-select [value]="view()" (valueChange)="chooseView($event)">
+      @for (option of viewOptions; track option) {
+        <mat-option [value]="option">{{ viewLabel(option) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="mm-kpi-period">
     <mat-label i18n="@@dashboard.kpi.periodFrom">From</mat-label>
     <input matInput [matDatepicker]="fromPicker" [value]="from()" (dateChange)="choosePeriod($event.value, to())" />
     <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />

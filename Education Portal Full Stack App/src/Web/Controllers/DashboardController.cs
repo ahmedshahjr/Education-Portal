@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
+using EducationPortal.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EducationPortal.Web.Controllers;
@@ -16,9 +17,10 @@ public class DashboardController(IRequestRules rules, GetDashboardKpisQueryHandl
         [FromQuery] Guid? campusId,
         [FromQuery] DateOnly? fromDate,
         [FromQuery] DateOnly? toDate,
+        [FromQuery] DashboardView view,
         CancellationToken cancellationToken)
     {
-        var query = new GetDashboardKpisQuery { CampusId = campusId, FromDate = fromDate, ToDate = toDate };
+        var query = new GetDashboardKpisQuery { CampusId = campusId, FromDate = fromDate, ToDate = toDate, View = view };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getKpis.Handle(query, cancellationToken));
     }

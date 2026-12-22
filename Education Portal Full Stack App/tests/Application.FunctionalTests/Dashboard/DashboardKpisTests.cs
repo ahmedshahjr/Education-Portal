@@ -159,6 +159,27 @@ public class DashboardKpisTests : TestBase
         dashboard.MoneyCards.ShouldBeEmpty();
     }
 
+    [Test]
+    public async Task ShouldShowOnlyTheCardsOfTheChosenViewAndNeverWiderThanTheRights()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Dashboard Views", "dashboard-views.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Hira", "Anwar", "+15555550804", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 100m));
+
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+        principal.Cards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.ActiveStudentsKey, GetDashboardKpisQueryHandler.ActiveStaffKey]);
+        principal.MoneyCards.ShouldBeEmpty();
+
+        var accountant = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        accountant.Cards.ShouldBeEmpty();
+        accountant.MoneyCards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.FeesCollectedKey]);
+
+        var all = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        all.Cards.Count.ShouldBe(2);
+        all.MoneyCards.Count.ShouldBe(1);
+    }
+
     private static CreateStudentAdmissionCommand AdmissionFor(string firstName) => new()
     {
         FirstName = firstName,
