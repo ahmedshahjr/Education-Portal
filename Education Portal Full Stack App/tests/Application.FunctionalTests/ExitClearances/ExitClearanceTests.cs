@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
+using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
 using EducationPortal.Application.ExitClearances.Commands.CompleteExitClearance;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.ExitClearances.Queries.GetExitClearances;
@@ -35,6 +36,7 @@ public class ExitClearanceTests : TestBase
         var campus = await MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
         var teacher = await StaffAsync(school.Id, "Sara", "Ahmed");
+        await RequestLoanAsync(campus, teacher);
 
         var exit = await TestApp.SendAsync<Guid>(Start(campus, teacher));
 
@@ -194,6 +196,7 @@ public class ExitClearanceTests : TestBase
         var campus = await MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
         var teacher = await StaffAsync(school.Id, "Ali", "Khan");
+        await RequestLoanAsync(campus, teacher);
         var exit = await TestApp.SendAsync<Guid>(Start(campus, teacher));
 
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new GetNoDuesCertificateQuery { ExitId = exit }));
@@ -254,6 +257,17 @@ public class ExitClearanceTests : TestBase
 
     private static async Task<IReadOnlyList<ExitClearanceDto>> ListAsync(Guid? campus) =>
         await TestApp.SendAsync<IReadOnlyList<ExitClearanceDto>>(new GetExitClearancesQuery { CampusId = campus });
+
+    /// <summary>A loan waiting for a decision keeps the Loans department open until the principal's manual sign-off (EDP-54, EDP-16).</summary>
+    private static Task<Guid> RequestLoanAsync(Guid campus, Guid staff) => TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand
+    {
+        StaffId = staff,
+        CampusId = campus,
+        Principal = 500m,
+        InstallmentCount = 2,
+        StartRecoveryMonth = new DateOnly(2027, 2, 1),
+        Reason = "Advance.",
+    });
 
     private static async Task<Guid> StaffAsync(int schoolId, string firstName, string lastName) =>
         await PersonAsync(schoolId, firstName, UserType.Teacher, lastName);

@@ -5,6 +5,7 @@ using EducationPortal.Application.ExitClearances.Commands.RecheckExitClearance;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.ExitClearances.Queries.GetExitClearances;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
 using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
 using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
@@ -19,8 +20,8 @@ using Shouldly;
 namespace EducationPortal.Application.FunctionalTests.ExitClearances;
 
 /// <summary>
-/// The automatic checks of the exit (EDP-54): the Library and Inventory departments clear by themselves when the leaving person
-/// holds no book and no asset, and the recheck clears them once they are returned. Loans stays a manual sign-off.
+/// The automatic checks of the exit (EDP-54): the Library, Inventory and Loans departments clear by themselves when the leaving
+/// person holds no book, no asset and no open employee loan, and the Library and Inventory recheck clears them once returned.
 /// </summary>
 public class ExitAutomaticClearanceTests : TestBase
 {
@@ -37,8 +38,33 @@ public class ExitAutomaticClearanceTests : TestBase
         var exit = (await ListAsync(campus)).Single();
         exit.Library.Cleared.ShouldBeTrue();
         exit.Inventory.Cleared.ShouldBeTrue();
-        exit.Loans.Cleared.ShouldBeFalse("Loans waits for EDP-16 and stays a manual sign-off");
-        exit.Status.ShouldBe(ExitClearanceStatus.InProgress);
+        exit.Loans.Cleared.ShouldBeTrue();
+        exit.Status.ShouldBe(ExitClearanceStatus.Cleared);
+    }
+
+    [Test]
+    public async Task ShouldLeaveLoansOpenWhileALoanIsWaitingForADecision()
+    {
+        var school = await SetUpSchoolAsync("Auto Loans", "auto-loans.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await TestApp.PersonAsync(school.Id, "Hina", UserType.Teacher, "Malik");
+        await TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand
+        {
+            StaffId = teacher,
+            CampusId = campus,
+            Principal = 1000m,
+            InstallmentCount = 2,
+            StartRecoveryMonth = new DateOnly(2027, 2, 1),
+            Reason = "Advance for a family emergency.",
+        });
+
+        await TestApp.SendAsync<Guid>(Start(campus, teacher));
+
+        var exit = (await ListAsync(campus)).Single();
+        exit.Loans.Cleared.ShouldBeFalse();
+        exit.Library.Cleared.ShouldBeTrue();
+        exit.Inventory.Cleared.ShouldBeTrue();
     }
 
     [Test]
