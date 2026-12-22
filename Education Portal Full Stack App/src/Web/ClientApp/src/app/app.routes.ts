@@ -592,6 +592,18 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'my-homework',
+        canActivate: [
+          authGuard,
+          rightsGuard(MODULE_CODES.lms, AccessRight.View),
+          moduleGuard(MODULE_CODES.lms),
+        ],
+        loadComponent: () =>
+          import('./features/student-homework/student-homework.page').then(
+            (m) => m.StudentHomeworkPage,
+          ),
+      },
+      {
         path: 'my-attendance',
         canActivate: [
           authGuard,

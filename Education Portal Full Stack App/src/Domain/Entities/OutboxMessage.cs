@@ -63,10 +63,15 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
     /// <summary>True when the dispatcher should try to send this message at <paramref name="now"/>.</summary>
     public bool IsDue(DateTimeOffset now) => (Status is OutboxStatus.Queued or OutboxStatus.Retrying) && NextAttemptAt <= now;
 
-    public void MarkSent(DateTimeOffset sentAt)
+    /// <summary>
+    /// Marks the message sent. <paramref name="deliveredVia"/> is the channel that actually carried it when that is not
+    /// <see cref="Channel"/> (a WhatsApp message sent by SMS, or an SMS that fell back to the inbox); null means the channel asked for.
+    /// </summary>
+    public void MarkSent(DateTimeOffset sentAt, OutboxChannel? deliveredVia = null)
     {
         Status = OutboxStatus.Sent;
         SentAt = sentAt.ToUniversalTime();
+        DeliveredVia = deliveredVia ?? Channel;
         LastError = null;
     }
 
@@ -134,6 +139,9 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
     public DateTimeOffset NextAttemptAt { get; private set; }
 
     public DateTimeOffset? SentAt { get; private set; }
+
+    /// <summary>The channel that carried a sent message, which differs from <see cref="Channel"/> after a failover.</summary>
+    public OutboxChannel? DeliveredVia { get; private set; }
 
     public DateTimeOffset? DeadLetteredAt { get; private set; }
 

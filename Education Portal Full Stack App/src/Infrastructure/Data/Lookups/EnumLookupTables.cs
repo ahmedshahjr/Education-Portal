@@ -13,7 +13,7 @@ public static class EnumLookupTables
     /// tests (Respawn) leaves them alone.
     /// </summary>
     public static IReadOnlyList<string> Tables { get; } =
-        ["SecurityAuditEventTypes", "SecurityAuditOutcomes", "BrandingImageKinds", "SchoolRequestStatuses", "StateTypes", "BillingCycles", "SubscriptionStatuses", "TenantModuleStatuses", "DataRegions", "InvoiceStatuses", "PaymentMethods", "AddOnRequestStatuses", "ChangeAuditActions", "CampusKinds", "UserTypes", "Genders", "ModuleCodes", "SchoolGenderPolicies", "CurriculumKinds", "FacilityKinds", "ClassLevels", "AdmissionStatuses", "PhotoKinds", "EnquiryChannels", "EnquiryStatuses", "FollowUpKinds", "VisitStatuses", "ReviewStatuses", "ReviewerRelations", "Weekdays", "EventAudiences", "AcademicYearStatuses", "HolidayTypes", "HolidayAudiences", "CalendarEventTypes", "CalendarEventAudiences", "DaysOfWeek", "IdentityDocumentTypes", "DataLockSections", "PeriodLockChangeKinds", "StudentImportOutcomes", "StudentStatuses", "StaffTracks", "StaffContractTypes", "NonTeachingDepartments", "ShiftRosters", "ExitTypes", "ClearanceTypes", "ClearanceStatuses", "FeeTaxClassifications", "AccountTypes", "InventoryStatuses", "FeeConcessionKinds", "FeeConcessionStatuses", "FeeDiscountTypes", "FeeInvoiceStatuses", "VoucherTypes", "JournalSources", "JournalStatuses", "OutboxChannels", "OutboxStatuses", "LibraryCopyStatuses", "LibraryBorrowerTypes", "AttendanceStatuses", "StaffAttendanceStatuses", "FeePostingStatuses", "SalaryChangeStatuses", "MarkSheetStatuses", "LeaveTypes", "LeaveStatuses", "AssignmentSubmissionModes", "ClubCategories", "AchievementCategories"];
+        ["SecurityAuditEventTypes", "SecurityAuditOutcomes", "BrandingImageKinds", "SchoolRequestStatuses", "StateTypes", "BillingCycles", "SubscriptionStatuses", "TenantModuleStatuses", "DataRegions", "InvoiceStatuses", "PaymentMethods", "AddOnRequestStatuses", "ChangeAuditActions", "CampusKinds", "UserTypes", "Genders", "ModuleCodes", "SchoolGenderPolicies", "CurriculumKinds", "FacilityKinds", "ClassLevels", "AdmissionStatuses", "PhotoKinds", "EnquiryChannels", "EnquiryStatuses", "FollowUpKinds", "VisitStatuses", "ReviewStatuses", "ReviewerRelations", "Weekdays", "EventAudiences", "AcademicYearStatuses", "HolidayTypes", "HolidayAudiences", "CalendarEventTypes", "CalendarEventAudiences", "DaysOfWeek", "IdentityDocumentTypes", "DataLockSections", "PeriodLockChangeKinds", "StudentImportOutcomes", "StudentStatuses", "StaffTracks", "StaffContractTypes", "NonTeachingDepartments", "ShiftRosters", "ExitTypes", "ClearanceTypes", "ClearanceStatuses", "FeeTaxClassifications", "AccountTypes", "InventoryStatuses", "FeeConcessionKinds", "FeeConcessionStatuses", "FeeDiscountTypes", "FeeInvoiceStatuses", "VoucherTypes", "JournalSources", "JournalStatuses", "OutboxChannels", "OutboxStatuses", "LibraryCopyStatuses", "LibraryBorrowerTypes", "AttendanceStatuses", "StaffAttendanceStatuses", "FeePostingStatuses", "SalaryChangeStatuses", "MarkSheetStatuses", "LeaveTypes", "LeaveStatuses", "AssignmentSubmissionModes", "EnrolmentStatuses", "ClubCategories", "AchievementCategories"];
 
     internal static void Configure(ModelBuilder builder)
     {
@@ -95,6 +95,7 @@ public static class EnumLookupTables
         Map<JournalEntry, JournalStatus>(builder, Tables[58], e => e.Status);
         Map<OutboxMessage, OutboxChannel>(builder, Tables[59], m => m.Channel);
         Map<OutboxMessage, OutboxStatus>(builder, Tables[60], m => m.Status);
+        Reference<OutboxMessage, OutboxChannel?>(builder, m => m.DeliveredVia);
         Map<LibraryBookCopy, LibraryCopyStatus>(builder, Tables[61], c => c.Status);
         Map<LibraryLoan, LibraryBorrowerType>(builder, Tables[62], l => l.BorrowerType);
         Map<AttendanceMark, AttendanceStatus>(builder, Tables[63], m => m.Status);
@@ -105,8 +106,9 @@ public static class EnumLookupTables
         Map<LeaveApplication, LeaveType>(builder, Tables[68], a => a.Type);
         Map<LeaveApplication, LeaveStatus>(builder, Tables[69], a => a.Status);
         Map<Assignment, AssignmentSubmissionMode>(builder, Tables[70], a => a.SubmissionMode);
-        Map<Club, ClubCategory>(builder, Tables[71], c => c.Category);
-        Map<StudentAchievement, AchievementCategory>(builder, Tables[72], a => a.Category);
+        Map<Enrolment, EnrolmentStatus>(builder, Tables[71], e => e.Status);
+        Map<Club, ClubCategory>(builder, Tables[72], c => c.Category);
+        Map<StudentAchievement, AchievementCategory>(builder, Tables[73], a => a.Category);
     }
 
     // A nullable enum column (TColumn is TEnum?) is allowed to be empty; its lookup table is the one of TEnum.
