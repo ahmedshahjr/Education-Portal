@@ -13,7 +13,8 @@ namespace EducationPortal.Application.StudentStatusChanges.Commands.ChangeStuden
 
 /// <summary>
 /// Suspends, reinstates, withdraws or transfers out a student (EDP-30). Suspension and reinstatement need the Students Edit
-/// right; withdrawal and transfer out also need the Approve right, and issue the next Transfer Certificate (TC-YYYY-NNNN).
+/// right; withdrawal and transfer out also need the Approve right, refuse while the student holds a library book or a school asset,
+/// and issue the next Transfer Certificate (TC-YYYY-NNNN).
 /// The right is checked on every campus where the student is enrolled. The change is kept in the status history.
 /// </summary>
 [Authorize(Module = ModuleCode.Students, Right = AccessRight.Edit)]
@@ -101,6 +102,17 @@ public class ChangeStudentStatusCommandHandler
         if (request.EffectiveDate < profile.AdmissionDate)
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.EffectiveDate), ValidationMessages.StudentStatusDateBeforeAdmission)]);
+        }
+
+        // A student who still holds a library book or a school asset cannot leave (EDP-20).
+        if (leaving)
+        {
+            var hasOpenLoan = await _context.LibraryLoans.AnyAsync(l => l.BorrowerUserDetailsId == profile.UserDetailsId && l.ReturnDate == null, cancellationToken);
+            var holdsAsset = await _context.AssetCustodyLogs.AnyAsync(l => l.UserDetailsId == profile.UserDetailsId && l.ReturnedOn == null, cancellationToken);
+            if (hasOpenLoan || holdsAsset)
+            {
+                throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.Status), ValidationMessages.StudentStatusItemsOutstanding)]);
+            }
         }
 
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);

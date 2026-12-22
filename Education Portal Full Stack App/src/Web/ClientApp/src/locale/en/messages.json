@@ -679,6 +679,8 @@
     "dataLocks.section.feesCollection": "Fees: receipts and reversals",
     "dataLocks.section.feesConcessions": "Fees: discounts and scholarships",
     "dataLocks.section.hrPayrollRuns": "HR: payroll runs and loan recovery",
+    "dataLocks.section.libraryCirculation": "Library: loans, returns and write-offs",
+    "dataLocks.section.inventoryCustody": "Inventory: asset custody and retirement",
     "dataLocks.section.hrStaffAttendanceAndLeaves": "HR: staff attendance and leaves",
     "dataLocks.section.studentsEnrolments": "Students: section enrolments and transfers",
     "dataLocks.section.studentsJoining": "Students: admission and joining date",

@@ -679,6 +679,8 @@
     "dataLocks.section.feesCollection": "فیس: رسیدیں اور واپسیاں",
     "dataLocks.section.feesConcessions": "فیس: رعایتیں اور وظائف",
     "dataLocks.section.hrPayrollRuns": "ایچ آر: تنخواہوں کے رن اور قرض کی وصولی",
+    "dataLocks.section.libraryCirculation": "لائبریری: قرض، واپسی اور تلافی",
+    "dataLocks.section.inventoryCustody": "انوینٹری: اثاثوں کی تحویل اور ریٹائرمنٹ",
     "dataLocks.section.hrStaffAttendanceAndLeaves": "ایچ آر: عملے کی حاضری اور رخصتیں",
     "dataLocks.section.studentsEnrolments": "طلبہ: سیکشن میں اندراج اور تبادلے",
     "dataLocks.section.studentsJoining": "طلبہ: داخلے اور شمولیت کی تاریخ",

@@ -1,7 +1,8 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.Library.Commands.AddLibraryBook;
 using EducationPortal.Application.Library.Commands.IssueLibraryLoan;
 using EducationPortal.Application.Library.Commands.ReturnLibraryLoan;
@@ -239,6 +240,25 @@ public class LibraryCirculationTests : TestBase
         var campusOfThree = await TestApp.MainCampusPublicIdAsync(three.Id);
         TestApp.UseTenant(three.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new AddLibraryBookCommand { CampusId = campusOfThree, Title = "T", Author = "A", Category = "C", Barcodes = ["M-1"] }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseLendingAndReturningOnACampusWhoseLibraryCutoffCoversToday()
+    {
+        var school = await SetUpSchoolAsync("Library Lock", "library-lock.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Zain", UserType.Student);
+        await AddBookAsync(campus, "BK-LOCK-1");
+        await AddBookAsync(campus, "BK-LOCK-2");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-LOCK-1", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+
+        // The Library circulation section is closed through today (EDP-6).
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.LibraryCirculation, CutoffDate = DateOnly.FromDateTime(DateTime.UtcNow) });
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "BK-LOCK-2", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student }));
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-LOCK-1" }));
+        (await CatalogAsync(campus)).OpenLoans.Single().Barcode.ShouldBe("BK-LOCK-1");
     }
 
     private static async Task AddBookAsync(Guid campus, string barcode) =>

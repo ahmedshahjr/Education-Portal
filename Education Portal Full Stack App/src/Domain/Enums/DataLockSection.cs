@@ -1,4 +1,4 @@
-namespace EducationPortal.Domain.Enums;
+﻿namespace EducationPortal.Domain.Enums;
 
 /// <summary>
 /// The operational sections a period lock can close (EDP-6). Append-only: never renumber or reuse a number, and add the
@@ -24,4 +24,6 @@ public enum DataLockSection
     AccountingReconciliation = 16,
     HrStaffAttendanceAndLeaves = 17,
     HrPayrollRuns = 18,
+    LibraryCirculation = 19,
+    InventoryCustody = 20,
 }

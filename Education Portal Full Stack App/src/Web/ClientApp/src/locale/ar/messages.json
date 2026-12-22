@@ -679,6 +679,8 @@
     "dataLocks.section.feesCollection": "الرسوم: الإيصالات والعكوسات",
     "dataLocks.section.feesConcessions": "الرسوم: الخصومات والمنح",
     "dataLocks.section.hrPayrollRuns": "الموارد البشرية: دورات الرواتب واستقطاع القروض",
+    "dataLocks.section.libraryCirculation": "المكتبة: الإعارة والإرجاع والشطب",
+    "dataLocks.section.inventoryCustody": "المخزون: عهدة الأصول والاستبعاد",
     "dataLocks.section.hrStaffAttendanceAndLeaves": "الموارد البشرية: حضور الموظفين والإجازات",
     "dataLocks.section.studentsEnrolments": "الطلاب: تسجيل الشُّعب والنقل",
     "dataLocks.section.studentsJoining": "الطلاب: تاريخ القبول والالتحاق",
