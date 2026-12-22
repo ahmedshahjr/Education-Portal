@@ -1,11 +1,13 @@
 using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyClubs;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using EducationPortal.Application.StudentPortal.Queries.GetMyStudentDay;
 using EducationPortal.Application.Timetable.Common;
+using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EducationPortal.Web.Controllers;
@@ -19,7 +21,8 @@ public class StudentPortalController(
     GetMyStudentDayQueryHandler getMyStudentDay,
     GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary,
     GetMyHomeworkQueryHandler getMyHomework,
-    GetMyClubsQueryHandler getMyClubs) : ApiControllerBase
+    GetMyClubsQueryHandler getMyClubs,
+    SubmitMyHomeworkCommandHandler submitMyHomework) : ApiControllerBase
 {
     [HttpGet("me/results")]
     [EndpointSummary("List my published results")]
@@ -69,5 +72,17 @@ public class StudentPortalController(
         var query = new GetMyClubsQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyClubs.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("me/homework/{assignmentId:guid}/submit")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Mark my homework as handed in")]
+    [EndpointDescription("Records that the signed-in student has handed in one of their class's assignments. Marking it again keeps the first time. Needs the LMS module and the View right.")]
+    public async Task<IActionResult> SubmitMyHomework(Guid assignmentId, CancellationToken cancellationToken)
+    {
+        var command = new SubmitMyHomeworkCommand { AssignmentId = assignmentId };
+        await rules.CheckAsync(command, cancellationToken);
+        await submitMyHomework.Handle(command, cancellationToken);
+        return NoContent();
     }
 }

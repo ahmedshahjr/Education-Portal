@@ -28,3 +28,8 @@
   margin-block-start: var(--mm-space-1, 4px);
   color: var(--mm-text-secondary, #5f6368);
 }
+
+.student-homework__error {
+  color: var(--mm-error, #b3261e);
+  margin-block-end: var(--mm-space-2, 8px);
+}

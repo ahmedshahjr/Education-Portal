@@ -25,6 +25,9 @@
       i18n-description="@@studentHomework.emptyDescription"
     />
   } @else {
+    @if (handInError(); as message) {
+      <p class="student-homework__error" role="alert">{{ message }}</p>
+    }
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
         <table class="student-homework__table">
@@ -35,6 +38,7 @@
               <th scope="col" i18n="@@studentHomework.course">Course</th>
               <th scope="col" i18n="@@studentHomework.due">Due</th>
               <th scope="col" i18n="@@studentHomework.howToSubmit">How to submit</th>
+              <th scope="col" i18n="@@studentHomework.status">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -53,6 +57,19 @@
                     <span i18n="@@studentHomework.modeDigital">Upload online</span>
                   } @else {
                     <span i18n="@@studentHomework.modePhysical">Written in notebook</span>
+                  }
+                </td>
+                <td>
+                  @if (item.submittedAt; as handedIn) {
+                    <span i18n="@@studentHomework.handedIn">Handed in on {{ handedIn | localDate }}</span>
+                  } @else {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [disabled]="handingIn() === item.id"
+                      (click)="handIn(item)"
+                      i18n="@@studentHomework.markHandedIn"
+                    >Mark as handed in</button>
                   }
                 </td>
               </tr>

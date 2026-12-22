@@ -63,7 +63,7 @@ public class GetMyChildHomeworkQueryHandler
             .ToListAsync(cancellationToken);
 
         return rows
-            .Select(r => new MyHomeworkDto(r.PublicId, r.CourseId, r.Name, r.CampusId, r.Title, r.Instructions, r.PublishedAt, r.DueAt, r.SubmissionMode))
+            .Select(r => new MyHomeworkDto(r.PublicId, r.CourseId, r.Name, r.CampusId, r.Title, r.Instructions, r.PublishedAt, r.DueAt, r.SubmissionMode, null))
             .ToList();
     }
 }
