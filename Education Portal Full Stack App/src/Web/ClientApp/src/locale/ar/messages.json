@@ -1,4 +1,6 @@
 {
+  "field.hidePassword": "إخفاء كلمة المرور",
+  "field.showPassword": "إظهار كلمة المرور",
   "locale": "ar",
   "translations": {
     "academicCalendar.addEvent": "إضافة فعالية",
@@ -2308,6 +2310,31 @@
     "yearEnd.summary": "ترقية: {$INTERPOLATION} · إعادة: {$INTERPOLATION_1} · تخرج: {$INTERPOLATION_2}",
     "yearEnd.title": "ترقية نهاية العام",
     "yearEnd.toClass": "صف العام الدراسي التالي",
-    "yearEnd.yearError": "يجب أن يكون صف العام التالي في سنة دراسية مختلفة عن الصف الذي تتم الترقية منه."
+    "yearEnd.yearError": "يجب أن يكون صف العام التالي في سنة دراسية مختلفة عن الصف الذي تتم الترقية منه.",
+    "publicSite.signIn": "تسجيل الدخول",
+    "publicSite.applyNow": "قدّم الآن",
+    "publicSite.aboutHeading": "من نحن",
+    "publicSite.established": "تأسست عام",
+    "publicSite.genderPolicy": "الطلاب",
+    "publicSite.visitingHours": "ساعات الزيارة",
+    "publicSite.tour": "جولة افتراضية",
+    "publicSite.campusesHeading": "فروعنا",
+    "publicSite.curriculaHeading": "المناهج",
+    "publicSite.facilitiesHeading": "المرافق",
+    "publicSite.classesHeading": "الصفوف",
+    "publicSite.monthlyFee": "الرسوم الشهرية {$INTERPOLATION} {$INTERPOLATION_1}",
+    "publicSite.applyHeading": "قدّم الآن",
+    "publicSite.sent": "شكرًا لك. استلمنا استفسارك. يرجى الاحتفاظ بهذا المرجع: {$INTERPOLATION}",
+    "publicSite.campus": "الفرع",
+    "publicSite.level": "الصف",
+    "publicSite.anyLevel": "غير متأكد بعد",
+    "publicSite.childName": "اسم الطفل",
+    "publicSite.parentName": "اسم ولي الأمر أو الوصي",
+    "publicSite.phone": "الهاتف",
+    "publicSite.email": "البريد الإلكتروني (اختياري)",
+    "publicSite.message": "رسالة (اختياري)",
+    "publicSite.consent": "أوافق على أن تحتفظ المدرسة بهذه التفاصيل وأن تتواصل معي بشأن هذا الاستفسار.",
+    "publicSite.submit": "إرسال الاستفسار",
+    "publicSite.unavailable": "هذه الصفحة غير متاحة."
   }
 }

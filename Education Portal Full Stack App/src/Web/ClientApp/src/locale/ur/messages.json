@@ -1,4 +1,6 @@
 {
+  "field.hidePassword": "پاس ورڈ چھپائیں",
+  "field.showPassword": "پاس ورڈ دکھائیں",
   "locale": "ur",
   "translations": {
     "academicCalendar.addEvent": "تقریب شامل کریں",
@@ -2308,6 +2310,31 @@
     "yearEnd.summary": "ترقی: {$INTERPOLATION} · دوبارہ: {$INTERPOLATION_1} · فارغ التحصیل: {$INTERPOLATION_2}",
     "yearEnd.title": "سال کے آخر میں ترقی",
     "yearEnd.toClass": "اگلے سال کی کلاس",
-    "yearEnd.yearError": "اگلے سال کی کلاس کا تعلیمی سال اس کلاس سے مختلف ہونا چاہیے جس سے ترقی ہو رہی ہے۔"
+    "yearEnd.yearError": "اگلے سال کی کلاس کا تعلیمی سال اس کلاس سے مختلف ہونا چاہیے جس سے ترقی ہو رہی ہے۔",
+    "publicSite.signIn": "سائن ان کریں",
+    "publicSite.applyNow": "ابھی درخواست دیں",
+    "publicSite.aboutHeading": "ہمارے بارے میں",
+    "publicSite.established": "قیام",
+    "publicSite.genderPolicy": "طلبہ",
+    "publicSite.visitingHours": "ملاقات کے اوقات",
+    "publicSite.tour": "ورچوئل ٹور دیکھیں",
+    "publicSite.campusesHeading": "ہمارے کیمپس",
+    "publicSite.curriculaHeading": "نصاب",
+    "publicSite.facilitiesHeading": "سہولیات",
+    "publicSite.classesHeading": "کلاسیں",
+    "publicSite.monthlyFee": "ماہانہ فیس {$INTERPOLATION} {$INTERPOLATION_1}",
+    "publicSite.applyHeading": "ابھی درخواست دیں",
+    "publicSite.sent": "شکریہ۔ ہمیں آپ کی درخواست موصول ہو گئی ہے۔ براہِ کرم یہ حوالہ محفوظ رکھیں: {$INTERPOLATION}",
+    "publicSite.campus": "کیمپس",
+    "publicSite.level": "کلاس",
+    "publicSite.anyLevel": "ابھی یقین نہیں",
+    "publicSite.childName": "بچے کا نام",
+    "publicSite.parentName": "والد یا سرپرست کا نام",
+    "publicSite.phone": "فون",
+    "publicSite.email": "ای میل (اختیاری)",
+    "publicSite.message": "پیغام (اختیاری)",
+    "publicSite.consent": "میں اس بات سے اتفاق کرتا/کرتی ہوں کہ اسکول یہ تفصیلات محفوظ رکھ سکتا ہے اور اس درخواست کے بارے میں مجھ سے رابطہ کر سکتا ہے۔",
+    "publicSite.submit": "درخواست بھیجیں",
+    "publicSite.unavailable": "یہ صفحہ دستیاب نہیں ہے۔"
   }
 }
