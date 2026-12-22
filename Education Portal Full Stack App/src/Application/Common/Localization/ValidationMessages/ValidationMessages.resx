@@ -874,6 +874,12 @@
   <data name="LibraryNoFineDue" xml:space="preserve">
     <value>There is no unpaid fine on this copy.</value>
   </data>
+  <data name="TransportPlateTaken" xml:space="preserve">
+    <value>A vehicle with this plate number already exists on the campus.</value>
+  </data>
+  <data name="TransportRouteNameTaken" xml:space="preserve">
+    <value>The campus already has a route with this name.</value>
+  </data>
   <data name="ClubNameTaken" xml:space="preserve">
     <value>The campus already has a club with this name.</value>
   </data>

@@ -2317,6 +2317,24 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         /// <summary>
+        ///   Looks up a localized string similar to A vehicle with this plate number already exists on the campus.
+        /// </summary>
+        internal static string TransportPlateTaken {
+            get {
+                return ResourceManager.GetString("TransportPlateTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The campus already has a route with this name.
+        /// </summary>
+        internal static string TransportRouteNameTaken {
+            get {
+                return ResourceManager.GetString("TransportRouteNameTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The campus already has a club with this name.
         /// </summary>
         internal static string ClubNameTaken {
