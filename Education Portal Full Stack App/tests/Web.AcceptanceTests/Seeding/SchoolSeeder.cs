@@ -24,7 +24,8 @@ public static class SchoolSeeder
 
     /// <summary>Creates a UAE school with its administrator, a campus, the built-in roles and a teacher holding the Teacher role.</summary>
     /// <param name="withHrPayroll">Subscribes the school to the paid HR &amp; Payroll module (EDP-54 exits need it).</param>
-    public static async Task<SeededSchool> CreateSchoolWithTeacherAsync(bool withHrPayroll = false)
+    /// <param name="withAttendance">Subscribes the school to the paid Attendance module (My teaching day's register card needs it).</param>
+    public static async Task<SeededSchool> CreateSchoolWithTeacherAsync(bool withHrPayroll = false, bool withAttendance = false)
     {
         var suffix = Guid.NewGuid().ToString("N")[..10];
         var domain = $"nav-{suffix}.localhost";
@@ -45,12 +46,23 @@ public static class SchoolSeeder
                 administratorPassword = AdministratorPassword,
             });
 
+            var paidModules = new List<string>();
             if (withHrPayroll)
+            {
+                paidModules.Add("HrPayroll");
+            }
+
+            if (withAttendance)
+            {
+                paidModules.Add("Attendance");
+            }
+
+            if (paidModules.Count > 0)
             {
                 await master.PostAsync($"/api/Schools/{schoolId}/subscription", new
                 {
                     planCode = (string?)null,
-                    modules = new[] { "HrPayroll" },
+                    modules = paidModules,
                     billingCycle = "Yearly",
                     trialDays = 0,
                 });
