@@ -1431,6 +1431,7 @@
     "nav.students": "الطلاب",
     "nav.subscription": "اشتراكي",
     "nav.timetable": "الجدول الدراسي",
+    "nav.yearEndPromotions": "ترقية نهاية العام",
     "notifications.empty": "ليس لديك إشعارات.",
     "notifications.noUnreadLabel": "الإشعارات، لا توجد غير مقروءة",
     "notifications.title": "الإشعارات",
@@ -2206,6 +2207,22 @@
     "vouchers.reverse": "عكس",
     "vouchers.title": "قيود اليومية",
     "vouchers.type": "النوع",
-    "vouchers.unbalanced": "يجب أن يتساوى المدين والدائن، بسطرين على الأقل، وكل سطر بمدين أو دائن."
+    "vouchers.unbalanced": "يجب أن يتساوى المدين والدائن، بسطرين على الأقل، وكل سطر بمدين أو دائن.",
+    "yearEnd.campusError": "يجب أن يكون صف العام التالي في الفرع نفسه للصف الذي تتم الترقية منه.",
+    "yearEnd.choice": "القرار",
+    "yearEnd.choiceGraduate": "تخرج",
+    "yearEnd.choicePromote": "ترقية",
+    "yearEnd.choiceRepeat": "إعادة",
+    "yearEnd.done": "تمت الترقية.",
+    "yearEnd.fromClass": "الصف الذي يغادره الطلاب",
+    "yearEnd.repeatClass": "الصف الخاص بالطلاب الذين يعيدون السنة",
+    "yearEnd.repeatError": "اختر الصف الخاص بالطلاب الذين يعيدون السنة.",
+    "yearEnd.result": "تمت ترقية {$INTERPOLATION}، وإعادة {$INTERPOLATION_1}، وتخرج {$INTERPOLATION_2}، وتخطي {$INTERPOLATION_3}.",
+    "yearEnd.student": "الطالب",
+    "yearEnd.submit": "تنفيذ الترقية",
+    "yearEnd.summary": "ترقية: {$INTERPOLATION} · إعادة: {$INTERPOLATION_1} · تخرج: {$INTERPOLATION_2}",
+    "yearEnd.title": "ترقية نهاية العام",
+    "yearEnd.toClass": "صف العام الدراسي التالي",
+    "yearEnd.yearError": "يجب أن يكون صف العام التالي في سنة دراسية مختلفة عن الصف الذي تتم الترقية منه."
   }
 }
