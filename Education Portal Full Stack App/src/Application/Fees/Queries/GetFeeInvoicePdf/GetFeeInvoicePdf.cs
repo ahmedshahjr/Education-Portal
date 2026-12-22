@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Enums;
@@ -64,31 +65,7 @@ public class GetFeeInvoicePdfQueryHandler
         var invoice = await _context.FeeInvoices.AsNoTracking().SingleAsync(i => i.Id == id, cancellationToken);
         await _campusAccess.EnsureCampusAsync(invoice.CampusId, ModuleCode.Fees, AccessRight.View, cancellationToken);
 
-        var schoolName = await _context.Schools.AsNoTracking().Where(s => s.Id == invoice.SchoolId).Select(s => s.Name).SingleAsync(cancellationToken);
-        var invoiceLines = await _context.FeeInvoiceLines.AsNoTracking().Where(l => l.InvoiceId == id).ToListAsync(cancellationToken);
-        var headIds = invoiceLines.Select(l => l.FeeHeadId).Distinct().ToList();
-        var headNames = await _context.FeeHeads.AsNoTracking()
-            .Where(h => headIds.Contains(h.Id))
-            .ToDictionaryAsync(h => h.Id, h => h.Name, cancellationToken);
-        var lines = invoiceLines
-            .OrderBy(l => headNames[l.FeeHeadId], StringComparer.Ordinal)
-            .Select(l => new FeeInvoicePdfLine(headNames[l.FeeHeadId], l.Amount, l.Discount, l.Net))
-            .ToList();
-
-        var model = new FeeInvoicePdfModel(
-            schoolName,
-            invoice.Number,
-            invoice.AcademicYear,
-            invoice.BillingPeriod,
-            invoice.DueDate,
-            invoice.Gross,
-            invoice.Discount,
-            invoice.Net,
-            invoice.LateFine,
-            invoice.Paid,
-            invoice.Balance,
-            invoice.Status,
-            lines);
+        var model = await FeeInvoicePdfModelBuilder.BuildAsync(_context, invoice, cancellationToken);
 
         return (_renderer.Render(model), $"{invoice.Number}.pdf");
     }
