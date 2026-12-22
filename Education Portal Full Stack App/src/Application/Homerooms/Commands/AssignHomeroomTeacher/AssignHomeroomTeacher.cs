@@ -49,9 +49,11 @@ public class AssignHomeroomTeacherCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly ISecurityAuditLog _auditLog;
 
-    public AssignHomeroomTeacherCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public AssignHomeroomTeacherCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, ISecurityAuditLog auditLog)
     {
+        _auditLog = auditLog;
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
@@ -93,6 +95,12 @@ public class AssignHomeroomTeacherCommandHandler
         var assignment = HomeroomAssignment.Create(schoolId, campus.Id, offering.Id, section, teacher.Id);
         _context.HomeroomAssignments.Add(assignment);
         await _context.SaveChangesAsync(cancellationToken);
+
+        await _auditLog.WriteAsync(
+            SecurityAuditEventType.HomeroomAssigned,
+            SecurityAuditOutcome.Success,
+            targetType: nameof(HomeroomAssignment),
+            targetId: assignment.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         return assignment.PublicId;
     }

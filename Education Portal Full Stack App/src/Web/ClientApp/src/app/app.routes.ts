@@ -449,6 +449,15 @@ export const routes: Routes = [
           import('./features/clubs/clubs.page').then((m) => m.ClubsPage),
       },
       {
+        path: 'homerooms',
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit),
+          moduleGuard(MODULE_CODES.academicSetup),
+        ],
+        loadComponent: () =>
+          import('./features/homerooms/homerooms.page').then((m) => m.HomeroomsPage),
+      },
+      {
         path: 'student-admissions',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.students)],
         loadComponent: () =>
