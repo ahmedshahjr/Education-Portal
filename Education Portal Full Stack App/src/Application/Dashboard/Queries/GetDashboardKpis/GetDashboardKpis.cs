@@ -45,6 +45,9 @@ public sealed record GetDashboardKpisQuery
 
     /// <summary>The last day of the period for the period-based cards. Optional; without it the period is open at the end.</summary>
     public DateOnly? ToDate { get; init; }
+
+    /// <summary>The card set to show. Optional; <see cref="DashboardView.All"/> by default. It never widens what the user may see.</summary>
+    public DashboardView View { get; init; } = DashboardView.All;
 }
 
 public class GetDashboardKpisQueryValidator : AbstractValidator<GetDashboardKpisQuery>
@@ -116,8 +119,18 @@ public class GetDashboardKpisQueryHandler
             moneyCards.Add(fees);
         }
 
-        return new DashboardKpisDto(cards, moneyCards);
+        return new DashboardKpisDto(
+            cards.Where(c => InView(request.View, c.Key)).ToList(),
+            moneyCards.Where(c => InView(request.View, c.Key)).ToList());
     }
+
+    /// <summary>Whether a card belongs to a view. The principal's view has students and staff; the accountant's has fees.</summary>
+    public static bool InView(DashboardView view, string key) => view switch
+    {
+        DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey,
+        DashboardView.Accountant => key == FeesCollectedKey,
+        _ => true,
+    };
 
     /// <summary>
     /// Fees collected in the period: counter receipts less their reversals, in the school's currency (one total per currency).

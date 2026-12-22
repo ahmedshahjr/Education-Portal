@@ -53,6 +53,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'academic-calendar', label: $localize`:@@nav.academicCalendar:Academic calendar`, icon: 'calendar', route: '/academic-calendar', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },
       { id: 'school-page', label: $localize`:@@nav.schoolPage:School page`, icon: 'file-text', route: '/school-page', access: 'school-administrator', module: MODULE_CODES.school },
       { id: 'academics', label: $localize`:@@nav.academics:Courses and enrolments`, icon: 'book-open', route: '/academics', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },
+      { id: 'homerooms', label: $localize`:@@nav.homerooms:Homeroom sections`, icon: 'users', route: '/homerooms', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.Edit },
       { id: 'clubs', label: $localize`:@@nav.clubs:Clubs and activities`, icon: 'users', route: '/clubs', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },
       { id: 'student-admissions', label: $localize`:@@nav.studentAdmissions:Admit a student`, icon: 'user-plus', route: '/student-admissions', access: 'school-administrator', module: MODULE_CODES.students },
       { id: 'admissions', label: $localize`:@@nav.admissions:Admissions`, icon: 'user-plus', route: '/admissions', access: 'school-user', module: MODULE_CODES.admissions, right: AccessRight.View },

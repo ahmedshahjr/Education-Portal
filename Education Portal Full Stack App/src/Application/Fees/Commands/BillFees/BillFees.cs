@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Communication.Common;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Domain.Entities;
@@ -47,13 +48,15 @@ public class BillFeesCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly ICampusAccess _campusAccess;
     private readonly TimeProvider _clock;
+    private readonly IIdentityService _identityService;
 
-    public BillFeesCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider clock)
+    public BillFeesCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider clock, IIdentityService identityService)
     {
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
         _clock = clock;
+        _identityService = identityService;
     }
 
     public async Task<BillFeesResult> Handle(BillFeesCommand request, CancellationToken cancellationToken)
@@ -102,6 +105,7 @@ public class BillFeesCommandHandler
 
         var created = 0;
         var skipped = 0;
+        var issued = new List<FeeInvoice>();
         var dueDay = schedules.Min(s => s.DueDay);
         var dueDate = new DateOnly(periodStart.Year, periodStart.Month, dueDay);
         var decimals = currency.CurrencyDecimals;
@@ -143,14 +147,39 @@ public class BillFeesCommandHandler
             var invoice = FeeInvoice.Issue(schoolId, campusId, student.UserDetailsId, year, period, dueDate, number, lines);
             _context.FeeInvoices.Add(invoice);
             _context.FeePostings.Add(FeePosting.Queue(invoice));
+            issued.Add(invoice);
             created++;
         }
 
         if (created > 0)
         {
+            await QueueFeeInvoiceNoticesAsync(schoolId, issued, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
         }
 
         return new BillFeesResult(created, skipped);
+    }
+
+    /// <summary>Tells each guardian with financial notices on that an invoice was issued for their child (EDP-13).</summary>
+    private async Task QueueFeeInvoiceNoticesAsync(int schoolId, IReadOnlyCollection<FeeInvoice> invoices, CancellationToken cancellationToken)
+    {
+        if (invoices.Count == 0)
+        {
+            return;
+        }
+
+        var links = await GuardianMessages.GuardianLinksAsync(
+            _context, schoolId, invoices.Select(i => i.StudentUserDetailsId).Distinct().ToList(), GuardianMessages.Notice.Financial, cancellationToken);
+        var language = await GuardianNoticeMessage.SchoolLanguageAsync(_context, schoolId, cancellationToken);
+        var now = _clock.GetUtcNow();
+        foreach (var invoice in invoices)
+        {
+            var (subject, body) = GuardianNoticeMessage.FeeInvoice(language, invoice.Number, invoice.DueDate);
+            foreach (var link in links.Where(l => l.StudentUserDetailsId == invoice.StudentUserDetailsId))
+            {
+                await GuardianMessages.QueueForGuardianAsync(
+                    _context, _identityService, schoolId, link.GuardianUserDetailsId, subject, body, $"fee-invoice:{invoice.Number}:{link.GuardianUserDetailsId}", now, cancellationToken);
+            }
+        }
     }
 }

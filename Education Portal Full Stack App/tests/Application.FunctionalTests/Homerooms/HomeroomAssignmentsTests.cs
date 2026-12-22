@@ -39,13 +39,18 @@ public class HomeroomAssignmentsTests : TestBase
 
         var adminId = await TestApp.RunAsUserAsync(school.Id, "admin@homerooms.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
         TestApp.RunAsExistingUser(school.Id, adminId, [Roles.Administrator]);
-        await TestApp.SendAsync<Guid>(new AssignHomeroomTeacherCommand
+        var assignmentId = await TestApp.SendAsync<Guid>(new AssignHomeroomTeacherCommand
         {
             CampusId = await CampusPublicIdAsync(campusId),
             ClassOfferingId = offering.PublicId,
             Section = "A",
             TeacherId = sara.PublicId,
         });
+
+        // The assignment is audited with the section's internal id, which the API never shows.
+        var internalAssignmentId = (await InternalAssignmentIdAsync(assignmentId)).ToString();
+        var audit = await TestApp.FindAuditEventsAsync(adminId);
+        audit.ShouldContain(e => e.EventType == SecurityAuditEventType.HomeroomAssigned && e.TargetId == internalAssignmentId);
 
         var saraAccount = await CreateAccountForPersonAsync(school.Id, sara.PublicId, "sara@homerooms.localhost");
         TestApp.RunAsExistingUser(school.Id, saraAccount, [Roles.Administrator]);
@@ -106,6 +111,14 @@ public class HomeroomAssignmentsTests : TestBase
             Section = "A",
             TeacherId = pupil.PublicId,
         }));
+    }
+
+    private static async Task<int> InternalAssignmentIdAsync(Guid publicId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.HomeroomAssignments.Where(h => h.PublicId == publicId).Select(h => h.Id).SingleAsync();
     }
 
     private static async Task<Guid> CampusPublicIdAsync(int campusId)

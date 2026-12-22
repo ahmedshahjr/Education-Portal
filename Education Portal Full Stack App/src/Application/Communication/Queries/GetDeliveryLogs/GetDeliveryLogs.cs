@@ -16,6 +16,8 @@ public record DeliveryLogDto(
     Guid Id,
     string Subject,
     OutboxChannel Channel,
+    /// <summary>The channel that carried a sent message when it differs from <see cref="Channel"/> (a failover); null until sent.</summary>
+    OutboxChannel? DeliveredVia,
     OutboxStatus Status,
     int Attempts,
     DateTimeOffset Created,
@@ -46,7 +48,7 @@ public class GetDeliveryLogsQueryHandler
         return await messages
             .OrderByDescending(m => m.Created)
             .Take(PageSize)
-            .Select(m => new DeliveryLogDto(m.PublicId, m.Subject, m.Channel, m.Status, m.Attempts, m.Created, m.SentAt, m.LastError))
+            .Select(m => new DeliveryLogDto(m.PublicId, m.Subject, m.Channel, m.DeliveredVia, m.Status, m.Attempts, m.Created, m.SentAt, m.LastError))
             .ToListAsync(cancellationToken);
     }
 }

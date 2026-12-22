@@ -43,4 +43,13 @@ public class TransportRoute : BaseAuditableEntity, ITenantOwned
     public int CampusId { get; private set; }
 
     public string Name { get; private set; } = string.Empty;
+
+    /// <summary>The vehicle that runs the route. Its seat count caps the route's allocations; <c>null</c> until one is assigned.</summary>
+    public int? VehicleId { get; private set; }
+
+    public void AssignVehicle(int vehicleId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(vehicleId);
+        VehicleId = vehicleId;
+    }
 }
