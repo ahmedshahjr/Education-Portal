@@ -1,0 +1,123 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import { RightsService } from '../../core/rights/rights.service';
+import { API_BASE_URL } from '../../web-api-client';
+import { StaffLeavePage } from './staff-leave.page';
+
+const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+const CAMPUS = 'campus-1';
+const STAFF = 'staff-1';
+
+const leave = {
+  id: 'leave-1',
+  staffId: STAFF,
+  staffName: 'Ali Khan',
+  campusId: CAMPUS,
+  type: 'Sick',
+  startDate: '2026-12-21',
+  endDate: '2026-12-22',
+  billableDays: 2,
+  reason: 'Fever',
+  status: 'Pending',
+  decisionRemarks: null,
+};
+
+function rights(...grants: string[]) {
+  return {
+    modules: [{ module: 'HrPayroll', rights: grants.map((right) => ({ right, allCampuses: true, campusIds: [] })) }],
+    isParent: false,
+  };
+}
+
+async function settle(fixture: ComponentFixture<StaffLeavePage>): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  fixture.detectChanges();
+}
+
+async function render(grants: string[], rows: unknown[] = [leave]) {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+  });
+  TestBed.inject(RightsService).load().subscribe();
+  const http = TestBed.inject(HttpTestingController);
+  http.expectOne('/api/Users/me/rights').flush(json(rights(...grants)));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const fixture = TestBed.createComponent(StaffLeavePage);
+  fixture.detectChanges();
+  http.expectOne('/api/Campuses').flush(json([{ id: CAMPUS, name: 'Main campus' }]));
+  http.expectOne((r) => r.url.startsWith('/api/UserDetails')).flush(json([{ id: STAFF, firstName: 'Ali', lastName: 'Khan' }]));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  http.expectOne((r) => r.url.startsWith('/api/Leave')).flush(json(rows));
+  await settle(fixture);
+  return { fixture, http };
+}
+
+describe('StaffLeavePage (integration)', () => {
+  it('shows the leave applications of the campus with their days and status', async () => {
+    const { fixture, http } = await render(['View']);
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Ali Khan');
+    expect(text).toContain('Fever');
+    expect(text).toContain('Pending');
+    http.verify();
+  });
+
+  it('hides the apply form and the decision column from a user with View only', async () => {
+    const { fixture, http } = await render(['View']);
+
+    expect(fixture.nativeElement.querySelectorAll('form').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('button').length).toBe(0);
+    http.verify();
+  });
+
+  it('shows approve and reject only for a pending application to a user with Approve', async () => {
+    const { fixture, http } = await render(['View', 'Approve'], [leave, { ...leave, id: 'leave-2', status: 'Approved' }]);
+
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).map((b) => b.textContent?.trim());
+    expect(buttons).toEqual(['Approve', 'Reject']);
+    http.verify();
+  });
+
+  it('does not send an application whose last day is before its first day', async () => {
+    const { fixture, http } = await render(['View', 'Create']);
+    fixture.componentInstance['form'].setValue({ staffId: STAFF, type: 'Sick' as never, startDate: '2026-12-22', endDate: '2026-12-20', reason: 'Fever' });
+
+    fixture.componentInstance['apply']();
+
+    http.expectNone({ method: 'POST', url: '/api/Leave' });
+    expect(fixture.componentInstance['form'].hasError('endsBeforeStart')).toBe(true);
+    http.verify();
+  });
+
+  it('sends the application to the server and reloads the list', async () => {
+    const { fixture, http } = await render(['View', 'Create']);
+    fixture.componentInstance['form'].setValue({ staffId: STAFF, type: 'Sick' as never, startDate: '2026-12-21', endDate: '2026-12-22', reason: ' Fever ' });
+
+    fixture.componentInstance['apply']();
+
+    const create = http.expectOne({ method: 'POST', url: '/api/Leave' });
+    expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, type: 'Sick', reason: 'Fever' });
+    create.flush(json('leave-2'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    http.expectOne((r) => r.url.startsWith('/api/Leave')).flush(json([leave]));
+    http.verify();
+  });
+
+  it('sends an approval with the remarks typed for a pending application', async () => {
+    const { fixture, http } = await render(['View', 'Approve']);
+    fixture.componentInstance['remarks'].setValue('Covered by the deputy');
+    const row = fixture.componentInstance['applications']()[0];
+
+    fixture.componentInstance['decide'](row, true);
+
+    const decide = http.expectOne({ method: 'POST', url: '/api/Leave/leave-1/decision' });
+    expect(JSON.parse(decide.request.body as string)).toMatchObject({ leaveId: 'leave-1', approve: true, remarks: 'Covered by the deputy' });
+    decide.flush(null);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    http.expectOne((r) => r.url.startsWith('/api/Leave')).flush(json([]));
+    http.verify();
+  });
+});
