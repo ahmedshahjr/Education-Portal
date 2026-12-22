@@ -1,6 +1,8 @@
 using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
@@ -38,8 +40,7 @@ public class DashboardKpisTests : TestBase
         TestApp.UseTenant(school.Id);
         var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
 
-        var card = dashboard.Cards.ShouldHaveSingleItem();
-        card.Key.ShouldBe(GetDashboardKpisQueryHandler.ActiveStudentsKey);
+        var card = dashboard.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStudentsKey);
         card.Value.ShouldBe(2);
         card.ByCampus.ShouldHaveSingleItem().Value.ShouldBe(2);
     }
@@ -54,9 +55,42 @@ public class DashboardKpisTests : TestBase
 
         var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
 
-        var card = dashboard.Cards.ShouldHaveSingleItem();
+        var card = dashboard.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStudentsKey);
         card.Value.ShouldBe(0);
         card.ByCampus.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldCountStaffProfilesInTheCampusesTheSchoolHasAndShowTheStaffCardWithZero()
+    {
+        var school = await TestApp.AddSchoolAsync("Dashboard Staff", "dashboard-staff.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-staff.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+
+        var campusId = await TestApp.MainCampusPublicIdAsync(school.Id);
+        var dashboardBefore = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        var staffBefore = dashboardBefore.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStaffKey);
+        staffBefore.Value.ShouldBe(0);
+
+        var teacher = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Hina", LastName = "Malik", UserType = UserType.Teacher });
+        await TestApp.SendAsync(new OnboardStaffCommand
+        {
+            UserDetailsId = teacher,
+            CampusId = campusId,
+            Track = StaffTrack.Teaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = new DateOnly(1990, 5, 1),
+            JoiningDate = new DateOnly(2024, 8, 1),
+            HighestQualification = "MSc Mathematics",
+            MaxWeeklyPeriods = 24,
+            SubstituteEligible = true,
+        });
+
+        var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        var staff = dashboard.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStaffKey);
+        staff.Value.ShouldBe(1);
+        staff.ByCampus.ShouldHaveSingleItem().Value.ShouldBe(1);
     }
 
     private static CreateStudentAdmissionCommand AdmissionFor(string firstName) => new()
