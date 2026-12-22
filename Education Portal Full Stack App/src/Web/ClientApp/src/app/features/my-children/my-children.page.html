@@ -27,11 +27,84 @@
           i18n-description="@@myChildren.emptyDescription"
         />
       } @else {
-        <ul class="mm-my-children__list" aria-label="Your children" i18n-aria-label="@@myChildren.listLabel">
-          @for (child of items; track child.id) {
-            <li class="mm-my-children__row">{{ fullName(child) }}</li>
-          }
-        </ul>
+        <mat-form-field appearance="outline" class="mm-my-children__switcher">
+          <mat-label i18n="@@myChildren.childLabel">Child</mat-label>
+          <mat-select [value]="selectedId()" (selectionChange)="select($event.value)">
+            @for (child of items; track child.id) {
+              <mat-option [value]="child.id">{{ fullName(child) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-tab-group animationDuration="0ms">
+          <mat-tab label="Attendance" i18n-label="@@myChildren.tabAttendance">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (attendanceError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Attendance could not be loaded"
+                    i18n-title="@@myChildren.attendanceError"
+                    [description]="message"
+                  />
+                } @else if (attendance(); as rows) {
+                  @if (rows.length === 0) {
+                    <app-empty-state
+                      icon="calendar"
+                      title="No attendance recorded yet"
+                      i18n-title="@@myChildren.attendanceEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Attendance per course" i18n-aria-label="@@myChildren.attendanceLabel">
+                      @for (row of rows; track row.courseId) {
+                        <li class="mm-my-children__row">
+                          <span>{{ row.courseName }}</span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.attendanceCounts">Present {{ row.counts.present }}, Absent {{ row.counts.absent }}, Late {{ row.counts.late }}, Excused {{ row.counts.excused }}, {{ percentage(row.counts.percentage) }}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+
+          <mat-tab label="Homework" i18n-label="@@myChildren.tabHomework">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (homeworkError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Homework could not be loaded"
+                    i18n-title="@@myChildren.homeworkError"
+                    [description]="message"
+                  />
+                } @else if (homework(); as rows) {
+                  @if (rows.length === 0) {
+                    <app-empty-state
+                      icon="book-open"
+                      title="No homework published"
+                      i18n-title="@@myChildren.homeworkEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Homework" i18n-aria-label="@@myChildren.homeworkLabel">
+                      @for (item of rows; track item.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ item.title }} <span class="mm-my-children__meta">({{ item.courseName }})</span></span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.homeworkDue">Due {{ item.dueAt | localDate }}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+        </mat-tab-group>
       }
     } @else {
       <app-loading-state />
