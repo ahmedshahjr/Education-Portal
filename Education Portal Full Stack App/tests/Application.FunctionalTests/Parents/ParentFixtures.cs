@@ -1,0 +1,62 @@
+using EducationPortal.Application.Academics.Commands.EnrolStudent;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.FunctionalTests.StudentPortal;
+using EducationPortal.Application.Parents.Commands.LinkStudent;
+using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
+using EducationPortal.Domain.Academics;
+using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+
+namespace EducationPortal.Application.FunctionalTests.Parents;
+
+/// <summary>
+/// A school with one class and a Math course, a parent (Hina) with academic notices on for Ali, who is enrolled in the class, and Zara,
+/// who is enrolled in the class but linked to no one. Shared by the parent portal tests (EDP-65).
+/// </summary>
+internal sealed record ParentSetup(EntityIds School, string ParentAccountId, Guid ParentPublicId, Guid AliId, Guid ZaraId, Guid MathCourseId, Guid CampusId, string SubmitterId, Guid GradingScaleId, string PrincipalId);
+
+internal static class ParentFixtures
+{
+    public static async Task<ParentSetup> SetUpAsync(string name, string domain, ModuleCode[]? modules = null)
+    {
+        var school = await TestApp.AddSchoolAsync(name, domain);
+        await TestApp.SubscribeAsync(school.Id, modules ?? [ModuleCode.Lms, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Students, ModuleCode.AcademicSetup]);
+        TestApp.UseTenant(school.Id);
+        var campusId = await TestApp.MainCampusIdAsync(school.Id);
+
+        var offering = ClassOffering.Create(school.Id, campusId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
+        await TestApp.AddAsync(offering);
+        var teacher = UserDetails.Create(school.Id, "Sara", null, "Teacher", UserType.Teacher, null);
+        await TestApp.AddAsync(teacher);
+        var math = Course.Create(school.Id, offering.Id, "Math", teacher.Id, campusId);
+        await TestApp.AddAsync(math);
+        var scale = GradingScale.Create(school.Id, "Standard", [new GradeBand(0m, 39.99m, "F", 0m), new GradeBand(40m, 100m, "A", 4m)]);
+        await TestApp.AddAsync(scale);
+
+        var submitterId = await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var principalId = await TestApp.RunAsUserAsync(school.Id, $"principal@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.RunAsExistingUser(school.Id, submitterId, [Roles.Administrator]);
+
+        var ali = await StudentPortalFixtures.AdmitAndEnrolAsync("Ali", offering.PublicId);
+        var zara = await StudentPortalFixtures.AdmitAndEnrolAsync("Zara", offering.PublicId);
+        var parent = UserDetails.Create(school.Id, "Hina", null, "Parent", UserType.Parent, null);
+        await TestApp.AddAsync(parent);
+        var parentPublicId = parent.PublicId;
+
+        await TestApp.SendAsync(new LinkStudentCommand { ParentId = parentPublicId, StudentId = ali });
+        await TestApp.SendAsync(new SetGuardianAuthorityCommand
+        {
+            ParentId = parentPublicId,
+            StudentId = ali,
+            HasLegalCustody = true,
+            CanCollectStudent = true,
+            ReceivesAcademicNotices = true,
+            ReceivesFinancialNotices = true,
+        });
+
+        var parentAccountId = await StudentPortalFixtures.CreateStudentAccountAsync(school.Id, domain, "hina", parentPublicId);
+        TestApp.RunAsExistingUser(school.Id, submitterId, [Roles.Administrator]);
+        return new ParentSetup(school, parentAccountId, parentPublicId, ali, zara, math.PublicId, await StudentPortalFixtures.CampusPublicIdAsync(school.Id), submitterId, scale.PublicId, principalId);
+    }
+}

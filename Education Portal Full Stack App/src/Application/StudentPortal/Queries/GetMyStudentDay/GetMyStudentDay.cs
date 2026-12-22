@@ -43,7 +43,7 @@ public class GetMyStudentDayQueryHandler
         }
 
         var date = request.Date ?? DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
-        var day = ToWeekday(date);
+        var day = TimetableDays.ForDate(date);
         var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Timetable, AccessRight.View, cancellationToken))?.ToList();
 
         var enrolledOfferings = _context.Enrolments.AsNoTracking()
@@ -68,6 +68,4 @@ public class GetMyStudentDayQueryHandler
                 slot.Room))
             .ToListAsync(cancellationToken);
     }
-
-    private static Weekday ToWeekday(DateOnly date) => (Weekday)((((int)date.DayOfWeek) + 6) % 7 + 1);
 }

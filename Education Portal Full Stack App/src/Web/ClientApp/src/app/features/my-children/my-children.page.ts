@@ -12,7 +12,16 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { invoiceStatusLabel } from '../fees/fee-invoices.logic';
-import { FeeInvoiceDto, MyChildFeesDto, MyCourseAttendanceDto, MyHomeworkDto, ParentsClient, UserDetailsDto } from '../../web-api-client';
+import {
+  FeeInvoiceDto,
+  MyChildFeesDto,
+  MyCourseAttendanceDto,
+  MyHomeworkDto,
+  MyTermResultDto,
+  ParentsClient,
+  TimetableSlotDto,
+  UserDetailsDto,
+} from '../../web-api-client';
 
 /**
  * A parent's own portal (EDP-65): a child switcher, then the selected child's attendance and homework. Every child is read
@@ -48,6 +57,10 @@ export class MyChildrenPage {
   protected readonly attendanceError = signal<string | null>(null);
   protected readonly homework = signal<readonly MyHomeworkDto[] | null>(null);
   protected readonly homeworkError = signal<string | null>(null);
+  protected readonly results = signal<readonly MyTermResultDto[] | null>(null);
+  protected readonly resultsError = signal<string | null>(null);
+  protected readonly timetable = signal<readonly TimetableSlotDto[] | null>(null);
+  protected readonly timetableError = signal<string | null>(null);
   protected readonly fees = signal<MyChildFeesDto | null>(null);
   protected readonly feesError = signal<string | null>(null);
   protected readonly pdfError = signal<string | null>(null);
@@ -79,6 +92,10 @@ export class MyChildrenPage {
     this.fees.set(null);
     this.feesError.set(null);
     this.pdfError.set(null);
+    this.results.set(null);
+    this.resultsError.set(null);
+    this.timetable.set(null);
+    this.timetableError.set(null);
 
     this.parents.getMyChildFees(childId).subscribe({
       next: (fees) => this.ifSelected(childId, () => this.fees.set(fees)),
@@ -92,10 +109,23 @@ export class MyChildrenPage {
       next: (rows) => this.ifSelected(childId, () => this.homework.set(rows)),
       error: (error: unknown) => this.ifSelected(childId, () => this.homeworkError.set(problemMessages(error)[0])),
     });
+    this.parents.getMyChildResults(childId).subscribe({
+      next: (rows) => this.ifSelected(childId, () => this.results.set(rows)),
+      error: (error: unknown) => this.ifSelected(childId, () => this.resultsError.set(problemMessages(error)[0])),
+    });
+    this.parents.getMyChildTimetable(childId, undefined).subscribe({
+      next: (rows) => this.ifSelected(childId, () => this.timetable.set(rows)),
+      error: (error: unknown) => this.ifSelected(childId, () => this.timetableError.set(problemMessages(error)[0])),
+    });
   }
 
   protected fullName(child: UserDetailsDto): string {
     return `${child.firstName}${child.middleName ? ' ' + child.middleName : ''} ${child.lastName}`;
+  }
+
+  /** Clock time without seconds, from the API's "HH:mm:ss". */
+  protected clock(value: string): string {
+    return value.slice(0, 5);
   }
 
   protected percentage(value: number | undefined): string {
