@@ -23,6 +23,7 @@ public class EnrolmentConfiguration : IEntityTypeConfiguration<Enrolment>
     {
         builder.HasOne<UserDetails>().WithMany().HasForeignKey(e => e.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ClassOffering>().WithMany().HasForeignKey(e => e.ClassOfferingId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Enrolment>().WithMany().HasForeignKey(e => e.PreviousEnrolmentId).OnDelete(DeleteBehavior.Restrict);
 
         // A student is enrolled in a class once.
         builder.HasIndex(e => new { e.SchoolId, e.StudentUserDetailsId, e.ClassOfferingId }).IsUnique();
