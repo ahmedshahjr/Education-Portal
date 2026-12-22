@@ -12,6 +12,32 @@
     >
       <app-icon name="menu" [size]="20" />
     </button>
+
+    @if (hasShortcuts()) {
+      <button
+        mat-icon-button
+        type="button"
+        class="mm-topbar__icon-btn mm-hide-mobile"
+        [attr.aria-label]="text.shortcuts"
+        [matTooltip]="text.shortcuts"
+        [matMenuTriggerFor]="shortcutMenu"
+      >
+        <app-icon name="layout-grid" [size]="20" />
+      </button>
+      <mat-menu #shortcutMenu="matMenu" xPosition="after" class="mm-shortcuts-menu">
+        <div class="mm-apps-grid mm-shortcuts" role="menu" [attr.aria-label]="text.shortcuts">
+          @for (shortcut of shortcuts(); track shortcut.route) {
+            <a class="mm-apps-tile" role="menuitem" [routerLink]="shortcut.route">
+              <span class="mm-icon-pill mm-icon-pill--soft-primary"><app-icon [name]="shortcut.icon" [size]="16" /></span>
+              <span class="mm-apps-tile__text">
+                <span class="mm-apps-tile__title">{{ shortcut.label }}</span>
+                <span class="mm-apps-tile__sub">{{ shortcut.context }}</span>
+              </span>
+            </a>
+          }
+        </div>
+      </mat-menu>
+    }
   </div>
 
   <div class="mm-topbar__right">
@@ -30,6 +56,17 @@
         </mat-select>
       </mat-form-field>
     }
+
+    <button
+      mat-icon-button
+      type="button"
+      class="mm-topbar__icon-btn"
+      [attr.aria-label]="text.search"
+      [matTooltip]="text.search"
+      (click)="openSearch()"
+    >
+      <app-icon name="search" [size]="20" />
+    </button>
 
     <app-notification-bell />
 
@@ -64,6 +101,10 @@
           <div class="mm-profile-menu__email">{{ auth.currentUser()?.email }}</div>
         </div>
         <div class="mm-profile-menu__links">
+          <a mat-menu-item routerLink="/change-password">
+            <app-icon name="key-round" [size]="16" />
+            <span i18n="@@topbar.changePassword">Change password</span>
+          </a>
           <button mat-menu-item type="button" (click)="layout.toggleCustomizer(true)">
             <app-icon name="settings" [size]="16" />
             <span i18n="@@topbar.displaySettings">Display settings</span>

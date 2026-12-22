@@ -191,6 +191,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Assignment> Assignments => Set<Assignment>();
 
+    public DbSet<AssignmentSubmission> AssignmentSubmissions => Set<AssignmentSubmission>();
+
     public DbSet<AttendanceRegister> AttendanceRegisters => Set<AttendanceRegister>();
 
     public DbSet<AttendanceMark> AttendanceMarks => Set<AttendanceMark>();
