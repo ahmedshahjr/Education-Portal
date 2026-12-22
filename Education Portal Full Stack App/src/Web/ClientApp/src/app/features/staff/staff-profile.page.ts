@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked, WritableSignal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,6 +6,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTabsModule } from '@angular/material/tabs';
+import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
@@ -141,17 +142,29 @@ export class StaffProfilePage implements OnInit {
 
   /** This person's clearances on the profile's campus. The server limits the list to the campus; the page keeps this person's rows. */
   protected loadClearances(profile: StaffProfileDto): void {
-    this.clearancesClient.getClearances(undefined, profile.campusId, undefined, undefined).subscribe({
-      next: (rows) => this.clearances.set(rows.filter((row) => row.staffId === profile.personId)),
-      error: (err: unknown) => this.clearanceError.set(problemMessages(err)[0] ?? ''),
-    });
+    this.loadForPerson(
+      this.clearancesClient.getClearances(undefined, profile.campusId, undefined, undefined),
+      profile.personId,
+      this.clearances,
+      this.clearanceError,
+    );
   }
 
   /** This person's exits on the profile's campus, with each department's sign-off. Actions stay on the exit screen. */
   protected loadExits(profile: StaffProfileDto): void {
-    this.exitsClient.getExits(profile.campusId, undefined).subscribe({
-      next: (rows) => this.exits.set(rows.filter((row) => row.staffId === profile.personId)),
-      error: (err: unknown) => this.exitError.set(problemMessages(err)[0] ?? ''),
+    this.loadForPerson(this.exitsClient.getExits(profile.campusId, undefined), profile.personId, this.exits, this.exitError);
+  }
+
+  /** Subscribes to a campus list and keeps the rows of one person; a failure shows its problem message. */
+  private loadForPerson<T extends { staffId: string }>(
+    request: Observable<T[]>,
+    personId: string,
+    rows: WritableSignal<T[]>,
+    failure: WritableSignal<string | null>,
+  ): void {
+    request.subscribe({
+      next: (list) => rows.set(list.filter((row) => row.staffId === personId)),
+      error: (err: unknown) => failure.set(problemMessages(err)[0] ?? ''),
     });
   }
 
