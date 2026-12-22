@@ -1,0 +1,32 @@
+using EducationPortal.Domain.Enums;
+
+namespace EducationPortal.Application.HrPayroll.Common;
+
+/// <summary>One payroll run as the list shows it (EDP-59). <c>CanApprove</c> is false for the preparer and for an approved run.</summary>
+public record PayrollRunSummaryDto(
+    Guid Id,
+    Guid CampusId,
+    DateOnly BillingMonth,
+    PayrollRunStatus Status,
+    int EmployeeCount,
+    decimal TotalBasic,
+    decimal TotalDeductions,
+    decimal TotalNet,
+    bool CanApprove,
+    DateTimeOffset? ApprovedAt);
+
+/// <summary>One staff member's pay line of a run (EDP-59).</summary>
+public record PayrollLineDto(Guid StaffId, string StaffName, decimal Basic, decimal LoanDeductions, decimal NetPay);
+
+/// <summary>One payroll run with every staff member's pay (EDP-59).</summary>
+public record PayrollRunDetailDto(
+    Guid Id,
+    Guid CampusId,
+    DateOnly BillingMonth,
+    PayrollRunStatus Status,
+    decimal TotalBasic,
+    decimal TotalDeductions,
+    decimal TotalNet,
+    bool CanApprove,
+    DateTimeOffset? ApprovedAt,
+    IReadOnlyList<PayrollLineDto> Lines);
