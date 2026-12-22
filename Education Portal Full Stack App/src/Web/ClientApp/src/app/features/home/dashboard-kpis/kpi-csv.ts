@@ -10,15 +10,16 @@ export function csvCell(value: string | number): string {
 }
 
 /**
- * The cards as CSV rows: one row per card total, then one per campus, then one per currency of each money card, so the
- * export matches the screen. A money total is written as its currency code and amount, never summed across currencies.
+ * The cards as table rows: one row per card total, then one per campus, then one per currency of each money card, so the
+ * export matches the screen. The first row is the header. A money total is written as its currency code and amount, never
+ * summed across currencies.
  */
-export function kpiCardsToCsv(
+export function kpiRows(
   cards: readonly KpiCardDto[],
   label: (card: { key: string }) => string,
   allCampuses: string,
   moneyCards: readonly KpiMoneyCardDto[] = [],
-): string {
+): (string | number)[][] {
   const rows: (string | number)[][] = [['Card', 'Campus', 'Value']];
   for (const card of cards) {
     rows.push([label(card), allCampuses, card.value]);
@@ -31,5 +32,17 @@ export function kpiCardsToCsv(
       rows.push([label(card), allCampuses, `${total.currencyCode} ${total.amount.toFixed(2)}`]);
     }
   }
-  return rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  return rows;
+}
+
+/** The cards as CSV text, one line per row from `kpiRows`. */
+export function kpiCardsToCsv(
+  cards: readonly KpiCardDto[],
+  label: (card: { key: string }) => string,
+  allCampuses: string,
+  moneyCards: readonly KpiMoneyCardDto[] = [],
+): string {
+  return kpiRows(cards, label, allCampuses, moneyCards)
+    .map((row) => row.map(csvCell).join(','))
+    .join('\r\n');
 }

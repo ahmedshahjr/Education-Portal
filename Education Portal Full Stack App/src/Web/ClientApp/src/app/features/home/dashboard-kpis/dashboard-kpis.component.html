@@ -25,6 +25,7 @@
   }
   @if (!isEmpty() && cards() !== null) {
     <button mat-stroked-button type="button" (click)="exportCsv()" i18n="@@dashboard.kpi.export">Export CSV</button>
+    <button mat-stroked-button type="button" (click)="exportPdf()" i18n="@@dashboard.kpi.exportPdf">Export PDF</button>
   }
 </div>
 
