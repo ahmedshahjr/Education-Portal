@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DashboardKpisComponent } from './dashboard-kpis.component';
 import { csvCell, kpiCardsToCsv } from './kpi-csv';
 
-/** The generated client reads the response as a Blob and parses the JSON text, so the test answers the same way. */
+/** The generated campus client reads the response as a Blob and parses the JSON text, so the test answers the same way. */
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
 const studentsCard = {
@@ -21,6 +21,12 @@ const staffCard = {
   module: 'Staff',
   value: 3,
   byCampus: [{ campusId: 'c1', campusName: 'Main Campus', value: 3 }],
+};
+
+const feesCard = {
+  key: 'fees-collected',
+  module: 'Fees',
+  totals: [{ currencyCode: 'AED', amount: 650 }],
 };
 
 describe('DashboardKpisComponent', () => {
@@ -46,7 +52,7 @@ describe('DashboardKpisComponent', () => {
     fixture.detectChanges();
 
     const request: TestRequest = http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis'));
-    request.flush(json({ cards: [studentsCard, staffCard] }));
+    request.flush({ cards: [studentsCard, staffCard], moneyCards: [] });
     answerCampuses();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -60,24 +66,60 @@ describe('DashboardKpisComponent', () => {
     expect(element.querySelector('a.mm-kpi-open')?.getAttribute('href')).toBe('/students');
   });
 
+  it('draws the fees card in its currency and links it to the receipts screen', async () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [], moneyCards: [feesCard] });
+    answerCampuses();
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.mm-kpi-label')?.textContent).toContain('Fees collected');
+    });
+    expect(element.querySelector('.mm-kpi-value')?.textContent).toContain('AED');
+    expect(element.querySelector('.mm-kpi-value')?.textContent).toContain('650');
+    expect(element.querySelector('a.mm-kpi-open')?.getAttribute('href')).toBe('/fees/receipts');
+  });
+
   it('asks the server again for one campus when the campus filter changes', async () => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();
-    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush(json({ cards: [studentsCard] }));
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [studentsCard], moneyCards: [] });
     answerCampuses([{ id: 'c1', name: 'Main Campus' }, { id: 'c2', name: 'North Campus' }]);
 
     fixture.componentInstance['choose']('c2');
 
     const again = http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis'));
-    expect(again.request.url).toContain('campusId=c2');
-    again.flush(json({ cards: [studentsCard] }));
+    expect(again.request.params.get('campusId')).toBe('c2');
+    again.flush({ cards: [studentsCard], moneyCards: [] });
+  });
+
+  it('sends the period as calendar dates, and does not send a period that ends before it starts', async () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [], moneyCards: [] });
+    answerCampuses();
+
+    const component = fixture.componentInstance;
+    component['choosePeriod'](new Date(2026, 3, 1), new Date(2026, 3, 30));
+    const sent = http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis'));
+    expect(sent.request.params.get('fromDate')).toBe('2026-04-01');
+    expect(sent.request.params.get('toDate')).toBe('2026-04-30');
+    sent.flush({ cards: [], moneyCards: [] });
+
+    component['choosePeriod'](new Date(2026, 4, 10), new Date(2026, 4, 1));
+    expect(component['periodValid']()).toBe(false);
+    http.expectNone((r) => r.url.startsWith('/api/Dashboard/kpis'));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).not.toBeNull();
   });
 
   it('shows the empty message when the user may see no card', async () => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();
 
-    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush(json({ cards: [] }));
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [], moneyCards: [] });
     answerCampuses();
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
@@ -85,14 +127,14 @@ describe('DashboardKpisComponent', () => {
       expect(element.querySelector('.mm-kpi-empty')).not.toBeNull();
     });
     expect(element.querySelector('.mm-kpi-grid')).toBeNull();
-    expect(element.querySelector('.mm-kpi-toolbar button')).toBeNull();
+    expect([...element.querySelectorAll('.mm-kpi-toolbar button')].some((b) => b.textContent?.includes('Export CSV'))).toBe(false);
   });
 
   it('shows an alert instead of zeros when the request fails', async () => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();
 
-    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush(json({}), { status: 500, statusText: 'Server Error' });
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({}, { status: 500, statusText: 'Server Error' });
     answerCampuses();
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
@@ -115,6 +157,16 @@ describe('KPI CSV export', () => {
       'Active students,All campuses,5',
       'Active students,Main,5',
     ]);
+  });
+
+  it('writes each money total with its currency code, never summed across currencies', () => {
+    const csv = kpiCardsToCsv(
+      [],
+      () => 'Fees collected',
+      'All campuses',
+      [{ key: 'fees-collected', module: 'Fees', totals: [{ currencyCode: 'AED', amount: 650 }] }] as never,
+    );
+    expect(csv.split('\r\n')).toEqual(['Card,Campus,Value', 'Fees collected,All campuses,AED 650.00']);
   });
 
   it('neutralises spreadsheet formulas and quotes cells that need it', () => {

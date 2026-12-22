@@ -1,5 +1,8 @@
 using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
+using EducationPortal.Application.FunctionalTests.Fees;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Fees.Commands.CollectFeePayment;
+using EducationPortal.Application.Fees.Commands.ReverseFeeReceipt;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
@@ -91,6 +94,69 @@ public class DashboardKpisTests : TestBase
         var staff = dashboard.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStaffKey);
         staff.Value.ShouldBe(1);
         staff.ByCampus.ShouldHaveSingleItem().Value.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldTotalFeesCollectedInTheSchoolCurrencyAndNetTheReversals()
+    {
+        var (school, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Fees Card", "fees-card.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Ali", "Khan", "+15555550801", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+        var second = await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 250m));
+
+        var before = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        var feesBefore = before.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.FeesCollectedKey);
+        feesBefore.Module.ShouldBe(ModuleCode.Fees);
+        feesBefore.Totals.ShouldHaveSingleItem().CurrencyCode.ShouldBe("AED");
+        feesBefore.Totals.Single().Amount.ShouldBe(650m);
+
+        await TestApp.RunAsUserAsync(school.Id, "approver@fees-card.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new ReverseFeeReceiptCommand { ReceiptId = second.ReceiptId, Reason = "Entered against the wrong student" });
+
+        var after = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        after.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.FeesCollectedKey).Totals.Single().Amount.ShouldBe(400m);
+    }
+
+    [Test]
+    public async Task ShouldCountOnlyReceiptsInTheRequestedPeriod()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Fees Period", "fees-period.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Sara", "Malik", "+15555550802", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 300m));
+
+        // Receipts are dated 10 April 2026 in the helper.
+        var inPeriod = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery
+        {
+            FromDate = new DateOnly(2026, 4, 1),
+            ToDate = new DateOnly(2026, 4, 30),
+        });
+        inPeriod.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.FeesCollectedKey).Totals.Single().Amount.ShouldBe(300m);
+
+        var outOfPeriod = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery
+        {
+            FromDate = new DateOnly(2026, 5, 1),
+            ToDate = new DateOnly(2026, 5, 31),
+        });
+        outOfPeriod.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.FeesCollectedKey).Totals.Single().Amount.ShouldBe(0m);
+    }
+
+    [Test]
+    public async Task ShouldLeaveTheFeesCardOutForAUserWithoutTheFeesViewRight()
+    {
+        var (school, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Fees Denied", "fees-denied.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Noor", "Saad", "+15555550803", "Class 1", campus);
+        await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+
+        var userId = await TestApp.RunAsUserAsync(school.Id, "clerk@fees-denied.localhost", TestApp.AdministratorPassword, []);
+        await CollectFeePaymentTests.GiveFeesCreateWithoutCampusAsync(school.Id, userId);
+        TestApp.UseTenant(school.Id);
+
+        var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+
+        dashboard.MoneyCards.ShouldBeEmpty();
     }
 
     private static CreateStudentAdmissionCommand AdmissionFor(string firstName) => new()
