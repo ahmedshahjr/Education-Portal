@@ -880,6 +880,24 @@
   <data name="TransportRouteNameTaken" xml:space="preserve">
     <value>لدى الفرع مسار بهذا الاسم بالفعل.</value>
   </data>
+  <data name="TransportStopOrderTaken" xml:space="preserve">
+    <value>لدى المسار محطة بهذا الترتيب بالفعل.</value>
+  </data>
+  <data name="TransportRouteHasNoVehicle" xml:space="preserve">
+    <value>عيّن مركبة للمسار قبل تخصيص الطلاب.</value>
+  </data>
+  <data name="TransportNoSeatsLeft" xml:space="preserve">
+    <value>لا توجد مقاعد شاغرة في هذا المسار.</value>
+  </data>
+  <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
+    <value>لدى الطالب تخصيص نقل مفتوح بالفعل.</value>
+  </data>
+  <data name="TransportStudentNotOnCampus" xml:space="preserve">
+    <value>الطالب غير مسجل في هذا الفرع.</value>
+  </data>
+  <data name="TransportVehicleNotOnCampus" xml:space="preserve">
+    <value>المركبة في فرع آخر.</value>
+  </data>
   <data name="ClubNameTaken" xml:space="preserve">
     <value>لدى الفرع نادٍ بهذا الاسم بالفعل.</value>
   </data>

@@ -880,6 +880,24 @@
   <data name="TransportRouteNameTaken" xml:space="preserve">
     <value>اس برانچ میں اس نام کا روٹ پہلے سے موجود ہے۔</value>
   </data>
+  <data name="TransportStopOrderTaken" xml:space="preserve">
+    <value>اس روٹ پر اس ترتیب کا اسٹاپ پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="TransportRouteHasNoVehicle" xml:space="preserve">
+    <value>طلباء کو مختص کرنے سے پہلے روٹ کو گاڑی تفویض کریں۔</value>
+  </data>
+  <data name="TransportNoSeatsLeft" xml:space="preserve">
+    <value>اس روٹ پر کوئی خالی سیٹ باقی نہیں ہے۔</value>
+  </data>
+  <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
+    <value>طالب علم کی پہلے سے ایک کھلی ٹرانسپورٹ مختص ہے۔</value>
+  </data>
+  <data name="TransportStudentNotOnCampus" xml:space="preserve">
+    <value>طالب علم اس برانچ کو تفویض نہیں ہے۔</value>
+  </data>
+  <data name="TransportVehicleNotOnCampus" xml:space="preserve">
+    <value>گاڑی کسی اور برانچ میں ہے۔</value>
+  </data>
   <data name="ClubNameTaken" xml:space="preserve">
     <value>اس برانچ میں اس نام کا کلب پہلے سے موجود ہے۔</value>
   </data>

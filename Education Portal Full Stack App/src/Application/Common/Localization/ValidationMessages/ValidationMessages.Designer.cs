@@ -2335,6 +2335,60 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The route already has a stop with this order.
+        /// </summary>
+        internal static string TransportStopOrderTaken {
+            get {
+                return ResourceManager.GetString("TransportStopOrderTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Assign a vehicle to the route before allocating students.
+        /// </summary>
+        internal static string TransportRouteHasNoVehicle {
+            get {
+                return ResourceManager.GetString("TransportRouteHasNoVehicle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This route has no free seats left.
+        /// </summary>
+        internal static string TransportNoSeatsLeft {
+            get {
+                return ResourceManager.GetString("TransportNoSeatsLeft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The student already has an open transport allocation.
+        /// </summary>
+        internal static string TransportStudentAlreadyAllocated {
+            get {
+                return ResourceManager.GetString("TransportStudentAlreadyAllocated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The student is not assigned to this campus.
+        /// </summary>
+        internal static string TransportStudentNotOnCampus {
+            get {
+                return ResourceManager.GetString("TransportStudentNotOnCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The vehicle is on another campus.
+        /// </summary>
+        internal static string TransportVehicleNotOnCampus {
+            get {
+                return ResourceManager.GetString("TransportVehicleNotOnCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The campus already has a club with this name.
         /// </summary>
         internal static string ClubNameTaken {

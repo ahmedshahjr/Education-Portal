@@ -54,6 +54,8 @@ public static class DatabaseSchemas
         [typeof(Club)] = Academics,
         [typeof(Vehicle)] = Transport,
         [typeof(TransportRoute)] = Transport,
+        [typeof(RouteStop)] = Transport,
+        [typeof(StudentTransportAllocation)] = Transport,
         [typeof(ClubMembership)] = Academics,
         [typeof(HomeroomAssignment)] = Academics,
         [typeof(InventoryUnit)] = Schools,

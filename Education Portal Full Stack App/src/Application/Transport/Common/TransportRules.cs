@@ -20,6 +20,9 @@ public static class TransportRules
         validator.RuleFor(r => name(r)).NotEmpty().MaximumLength(TransportRoute.NameMaxLength).OverridePropertyName("Name");
     }
 
+    public static EducationPortal.Application.Common.Exceptions.ValidationException Invalid(string property, string message) =>
+        new([new ValidationFailure(property, message)]);
+
     public static async Task EnsurePlateFreeAsync(IApplicationDbContext context, int campusId, string plate, CancellationToken cancellationToken)
     {
         var normalized = plate.Trim().ToUpperInvariant();
