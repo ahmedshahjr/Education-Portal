@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Common;
+﻿using EducationPortal.Domain.Common;
 
 namespace EducationPortal.Domain.Entities;
 
@@ -55,4 +55,13 @@ public class Vehicle : BaseAuditableEntity, ITenantOwned
     public DateOnly FitnessExpiry { get; private set; }
 
     public DateOnly InsuranceExpiry { get; private set; }
+
+    /// <summary>The staff member who drives the vehicle. Their driving licence and police clearance are checked when assigned and when students are seated.</summary>
+    public int? DriverUserDetailsId { get; private set; }
+
+    public void AssignDriver(int userDetailsId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userDetailsId);
+        DriverUserDetailsId = userDetailsId;
+    }
 }
