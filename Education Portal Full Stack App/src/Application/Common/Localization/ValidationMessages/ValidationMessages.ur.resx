@@ -874,6 +874,12 @@
   <data name="LibraryNoFineDue" xml:space="preserve">
     <value>اس نسخے پر کوئی غیر ادا شدہ جرمانہ نہیں ہے۔</value>
   </data>
+  <data name="TransportPlateTaken" xml:space="preserve">
+    <value>اس برانچ میں اس نمبر پلیٹ کی گاڑی پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="TransportRouteNameTaken" xml:space="preserve">
+    <value>اس برانچ میں اس نام کا روٹ پہلے سے موجود ہے۔</value>
+  </data>
   <data name="ClubNameTaken" xml:space="preserve">
     <value>اس برانچ میں اس نام کا کلب پہلے سے موجود ہے۔</value>
   </data>

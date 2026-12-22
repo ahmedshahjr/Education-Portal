@@ -96,6 +96,10 @@ public interface IApplicationDbContext
 
     DbSet<Club> Clubs { get; }
 
+    DbSet<Vehicle> Vehicles { get; }
+
+    DbSet<TransportRoute> TransportRoutes { get; }
+
     DbSet<ClubMembership> ClubMemberships { get; }
 
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }

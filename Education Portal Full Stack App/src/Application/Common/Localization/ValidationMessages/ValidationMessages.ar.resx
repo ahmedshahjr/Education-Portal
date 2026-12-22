@@ -874,6 +874,12 @@
   <data name="LibraryNoFineDue" xml:space="preserve">
     <value>لا توجد غرامة غير مدفوعة على هذه النسخة.</value>
   </data>
+  <data name="TransportPlateTaken" xml:space="preserve">
+    <value>توجد مركبة بهذا الرقم اللوحي في الفرع بالفعل.</value>
+  </data>
+  <data name="TransportRouteNameTaken" xml:space="preserve">
+    <value>لدى الفرع مسار بهذا الاسم بالفعل.</value>
+  </data>
   <data name="ClubNameTaken" xml:space="preserve">
     <value>لدى الفرع نادٍ بهذا الاسم بالفعل.</value>
   </data>

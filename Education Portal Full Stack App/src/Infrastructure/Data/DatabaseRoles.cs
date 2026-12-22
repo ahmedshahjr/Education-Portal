@@ -1,4 +1,4 @@
-using Npgsql;
+﻿using Npgsql;
 
 namespace EducationPortal.Infrastructure.Data;
 
@@ -33,6 +33,7 @@ public static class DatabaseRoles
         [DatabaseSchemas.Attendance] = FullTableRights,
         [DatabaseSchemas.Lms] = FullTableRights,
         [DatabaseSchemas.Exams] = FullTableRights,
+        [DatabaseSchemas.Transport] = FullTableRights,
         [DatabaseSchemas.Sync] = AppendOnlyRights,
         [DatabaseSchemas.Audit] = AppendOnlyRights,
         [DatabaseSchemas.Lookups] = ReadOnlyRights,

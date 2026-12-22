@@ -170,6 +170,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Club> Clubs => Set<Club>();
 
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+
+    public DbSet<TransportRoute> TransportRoutes => Set<TransportRoute>();
+
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
 
     public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();

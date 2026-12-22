@@ -21,6 +21,7 @@ public static class DatabaseSchemas
     public const string Lookups = "lookups";
     public const string Admissions = "admissions";
     public const string Academics = "academics";
+    public const string Transport = "transport";
     public const string Communication = "communication";
     public const string Accounting = "accounting";
 
@@ -32,7 +33,7 @@ public static class DatabaseSchemas
     public const string Sync = "sync";
 
     /// <summary>Every feature schema, for tools that reset or inspect the database (Respawn in the functional tests).</summary>
-    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Accounting, Fees, Attendance, Exams, Lms, Sync];
+    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Accounting, Fees, Attendance, Exams, Lms, Sync, Transport];
 
     private static readonly Dictionary<Type, string> BySchool = new()
     {
@@ -51,6 +52,8 @@ public static class DatabaseSchemas
         [typeof(TransferCertificate)] = Schools,
         [typeof(ExitClearance)] = Schools,
         [typeof(Club)] = Academics,
+        [typeof(Vehicle)] = Transport,
+        [typeof(TransportRoute)] = Transport,
         [typeof(ClubMembership)] = Academics,
         [typeof(HomeroomAssignment)] = Academics,
         [typeof(InventoryUnit)] = Schools,
