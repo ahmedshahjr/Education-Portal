@@ -465,6 +465,21 @@
   <data name="StudentAlreadyEnrolled" xml:space="preserve">
     <value>یہ طالب علم اس کلاس میں پہلے ہی داخل ہے۔</value>
   </data>
+  <data name="PromotionTargetSameCampus" xml:space="preserve">
+    <value>اگلے سال کی کلاس اسی کیمپس میں ہونی چاہیے جس کیمپس سے منتقلی ہو رہی ہے۔</value>
+  </data>
+  <data name="PromotionTargetYearMustDiffer" xml:space="preserve">
+    <value>اگلے سال کی کلاس کا تعلیمی سال موجودہ کلاس سے مختلف ہونا چاہیے۔</value>
+  </data>
+  <data name="PromotionStudentNotActive" xml:space="preserve">
+    <value>یہ طالب علم اس کلاس میں فعال نہیں ہے جس سے منتقلی ہو رہی ہے۔</value>
+  </data>
+  <data name="PromotionNotEnoughSeats" xml:space="preserve">
+    <value>اس کلاس میں ان طلباء کے لیے کافی خالی نشستیں نہیں ہیں۔</value>
+  </data>
+  <data name="PromotionRepeatClassRequired" xml:space="preserve">
+    <value>اگر کوئی طالب علم دہرائی کرے تو اس کلاس کا انتخاب ضروری ہے۔</value>
+  </data>
   <data name="AssessmentWeightsTooHigh" xml:space="preserve">
     <value>کورس کے جائزوں کے وزن کا مجموعہ 100 سے زیادہ نہیں ہو سکتا۔</value>
   </data>

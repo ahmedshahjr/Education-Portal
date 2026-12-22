@@ -10,6 +10,7 @@ using EducationPortal.Infrastructure.Identity;
 using EducationPortal.Infrastructure.Security;
 using EducationPortal.Infrastructure.Localization;
 using EducationPortal.Infrastructure.Email;
+using EducationPortal.Infrastructure.Messaging;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -83,6 +84,9 @@ public static class DependencyInjection
         // Outgoing email (T-011.1). Without an SMTP host nothing is sent and the outbox records each failure.
         builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
         builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+        builder.Services.AddOptions<WhatsAppOptions>().BindConfiguration(WhatsAppOptions.SectionName);
+        builder.Services.AddHttpClient<IWhatsAppSender, WhatsAppCloudSender>();
+        builder.Services.AddTransient<ISmsSender, NotConfiguredSmsSender>();
     }
 
     private static void AddIdentity(IServiceCollection services)

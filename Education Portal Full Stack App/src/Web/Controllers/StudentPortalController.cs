@@ -1,6 +1,7 @@
 using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
+using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using EducationPortal.Application.StudentPortal.Queries.GetMyStudentDay;
 using EducationPortal.Application.Timetable.Common;
@@ -15,7 +16,8 @@ public class StudentPortalController(
     IRequestRules rules,
     GetMyPublishedResultsQueryHandler getMyPublishedResults,
     GetMyStudentDayQueryHandler getMyStudentDay,
-    GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary) : ApiControllerBase
+    GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary,
+    GetMyHomeworkQueryHandler getMyHomework) : ApiControllerBase
 {
     [HttpGet("me/results")]
     [EndpointSummary("List my published results")]
@@ -45,5 +47,15 @@ public class StudentPortalController(
         var query = new GetMyAttendanceSummaryQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyAttendanceSummary.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/homework")]
+    [EndpointSummary("My homework")]
+    [EndpointDescription("Returns the homework published to the classes the signed-in student is enrolled in, soonest due first. Read only. Needs the LMS module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyHomeworkDto>>> GetMyHomework(CancellationToken cancellationToken)
+    {
+        var query = new GetMyHomeworkQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyHomework.Handle(query, cancellationToken));
     }
 }

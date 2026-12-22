@@ -275,6 +275,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/fees/fee-concessions.page').then((m) => m.FeeConcessionsPage),
       },
       {
+        path: 'fees/receipts',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
+        loadComponent: () => import('./features/fees/fee-receipts.page').then((m) => m.FeeReceiptsPage),
+      },
+      {
         path: 'fees/counter',
         canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.Create)],
         loadComponent: () => import('./features/fees/fee-counter.page').then((m) => m.FeeCounterPage),
@@ -586,6 +591,18 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/calendar/calendar-month.page').then(
             (m) => m.CalendarMonthPage,
+          ),
+      },
+      {
+        path: 'my-homework',
+        canActivate: [
+          authGuard,
+          rightsGuard(MODULE_CODES.lms, AccessRight.View),
+          moduleGuard(MODULE_CODES.lms),
+        ],
+        loadComponent: () =>
+          import('./features/student-homework/student-homework.page').then(
+            (m) => m.StudentHomeworkPage,
           ),
       },
       {

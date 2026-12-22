@@ -6,6 +6,7 @@ import { DataTableColumn, DataTableComponent } from '../../shared/components/dat
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { CampusKind, OverviewClient, SchoolCampusOverviewDto } from '../../web-api-client';
+import { OverviewChartsComponent } from './overview-charts/overview-charts.component';
 
 /** One row of the grid: a campus, with the school it belongs to. */
 export interface SchoolCampusRow {
@@ -26,7 +27,7 @@ export interface SchoolCampusRow {
  */
 @Component({
   selector: 'app-master-overview',
-  imports: [MatCardModule, AppIconComponent, PageHeaderComponent, EmptyStateComponent, DataTableComponent],
+  imports: [MatCardModule, AppIconComponent, PageHeaderComponent, EmptyStateComponent, DataTableComponent, OverviewChartsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './master-overview.component.html',
   styleUrl: './master-overview.component.css',
