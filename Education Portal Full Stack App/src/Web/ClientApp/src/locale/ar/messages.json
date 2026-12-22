@@ -2511,6 +2511,21 @@
     "myChildren.tabTimetable": "الجدول",
     "myChildren.timetableEmpty": "لا توجد حصص اليوم",
     "myChildren.timetableError": "تعذر تحميل الجدول",
-    "myChildren.timetableLabel": "حصص اليوم"
+    "myChildren.timetableLabel": "حصص اليوم",
+    "myChildren.tabLeave": "طلبات الإجازة",
+    "myChildren.leaveHeading": "إرسال طلب إجازة",
+    "myChildren.leaveStart": "أول يوم",
+    "myChildren.leaveEnd": "آخر يوم",
+    "myChildren.leaveEndBeforeStart": "لا يمكن أن يكون آخر يوم قبل أول يوم",
+    "myChildren.leaveReason": "السبب",
+    "myChildren.leaveReasonLength": "يمكن أن يبلغ السبب 500 حرف كحد أقصى",
+    "myChildren.leaveSent": "تم إرسال طلب الإجازة",
+    "myChildren.leaveSubmit": "إرسال الطلب",
+    "myChildren.leavesLoadError": "تعذر تحميل طلبات الإجازة",
+    "myChildren.leavesEmpty": "لا توجد طلبات إجازة بعد",
+    "myChildren.leavesLabel": "طلبات الإجازة",
+    "myChildren.leaveStatusApproved": "موافق عليه",
+    "myChildren.leaveStatusRejected": "مرفوض",
+    "myChildren.leaveStatusPending": "في انتظار المدرسة"
   }
 }

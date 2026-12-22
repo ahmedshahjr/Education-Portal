@@ -2511,6 +2511,21 @@
     "myChildren.tabTimetable": "ٹائم ٹیبل",
     "myChildren.timetableEmpty": "آج کوئی پیریڈ نہیں",
     "myChildren.timetableError": "ٹائم ٹیبل لوڈ نہیں ہو سکا",
-    "myChildren.timetableLabel": "آج کے پیریڈ"
+    "myChildren.timetableLabel": "آج کے پیریڈ",
+    "myChildren.tabLeave": "چھٹی کی درخواستیں",
+    "myChildren.leaveHeading": "چھٹی کی درخواست بھیجیں",
+    "myChildren.leaveStart": "پہلا دن",
+    "myChildren.leaveEnd": "آخری دن",
+    "myChildren.leaveEndBeforeStart": "آخری دن پہلے دن سے پہلے نہیں ہو سکتا",
+    "myChildren.leaveReason": "وجہ",
+    "myChildren.leaveReasonLength": "وجہ زیادہ سے زیادہ 500 حروف کی ہو سکتی ہے",
+    "myChildren.leaveSent": "چھٹی کی درخواست بھیج دی گئی",
+    "myChildren.leaveSubmit": "درخواست بھیجیں",
+    "myChildren.leavesLoadError": "چھٹی کی درخواستیں لوڈ نہیں ہو سکیں",
+    "myChildren.leavesEmpty": "ابھی کوئی چھٹی کی درخواست نہیں",
+    "myChildren.leavesLabel": "چھٹی کی درخواستیں",
+    "myChildren.leaveStatusApproved": "منظور شدہ",
+    "myChildren.leaveStatusRejected": "مسترد",
+    "myChildren.leaveStatusPending": "اسکول کے جواب کا انتظار"
   }
 }

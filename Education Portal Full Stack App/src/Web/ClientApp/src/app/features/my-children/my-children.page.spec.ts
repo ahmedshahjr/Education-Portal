@@ -228,4 +228,82 @@ describe('MyChildrenPage', () => {
       expect(element.textContent ?? '').toContain('09:00 to 10:00');
     });
   });
+
+  it('sends a leave request for the selected child and lists it as waiting for the school', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
+
+    const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Leave requests'));
+    tab?.click();
+    fixture.detectChanges();
+
+    const setInput = (name: string, value: string) => {
+      const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[formcontrolname="${name}"]`);
+      expect(input).not.toBeNull();
+      input!.value = value;
+      input!.dispatchEvent(new Event('input'));
+    };
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('[formcontrolname="startDate"]')).not.toBeNull();
+    });
+    setInput('startDate', '2027-01-10');
+    setInput('endDate', '2027-01-12');
+    setInput('reason', 'Family wedding');
+    fixture.detectChanges();
+
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    const post = await expectRequest(http, '/api/Parents/me/leave-requests');
+    expect(post.request.method).toBe('POST');
+    expect(JSON.parse(post.request.body as string)).toMatchObject({ studentId: 'c-1', reason: 'Family wedding' });
+    post.flush(json('l-1'));
+
+    (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(
+      json([{ id: 'l-1', startDate: '2027-01-10', endDate: '2027-01-12', reason: 'Family wedding', status: 'Pending' }]),
+    );
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('Family wedding');
+      expect(element.textContent ?? '').toContain('Waiting for the school');
+    });
+  });
+
+  it('does not send a leave request whose last day is before its first day', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
+
+    const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Leave requests'));
+    tab?.click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('[formcontrolname="startDate"]')).not.toBeNull();
+    });
+    const setInput = (name: string, value: string) => {
+      const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[formcontrolname="${name}"]`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    setInput('startDate', '2027-01-12');
+    setInput('endDate', '2027-01-10');
+    setInput('reason', 'Family wedding');
+    fixture.detectChanges();
+
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    expect(element.textContent ?? '').toContain('The last day cannot be before the first day');
+    expect(http.match((request) => request.method === 'POST')).toHaveLength(0);
+  });
 });
