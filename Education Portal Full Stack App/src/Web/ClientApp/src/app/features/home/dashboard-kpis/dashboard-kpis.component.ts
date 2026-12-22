@@ -6,12 +6,13 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { RouterLink } from '@angular/router';
 import { CampusFilterComponent, CampusOption } from '../../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../../shared/components/campus-filter/load-campus-options';
 import { CampusesClient, DashboardKpisDto, KpiCardDto, KpiMoneyCardDto } from '../../../web-api-client';
-import { DashboardKpisApi } from './dashboard-kpis.api';
+import { DashboardKpisApi, DashboardViewName } from './dashboard-kpis.api';
 import { kpiCardsToCsv } from './kpi-csv';
 
 /**
@@ -21,7 +22,7 @@ import { kpiCardsToCsv } from './kpi-csv';
  */
 @Component({
   selector: 'app-dashboard-kpis',
-  imports: [CurrencyPipe, DecimalPipe, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, RouterLink, CampusFilterComponent],
+  imports: [CurrencyPipe, DecimalPipe, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, CampusFilterComponent],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-kpis.component.html',
@@ -39,6 +40,8 @@ export class DashboardKpisComponent {
   protected readonly selectedCampus = signal<string | null>(null);
   protected readonly from = signal<Date | null>(null);
   protected readonly to = signal<Date | null>(null);
+  protected readonly view = signal<DashboardViewName>('All');
+  protected readonly viewOptions: readonly DashboardViewName[] = ['All', 'Principal', 'Accountant'];
 
   /** The same rule the server applies: the period's last day is not before its first day. Mirrored so the page says so first. */
   protected readonly periodValid = computed(() => {
@@ -60,6 +63,12 @@ export class DashboardKpisComponent {
     this.load();
   }
 
+  /** Shows one card set: all of them, the principal's or the accountant's. */
+  protected chooseView(view: DashboardViewName): void {
+    this.view.set(view);
+    this.load();
+  }
+
   /** Sets the first and last day of the period and reloads the cards. An incomplete or reversed period is not sent. */
   protected choosePeriod(from: Date | null, to: Date | null): void {
     this.from.set(from);
@@ -75,7 +84,7 @@ export class DashboardKpisComponent {
     }
     this.failed.set(false);
     this.dashboard
-      .kpis(this.selectedCampus(), this.from(), this.to())
+      .kpis(this.selectedCampus(), this.from(), this.to(), this.view())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (dto: DashboardKpisDto) => {
@@ -97,6 +106,18 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.feesCollected:Fees collected`;
       default:
         return '';
+    }
+  }
+
+  /** The name of a card set, shown in the view picker. */
+  protected viewLabel(view: DashboardViewName): string {
+    switch (view) {
+      case 'Principal':
+        return $localize`:@@dashboard.kpi.viewPrincipal:Principal`;
+      case 'Accountant':
+        return $localize`:@@dashboard.kpi.viewAccountant:Accountant`;
+      default:
+        return $localize`:@@dashboard.kpi.viewAll:All cards`;
     }
   }
 
