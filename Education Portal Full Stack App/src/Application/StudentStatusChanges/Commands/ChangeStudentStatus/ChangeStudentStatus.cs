@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -129,6 +130,9 @@ public class ChangeStudentStatusCommandHandler
                 var issued = await _context.TransferCertificates.CountAsync(t => t.SchoolId == schoolId && t.Number.StartsWith(prefix), ct);
                 certificate = TransferCertificate.NumberFor(today.Year, issued + 1);
                 _context.TransferCertificates.Add(TransferCertificate.Create(schoolId, profile.UserDetailsId, certificate, today));
+
+                // A boarder who leaves gives up the bed on the day the change takes effect (EDP-72).
+                await HostelBeds.ReleaseStudentBedAsync(_context, profile.UserDetailsId, request.EffectiveDate, ct);
             }
 
             await _context.SaveChangesAsync(ct);

@@ -997,4 +997,31 @@
   <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
     <value>تم صرف مسير الرواتب هذا من قبل.</value>
   </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>يوجد مبنى سكن بهذا الاسم في هذا الحرم بالفعل.</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>يوجد في هذا المبنى غرفة بهذا الرقم بالفعل.</value>
+  </data>
+  <data name="HostelRoomFull" xml:space="preserve">
+    <value>لا يوجد سرير شاغر في الغرفة.</value>
+  </data>
+  <data name="HostelStudentAlreadyBoarding" xml:space="preserve">
+    <value>هذا الطالب لديه سرير في السكن بالفعل.</value>
+  </data>
+  <data name="HostelStudentNotActive" xml:space="preserve">
+    <value>لا يمكن تخصيص سرير إلا لطالب نشط.</value>
+  </data>
+  <data name="HostelStudentNotOnCampus" xml:space="preserve">
+    <value>الطالب غير مسجل في هذا الحرم.</value>
+  </data>
+  <data name="HostelBedTransferSameRoom" xml:space="preserve">
+    <value>لدى الطالب سرير في هذه الغرفة بالفعل.</value>
+  </data>
+  <data name="HostelBedDateBeforeStart" xml:space="preserve">
+    <value>لا يمكن أن يكون التاريخ قبل تاريخ منح السرير.</value>
+  </data>
+  <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
+    <value>هذا الشخص مشرف على هذا المبنى بالفعل.</value>
+  </data>
 </root>
