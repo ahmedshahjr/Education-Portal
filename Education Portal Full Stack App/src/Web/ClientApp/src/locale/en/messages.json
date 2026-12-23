@@ -2653,6 +2653,21 @@
     "reconcile.amountInvalid": "The amount must be more than zero.",
     "reconcile.record": "Record payout",
     "reconcile.recordedOk": "Payout recorded.",
-    "nav.bankReconciliation": "Bank reconciliation"
+    "nav.bankReconciliation": "Bank reconciliation",
+    "homework.colPublished": "Published",
+    "homework.filterStatus": "Status",
+    "homework.filterAll": "All",
+    "homework.filterDueFrom": "Due from",
+    "homework.filterDueTo": "Due to",
+    "homework.edit": "Edit",
+    "homework.editHeading": "Edit homework",
+    "homework.dueBeforePublished": "The due date cannot be before the time the homework was published.",
+    "homework.saveEdit": "Save changes",
+    "homework.cancel": "Cancel",
+    "homework.updated": "Homework updated.",
+    "homework.colSubject": "Subject",
+    "homework.colGradeSection": "Grade / Section",
+    "homework.colTeacher": "Teacher",
+    "homework.colCampus": "Campus"
   }
 }

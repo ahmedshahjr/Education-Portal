@@ -2653,6 +2653,21 @@
     "reconcile.amountInvalid": "يجب أن يكون المبلغ أكبر من صفر.",
     "reconcile.record": "تسجيل الدفعة",
     "reconcile.recordedOk": "تم تسجيل الدفعة.",
-    "nav.bankReconciliation": "تسوية البنك"
+    "nav.bankReconciliation": "تسوية البنك",
+    "homework.colPublished": "تاريخ النشر",
+    "homework.filterStatus": "الحالة",
+    "homework.filterAll": "الكل",
+    "homework.filterDueFrom": "الاستحقاق من",
+    "homework.filterDueTo": "الاستحقاق إلى",
+    "homework.edit": "تعديل",
+    "homework.editHeading": "تعديل الواجب",
+    "homework.dueBeforePublished": "لا يمكن أن يكون موعد التسليم قبل وقت نشر الواجب.",
+    "homework.saveEdit": "حفظ التغييرات",
+    "homework.cancel": "إلغاء",
+    "homework.updated": "تم تحديث الواجب.",
+    "homework.colSubject": "المادة",
+    "homework.colGradeSection": "الصف / الشعبة",
+    "homework.colTeacher": "المعلم",
+    "homework.colCampus": "الحرم"
   }
 }

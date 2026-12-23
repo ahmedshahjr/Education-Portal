@@ -3,6 +3,7 @@ using EducationPortal.Application.Homework.Commands.ArchiveAssignment;
 using EducationPortal.Application.Homework.Commands.CloseAssignment;
 using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
+using EducationPortal.Application.Homework.Commands.UpdateAssignment;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignments;
 using EducationPortal.Application.Homework.Queries.GetAssignmentSubmissions;
@@ -23,7 +24,8 @@ public class AssignmentsController(
     GetAssignmentSubmissionsQueryHandler getAssignmentSubmissions,
     GetSubmissionFileQueryHandler getSubmissionFile,
     CloseAssignmentCommandHandler closeAssignment,
-    ArchiveAssignmentCommandHandler archiveAssignment) : ApiControllerBase
+    ArchiveAssignmentCommandHandler archiveAssignment,
+    UpdateAssignmentCommandHandler updateAssignment) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the assignments of a course")]
@@ -101,6 +103,17 @@ public class AssignmentsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         await archiveAssignment.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("update")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Edit an assignment")]
+    [EndpointDescription("Changes an assignment's title, instructions and due time. The due time may not be before the publish time. Only the course's teacher or an administrator, for a campus the user is assigned to. Needs the LMS module and the Edit right.")]
+    public async Task<IActionResult> UpdateAssignment(UpdateAssignmentCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await updateAssignment.Handle(command, cancellationToken);
         return NoContent();
     }
 }
