@@ -102,3 +102,11 @@
   border: 1px solid var(--mm-border-color);
   border-radius: 0.5rem;
 }
+
+.mm-my-children__household {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin-block-end: 16px;
+}

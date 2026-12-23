@@ -618,6 +618,9 @@
   <data name="StudentImportNoRows" xml:space="preserve">
     <value>فائل میں طالب علم کی کوئی قطار نہیں ہے۔</value>
   </data>
+  <data name="StudentImportFormulaCell" xml:space="preserve">
+    <value>یہ خانہ فارمولا کے حرف (=، @، + یا -) سے شروع ہوتا ہے، اس لیے قطار مسترد کی جاتی ہے۔</value>
+  </data>
   <data name="StudentImportRequired" xml:space="preserve">
     <value>یہ خانہ ضروری ہے۔</value>
   </data>
