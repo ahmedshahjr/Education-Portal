@@ -137,7 +137,7 @@ public class GetSyncConflictsTests : TestBase
 
         var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.OfflineSync);
         var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
-        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, false, false, false, false));
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canApprove: false, canExport: false, canViewHistory: false));
         context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
 
         var person = UserDetails.Create(schoolId, "Viewer", null, "Sync", UserType.Staff, null);
