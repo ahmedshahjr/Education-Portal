@@ -23,6 +23,8 @@ public sealed class PdfPayslipRenderer : IPayslipRenderer
             ($"Billing month: {payslip.BillingMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture)}", false, 11),
             ("", false, 11),
             ($"Basic pay: {Amount(payslip.Basic)}", false, 11),
+            ($"Allowances: {Amount(payslip.Allowances)}", false, 11),
+            ($"Unpaid leave deduction: {Amount(payslip.UnpaidLeave)}", false, 11),
             ($"Loan deductions: {Amount(payslip.LoanDeductions)}", false, 11),
             ($"Net pay: {Amount(payslip.NetPay)}", true, 11),
             ("", false, 11),

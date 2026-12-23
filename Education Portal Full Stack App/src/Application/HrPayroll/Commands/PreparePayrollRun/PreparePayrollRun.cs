@@ -88,7 +88,18 @@ public class PreparePayrollRunCommandHandler
                 .Select(i => new PayrollRun.LoanDue(l.UserDetailsId, i.Id, i.Amount)))
             .ToList();
 
-        var run = PayrollRun.Prepare(schoolId, campusId, month, _user.Id ?? string.Empty, staff, loanDues);
+        var monthEnd = month.AddMonths(1).AddDays(-1);
+        var unpaidLeave = await _context.LeaveApplications
+            .AsNoTracking()
+            .Where(l => l.CampusId == campusId
+                && l.Type == LeaveType.Unpaid
+                && l.Status == LeaveStatus.Approved
+                && l.StartDate <= monthEnd
+                && l.EndDate >= month)
+            .Select(l => new PayrollRun.UnpaidLeaveSpell(l.UserDetailsId, l.StartDate, l.EndDate))
+            .ToListAsync(cancellationToken);
+
+        var run = PayrollRun.Prepare(schoolId, campusId, month, _user.Id ?? string.Empty, staff, loanDues, unpaidLeave);
         _context.PayrollRuns.Add(run);
         await _context.SaveChangesAsync(cancellationToken);
 
