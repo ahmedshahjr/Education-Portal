@@ -18,6 +18,15 @@
         (action)="load()"
       />
     } @else {
+      <mat-form-field class="mm-status-filter">
+        <mat-label i18n="@@countryPacks.statusFilter">Status</mat-label>
+        <mat-select [formControl]="statusFilter" i18n-aria-label="@@countryPacks.statusFilter" aria-label="Status">
+          <mat-option value="all" i18n="@@countryPacks.statusAll">All</mat-option>
+          <mat-option value="active" i18n="@@countryPacks.statusActive">Active</mat-option>
+          <mat-option value="deprecated" i18n="@@countryPacks.statusDeprecated">Deprecated</mat-option>
+        </mat-select>
+      </mat-form-field>
+
       <app-data-table
         [data]="rows()"
         [columns]="columns"
