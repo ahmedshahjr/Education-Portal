@@ -34,6 +34,7 @@ public class PayrollPosting : BaseAuditableEntity, ITenantOwned
             Run = run,
             Gross = run.TotalBasic,
             Deductions = run.TotalDeductions,
+            StatutoryDeductions = run.TotalStatutoryDeductions,
             Net = run.TotalNet,
             Status = PayrollPostingStatus.Pending,
         };
@@ -52,6 +53,9 @@ public class PayrollPosting : BaseAuditableEntity, ITenantOwned
 
     /// <summary>The run's total loan deductions: the staff loans recovered.</summary>
     public decimal Deductions { get; private set; }
+
+    /// <summary>The part of Deductions owed to the tax or social authority (credited to its own liability account).</summary>
+    public decimal StatutoryDeductions { get; private set; }
 
     /// <summary>The run's total net pay: the salaries payable.</summary>
     public decimal Net { get; private set; }

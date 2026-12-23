@@ -1,4 +1,6 @@
-import { InventoryStatus, UserType } from '../../web-api-client';
+import type { BadgeTone } from '../../shared/components/status-badge/status-badge.component';
+import { HolderDepartment, InventoryStatus, NonTeachingDepartment, UserType } from '../../web-api-client';
+import { departmentLabel } from '../staff/staff.logic';
 
 /** Field limits of an asset, the same as the server's (InventoryUnit and AssetCustodyLog). The form checks them before any request. */
 export const SERIAL_NUMBER_MAX_LENGTH = 50;
@@ -49,6 +51,35 @@ export function hrExitImpactLabel(blocksHrExit: boolean): string {
   return blocksHrExit
     ? $localize`:@@inventory.custody.blocksExit:Blocks HR exit`
     : $localize`:@@inventory.custody.noExit:No open HR exit`;
+}
+
+/**
+ * The holder's department as text, or null when the holder has no staff record. NSwag emits a nullable enum reference as a class,
+ * so the value is cast to the enum (the same cast as staff.logic departmentForApi); at runtime it is the enum's name.
+ */
+export function holderDepartmentText(department: HolderDepartment | undefined): string | null {
+  return department ? departmentLabel(department as unknown as NonTeachingDepartment) : null;
+}
+
+/** The colour of a status badge: available is good, issued is in use, maintenance waits, retired is closed. */
+export function statusTone(status: InventoryStatus): BadgeTone {
+  switch (status) {
+    case InventoryStatus.Available:
+      return 'success';
+    case InventoryStatus.Issued:
+      return 'primary';
+    case InventoryStatus.Maintenance:
+      return 'warning';
+    case InventoryStatus.Retired:
+      return 'error';
+    default:
+      return 'primary';
+  }
+}
+
+/** The colour of the HR exit badge: a warning while the holder's exit waits for the asset. */
+export function hrExitTone(blocksHrExit: boolean): BadgeTone {
+  return blocksHrExit ? 'warning' : 'success';
 }
 
 /** The register filters: a status, a category and a custodian (the holder's public id). Null means no filter on that field. */

@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.StudentAdmissions.Dtos;
+using EducationPortal.Application.StudentAdmissions.Commands.UnmaskStudentIdentityNumber;
 using EducationPortal.Application.StudentAdmissions.Queries.GetStudentAdmission;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -16,7 +17,8 @@ namespace EducationPortal.Web.Controllers;
 public class StudentAdmissionsController(
     IRequestRules rules,
     CreateStudentAdmissionCommandHandler createStudentAdmission,
-    GetStudentAdmissionQueryHandler getStudentAdmission) : ApiControllerBase
+    GetStudentAdmissionQueryHandler getStudentAdmission,
+    UnmaskStudentIdentityNumberCommandHandler unmaskStudentIdentityNumber) : ApiControllerBase
 {
     [HttpPost]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
@@ -38,5 +40,17 @@ public class StudentAdmissionsController(
         var query = new GetStudentAdmissionQuery(id);
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getStudentAdmission.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/identity-number/unmask")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [EndpointSummary("Reveal a student's identity number")]
+    [EndpointDescription("Returns the full identity number of a student of the school and audits the reveal. Needs the Students module and the Unmask right. A student with no number gets 404 with the code IDENTITY_NUMBER_NOT_RECORDED.")]
+    public async Task<ActionResult<string>> UnmaskStudentIdentityNumber(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new UnmaskStudentIdentityNumberCommand { Id = id };
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await unmaskStudentIdentityNumber.Handle(command, cancellationToken));
     }
 }

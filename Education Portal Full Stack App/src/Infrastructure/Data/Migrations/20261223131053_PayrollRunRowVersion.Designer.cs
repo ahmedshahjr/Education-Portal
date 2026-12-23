@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261223134625_StudentAdmissionNumber")]
-    partial class StudentAdmissionNumber
+    [Migration("20261223131053_PayrollRunRowVersion")]
+    partial class PayrollRunRowVersion
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -239,10 +239,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ClosingReason")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -5489,6 +5485,12 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
 
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasAlternateKey("PublicId");
@@ -8775,10 +8777,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AdmissionNumber")
-                        .HasMaxLength(18)
-                        .HasColumnType("character varying(18)");
-
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("timestamp with time zone");
 
@@ -8862,10 +8860,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("IdentityDocument");
 
                     b.HasIndex("UserType");
-
-                    b.HasIndex("SchoolId", "AdmissionNumber")
-                        .IsUnique()
-                        .HasFilter("\"AdmissionNumber\" IS NOT NULL");
 
                     b.HasIndex("SchoolId", "PhoneE164");
 

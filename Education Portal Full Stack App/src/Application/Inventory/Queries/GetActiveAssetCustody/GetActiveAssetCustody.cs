@@ -20,8 +20,10 @@ public record GetActiveAssetCustodyQuery
 }
 
 /// <summary>
-/// One asset with its holder. <see cref="DaysHeld"/> counts the days from the hand-over date to today (UTC). <see cref="BlocksHrExit"/>
-/// is true when the holder has an exit clearance still open whose Inventory department is not cleared, so this asset blocks it.
+/// One asset with its holder. <see cref="HolderDepartment"/> is the holder's non-teaching department from the staff record, or null
+/// when the holder has no staff record or is a teacher. <see cref="DaysHeld"/> counts the days from the hand-over date to today (UTC).
+/// <see cref="BlocksHrExit"/> is true when the holder has an exit clearance still open whose Inventory department is not cleared,
+/// so this asset blocks it.
 /// </summary>
 public sealed record ActiveAssetCustodyDto(
     Guid UnitId,
@@ -31,6 +33,7 @@ public sealed record ActiveAssetCustodyDto(
     Guid HolderId,
     string HolderName,
     UserType HolderUserType,
+    NonTeachingDepartment? HolderDepartment,
     DateOnly IssuedOn,
     int DaysHeld,
     bool BlocksHrExit);
@@ -86,6 +89,10 @@ public class GetActiveAssetCustodyQueryHandler
                 HolderId = holder.PublicId,
                 HolderName = holder.FirstName + " " + holder.LastName,
                 holder.UserType,
+                HolderDepartment = _context.StaffProfiles.AsNoTracking()
+                    .Where(staff => staff.UserDetailsId == holder.Id)
+                    .Select(staff => (NonTeachingDepartment?)staff.Department)
+                    .FirstOrDefault(),
                 log.IssuedOn,
                 BlocksHrExit = _context.ExitClearances.Any(e =>
                     e.StaffUserDetailsId == holder.Id && e.CompletedAt == null && e.InventoryClearedAt == null),
@@ -100,6 +107,7 @@ public class GetActiveAssetCustodyQueryHandler
             r.HolderId,
             r.HolderName,
             r.UserType,
+            r.HolderDepartment,
             r.IssuedOn,
             Math.Max(0, today.DayNumber - r.IssuedOn.DayNumber),
             r.BlocksHrExit)).ToList();
