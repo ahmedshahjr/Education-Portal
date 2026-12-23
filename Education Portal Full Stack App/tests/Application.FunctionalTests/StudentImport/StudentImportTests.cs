@@ -99,6 +99,22 @@ public class StudentImportTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseACellThatStartsLikeAFormulaAndSaveNothing()
+    {
+        var school = await SetUpSchoolAsync("Import Formula", "import-formula.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var badRow = TestWorkbook.ValidRow("=HYPERLINK(\"http://example.invalid\")", "Farooq");
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"), badRow);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file }));
+
+        var directory = await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery());
+        directory.ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task ShouldReportAClassThatIsNotOfferedAtTheCampus()
     {
         var school = await SetUpSchoolAsync("Import No Class", "import-no-class.localhost");
