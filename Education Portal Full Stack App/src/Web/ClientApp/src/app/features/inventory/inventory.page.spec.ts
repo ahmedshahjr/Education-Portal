@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InventoryPage } from './inventory.page';
-import { SERIAL_NUMBER_MAX_LENGTH, WRITE_OFF_REASON_MAX_LENGTH } from './inventory.logic';
+import { PURCHASE_COST_MAX, SERIAL_NUMBER_MAX_LENGTH, WRITE_OFF_REASON_MAX_LENGTH } from './inventory.logic';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const UNITS_URL = '/api/Inventory/units?campusId=campus-1';
@@ -174,6 +174,68 @@ describe('InventoryPage (integration)', () => {
     page.writeOffForm.controls.reason.setValue('x'.repeat(WRITE_OFF_REASON_MAX_LENGTH + 1));
     expect(page.writeOffForm.controls.reason.hasError('maxlength')).toBe(true);
     page.writeOff();
+    http.expectNone((request) => request.method === 'POST');
+  });
+
+  it('refuses a warranty that ends before the purchase, and sends the purchase cost and dates with the asset', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([]));
+
+    const page = fixture.componentInstance;
+    page.registerForm.setValue({
+      serialNumber: 'LAP-009',
+      name: 'Laptop',
+      category: 'IT',
+      purchaseCost: 900,
+      purchasedOn: new Date(2026, 2, 1),
+      warrantyExpiresOn: new Date(2026, 1, 28),
+    });
+    expect(page.registerForm.controls.warrantyExpiresOn.hasError('warrantyBeforePurchase')).toBe(true);
+    page.register();
+    http.expectNone((request) => request.method === 'POST');
+
+    page.registerForm.controls.warrantyExpiresOn.setValue(new Date(2029, 2, 1));
+    page.register();
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Inventory/units');
+    const body = JSON.parse(String(sent.request.body));
+    expect(body.purchaseCost).toBe(900);
+    expect(body.purchasedOn).toBe('2026-03-01');
+    expect(body.warrantyExpiresOn).toBe('2029-03-01');
+    sent.flush(json('00000000-0000-0000-0000-000000000001'));
+    await vi.waitFor(() => http.expectOne(UNITS_URL).flush(json([])));
+  });
+
+  it('refuses a negative purchase cost before any request', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([]));
+
+    const page = fixture.componentInstance;
+    page.registerForm.patchValue({ serialNumber: 'LAP-010', name: 'Laptop', category: 'IT', purchaseCost: -5 });
+    expect(page.registerForm.controls.purchaseCost.hasError('min')).toBe(true);
+    page.register();
+    http.expectNone((request) => request.method === 'POST');
+  });
+
+  it('accepts a purchase cost at the limit and refuses one cent more, before any request', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([]));
+
+    const page = fixture.componentInstance;
+    page.registerForm.patchValue({ serialNumber: 'LAP-LIM', name: 'Server', category: 'IT', purchaseCost: PURCHASE_COST_MAX });
+    expect(page.registerForm.controls.purchaseCost.valid).toBe(true);
+
+    page.registerForm.controls.purchaseCost.setValue(PURCHASE_COST_MAX + 0.01);
+    expect(page.registerForm.controls.purchaseCost.hasError('max')).toBe(true);
+    page.register();
     http.expectNone((request) => request.method === 'POST');
   });
 });
