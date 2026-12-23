@@ -242,7 +242,7 @@ export class FeeInvoicesPage {
 
   /** Opens the counter with this invoice chosen, so a clerk can take the payment (EDP-41). Only invoices with a balance can be collected. */
   protected collect(invoice: FeeInvoiceDto): void {
-    void this.router.navigate(['/fees/counter'], { queryParams: { campus: invoice.campusId, invoice: invoice.id } });
+    void this.router.navigate(['/fees/counter'], { queryParams: { invoice: invoice.id } });
   }
 
   /** Downloads the invoice as a PDF file (EDP-41). The server checks the campus and the View right. */
