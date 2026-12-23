@@ -88,4 +88,26 @@ describe('YearEndPromotionsPage', () => {
     });
     expect(fixture.componentInstance['canSubmit']()).toBe(false);
   });
+
+  it('shows the roll, the current and target classes, the seats in the target class, and filters the source by year', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), { ...offering('b', '2027-28'), seatsAvailable: 25 }]));
+
+    fixture.componentInstance['yearFilter'].set('2026-27');
+    fixture.componentInstance['chooseSource']('a');
+    http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).flush(json([
+      { studentId: 's1', firstName: 'Ali', lastName: 'Khan', rollNumber: '12', status: 'Active' },
+    ]));
+    fixture.componentInstance['promoteToId'].set('b');
+    fixture.detectChanges();
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('12');
+      expect(text).toContain('Seats in the next-year class: 5 of 30 taken');
+    });
+    expect(fixture.componentInstance['sourceClasses']().map((c: { id: string }) => c.id)).toEqual(['a']);
+  });
 });
