@@ -77,6 +77,9 @@ export class AttendanceRegisterPage implements OnInit {
   protected readonly corrections = signal<readonly AttendanceCorrectionDto[] | null>(null);
   /** The reason typed for the corrections of a saved register (EDP-34). */
   protected readonly correctionReason = signal('');
+
+  /** The reason typed to unlock a locked register; kept in the lock history (EDP-34). */
+  protected readonly unlockReason = signal('');
   protected readonly loadError = signal<string | null>(null);
   protected readonly errors = signal<readonly string[]>([]);
   protected readonly busy = signal(false);
@@ -202,10 +205,12 @@ export class AttendanceRegisterPage implements OnInit {
     }
 
     const locking = !this.registerLocked();
+    const reason = this.unlockReason().trim();
     this.busy.set(true);
-    this.api.setRegisterLock(register.registerId, locking).subscribe({
+    this.api.setRegisterLock(register.registerId, locking, locking ? undefined : reason).subscribe({
       next: () => {
         this.busy.set(false);
+        this.unlockReason.set('');
         this.toast.success(locking ? $localize`:@@attendance.lockedToast:Register locked.` : $localize`:@@attendance.unlockedToast:Register unlocked.`);
         this.open();
       },

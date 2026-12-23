@@ -125,6 +125,8 @@
             <thead>
               <tr>
                 <th i18n="@@homework.colStudent">Student</th>
+                <th i18n="@@homework.colSubmitted">Handed in</th>
+                <th i18n="@@homework.colFile">File</th>
                 <th i18n="@@homework.colScore">Score</th>
                 <th i18n="@@homework.colFeedback">Feedback</th>
                 <th><span class="mm-ac__muted" i18n="@@homework.colSave">Save</span></th>
@@ -134,6 +136,14 @@
               @for (row of rows; track row.studentId) {
                 <tr>
                   <td>{{ row.firstName }} {{ row.lastName }}</td>
+                  <td>{{ submittedLabel(row) }}</td>
+                  <td>
+                    @if (row.hasFile) {
+                      <button mat-stroked-button type="button" (click)="downloadSubmission(assignment, row)" i18n="@@homework.download">Download</button>
+                    } @else {
+                      <span class="mm-ac__muted" i18n="@@homework.noFile">No file</span>
+                    }
+                  </td>
                   <td>
                     <input
                       class="mm-hw__input"

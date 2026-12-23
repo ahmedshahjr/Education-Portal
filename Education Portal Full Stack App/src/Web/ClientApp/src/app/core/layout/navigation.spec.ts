@@ -49,6 +49,14 @@ describe('navigation visibility', () => {
     expect(routesOf(viewOnly)).not.toContain('/events');
   });
 
+  it('shows student admissions to a school user with the Students module and Create right only', () => {
+    const withCreate = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.students]), () => true);
+    const viewOnly = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.students]), (_m: unknown, right: AccessRight) => right !== AccessRight.Create);
+
+    expect(routesOf(withCreate)).toContain('/student-admissions');
+    expect(routesOf(viewOnly)).not.toContain('/student-admissions');
+  });
+
   it('hides school items from the master tenant', () => {
     const sections = visibleNavSections(
       APP_NAV_SECTIONS,
