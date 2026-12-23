@@ -36,6 +36,14 @@
   gap: var(--mm-space-2, 8px);
 }
 
+.mm-payroll__posting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mm-space-2, 8px);
+  margin-block: var(--mm-space-2, 8px);
+}
+
 .mm-payroll__hint {
   color: var(--mm-text-secondary, #5f6368);
 }

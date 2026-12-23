@@ -23,7 +23,10 @@ public record PayrollRunSummaryDto(
 /// <summary>One staff member's pay line of a run (EDP-59).</summary>
 public record PayrollLineDto(Guid StaffId, string StaffName, decimal Basic, decimal LoanDeductions, decimal NetPay);
 
-/// <summary>One payroll run with every staff member's pay (EDP-59).</summary>
+/// <summary>
+/// One payroll run with every staff member's pay (EDP-59). <c>PostingStatus</c> and <c>GlVoucherId</c> are null until the ledger
+/// job has picked the approved run up; <c>GlVoucherId</c> is the public id of the journal voucher once it is posted.
+/// </summary>
 public record PayrollRunDetailDto(
     Guid Id,
     Guid CampusId,
@@ -34,4 +37,6 @@ public record PayrollRunDetailDto(
     decimal TotalNet,
     bool CanApprove,
     DateTimeOffset? ApprovedAt,
-    IReadOnlyList<PayrollLineDto> Lines);
+    IReadOnlyList<PayrollLineDto> Lines,
+    PayrollPostingStatus? PostingStatus = null,
+    Guid? GlVoucherId = null);

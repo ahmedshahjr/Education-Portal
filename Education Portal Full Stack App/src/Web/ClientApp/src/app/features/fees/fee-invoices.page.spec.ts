@@ -219,4 +219,39 @@ describe('FeeInvoicesPage (integration)', () => {
     expect(canCollectInvoice(invoice as never)).toBe(true);
     expect(canCollectInvoice({ ...invoice, balance: 0 } as never)).toBe(false);
   });
+
+  it('opens the details of an invoice with its lines and receipts', async () => {
+    await openPage([invoice]);
+
+    fixture.componentInstance.openDetail(invoice as never);
+    http.expectOne('/api/FeeInvoices/invoice-1').flush(
+      json({
+        id: 'invoice-1',
+        number: 'INV-CAMPUS-202609-0001',
+        studentName: 'Ali Khan',
+        academicYear: '2026-2027',
+        billingPeriod: '2026-09',
+        dueDate: '2026-09-30T00:00:00Z',
+        gross: 1000,
+        discount: 300,
+        net: 700,
+        lateFine: 0,
+        paid: 400,
+        balance: 300,
+        status: 'PartiallyPaid',
+        lines: [{ feeHeadName: 'Tuition', amount: 1000, discount: 300, net: 700, lateFine: 0 }],
+        receipts: [
+          { id: 'r-1', number: 'RCP-0001', amount: 400, method: 'Cash', receivedOn: '2026-09-05', reference: null, collectedBy: 'Clerk' },
+        ],
+      }),
+    );
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Tuition');
+      expect(element.textContent).toContain('RCP-0001');
+      expect(element.textContent).toContain('Ali Khan');
+    });
+  });
 });

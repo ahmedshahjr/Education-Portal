@@ -80,6 +80,15 @@ export const routes: Routes = [
           import('./features/home/home.page').then((m) => m.HomePage),
       },
       {
+        // Where a guard sends a user it refuses (EDP-7): a clear message instead of a blank or silent redirect.
+        path: 'access-denied',
+        title: $localize`:@@accessDenied.pageTitle:Access not available`,
+        loadComponent: () =>
+          import('./features/access-denied/access-denied.page').then(
+            (m) => m.AccessDeniedPage,
+          ),
+      },
+      {
         path: 'settings/branding',
         canActivate: [administratorGuard],
         loadComponent: () =>
@@ -211,8 +220,9 @@ export const routes: Routes = [
           ),
       },
       {
+        // The list is open to the Staff View right (HR Manager); adding and changing a person stay administrator-only.
         path: 'people',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.staff)],
+        canActivate: [moduleGuard(MODULE_CODES.staff), rightsGuard(MODULE_CODES.staff, AccessRight.View)],
         loadComponent: () =>
           import('./features/people/people.page').then((m) => m.PeoplePage),
       },
@@ -226,8 +236,9 @@ export const routes: Routes = [
           ),
       },
       {
+        // The list is open to the Users & Roles View right; adding and changing a role stay administrator-only.
         path: 'roles',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.usersRoles)],
+        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.View)],
         loadComponent: () =>
           import('./features/roles/roles.page').then((m) => m.RolesPage),
       },
