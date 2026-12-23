@@ -16,6 +16,7 @@ public class PayrollLineConfiguration : IEntityTypeConfiguration<PayrollLine>
         builder.Property(l => l.Allowances).HasPrecision(18, 4).IsRequired();
         builder.Property(l => l.UnpaidLeave).HasPrecision(18, 4).IsRequired();
         builder.Property(l => l.LoanDeductions).HasPrecision(18, 4).IsRequired();
+        builder.Property(l => l.StatutoryDeductions).HasPrecision(18, 4).IsRequired();
         builder.Property(l => l.NetPay).HasPrecision(18, 4).IsRequired();
 
         builder.ToTable(t => t.HasCheckConstraint("CK_PayrollLines_NetNotNegative", "\"NetPay\" >= 0"));
