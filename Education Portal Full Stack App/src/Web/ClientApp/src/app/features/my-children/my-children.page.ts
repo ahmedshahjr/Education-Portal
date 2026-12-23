@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,6 +10,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -54,6 +55,10 @@ import {
 })
 export class MyChildrenPage {
   private readonly parents = inject(ParentsClient);
+  private readonly modules = inject(ModulesService);
+
+  /** The Fees tab and its request are shown only when the Fees module is on for the school (the server refuses it otherwise, SEC-AUTHZ-01). */
+  protected readonly feesEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.fees));
 
   protected readonly children = signal<readonly UserDetailsDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -121,10 +126,12 @@ export class MyChildrenPage {
     this.leaveForm.reset();
 
     this.loadLeaves(childId);
-    this.parents.getMyChildFees(childId).subscribe({
-      next: (fees) => this.ifSelected(childId, () => this.fees.set(fees)),
-      error: (error: unknown) => this.ifSelected(childId, () => this.feesError.set(problemMessages(error)[0])),
-    });
+    if (this.feesEnabled()) {
+      this.parents.getMyChildFees(childId).subscribe({
+        next: (fees) => this.ifSelected(childId, () => this.fees.set(fees)),
+        error: (error: unknown) => this.ifSelected(childId, () => this.feesError.set(problemMessages(error)[0])),
+      });
+    }
     this.parents.getMyChildAttendance(childId).subscribe({
       next: (rows) => this.ifSelected(childId, () => this.attendance.set(rows)),
       error: (error: unknown) => this.ifSelected(childId, () => this.attendanceError.set(problemMessages(error)[0])),
