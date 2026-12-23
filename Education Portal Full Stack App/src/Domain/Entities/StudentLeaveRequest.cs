@@ -11,6 +11,7 @@ namespace EducationPortal.Domain.Entities;
 public class StudentLeaveRequest : BaseAuditableEntity, ITenantOwned
 {
     public const int ReasonMaxLength = 500;
+    public const int DecisionRemarksMaxLength = 500;
 
     private StudentLeaveRequest()
     {
@@ -77,4 +78,43 @@ public class StudentLeaveRequest : BaseAuditableEntity, ITenantOwned
     public string Reason { get; private set; }
 
     public LeaveStatus Status { get; private set; }
+
+    /// <summary>The staff member who decided the request. Empty while it is pending.</summary>
+    public int? DecidedByUserDetailsId { get; private set; }
+
+    /// <summary>When the request was decided, in UTC. Empty while it is pending.</summary>
+    public DateTimeOffset? DecidedAt { get; private set; }
+
+    /// <summary>The reviewer's remark, if any.</summary>
+    public string? DecisionRemarks { get; private set; }
+
+    /// <summary>Approves a pending request. A decided request cannot be decided again.</summary>
+    public void Approve(int decidedByUserDetailsId, DateTimeOffset decidedAt, string? remarks) =>
+        Decide(LeaveStatus.Approved, decidedByUserDetailsId, decidedAt, remarks);
+
+    /// <summary>Rejects a pending request. A decided request cannot be decided again.</summary>
+    public void Reject(int decidedByUserDetailsId, DateTimeOffset decidedAt, string? remarks) =>
+        Decide(LeaveStatus.Rejected, decidedByUserDetailsId, decidedAt, remarks);
+
+    private void Decide(LeaveStatus status, int decidedByUserDetailsId, DateTimeOffset decidedAt, string? remarks)
+    {
+        if (Status != LeaveStatus.Pending)
+        {
+            throw new InvalidOperationException("Only a pending leave request can be decided.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(decidedByUserDetailsId);
+        if (decidedAt.Offset != TimeSpan.Zero)
+        {
+            throw new ArgumentException("The decision time must be in UTC.", nameof(decidedAt));
+        }
+
+        var trimmed = string.IsNullOrWhiteSpace(remarks) ? null : remarks.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed?.Length ?? 0, DecisionRemarksMaxLength, nameof(remarks));
+
+        Status = status;
+        DecidedByUserDetailsId = decidedByUserDetailsId;
+        DecidedAt = decidedAt;
+        DecisionRemarks = trimmed;
+    }
 }
