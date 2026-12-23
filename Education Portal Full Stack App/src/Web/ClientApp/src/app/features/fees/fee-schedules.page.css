@@ -12,3 +12,9 @@
   gap: 1rem;
   align-items: center;
 }
+
+.fee-schedules__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
