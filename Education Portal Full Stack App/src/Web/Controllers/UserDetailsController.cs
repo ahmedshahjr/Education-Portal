@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Security;
+﻿using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Parents.Commands.LinkStudent;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
 using EducationPortal.Application.Parents.Commands.UnlinkStudent;
@@ -8,6 +8,7 @@ using EducationPortal.Application.Users.Commands.DeleteUserDetails;
 using EducationPortal.Application.Users.Commands.SavePersonAccess;
 using EducationPortal.Application.Users.Commands.SetAccountRoles;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
+using EducationPortal.Application.Users.Commands.UnmaskIdentityNumber;
 using EducationPortal.Application.Users.Commands.UpdateUserDetails;
 using EducationPortal.Application.Users.Dtos;
 using EducationPortal.Application.Users.Queries.GetAccountRoles;
@@ -39,7 +40,8 @@ public class UserDetailsController(
     SetAccountRolesCommandHandler setAccountRoles,
     GetPersonCampusesQueryHandler getPersonCampuses,
     SetPersonCampusesCommandHandler setPersonCampuses,
-    SavePersonAccessCommandHandler savePersonAccess) : ApiControllerBase
+    SavePersonAccessCommandHandler savePersonAccess,
+    UnmaskIdentityNumberCommandHandler unmaskIdentityNumber) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the school's people")]
@@ -86,6 +88,18 @@ public class UserDetailsController(
         await rules.CheckAsync(command, cancellationToken);
         await deleteUserDetails.Handle(command, cancellationToken);
         return NoContent();
+    }
+
+    [HttpPost("{id:guid}/identity-number/unmask")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [EndpointSummary("Reveal a person's identity number")]
+    [EndpointDescription("Returns the full identity number of a person of the school and audits the reveal. Needs the Staff module and the Unmask right. A person with no number gets 404 with the code IDENTITY_NUMBER_NOT_RECORDED.")]
+    public async Task<ActionResult<string>> UnmaskIdentityNumber(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new UnmaskIdentityNumberCommand { Id = id };
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await unmaskIdentityNumber.Handle(command, cancellationToken));
     }
 
     [HttpGet("{id:guid}/children")]

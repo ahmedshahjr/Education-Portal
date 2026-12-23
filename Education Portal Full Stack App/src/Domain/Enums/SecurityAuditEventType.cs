@@ -234,4 +234,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A fee invoice was voided (EDP-41). Records the invoice's id, never the reason or the student.</summary>
     FeeInvoiceVoided = 80,
+
+    /// <summary>A dual-payment sync conflict was resolved (EDP-22). Records the conflict's id and the resolution, never the reason.</summary>
+    SyncConflictResolved = 81,
 }

@@ -23,4 +23,10 @@ public enum AccessRight
 
     /// <summary>May read the change history of the module (ADR-023). Needs <see cref="View"/>.</summary>
     ViewHistory = 7,
+
+    /// <summary>
+    /// May see identity numbers in full and verify them (EDP-27). Without it a number is shown masked. Given by default to
+    /// the school administrator only; the owner may grant it to other roles. Needs <see cref="View"/>.
+    /// </summary>
+    Unmask = 8,
 }

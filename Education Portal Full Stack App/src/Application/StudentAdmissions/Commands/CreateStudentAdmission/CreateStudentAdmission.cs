@@ -158,7 +158,7 @@ public class CreateStudentAdmissionCommandHandler
 
         if (identity is { } document)
         {
-            profile.RecordIdentityDocument(document.Type, await _encryptor.EncryptAsync(document.Number, cancellationToken));
+            profile.RecordIdentityDocument(document.Type, await _encryptor.EncryptAsync(document.Number, cancellationToken), IdentityNumberMask.Mask(document.Number));
         }
 
         // The profile holds the person, so one save writes both or neither.

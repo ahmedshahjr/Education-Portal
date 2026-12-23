@@ -28,7 +28,9 @@ import {
   buildUpdateCommand,
   dueAfterNowValidator,
   dueNotBeforePublishedValidator,
+  distinctValues,
   filterAssignments,
+  gradeSectionLabel,
   GradeDraft,
   HomeworkStatusFilter,
   toDateTimeLocal,
@@ -83,9 +85,23 @@ export class HomeworkAssignmentsPage {
   protected readonly statusFilter = signal<HomeworkStatusFilter>('all');
   protected readonly dueFrom = signal('');
   protected readonly dueTo = signal('');
+  protected readonly campusFilter = signal('');
+  protected readonly gradeSectionFilter = signal('');
+  protected readonly subjectFilter = signal('');
   protected readonly visibleRows = computed(() =>
-    filterAssignments(this.list() ?? [], { status: this.statusFilter(), dueFrom: this.dueFrom(), dueTo: this.dueTo() })
+    filterAssignments(this.list() ?? [], {
+      status: this.statusFilter(),
+      dueFrom: this.dueFrom(),
+      dueTo: this.dueTo(),
+      campus: this.campusFilter(),
+      gradeSection: this.gradeSectionFilter(),
+      subject: this.subjectFilter(),
+    })
   );
+  /** The choices of each list filter, taken from the homework the teacher can see. */
+  protected readonly campusChoices = computed(() => distinctValues(this.list() ?? [], (a) => a.campusName));
+  protected readonly gradeSectionChoices = computed(() => distinctValues(this.list() ?? [], gradeSectionLabel));
+  protected readonly subjectChoices = computed(() => distinctValues(this.list() ?? [], (a) => a.courseName));
   /** The assignment being edited, or null while no edit is open. */
   protected readonly editing = signal<AssignmentDto | null>(null);
   protected readonly editError = signal<string | null>(null);
@@ -283,6 +299,7 @@ export class HomeworkAssignmentsPage {
               studentId,
               firstName: row.firstName,
               lastName: row.lastName,
+              rollNumber: row.rollNumber,
               score: saved.score ?? undefined,
               feedback: saved.feedback.trim() || undefined,
               submittedAt: row.submittedAt,

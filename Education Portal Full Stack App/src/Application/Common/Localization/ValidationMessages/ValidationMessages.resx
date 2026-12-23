@@ -513,6 +513,9 @@
   <data name="HomeworkScoreAboveMax" xml:space="preserve">
     <value>The score is above the maximum marks.</value>
   </data>
+  <data name="RollNumberTaken" xml:space="preserve">
+    <value>That roll number is already used in this class.</value>
+  </data>
   <data name="HomeworkDueBeforePublished" xml:space="preserve">
     <value>An assignment is due before it is published.</value>
   </data>
@@ -761,6 +764,9 @@
   </data>
   <data name="SyncOperationIdsNotUnique" xml:space="preserve">
     <value>Each operation in a batch needs its own client operation id.</value>
+  </data>
+  <data name="SyncConflictAlreadyResolved" xml:space="preserve">
+    <value>This conflict has already been resolved.</value>
   </data>
   <data name="SyncIdRequired" xml:space="preserve">
     <value>A sync batch, operation and invoice each need an id.</value>
