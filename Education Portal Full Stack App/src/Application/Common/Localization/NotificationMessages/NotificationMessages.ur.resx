@@ -9,6 +9,8 @@
   <data name="BroadcastFooter" xml:space="preserve"><value>یہ پیغام آپ کے اسکول نے ایجوکیشن پورٹل کے ذریعے بھیجا ہے۔</value><comment>Added under every broadcast, in the school's language.</comment></data>
   <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>عملے کی ایک سند جلد ختم ہو رہی ہے</value></data>
   <data name="StaffClearanceAlertBody" xml:space="preserve"><value>آپ کے اسکول میں عملے کی ایک سند {0} کو ختم ہو رہی ہے۔ اس سے پہلے عملے کی سندوں کی فہرست کھول کر اسے تجدید کریں۔</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
+  <data name="PayslipReadySubject" xml:space="preserve"><value>آپ کی تنخواہ کی پرچی تیار ہے</value></data>
+  <data name="PayslipReadyBody" xml:space="preserve"><value>آپ کی {0} کی تنخواہ کی پرچی تیار ہے۔ دیکھنے کے لیے پورٹل کا پے رول سیکشن کھولیں۔</value><comment>{0} is the billing month, formatted in the school’s culture.</comment></data>
   <data name="FeeInvoiceSubject" xml:space="preserve"><value>فیس کا انوائس جاری ہو گیا</value></data>
   <data name="FeeInvoiceBody" xml:space="preserve"><value>آپ کے بچے کے لیے فیس کا انوائس {0} جاری ہوا۔ اس کی آخری تاریخ {1} ہے۔ تفصیلات کے لیے پورٹل میں فیس کا سیکشن کھولیں۔</value></data>
   <data name="FeeReceiptSubject" xml:space="preserve"><value>فیس کی ادائیگی موصول ہوئی</value></data>

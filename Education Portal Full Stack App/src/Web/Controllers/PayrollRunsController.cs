@@ -97,6 +97,32 @@ public class PayrollRunsController(
         return File(payslipRenderer.Render(payslip), "application/pdf", "payslip.pdf");
     }
 
+    [HttpGet("{id:guid}/payslips")]
+    [Produces("application/zip")]
+    [EndpointSummary("Download the payslips of an approved run as one ZIP")]
+    [EndpointDescription("A ZIP with one PDF payslip per staff member of an approved payroll run. A draft run has no payslips. Needs the HR & Payroll module and the View right on the run's campus. Each payslip is checked the same way as a single one.")]
+    public async Task<IActionResult> GetPayslips(Guid id, CancellationToken cancellationToken)
+    {
+        var runQuery = new GetPayrollRunQuery { RunId = id };
+        await rules.CheckAsync(runQuery, cancellationToken);
+        var run = await getRun.Handle(runQuery, cancellationToken);
+
+        using var buffer = new MemoryStream();
+        using (var archive = new System.IO.Compression.ZipArchive(buffer, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var line in run.Lines)
+            {
+                var payslip = await getPayslip.Handle(new GetPayslipQuery { RunId = id, StaffId = line.StaffId }, cancellationToken);
+                var entry = archive.CreateEntry($"payslip-{line.StaffId:N}.pdf", System.IO.Compression.CompressionLevel.Optimal);
+                await using var entryStream = entry.Open();
+                await entryStream.WriteAsync(payslipRenderer.Render(payslip), cancellationToken);
+            }
+        }
+
+        var month = run.BillingMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        return File(buffer.ToArray(), "application/zip", $"payslips-{month}.zip");
+    }
+
     [HttpGet("{id:guid}/bank-file")]
     [Produces("text/csv")]
     [EndpointSummary("The bank transfer file of an approved run")]

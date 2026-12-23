@@ -1,3 +1,8 @@
+<ng-template #payslipZip let-run>
+  @if (canDownloadPayslips(run)) {
+    <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadAllPayslips(run)" i18n="@@payrollRuns.payslipsZip">Download all payslips</button>
+  }
+</ng-template>
 <app-page-header
   title="Payroll runs"
   i18n-title="@@payrollRuns.title"
@@ -151,6 +156,7 @@
           @if (canExportBankFile(run)) {
             <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadBankFile(run)" i18n="@@payrollRuns.bankFile">Download bank file</button>
           }
+          <ng-container *ngTemplateOutlet="payslipZip; context: { $implicit: run, detail: true }" />
           @if (run.status === draft && !run.canApprove) {
             <span class="mm-payroll__hint" i18n="@@payrollRuns.preparerHint">You prepared this run, so a second person must approve it.</span>
           }
@@ -218,6 +224,7 @@
                         @if (canExportBankFile(run)) {
                           <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadBankFile(run)" i18n="@@payrollRuns.bankFile">Download bank file</button>
                         }
+                        <ng-container *ngTemplateOutlet="payslipZip; context: { $implicit: run }" />
                       </div>
                     </td>
                   </tr>

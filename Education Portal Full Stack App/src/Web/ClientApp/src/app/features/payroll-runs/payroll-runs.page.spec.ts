@@ -151,6 +151,20 @@ describe('PayrollRunsPage (integration)', () => {
     expect(request.request.urlWithParams).toContain('format=GlobalDefault');
   });
 
+  it('offers one ZIP of all payslips for an approved run with the View right, and asks the server for it', async () => {
+    const draft = await render(['View']);
+    expect(buttonWithText(draft.element, 'Download all payslips')).toBeUndefined();
+    draft.fixture.destroy();
+
+    TestBed.resetTestingModule();
+    const { element, http } = await render(['View'], [run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' })]);
+    buttonWithText(element, 'Download all payslips')!.click();
+
+    const request = http.expectOne(`/api/PayrollRuns/${RUN}/payslips`);
+    expect(request.request.method).toBe('GET');
+    request.flush(new Blob(['zip'], { type: 'application/zip' }));
+  });
+
   it('shows the payroll lines of an opened run and a payslip button for each person once it is approved', async () => {
     const approved = run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' });
     const { fixture, element, http } = await render(['View'], [approved]);

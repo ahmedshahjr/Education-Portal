@@ -2731,6 +2731,7 @@
     "payrollRuns.detail.basic": "الراتب الأساسي",
     "payrollRuns.detail.loans": "خصومات القروض",
     "payrollRuns.detail.statutory": "الخصومات القانونية",
+    "payrollRuns.payslipsZip": "تنزيل كل كشوف الرواتب",
     "payrollRuns.detail.net": "صافي الراتب",
     "payrollRuns.detail.payslip": "كشف الراتب",
     "payrollRuns.detail.total": "الإجمالي",
