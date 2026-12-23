@@ -90,7 +90,7 @@ public class AdmissionsController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [EndpointSummary("Change an enquiry's status")]
     [EndpointDescription("Moves the enquiry forward through its status path. Needs the Admissions module and the Edit right.")]
-    public async Task<IActionResult> ChangeStatus(Guid id, ChangeEnquiryStatusCommand command, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangeEnquiryStatus(Guid id, ChangeEnquiryStatusCommand command, CancellationToken cancellationToken)
     {
         // The route names the enquiry; an id in the body is ignored.
         var request = command with { EnquiryId = id };

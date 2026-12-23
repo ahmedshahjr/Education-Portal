@@ -1525,6 +1525,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Give a reason for closing the enquiry.
+        /// </summary>
+        internal static string EnquiryClosingReasonRequired {
+            get {
+                return ResourceManager.GetString("EnquiryClosingReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A closed enquiry cannot be enrolled.
         /// </summary>
         internal static string EnquiryClosedCannotEnrol {
