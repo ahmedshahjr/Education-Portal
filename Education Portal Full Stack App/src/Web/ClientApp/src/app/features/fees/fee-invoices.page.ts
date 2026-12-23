@@ -21,14 +21,18 @@ import {
   FeeInvoiceDto,
   FeeInvoicesClient,
   FeeInvoiceStatus,
+  SplitFeeInvoiceCommand,
   VoidFeeInvoiceCommand,
 } from '../../web-api-client';
 import {
   ACADEMIC_YEAR_MAX_LENGTH,
   BILLING_PERIOD_PATTERN,
+  canSplitInvoice,
   canVoidInvoice,
   INVOICE_STATUSES,
   invoiceStatusLabel,
+  SPLIT_MAX_COUNT,
+  SPLIT_MIN_COUNT,
   VOID_REASON_MAX_LENGTH,
 } from './fee-invoices.logic';
 
@@ -102,6 +106,17 @@ export class FeeInvoicesPage {
 
   protected readonly maxVoidReason = VOID_REASON_MAX_LENGTH;
 
+  /** The split form: the invoice and the number of installments, 2 to 6 (EDP-41). */
+  readonly splitForm = this.formBuilder.nonNullable.group({
+    invoiceId: ['', Validators.required],
+    count: [SPLIT_MIN_COUNT, [Validators.required, Validators.min(SPLIT_MIN_COUNT), Validators.max(SPLIT_MAX_COUNT)]],
+  });
+
+  protected readonly installmentCounts = Array.from({ length: SPLIT_MAX_COUNT - SPLIT_MIN_COUNT + 1 }, (_, i) => SPLIT_MIN_COUNT + i);
+
+  /** The issued invoices of the list that can be split into installments. */
+  readonly splittable = computed(() => (this.rows() ?? []).filter(canSplitInvoice));
+
   /** The invoices of the list that can still be voided. */
   readonly voidable = computed(() => (this.rows() ?? []).filter(canVoidInvoice));
 
@@ -163,6 +178,29 @@ export class FeeInvoicesPage {
         this.saving.set(false);
         this.toast.success($localize`:@@fees.billed:The period is billed.`);
         this.billingPeriod.set(value.billingPeriod);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  /** Splits the chosen issued invoice into installments. The server refuses one already split. */
+  splitInvoice(): void {
+    if (this.splitForm.controls.invoiceId.value === '' || this.splitForm.invalid) {
+      this.splitForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.splitForm.getRawValue();
+    this.saving.set(true);
+    this.invoices.splitFeeInvoice(value.invoiceId, new SplitFeeInvoiceCommand({ invoiceId: value.invoiceId, count: value.count })).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.success($localize`:@@fees.split.done:The invoice is split into installments.`);
+        this.splitForm.reset({ invoiceId: '', count: SPLIT_MIN_COUNT });
         this.load();
       },
       error: (error: unknown) => {

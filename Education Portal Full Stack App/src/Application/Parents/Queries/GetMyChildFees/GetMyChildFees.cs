@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Parents.Common;
 using EducationPortal.Domain.Enums;
@@ -9,8 +10,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Parents.Queries.GetMyChildFees;
 
-/// <summary>One linked child's fee invoices (not voided, newest first) and counter receipts (EDP-66).</summary>
-public sealed record MyChildFeesDto(IReadOnlyList<FeeInvoiceDto> Invoices, IReadOnlyList<FeeReceiptDto> Receipts);
+/// <summary>
+/// One linked child's fees (EDP-66): the invoices (not voided, newest first), the counter receipts, and the balance summary in the
+/// campus currency. <see cref="TotalDue"/> is the balance of every open invoice, <see cref="Overdue"/> the balance of overdue ones,
+/// and <see cref="PaidThisYear"/> the receipts not reversed this calendar year (UTC).
+/// </summary>
+public sealed record MyChildFeesDto(
+    string CurrencyCode,
+    decimal TotalDue,
+    decimal Overdue,
+    decimal PaidThisYear,
+    IReadOnlyList<FeeInvoiceDto> Invoices,
+    IReadOnlyList<FeeReceiptDto> Receipts);
 
 /// <summary>
 /// One linked child's fee invoices and receipts, for the signed-in parent (EDP-66). The parent must be linked to the child with
@@ -28,12 +39,21 @@ public class GetMyChildFeesQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly ICurrentTenant _tenant;
+    private readonly TimeProvider _clock;
 
-    public GetMyChildFeesQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user)
+    public GetMyChildFeesQueryHandler(
+        IApplicationDbContext context,
+        IIdentityService identityService,
+        IUser user,
+        ICurrentTenant tenant,
+        TimeProvider clock)
     {
         _context = context;
         _identityService = identityService;
         _user = user;
+        _tenant = tenant;
+        _clock = clock;
     }
 
     public async Task<MyChildFeesDto> Handle(GetMyChildFeesQuery request, CancellationToken cancellationToken)
@@ -43,48 +63,22 @@ public class GetMyChildFeesQueryHandler
         var studentId = await _context.UserDetails.ResolveIdAsync(request.StudentId, cancellationToken);
         await ParentChildren.RequireFinancialLinkAsync(_context, parentId, studentId, cancellationToken);
 
-        var invoices = await (
-            from i in _context.FeeInvoices.AsNoTracking()
-            join p in _context.UserDetails.AsNoTracking() on i.StudentUserDetailsId equals p.Id
-            join c in _context.Campuses.AsNoTracking() on i.CampusId equals c.Id
-            where i.StudentUserDetailsId == studentId && i.Status != FeeInvoiceStatus.Voided
-            orderby i.Created descending
-            select new FeeInvoiceDto(
-                i.PublicId,
-                i.Number,
-                p.PublicId,
-                c.PublicId,
-                i.AcademicYear,
-                i.BillingPeriod,
-                i.DueDate,
-                i.Gross,
-                i.Discount,
-                i.Net,
-                i.LateFine,
-                i.Paid,
-                i.Balance,
-                i.Status))
+        var currency = await SchoolCurrency.LoadAsync(_context, _tenant.SchoolId, cancellationToken);
+        var studentInvoices = _context.FeeInvoices.AsNoTracking()
+            .Where(i => i.StudentUserDetailsId == studentId);
+
+        var invoices = await ParentFeeProjections.Invoices(
+                studentInvoices.Where(i => i.Status != FeeInvoiceStatus.Voided), _context)
             .ToListAsync(cancellationToken);
 
-        var receipts = await (
-            from r in _context.FeeReceipts.AsNoTracking()
-            join i in _context.FeeInvoices.AsNoTracking() on r.FeeInvoiceId equals i.Id
-            join c in _context.Campuses.AsNoTracking() on r.CampusId equals c.Id
-            where i.StudentUserDetailsId == studentId
-            orderby r.Created descending
-            select new FeeReceiptDto(
-                r.PublicId,
-                r.Number,
-                i.PublicId,
-                i.Number,
-                c.PublicId,
-                r.Amount,
-                r.Method,
-                r.ReceivedOn,
-                r.Reference,
-                _context.FeeReceiptReversals.Any(v => v.FeeReceiptId == r.Id)))
+        var receipts = await ParentFeeProjections.Receipts(studentInvoices, _context)
             .ToListAsync(cancellationToken);
 
-        return new MyChildFeesDto(invoices, receipts);
+        var year = DataLockRules.Today(_clock).Year;
+        var totalDue = invoices.Where(i => i.Status != FeeInvoiceStatus.Paid).Sum(i => i.Balance);
+        var overdue = invoices.Where(i => i.Status == FeeInvoiceStatus.Overdue).Sum(i => i.Balance);
+        var paidThisYear = receipts.Where(r => !r.Reversed && r.ReceivedOn.Year == year).Sum(r => r.Amount);
+
+        return new MyChildFeesDto(currency.CurrencyCode, totalDue, overdue, paidThisYear, invoices, receipts);
     }
 }
