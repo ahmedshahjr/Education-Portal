@@ -1,0 +1,246 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { problemMessages } from '../../core/http/problem-details';
+import { RightsService } from '../../core/rights/rights.service';
+import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
+import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { ToastService } from '../../shared/services/toast.service';
+import {
+  AccessRight,
+  CampusesClient,
+  CampusDto,
+  ModuleCode,
+  PayrollBankFileFormat,
+  PayrollRunDetailDto,
+  PayrollRunStatus,
+  PayrollRunsClient,
+  PayrollRunSummaryDto,
+  PayrollLineDto,
+  PreparePayrollRunCommand,
+} from '../../web-api-client';
+
+/**
+ * HR & Payroll: the monthly payroll runs of a campus (EDP-59). A run is prepared by one person, approved by a second one,
+ * and then immutable. From a run the screen shows each staff member's pay, and offers the payslip of each person and the bank
+ * transfer file once the run is approved. The server checks the module, the rights, the campus and the segregation of duties
+ * on every request; this screen only hides what the user may not do.
+ */
+@Component({
+  selector: 'app-payroll-runs-page',
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatCardModule,
+    MatDatepickerModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    CalendarDatePipe,
+    DecimalPipe,
+    EmptyStateComponent,
+    LoadingStateComponent,
+    PageHeaderComponent,
+  ],
+  providers: [provideNativeDateAdapter()],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './payroll-runs.page.html',
+  styleUrl: './payroll-runs.page.css',
+})
+export class PayrollRunsPage {
+  private readonly runsClient = inject(PayrollRunsClient);
+  private readonly campusesClient = inject(CampusesClient);
+  private readonly rights = inject(RightsService);
+  private readonly toast = inject(ToastService);
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly document = inject(DOCUMENT);
+
+  protected readonly campuses = signal<readonly CampusDto[]>([]);
+  /** The campus whose runs are listed. Set to the first campus the user may view once the campuses are loaded. */
+  protected readonly selectedCampusId = signal<string | null>(null);
+  protected readonly runs = signal<readonly PayrollRunSummaryDto[] | null>(null);
+  /** The run open in the detail view, or null when no run is open. */
+  protected readonly openRun = signal<PayrollRunDetailDto | null>(null);
+  protected readonly loadError = signal<string | null>(null);
+  protected readonly busy = signal(false);
+
+  protected readonly campusOptions = computed(() => this.campuses().map((campus) => ({ id: campus.id, name: campus.name })));
+  protected readonly approved = PayrollRunStatus.Approved;
+
+  protected readonly prepareForm = this.formBuilder.nonNullable.group({
+    campusId: ['', Validators.required],
+    billingMonth: [null as Date | null, Validators.required],
+  });
+
+  constructor() {
+    this.campusesClient.getCampuses().subscribe({
+      next: (campuses) => {
+        this.campuses.set(campuses);
+        const first = campuses.find((campus) => this.rights.can(ModuleCode.HrPayroll, AccessRight.View, campus.id)) ?? campuses[0];
+        this.selectedCampusId.set(first?.id ?? null);
+        this.prepareForm.patchValue({ campusId: first?.id ?? '' });
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.campuses.set([]);
+        this.loadError.set(problemMessages(error)[0]);
+      },
+    });
+  }
+
+  protected canPrepare(): boolean {
+    return this.rights.can(ModuleCode.HrPayroll, AccessRight.Create);
+  }
+
+  protected canApprove(run: Pick<PayrollRunSummaryDto, 'campusId' | 'canApprove'>): boolean {
+    return run.canApprove && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve, run.campusId);
+  }
+
+  protected canExportBankFile(run: PayrollRunSummaryDto | PayrollRunDetailDto): boolean {
+    return run.status === PayrollRunStatus.Approved && this.rights.can(ModuleCode.HrPayroll, AccessRight.Export, run.campusId);
+  }
+
+  protected canViewPayslips(run: PayrollRunDetailDto): boolean {
+    return run.status === PayrollRunStatus.Approved && this.rights.can(ModuleCode.HrPayroll, AccessRight.View, run.campusId);
+  }
+
+  /** The billing month as a calendar day (the API sends midnight UTC, see fromApiDate). */
+  protected monthOf(run: PayrollRunSummaryDto | PayrollRunDetailDto): Date {
+    return fromApiDate(run.billingMonth);
+  }
+
+  protected campusName(campusId: string): string {
+    return this.campuses().find((campus) => campus.id === campusId)?.name ?? '';
+  }
+
+  protected statusLabel(status: PayrollRunStatus): string {
+    return status === PayrollRunStatus.Approved
+      ? $localize`:@@payrollRuns.status.approved:Approved`
+      : $localize`:@@payrollRuns.status.draft:Draft`;
+  }
+
+  protected selectCampus(campusId: string): void {
+    this.selectedCampusId.set(campusId);
+    this.openRun.set(null);
+    this.load();
+  }
+
+  protected load(): void {
+    const campusId = this.selectedCampusId();
+    if (!campusId) {
+      this.runs.set([]);
+      return;
+    }
+    this.loadError.set(null);
+    this.runsClient.getRuns(campusId, undefined).subscribe({
+      next: (runs) => this.runs.set(runs),
+      error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+    });
+  }
+
+  protected open(run: PayrollRunSummaryDto): void {
+    this.busy.set(true);
+    this.runsClient.getRun(run.id).subscribe({
+      next: (detail) => {
+        this.busy.set(false);
+        this.openRun.set(detail);
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  protected closeRun(): void {
+    this.openRun.set(null);
+  }
+
+  protected prepare(): void {
+    if (this.prepareForm.invalid || this.busy()) {
+      this.prepareForm.markAllAsTouched();
+      return;
+    }
+    const value = this.prepareForm.getRawValue();
+    const month = value.billingMonth ?? new Date();
+    this.busy.set(true);
+    this.runsClient
+      .prepare(new PreparePayrollRunCommand({ campusId: value.campusId, billingMonth: new Date(month.getFullYear(), month.getMonth(), 1) }))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.prepareForm.patchValue({ billingMonth: null });
+          this.toast.success($localize`:@@payrollRuns.prepared:The payroll run is prepared. A second person must approve it.`);
+          this.selectCampus(value.campusId);
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.toast.error(error);
+        },
+      });
+  }
+
+  protected approve(run: PayrollRunSummaryDto | PayrollRunDetailDto): void {
+    this.busy.set(true);
+    this.runsClient.approve(run.id).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.toast.success($localize`:@@payrollRuns.approved:The payroll run is approved and is now final.`);
+        this.openRun.set(null);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  protected downloadBankFile(run: PayrollRunSummaryDto | PayrollRunDetailDto): void {
+    this.busy.set(true);
+    this.runsClient.getBankFile(run.id, PayrollBankFileFormat.GlobalDefault).subscribe({
+      next: (file) => {
+        this.busy.set(false);
+        this.saveFile(file.data, `payroll-bank-${dateKey(this.monthOf(run)).slice(0, 7)}.csv`);
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  protected downloadPayslip(run: PayrollRunDetailDto, line: PayrollLineDto): void {
+    this.busy.set(true);
+    this.runsClient.getPayslip(run.id, line.staffId).subscribe({
+      next: (file) => {
+        this.busy.set(false);
+        this.saveFile(file.data, `payslip-${line.staffName.replace(/\s+/g, '-').toLowerCase()}.pdf`);
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  private saveFile(data: Blob, fileName: string): void {
+    const url = URL.createObjectURL(data);
+    const link = this.document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+}

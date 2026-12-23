@@ -192,6 +192,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'payroll-runs',
+        canActivate: [
+          moduleGuard(MODULE_CODES.hrPayroll),
+          rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/payroll-runs/payroll-runs.page').then(
+            (m) => m.PayrollRunsPage,
+          ),
+      },
+      {
         path: 'people',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.staff)],
         loadComponent: () =>
