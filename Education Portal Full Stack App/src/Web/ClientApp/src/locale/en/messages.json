@@ -2891,6 +2891,10 @@
     "payrollRuns.column.approvedBy": "Approved by",
     "payrollRuns.column.status": "Status",
     "payrollRuns.column.actions": "Actions",
-    "payrollRuns.notApproved": "Not approved yet"
+    "payrollRuns.notApproved": "Not approved yet",
+    "library.column.isbn": "ISBN",
+    "library.column.loanStatus": "Status",
+    "library.loanStatus.overdue": "Overdue",
+    "library.replacementCostPerCopy": "Replacement cost per copy: {$INTERPOLATION}"
   }
 }

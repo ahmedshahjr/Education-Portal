@@ -2875,6 +2875,10 @@
     "payrollRuns.column.approvedBy": "اعتمده",
     "payrollRuns.column.status": "الحالة",
     "payrollRuns.column.actions": "الإجراءات",
-    "payrollRuns.notApproved": "لم يُعتمد بعد"
+    "payrollRuns.notApproved": "لم يُعتمد بعد",
+    "library.column.isbn": "ردمك",
+    "library.column.loanStatus": "الحالة",
+    "library.loanStatus.overdue": "متأخر",
+    "library.replacementCostPerCopy": "تكلفة الاستبدال لكل نسخة: {$INTERPOLATION}"
   }
 }
