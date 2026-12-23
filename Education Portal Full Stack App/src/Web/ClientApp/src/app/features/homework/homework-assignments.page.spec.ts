@@ -274,6 +274,36 @@ describe('HomeworkAssignmentsPage list filters and edit', () => {
     });
   });
 
+  it('filters the list by campus, grade and section, and subject', async () => {
+    const other = published({ id: '0190f3a0-0000-7000-8000-000000000022', title: 'Science lab', courseName: 'Science', classLevel: 'Class2', sectionNames: 'C', campusName: 'North campus' });
+    const ctx = await renderListOf([published(), other]);
+    const page = ctx.fixture.componentInstance as unknown as {
+      campusFilter: { set(v: string): void };
+      gradeSectionFilter: { set(v: string): void };
+      subjectFilter: { set(v: string): void };
+    };
+
+    page.campusFilter.set('North campus');
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Science lab');
+      expect(ctx.element.textContent).not.toContain('Fractions worksheet');
+    });
+
+    page.campusFilter.set('');
+    page.gradeSectionFilter.set('Class1 / A, B');
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Fractions worksheet');
+      expect(ctx.element.textContent).not.toContain('Science lab');
+    });
+
+    page.gradeSectionFilter.set('');
+    page.subjectFilter.set('Science');
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Science lab');
+      expect(ctx.element.textContent).not.toContain('Fractions worksheet');
+    });
+  });
+
   it('shows the subject, grade and sections, teacher and campus on every row', async () => {
     const ctx = await renderListOf([published()]);
 
