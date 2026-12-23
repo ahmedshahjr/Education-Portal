@@ -48,6 +48,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'fee-receipts', label: $localize`:@@nav.feeReceipts:Fee receipts`, icon: 'receipt', route: '/fees/receipts', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
       { id: 'inventory', label: $localize`:@@nav.inventory:Inventory`, icon: 'blocks', route: '/inventory', access: 'school-user', module: MODULE_CODES.inventory, right: AccessRight.View },
       { id: 'data-locks', label: $localize`:@@nav.dataLocks:Period data locks`, icon: 'lock', route: '/data-locks', access: 'school-user', module: MODULE_CODES.dataLocks, right: AccessRight.View },
+      { id: 'sync-conflicts', label: $localize`:@@nav.syncConflicts:Sync status & conflicts`, icon: 'refresh-cw', route: '/sync-conflicts', access: 'school-user', module: MODULE_CODES.offlineSync, right: AccessRight.View },
       { id: 'chart-of-accounts', label: $localize`:@@nav.chartOfAccounts:Chart of accounts`, icon: 'book-open', route: '/chart-of-accounts', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
       { id: 'journal-vouchers', label: $localize`:@@nav.journalVouchers:Journal vouchers`, icon: 'receipt', route: '/journal-vouchers', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
       { id: 'bank-reconciliation', label: $localize`:@@nav.bankReconciliation:Bank reconciliation`, icon: 'book-open', route: '/bank-reconciliation', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
