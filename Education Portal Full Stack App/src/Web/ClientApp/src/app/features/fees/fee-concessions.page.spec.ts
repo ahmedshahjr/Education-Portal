@@ -196,4 +196,19 @@ describe('FeeConcessionsPage (integration)', () => {
     expect(element.textContent).toContain('Scholarship');
     expect(element.textContent).not.toContain('Second child');
   });
+
+  it('opens the details with the sibling rank and a discount preview of the sample fee', async () => {
+    const element = await loadCampus([concession]);
+
+    buttonByText(element, 'Details')!.click();
+    fixture.detectChanges();
+    (await waitFor(http, '/api/FeeConcessions/siblings/student-1')).flush(json({ studentId: 'student-1', rank: 2, householdSize: 3 }));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Concession details');
+      expect(element.textContent).toContain('sibling 2 of 3');
+      expect(element.textContent).toContain('takes 100 off this fee');
+    });
+  });
 });

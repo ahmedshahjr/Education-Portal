@@ -28,8 +28,10 @@ import {
   FEE_SCHEDULE_MAX_DUE_DAY,
   FEE_SCHEDULE_MAX_PERCENT,
   FEE_SCHEDULE_MIN_DUE_DAY,
+  gradeBreakdown,
   nextAcademicYear,
 } from './fee-schedules.logic';
+import { taxClassificationLabel } from './fee-heads.logic';
 
 /** The amounts of a schedule, the same fields for a new schedule and an edited one. */
 function scheduleAmounts(value: {
@@ -73,6 +75,28 @@ export class FeeSchedulesPage {
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly cloning = signal(false);
+
+  /** The grade whose breakdown is open below the table (EDP-39): one campus, one year, one grade. */
+  readonly selectedGrade = signal<{ campusId: string; academicYear: string; level: ClassLevel } | null>(null);
+  protected readonly breakdown = computed(() => {
+    const grade = this.selectedGrade();
+    if (grade === null) {
+      return null;
+    }
+
+    const schedules = (this.rows() ?? []).filter((s) => s.campusId === grade.campusId && s.academicYear === grade.academicYear && s.level === grade.level);
+    return gradeBreakdown(schedules, this.heads());
+  });
+  protected readonly taxLabel = taxClassificationLabel;
+
+  /** Opens the breakdown of the grade a schedule belongs to (EDP-39). */
+  protected openGrade(row: FeeScheduleDto): void {
+    this.selectedGrade.set({ campusId: row.campusId, academicYear: row.academicYear, level: row.level });
+  }
+
+  protected closeGrade(): void {
+    this.selectedGrade.set(null);
+  }
 
   /** The filters above the table (EDP-39): null means all. Applied to the schedules already loaded for the campus. */
   readonly yearFilter = signal<string | null>(null);

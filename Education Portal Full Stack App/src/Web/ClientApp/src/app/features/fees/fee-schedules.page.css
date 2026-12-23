@@ -18,3 +18,40 @@
   flex-wrap: wrap;
   gap: 1rem;
 }
+
+.fee-schedules__breakdown {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--mm-outline-variant, #c4c7c5);
+  border-radius: 0.75rem;
+}
+
+.fee-schedules__breakdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.fee-schedules__breakdown h2 {
+  margin: 0;
+}
+
+.fee-schedules__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.fee-schedules__table th,
+.fee-schedules__table td {
+  padding: 0.5rem;
+  text-align: start;
+  border-block-end: 1px solid var(--mm-outline-variant, #c4c7c5);
+}
+
+.fee-schedules__note {
+  margin: 0;
+  color: var(--mm-on-surface-variant, #444746);
+}
