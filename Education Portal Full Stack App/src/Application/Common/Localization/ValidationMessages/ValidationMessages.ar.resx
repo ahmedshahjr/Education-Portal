@@ -534,6 +534,24 @@
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>لا يُسجَّل هنا إلا مكالمة هاتفية أو زيارة شخصية.</value>
   </data>
+  <data name="EnquiryDuplicateOpen" xml:space="preserve">
+    <value>يوجد استفسار مفتوح بالفعل لهذا الطفل ولرقم هاتف ولي الأمر هذا.</value>
+  </data>
+  <data name="EnquiryDateOfBirthRequired" xml:space="preserve">
+    <value>أدخل تاريخ ميلاد الطفل.</value>
+  </data>
+  <data name="EnquiryChildAgeOutOfRange" xml:space="preserve">
+    <value>يجب أن يكون عمر الطفل بين 3 و30 سنة في يوم تقديم الاستفسار.</value>
+  </data>
+  <data name="EnquiryCodesUsedUp" xml:space="preserve">
+    <value>لم تبقَ أرقام استفسارات لهذه المدرسة.</value>
+  </data>
+  <data name="EnquiryOfficerNotStaff" xml:space="preserve">
+    <value>يجب أن يكون المسؤول عضوًا في الطاقم أو معلمًا أو المدير.</value>
+  </data>
+  <data name="EnquiryOfficerNotOnCampus" xml:space="preserve">
+    <value>يجب أن يكون المسؤول مُعيّنًا لحرم المدرسة الخاص بالاستفسار.</value>
+  </data>
   <data name="PublicEnquiryConsentRequired" xml:space="preserve">
     <value>يُرجى تأكيد موافقتك على إشعار الخصوصية وحماية البيانات قبل الإرسال.</value>
   </data>
@@ -966,6 +984,12 @@
   </data>
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>يقبل الواجب ثلاثة ملفات كحد أقصى. احذف ملفًا قبل رفع آخر.</value>
+  </data>
+  <data name="IdentityOverrideReasonRequired" xml:space="preserve">
+    <value>أدخل سبب تغيير رقم هوية موثّق.</value>
+  </data>
+  <data name="IdentityNumberNotSet" xml:space="preserve">
+    <value>لا يوجد لهذا الشخص رقم هوية لتوثيقه.</value>
   </data>
   <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
     <value>لا يمكن تعليم مسير الرواتب كمصروف إلا بعد اعتماده.</value>

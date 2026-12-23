@@ -18,5 +18,6 @@ public interface ISecurityAuditLog
         SecurityAuditOutcome outcome,
         string? actorUserId = null,
         string? targetType = null,
-        string? targetId = null);
+        string? targetId = null,
+        string? details = null);
 }

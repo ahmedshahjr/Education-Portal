@@ -77,6 +77,10 @@ export class AttendanceRegisterPage implements OnInit {
   protected readonly corrections = signal<readonly AttendanceCorrectionDto[] | null>(null);
   /** The lock and unlock history of the course, with the unlock reasons (EDP-34). */
   protected readonly lockHistory = signal<readonly AttendanceLockChangeDto[] | null>(null);
+  /** The start and end of the correction log's date range; empty means no limit (EDP-34). */
+  protected readonly correctionFrom = signal<string | null>(null);
+  protected readonly correctionTo = signal<string | null>(null);
+
   /** The reason typed for the corrections of a saved register (EDP-34). */
   protected readonly correctionReason = signal('');
 
@@ -231,6 +235,23 @@ export class AttendanceRegisterPage implements OnInit {
     });
   }
 
+  /** Sets one end of the correction log's date range and reloads the log (EDP-34). */
+  protected setCorrectionDate(end: 'from' | 'to', value: string): void {
+    if (end === 'from') this.correctionFrom.set(value || null);
+    else this.correctionTo.set(value || null);
+    this.loadCorrections();
+  }
+
+  /** The correction audit log of the course in the chosen date range (EDP-34). */
+  private loadCorrections(): void {
+    const courseId = this.form.getRawValue().courseId ?? '';
+    this.corrections.set(null);
+    this.api.listCorrections(courseId, this.correctionFrom(), this.correctionTo()).subscribe({
+      next: (rows) => this.corrections.set(rows),
+      error: () => this.corrections.set([]),
+    });
+  }
+
   /** The saved registers and the correction log of the course, shown under the roll. */
   private loadHistory(): void {
     const courseId = this.form.getRawValue().courseId ?? '';
@@ -238,10 +259,7 @@ export class AttendanceRegisterPage implements OnInit {
       next: (rows) => this.history.set(rows),
       error: () => this.history.set([]),
     });
-    this.api.listCorrections(courseId).subscribe({
-      next: (rows) => this.corrections.set(rows),
-      error: () => this.corrections.set([]),
-    });
+    this.loadCorrections();
     this.api.listLockHistory(courseId).subscribe({
       next: (rows) => this.lockHistory.set(rows),
       error: () => this.lockHistory.set([]),
