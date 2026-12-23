@@ -9,6 +9,16 @@
       </mat-select>
     </mat-form-field>
 
+    <mat-form-field appearance="outline" class="fee-invoices__status">
+      <mat-label i18n="@@fees.filter.status">Status</mat-label>
+      <mat-select [value]="statusFilter()" (selectionChange)="selectStatus($event.value)">
+        <mat-option [value]="null" i18n="@@fees.filter.allStatuses">All statuses</mat-option>
+        @for (status of statusOptions; track status) {
+          <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
     @if (campusId() === null) {
       <app-empty-state
         icon="receipt"

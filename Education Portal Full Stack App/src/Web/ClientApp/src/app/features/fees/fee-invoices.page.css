@@ -3,6 +3,11 @@
   max-width: 24rem;
 }
 
+.fee-invoices__status {
+  width: 100%;
+  max-width: 16rem;
+}
+
 .fee-invoices__heading {
   margin-block: 1.5rem 0.5rem;
 }

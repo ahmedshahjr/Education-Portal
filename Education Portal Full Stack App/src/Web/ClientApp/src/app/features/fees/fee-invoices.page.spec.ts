@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FeeInvoiceStatus } from '../../web-api-client';
 import { FeeInvoicesPage } from './fee-invoices.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -105,5 +106,30 @@ describe('FeeInvoicesPage (integration)', () => {
       click.mockRestore();
       vi.unstubAllGlobals();
     }
+  });
+
+  it('shows the gross, discount and paid amounts of each invoice', async () => {
+    await openPage([{ ...invoice, paid: 200, balance: 500 }]);
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Gross');
+      expect(element.textContent).toContain('Discount');
+      expect(element.textContent).toContain('1000.00');
+      expect(element.textContent).toContain('300.00');
+      expect(element.textContent).toContain('200.00');
+    });
+  });
+
+  it('asks the server for only the invoices of the chosen status', async () => {
+    await openPage([invoice]);
+
+    fixture.componentInstance.selectStatus(FeeInvoiceStatus.Overdue);
+
+    http
+      .expectOne((request) => request.urlWithParams === '/api/FeeInvoices?CampusId=campus-1&Status=Overdue')
+      .flush(json([]));
+    await vi.waitFor(() => expect(fixture.componentInstance.rows()).toEqual([]));
   });
 });
