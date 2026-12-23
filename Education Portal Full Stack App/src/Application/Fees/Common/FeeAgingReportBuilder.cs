@@ -6,21 +6,22 @@ namespace EducationPortal.Application.Fees.Common;
 
 /// <summary>
 /// Builds the defaulter aging report (EDP-42) for the campuses given. An invoice counts when it is not voided, still has a
-/// balance, and its due date is before today. Shared by the report and its CSV export so both show the same numbers.
+/// balance, and its due date is before today. Balances not yet due are summed in one Current bucket. Shared by the report and its
+/// CSV export so both show the same numbers.
 /// </summary>
 public static class FeeAgingReportBuilder
 {
+    /// <summary>Balances not yet due, summarised only (their invoices are not listed).</summary>
+    public const string BucketCurrent = "current";
     public const string Bucket1To30 = "1-30";
     public const string Bucket31To60 = "31-60";
-    public const string Bucket61To90 = "61-90";
-    public const string Bucket91Plus = "91+";
+    public const string Bucket61Plus = "61+";
 
     public static string BucketFor(int daysPastDue) => daysPastDue switch
     {
         <= 30 => Bucket1To30,
         <= 60 => Bucket31To60,
-        <= 90 => Bucket61To90,
-        _ => Bucket91Plus,
+        _ => Bucket61Plus,
     };
 
     public static async Task<FeeAgingReportDto> BuildAsync(
@@ -31,7 +32,7 @@ public static class FeeAgingReportBuilder
         CancellationToken cancellationToken)
     {
         var query = context.FeeInvoices.AsNoTracking()
-            .Where(i => i.Status != FeeInvoiceStatus.Voided && i.Balance > 0m && i.DueDate < today);
+            .Where(i => i.Status != FeeInvoiceStatus.Voided && i.Balance > 0m);
 
         if (allowedCampusIds is not null)
         {
@@ -42,6 +43,13 @@ public static class FeeAgingReportBuilder
         {
             query = query.Where(i => i.CampusId == id);
         }
+
+        var notYetDue = await query
+            .Where(i => i.DueDate >= today)
+            .Select(i => i.Balance)
+            .ToListAsync(cancellationToken);
+
+        query = query.Where(i => i.DueDate < today);
 
         var invoices = await (
             from i in query
@@ -59,12 +67,12 @@ public static class FeeAgingReportBuilder
             .ThenBy(r => r.InvoiceNumber, StringComparer.Ordinal)
             .ToList();
 
-        var buckets = new[] { Bucket1To30, Bucket31To60, Bucket61To90, Bucket91Plus }
+        var buckets = new List<FeeAgingBucketDto> { new(BucketCurrent, notYetDue.Count, notYetDue.Sum()) };
+        buckets.AddRange(new[] { Bucket1To30, Bucket31To60, Bucket61Plus }
             .Select(b => new FeeAgingBucketDto(
                 b,
                 rows.Count(r => r.Bucket == b),
-                rows.Where(r => r.Bucket == b).Sum(r => r.Balance)))
-            .ToList();
+                rows.Where(r => r.Bucket == b).Sum(r => r.Balance))));
 
         return new FeeAgingReportDto(buckets, rows);
     }

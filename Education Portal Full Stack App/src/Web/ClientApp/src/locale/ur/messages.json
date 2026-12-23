@@ -1100,6 +1100,8 @@
     "fees.receipts.collectedBy": "Collected by",
     "fees.receipts.print": "Print",
     "fees.receipts.printAction": "Print",
+    "fees.aging.bucketCurrent": "موجودہ، ابھی واجب الادا نہیں",
+    "fees.aging.bucket61Plus": "61 دن یا اس سے زائد تاخیر",
     "fees.status.paid": "ادا شدہ",
     "fees.status.partiallyPaid": "جزوی ادا شدہ",
     "fees.status.voided": "منسوخ شدہ",

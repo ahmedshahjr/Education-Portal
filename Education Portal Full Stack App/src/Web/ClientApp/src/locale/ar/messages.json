@@ -1100,6 +1100,8 @@
     "fees.receipts.collectedBy": "Collected by",
     "fees.receipts.print": "Print",
     "fees.receipts.printAction": "Print",
+    "fees.aging.bucketCurrent": "جارٍ، لم يحن موعدها بعد",
+    "fees.aging.bucket61Plus": "61 يومًا أو أكثر متأخرة",
     "fees.status.paid": "مدفوعة",
     "fees.status.partiallyPaid": "مدفوعة جزئيا",
     "fees.status.voided": "ملغاة",
