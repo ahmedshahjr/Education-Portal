@@ -991,4 +991,31 @@
   <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
     <value>یہ پے رول رن پہلے ہی ادا شدہ ہے۔</value>
   </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>اس کیمپس میں اسی نام کی ہاسٹل عمارت پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>اس عمارت میں اسی نمبر کا کمرہ پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="HostelRoomFull" xml:space="preserve">
+    <value>کمرے میں کوئی خالی بستر نہیں ہے۔</value>
+  </data>
+  <data name="HostelStudentAlreadyBoarding" xml:space="preserve">
+    <value>اس طالب علم کے پاس ہاسٹل میں پہلے سے بستر ہے۔</value>
+  </data>
+  <data name="HostelStudentNotActive" xml:space="preserve">
+    <value>صرف فعال طالب علم کو بستر دیا جا سکتا ہے۔</value>
+  </data>
+  <data name="HostelStudentNotOnCampus" xml:space="preserve">
+    <value>طالب علم اس کیمپس میں داخل نہیں ہے۔</value>
+  </data>
+  <data name="HostelBedTransferSameRoom" xml:space="preserve">
+    <value>طالب علم کا اس کمرے میں پہلے سے بستر ہے۔</value>
+  </data>
+  <data name="HostelBedDateBeforeStart" xml:space="preserve">
+    <value>تاریخ بستر دیے جانے سے پہلے کی نہیں ہو سکتی۔</value>
+  </data>
+  <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
+    <value>یہ شخص پہلے سے اس عمارت کا وارڈن ہے۔</value>
+  </data>
 </root>

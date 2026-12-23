@@ -28,3 +28,35 @@ public class HostelRoomConfiguration : IEntityTypeConfiguration<HostelRoom>
         builder.HasIndex(r => new { r.SchoolId, r.BuildingId, r.RoomNumber }).IsUnique();
     }
 }
+
+public class HostelBedAllocationConfiguration : IEntityTypeConfiguration<HostelBedAllocation>
+{
+    public void Configure(EntityTypeBuilder<HostelBedAllocation> builder)
+    {
+        builder.HasOne<Campus>().WithMany().HasForeignKey(a => a.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<HostelRoom>().WithMany().HasForeignKey(a => a.RoomId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(a => a.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // A student holds at most one open bed. Closed beds are history and do not count.
+        builder.HasIndex(a => a.StudentUserDetailsId)
+            .IsUnique()
+            .HasFilter("\"EndedOn\" IS NULL")
+            .HasDatabaseName("UX_HostelBedAllocations_OpenStudent");
+
+        // Counts the beds of a room (occupied beds against the capacity).
+        builder.HasIndex(a => new { a.SchoolId, a.RoomId, a.EndedOn });
+    }
+}
+
+public class HostelBuildingWardenConfiguration : IEntityTypeConfiguration<HostelBuildingWarden>
+{
+    public void Configure(EntityTypeBuilder<HostelBuildingWarden> builder)
+    {
+        builder.HasOne<Campus>().WithMany().HasForeignKey(w => w.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<HostelBuilding>().WithMany().HasForeignKey(w => w.BuildingId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(w => w.UserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // A person wardens a building once.
+        builder.HasIndex(w => new { w.SchoolId, w.BuildingId, w.UserDetailsId }).IsUnique();
+    }
+}
