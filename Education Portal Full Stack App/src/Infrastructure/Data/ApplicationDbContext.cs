@@ -147,6 +147,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<CampusVisit> CampusVisits => Set<CampusVisit>();
 
+    public DbSet<EnquiryAssessment> EnquiryAssessments => Set<EnquiryAssessment>();
+
     public DbSet<SchoolReview> SchoolReviews => Set<SchoolReview>();
 
     public DbSet<Subscription> Subscriptions => Set<Subscription>();

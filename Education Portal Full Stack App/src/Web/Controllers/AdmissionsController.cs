@@ -2,10 +2,13 @@ using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
 using EducationPortal.Application.Admissions.Commands.AssignEnquiryOfficer;
 using EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry;
 using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
+using EducationPortal.Application.Admissions.Commands.RecordEnquiryAssessmentResult;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Commands.RequestCampusVisit;
+using EducationPortal.Application.Admissions.Commands.ScheduleEnquiryAssessment;
 using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
+using EducationPortal.Application.Admissions.Queries.GetEnquiryAssessments;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryFollowUps;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryVisits;
 using EducationPortal.Application.Common.Security;
@@ -28,6 +31,9 @@ public class AdmissionsController(
     AddEnquiryFollowUpCommandHandler addFollowUp,
     RequestCampusVisitCommandHandler requestVisit,
     ApproveAndEnrolEnquiryCommandHandler approveAndEnrol,
+    ScheduleEnquiryAssessmentCommandHandler scheduleAssessment,
+    RecordEnquiryAssessmentResultCommandHandler recordAssessmentResult,
+    GetEnquiryAssessmentsQueryHandler getAssessments,
     AssignEnquiryOfficerCommandHandler assignOfficer) : ApiControllerBase
 {
     [HttpGet("enquiries")]
@@ -129,6 +135,42 @@ public class AdmissionsController(
         var request = command with { EnquiryId = id };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await requestVisit.Handle(request, cancellationToken));
+    }
+
+    [HttpGet("enquiries/{id:guid}/assessments")]
+    [EndpointSummary("List an enquiry's tests and interviews")]
+    [EndpointDescription("Returns the entrance tests and interviews of the enquiry, in the order they are scheduled. Needs the Admissions module and the View right on the campus.")]
+    public async Task<ActionResult<IReadOnlyList<EnquiryAssessmentDto>>> GetEnquiryAssessments(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetEnquiryAssessmentsQuery { EnquiryId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getAssessments.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("enquiries/{id:guid}/assessments")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Schedule an entrance test or interview")]
+    [EndpointDescription("Books a test or interview for an open enquiry, with the maximum marks its score is measured against. Needs the Admissions module and the Create right on the campus.")]
+    public async Task<ActionResult<Guid>> ScheduleAssessment(Guid id, ScheduleEnquiryAssessmentCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the enquiry; an id in the body is ignored.
+        var request = command with { EnquiryId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await scheduleAssessment.Handle(request, cancellationToken));
+    }
+
+    [HttpPost("assessments/{id:guid}/result")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Record the score of a test or interview")]
+    [EndpointDescription("Records the score (0 to the assessment's maximum marks) and the interviewer's remarks, and marks the assessment Completed. Needs the Admissions module and the Edit right on the campus.")]
+    public async Task<IActionResult> RecordAssessmentResult(Guid id, RecordEnquiryAssessmentResultCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the assessment; an id in the body is ignored.
+        var request = command with { AssessmentId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await recordAssessmentResult.Handle(request, cancellationToken);
+        return NoContent();
     }
 
     [HttpGet("enquiries/{id:guid}/follow-ups")]
