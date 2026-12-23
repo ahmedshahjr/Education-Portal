@@ -2424,6 +2424,7 @@
     "publicSite.level": "الصف",
     "publicSite.anyLevel": "غير متأكد بعد",
     "publicSite.childName": "اسم الطفل",
+    "publicSite.childAge": "يجب أن يكون عمر الطفل بين 3 و30 سنة عند إرسال النموذج.",
     "publicSite.parentName": "اسم ولي الأمر أو الوصي",
     "publicSite.phone": "الهاتف",
     "publicSite.email": "البريد الإلكتروني (اختياري)",
