@@ -39,3 +39,9 @@
   flex-wrap: wrap;
   gap: 0.75rem;
 }
+
+.data-locks__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-3);
+}

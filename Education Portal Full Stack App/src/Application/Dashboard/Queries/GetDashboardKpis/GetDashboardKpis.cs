@@ -68,6 +68,7 @@ public class GetDashboardKpisQueryHandler
     public const string TodaysAbsencesKey = "todays-absences";
     public const string TeachingStaffKey = "teaching-staff";
     public const string NonTeachingStaffKey = "non-teaching-staff";
+    public const string OpenEnquiriesKey = "open-enquiries";
 
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -132,6 +133,12 @@ public class GetDashboardKpisQueryHandler
             cards.Add(nonTeaching);
         }
 
+        var openEnquiries = await OpenEnquiriesCardAsync(schoolId, campusId, cancellationToken);
+        if (openEnquiries is not null)
+        {
+            cards.Add(openEnquiries);
+        }
+
         var pendingLeaves = await PendingLeavesCardAsync(schoolId, campusId, cancellationToken);
         if (pendingLeaves is not null)
         {
@@ -172,6 +179,7 @@ public class GetDashboardKpisQueryHandler
         DashboardView.Accountant => key == FeesCollectedKey,
         DashboardView.HrManager => key is ActiveStaffKey or TeachingStaffKey or NonTeachingStaffKey or PendingLeavesKey,
         DashboardView.AcademicCoordinator => key is ActiveEnrolmentsKey or TodaysAbsencesKey,
+        DashboardView.Admissions => key == OpenEnquiriesKey,
         _ => true,
     };
 
@@ -224,6 +232,21 @@ public class GetDashboardKpisQueryHandler
                        select r.CampusId,
             cancellationToken);
     }
+
+    /// <summary>
+    /// Admission enquiries still open (not yet enrolled or closed), in the campuses the user may view. Null when the Admissions module
+    /// is off for the school or the user has no View right there.
+    /// </summary>
+    private Task<KpiCardDto?> OpenEnquiriesCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken) =>
+        CampusCountCardAsync(
+            OpenEnquiriesKey,
+            ModuleCode.Admissions,
+            schoolId,
+            campusId,
+            allowed => from e in _context.AdmissionEnquiries.AsNoTracking()
+                       where e.Status != EnquiryStatus.Enrolled && e.Status != EnquiryStatus.Closed && (allowed == null || allowed.Contains(e.CampusId))
+                       select e.CampusId,
+            cancellationToken);
 
     /// <summary>
     /// Staff leave applications waiting for the Principal's decision, in the campuses the user may view. Null when the HR and payroll

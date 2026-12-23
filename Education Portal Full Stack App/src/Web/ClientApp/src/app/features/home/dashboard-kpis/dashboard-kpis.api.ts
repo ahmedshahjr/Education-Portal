@@ -5,7 +5,7 @@ import { API_BASE_URL, DashboardKpisDto } from '../../../web-api-client';
 import { dateKey } from '../../academic-calendar/academic-calendar.logic';
 
 /** A card set the user can pick. The server shows only the cards of that set, and never more than the user's rights allow. */
-export type DashboardViewName = 'All' | 'Principal' | 'Accountant' | 'HrManager' | 'AcademicCoordinator';
+export type DashboardViewName = 'All' | 'Principal' | 'Accountant' | 'HrManager' | 'AcademicCoordinator' | 'Admissions';
 
 /**
  * Reads the dashboard KPI cards with the period as `yyyy-MM-dd` query values. The generated client sends a date as an ISO

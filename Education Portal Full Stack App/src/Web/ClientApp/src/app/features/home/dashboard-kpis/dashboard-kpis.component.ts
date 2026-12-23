@@ -43,7 +43,7 @@ export class DashboardKpisComponent {
   protected readonly from = signal<Date | null>(null);
   protected readonly to = signal<Date | null>(null);
   protected readonly view = signal<DashboardViewName>('All');
-  protected readonly viewOptions: readonly DashboardViewName[] = ['All', 'Principal', 'Accountant', 'HrManager', 'AcademicCoordinator'];
+  protected readonly viewOptions: readonly DashboardViewName[] = ['All', 'Principal', 'Accountant', 'HrManager', 'AcademicCoordinator', 'Admissions'];
 
   /** The same rule the server applies: the period's last day is not before its first day. Mirrored so the page says so first. */
   protected readonly periodValid = computed(() => {
@@ -106,6 +106,8 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.activeStaff:Active staff`;
       case 'fees-collected':
         return $localize`:@@dashboard.kpi.feesCollected:Fees collected`;
+      case 'open-enquiries':
+        return $localize`:@@dashboard.kpi.openEnquiries:Open enquiries`;
       case 'teaching-staff':
         return $localize`:@@dashboard.kpi.teachingStaff:Teaching staff`;
       case 'non-teaching-staff':
@@ -132,6 +134,8 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.viewHrManager:HR manager`;
       case 'AcademicCoordinator':
         return $localize`:@@dashboard.kpi.viewAcademic:Academic coordinator`;
+      case 'Admissions':
+        return $localize`:@@dashboard.kpi.viewAdmissions:Admissions`;
       default:
         return $localize`:@@dashboard.kpi.viewAll:All cards`;
     }
@@ -159,6 +163,8 @@ export class DashboardKpisComponent {
         return '/class-offerings';
       case 'todays-absences':
         return '/attendance';
+      case 'open-enquiries':
+        return '/admissions';
       default:
         return null;
     }
