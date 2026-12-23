@@ -40,14 +40,17 @@ public class DecideStudentLeaveCommandHandler
     private readonly IIdentityService _identityService;
     private readonly ISecurityAuditLog _auditLog;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
     public DecideStudentLeaveCommandHandler(
         IApplicationDbContext context,
         ICampusAccess campusAccess,
         IIdentityService identityService,
         ISecurityAuditLog auditLog,
-        IUser user)
+        IUser user,
+        TimeProvider clock)
     {
+        _clock = clock;
         _auditLog = auditLog;
         _campusAccess = campusAccess;
         _context = context;
@@ -64,7 +67,7 @@ public class DecideStudentLeaveCommandHandler
 
         await _campusAccess.EnsureCampusAsync(leave.CampusId, ModuleCode.ParentCommunication, AccessRight.Approve, cancellationToken);
 
-        var decidedAt = DateTimeOffset.UtcNow;
+        var decidedAt = _clock.GetUtcNow();
         if (request.Approve)
         {
             leave.Approve(deciderId, decidedAt, request.Remarks);
