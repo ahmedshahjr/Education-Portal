@@ -15,6 +15,7 @@ public class DualPaymentConflictConfiguration : IEntityTypeConfiguration<DualPay
         builder.HasOne<JournalEntry>().WithMany().HasForeignKey(c => c.JournalEntryId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(c => c.ExcessAmount).HasPrecision(18, 2);
+        builder.Property(c => c.ResolutionReason).HasMaxLength(DualPaymentConflict.ResolutionReasonMaxLength);
 
         builder.HasIndex(c => new { c.SchoolId, c.FeeReceiptId }).IsUnique();
         builder.HasIndex(c => new { c.SchoolId, c.FeeInvoiceId });

@@ -1779,5 +1779,12 @@
       <FileName>ValueObjects\CountryPackTerminology.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Enum Name="EducationPortal.Domain.Enums.ConflictResolution" Collapsed="true">
+    <Position X="0.5" Y="139.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\ConflictResolution.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>
