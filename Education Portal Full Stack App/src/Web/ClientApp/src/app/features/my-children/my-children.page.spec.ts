@@ -124,6 +124,17 @@ const viewFirstInvoice = (element: HTMLElement) => {
   [...row!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('View details'))?.click();
 };
 
+/** Answers a request with a 403 refusal, as the server does for another child or school. */
+const refuseWith403 = async (http: HttpTestingController, url: string) =>
+  (await expectRequest(http, url)).flush(json({ title: 'Forbidden', status: 403, detail: 'Not allowed' }), {
+    status: 403,
+    statusText: 'Forbidden',
+  });
+
+/** The read-only receipt detail section, by its heading. */
+const receiptDetailText = (element: HTMLElement) =>
+  element.querySelector('#receipt-detail-heading')?.closest('section')?.textContent ?? '';
+
 /** Picks an option of the filter whose label contains `label`. Angular Material draws the options in an overlay on the body. */
 const pickFilter = async (fixture: ComponentFixture<unknown>, element: HTMLElement, label: string, option: string) => {
   const field = [...element.querySelectorAll<HTMLElement>('mat-form-field')].find((f) => f.textContent?.includes(label));
@@ -309,10 +320,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = await loadFeesTab(setup());
     viewFirstInvoice(element);
 
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees/invoices/i-1')).flush(
-      json({ title: 'Forbidden', status: 403, detail: 'Not allowed' }),
-      { status: 403, statusText: 'Forbidden' },
-    );
+    await refuseWith403(http, '/api/Parents/me/children/c-1/fees/invoices/i-1');
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -363,10 +371,7 @@ describe('MyChildrenPage receipts', () => {
   it('shows a refused receipt download as a message', async () => {
     const { fixture, http, element } = await loadFeesTab(setup());
     clickReceiptButton(element, 'Download receipt PDF');
-    (await expectRequest(http, '/api/Parents/me/fee-receipts/r-1/pdf')).flush(
-      json({ title: 'Forbidden', status: 403, detail: 'Not allowed' }),
-      { status: 403, statusText: 'Forbidden' },
-    );
+    await refuseWith403(http, '/api/Parents/me/fee-receipts/r-1/pdf');
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -384,7 +389,7 @@ describe('MyChildrenPage receipts', () => {
     await vi.waitFor(async () => {
       await fixture.whenStable();
       fixture.detectChanges();
-      const detail = element.querySelector('#receipt-detail-heading')?.closest('section')?.textContent ?? '';
+      const detail = receiptDetailText(element);
       expect(detail).toContain('Receipt RCP-0001');
       expect(detail).toContain('INV-2026-0001');
       expect(detail).toContain('400.00 PKR');
@@ -404,7 +409,7 @@ describe('MyChildrenPage receipts', () => {
     await vi.waitFor(async () => {
       await fixture.whenStable();
       fixture.detectChanges();
-      const detail = element.querySelector('#receipt-detail-heading')?.closest('section')?.textContent ?? '';
+      const detail = receiptDetailText(element);
       expect(detail).toContain('Reversed');
       expect(detail).not.toContain('CASH-77');
     });
@@ -414,10 +419,7 @@ describe('MyChildrenPage receipts', () => {
     const { fixture, http, element } = await loadFeesTab(setup());
     clickReceiptButton(element, 'View receipt');
 
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees/receipts/r-1')).flush(
-      json({ title: 'Forbidden', status: 403, detail: 'Not allowed' }),
-      { status: 403, statusText: 'Forbidden' },
-    );
+    await refuseWith403(http, '/api/Parents/me/children/c-1/fees/receipts/r-1');
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
