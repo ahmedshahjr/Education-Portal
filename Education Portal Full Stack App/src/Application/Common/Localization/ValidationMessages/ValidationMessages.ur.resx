@@ -768,6 +768,9 @@
   <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
     <value>یہ رسید پہلے ہی منسوخ ہو چکی ہے۔</value>
   </data>
+  <data name="BankPayoutReferenceExists" xml:space="preserve">
+    <value>اس حوالہ نمبر کی ادائیگی اسکول کے لیے پہلے سے درج ہے۔</value>
+  </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>اس فیس کی قسم، جماعت اور سال کے لیے کیمپس میں پہلے سے جدول موجود ہے۔</value>
   </data>

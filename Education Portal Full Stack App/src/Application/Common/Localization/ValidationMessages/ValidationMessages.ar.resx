@@ -768,6 +768,9 @@
   <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
     <value>تم عكس هذا الإيصال بالفعل.</value>
   </data>
+  <data name="BankPayoutReferenceExists" xml:space="preserve">
+    <value>دفعة بهذا المرجع مسجلة بالفعل للمدرسة.</value>
+  </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>يوجد جدول رسوم لهذا النوع والصف والسنة في الفرع بالفعل.</value>
   </data>

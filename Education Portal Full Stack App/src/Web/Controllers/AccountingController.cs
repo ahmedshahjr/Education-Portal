@@ -1,8 +1,10 @@
 using EducationPortal.Application.Accounting.Commands.CreateLedgerAccount;
+using EducationPortal.Application.Accounting.Commands.RecordBankPayout;
 using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
 using EducationPortal.Application.Accounting.Commands.UpdateLedgerAccount;
 using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Accounting.Queries.GetLedgerAccounts;
+using EducationPortal.Application.Accounting.Queries.GetPayoutReconciliation;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +19,9 @@ public class AccountingController(
     GetLedgerAccountsQueryHandler getAccounts,
     CreateLedgerAccountCommandHandler createAccount,
     UpdateLedgerAccountCommandHandler updateAccount,
-    EnsureDefaultChartOfAccountsCommandHandler ensureDefaultChart) : ApiControllerBase
+    EnsureDefaultChartOfAccountsCommandHandler ensureDefaultChart,
+    RecordBankPayoutCommandHandler recordPayout,
+    GetPayoutReconciliationQueryHandler getReconciliation) : ApiControllerBase
 {
     [HttpGet("accounts")]
     [EndpointSummary("List the chart of accounts")]
@@ -62,5 +66,25 @@ public class AccountingController(
         var command = new EnsureDefaultChartOfAccountsCommand { SchoolId = schoolId };
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await ensureDefaultChart.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("payouts")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Record a bank or gateway payout")]
+    [EndpointDescription("Records a payout the bank or a gateway reports as paid to the school on a campus. The reference is unique in the school. Needs the Accounting module with the Create right on the campus.")]
+    public async Task<ActionResult<Guid>> RecordPayout(RecordBankPayoutCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await recordPayout.Handle(command, cancellationToken));
+    }
+
+    [HttpGet("reconciliation")]
+    [EndpointSummary("Bank and gateway payout reconciliation")]
+    [EndpointDescription("Compares the payouts booked out of the bank and gateway clearing account with the payouts recorded from the statements, as at a date. Zero drift means they agree. Needs the Accounting module with the View right.")]
+    public async Task<ActionResult<PayoutReconciliationDto>> GetReconciliation(Guid? schoolId, Guid? campusId, DateOnly asAt, CancellationToken cancellationToken)
+    {
+        var query = new GetPayoutReconciliationQuery { SchoolId = schoolId, CampusId = campusId, AsAt = asAt };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getReconciliation.Handle(query, cancellationToken));
     }
 }

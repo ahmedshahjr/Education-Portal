@@ -768,6 +768,9 @@
   <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
     <value>This receipt has already been reversed.</value>
   </data>
+  <data name="BankPayoutReferenceExists" xml:space="preserve">
+    <value>A payout with this reference is already recorded for the school.</value>
+  </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>A fee schedule for this fee head, grade and year already exists in the campus.</value>
   </data>
