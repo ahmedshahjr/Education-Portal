@@ -774,6 +774,9 @@
   <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
     <value>تم عكس هذا الإيصال بالفعل.</value>
   </data>
+  <data name="BankPayoutReferenceExists" xml:space="preserve">
+    <value>دفعة بهذا المرجع مسجلة بالفعل للمدرسة.</value>
+  </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>يوجد جدول رسوم لهذا النوع والصف والسنة في الفرع بالفعل.</value>
   </data>
@@ -951,5 +954,11 @@
   </data>
   <data name="HomeworkNotUploadable" xml:space="preserve">
     <value>يُسلَّم هذا الواجب ورقيًا، لذلك لا يُرفع ملف.</value>
+  </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>يوجد مبنى سكن بهذا الاسم في الفرع بالفعل.</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>توجد غرفة بهذا الرقم في المبنى بالفعل.</value>
   </data>
 </root>

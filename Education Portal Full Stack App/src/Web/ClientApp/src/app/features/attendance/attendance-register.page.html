@@ -146,6 +146,19 @@
       emptyDescription="A changed status of a saved register appears here."
       i18n-emptyDescription="@@attendance.emptyCorrectionsDescription"
     ></app-data-table>
+
+    <h2 class="mm-ac__heading" i18n="@@attendance.lockHistoryHeading">Lock history</h2>
+    <app-data-table
+      [data]="lockHistory() ?? []"
+      [columns]="lockColumns"
+      [loading]="lockHistory() === null"
+      searchPlaceholder="Search lock history..."
+      i18n-searchPlaceholder="@@attendance.searchLockHistory"
+      emptyTitle="No lock changes yet"
+      i18n-emptyTitle="@@attendance.emptyLockHistory"
+      emptyDescription="A locked or unlocked register appears here, with the unlock reason."
+      i18n-emptyDescription="@@attendance.emptyLockHistoryDescription"
+    ></app-data-table>
   </mat-card-content>
 </mat-card>
 

@@ -130,6 +130,9 @@ describe('HomeworkAssignmentsPage', () => {
         dueAt: new Date(Date.now() + 86_400_000),
         submissionMode: AssignmentSubmissionMode.DigitalUpload,
         maxMarks: 10,
+        submittedCount: 1,
+        rosterCount: 2,
+        isClosed: false,
       });
 
     const roster = [

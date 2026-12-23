@@ -79,6 +79,7 @@ public static class EnumLookupTables
         Reference<Subscription, BillingCycle>(builder, s => s.BillingCycle);
         Reference<AdmissionEnquiry, ClassLevel?>(builder, e => e.Level);
         Reference<Campus, SchoolGenderPolicy>(builder, c => c.GenderPolicy);
+        Reference<HostelBuilding, SchoolGenderPolicy>(builder, b => b.GenderPolicy);
 
         Map<StaffClearance, ClearanceType>(builder, Tables[47], c => c.Type);
         Map<StaffClearance, ClearanceStatus>(builder, Tables[48], c => c.Status);

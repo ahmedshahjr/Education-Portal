@@ -60,6 +60,11 @@ public class SubmitMyHomeworkCommandHandler
         var assignmentId = await _context.Assignments.ResolveIdAsync(request.AssignmentId, cancellationToken);
         var assignment = await _context.Assignments.SingleAsync(a => a.Id == assignmentId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(assignment.CampusId, ModuleCode.Lms, AccessRight.View, cancellationToken);
+        if (assignment.IsClosed)
+        {
+            // A closed assignment takes no more hand-ins (EDP-61, close and archive).
+            throw new ForbiddenAccessException();
+        }
 
         var classOfferingId = await _context.Courses
             .Where(c => c.Id == assignment.CourseId)

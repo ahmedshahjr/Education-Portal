@@ -2,9 +2,13 @@ using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Homework.Commands.GradeAssignment;
+using EducationPortal.Application.Homework.Commands.ArchiveAssignment;
+using EducationPortal.Application.Homework.Commands.CloseAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
+using EducationPortal.Application.Homework.Queries.GetAssignments;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignmentSubmissions;
+using EducationPortal.Application.Homework.Queries.GetSubmissionFile;
 using EducationPortal.Application.FunctionalTests.StudentPortal;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
@@ -67,6 +71,66 @@ public class GetAssignmentSubmissionsTests : TestBase
     }
 
     [Test]
+    public async Task ShouldCountHandedInWorkAgainstTheWholeClassInTheList()
+    {
+        var setUp = await SetUpAsync("Roster Counts", "roster-counts.localhost");
+        var aliAccount = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "roster-counts.localhost", "ali", setUp.Ali);
+        TestApp.RunAsExistingUser(setUp.School.Id, aliAccount, [Roles.Administrator]);
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = setUp.AssignmentId });
+
+        await TestApp.RunAsUserAsync(setUp.School.Id, "lister@roster-counts.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var list = await TestApp.SendAsync<IReadOnlyList<AssignmentDto>>(new GetAssignmentsQuery { CourseId = setUp.CourseId });
+
+        var homework = list.Single(a => a.Id == setUp.AssignmentId);
+        homework.SubmittedCount.ShouldBe(1);
+        homework.RosterCount.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAHandInOnAClosedAssignment()
+    {
+        var setUp = await SetUpAsync("Close Hand In", "close-hand-in.localhost");
+        var aliAccount = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "close-hand-in.localhost", "ali", setUp.Ali);
+        await TestApp.RunAsUserAsync(setUp.School.Id, "closer@close-hand-in.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await TestApp.SendAsync(new CloseAssignmentCommand { AssignmentId = setUp.AssignmentId });
+        TestApp.RunAsExistingUser(setUp.School.Id, aliAccount, [Roles.Administrator]);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = setUp.AssignmentId }));
+    }
+
+    [Test]
+    public async Task ShouldHideAnArchivedAssignmentFromTheListAndKeepIt()
+    {
+        var setUp = await SetUpAsync("Archive List", "archive-list.localhost");
+        await TestApp.SendAsync(new ArchiveAssignmentCommand { AssignmentId = setUp.AssignmentId });
+
+        var list = await TestApp.SendAsync<IReadOnlyList<AssignmentDto>>(new GetAssignmentsQuery { CourseId = setUp.CourseId });
+
+        list.ShouldBeEmpty();
+        var rows = await TestApp.SendAsync<IReadOnlyList<AssignmentSubmissionDto>>(new GetAssignmentSubmissionsQuery { AssignmentId = setUp.AssignmentId });
+        rows.Count.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task ShouldRefuseClosingWhenTheLmsModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Close No Module", "close-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new CloseAssignmentCommand { AssignmentId = setUp.AssignmentId }));
+        refused.ModuleCode.ShouldBe(ModuleCode.Lms);
+    }
+
+    [Test]
+    public async Task ShouldRefuseArchivingAnAssignmentOfAnotherSchool()
+    {
+        var mine = await SetUpAsync("Archive Mine", "archive-mine.localhost");
+        var theirs = await SetUpAsync("Archive Theirs", "archive-theirs.localhost");
+        TestApp.UseTenant(mine.School.Id);
+
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new ArchiveAssignmentCommand { AssignmentId = theirs.AssignmentId }));
+    }
+
+    [Test]
     public async Task ShouldRefuseAnotherTeachersCourse()
     {
         var setUp = await SetUpAsync("Roster Other", "roster-other.localhost");
@@ -82,6 +146,15 @@ public class GetAssignmentSubmissionsTests : TestBase
         await MakeTeacherAccountAsync(setUp, "unassigned.teacher@roster-campus.localhost", campusAssigned: false, teacherIsOwner: true);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<AssignmentSubmissionDto>>(new GetAssignmentSubmissionsQuery { AssignmentId = setUp.AssignmentId }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheFileDownloadOfTheCourseTeacherNotAssignedToTheCampus()
+    {
+        var setUp = await SetUpAsync("Roster Download Campus", "roster-download-campus.localhost");
+        await MakeTeacherAccountAsync(setUp, "unassigned.download@roster-download-campus.localhost", campusAssigned: false, teacherIsOwner: true);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<HomeworkFileDto>(new GetSubmissionFileQuery { AssignmentId = setUp.AssignmentId, StudentId = setUp.Ali }));
     }
 
     [Test]

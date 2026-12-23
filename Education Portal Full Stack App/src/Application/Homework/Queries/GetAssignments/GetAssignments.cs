@@ -43,7 +43,7 @@ public class GetAssignmentsQueryHandler
         var allowedIds = allowedCampuses?.ToList();
 
         var assignments = await _context.Assignments.AsNoTracking()
-            .Where(a => a.CourseId == courseId && (allowedIds == null || allowedIds.Contains(a.CampusId)))
+            .Where(a => a.CourseId == courseId && a.ArchivedAt == null && (allowedIds == null || allowedIds.Contains(a.CampusId)))
             .OrderByDescending(a => a.PublishedAt)
             .ToListAsync(cancellationToken);
 
@@ -52,6 +52,16 @@ public class GetAssignmentsQueryHandler
         var campusPublicIds = await _context.Campuses.AsNoTracking()
             .Where(p => campusIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, p => p.PublicId, cancellationToken);
+
+        // Submitted / total for the list: students of the class who handed in, out of everyone enrolled in the class.
+        var classOfferingId = await _context.Courses.Where(c => c.Id == courseId).Select(c => c.ClassOfferingId).SingleAsync(cancellationToken);
+        var rosterCount = await _context.Enrolments.AsNoTracking().CountAsync(e => e.ClassOfferingId == classOfferingId, cancellationToken);
+        var assignmentIds = assignments.Select(a => a.Id).ToList();
+        var submittedCounts = await _context.AssignmentSubmissions.AsNoTracking()
+            .Where(s => assignmentIds.Contains(s.AssignmentId) && s.SubmittedAt != null)
+            .GroupBy(s => s.AssignmentId)
+            .Select(g => new { AssignmentId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.AssignmentId, g => g.Count, cancellationToken);
 
         return assignments
             .Select(a => new AssignmentDto(
@@ -63,7 +73,10 @@ public class GetAssignmentsQueryHandler
                 a.PublishedAt,
                 a.DueAt,
                 a.SubmissionMode,
-                a.MaxMarks))
+                a.MaxMarks,
+                submittedCounts.GetValueOrDefault(a.Id),
+                rosterCount,
+                a.IsClosed))
             .ToList();
     }
 }

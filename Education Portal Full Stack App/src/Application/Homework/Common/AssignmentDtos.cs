@@ -12,7 +12,10 @@ public sealed record AssignmentDto(
     DateTimeOffset PublishedAt,
     DateTimeOffset DueAt,
     AssignmentSubmissionMode SubmissionMode,
-    decimal? MaxMarks);
+    decimal? MaxMarks,
+    int SubmittedCount,
+    int RosterCount,
+    bool IsClosed);
 
 /// <summary>
 /// One student of the course's class with the score and feedback recorded for an assignment (null until graded), when the student
