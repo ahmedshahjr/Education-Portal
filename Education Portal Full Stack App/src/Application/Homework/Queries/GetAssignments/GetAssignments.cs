@@ -49,9 +49,30 @@ public class GetAssignmentsQueryHandler
 
         // Every row is one course, so its public id is the request's. Campus public ids are read in one more query.
         var campusIds = assignments.Select(a => a.CampusId).Distinct().ToList();
-        var campusPublicIds = await _context.Campuses.AsNoTracking()
+        var campuses = await _context.Campuses.AsNoTracking()
             .Where(p => campusIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id, p => p.PublicId, cancellationToken);
+            .Select(p => new { p.Id, p.PublicId, p.Name })
+            .ToDictionaryAsync(p => p.Id, cancellationToken);
+
+        // The columns that tell the teacher which course a row is: the course, its class and sections, the teacher and the campus.
+        // The list is per course, so these repeat on every row (EDP-61 listing screen).
+        var courseInfo = await _context.Courses.AsNoTracking()
+            .Where(c => c.Id == courseId)
+            .Select(c => new { c.Name, c.ClassOfferingId, c.TeacherUserDetailsId })
+            .SingleAsync(cancellationToken);
+        var level = await _context.ClassOfferings.AsNoTracking()
+            .Where(o => o.Id == courseInfo.ClassOfferingId)
+            .Select(o => o.Level)
+            .SingleAsync(cancellationToken);
+        var sectionNames = await _context.Sections.AsNoTracking()
+            .Where(s => s.ClassOfferingId == courseInfo.ClassOfferingId)
+            .OrderBy(s => s.Name)
+            .Select(s => s.Name)
+            .ToListAsync(cancellationToken);
+        var teacher = await _context.UserDetails.AsNoTracking()
+            .Where(u => u.Id == courseInfo.TeacherUserDetailsId)
+            .Select(u => new { u.FirstName, u.LastName })
+            .SingleAsync(cancellationToken);
 
         // Submitted / total for the list: students of the class who handed in, out of everyone enrolled in the class.
         var classOfferingId = await _context.Courses.Where(c => c.Id == courseId).Select(c => c.ClassOfferingId).SingleAsync(cancellationToken);
@@ -67,7 +88,7 @@ public class GetAssignmentsQueryHandler
             .Select(a => new AssignmentDto(
                 a.PublicId,
                 request.CourseId,
-                campusPublicIds[a.CampusId],
+                campuses[a.CampusId].PublicId,
                 a.Title,
                 a.Instructions,
                 a.PublishedAt,
@@ -76,7 +97,12 @@ public class GetAssignmentsQueryHandler
                 a.MaxMarks,
                 submittedCounts.GetValueOrDefault(a.Id),
                 rosterCount,
-                a.IsClosed))
+                a.IsClosed,
+                courseInfo.Name,
+                level.ToString(),
+                string.Join(", ", sectionNames),
+                campuses[a.CampusId].Name,
+                $"{teacher.FirstName} {teacher.LastName}".Trim()))
             .ToList();
     }
 }

@@ -198,7 +198,7 @@ describe('PersonPageComponent, identity document of a Pakistani school', () => {
   it('sends the CNIC and its number, trimmed, when a person is added', async () => {
     const { page, http, fixture } = await render(pakistan);
     const router = TestBed.inject(Router);
-    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     page.form.patchValue({
       firstName: 'Ayesha',
@@ -215,6 +215,7 @@ describe('PersonPageComponent, identity document of a Pakistani school', () => {
     const request = http.expectOne('/api/UserDetails');
     expect(JSON.parse(request.request.body as string)).toMatchObject({ identityDocument: 'Cnic', identityNumber: '35202-1234567-1' });
     request.flush(json(NEW_PERSON));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/people']));
   });
 
   it('refuses a CNIC in the wrong format and sends nothing', async () => {

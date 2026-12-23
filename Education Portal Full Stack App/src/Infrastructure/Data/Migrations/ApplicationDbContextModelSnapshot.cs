@@ -2808,6 +2808,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.HasKey("Id");
 
                     b.HasAlternateKey("PublicId");
@@ -11420,6 +11424,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 79,
                             Name = "AttendanceRegisterLockChanged"
+                        },
+                        new
+                        {
+                            Id = 80,
+                            Name = "FeeInvoiceVoided"
                         });
                 });
 

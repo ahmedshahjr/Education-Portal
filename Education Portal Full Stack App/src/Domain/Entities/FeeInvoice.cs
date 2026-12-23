@@ -12,6 +12,7 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
     public const int NumberMaxLength = 20;
     public const int AcademicYearMaxLength = 9;
     public const int BillingPeriodLength = 7;
+    public const int VoidReasonMaxLength = 200;
 
     private readonly List<FeeInvoiceLine> _lines = [];
 
@@ -99,6 +100,9 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
 
     public FeeInvoiceStatus Status { get; private set; }
 
+    /// <summary>Why the invoice was voided (EDP-41). Null until it is voided. Never holds personal data.</summary>
+    public string? VoidReason { get; private set; }
+
     public IReadOnlyList<FeeInvoiceLine> Lines => _lines.AsReadOnly();
 
     /// <summary>
@@ -147,6 +151,33 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
         Status = Status == FeeInvoiceStatus.Overdue
             ? FeeInvoiceStatus.Overdue
             : Paid == 0m ? FeeInvoiceStatus.Issued : FeeInvoiceStatus.PartiallyPaid;
+    }
+
+    /// <summary>
+    /// Voids an invoice that has no payment against it (EDP-41). The invoice is kept, never deleted: its status becomes
+    /// Voided, its balance goes to zero, and the reason is kept. An invoice with payments is refused until they are reversed.
+    /// </summary>
+    public void Void(string reason)
+    {
+        if (Status == FeeInvoiceStatus.Voided)
+        {
+            throw new InvalidOperationException("The invoice is already voided.");
+        }
+
+        if (Paid != 0m)
+        {
+            throw new InvalidOperationException("An invoice with payments can not be voided until they are reversed.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (reason.Length > VoidReasonMaxLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason), "The void reason is too long.");
+        }
+
+        Status = FeeInvoiceStatus.Voided;
+        Balance = 0m;
+        VoidReason = reason;
     }
 
     /// <summary>

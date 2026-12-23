@@ -1078,6 +1078,33 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This invoice has already been voided.
+        /// </summary>
+        internal static string FeeInvoiceAlreadyVoided {
+            get {
+                return ResourceManager.GetString("FeeInvoiceAlreadyVoided", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This invoice has payments. Reverse them before voiding it.
+        /// </summary>
+        internal static string FeeInvoiceHasPayments {
+            get {
+                return ResourceManager.GetString("FeeInvoiceHasPayments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The chart of accounts has no receivable or fee income account for this school.
+        /// </summary>
+        internal static string FeeInvoiceAccountsMissing {
+            get {
+                return ResourceManager.GetString("FeeInvoiceAccountsMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This fee head is inactive. Activate it before you set a schedule for it.
         /// </summary>
         internal static string FeeHeadInactive {

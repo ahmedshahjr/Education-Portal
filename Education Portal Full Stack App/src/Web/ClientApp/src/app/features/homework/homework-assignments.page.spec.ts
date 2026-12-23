@@ -133,6 +133,11 @@ describe('HomeworkAssignmentsPage', () => {
         submittedCount: 1,
         rosterCount: 2,
         isClosed: false,
+        courseName: 'Math',
+        classLevel: 'Class1',
+        sectionNames: 'A',
+        campusName: 'Main campus',
+        teacherName: 'Sara Teacher',
       });
 
     const roster = [
@@ -208,5 +213,160 @@ describe('HomeworkAssignmentsPage', () => {
       expect((rowOf(ctx.element, 'Sara Ahmed').querySelector('button') as HTMLButtonElement).disabled).toBe(true);
       ctx.http.expectNone((r) => r.method === 'PUT');
     });
+  });
+});
+
+/** One published homework as the list returns it. */
+function published(overrides: Partial<Record<string, unknown>> = {}) {
+  return {
+    id: HOMEWORK,
+    courseId: COURSE,
+    campusId: CAMPUS,
+    title: 'Fractions worksheet',
+    instructions: 'Solve questions 1 to 10.',
+    publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+    dueAt: TOMORROW.toISOString(),
+    submissionMode: 'DigitalUpload',
+    maxMarks: 10,
+    submittedCount: 0,
+    rosterCount: 2,
+    isClosed: false,
+    courseName: 'Math',
+    classLevel: 'Class1',
+    sectionNames: 'A, B',
+    campusName: 'Main campus',
+    teacherName: 'Sara Teacher',
+    ...overrides,
+  };
+}
+
+function buttonWithText(element: HTMLElement, text: string): HTMLButtonElement {
+  return [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement;
+}
+
+/** Shows the list of one course with the given homework rows, and returns the context. */
+async function renderListOf(rows: unknown[]) {
+  const ctx = await render();
+  ctx.host.form.patchValue({ courseId: COURSE });
+  ctx.fixture.detectChanges();
+  ctx.http.expectOne((r) => r.url === `/api/Assignments?courseId=${COURSE}`).flush(blob(rows));
+  await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Fractions worksheet'));
+  return ctx;
+}
+
+describe('HomeworkAssignmentsPage list filters and edit', () => {
+  it('filters the list by status and by the due-date range', async () => {
+    const closed = published({ id: '0190f3a0-0000-7000-8000-000000000021', title: 'Closed worksheet', isClosed: true, dueAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString() });
+    const ctx = await renderListOf([published(), closed]);
+    const page = ctx.fixture.componentInstance as unknown as { statusFilter: { set(v: string): void }; dueTo: { set(v: string): void } };
+
+    page.statusFilter.set('open');
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Fractions worksheet');
+      expect(ctx.element.textContent).not.toContain('Closed worksheet');
+    });
+
+    page.statusFilter.set('all');
+    page.dueTo.set(TOMORROW.toISOString().slice(0, 10));
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Fractions worksheet');
+      expect(ctx.element.textContent).not.toContain('Closed worksheet');
+    });
+  });
+
+  it('filters the list by campus, grade and section, and subject', async () => {
+    const other = published({ id: '0190f3a0-0000-7000-8000-000000000022', title: 'Science lab', courseName: 'Science', classLevel: 'Class2', sectionNames: 'C', campusName: 'North campus' });
+    const ctx = await renderListOf([published(), other]);
+    const page = ctx.fixture.componentInstance as unknown as {
+      campusFilter: { set(v: string): void };
+      gradeSectionFilter: { set(v: string): void };
+      subjectFilter: { set(v: string): void };
+    };
+
+    page.campusFilter.set('North campus');
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Science lab');
+      expect(ctx.element.textContent).not.toContain('Fractions worksheet');
+    });
+
+    page.campusFilter.set('');
+    page.gradeSectionFilter.set('Class1 / A, B');
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Fractions worksheet');
+      expect(ctx.element.textContent).not.toContain('Science lab');
+    });
+
+    page.gradeSectionFilter.set('');
+    page.subjectFilter.set('Science');
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Science lab');
+      expect(ctx.element.textContent).not.toContain('Fractions worksheet');
+    });
+  });
+
+  it('shows the subject, grade and sections, teacher and campus on every row', async () => {
+    const ctx = await renderListOf([published()]);
+
+    const row = ctx.element.querySelector('tbody tr') as HTMLElement;
+    expect(row.textContent).toContain('Math');
+    expect(row.textContent).toContain('Class1 / A, B');
+    expect(row.textContent).toContain('Sara Teacher');
+    expect(row.textContent).toContain('Main campus');
+  });
+
+  it('shows the status and the publish time of each homework in the list', async () => {
+    const ctx = await renderListOf([published({ isClosed: true })]);
+
+    expect(ctx.element.textContent).toContain('Closed');
+    expect(ctx.element.textContent).toContain('Published');
+  });
+
+  it('refuses an edited due date before the publish time, before any request is sent', async () => {
+    const ctx = await renderListOf([published()]);
+    buttonWithText(ctx.element, 'Edit').click();
+    ctx.fixture.detectChanges();
+
+    const yesterday = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const due = ctx.element.querySelector<HTMLInputElement>('.mm-hw__form input[formcontrolname="dueAt"]') as HTMLInputElement;
+    due.value = `${yesterday.getFullYear()}-${pad(yesterday.getMonth() + 1)}-${pad(yesterday.getDate())}T09:00`;
+    due.dispatchEvent(new Event('input'));
+    due.dispatchEvent(new Event('blur'));
+    ctx.fixture.detectChanges();
+
+    expect(ctx.element.textContent).toContain('cannot be before the time the homework was published');
+    expect(buttonWithText(ctx.element, 'Save changes').disabled).toBe(true);
+    ctx.http.match((r) => r.method === 'POST').forEach((r) => expect(r.request.url).not.toBe('/api/Assignments/update'));
+  });
+
+  it('sends the edited title, instructions and due time to the update endpoint, then shows the list again', async () => {
+    const ctx = await renderListOf([published()]);
+    buttonWithText(ctx.element, 'Edit').click();
+    ctx.fixture.detectChanges();
+
+    const title = ctx.element.querySelector<HTMLInputElement>('.mm-hw__form input[formcontrolname="title"]') as HTMLInputElement;
+    title.value = 'Fractions worksheet, part 2';
+    title.dispatchEvent(new Event('input'));
+    ctx.fixture.detectChanges();
+    buttonWithText(ctx.element, 'Save changes').click();
+
+    const update = ctx.http.expectOne('/api/Assignments/update');
+    expect(update.request.method).toBe('POST');
+    const sent = JSON.parse(update.request.body as string) as Record<string, unknown>;
+    expect(sent['assignmentId']).toBe(HOMEWORK);
+    expect(sent['title']).toBe('Fractions worksheet, part 2');
+    expect(sent['instructions']).toBe('Solve questions 1 to 10.');
+    update.flush(null);
+
+    ctx.http.expectOne((r) => r.url === `/api/Assignments?courseId=${COURSE}`).flush(blob([published({ title: 'Fractions worksheet, part 2' })]));
+    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Fractions worksheet, part 2'));
+  });
+
+  it('shows the assignment instructions on the grading screen', async () => {
+    const ctx = await renderListOf([published()]);
+    (ctx.fixture.componentInstance as unknown as { openGrading(a: AssignmentDto): void }).openGrading(published() as unknown as AssignmentDto);
+    ctx.http.expectOne(`/api/Assignments/${HOMEWORK}/submissions`).flush(blob([]));
+
+    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Solve questions 1 to 10.'));
   });
 });

@@ -94,6 +94,36 @@ public class Assignment : BaseAuditableEntity, ITenantOwned
     /// <summary>Closes the assignment. Closing it again keeps the first time.</summary>
     public void Close(DateTimeOffset at) => ClosedAt ??= at;
 
+    /// <summary>
+    /// Changes the title, instructions and due time (EDP-61). The due time is never before the publish time. Maximum marks stay as
+    /// published, because a change would re-score the hand-ins already graded.
+    /// </summary>
+    public void ChangeDetails(string title, string? instructions, DateTimeOffset dueAt)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new ArgumentException("An assignment needs a title.", nameof(title));
+        }
+
+        var trimmedTitle = title.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmedTitle.Length, TitleMaxLength, nameof(title));
+
+        var trimmedInstructions = string.IsNullOrWhiteSpace(instructions) ? null : instructions.Trim();
+        if (trimmedInstructions is not null)
+        {
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmedInstructions.Length, InstructionsMaxLength, nameof(instructions));
+        }
+
+        if (dueAt < PublishedAt)
+        {
+            throw new ArgumentException("An assignment is due at or after the time it is published.", nameof(dueAt));
+        }
+
+        Title = trimmedTitle;
+        Instructions = trimmedInstructions;
+        DueAt = dueAt;
+    }
+
     /// <summary>Archives the assignment. Archiving it again keeps the first time. Nothing is deleted: hand-ins stay for the record.</summary>
     public void Archive(DateTimeOffset at) => ArchivedAt ??= at;
 }
