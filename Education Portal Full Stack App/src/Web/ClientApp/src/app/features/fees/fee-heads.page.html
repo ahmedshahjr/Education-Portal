@@ -5,7 +5,7 @@
     } @else {
       <app-data-table
         [data]="rows() ?? []"
-        [columns]="columns"
+        [columns]="columns()"
         [loading]="rows() === null"
         searchPlaceholder="Search fee heads..."
         i18n-searchPlaceholder="@@fees.head.search"
@@ -14,6 +14,44 @@
         emptyDescription="Add the first fee head below."
         i18n-emptyDescription="@@fees.head.noneDescription"
       />
+
+      <ng-template #statusCell let-head>
+        <span [class]="head.isActive ? 'fee-heads__status fee-heads__status--active' : 'fee-heads__status fee-heads__status--inactive'">
+          {{ statusLabel(head) }}
+        </span>
+      </ng-template>
+
+      <ng-template #actionsCell let-head>
+        <button mat-stroked-button type="button" (click)="startEdit(head)" i18n="@@fees.head.edit">Edit</button>
+        <button mat-stroked-button type="button" [disabled]="saving()" (click)="toggleActive(head)">
+          @if (head.isActive) {
+            <span i18n="@@fees.head.deactivate">Deactivate</span>
+          } @else {
+            <span i18n="@@fees.head.activate">Activate</span>
+          }
+        </button>
+      </ng-template>
+
+      @if (editing(); as head) {
+        <h2 class="fee-heads__heading" i18n="@@fees.head.editHeading">Edit fee head</h2>
+        <form class="fee-heads__form" [formGroup]="editForm" (ngSubmit)="saveEdit()">
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@fees.head.name">Name</mat-label>
+            <input matInput formControlName="name" [maxlength]="maxName" required />
+            <mat-error i18n="@@fees.head.fieldError">Enter a value up to the length limit.</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@fees.head.tax">Tax</mat-label>
+            <mat-select formControlName="taxClassification">
+              @for (option of taxOptions; track option) {
+                <mat-option [value]="option">{{ taxLabel(option) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@fees.head.save">Save changes</button>
+          <button mat-stroked-button type="button" (click)="cancelEdit()" i18n="@@fees.head.cancel">Cancel</button>
+        </form>
+      }
 
       <h2 class="fee-heads__heading" i18n="@@fees.head.addHeading">Add a fee head</h2>
       <form class="fee-heads__form" [formGroup]="form" (ngSubmit)="add()">

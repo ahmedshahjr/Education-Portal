@@ -48,4 +48,42 @@ describe('FeeHeadsPage (integration)', () => {
     expect(page.form.controls.code.invalid).toBe(true);
     http.expectNone('/api/FeeHeads');
   });
+
+  it('deactivates an active fee head without deleting it, then reloads the list', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/FeeHeads').flush(json([tuition]));
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('TUITION');
+    });
+
+    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Deactivate')!.click();
+
+    const update = http.expectOne('/api/FeeHeads/head-1');
+    expect(update.request.method).toBe('PUT');
+    expect(JSON.parse(update.request.body as string)).toEqual(expect.objectContaining({ feeHeadId: 'head-1', isActive: false }));
+    update.flush(null);
+    (await vi.waitFor(() => http.expectOne('/api/FeeHeads'))).flush(json([{ ...tuition, isActive: false }]));
+  });
+
+  it('edits the name of a fee head and keeps its code', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/FeeHeads').flush(json([tuition]));
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('TUITION');
+    });
+
+    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Edit')!.click();
+    fixture.detectChanges();
+    fixture.componentInstance.editForm.controls.name.setValue('Tuition fee');
+    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Save changes')!.click();
+
+    const update = http.expectOne('/api/FeeHeads/head-1');
+    expect(JSON.parse(update.request.body as string)).toEqual(expect.objectContaining({ name: 'Tuition fee', isActive: true }));
+    update.flush(null);
+    (await vi.waitFor(() => http.expectOne('/api/FeeHeads'))).flush(json([]));
+  });
 });
