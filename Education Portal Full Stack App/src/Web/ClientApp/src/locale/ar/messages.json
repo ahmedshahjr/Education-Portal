@@ -653,6 +653,8 @@
     "customizer.theme": "المظهر",
     "customizer.title": "الإعدادات",
     "dashboard.kpi.activeStaff": "الموظفون النشطون",
+    "dashboard.kpi.teachingStaff": "الهيئة التدريسية",
+    "dashboard.kpi.nonTeachingStaff": "الموظفون غير التدريسيين",
     "dashboard.kpi.activeStudents": "الطلاب النشطون",
     "dashboard.kpi.allCampuses": "جميع الفروع",
     "dashboard.kpi.empty": "لا توجد أرقام في لوحة المعلومات لوحداتك وفروعك بعد.",

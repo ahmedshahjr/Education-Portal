@@ -653,6 +653,8 @@
     "customizer.theme": "تھیم",
     "customizer.title": "سیٹنگز",
     "dashboard.kpi.activeStaff": "فعال عملہ",
+    "dashboard.kpi.teachingStaff": "تدریسی عملہ",
+    "dashboard.kpi.nonTeachingStaff": "غیر تدریسی عملہ",
     "dashboard.kpi.activeStudents": "فعال طلبہ",
     "dashboard.kpi.allCampuses": "تمام کیمپس",
     "dashboard.kpi.empty": "آپ کے ماڈیولز اور کیمپسز کے لیے ابھی ڈیش بورڈ کے اعداد و شمار موجود نہیں ہیں۔",
