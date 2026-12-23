@@ -69,6 +69,8 @@
         </section>
       }
 
+      <button mat-stroked-button type="button" [disabled]="campusId() === null" (click)="downloadBatchPdf()" i18n="@@fees.batchPdf.action">Download invoices PDF for the billing period</button>
+
       <h2 class="fee-invoices__heading" i18n="@@fees.split.heading">Split an invoice into installments</h2>
       <form class="fee-invoices__form" [formGroup]="splitForm" (ngSubmit)="splitInvoice()">
         <mat-form-field appearance="outline">

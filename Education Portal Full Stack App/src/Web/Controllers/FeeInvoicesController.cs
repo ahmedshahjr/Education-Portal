@@ -7,6 +7,7 @@ using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoiceDetail;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
+using EducationPortal.Application.Fees.Queries.GetFeeInvoicesPdf;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,6 +23,7 @@ public class FeeInvoicesController(
     SplitFeeInvoiceCommandHandler splitInvoice,
     AccrueLateFinesCommandHandler accrueLateFines,
     GetFeeInvoicePdfQueryHandler getInvoicePdf,
+    GetFeeInvoicesPdfQueryHandler getInvoicesPdf,
     GetFeeInvoiceDetailQueryHandler getInvoiceDetail,
     VoidFeeInvoiceCommandHandler voidInvoice) : ApiControllerBase
 {
@@ -32,6 +34,17 @@ public class FeeInvoicesController(
     {
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getInvoices.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("Download the fee invoices of a campus and period as one PDF")]
+    [EndpointDescription("Returns one PDF with a page per invoice of the campus for the billing period, voided invoices left out. Needs the Fees module with the View right on that campus.")]
+    public async Task<IActionResult> GetFeeInvoicesPdf([FromQuery] GetFeeInvoicesPdfQuery query, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getInvoicesPdf.Handle(query, cancellationToken);
+        return File(content, "application/pdf", fileName);
     }
 
     [HttpGet("{id:guid}")]

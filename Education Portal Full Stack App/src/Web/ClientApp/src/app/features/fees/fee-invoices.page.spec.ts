@@ -254,4 +254,26 @@ describe('FeeInvoicesPage (integration)', () => {
       expect(element.textContent).toContain('Ali Khan');
     });
   });
+
+  it('downloads the batch PDF for the chosen campus and billing period', async () => {
+    await openPage([invoice]);
+
+    const page = fixture.componentInstance;
+    page.billForm.controls.billingPeriod.setValue('2026-09');
+    page.downloadBatchPdf();
+
+    http
+      .expectOne((r) => r.url.startsWith('/api/FeeInvoices/pdf?') && r.url.includes('CampusId=campus-1') && r.url.includes('BillingPeriod=2026-09'))
+      .flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+  });
+
+  it('refuses a batch PDF when the billing period is not YYYY-MM', async () => {
+    await openPage([invoice]);
+
+    const page = fixture.componentInstance;
+    page.billForm.controls.billingPeriod.setValue('2026-13');
+    page.downloadBatchPdf();
+
+    http.expectNone((r) => r.url.startsWith('/api/FeeInvoices/pdf'));
+  });
 });

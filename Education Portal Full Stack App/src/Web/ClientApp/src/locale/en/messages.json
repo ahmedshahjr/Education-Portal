@@ -1107,6 +1107,7 @@
     "fees.split.countError": "Choose 2 to 6 installments.",
     "fees.split.submit": "Split invoice",
     "fees.split.done": "The invoice is split into installments.",
+    "fees.batchPdf.action": "Download invoices PDF for the billing period",
     "fees.status.paid": "Paid",
     "fees.status.partiallyPaid": "Partly paid",
     "fees.status.voided": "Voided",
