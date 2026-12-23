@@ -18,8 +18,9 @@ import {
   CampusesClient,
   FeeInvoiceDto,
   FeeInvoicesClient,
+  FeeInvoiceStatus,
 } from '../../web-api-client';
-import { ACADEMIC_YEAR_MAX_LENGTH, BILLING_PERIOD_PATTERN, invoiceStatusLabel } from './fee-invoices.logic';
+import { ACADEMIC_YEAR_MAX_LENGTH, BILLING_PERIOD_PATTERN, INVOICE_STATUSES, invoiceStatusLabel } from './fee-invoices.logic';
 
 /**
  * Fee invoices of a campus (EDP-41): the invoices of one billing period, a form that bills a period, and the action that
@@ -52,6 +53,9 @@ export class FeeInvoicesPage {
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
   readonly billingPeriod = signal<string | null>(null);
+  /** The status filter: null shows every status (EDP-41). The server filters by it. */
+  protected readonly statusFilter = signal<FeeInvoiceStatus | null>(null);
+  protected readonly statusOptions = INVOICE_STATUSES;
   readonly rows = signal<readonly FeeInvoiceDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
@@ -60,7 +64,10 @@ export class FeeInvoicesPage {
     { key: 'number', header: $localize`:@@fees.column.number:Invoice`, valueFn: (i) => i.number, sortable: true },
     { key: 'period', header: $localize`:@@fees.column.period:Period`, valueFn: (i) => i.billingPeriod, sortable: true },
     { key: 'due', header: $localize`:@@fees.column.due:Due date`, valueFn: (i) => i.dueDate.toISOString().slice(0, 10), sortable: true },
+    { key: 'gross', header: $localize`:@@fees.column.gross:Gross`, valueFn: (i) => i.gross.toFixed(2), sortable: true },
+    { key: 'discount', header: $localize`:@@fees.column.discount:Discount`, valueFn: (i) => i.discount.toFixed(2), sortable: true },
     { key: 'net', header: $localize`:@@fees.column.net:Net`, valueFn: (i) => i.net.toFixed(2), sortable: true },
+    { key: 'paid', header: $localize`:@@fees.column.paid:Paid`, valueFn: (i) => i.paid.toFixed(2), sortable: true },
     { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (i) => i.lateFine.toFixed(2) },
     { key: 'balance', header: $localize`:@@fees.column.balance:Balance`, valueFn: (i) => i.balance.toFixed(2), sortable: true },
     { key: 'status', header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
@@ -79,6 +86,16 @@ export class FeeInvoicesPage {
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
   }
 
+  protected statusLabel(status: FeeInvoiceStatus): string {
+    return invoiceStatusLabel(status);
+  }
+
+  /** Filters the list by status. The server applies the filter, so the list reloads. */
+  selectStatus(status: FeeInvoiceStatus | null): void {
+    this.statusFilter.set(status);
+    this.load();
+  }
+
   selectCampus(id: string): void {
     this.campusId.set(id);
     this.rows.set(null);
@@ -92,7 +109,7 @@ export class FeeInvoicesPage {
     }
 
     this.loadError.set(null);
-    this.invoices.getFeeInvoices(campus, this.billingPeriod() ?? undefined, undefined).subscribe({
+    this.invoices.getFeeInvoices(campus, this.billingPeriod() ?? undefined, this.statusFilter() ?? undefined).subscribe({
       next: (list) => this.rows.set(list),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
