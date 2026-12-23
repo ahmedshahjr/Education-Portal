@@ -6,10 +6,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
+import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto } from '../../web-api-client';
+import { AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, CampusesClient, DailyRegisterDto } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import { AttendanceMarkRequest, AttendanceRegisterApi } from './attendance-register.api';
@@ -47,6 +49,7 @@ interface RollRow {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    CampusFilterComponent,
     DataTableComponent,
     PageHeaderComponent,
   ],
@@ -56,6 +59,7 @@ interface RollRow {
 })
 export class AttendanceRegisterPage implements OnInit {
   private readonly api = inject(AttendanceRegisterApi);
+  private readonly campusesClient = inject(CampusesClient);
   private readonly toast = inject(ToastService);
   protected readonly lookups = inject(AcademicsLookups);
 
@@ -134,6 +138,19 @@ export class AttendanceRegisterPage implements OnInit {
 
   ngOnInit(): void {
     this.lookups.loadCourses();
+    loadCampusOptions(this.campusesClient, this.campusOptions, () => undefined);
+  }
+
+  /** The campuses for the correction log filter (EDP-34). */
+  protected readonly campusOptions = signal<readonly CampusOption[]>([]);
+
+  /** The campus the correction log is filtered to, or null for all campuses (EDP-34). */
+  protected readonly correctionCampusId = signal<string | null>(null);
+
+  /** Filters the correction log to one campus and reloads it (EDP-34). */
+  protected setCorrectionCampus(campusId: string | null): void {
+    this.correctionCampusId.set(campusId);
+    this.loadCorrections();
   }
 
   /** Opens the register of the chosen course and day. A future date is refused before any request is sent. */
@@ -246,7 +263,7 @@ export class AttendanceRegisterPage implements OnInit {
   private loadCorrections(): void {
     const courseId = this.form.getRawValue().courseId ?? '';
     this.corrections.set(null);
-    this.api.listCorrections(courseId, this.correctionFrom(), this.correctionTo()).subscribe({
+    this.api.listCorrections(courseId, this.correctionFrom(), this.correctionTo(), this.correctionCampusId()).subscribe({
       next: (rows) => this.corrections.set(rows),
       error: () => this.corrections.set([]),
     });
