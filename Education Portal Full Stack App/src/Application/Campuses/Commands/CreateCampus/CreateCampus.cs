@@ -16,7 +16,7 @@ namespace EducationPortal.Application.Campuses.Commands.CreateCampus;
 /// Adds a campus to the current school. The campus gets a four-digit code, generated here and unique within the school. The school
 /// is the one the request's host resolves to (SEC-AUTHZ-04). Needs the Campuses module. Audited (SEC-LOG-03).
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.Campus)]
+[Authorize(Module = ModuleCode.Campus, Right = AccessRight.Create)]
 public record CreateCampusCommand
 {
     public string Name { get; init; } = string.Empty;

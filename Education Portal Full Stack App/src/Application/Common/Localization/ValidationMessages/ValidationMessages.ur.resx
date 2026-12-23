@@ -678,6 +678,12 @@
   <data name="PayslipRunNotApproved" xml:space="preserve">
     <value>پے سلپ صرف اس وقت دستیاب ہے جب پے رول رن منظور ہو جائے۔</value>
   </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>بینک فائل صرف اس وقت دستیاب ہے جب پے رول رن منظور ہو جائے۔</value>
+  </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>اس رن میں ایک ملازم کا بینک اکاؤنٹ نہیں ہے، اس لیے بینک فائل نہیں بن سکتی۔</value>
+  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>اخراج مکمل کرنے سے پہلے تینوں محکموں کو کلیئر کرنا ہوگا۔</value>
   </data>
@@ -948,5 +954,11 @@
   </data>
   <data name="HomeworkNotUploadable" xml:space="preserve">
     <value>یہ ہوم ورک کاغذ پر جمع ہوتا ہے، اس لیے فائل اپ لوڈ نہیں کی جاتی۔</value>
+  </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>اس برانچ میں اس نام کی ہاسٹل عمارت پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>اس عمارت میں اس نمبر کا کمرہ پہلے سے موجود ہے۔</value>
   </data>
 </root>

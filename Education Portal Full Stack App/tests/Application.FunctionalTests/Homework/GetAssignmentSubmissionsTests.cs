@@ -3,9 +3,14 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
+using EducationPortal.Application.Homework.Queries.GetAssignments;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignmentSubmissions;
+using EducationPortal.Application.Homework.Queries.GetSubmissionFile;
+using EducationPortal.Application.FunctionalTests.StudentPortal;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
+using EducationPortal.Application.StudentPortal.Commands.UploadMyHomeworkFile;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -44,6 +49,42 @@ public class GetAssignmentSubmissionsTests : TestBase
     }
 
     [Test]
+    public async Task ShouldShowWhoHandedInAFileAndWhenSoTheTeacherCanDownloadIt()
+    {
+        var setUp = await SetUpAsync("Roster Files", "roster-files.localhost");
+        var aliAccount = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "roster-files.localhost", "ali", setUp.Ali);
+        TestApp.RunAsExistingUser(setUp.School.Id, aliAccount, [Roles.Administrator]);
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = setUp.AssignmentId });
+        await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = setUp.AssignmentId, FileName = "ali.pdf", Content = [.. "%PDF-1.4\n%ali\n"u8] });
+
+        await TestApp.RunAsUserAsync(setUp.School.Id, "reviewer@roster-files.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var rows = await TestApp.SendAsync<IReadOnlyList<AssignmentSubmissionDto>>(new GetAssignmentSubmissionsQuery { AssignmentId = setUp.AssignmentId });
+
+        var ali = rows.Single(r => r.StudentId == setUp.Ali);
+        ali.HasFile.ShouldBeTrue();
+        ali.SubmittedAt.ShouldNotBeNull();
+        var sara = rows.Single(r => r.StudentId == setUp.Sara);
+        sara.HasFile.ShouldBeFalse();
+        sara.SubmittedAt.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldCountHandedInWorkAgainstTheWholeClassInTheList()
+    {
+        var setUp = await SetUpAsync("Roster Counts", "roster-counts.localhost");
+        var aliAccount = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "roster-counts.localhost", "ali", setUp.Ali);
+        TestApp.RunAsExistingUser(setUp.School.Id, aliAccount, [Roles.Administrator]);
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = setUp.AssignmentId });
+
+        await TestApp.RunAsUserAsync(setUp.School.Id, "lister@roster-counts.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var list = await TestApp.SendAsync<IReadOnlyList<AssignmentDto>>(new GetAssignmentsQuery { CourseId = setUp.CourseId });
+
+        var homework = list.Single(a => a.Id == setUp.AssignmentId);
+        homework.SubmittedCount.ShouldBe(1);
+        homework.RosterCount.ShouldBe(2);
+    }
+
+    [Test]
     public async Task ShouldRefuseAnotherTeachersCourse()
     {
         var setUp = await SetUpAsync("Roster Other", "roster-other.localhost");
@@ -59,6 +100,15 @@ public class GetAssignmentSubmissionsTests : TestBase
         await MakeTeacherAccountAsync(setUp, "unassigned.teacher@roster-campus.localhost", campusAssigned: false, teacherIsOwner: true);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<AssignmentSubmissionDto>>(new GetAssignmentSubmissionsQuery { AssignmentId = setUp.AssignmentId }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheFileDownloadOfTheCourseTeacherNotAssignedToTheCampus()
+    {
+        var setUp = await SetUpAsync("Roster Download Campus", "roster-download-campus.localhost");
+        await MakeTeacherAccountAsync(setUp, "unassigned.download@roster-download-campus.localhost", campusAssigned: false, teacherIsOwner: true);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<HomeworkFileDto>(new GetSubmissionFileQuery { AssignmentId = setUp.AssignmentId, StudentId = setUp.Ali }));
     }
 
     [Test]

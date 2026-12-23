@@ -59,11 +59,25 @@ public class GetAssignmentSubmissionsQueryHandler
             .Where(s => s.AssignmentId == assignmentId)
             .ToDictionaryAsync(s => s.StudentUserDetailsId, s => s, cancellationToken);
 
+        // The submissions that have an uploaded file, read in one query (no file content is loaded here).
+        var submissionsWithFile = (await (
+            from f in _context.AssignmentSubmissionFiles.AsNoTracking()
+            join s in _context.AssignmentSubmissions.AsNoTracking() on f.SubmissionId equals s.Id
+            where s.AssignmentId == assignmentId
+            select f.SubmissionId).ToListAsync(cancellationToken)).ToHashSet();
+
         return roster
             .Select(student =>
             {
                 submissions.TryGetValue(student.Id, out var submission);
-                return new AssignmentSubmissionDto(student.PublicId, student.FirstName, student.LastName, submission?.Score, submission?.Feedback);
+                return new AssignmentSubmissionDto(
+                    student.PublicId,
+                    student.FirstName,
+                    student.LastName,
+                    submission?.Score,
+                    submission?.Feedback,
+                    submission?.SubmittedAt,
+                    submission is not null && submissionsWithFile.Contains(submission.Id));
             })
             .ToList();
     }

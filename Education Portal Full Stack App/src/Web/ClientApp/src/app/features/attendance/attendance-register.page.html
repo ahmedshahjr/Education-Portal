@@ -113,7 +113,14 @@
 
       <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()" i18n="@@attendance.save">Save register</button>
       @if (current.saved && current.registerId) {
-        <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggleLock()">
+        @if (registerLocked()) {
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@attendance.unlockReasonLabel">Reason for the unlock</mat-label>
+            <input matInput [value]="unlockReason()" [attr.maxlength]="correctionMax" (input)="unlockReason.set($any($event.target).value)" />
+            <mat-hint i18n="@@attendance.unlockReasonHint">Required. It is kept in the register's lock history.</mat-hint>
+          </mat-form-field>
+        }
+        <button mat-stroked-button type="button" [disabled]="busy() || (registerLocked() && unlockReason().trim() === '')" (click)="toggleLock()">
           @if (registerLocked()) {
             <span i18n="@@attendance.unlock">Unlock register</span>
           } @else {

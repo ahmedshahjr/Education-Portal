@@ -188,6 +188,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();
 
+    public DbSet<HostelBuilding> HostelBuildings => Set<HostelBuilding>();
+
+    public DbSet<HostelRoom> HostelRooms => Set<HostelRoom>();
+
     public DbSet<StudentAchievement> StudentAchievements => Set<StudentAchievement>();
 
     public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
@@ -240,6 +244,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts => Set<AttendanceAbsenceAlert>();
 
     public DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits => Set<AttendanceCorrectionAudit>();
+
+    public DbSet<AttendanceRegisterLockChange> AttendanceRegisterLockChanges => Set<AttendanceRegisterLockChange>();
 
     public DbSet<GradingScale> GradingScales => Set<GradingScale>();
 

@@ -57,7 +57,7 @@
             <button mat-button type="button" (click)="clearFilters()" i18n="@@campuses.clearFilters">Clear filters</button>
           }
           @if (!formOpen()) {
-            <button mat-flat-button type="button" (click)="addCampus()" i18n="@@campuses.add">Add campus</button>
+            <button *appHasRight="[campusModule, rightCreate]" mat-flat-button type="button" (click)="addCampus()" i18n="@@campuses.add">Add campus</button>
           }
         </div>
       </app-data-table>
@@ -101,11 +101,11 @@
     <button mat-icon-button type="button" [attr.aria-label]="'View ' + campus.name" i18n-aria-label="@@campuses.viewCampus" (click)="$event.stopPropagation(); openDetails(campus)">
       <app-icon name="eye" [size]="16" />
     </button>
-    <button mat-icon-button type="button" [disabled]="busy() || formOpen()" [attr.aria-label]="'Edit ' + campus.name" i18n-aria-label="@@campuses.editCampus" (click)="$event.stopPropagation(); startEdit(campus)">
+    <button *appHasRight="[campusModule, rightEdit]" mat-icon-button type="button" [disabled]="busy() || formOpen()" [attr.aria-label]="'Edit ' + campus.name" i18n-aria-label="@@campuses.editCampus" (click)="$event.stopPropagation(); startEdit(campus)">
       <app-icon name="edit-3" [size]="16" />
     </button>
     @if (campus.kind !== kinds.Main) {
-      <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy() || formOpen()" [attr.aria-label]="'Delete ' + campus.name" i18n-aria-label="@@campuses.deleteCampus" (click)="$event.stopPropagation(); confirmDelete(campus)">
+      <button *appHasRight="[campusModule, rightDelete]" mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy() || formOpen()" [attr.aria-label]="'Delete ' + campus.name" i18n-aria-label="@@campuses.deleteCampus" (click)="$event.stopPropagation(); confirmDelete(campus)">
         <app-icon name="trash-2" [size]="16" />
       </button>
     }

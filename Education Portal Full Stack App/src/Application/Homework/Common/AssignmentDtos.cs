@@ -12,12 +12,19 @@ public sealed record AssignmentDto(
     DateTimeOffset PublishedAt,
     DateTimeOffset DueAt,
     AssignmentSubmissionMode SubmissionMode,
-    decimal? MaxMarks);
+    decimal? MaxMarks,
+    int SubmittedCount,
+    int RosterCount);
 
-/// <summary>One student of the course's class with the score and feedback recorded for an assignment (null until graded).</summary>
+/// <summary>
+/// One student of the course's class with the score and feedback recorded for an assignment (null until graded), when the student
+/// handed it in (null until then) and whether a file was uploaded for it, so the teacher can download it (EDP-61).
+/// </summary>
 public sealed record AssignmentSubmissionDto(
     Guid StudentId,
     string FirstName,
     string LastName,
     decimal? Score,
-    string? Feedback);
+    string? Feedback,
+    DateTimeOffset? SubmittedAt,
+    bool HasFile);
