@@ -131,6 +131,8 @@ export class StudentAdmissionPage {
 
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
+  /** The masked identity number of the student just admitted, when a number was given (EDP-27). Never the full number. */
+  protected readonly identityOnFile = signal<string | null>(null);
 
   constructor() {
     this.packs.getCurrentSchoolCountryPack().subscribe({
@@ -167,16 +169,29 @@ export class StudentAdmissionPage {
 
     this.busy.set(true);
     this.errors.set([]);
+    this.identityOnFile.set(null);
     this.client.createStudentAdmission(command).subscribe({
-      next: () => {
+      next: (id) => {
         this.busy.set(false);
         this.toast.success($localize`:@@admission.saved:Student admitted.`);
         this.form.reset({ admissionDate: new Date() });
+        this.showMaskedIdentity(id);
       },
       error: (error: unknown) => {
         this.busy.set(false);
         this.errors.set(problemMessages(error));
       },
+    });
+  }
+
+  /**
+   * Reads the admitted student back to show the masked identity number. The read needs the Students View right; a user who
+   * only has Create still gets the saved admission, just without the masked number, so a refused read is not an error here.
+   */
+  private showMaskedIdentity(id: string): void {
+    this.client.getStudentAdmission(id).subscribe({
+      next: (admission) => this.identityOnFile.set(admission.identityNumberMasked ?? null),
+      error: () => this.identityOnFile.set(null),
     });
   }
 }
