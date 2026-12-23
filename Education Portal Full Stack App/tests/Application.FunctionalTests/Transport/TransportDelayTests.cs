@@ -56,7 +56,10 @@ public class TransportDelayTests : TestBase
         var delay = await CreateAsync(admin, $"/api/Transport/routes/{route}/delays", new { delayMinutes = 25, reason = "Road works" });
 
         delay.ShouldNotBe(Guid.Empty);
-        (await OutboxNoticesAsync(school.Id, guardianAccount)).Count.ShouldBe(1);
+        var notices = await OutboxNoticesAsync(school.Id, guardianAccount);
+        notices.Count.ShouldBe(1);
+        // The notice is about the route's campus, so the delivery log can filter it by campus (EDP-48).
+        notices.Single().CampusId.ShouldBe(await TestApp.MainCampusIdAsync(school.Id));
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school.Id));
         (await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().RouteDelays.SingleAsync()).DelayMinutes.ShouldBe(25);
