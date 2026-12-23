@@ -71,7 +71,16 @@ public class DisbursePayrollRunCommandHandler
         }
 
         run.Disburse(_user.Id ?? string.Empty, _clock.GetUtcNow());
-        await _context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another request disbursed (or changed) the run first; its save wins and this one is refused.
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.RunId), ValidationMessages.PayrollRunAlreadyDisbursed)]);
+        }
 
         await _auditLog.WriteAsync(
             SecurityAuditEventType.PayrollRunDisbursed,

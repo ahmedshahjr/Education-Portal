@@ -29,8 +29,9 @@ public class PostPayrollPostingsCommandHandler
     public const string SalariesExpenseCode = "5101";
     public const string StaffLoansCode = "1301";
     public const string SalariesPayableCode = "2110";
+    public const string StatutoryPayableCode = "2120";
 
-    private static readonly string[] Codes = [SalariesExpenseCode, StaffLoansCode, SalariesPayableCode];
+    private static readonly string[] Codes = [SalariesExpenseCode, StaffLoansCode, SalariesPayableCode, StatutoryPayableCode];
 
     private readonly IApplicationDbContext _context;
 
@@ -78,10 +79,25 @@ public class PostPayrollPostingsCommandHandler
             }
 
             // Zero lines are left out: a run with no loan deductions has no 1301 line. Debits and credits still balance.
+            // Statutory deductions go to their own liability (2120); loan and unpaid-leave deductions stay on 1301.
             var lines = new List<(int LedgerAccountId, decimal Debit, decimal Credit)> { (expenseId, posting.Gross, 0m) };
-            if (posting.Deductions > 0m)
+            var otherDeductions = posting.Deductions - posting.StatutoryDeductions;
+            if (otherDeductions > 0m)
             {
-                lines.Add((loansId, 0m, posting.Deductions));
+                lines.Add((loansId, 0m, otherDeductions));
+            }
+
+            if (posting.StatutoryDeductions > 0m)
+            {
+                if (!byKey.TryGetValue((posting.SchoolId, StatutoryPayableCode), out var statutoryId))
+                {
+                    posting.MarkFailed($"The chart of accounts has no {StatutoryPayableCode} account for statutory deductions");
+                    await _context.SaveChangesAsync(cancellationToken);
+                    failed++;
+                    continue;
+                }
+
+                lines.Add((statutoryId, 0m, posting.StatutoryDeductions));
             }
 
             if (posting.Net > 0m)

@@ -1838,19 +1838,33 @@
       <FileName>Entities\HostelBuildingWarden.cs</FileName>
     </TypeIdentifier>
   </Class>
+<<<<<<< HEAD
+  <Class Name="EducationPortal.Domain.Entities.CountryPackStatutoryRate" Collapsed="true">
+    <Position X="0.5" Y="149.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+=======
   <Enum Name="EducationPortal.Domain.Enums.LibraryLoanStatus" Collapsed="true">
     <Position X="0.5" Y="149.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Enums\LibraryLoanStatus.cs</FileName>
+      <FileName>Entities\CountryPackStatutoryRate.cs</FileName>
     </TypeIdentifier>
   </Enum>
   <Class Name="EducationPortal.Domain.Entities.CountryPackStatutoryRate" Collapsed="true">
     <Position X="0.5" Y="151.75" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+>>>>>>> origin/development
       <FileName>Entities\CountryPackStatutoryRate.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Enum Name="EducationPortal.Domain.Enums.LibraryLoanStatus" Collapsed="true">
+    <Position X="0.5" Y="154.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\LibraryLoanStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>
