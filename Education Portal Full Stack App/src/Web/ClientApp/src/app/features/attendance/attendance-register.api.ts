@@ -33,9 +33,9 @@ export class AttendanceRegisterApi {
     return this.http.put<string>(`${this.baseUrl}/api/AttendanceRegisters/daily`, { courseId, date, marks, correctionReason });
   }
 
-  /** Locks or unlocks a saved register so teachers cannot change it (EDP-34). Needs the Approve right. */
-  setRegisterLock(registerId: string, locked: boolean): Observable<void> {
-    return this.http.put<void>(`${this.baseUrl}/api/AttendanceRegisters/lock`, { registerId, locked }).pipe(map(() => undefined));
+  /** Locks or unlocks a saved register so teachers cannot change it (EDP-34). An unlock carries its reason. Needs the Approve right. */
+  setRegisterLock(registerId: string, locked: boolean, reason?: string): Observable<void> {
+    return this.http.put<void>(`${this.baseUrl}/api/AttendanceRegisters/lock`, { registerId, locked, reason }).pipe(map(() => undefined));
   }
 
   /** The correction audit log of a course, newest first (EDP-34). */

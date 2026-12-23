@@ -279,6 +279,8 @@
     "attendance.percentage": " · نسبة الحضور {$INTERPOLATION}%",
     "attendance.reasonHint": "مطلوب عند تغيير حالة محفوظة. يُحفظ في سجل التصحيحات.",
     "attendance.reasonLabel": "سبب التغيير",
+    "attendance.unlockReasonHint": "مطلوب. يُحفظ في سجل القفل للسجل.",
+    "attendance.unlockReasonLabel": "سبب فتح القفل",
     "attendance.registerLockedNotice": "هذا السجل مقفل من المدير. اطلب منه فتحه.",
     "attendance.required": "هذا الحقل مطلوب.",
     "attendance.save": "حفظ السجل",

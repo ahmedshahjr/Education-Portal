@@ -279,6 +279,8 @@
     "attendance.percentage": " · Attendance {$INTERPOLATION}%",
     "attendance.reasonHint": "Required when a saved status changes. It is kept in the correction log.",
     "attendance.reasonLabel": "Reason for the change",
+    "attendance.unlockReasonHint": "Required. It is kept in the register's lock history.",
+    "attendance.unlockReasonLabel": "Reason for the unlock",
     "attendance.registerLockedNotice": "This register is locked by the principal. Ask them to unlock it.",
     "attendance.required": "This field is required.",
     "attendance.save": "Save register",
