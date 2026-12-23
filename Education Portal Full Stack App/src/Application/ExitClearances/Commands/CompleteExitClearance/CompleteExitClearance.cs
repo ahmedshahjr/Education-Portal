@@ -89,6 +89,13 @@ public class CompleteExitClearanceCommandHandler
             covering.Cancel(SubstituteCancelReason);
         }
 
+        // A leaver who drives a vehicle is removed as its driver (EDP-54). The students' stops stay as they are.
+        var drivenVehicles = await _context.Vehicles.Where(v => v.DriverUserDetailsId == exit.StaffUserDetailsId).ToListAsync(cancellationToken);
+        foreach (var vehicle in drivenVehicles)
+        {
+            vehicle.ClearDriver();
+        }
+
         exit.Complete(_timeProvider.GetUtcNow());
         await _context.SaveChangesAsync(cancellationToken);
     }

@@ -12,7 +12,9 @@ using EducationPortal.Application.HrPayroll.Queries.GetEmployeeLoans;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRun;
 using EducationPortal.Application.HrPayroll.Queries.ExportPayrollBankFile;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRuns;
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.HrPayroll.Queries.GetPayslip;
+using EducationPortal.Application.TeacherPortal.Queries.GetMyPayslips;
 using EducationPortal.Application.StaffProfiles.Commands.DecideSalaryChange;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 using EducationPortal.Application.StaffProfiles.Commands.RequestSalaryChange;
@@ -345,6 +347,73 @@ public class PayrollRunTests : TestBase
     }
 
     /// <summary>Sets the bank account of a paid staff member as the administrator, through the encrypted-details command.</summary>
+    [Test]
+    public async Task ShouldShowEachStaffMemberOnlyTheirOwnPayslipsOfApprovedRuns()
+    {
+        var school = await SetUpSchoolAsync("Payslip Self", "payslip-self.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await PaidStaffAsync(school, campus, "Bilal", 500m);
+        var run = await PrepareAsync(campus, RunMonth);
+        var hinaAccount = await CreateAccountForPersonAsync(school.Id, hina, "hina@payslip-self.localhost");
+
+        // A draft run has no payslip yet.
+        TestApp.RunAsExistingUser(school.Id, hinaAccount, [Roles.Administrator]);
+        (await TestApp.SendAsync<IReadOnlyList<MyPayslipDto>>(new GetMyPayslipsQuery())).ShouldBeEmpty();
+
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+
+        // Hina sees her own line only: Bilal's pay on the same run never shows.
+        TestApp.RunAsExistingUser(school.Id, hinaAccount, [Roles.Administrator]);
+        var mine = (await TestApp.SendAsync<IReadOnlyList<MyPayslipDto>>(new GetMyPayslipsQuery())).ShouldHaveSingleItem();
+        mine.ShouldSatisfyAllConditions(
+            p => p.RunId.ShouldBe(run),
+            p => p.Basic.ShouldBe(1000m),
+            p => p.NetPay.ShouldBe(1000m));
+    }
+
+    [Test]
+    public async Task ShouldShowNoPayslipsToAnAccountWithNoLinkedPerson()
+    {
+        var school = await SetUpSchoolAsync("Payslip Admin", "payslip-admin.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Hina", 1000m);
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+
+        AsAdmin(school);
+
+        (await TestApp.SendAsync<IReadOnlyList<MyPayslipDto>>(new GetMyPayslipsQuery())).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseMyPayslipsWhenTheHrPayrollModuleIsOff()
+    {
+        var school = await TestApp.AddSchoolAsync("Payslip Module Off", "payslip-module-off.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Staff]);
+        var adminId = await TestApp.RunAsUserAsync(school.Id, "admin@payslip-module-off.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.RunAsExistingUser(school.Id, adminId, [Roles.Administrator]);
+
+        var refused = await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MyPayslipDto>>(new GetMyPayslipsQuery()));
+
+        refused.ShouldNotBeNull();
+    }
+
+    /// <summary>Creates the login account of a person of the school, as staff do, and returns its id.</summary>
+    private static async Task<string> CreateAccountForPersonAsync(int schoolId, Guid person, string email)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var internalId = await context.UserDetails.Where(u => u.PublicId == person).Select(u => u.Id).SingleAsync();
+        var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var (result, userId) = await identity.CreatePersonAccountAsync(schoolId, internalId, email, TestApp.AdministratorPassword);
+        result.Succeeded.ShouldBeTrue();
+        return userId;
+    }
+
     private static async Task SetIbanAsync(PayrollSchool school, Guid person, string iban)
     {
         AsAdmin(school);

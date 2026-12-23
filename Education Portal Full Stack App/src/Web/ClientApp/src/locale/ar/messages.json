@@ -2581,6 +2581,13 @@
     "payrollRuns.status.approved": "معتمد",
     "payrollRuns.status.draft": "مسودة",
     "payrollRuns.prepared": "أُعِدّ مسير الرواتب. يجب أن يعتمده شخص ثانٍ.",
-    "payrollRuns.approved": "اُعتمد مسير الرواتب وأصبح نهائياً."
+    "payrollRuns.approved": "اُعتمد مسير الرواتب وأصبح نهائياً.",
+    "attendance.lockHistoryHeading": "سجل القفل",
+    "attendance.searchLockHistory": "ابحث في سجل القفل...",
+    "attendance.emptyLockHistory": "لا توجد تغييرات للقفل بعد",
+    "attendance.emptyLockHistoryDescription": "يظهر هنا كل سجل تم قفله أو فتحه مع سبب الفتح.",
+    "attendance.colLockState": "الحالة",
+    "attendance.stateLocked": "مقفل",
+    "attendance.stateUnlocked": "مفتوح"
   }
 }

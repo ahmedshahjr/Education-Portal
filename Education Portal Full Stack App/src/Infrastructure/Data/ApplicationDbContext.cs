@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using System.Reflection;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Common;
@@ -103,6 +103,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<ExitClearance> ExitClearances => Set<ExitClearance>();
 
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+    public DbSet<PayrollLine> PayrollLines => Set<PayrollLine>();
 
     public DbSet<PayrollPosting> PayrollPostings => Set<PayrollPosting>();
 
@@ -198,6 +199,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
 
+    public DbSet<BankPayout> BankPayouts => Set<BankPayout>();
+
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
 
     public DbSet<Holiday> Holidays => Set<Holiday>();
@@ -210,6 +213,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<Course> Courses => Set<Course>();
+
+    public DbSet<Section> Sections => Set<Section>();
+
+    public DbSet<TeacherSectionAssignment> TeacherSectionAssignments => Set<TeacherSectionAssignment>();
 
     public DbSet<Enrolment> Enrolments => Set<Enrolment>();
 
