@@ -30,6 +30,7 @@ import {
   StudentsClient,
 } from '../../web-api-client';
 import {
+  CONCESSION_ACADEMIC_YEAR_MAX_LENGTH,
   CONCESSION_MAX_PERCENT,
   CONCESSION_REASON_MAX_LENGTH,
   concessionDiscountLabel,
@@ -80,10 +81,16 @@ export class FeeConcessionsPage {
   /** The filters above the table (EDP-40): null means all. Applied to the rows already loaded for the campus. */
   readonly statusFilter = signal<FeeConcessionStatus | null>(null);
   readonly kindFilter = signal<FeeConcessionKind | null>(null);
+  readonly yearFilter = signal<string | null>(null);
+  /** The academic years the loaded concessions name, for the year filter (EDP-40). */
+  protected readonly academicYears = computed(() => [...new Set((this.rows() ?? []).map((c) => c.academicYear))].sort((a, b) => a.localeCompare(b)));
   protected readonly visibleRows = computed(() => {
     const status = this.statusFilter();
     const kind = this.kindFilter();
-    return (this.rows() ?? []).filter((c) => (status === null || c.status === status) && (kind === null || c.kind === kind));
+    const year = this.yearFilter();
+    return (this.rows() ?? []).filter(
+      (c) => (status === null || c.status === status) && (kind === null || c.kind === kind) && (year === null || c.academicYear === year),
+    );
   });
 
   /** The reason an approver gives for a decision or a revocation. The server requires it, so the form requires it too. */
@@ -106,6 +113,7 @@ export class FeeConcessionsPage {
   protected readonly columns = computed<DataTableColumn<FeeConcessionDto>[]>(() => [
     { key: 'campus', header: $localize`:@@fees.concession.colCampus:Campus`, valueFn: (c) => this.campusName(c.campusId), sortable: true },
     { key: 'student', header: $localize`:@@fees.concession.student:Student`, valueFn: (c) => this.studentName(c.studentId), sortable: true },
+    { key: 'year', header: $localize`:@@fees.concession.colYear:Academic year`, valueFn: (c) => c.academicYear, sortable: true },
     { key: 'kind', header: $localize`:@@fees.concession.kind:Kind`, valueFn: (c) => concessionKindLabel(c.kind), sortable: true },
     { key: 'discount', header: $localize`:@@fees.concession.discount:Discount`, valueFn: (c) => concessionDiscountLabel(c.discountType, c.value) },
     { key: 'valid', header: $localize`:@@fees.concession.valid:Valid`, valueFn: (c) => `${c.validFrom.toISOString().slice(0, 10)} – ${c.validTo.toISOString().slice(0, 10)}` },
@@ -129,6 +137,7 @@ export class FeeConcessionsPage {
     feeHeadIds: [[] as string[]],
     discountType: [FeeDiscountType.Percent as FeeDiscountType, Validators.required],
     value: [0, [Validators.required, Validators.min(0.01)]],
+    academicYear: ['', [Validators.required, Validators.maxLength(CONCESSION_ACADEMIC_YEAR_MAX_LENGTH)]],
     validFrom: [null as Date | null, Validators.required],
     validTo: [null as Date | null, Validators.required],
     reason: ['', [Validators.required, Validators.maxLength(CONCESSION_REASON_MAX_LENGTH)]],
@@ -142,6 +151,7 @@ export class FeeConcessionsPage {
       ? $localize`:@@fees.concession.discount.percent:Percent`
       : $localize`:@@fees.concession.discount.amount:Amount`;
   protected readonly maxReason = CONCESSION_REASON_MAX_LENGTH;
+  protected readonly maxAcademicYear = CONCESSION_ACADEMIC_YEAR_MAX_LENGTH;
   protected readonly maxPercent = CONCESSION_MAX_PERCENT;
 
   constructor() {
@@ -169,7 +179,7 @@ export class FeeConcessionsPage {
       next: (list) => this.studentOptions.set(list),
       error: () => this.studentOptions.set([]),
     });
-    this.concessions.getFeeConcessions(campus, undefined, undefined).subscribe({
+    this.concessions.getFeeConcessions(campus, undefined, undefined, undefined).subscribe({
       next: (list) => this.rows.set(list),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
@@ -242,6 +252,7 @@ export class FeeConcessionsPage {
           studentId: value.studentId,
           campusId: campus,
           kind: value.kind,
+          academicYear: value.academicYear.trim(),
           feeHeadIds: value.feeHeadIds,
           discountType: value.discountType,
           value: value.value,

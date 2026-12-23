@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Fees.Commands.CreateFeeHead;
 using EducationPortal.Application.Fees.Commands.DecideFeeConcession;
@@ -166,6 +166,35 @@ public class FeeConcessionTests : TestBase
     }
 
     [Test]
+    public void ShouldRefuseAMissingOrLongAcademicYearInTheValidator()
+    {
+        var proposal = new ProposeFeeConcessionCommandValidator();
+        var campus = Guid.NewGuid();
+        var student = Guid.NewGuid();
+
+        proposal.Validate(Proposal(campus, student, FeeDiscountType.Percent, 10m, "Merit") with { AcademicYear = "" }).IsValid.ShouldBeFalse();
+        proposal.Validate(Proposal(campus, student, FeeDiscountType.Percent, 10m, "Merit") with { AcademicYear = "2026-2027X" }).IsValid.ShouldBeFalse();
+        proposal.Validate(Proposal(campus, student, FeeDiscountType.Percent, 10m, "Merit") with { AcademicYear = "2026-2027" }).IsValid.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldStoreTheAcademicYearOfAConcessionAndFilterTheListByIt()
+    {
+        var (school, campus, student) = await SetUpSchoolWithStudentAsync("Concession Academic Year", "concession-academic-year.localhost");
+        await TestApp.RunAsUserAsync(school.Id, "principal@concession-academic-year.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+
+        await TestApp.SendAsync<Guid>(Proposal(campus, student, FeeDiscountType.Percent, 10m, "Merit list 2026"));
+        await TestApp.SendAsync<Guid>(Proposal(campus, student, FeeDiscountType.Percent, 10m, "Merit list 2025") with { AcademicYear = "2025-26" });
+
+        var all = await ListAsync();
+        all.Select(c => c.AcademicYear).OrderBy(y => y).ToList().ShouldBe(["2025-26", "2026-27"]);
+
+        var lastYear = await TestApp.SendAsync<IReadOnlyList<FeeConcessionDto>>(new GetFeeConcessionsQuery { AcademicYear = "2025-26" });
+        lastYear.Count.ShouldBe(1);
+        lastYear[0].Reason.ShouldBe("Merit list 2025");
+    }
+
+    [Test]
     public void ShouldRefuseAPercentageOverHundredAndAnEmptyReasonInTheValidators()
     {
         var proposal = new ProposeFeeConcessionCommandValidator();
@@ -190,6 +219,7 @@ public class FeeConcessionTests : TestBase
         Value = value,
         ValidFrom = new DateOnly(2026, 4, 1),
         ValidTo = new DateOnly(2027, 3, 31),
+        AcademicYear = "2026-27",
         Reason = reason,
     };
 

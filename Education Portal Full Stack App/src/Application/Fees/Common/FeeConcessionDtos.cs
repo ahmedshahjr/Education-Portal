@@ -10,6 +10,7 @@ public record FeeConcessionDto(
     Guid Id,
     Guid StudentId,
     Guid CampusId,
+    string AcademicYear,
     FeeConcessionKind Kind,
     FeeConcessionStatus Status,
     FeeDiscountType DiscountType,

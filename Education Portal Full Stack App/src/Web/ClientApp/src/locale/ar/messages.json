@@ -3126,6 +3126,10 @@
     "fees.schedule.cloneNextYear": "نسخ إلى العام التالي",
     "fees.schedule.cloned": "نُسخت جداول الرسوم إلى العام التالي.",
     "fees.head.ledger": "حساب الدفتر المرتبط",
-    "fees.head.ledgerNone": "لا يوجد حساب بعد"
+    "fees.head.ledgerNone": "لا يوجد حساب بعد",
+    "fees.concession.colYear": "السنة الدراسية",
+    "fees.concession.filterYear": "السنة الدراسية",
+    "fees.concession.academicYear": "السنة الدراسية",
+    "fees.concession.academicYearError": "أدخل سنة دراسية لا تزيد على 9 أحرف، مثل 2026-27."
   }
 }

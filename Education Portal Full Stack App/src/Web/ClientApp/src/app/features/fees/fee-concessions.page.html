@@ -31,6 +31,15 @@
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.filterYear">Academic year</mat-label>
+          <mat-select [value]="yearFilter()" (selectionChange)="yearFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@fees.concession.filterAll">All</mat-option>
+            @for (year of academicYears(); track year) {
+              <mat-option [value]="year">{{ year }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
           <mat-label i18n="@@fees.concession.filterKind">Concession type</mat-label>
           <mat-select [value]="kindFilter()" (selectionChange)="kindFilter.set($event.value)">
             <mat-option [value]="null" i18n="@@fees.concession.filterAll">All</mat-option>
@@ -83,6 +92,11 @@
               <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }} ({{ student.classApplied }})</mat-option>
             }
           </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.academicYear">Academic year</mat-label>
+          <input matInput formControlName="academicYear" [maxlength]="maxAcademicYear" required placeholder="2026-27" />
+          <mat-error i18n="@@fees.concession.academicYearError">Enter an academic year up to 9 characters, such as 2026-27.</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label i18n="@@fees.concession.kind">Kind</mat-label>

@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Fees.Commands.AccrueLateFines;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.CreateFeeHead;
@@ -176,6 +176,7 @@ public class BulkBillingTests : TestBase
             Value = percent,
             ValidFrom = new DateOnly(2026, 4, 1),
             ValidTo = new DateOnly(2026, 6, 30),
+            AcademicYear = "2026-27",
             Reason = "Merit list 2026",
             FeeHeadIds = feeHeads,
         });
@@ -190,6 +191,7 @@ public class BulkBillingTests : TestBase
             Value = amount,
             ValidFrom = new DateOnly(2026, 4, 1),
             ValidTo = new DateOnly(2026, 4, 30),
+            AcademicYear = "2026-27",
             Reason = "Need assessment",
             FeeHeadIds = feeHeads,
         });
@@ -229,6 +231,7 @@ public class BulkBillingTests : TestBase
             Value = 20m,
             ValidFrom = new DateOnly(2026, 4, 1),
             ValidTo = new DateOnly(2026, 6, 30),
+            AcademicYear = "2026-27",
             Reason = "Merit list 2026",
         });
         var amount = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
@@ -240,6 +243,7 @@ public class BulkBillingTests : TestBase
             Value = 100m,
             ValidFrom = new DateOnly(2026, 4, 1),
             ValidTo = new DateOnly(2026, 4, 30),
+            AcademicYear = "2026-27",
             Reason = "Need assessment",
         });
         var expired = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
@@ -251,6 +255,7 @@ public class BulkBillingTests : TestBase
             Value = 50m,
             ValidFrom = new DateOnly(2026, 1, 1),
             ValidTo = new DateOnly(2026, 2, 28),
+            AcademicYear = "2026-27",
             Reason = "Winter waiver",
         });
         await TestApp.RunAsUserAsync(school.Id, "principal@bill-concession.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
