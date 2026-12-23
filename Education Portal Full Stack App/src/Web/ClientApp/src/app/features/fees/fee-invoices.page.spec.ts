@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeeInvoiceStatus } from '../../web-api-client';
+import { canCollectInvoice } from './fee-invoices.logic';
 import { FeeInvoicesPage } from './fee-invoices.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -210,5 +211,12 @@ describe('FeeInvoicesPage (integration)', () => {
     expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ count: 3 }));
     request.flush(null);
     await vi.waitFor(() => http.expectOne(INVOICES_URL).flush(json([])));
+  });
+
+  it('offers collection only while a balance is owed', async () => {
+    await openPage([invoice]);
+
+    expect(canCollectInvoice(invoice as never)).toBe(true);
+    expect(canCollectInvoice({ ...invoice, balance: 0 } as never)).toBe(false);
   });
 });
