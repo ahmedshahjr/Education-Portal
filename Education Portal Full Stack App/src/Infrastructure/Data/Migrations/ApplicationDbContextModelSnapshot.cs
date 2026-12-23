@@ -3660,6 +3660,70 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.ToTable("HomeroomAssignments", "academics");
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.HostelBedAllocation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CampusId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly?>("EndedOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("StartedOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("StudentUserDetailsId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("CampusId");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("StudentUserDetailsId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_HostelBedAllocations_OpenStudent")
+                        .HasFilter("\"EndedOn\" IS NULL");
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.HasIndex("SchoolId", "RoomId", "EndedOn");
+
+                    b.ToTable("HostelBedAllocations", "hostel");
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.HostelBuilding", b =>
                 {
                     b.Property<int>("Id")
@@ -3714,6 +3778,62 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("HostelBuildings", "hostel");
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.HostelBuildingWarden", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BuildingId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CampusId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UserDetailsId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("BuildingId");
+
+                    b.HasIndex("CampusId");
+
+                    b.HasIndex("UserDetailsId");
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.HasIndex("SchoolId", "BuildingId", "UserDetailsId")
+                        .IsUnique();
+
+                    b.ToTable("HostelBuildingWardens", "hostel");
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.HostelRoom", b =>
@@ -4836,6 +4956,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<int?>("CampusId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Channel")
                         .HasColumnType("integer");
 
@@ -4900,9 +5023,13 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("Audience");
 
+                    b.HasIndex("CampusId");
+
                     b.HasIndex("Channel");
 
                     b.HasIndex("DeliveredVia");
+
+                    b.HasIndex("SchoolId", "CampusId");
 
                     b.HasIndex("Status", "NextAttemptAt");
 
@@ -13957,6 +14084,33 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.HostelBedAllocation", b =>
+                {
+                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
+                        .WithMany()
+                        .HasForeignKey("CampusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.HostelRoom", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
+                        .WithMany()
+                        .HasForeignKey("StudentUserDetailsId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.HostelBuilding", b =>
                 {
                     b.HasOne("EducationPortal.Domain.Entities.Campus", null)
@@ -13974,6 +14128,33 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.HostelBuildingWarden", b =>
+                {
+                    b.HasOne("EducationPortal.Domain.Entities.HostelBuilding", null)
+                        .WithMany()
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
+                        .WithMany()
+                        .HasForeignKey("CampusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
+                        .WithMany()
+                        .HasForeignKey("UserDetailsId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -14410,6 +14591,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.EventAudience>", null)
                         .WithMany()
                         .HasForeignKey("Audience")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
+                        .WithMany()
+                        .HasForeignKey("CampusId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.OutboxChannel>", null)

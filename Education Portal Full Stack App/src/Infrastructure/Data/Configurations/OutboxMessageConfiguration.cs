@@ -17,5 +17,9 @@ public class OutboxMessageConfiguration : IEntityTypeConfiguration<OutboxMessage
         // A source reaches each account once per channel, so a repeated enqueue cannot send a duplicate (idempotent).
         builder.HasIndex(m => new { m.SchoolId, m.RecipientAccountId, m.Channel, m.SourceKey }).IsUnique();
         builder.HasIndex(m => new { m.Status, m.NextAttemptAt });
+
+        // The campus is optional: a school-wide message has none. Restrict keeps a campus that still has messages from being deleted.
+        builder.HasOne<Campus>().WithMany().HasForeignKey(m => m.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(m => new { m.SchoolId, m.CampusId });
     }
 }

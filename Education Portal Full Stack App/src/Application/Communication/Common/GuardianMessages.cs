@@ -49,6 +49,7 @@ public static class GuardianMessages
     /// <summary>
     /// Queues the in-app message and, when the guardian has an email address, the email message for each account of one guardian.
     /// <paramref name="sourceKey"/> names the cause and the guardian, so the same notice is never queued twice.
+    /// <paramref name="campusId"/> is the campus the notice is about, when the sender knows one (EDP-48).
     /// </summary>
     public static async Task QueueForGuardianAsync(
         IApplicationDbContext context,
@@ -59,16 +60,17 @@ public static class GuardianMessages
         string body,
         string sourceKey,
         DateTimeOffset now,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? campusId = null)
     {
         var accounts = await identityService.FindAccountIdsAsync(schoolId, [guardianUserDetailsId]);
         foreach (var account in accounts)
         {
-            context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.InApp, subject, body, sourceKey, now));
+            context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.InApp, subject, body, sourceKey, now, campusId: campusId));
 
             if (await identityService.GetEmailAsync(account) is not null)
             {
-                context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.Email, subject, body, sourceKey, now));
+                context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.Email, subject, body, sourceKey, now, campusId: campusId));
             }
         }
     }
