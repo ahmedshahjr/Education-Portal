@@ -66,6 +66,32 @@ public class JournalVoucherTests : TestBase
     }
 
     [Test]
+    public async Task ShouldShowTheNetBalanceOfEachAccountFromTheVouchersPosted()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Balances", "journal-balances.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+
+        await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = VoucherDate,
+            Narration = "Electricity for November",
+            Lines = [Line(accounts["5101"], debit: 500), Line(accounts["1101"], credit: 500)],
+        });
+
+        var rows = await TestApp.SendAsync<IReadOnlyList<LedgerAccountDto>>(new GetLedgerAccountsQuery());
+        rows.Single(a => a.Code == "5101").Balance.ShouldBe(500m);
+        rows.Single(a => a.Code == "1101").Balance.ShouldBe(-500m);
+        rows.Single(a => a.Code == "4101").Balance.ShouldBe(0m);
+    }
+
+    [Test]
     public async Task ShouldRefuseAVoucherThatDoesNotBalanceOrPostsToTheWrongAccount()
     {
         await TestApp.RunAsAdministratorAsync();

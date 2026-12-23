@@ -3130,6 +3130,23 @@
     "fees.concession.colYear": "السنة الدراسية",
     "fees.concession.filterYear": "السنة الدراسية",
     "fees.concession.academicYear": "السنة الدراسية",
-    "fees.concession.academicYearError": "أدخل سنة دراسية لا تزيد على 9 أحرف، مثل 2026-27."
+    "fees.concession.academicYearError": "أدخل سنة دراسية لا تزيد على 9 أحرف، مثل 2026-27.",
+    "accounting.filter.search": "البحث بالرقم أو الاسم",
+    "accounting.filter.type": "النوع",
+    "accounting.filter.status": "الحالة",
+    "accounting.filter.all": "الكل",
+    "accounting.filter.leafOnly": "الحسابات القابلة للترحيل فقط",
+    "accounting.col.balance": "الرصيد",
+    "accounting.expand": "إظهار الحسابات الفرعية",
+    "accounting.collapse": "إخفاء الحسابات الفرعية",
+    "accounting.details": "التفاصيل",
+    "accounting.addChild": "إضافة حساب فرعي",
+    "accounting.viewLedger": "عرض دفتر الأستاذ",
+    "accounting.closeDetails": "إغلاق",
+    "accounting.detailHeading": "تفاصيل الحساب",
+    "accounting.detail.parent": "الحساب الرئيسي",
+    "accounting.detail.children": "الحسابات الفرعية",
+    "accounting.detail.systemControl": "حساب تحكم النظام",
+    "accounting.detail.balanceNote": "الرصيد هو المدين ناقص الدائن في القيود المرحّلة التي يمكنك عرضها."
   }
 }
