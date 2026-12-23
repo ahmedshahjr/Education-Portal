@@ -2675,6 +2675,25 @@
     "homework.colSubject": "مضمون",
     "homework.colGradeSection": "جماعت / سیکشن",
     "homework.colTeacher": "استاد",
-    "homework.colCampus": "کیمپس"
+    "homework.colCampus": "کیمپس",
+    "communication.notDelivered": "ابھی نہیں بھیجا گیا",
+    "communication.colDeliveredVia": "کس ذریعے سے پہنچا",
+    "communication.filterChannel": "ذریعہ",
+    "communication.filterFrom": "اس تاریخ سے قطار میں",
+    "communication.filterTo": "اس تاریخ تک قطار میں",
+    "communication.rangeInvalid": "آخری تاریخ پہلی تاریخ سے پہلے ہے۔",
+    "communication.summary": "بھیجے گئے {$SENT} · انتظار میں {$PENDING} · ناکام {$FAILED}",
+    "communication.notRecorded": "درج نہیں",
+    "communication.colBroadcastTitle": "عنوان",
+    "communication.colAudience": "کے لیے",
+    "communication.colBroadcastChannels": "ذرائع",
+    "communication.colRecipients": "وصول کنندگان",
+    "communication.colSentBy": "بھیجنے والا",
+    "communication.colBroadcastSent": "بھیجا گیا",
+    "communication.colDelivery": "ترسیل",
+    "communication.broadcastsHeading": "پچھلے عمومی پیغامات",
+    "communication.searchBroadcasts": "عمومی پیغامات تلاش کریں...",
+    "communication.broadcastsEmpty": "ابھی کوئی عمومی پیغام نہیں",
+    "communication.broadcastsEmptyDescription": "آپ کے بھیجے ہوئے عمومی پیغامات یہاں ظاہر ہوں گے، جن تک وہ پہنچے اور جس طرح پہنچے۔"
   }
 }

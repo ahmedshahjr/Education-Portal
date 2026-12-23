@@ -2675,6 +2675,25 @@
     "homework.colSubject": "المادة",
     "homework.colGradeSection": "الصف / الشعبة",
     "homework.colTeacher": "المعلم",
-    "homework.colCampus": "الحرم"
+    "homework.colCampus": "الحرم",
+    "communication.notDelivered": "لم يُرسل بعد",
+    "communication.colDeliveredVia": "أُرسلت عبر",
+    "communication.filterChannel": "القناة",
+    "communication.filterFrom": "أُضيفت من",
+    "communication.filterTo": "أُضيفت حتى",
+    "communication.rangeInvalid": "تاريخ النهاية قبل تاريخ البداية.",
+    "communication.summary": "أُرسلت {$SENT} · في الانتظار {$PENDING} · فشلت {$FAILED}",
+    "communication.notRecorded": "غير مسجَّل",
+    "communication.colBroadcastTitle": "العنوان",
+    "communication.colAudience": "إلى",
+    "communication.colBroadcastChannels": "القنوات",
+    "communication.colRecipients": "المستلمون",
+    "communication.colSentBy": "أرسلها",
+    "communication.colBroadcastSent": "أُرسلت في",
+    "communication.colDelivery": "التسليم",
+    "communication.broadcastsHeading": "الرسائل الجماعية السابقة",
+    "communication.searchBroadcasts": "ابحث في الرسائل الجماعية...",
+    "communication.broadcastsEmpty": "لا توجد رسائل جماعية بعد",
+    "communication.broadcastsEmptyDescription": "تظهر هنا الرسائل الجماعية التي ترسلها، مع من وصلت إليهم وكيف سُلّمت."
   }
 }
