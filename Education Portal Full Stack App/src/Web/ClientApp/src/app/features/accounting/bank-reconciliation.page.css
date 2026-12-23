@@ -1,0 +1,52 @@
+.reconcile-page {
+  display: grid;
+  gap: var(--mm-space-4, 16px);
+  padding-block: var(--mm-space-4, 16px);
+}
+
+.reconcile-page__header h1 {
+  margin: 0;
+}
+
+.reconcile-page__card {
+  padding: var(--mm-space-4, 16px);
+  display: grid;
+  gap: var(--mm-space-3, 12px);
+}
+
+.reconcile-page__form {
+  display: grid;
+  gap: var(--mm-space-3, 12px);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: start;
+}
+
+.reconcile-page__actions {
+  display: flex;
+  align-items: center;
+}
+
+.reconcile-page__figures {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: var(--mm-space-2, 8px) var(--mm-space-4, 16px);
+  margin: 0;
+  text-align: start;
+}
+
+.reconcile-page__figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.reconcile-page__ok {
+  color: var(--mm-success, #2e7d32);
+}
+
+.reconcile-page__warning {
+  color: var(--mm-error, #b3261e);
+}
+
+.reconcile-page__errors {
+  color: var(--mm-error, #b3261e);
+}
