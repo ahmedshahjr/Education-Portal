@@ -73,6 +73,7 @@ public class UserDetailsConfiguration : IEntityTypeConfiguration<UserDetails>
         builder.Property(u => u.Phone).HasMaxLength(ContactRules.PhoneMaxLength);
         builder.Property(u => u.PhoneE164).HasMaxLength(ContactRules.PhoneMaxDigits + 1);
         builder.Property(u => u.IdentityNumberEncrypted).HasMaxLength(UserDetails.IdentityNumberEncryptedMaxLength);
+        builder.Property(u => u.IdentityNumberMasked).HasMaxLength(UserDetails.IdentityNumberMaskedMaxLength);
 
         // The school's people are listed and filtered by school (ENG-EF-09).
         builder.HasIndex(u => new { u.SchoolId, u.UserType });

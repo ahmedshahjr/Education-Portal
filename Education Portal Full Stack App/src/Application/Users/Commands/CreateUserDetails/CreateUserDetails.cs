@@ -86,7 +86,10 @@ public class CreateUserDetailsCommandHandler
             _context, schoolId, request.IdentityDocument, request.IdentityNumber, nameof(CreateUserDetailsCommand.IdentityNumber), cancellationToken);
         if (identity is { } checkedIdentity)
         {
-            person.RecordIdentityDocument(checkedIdentity.Type, await _encryptor.EncryptAsync(checkedIdentity.Number, cancellationToken));
+            person.RecordIdentityDocument(
+                checkedIdentity.Type,
+                await _encryptor.EncryptAsync(checkedIdentity.Number, cancellationToken),
+                IdentityNumberMask.Mask(checkedIdentity.Number));
         }
 
         // One transaction: the person and their account are saved together or not at all.

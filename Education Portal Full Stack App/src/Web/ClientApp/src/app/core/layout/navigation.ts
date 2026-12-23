@@ -79,6 +79,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'my-teaching-day', label: $localize`:@@nav.myTeachingDay:My teaching day`, icon: 'clock', route: '/my-teaching-day', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
       { id: 'my-student-day', label: $localize`:@@nav.myStudentDay:My day`, icon: 'clock', route: '/my-student-day', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
       { id: 'events', label: $localize`:@@nav.events:Events`, icon: 'calendar', route: '/events', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.Create },
+      { id: 'student-leave', label: $localize`:@@nav.studentLeave:Student leave`, icon: 'calendar', route: '/student-leave', access: 'school-user', module: MODULE_CODES.parentCommunication, right: AccessRight.View },
       { id: 'communication', label: $localize`:@@nav.communication:Communication`, icon: 'mail', route: '/communication', access: 'school-user', module: MODULE_CODES.parentCommunication, right: AccessRight.View },
       { id: 'calendar', label: $localize`:@@nav.calendar:Calendar`, icon: 'calendar', route: '/calendar', access: 'everyone', module: MODULE_CODES.school },
       { id: 'staff', label: $localize`:@@nav.staff:Staff`, icon: 'users', route: '/staff', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },

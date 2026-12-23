@@ -187,6 +187,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 DROP POLICY IF EXISTS "TenantIsolation" ON "admissions"."EnquiryAssessments";
                 ALTER TABLE "admissions"."EnquiryAssessments" DISABLE ROW LEVEL SECURITY;
                 """);
+
             migrationBuilder.DropTable(
                 name: "EnquiryAssessments",
                 schema: "admissions");

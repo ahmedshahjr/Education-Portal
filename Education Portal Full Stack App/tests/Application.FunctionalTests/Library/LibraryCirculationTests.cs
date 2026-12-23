@@ -12,6 +12,7 @@ using EducationPortal.Application.Library.Commands.UpdateLibrarySettings;
 using EducationPortal.Application.Library.Queries.GetLibrarySettings;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryCopy;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryLoan;
+using EducationPortal.Application.Library.Queries.GetLibraryBook;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -375,6 +376,126 @@ public class LibraryCirculationTests : TestBase
         var campusOfThree = await TestApp.MainCampusPublicIdAsync(three.Id);
         TestApp.UseTenant(three.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new WriteOffLibraryLoanCommand { CampusId = campusOfThree, Barcode = "ISO-LOST", Reason = "Module off" }));
+    }
+
+    [Test]
+    public async Task ShouldFilterTheCatalogBySearchCategoryCopyStatusAndOverdueLoans()
+    {
+        var school = await SetUpSchoolAsync("Library Filters", "library-filters.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var dana = await TestApp.PersonAsync(school.Id, "Dana", UserType.Student, "Rahman");
+        await TestApp.SendAsync<Guid>(new AddLibraryBookCommand { CampusId = campus, Isbn = "978-1", Title = "Atlas", Author = "Author", Category = "Science", ReplacementCost = 30m, Barcodes = ["ATL-1", "ATL-2"] });
+        await TestApp.SendAsync<Guid>(new AddLibraryBookCommand { CampusId = campus, Title = "Poems", Author = "Author", Category = "Fiction", ReplacementCost = 10m, Barcodes = ["POE-1"] });
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "ATL-1", BorrowerId = dana, BorrowerType = LibraryBorrowerType.Student });
+
+        async Task<LibraryCatalogDto> Filtered(string? search = null, string? category = null, LibraryCopyStatus? status = null, bool overdue = false) =>
+            await TestApp.SendAsync<LibraryCatalogDto>(new GetLibraryCatalogQuery { CampusId = campus, Search = search, Category = category, CopyStatus = status, OverdueOnly = overdue });
+
+        // Search by title, ISBN, copy barcode, and the name of a borrower with an open loan (case-insensitive, trimmed).
+        (await Filtered(search: "  ATLAS ")).Books.Select(b => b.Title).ShouldBe(["Atlas"]);
+        (await Filtered(search: "978-1")).Books.Select(b => b.Title).ShouldBe(["Atlas"]);
+        (await Filtered(search: "poe-1")).Books.Select(b => b.Title).ShouldBe(["Poems"]);
+        var byBorrower = await Filtered(search: "dana rahman");
+        byBorrower.Books.Select(b => b.Title).ShouldBe(["Atlas"]);
+        byBorrower.OpenLoans.Select(l => l.Barcode).ShouldBe(["ATL-1"]);
+
+        // A LIKE wildcard is a plain character, not a pattern.
+        (await Filtered(search: "%")).Books.ShouldBeEmpty();
+        (await Filtered(search: "   ")).Books.Count.ShouldBe(2);
+
+        // Category filters titles and loans; the category list is not filtered.
+        var science = await Filtered(category: "Science");
+        science.Books.Select(b => b.Title).ShouldBe(["Atlas"]);
+        science.OpenLoans.Select(l => l.Barcode).ShouldBe(["ATL-1"]);
+        (await Filtered(category: "Fiction")).OpenLoans.ShouldBeEmpty();
+        science.Categories.ShouldBe(["Fiction", "Science"]);
+
+        // Copy status: titles with a copy in that status; loans only for Issued.
+        (await Filtered(status: LibraryCopyStatus.Lost)).Books.ShouldBeEmpty();
+        (await Filtered(status: LibraryCopyStatus.Available)).Books.Count.ShouldBe(2);
+        var issued = await Filtered(status: LibraryCopyStatus.Issued);
+        issued.Books.Select(b => b.Title).ShouldBe(["Atlas"]);
+        issued.OpenLoans.Count.ShouldBe(1);
+        (await Filtered(status: LibraryCopyStatus.Damaged)).OpenLoans.ShouldBeEmpty();
+
+        // Overdue only: nothing is late yet; after backdating the due date the loan appears.
+        (await Filtered(overdue: true)).OpenLoans.ShouldBeEmpty();
+        await BackdateDueDateAsync("ATL-1", DateTime.UtcNow.AddDays(-2));
+        var overdue = await Filtered(overdue: true);
+        overdue.OpenLoans.Select(l => l.Barcode).ShouldBe(["ATL-1"]);
+        overdue.OpenLoans.Single().OverdueDays.ShouldBe(2);
+        overdue.Books.Count.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task ShouldRefuseSearchAndCategoryTextLongerThanTheLimit()
+    {
+        var school = await SetUpSchoolAsync("Library Filter Limits", "library-filter-limits.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        // The search limit is 100 characters and the category limit 50: the limit itself is allowed.
+        await TestApp.SendAsync<LibraryCatalogDto>(new GetLibraryCatalogQuery { CampusId = campus, Search = new string('s', 100), Category = new string('c', 50) });
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<LibraryCatalogDto>(new GetLibraryCatalogQuery { CampusId = campus, Search = new string('s', 101) }));
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<LibraryCatalogDto>(new GetLibraryCatalogQuery { CampusId = campus, Category = new string('c', 51) }));
+    }
+
+    [Test]
+    public async Task ShouldShowACopysHolderAndTheCirculationHistoryOfATitle()
+    {
+        var school = await SetUpSchoolAsync("Library Detail", "library-detail.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var dana = await TestApp.PersonAsync(school.Id, "Dana", UserType.Student, "Rahman");
+        var omar = await TestApp.PersonAsync(school.Id, "Omar", UserType.Teacher, "Haddad");
+        await TestApp.SendAsync<Guid>(new AddLibraryBookCommand { CampusId = campus, Title = "Atlas", Author = "Author", Category = "Science", ReplacementCost = 30m, Barcodes = ["DET-1", "DET-2"] });
+        var bookId = (await CatalogAsync(campus)).Books.Single().Id;
+
+        // DET-1 goes out and comes back, then goes out again to a staff member.
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "DET-1", BorrowerId = dana, BorrowerType = LibraryBorrowerType.Student });
+        await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "DET-1" });
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "DET-1", BorrowerId = omar, BorrowerType = LibraryBorrowerType.Staff });
+
+        var detail = await TestApp.SendAsync<LibraryBookDetailDto>(new GetLibraryBookQuery { BookId = bookId });
+
+        detail.Title.ShouldBe("Atlas");
+        detail.CampusId.ShouldBe(campus);
+        var issued = detail.Copies.Single(c => c.Barcode == "DET-1");
+        issued.Status.ShouldBe(LibraryCopyStatus.Issued);
+        issued.HolderName.ShouldBe("Omar Haddad");
+        issued.HolderType.ShouldBe(LibraryBorrowerType.Staff);
+        issued.DueDate.ShouldNotBeNull();
+        var shelved = detail.Copies.Single(c => c.Barcode == "DET-2");
+        shelved.Status.ShouldBe(LibraryCopyStatus.Available);
+        shelved.HolderName.ShouldBeNull();
+
+        // The history keeps the returned loan too, newest first, and is not truncated.
+        detail.History.Count.ShouldBe(2);
+        detail.History[0].ReturnDate.ShouldBeNull();
+        detail.History[0].BorrowerName.ShouldBe("Omar Haddad");
+        detail.History[1].ReturnDate.ShouldNotBeNull();
+        detail.History[1].BorrowerName.ShouldBe("Dana Rahman");
+        detail.HistoryTruncated.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldDenyATitleOfAnotherSchoolAndADetailWhenTheModuleIsOff()
+    {
+        var one = await SetUpSchoolAsync("Library Detail Iso One", "library-detail-iso-one.localhost");
+        var campusOfOne = await TestApp.MainCampusPublicIdAsync(one.Id);
+        TestApp.UseTenant(one.Id);
+        await TestApp.SendAsync<Guid>(new AddLibraryBookCommand { CampusId = campusOfOne, Title = "Private", Author = "A", Category = "C", Barcodes = ["PRV-1"] });
+        var bookOfOne = (await CatalogAsync(campusOfOne)).Books.Single().Id;
+
+        var two = await SetUpSchoolAsync("Library Detail Iso Two", "library-detail-iso-two.localhost");
+        TestApp.UseTenant(two.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetLibraryBookQuery { BookId = bookOfOne }));
+
+        var three = await SetUpSchoolAsync("Library Detail Off", "library-detail-off.localhost", includeLibrary: false);
+        TestApp.UseTenant(three.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new GetLibraryBookQuery { BookId = bookOfOne }));
     }
 
     private static async Task<List<decimal>> FeeInvoiceNetsAsync(int schoolId)
