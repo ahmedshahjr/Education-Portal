@@ -183,6 +183,7 @@ public interface IApplicationDbContext
     DbSet<AdmissionEnquiry> AdmissionEnquiries { get; }
     DbSet<EnquiryFollowUp> EnquiryFollowUps { get; }
     DbSet<CampusVisit> CampusVisits { get; }
+    DbSet<EnquiryAssessment> EnquiryAssessments { get; }
     DbSet<SchoolReview> SchoolReviews { get; }
 
 

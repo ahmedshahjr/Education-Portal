@@ -9,4 +9,7 @@
   <data name="Unauthorized" xml:space="preserve"><value>غير مصرّح</value></data>
   <data name="The request is not valid." xml:space="preserve"><value>الطلب غير صالح.</value></data>
   <data name="Forbidden" xml:space="preserve"><value>غير مسموح</value></data>
+  <data name="The identity number is verified and cannot be changed." xml:space="preserve">
+    <value>رقم الهوية موثّق ولا يمكن تغييره.</value>
+  </data>
 </root>

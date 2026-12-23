@@ -25,8 +25,41 @@
         [description]="message"
       />
     } @else {
+      <div class="inventory__filters">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.filter.status">Status</mat-label>
+          <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
+            @for (status of statuses; track status) {
+              <mat-option [value]="status">{{ statusText(status) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.filter.category">Category</mat-label>
+          <mat-select [value]="categoryFilter()" (selectionChange)="categoryFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
+            @for (category of categories(); track category) {
+              <mat-option [value]="category">{{ category }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.filter.custodian">Custodian</mat-label>
+          <mat-select [value]="holderFilter()" (selectionChange)="holderFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
+            @for (custodian of custodians(); track custodian.id) {
+              <mat-option [value]="custodian.id">{{ custodian.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        @if (anyFilter()) {
+          <button mat-button type="button" (click)="clearFilters()" i18n="@@inventory.filter.clear">Clear filters</button>
+        }
+      </div>
+
       <app-data-table
-        [data]="units() ?? []"
+        [data]="filteredUnits()"
         [columns]="columns"
         [loading]="units() === null"
         searchPlaceholder="Search assets..."
@@ -35,6 +68,19 @@
         i18n-emptyTitle="@@inventory.noAssets"
         emptyDescription="Register the first asset of this campus below."
         i18n-emptyDescription="@@inventory.noAssetsDescription"
+      />
+
+      <h2 class="inventory__heading" i18n="@@inventory.custody.heading">Assets held now</h2>
+      <app-data-table
+        [data]="custody() ?? []"
+        [columns]="custodyColumns"
+        [loading]="custody() === null"
+        searchPlaceholder="Search staff or assets..."
+        i18n-searchPlaceholder="@@inventory.custody.search"
+        emptyTitle="Nobody holds an asset"
+        i18n-emptyTitle="@@inventory.custody.empty"
+        emptyDescription="Every asset of this campus is available, in maintenance or retired."
+        i18n-emptyDescription="@@inventory.custody.emptyDescription"
       />
 
       <h2 class="inventory__heading" i18n="@@inventory.registerHeading">Register an asset</h2>
@@ -129,7 +175,30 @@
           }
         </mat-select>
       </mat-form-field>
+      @if (selectedUnit(); as unit) {
+        <h3 class="inventory__heading" i18n="@@inventory.profile.heading">Asset profile</h3>
+        <dl class="inventory__profile">
+          <dt i18n="@@inventory.column.serial">Serial number</dt>
+          <dd>{{ unit.serialNumber }}</dd>
+          <dt i18n="@@inventory.column.name">Item</dt>
+          <dd>{{ unit.name }}</dd>
+          <dt i18n="@@inventory.column.category">Category</dt>
+          <dd>{{ unit.category }}</dd>
+          <dt i18n="@@inventory.column.status">Status</dt>
+          <dd>{{ statusText(unit.status) }}</dd>
+          <dt i18n="@@inventory.column.cost">Cost</dt>
+          <dd>{{ formatCost(unit.purchaseCost) ?? notRecorded }}</dd>
+          <dt i18n="@@inventory.column.purchasedOn">Purchased</dt>
+          <dd>{{ unit.purchasedOn ? formatDate(unit.purchasedOn) : notRecorded }}</dd>
+          <dt i18n="@@inventory.column.warranty">Warranty until</dt>
+          <dd>{{ unit.warrantyExpiresOn ? formatDate(unit.warrantyExpiresOn) : notRecorded }}</dd>
+          <dt i18n="@@inventory.profile.holder">Held by now</dt>
+          <dd>{{ unit.holderName ?? notHeld }}</dd>
+        </dl>
+      }
+
       @if (historyUnitId() !== null) {
+        <h3 class="inventory__heading" i18n="@@inventory.custody.timeline">Custody timeline</h3>
         <app-data-table
           [data]="history() ?? []"
           [columns]="historyColumns"

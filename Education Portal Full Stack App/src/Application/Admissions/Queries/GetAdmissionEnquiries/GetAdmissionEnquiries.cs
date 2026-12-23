@@ -41,11 +41,13 @@ public class GetAdmissionEnquiriesQueryHandler
 {
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
+    private readonly TimeProvider _timeProvider;
 
-    public GetAdmissionEnquiriesQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    public GetAdmissionEnquiriesQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider timeProvider)
     {
         _context = context;
         _campusAccess = campusAccess;
+        _timeProvider = timeProvider;
     }
 
     public async Task<IReadOnlyList<AdmissionEnquiryDto>> Handle(GetAdmissionEnquiriesQuery request, CancellationToken cancellationToken)
@@ -103,12 +105,16 @@ public class GetAdmissionEnquiriesQueryHandler
                 e.Phone.Contains(search));
         }
 
+        // The next follow-up is the earliest planned contact that is still ahead of now.
+        var now = _timeProvider.GetUtcNow();
+
         return await (
             from e in query
             join campus in _context.Campuses.AsNoTracking() on e.CampusId equals campus.Id
             orderby e.SubmittedAt descending
             select new AdmissionEnquiryDto(
                 e.PublicId,
+                e.Code,
                 campus.PublicId,
                 e.Level,
                 e.Channel,
@@ -120,7 +126,14 @@ public class GetAdmissionEnquiriesQueryHandler
                 e.Message,
                 e.SubmittedAt,
                 e.ContactedAt,
-                e.ClosedAt))
+                e.ClosedAt,
+                _context.UserDetails
+                    .Where(u => u.Id == e.AssignedToUserDetailsId)
+                    .Select(u => (Guid?)u.PublicId)
+                    .FirstOrDefault(),
+                _context.EnquiryFollowUps
+                    .Where(f => f.EnquiryId == e.Id && f.ScheduledFor != null && f.ScheduledFor >= now)
+                    .Min(f => f.ScheduledFor)))
             .ToListAsync(cancellationToken);
     }
 }

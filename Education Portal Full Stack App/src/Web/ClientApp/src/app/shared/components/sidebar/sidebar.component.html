@@ -1,4 +1,10 @@
-<aside class="mm-sidebar" [class.is-mini]="layout.isMiniSidebar()">
+<aside
+  class="mm-sidebar"
+  [class.is-mini]="layout.isMiniSidebar()"
+  [class.is-collapsed]="layout.isMiniSidebar() && !pointerInside()"
+  (pointerenter)="onPointer($event, true)"
+  (pointerleave)="onPointer($event, false)"
+>
   <div class="mm-sidebar__brand">
     <a routerLink="/" class="mm-brand-link" (click)="onNavigate()">
       @if (branding.logoUrl(); as logoUrl) {

@@ -1,3 +1,38 @@
+/* The collapsed mini rail: labels hidden, icons centred. */
+@mixin rail-collapsed {
+  width: var(--mm-sidebar-mini-width);
+
+  .mm-sidebar__brand {
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  .mm-brand-text,
+  .mm-nav-caption--text,
+  .mm-nav-item__label,
+  .mm-nav-badge,
+  .mm-nav-item__chevron {
+    display: none;
+  }
+
+  .mm-nav-caption--dots {
+    display: flex;
+  }
+
+  .mm-sidebar__nav {
+    padding-block: 0 20px;
+    padding-inline: 14px;
+  }
+
+  .mm-nav-item {
+    justify-content: center;
+    padding-inline: 0;
+    width: 48px;
+    height: 48px;
+    margin-inline: auto;
+  }
+}
+
 .mm-sidebar {
   display: flex;
   flex-direction: column;
@@ -7,38 +42,12 @@
   color: var(--mm-sidebar-text);
   transition: width 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 
-  &.is-mini:not(:hover):not(:focus-within) {
-    width: var(--mm-sidebar-mini-width);
-
-    .mm-sidebar__brand {
-      padding-inline: 0;
-      justify-content: center;
-    }
-
-    .mm-brand-text,
-    .mm-nav-caption--text,
-    .mm-nav-item__label,
-    .mm-nav-badge,
-    .mm-nav-item__chevron {
-      display: none;
-    }
-
-    .mm-nav-caption--dots {
-      display: flex;
-    }
-
-    .mm-sidebar__nav {
-      padding-block: 0 20px;
-      padding-inline: 14px;
-    }
-
-    .mm-nav-item {
-      justify-content: center;
-      padding-inline: 0;
-      width: 48px;
-      height: 48px;
-      margin-inline: auto;
-    }
+  /*
+   * Collapsed unless the pointer is over it (SidebarComponent sets is-collapsed from mouse and pen pointers only, so a
+   * tap leaves no stale hover) or keyboard focus is inside (:focus-visible, so a mouse click does not keep it open).
+   */
+  &.is-collapsed:not(:has(:focus-visible)) {
+    @include rail-collapsed;
   }
 }
 
@@ -73,7 +82,7 @@
   object-fit: contain;
 }
 
-.is-mini .mm-brand-logo {
+.is-collapsed .mm-brand-logo {
   max-width: 48px;
 }
 

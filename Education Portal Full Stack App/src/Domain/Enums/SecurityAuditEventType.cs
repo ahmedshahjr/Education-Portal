@@ -240,4 +240,9 @@ public enum SecurityAuditEventType
 
     /// <summary>An approved payroll run was marked as disbursed (EDP-59). Records the run's id, never the amounts or the bank accounts.</summary>
     PayrollRunDisbursed = 82,
+    /// <summary>A person's identity number was verified against the document (EDP-27). Never records the number.</summary>
+    IdentityNumberVerified = 83,
+
+    /// <summary>A verified identity number was changed or removed by an administrator or the Principal, with a reason (EDP-27). Records the reason and the masked values only, never the number.</summary>
+    IdentityNumberOverridden = 84,
 }
