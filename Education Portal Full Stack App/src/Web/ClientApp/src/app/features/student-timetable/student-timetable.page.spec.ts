@@ -58,4 +58,55 @@ describe('StudentTimetablePage', () => {
       expect(element.textContent).toContain('No lessons today');
     });
   });
+
+  it('shows the seven days of this week with each day lessons', async () => {
+    configure();
+    const fixture = TestBed.createComponent(StudentTimetablePage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/StudentPortal/my-day').flush(blob([]));
+    const week = http.match((request) => request.urlWithParams.startsWith('/api/StudentPortal/my-day?date='));
+    expect(week).toHaveLength(7);
+    week.forEach((request) =>
+      request.flush([
+        {
+          id: '0190f3a0-0000-7000-8000-000000000021',
+          courseId: '0190f3a0-0000-7000-8000-000000000022',
+          courseName: 'Science',
+          day: 'Monday',
+          start: '11:00:00',
+          end: '12:00:00',
+          campusId: null,
+          room: null,
+        },
+      ]),
+    );
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent).toContain('This week');
+      expect(element.querySelectorAll('.student-timetable__day-card')).toHaveLength(7);
+      expect(element.textContent?.split('Science').length).toBe(8);
+    });
+  });
+
+  it('shows an error for the week when the server refuses it', async () => {
+    configure();
+    const fixture = TestBed.createComponent(StudentTimetablePage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/StudentPortal/my-day').flush(blob([]));
+    // forkJoin cancels the other day requests once one fails, so only the first one is answered.
+    const [first] = http.match((request) => request.urlWithParams.startsWith('/api/StudentPortal/my-day?date='));
+    first.flush({ title: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent).toContain('The week could not be loaded');
+    });
+  });
 });
