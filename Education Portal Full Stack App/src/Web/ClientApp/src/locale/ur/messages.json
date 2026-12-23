@@ -2808,6 +2808,8 @@
     "communication.broadcastsHeading": "پچھلے عمومی پیغامات",
     "communication.searchBroadcasts": "عمومی پیغامات تلاش کریں...",
     "communication.broadcastsEmpty": "ابھی کوئی عمومی پیغام نہیں",
-    "communication.broadcastsEmptyDescription": "آپ کے بھیجے ہوئے عمومی پیغامات یہاں ظاہر ہوں گے، جن تک وہ پہنچے اور جس طرح پہنچے۔"
+    "communication.broadcastsEmptyDescription": "آپ کے بھیجے ہوئے عمومی پیغامات یہاں ظاہر ہوں گے، جن تک وہ پہنچے اور جس طرح پہنچے۔",
+    "attendance.filterFrom": "از",
+    "attendance.filterTo": "تک"
   }
 }

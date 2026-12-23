@@ -2824,6 +2824,8 @@
     "communication.broadcastsHeading": "Past broadcasts",
     "communication.searchBroadcasts": "Search broadcasts...",
     "communication.broadcastsEmpty": "No broadcasts yet",
-    "communication.broadcastsEmptyDescription": "Broadcasts you send appear here, with who they reached and how they were delivered."
+    "communication.broadcastsEmptyDescription": "Broadcasts you send appear here, with who they reached and how they were delivered.",
+    "attendance.filterFrom": "From",
+    "attendance.filterTo": "To"
   }
 }

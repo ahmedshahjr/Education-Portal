@@ -135,6 +135,16 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     <h2 class="mm-ac__heading" i18n="@@attendance.correctionsHeading">Correction log</h2>
+    <div class="mm-ac__filters">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterFrom">From</mat-label>
+        <input matInput type="date" dir="ltr" [value]="correctionFrom() ?? ''" (change)="setCorrectionDate('from', $any($event.target).value)" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterTo">To</mat-label>
+        <input matInput type="date" dir="ltr" [value]="correctionTo() ?? ''" (change)="setCorrectionDate('to', $any($event.target).value)" />
+      </mat-form-field>
+    </div>
     <app-data-table
       [data]="corrections() ?? []"
       [columns]="correctionColumns"

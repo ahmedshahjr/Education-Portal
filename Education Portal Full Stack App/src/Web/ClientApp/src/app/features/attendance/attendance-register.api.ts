@@ -47,10 +47,12 @@ export class AttendanceRegisterApi {
       .pipe(map((rows) => rows.map((row) => AttendanceLockChangeDto.fromJS(row))));
   }
 
-  /** The correction audit log of a course, newest first (EDP-34). */
-  listCorrections(courseId: string | null): Observable<AttendanceCorrectionDto[]> {
+  /** The correction audit log of a course in a date range, newest first (EDP-34). */
+  listCorrections(courseId: string | null, from: string | null = null, to: string | null = null): Observable<AttendanceCorrectionDto[]> {
     let params = new HttpParams();
     if (courseId) params = params.set('courseId', courseId);
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
     return this.http
       .get<unknown[]>(`${this.baseUrl}/api/AttendanceRegisters/corrections`, { params })
       .pipe(map((rows) => rows.map((row) => AttendanceCorrectionDto.fromJS(row))));
