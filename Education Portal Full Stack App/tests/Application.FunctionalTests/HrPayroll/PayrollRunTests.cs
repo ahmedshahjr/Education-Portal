@@ -513,7 +513,7 @@ public class PayrollRunTests : TestBase
         await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
 
         var viewerId = await TestApp.RunAsUserAsync(school.Id, "viewer@disburse-rights.localhost", TestApp.AdministratorPassword, []);
-        await GiveViewWithoutCreateAsync(school.Id, viewerId);
+        await GiveHrPayrollAccessAsync(school.Id, viewerId, canView: true);
         TestApp.UseTenant(school.Id);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new DisbursePayrollRunCommand { RunId = run }));
