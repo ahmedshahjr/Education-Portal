@@ -42,4 +42,7 @@ public enum ModuleCode
     Inventory = 20,
     // Paid: student clubs and their members (EDP-64).
     Clubs = 21,
+
+    // Paid: campus-to-cloud sync of offline work and its conflict inbox (EDP-22, EDP-69).
+    OfflineSync = 22,
 }

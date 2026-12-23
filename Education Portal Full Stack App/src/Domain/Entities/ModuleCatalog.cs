@@ -36,6 +36,7 @@ public static class ModuleCatalog
         PortalModule.Create(ModuleCode.Hostel, "Hostel", "Hostel rooms, allocations and boarders.", isCore: false, sortOrder: 200),
         PortalModule.Create(ModuleCode.Accounting, "Accounting", "Chart of accounts, journal vouchers, the general ledger and financial statements.", isCore: false, sortOrder: 210),
         PortalModule.Create(ModuleCode.Clubs, "Clubs", "Student clubs and their members.", isCore: false, sortOrder: 220),
+        PortalModule.Create(ModuleCode.OfflineSync, "Offline sync", "Campus-to-cloud sync of offline work and its conflict inbox.", isCore: false, sortOrder: 230),
     ];
 
     /// <summary>
