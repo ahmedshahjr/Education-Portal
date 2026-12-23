@@ -60,6 +60,8 @@ public static class DatabaseSchemas
         [typeof(RouteDelay)] = Transport,
         [typeof(HostelBuilding)] = Hostel,
         [typeof(HostelRoom)] = Hostel,
+        [typeof(HostelBedAllocation)] = Hostel,
+        [typeof(HostelBuildingWarden)] = Hostel,
         [typeof(ClubMembership)] = Academics,
         [typeof(HomeroomAssignment)] = Academics,
         [typeof(InventoryUnit)] = Schools,
@@ -92,6 +94,7 @@ public static class DatabaseSchemas
         [typeof(AdmissionEnquiry)] = Admissions,
         [typeof(EnquiryFollowUp)] = Admissions,
         [typeof(CampusVisit)] = Admissions,
+        [typeof(EnquiryAssessment)] = Admissions,
 
         [typeof(FeeConcession)] = Fees,
         [typeof(FeeConcessionFeeHead)] = Fees,

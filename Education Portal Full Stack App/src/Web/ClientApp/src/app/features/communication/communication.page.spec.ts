@@ -18,12 +18,40 @@ async function render() {
     .expectOne((r) => r.url.startsWith('/api/DeliveryLogs'))
     .flush(
       blob([
-        { id: 'l1', subject: 'Exam week', channel: 'Email', status: 'DeadLetter', attempts: 3, created: '2026-12-01T08:00:00Z', sentAt: null, lastError: 'InvalidOperationException' },
-        { id: 'l2', subject: 'Sports day', channel: 'WhatsApp', deliveredVia: 'Sms', status: 'Sent', attempts: 1, created: '2026-12-02T08:00:00Z', sentAt: '2026-12-02T08:01:00Z', lastError: null },
+        {
+          id: 'l1',
+          subject: 'Exam week',
+          channel: 'Email',
+          status: 'DeadLetter',
+          attempts: 3,
+          created: '2026-12-01T08:00:00Z',
+          sentAt: null,
+          lastError: 'InvalidOperationException',
+          campusId: 'c1',
+          campusName: 'Main campus',
+          nextAttemptAt: '2026-12-01T08:07:00Z',
+          deadLetteredAt: '2026-12-01T08:07:00Z',
+        },
+        {
+          id: 'l2',
+          subject: 'Sports day',
+          channel: 'WhatsApp',
+          deliveredVia: 'Sms',
+          status: 'Sent',
+          attempts: 1,
+          created: '2026-12-02T08:00:00Z',
+          sentAt: '2026-12-02T08:01:00Z',
+          lastError: null,
+          campusId: null,
+          campusName: null,
+          nextAttemptAt: '2026-12-02T08:00:00Z',
+          deadLetteredAt: null,
+        },
       ])
     );
   http.expectOne((r) => r.url.startsWith('/api/Broadcasts/recipient-count')).flush(blob(3));
   http.expectOne((r) => r.method === 'GET' && r.url === '/api/Broadcasts').flush(blob(pastBroadcasts));
+  http.expectOne((r) => r.method === 'GET' && r.url === '/api/Campuses').flush(blob([{ id: 'c1', name: 'Main campus' }]));
   const element = fixture.nativeElement as HTMLElement;
   await vi.waitFor(async () => {
     await fixture.whenStable();
@@ -54,7 +82,50 @@ describe('CommunicationPage', () => {
     expect(text).toContain('Sports day');
     expect(text).toContain('Sent');
     expect(text).toContain('SMS');
-    expect(text).toContain('Failed');
+    expect(text).toContain('Dead letter');
+  });
+
+  it('shows the campus of each message, or School-wide when the message has none', async () => {
+    const { element } = await render();
+
+    const rows = [...element.querySelectorAll('tbody tr')];
+    // 'Not sent yet' only appears in the delivery log, so it picks the log row (the broadcast list also shows the title).
+    expect(rows.find((row) => row.textContent?.includes('Not sent yet'))?.textContent).toContain('Main campus');
+    expect(rows.find((row) => row.textContent?.includes('Sports day'))?.textContent).toContain('School-wide');
+  });
+
+  it('opens the delivery details of a row with its timeline, and retries a dead letter from there', async () => {
+    const { fixture, http, element } = await render();
+
+    const row = [...element.querySelectorAll('tbody tr')].find((r) => r.textContent?.includes('Not sent yet')) as HTMLElement;
+    (row.querySelector('td') as HTMLElement).click();
+    fixture.detectChanges();
+
+    const text = element.textContent ?? '';
+    expect(text).toContain('Delivery details');
+    expect(text).toContain('Attempts so far: 3');
+    // The dead-letter reason is the last error code, shown once as the reason of the dead letter.
+    expect(text).toContain('InvalidOperationException');
+    expect(text).toContain('Dead letter');
+    // The table's Retry and the detail's Retry.
+    const retry = [...element.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Retry');
+    expect(retry).toHaveLength(2);
+
+    retry[1].click();
+    const send = http.expectOne((r) => r.method === 'POST' && r.url === '/api/DeliveryLogs/l1/retry');
+    expect(send.request.method).toBe('POST');
+  });
+
+  it('shows no retry in the details of a sent message', async () => {
+    const { fixture, element } = await render();
+
+    const row = [...element.querySelectorAll('tbody tr')].find((r) => r.textContent?.includes('Sports day')) as HTMLElement;
+    (row.querySelector('td') as HTMLElement).click();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Delivered via SMS');
+    const retry = [...element.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Retry');
+    expect(retry).toHaveLength(1);
   });
 
   it('shows the channel that carried each sent message next to the channel asked for', async () => {
@@ -95,6 +166,15 @@ describe('CommunicationPage', () => {
     expect(range.request.urlWithParams).toContain('channel=Email');
     expect(range.request.urlWithParams).toContain('from=2026-12-01');
     range.flush(blob([]));
+  });
+
+  it('sends the campus of the log filter to the API and lists the campuses to choose from', async () => {
+    const { fixture, http, element } = await render();
+    expect(element.textContent).toContain('Campus');
+
+    fixture.componentInstance.changeCampus('c1');
+    const campus = http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs') && r.urlWithParams.includes('campusId=c1'));
+    campus.flush(blob([]));
   });
 
   it('does not send a range that ends before it starts, and says why', async () => {

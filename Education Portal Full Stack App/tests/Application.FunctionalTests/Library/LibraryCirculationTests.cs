@@ -18,6 +18,8 @@ using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -461,6 +463,7 @@ public class LibraryCirculationTests : TestBase
         var detail = await TestApp.SendAsync<LibraryBookDetailDto>(new GetLibraryBookQuery { BookId = bookId });
 
         detail.Title.ShouldBe("Atlas");
+        detail.ReplacementCost.ShouldBe(30m);
         detail.CampusId.ShouldBe(campus);
         var issued = detail.Copies.Single(c => c.Barcode == "DET-1");
         issued.Status.ShouldBe(LibraryCopyStatus.Issued);
@@ -481,6 +484,25 @@ public class LibraryCirculationTests : TestBase
     }
 
     [Test]
+    public async Task ShouldMarkAnOpenLoanIssuedOrOverdueOnTheCatalogue()
+    {
+        var school = await SetUpSchoolAsync("Library Status", "library-status.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var dana = await TestApp.PersonAsync(school.Id, "Dana", UserType.Student, "Rahman");
+        await AddBookAsync(campus, "STA-1");
+        await AddBookAsync(campus, "STA-2");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "STA-1", BorrowerId = dana, BorrowerType = LibraryBorrowerType.Student });
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "STA-2", BorrowerId = dana, BorrowerType = LibraryBorrowerType.Student });
+        await BackdateDueDateAsync("STA-2", DateTime.UtcNow.AddDays(-2));
+
+        // A loan within its period is Issued; one past its due date is Overdue.
+        var catalog = await CatalogAsync(campus);
+        catalog.OpenLoans.Single(l => l.Barcode == "STA-1").Status.ShouldBe(LibraryLoanStatus.Issued);
+        catalog.OpenLoans.Single(l => l.Barcode == "STA-2").Status.ShouldBe(LibraryLoanStatus.Overdue);
+    }
+
+    [Test]
     public async Task ShouldDenyATitleOfAnotherSchoolAndADetailWhenTheModuleIsOff()
     {
         var one = await SetUpSchoolAsync("Library Detail Iso One", "library-detail-iso-one.localhost");
@@ -496,6 +518,142 @@ public class LibraryCirculationTests : TestBase
         var three = await SetUpSchoolAsync("Library Detail Off", "library-detail-off.localhost", includeLibrary: false);
         TestApp.UseTenant(three.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new GetLibraryBookQuery { BookId = bookOfOne }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseACampusTheUserIsNotAssignedToAndHideItsTitles()
+    {
+        var school = await SetUpSchoolAsync("Library Campus Denial", "library-campus-denial.localhost");
+        var main = await TestApp.MainCampusPublicIdAsync(school.Id);
+        await TestApp.AddAsync(Campus.Create(school.Id, "North", "0002"));
+        var north = await CampusPublicIdAsync(school.Id, "North");
+        TestApp.UseTenant(school.Id);
+        await AddBookAsync(main, "CD-MAIN");
+        await AddBookAsync(north, "CD-NORTH");
+        var northTitle = (await CatalogAsync(north)).Books.Single().Id;
+
+        // A librarian whose role gives the Library View right on every campus, but who is assigned to the main campus only.
+        var userId = await TestApp.RunAsUserAsync(school.Id, "librarian@library-campus-denial.localhost", TestApp.AdministratorPassword, []);
+        await GiveLibraryViewOnMainCampusAsync(school.Id, userId);
+        TestApp.UseTenant(school.Id);
+
+        (await CatalogAsync(null)).Books.Select(b => b.Title).ShouldBe(["Title CD-MAIN"]);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<LibraryCatalogDto>(new GetLibraryCatalogQuery { CampusId = north }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<LibraryBookDetailDto>(new GetLibraryBookQuery { BookId = northTitle }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheCatalogAndTheTitleToAUserWithoutTheLibraryRight()
+    {
+        var school = await SetUpSchoolAsync("Library No Right", "library-no-right.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        await AddBookAsync(campus, "NR-1");
+        var title = (await CatalogAsync(campus)).Books.Single().Id;
+
+        // A signed-in account with no role holds no Library right.
+        await TestApp.RunAsUserAsync(school.Id, "clerk@library-no-right.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<LibraryCatalogDto>(new GetLibraryCatalogQuery { CampusId = campus }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<LibraryCatalogDto>(new GetLibraryCatalogQuery()));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<LibraryBookDetailDto>(new GetLibraryBookQuery { BookId = title }));
+    }
+
+    [Test]
+    public async Task ShouldHideAnotherSchoolsCampusAndTitlesFromTheCatalogAndTheTitleDetail()
+    {
+        var one = await SetUpSchoolAsync("Library Hide One", "library-hide-one.localhost");
+        var campusOfOne = await TestApp.MainCampusPublicIdAsync(one.Id);
+        TestApp.UseTenant(one.Id);
+        await AddBookAsync(campusOfOne, "HIDE-1");
+        var titleOfOne = (await CatalogAsync(campusOfOne)).Books.Single().Id;
+
+        var two = await SetUpSchoolAsync("Library Hide Two", "library-hide-two.localhost");
+        TestApp.UseTenant(two.Id);
+        (await CatalogAsync(null)).Books.ShouldBeEmpty();
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<LibraryCatalogDto>(new GetLibraryCatalogQuery { CampusId = campusOfOne }));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<LibraryBookDetailDto>(new GetLibraryBookQuery { BookId = titleOfOne }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheCatalogAndTheTitleWhenTheLibraryModuleIsOff()
+    {
+        var off = await SetUpSchoolAsync("Library Catalog Off", "library-catalog-off.localhost", includeLibrary: false);
+        var campus = await TestApp.MainCampusPublicIdAsync(off.Id);
+        TestApp.UseTenant(off.Id);
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<LibraryCatalogDto>(new GetLibraryCatalogQuery { CampusId = campus }));
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<LibraryCatalogDto>(new GetLibraryCatalogQuery()));
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<LibraryBookDetailDto>(new GetLibraryBookQuery { BookId = Guid.NewGuid() }));
+    }
+
+    [Test]
+    public async Task ShouldStoreTheDayALostLoanWasReportedAndLeaveItEmptyOtherwise()
+    {
+        var school = await SetUpSchoolAsync("Library Lost Date", "library-lost-date.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Maryam", UserType.Student);
+        await AddBookAsync(campus, "LSD-1");
+        await AddBookAsync(campus, "LSD-2");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "LSD-1", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "LSD-2", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "LSD-2" });
+
+        await TestApp.SendAsync<decimal>(new WriteOffLibraryLoanCommand { CampusId = campus, Barcode = "LSD-1", Reason = "Lost on a bus" });
+
+        // The lost loan keeps the day it was reported; a loan returned normally has no lost day.
+        (await LostOnAsync(school.Id, "LSD-1")).ShouldBe([(DateOnly?)DateOnly.FromDateTime(DateTime.UtcNow)]);
+        (await LostOnAsync(school.Id, "LSD-2")).ShouldBe([(DateOnly?)null]);
+    }
+
+    private static async Task<List<DateOnly?>> LostOnAsync(int schoolId, string barcode)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.LibraryLoans
+            .Where(l => l.SchoolId == schoolId && context.LibraryBookCopies.Any(c => c.Id == l.CopyId && c.Barcode == barcode))
+            .OrderBy(l => l.Id)
+            .Select(l => l.LostOn)
+            .ToListAsync();
+    }
+
+    private static async Task<Guid> CampusPublicIdAsync(int schoolId, string name)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Name == name).Select(c => c.PublicId).SingleAsync();
+    }
+
+    /// <summary>Gives the account a role with the Library View right on every campus, makes it a person of the school and assigns the main campus only.</summary>
+    private static async Task GiveLibraryViewOnMainCampusAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var role = SchoolRole.Create(schoolId, "Library viewer");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Library);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, false, false, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+
+        var person = UserDetails.Create(schoolId, "Library", null, "Viewer", UserType.Teacher, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+        context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campus.Id));
+
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
+        await context.SaveChangesAsync();
     }
 
     private static async Task<List<decimal>> FeeInvoiceNetsAsync(int schoolId)

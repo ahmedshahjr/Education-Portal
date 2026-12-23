@@ -33,10 +33,20 @@ internal static class ParentFeeProjections
              i.Balance,
              i.Status));
 
-    /// <summary>Counter receipts of the given invoices, newest first. Reversed is true once an approver has reversed the receipt.</summary>
-    public static IQueryable<FeeReceiptDto> Receipts(IQueryable<FeeInvoice> invoices, IApplicationDbContext context) =>
-        from i in invoices
-        join r in context.FeeReceipts.AsNoTracking() on i.Id equals r.FeeInvoiceId
+    /// <summary>
+    /// Counter receipts of the given invoices, newest first. Reversed is true once an approver has reversed the receipt. A receipt
+    /// public id narrows the rows before the projection, so one receipt can be read without filtering the projected DTO.
+    /// </summary>
+    public static IQueryable<FeeReceiptDto> Receipts(IQueryable<FeeInvoice> invoices, IApplicationDbContext context, Guid? receiptId = null)
+    {
+        var receipts = context.FeeReceipts.AsNoTracking();
+        if (receiptId is { } publicId)
+        {
+            receipts = receipts.Where(r => r.PublicId == publicId);
+        }
+
+        return from i in invoices
+        join r in receipts on i.Id equals r.FeeInvoiceId
         join c in context.Campuses.AsNoTracking() on r.CampusId equals c.Id
         orderby r.Created descending
         select new FeeReceiptDto(
@@ -50,4 +60,5 @@ internal static class ParentFeeProjections
             r.ReceivedOn,
             r.Reference,
             context.FeeReceiptReversals.Any(v => v.FeeReceiptId == r.Id));
+    }
 }

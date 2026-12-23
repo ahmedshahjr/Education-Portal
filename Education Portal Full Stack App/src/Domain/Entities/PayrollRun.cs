@@ -33,8 +33,9 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
 
     /// <summary>
     /// Prepares a draft run. <paramref name="staff"/> is every staff member of the campus with a salary; <paramref name="loanDues"/>
-    /// are the instalments due in the billing month. A loan due for someone who is not on the staff list is refused, and so
-    /// is a person whose loan deductions would be more than their basic pay.
+    /// are the instalments due in the billing month, and <paramref name="unpaidLeave"/> the approved unpaid leave spells.
+    /// A loan due for someone who is not on the staff list is refused, and so is a person whose loan deductions and unpaid
+    /// leave together would be more than their basic pay.
     /// </summary>
     public static PayrollRun Prepare(
         int schoolId,
@@ -42,7 +43,8 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
         DateOnly billingMonth,
         string preparedBy,
         IReadOnlyList<StaffPay> staff,
-        IReadOnlyList<LoanDue> loanDues)
+        IReadOnlyList<LoanDue> loanDues,
+        IReadOnlyList<UnpaidLeaveSpell> unpaidLeave)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -66,12 +68,16 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(person.Basic, nameof(staff));
             var dues = loanDues.Where(d => d.UserDetailsId == person.UserDetailsId).ToList();
             var deducted = dues.Sum(d => d.Amount);
-            if (deducted > person.Basic)
+            var unpaid = PayrollLine.UnpaidLeaveAmount(
+                person.Basic,
+                UnpaidLeaveDaysInMonth(unpaidLeave, person.UserDetailsId, month),
+                DateTime.DaysInMonth(month.Year, month.Month));
+            if (deducted + unpaid > person.Basic)
             {
-                throw new InvalidOperationException("Loan deductions are more than the basic pay of a staff member.");
+                throw new InvalidOperationException("Loan deductions and unpaid leave are more than the basic pay of a staff member.");
             }
 
-            run._lines.Add(PayrollLine.Create(schoolId, person.UserDetailsId, person.Basic, deducted));
+            run._lines.Add(PayrollLine.Create(schoolId, person.UserDetailsId, person.Basic, unpaid, deducted));
             foreach (var due in dues)
             {
                 run._loanRecoveries.Add(PayrollLoanRecovery.Create(schoolId, due.UserDetailsId, due.InstallmentId, due.Amount));
@@ -103,13 +109,21 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
 
     public DateTimeOffset? ApprovedAt { get; private set; }
 
+    /// <summary>The accountant who marked the run as paid out. Set once, when the run is disbursed.</summary>
+    public string? DisbursedBy { get; private set; }
+
+    public DateTimeOffset? DisbursedAt { get; private set; }
+
+    /// <summary>True once the run is approved or later: its figures are final and it has payslips and a bank file.</summary>
+    public bool IsLocked => Status is PayrollRunStatus.Approved or PayrollRunStatus.Disbursed;
+
     public IReadOnlyList<PayrollLine> Lines => _lines.AsReadOnly();
 
     public IReadOnlyList<PayrollLoanRecovery> LoanRecoveries => _loanRecoveries.AsReadOnly();
 
     public decimal TotalBasic => _lines.Sum(l => l.Basic);
 
-    public decimal TotalDeductions => _lines.Sum(l => l.LoanDeductions);
+    public decimal TotalDeductions => _lines.Sum(l => l.UnpaidLeave + l.LoanDeductions);
 
     public decimal TotalNet => _lines.Sum(l => l.NetPay);
 
@@ -132,9 +146,47 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
         ApprovedAt = approvedAt;
     }
 
+    /// <summary>Marks an approved run as disbursed (paid out). A draft run is refused, and a disbursed run is never disbursed again.</summary>
+    public void Disburse(string disburserUserId, DateTimeOffset disbursedAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(disburserUserId);
+        if (Status != PayrollRunStatus.Approved)
+        {
+            throw new InvalidOperationException("Only an approved payroll run can be disbursed.");
+        }
+
+        Status = PayrollRunStatus.Disbursed;
+        DisbursedBy = disburserUserId;
+        DisbursedAt = disbursedAt;
+    }
+
     /// <summary>A staff member's basic pay for the month.</summary>
     public readonly record struct StaffPay(int UserDetailsId, decimal Basic);
 
     /// <summary>A loan instalment due in the month, with the staff member who repays it.</summary>
     public readonly record struct LoanDue(int UserDetailsId, int InstallmentId, decimal Amount);
+
+    /// <summary>
+    /// An approved unpaid leave of a staff member, from its first to its last day (both inclusive). Only the days inside the
+    /// billing month are deducted.
+    /// </summary>
+    public readonly record struct UnpaidLeaveSpell(int UserDetailsId, DateOnly StartDate, DateOnly EndDate);
+
+    /// <summary>The distinct calendar days of the unpaid leave of one person that fall inside the billing month.</summary>
+    private static int UnpaidLeaveDaysInMonth(IReadOnlyList<UnpaidLeaveSpell> spells, int userDetailsId, DateOnly month)
+    {
+        var monthEnd = month.AddMonths(1).AddDays(-1);
+        var days = new HashSet<DateOnly>();
+        foreach (var spell in spells.Where(s => s.UserDetailsId == userDetailsId))
+        {
+            var first = spell.StartDate > month ? spell.StartDate : month;
+            var last = spell.EndDate < monthEnd ? spell.EndDate : monthEnd;
+            for (var day = first; day <= last; day = day.AddDays(1))
+            {
+                days.Add(day);
+            }
+        }
+
+        return days.Count;
+    }
 }

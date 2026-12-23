@@ -4,6 +4,8 @@ using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Domain.Constants;
@@ -47,6 +49,40 @@ public class ApproveAndEnrolEnquiryTests : TestBase
             (await context.Enrolments.CountAsync(e => e.StudentUserDetailsId == student.Id && e.ClassOfferingId == offering.Id)).ShouldBe(1);
             (await context.ClassOfferings.SingleAsync(o => o.Id == offering.Id)).SeatsAvailable.ShouldBe(1);
         });
+    }
+
+    [Test]
+    public async Task ShouldRefuseApprovalWhenTheAdmissionsDecisionsPeriodIsLocked()
+    {
+        var school = await SetUpSchoolAsync("Enrol Locked Decision", "enrol-locked-decision.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.AdmissionsDecisions, CutoffDate = DataLockRules.Today(TimeProvider.System) });
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering)));
+
+        var listed = await ListedAsync(enquiry);
+        listed.Status.ShouldNotBe(EnquiryStatus.Enrolled);
+        await WithContextAsync(async context =>
+            (await context.ClassOfferings.SingleAsync(o => o.Id == offering.Id)).SeatsAvailable.ShouldBe(2));
+    }
+
+    [Test]
+    public async Task ShouldRefuseApprovalWhenTheStudentsJoiningPeriodIsLocked()
+    {
+        var school = await SetUpSchoolAsync("Enrol Locked Joining", "enrol-locked-joining.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.StudentsJoining, CutoffDate = DataLockRules.Today(TimeProvider.System) });
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering)));
+
+        var listed = await ListedAsync(enquiry);
+        listed.Status.ShouldNotBe(EnquiryStatus.Enrolled);
     }
 
     [Test]
@@ -108,7 +144,7 @@ public class ApproveAndEnrolEnquiryTests : TestBase
         var campus = await MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
         var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
-        await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Closed });
+        await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Closed, ClosingReason = "Parent withdrew the application" });
         var offering = await ClassOfferingAsync(campus, seatsAvailable: 1);
 
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(
@@ -187,6 +223,7 @@ public class ApproveAndEnrolEnquiryTests : TestBase
         CampusId = campus,
         Level = ClassLevel.Class1,
         Channel = EnquiryChannel.Phone,
+        DateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-8),
         ChildName = "Test Child",
         ParentName = "Test Parent",
         Phone = "+15555550100",

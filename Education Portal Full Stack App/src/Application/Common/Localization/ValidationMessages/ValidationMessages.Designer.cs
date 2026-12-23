@@ -1525,6 +1525,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Give a reason for closing the enquiry.
+        /// </summary>
+        internal static string EnquiryClosingReasonRequired {
+            get {
+                return ResourceManager.GetString("EnquiryClosingReasonRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A closed enquiry cannot be enrolled.
         /// </summary>
         internal static string EnquiryClosedCannotEnrol {
@@ -1539,6 +1548,60 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string EnquiryChannelNotRecordedHere {
             get {
                 return ResourceManager.GetString("EnquiryChannelNotRecordedHere", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An open enquiry already exists for this child and parent phone number.
+        /// </summary>
+        internal static string EnquiryDuplicateOpen {
+            get {
+                return ResourceManager.GetString("EnquiryDuplicateOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the child's date of birth.
+        /// </summary>
+        internal static string EnquiryDateOfBirthRequired {
+            get {
+                return ResourceManager.GetString("EnquiryDateOfBirthRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The child must be between 3 and 30 years old when the enquiry is submitted.
+        /// </summary>
+        internal static string EnquiryChildAgeOutOfRange {
+            get {
+                return ResourceManager.GetString("EnquiryChildAgeOutOfRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This school has no enquiry numbers left.
+        /// </summary>
+        internal static string EnquiryCodesUsedUp {
+            get {
+                return ResourceManager.GetString("EnquiryCodesUsedUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The officer must be a staff member, a teacher or the principal.
+        /// </summary>
+        internal static string EnquiryOfficerNotStaff {
+            get {
+                return ResourceManager.GetString("EnquiryOfficerNotStaff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The officer must be assigned to the enquiry's campus.
+        /// </summary>
+        internal static string EnquiryOfficerNotOnCampus {
+            get {
+                return ResourceManager.GetString("EnquiryOfficerNotOnCampus", resourceCulture);
             }
         }
         
@@ -1963,6 +2026,24 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("DataLockReasonRequired", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Give the reason for changing a verified identity number.
+        /// </summary>
+        internal static string IdentityOverrideReasonRequired {
+            get {
+                return ResourceManager.GetString("IdentityOverrideReasonRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This person has no identity number to verify.
+        /// </summary>
+        internal static string IdentityNumberNotSet {
+            get {
+                return ResourceManager.GetString("IdentityNumberNotSet", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to This person already has this clearance recorded..
@@ -2024,6 +2105,15 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string StudentImportNoRows {
             get {
                 return ResourceManager.GetString("StudentImportNoRows", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This cell starts with a formula character (=, @, + or -), so the row is refused..
+        /// </summary>
+        internal static string StudentImportFormulaCell {
+            get {
+                return ResourceManager.GetString("StudentImportFormulaCell", resourceCulture);
             }
         }
         
@@ -2208,6 +2298,24 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string PayslipRunNotApproved {
             get {
                 return ResourceManager.GetString("PayslipRunNotApproved", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Only an approved payroll run can be marked as disbursed.
+        /// </summary>
+        internal static string PayrollRunNotApprovedForDisbursement {
+            get {
+                return ResourceManager.GetString("PayrollRunNotApprovedForDisbursement", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This payroll run has already been disbursed.
+        /// </summary>
+        internal static string PayrollRunAlreadyDisbursed {
+            get {
+                return ResourceManager.GetString("PayrollRunAlreadyDisbursed", resourceCulture);
             }
         }
         
@@ -2619,6 +2727,48 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string HostelRoomNumberTaken {
             get {
                 return ResourceManager.GetString("HostelRoomNumberTaken", resourceCulture);
+            }
+        }
+
+        internal static string HostelRoomFull {
+            get {
+                return ResourceManager.GetString("HostelRoomFull", resourceCulture);
+            }
+        }
+
+        internal static string HostelStudentAlreadyBoarding {
+            get {
+                return ResourceManager.GetString("HostelStudentAlreadyBoarding", resourceCulture);
+            }
+        }
+
+        internal static string HostelStudentNotActive {
+            get {
+                return ResourceManager.GetString("HostelStudentNotActive", resourceCulture);
+            }
+        }
+
+        internal static string HostelStudentNotOnCampus {
+            get {
+                return ResourceManager.GetString("HostelStudentNotOnCampus", resourceCulture);
+            }
+        }
+
+        internal static string HostelBedTransferSameRoom {
+            get {
+                return ResourceManager.GetString("HostelBedTransferSameRoom", resourceCulture);
+            }
+        }
+
+        internal static string HostelBedDateBeforeStart {
+            get {
+                return ResourceManager.GetString("HostelBedDateBeforeStart", resourceCulture);
+            }
+        }
+
+        internal static string HostelWardenAlreadyAssigned {
+            get {
+                return ResourceManager.GetString("HostelWardenAlreadyAssigned", resourceCulture);
             }
         }
         

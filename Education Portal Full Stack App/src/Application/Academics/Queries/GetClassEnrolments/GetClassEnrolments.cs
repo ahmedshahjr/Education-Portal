@@ -15,7 +15,13 @@ public record GetClassEnrolmentsQuery
 
 public record ClassEnrolmentDto
 {
+    /// <summary>The enrolment's public id, used to set its roll number.</summary>
+    public Guid EnrolmentId { get; init; }
+
     public Guid StudentId { get; init; }
+
+    /// <summary>The student's roll number in this class, or <c>null</c> when none is given.</summary>
+    public string? RollNumber { get; init; }
 
     public string FirstName { get; init; } = string.Empty;
 
@@ -49,6 +55,8 @@ public class GetClassEnrolmentsQueryHandler
             orderby u.FirstName, u.LastName
             select new ClassEnrolmentDto
             {
+                EnrolmentId = e.PublicId,
+                RollNumber = e.RollNumber,
                 StudentId = u.PublicId,
                 FirstName = u.FirstName,
                 LastName = u.LastName,

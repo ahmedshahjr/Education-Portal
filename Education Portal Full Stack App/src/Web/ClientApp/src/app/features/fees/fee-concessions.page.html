@@ -20,9 +20,36 @@
     } @else if (loadError(); as message) {
       <app-empty-state icon="alert-triangle" title="Concessions could not be loaded" i18n-title="@@fees.concession.loadError" [description]="message" />
     } @else {
+      <div class="fee-concessions__filters">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.filterStatus">Status</mat-label>
+          <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@fees.concession.filterAll">All</mat-option>
+            @for (option of statusOptions; track option) {
+              <mat-option [value]="option">{{ statusLabel(option) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.filterKind">Concession type</mat-label>
+          <mat-select [value]="kindFilter()" (selectionChange)="kindFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@fees.concession.filterAll">All</mat-option>
+            @for (option of kindOptions; track option) {
+              <mat-option [value]="option">{{ kindLabel(option) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline" class="fee-concessions__decision-reason">
+        <mat-label i18n="@@fees.concession.decisionReason">Reason for approval, rejection or revocation</mat-label>
+        <input matInput [formControl]="decisionReason" [maxlength]="maxReason" required />
+        <mat-error i18n="@@fees.concession.decisionReasonError">Enter the reason before you approve, reject or revoke.</mat-error>
+      </mat-form-field>
+
       <app-data-table
-        [data]="rows() ?? []"
-        [columns]="columns"
+        [data]="visibleRows()"
+        [columns]="columns()"
         [loading]="rows() === null"
         searchPlaceholder="Search concessions..."
         i18n-searchPlaceholder="@@fees.concession.search"
@@ -31,6 +58,21 @@
         emptyDescription="Propose the first concession below."
         i18n-emptyDescription="@@fees.concession.noneDescription"
       />
+
+      <ng-template #statusCell let-row>
+        <span [class]="'fee-concessions__status fee-concessions__status--' + row.status.toLowerCase()">
+          {{ statusLabel(row.status) }}
+        </span>
+      </ng-template>
+
+      <ng-template #actionsCell let-row>
+        @if (row.status === pendingStatus) {
+          <button mat-stroked-button type="button" (click)="decide(row, approveDecision)" i18n="@@fees.concession.approve">Approve</button>
+          <button mat-stroked-button type="button" (click)="decide(row, rejectDecision)" i18n="@@fees.concession.reject">Reject</button>
+        } @else if (row.status === approvedStatus) {
+          <button mat-stroked-button type="button" (click)="revoke(row)" i18n="@@fees.concession.revoke">Revoke</button>
+        }
+      </ng-template>
 
       <h2 class="fee-concessions__heading" i18n="@@fees.concession.proposeHeading">Propose a concession</h2>
       <form class="fee-concessions__form" [formGroup]="form" (ngSubmit)="propose()">

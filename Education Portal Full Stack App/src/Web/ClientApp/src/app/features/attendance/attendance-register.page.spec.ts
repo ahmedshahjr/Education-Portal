@@ -89,6 +89,36 @@ async function openRegister(
 }
 
 describe('AttendanceRegisterPage', () => {
+  it('reloads the correction log for the chosen date range', async () => {
+    const ctx = await render();
+    await openRegister(ctx);
+    const corrections = ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections');
+    corrections.forEach((c) => c.flush([]));
+
+    const dateInputs = [...ctx.element.querySelectorAll<HTMLInputElement>('input[type="date"]')];
+    const from = dateInputs.find((input) => input.closest('mat-form-field')?.textContent?.includes('From'));
+    expect(from).toBeDefined();
+    from!.value = '2026-12-01';
+    from!.dispatchEvent(new Event('change'));
+
+    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
+    expect(reloaded.request.params.get('from')).toBe('2026-12-01');
+    expect(reloaded.request.params.has('to')).toBe(false);
+    reloaded.flush([]);
+  });
+
+  it('filters the correction log to the chosen campus', async () => {
+    const ctx = await render();
+    await openRegister(ctx);
+    ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections').forEach((c) => c.flush([]));
+
+    (ctx.host as unknown as { setCorrectionCampus(id: string | null): void }).setCorrectionCampus(CAMPUS);
+
+    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
+    expect(reloaded.request.params.get('campusId')).toBe(CAMPUS);
+    reloaded.flush([]);
+  });
+
   it('opens the roll with every student present and the attendance percentage', async () => {
     const ctx = await render();
 

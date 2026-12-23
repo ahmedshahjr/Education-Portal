@@ -16,3 +16,34 @@
 .fee-concessions__reason {
   flex: 1 1 20rem;
 }
+
+.fee-concessions__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.fee-concessions__decision-reason {
+  width: 100%;
+}
+
+.fee-concessions__status {
+  display: inline-block;
+  padding-inline: 0.5rem;
+  padding-block: 0.125rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+.fee-concessions__status--pending {
+  background: var(--mm-surface-container-high);
+}
+
+.fee-concessions__status--approved {
+  background: var(--mm-primary-container);
+}
+
+.fee-concessions__status--rejected,
+.fee-concessions__status--revoked {
+  background: var(--mm-error-container);
+}

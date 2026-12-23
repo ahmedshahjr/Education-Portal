@@ -531,8 +531,29 @@
   <data name="EnquiryClosedCannotEnrol" xml:space="preserve">
     <value>A closed enquiry cannot be enrolled.</value>
   </data>
+  <data name="EnquiryClosingReasonRequired" xml:space="preserve">
+    <value>Give a reason for closing the enquiry.</value>
+  </data>
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>Only a phone call or a visit in person is recorded here.</value>
+  </data>
+  <data name="EnquiryDuplicateOpen" xml:space="preserve">
+    <value>An open enquiry already exists for this child and parent phone number.</value>
+  </data>
+  <data name="EnquiryDateOfBirthRequired" xml:space="preserve">
+    <value>Enter the child's date of birth.</value>
+  </data>
+  <data name="EnquiryChildAgeOutOfRange" xml:space="preserve">
+    <value>The child must be between 3 and 30 years old when the enquiry is submitted.</value>
+  </data>
+  <data name="EnquiryCodesUsedUp" xml:space="preserve">
+    <value>This school has no enquiry numbers left.</value>
+  </data>
+  <data name="EnquiryOfficerNotStaff" xml:space="preserve">
+    <value>The officer must be a staff member, a teacher or the principal.</value>
+  </data>
+  <data name="EnquiryOfficerNotOnCampus" xml:space="preserve">
+    <value>The officer must be assigned to the enquiry's campus.</value>
   </data>
   <data name="PublicEnquiryConsentRequired" xml:space="preserve">
     <value>Please confirm that you agree to the privacy and data notice before you send this.</value>
@@ -599,6 +620,9 @@
   </data>
   <data name="StudentImportNoRows" xml:space="preserve">
     <value>The file has no student rows.</value>
+  </data>
+  <data name="StudentImportFormulaCell" xml:space="preserve">
+    <value>This cell starts with a formula character (=, @, + or -), so the row is refused.</value>
   </data>
   <data name="StudentImportRequired" xml:space="preserve">
     <value>This cell is required.</value>
@@ -966,5 +990,44 @@
   </data>
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>A homework takes at most three files. Remove one before you upload another.</value>
+  </data>
+  <data name="IdentityOverrideReasonRequired" xml:space="preserve">
+    <value>Give the reason for changing a verified identity number.</value>
+  </data>
+  <data name="IdentityNumberNotSet" xml:space="preserve">
+    <value>This person has no identity number to verify.</value>
+  </data>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>Only an approved payroll run can be marked as disbursed.</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>This payroll run has already been disbursed.</value>
+  </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>A hostel building with this name already exists on this campus.</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>This building already has a room with this number.</value>
+  </data>
+  <data name="HostelRoomFull" xml:space="preserve">
+    <value>The room has no free bed.</value>
+  </data>
+  <data name="HostelStudentAlreadyBoarding" xml:space="preserve">
+    <value>This student already has a bed in the hostel.</value>
+  </data>
+  <data name="HostelStudentNotActive" xml:space="preserve">
+    <value>Only an active student can be given a bed.</value>
+  </data>
+  <data name="HostelStudentNotOnCampus" xml:space="preserve">
+    <value>The student is not enrolled on this campus.</value>
+  </data>
+  <data name="HostelBedTransferSameRoom" xml:space="preserve">
+    <value>The student already has a bed in this room.</value>
+  </data>
+  <data name="HostelBedDateBeforeStart" xml:space="preserve">
+    <value>The date cannot be before the bed was given.</value>
+  </data>
+  <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
+    <value>This person already wardens this building.</value>
   </data>
 </root>

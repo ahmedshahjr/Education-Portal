@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT } from '@angular/common';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,6 +10,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { RightsService } from '../../core/rights/rights.service';
@@ -48,6 +50,7 @@ import {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    RouterLink,
     CalendarDatePipe,
     DecimalPipe,
     EmptyStateComponent,
@@ -78,6 +81,10 @@ export class PayrollRunsPage {
 
   protected readonly campusOptions = computed(() => this.campuses().map((campus) => ({ id: campus.id, name: campus.name })));
   protected readonly approved = PayrollRunStatus.Approved;
+  protected readonly draft = PayrollRunStatus.Draft;
+  protected readonly disbursed = PayrollRunStatus.Disbursed;
+  /** The states a run can be filtered by. */
+  protected readonly statusOptions: readonly PayrollRunStatus[] = [PayrollRunStatus.Draft, PayrollRunStatus.Approved, PayrollRunStatus.Disbursed];
 
   /** Ends a request that failed: the controls come back and the problem is shown. */
   private readonly failed = (error: unknown): void => {
@@ -90,7 +97,14 @@ export class PayrollRunsPage {
     billingMonth: [null as Date | null, Validators.required],
   });
 
+  /** The filters of the list: a billing month (any day of it) and a state. Every change asks the server again. */
+  protected readonly filterForm = this.formBuilder.nonNullable.group({
+    month: [null as Date | null],
+    status: [null as PayrollRunStatus | null],
+  });
+
   constructor() {
+    this.filterForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.load());
     this.campusesClient.getCampuses().subscribe({
       next: (campuses) => {
         this.campuses.set(campuses);
@@ -114,12 +128,22 @@ export class PayrollRunsPage {
     return run.canApprove && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve, run.campusId);
   }
 
-  protected canExportBankFile(run: PayrollRunSummaryDto | PayrollRunDetailDto): boolean {
+  /** The accountant marks an approved run as paid out (EDP-59). A disbursed run is never disbursed again. */
+  protected canDisburse(run: PayrollRunSummaryDto | PayrollRunDetailDto): boolean {
     return run.status === PayrollRunStatus.Approved && this.rights.can(ModuleCode.HrPayroll, AccessRight.Export, run.campusId);
   }
 
+  protected canExportBankFile(run: PayrollRunSummaryDto | PayrollRunDetailDto): boolean {
+    return this.isLocked(run) && this.rights.can(ModuleCode.HrPayroll, AccessRight.Export, run.campusId);
+  }
+
   protected canViewPayslips(run: PayrollRunDetailDto): boolean {
-    return run.status === PayrollRunStatus.Approved && this.rights.can(ModuleCode.HrPayroll, AccessRight.View, run.campusId);
+    return this.isLocked(run) && this.rights.can(ModuleCode.HrPayroll, AccessRight.View, run.campusId);
+  }
+
+  /** An approved or disbursed run is final: it has payslips and a bank file. */
+  private isLocked(run: { status: PayrollRunStatus }): boolean {
+    return run.status === PayrollRunStatus.Approved || run.status === PayrollRunStatus.Disbursed;
   }
 
   /** The billing month as a calendar day (the API sends midnight UTC, see fromApiDate). */
@@ -131,11 +155,21 @@ export class PayrollRunsPage {
     return this.campuses().find((campus) => campus.id === campusId)?.name ?? '';
   }
 
-  protected statusLabel(status: PayrollRunStatus): string {
-    return status === PayrollRunStatus.Approved
-      ? $localize`:@@payrollRuns.status.approved:Approved`
-      : $localize`:@@payrollRuns.status.draft:Draft`;
+  protected clearFilters(): void {
+    this.filterForm.reset();
   }
+
+  protected statusLabel(status: PayrollRunStatus): string {
+    switch (status) {
+      case PayrollRunStatus.Approved:
+        return $localize`:@@payrollRuns.status.approved:Approved`;
+      case PayrollRunStatus.Disbursed:
+        return $localize`:@@payrollRuns.status.disbursed:Disbursed`;
+      default:
+        return $localize`:@@payrollRuns.status.draft:Draft`;
+    }
+  }
+
 
   protected selectCampus(campusId: string): void {
     this.selectedCampusId.set(campusId);
@@ -150,7 +184,10 @@ export class PayrollRunsPage {
       return;
     }
     this.loadError.set(null);
-    this.runsClient.getRuns(campusId, undefined).subscribe({
+    const { month, status } = this.filterForm.getRawValue();
+    // The first day of the chosen month at midnight UTC: the API reads the month from that instant.
+    const billingMonth = month ? new Date(Date.UTC(month.getFullYear(), month.getMonth(), 1)) : undefined;
+    this.runsClient.getRuns(campusId, status ?? undefined, billingMonth).subscribe({
       next: (runs) => this.runs.set(runs),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
@@ -198,6 +235,19 @@ export class PayrollRunsPage {
       next: () => {
         this.busy.set(false);
         this.toast.success($localize`:@@payrollRuns.approved:The payroll run is approved and is now final.`);
+        this.openRun.set(null);
+        this.load();
+      },
+      error: this.failed,
+    });
+  }
+
+  protected disburse(run: PayrollRunSummaryDto | PayrollRunDetailDto): void {
+    this.busy.set(true);
+    this.runsClient.disburse(run.id).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.toast.success($localize`:@@payrollRuns.disbursed:The payroll run is marked as disbursed.`);
         this.openRun.set(null);
         this.load();
       },

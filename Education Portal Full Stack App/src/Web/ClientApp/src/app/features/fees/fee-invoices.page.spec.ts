@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeeInvoiceStatus } from '../../web-api-client';
+import { canCollectInvoice } from './fee-invoices.logic';
 import { FeeInvoicesPage } from './fee-invoices.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -210,5 +211,47 @@ describe('FeeInvoicesPage (integration)', () => {
     expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ count: 3 }));
     request.flush(null);
     await vi.waitFor(() => http.expectOne(INVOICES_URL).flush(json([])));
+  });
+
+  it('offers collection only while a balance is owed', async () => {
+    await openPage([invoice]);
+
+    expect(canCollectInvoice(invoice as never)).toBe(true);
+    expect(canCollectInvoice({ ...invoice, balance: 0 } as never)).toBe(false);
+  });
+
+  it('opens the details of an invoice with its lines and receipts', async () => {
+    await openPage([invoice]);
+
+    fixture.componentInstance.openDetail(invoice as never);
+    http.expectOne('/api/FeeInvoices/invoice-1').flush(
+      json({
+        id: 'invoice-1',
+        number: 'INV-CAMPUS-202609-0001',
+        studentName: 'Ali Khan',
+        academicYear: '2026-2027',
+        billingPeriod: '2026-09',
+        dueDate: '2026-09-30T00:00:00Z',
+        gross: 1000,
+        discount: 300,
+        net: 700,
+        lateFine: 0,
+        paid: 400,
+        balance: 300,
+        status: 'PartiallyPaid',
+        lines: [{ feeHeadName: 'Tuition', amount: 1000, discount: 300, net: 700, lateFine: 0 }],
+        receipts: [
+          { id: 'r-1', number: 'RCP-0001', amount: 400, method: 'Cash', receivedOn: '2026-09-05', reference: null, collectedBy: 'Clerk' },
+        ],
+      }),
+    );
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Tuition');
+      expect(element.textContent).toContain('RCP-0001');
+      expect(element.textContent).toContain('Ali Khan');
+    });
   });
 });

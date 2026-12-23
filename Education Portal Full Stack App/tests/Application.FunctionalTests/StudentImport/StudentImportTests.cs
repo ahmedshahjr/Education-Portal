@@ -99,6 +99,22 @@ public class StudentImportTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseACellThatStartsLikeAFormulaAndSaveNothing()
+    {
+        var school = await SetUpSchoolAsync("Import Formula", "import-formula.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var badRow = TestWorkbook.ValidRow("=HYPERLINK(\"http://example.invalid\")", "Farooq");
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"), badRow);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file }));
+
+        var directory = await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery());
+        directory.ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task ShouldReportAClassThatIsNotOfferedAtTheCampus()
     {
         var school = await SetUpSchoolAsync("Import No Class", "import-no-class.localhost");
@@ -204,6 +220,44 @@ public class StudentImportTests : TestBase
         sheet.Cell(2, 1).GetValue<int>().ShouldBe(3);
         sheet.Cell(2, 2).GetString().ShouldBe(StudentImportColumns.DateOfBirth);
         sheet.Cell(3, 1).IsEmpty().ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldFilterTheHistoryByOutcomeAndImportDate()
+    {
+        var school = await SetUpSchoolAsync("History Filters", "history-filters.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan")) });
+        var badRow = TestWorkbook.ValidRow("Omar", "Farooq");
+        badRow[StudentImportColumns.DateOfBirth] = "15/09/2015";
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(badRow) }));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var refused = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { Outcome = StudentImportOutcome.Refused });
+        refused.ShouldHaveSingleItem().Outcome.ShouldBe(StudentImportOutcome.Refused);
+
+        var today2 = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { ImportedFrom = today, ImportedTo = today });
+        today2.Count.ShouldBe(2);
+
+        var tomorrow = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { ImportedFrom = today.AddDays(1) });
+        tomorrow.ShouldBeEmpty();
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { ImportedFrom = today.AddDays(1), ImportedTo = today }));
+    }
+
+    [Test]
+    public async Task ShouldNameTheUserWhoUploadedEachImport()
+    {
+        var school = await SetUpSchoolAsync("History Uploader", "history-uploader.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan")) });
+
+        var history = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery());
+        history.ShouldHaveSingleItem().UploadedBy.ShouldNotBeNullOrWhiteSpace();
     }
 
     [Test]

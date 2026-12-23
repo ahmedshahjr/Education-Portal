@@ -531,8 +531,29 @@
   <data name="EnquiryClosedCannotEnrol" xml:space="preserve">
     <value>بند استفسار میں داخلہ نہیں دیا جا سکتا۔</value>
   </data>
+  <data name="EnquiryClosingReasonRequired" xml:space="preserve">
+    <value>بند کرنے کی وجہ لکھیں۔</value>
+  </data>
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>یہاں صرف فون کال یا ذاتی ملاقات ریکارڈ کی جاتی ہے۔</value>
+  </data>
+  <data name="EnquiryDuplicateOpen" xml:space="preserve">
+    <value>اسی بچے اور والد/والدہ کے فون نمبر کے ساتھ ایک کھلا استفسار پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="EnquiryDateOfBirthRequired" xml:space="preserve">
+    <value>بچے کی تاریخ پیدائش درج کریں۔</value>
+  </data>
+  <data name="EnquiryChildAgeOutOfRange" xml:space="preserve">
+    <value>استفسار جمع کرتے وقت بچے کی عمر 3 سے 30 سال کے درمیان ہونی چاہیے۔</value>
+  </data>
+  <data name="EnquiryCodesUsedUp" xml:space="preserve">
+    <value>اس اسکول کے استفسار نمبر ختم ہو چکے ہیں۔</value>
+  </data>
+  <data name="EnquiryOfficerNotStaff" xml:space="preserve">
+    <value>افسر کسی عملے کا رکن، استاد یا پرنسپل ہونا چاہیے۔</value>
+  </data>
+  <data name="EnquiryOfficerNotOnCampus" xml:space="preserve">
+    <value>افسر کو استفسار کے کیمپس پر تعینات ہونا چاہیے۔</value>
   </data>
   <data name="PublicEnquiryConsentRequired" xml:space="preserve">
     <value>بھیجنے سے پہلے براہِ کرم رازداری اور ڈیٹا کے نوٹس سے اتفاق کی تصدیق کریں۔</value>
@@ -599,6 +620,9 @@
   </data>
   <data name="StudentImportNoRows" xml:space="preserve">
     <value>فائل میں طالب علم کی کوئی قطار نہیں ہے۔</value>
+  </data>
+  <data name="StudentImportFormulaCell" xml:space="preserve">
+    <value>یہ خانہ فارمولا کے حرف (=، @، + یا -) سے شروع ہوتا ہے، اس لیے قطار مسترد کی جاتی ہے۔</value>
   </data>
   <data name="StudentImportRequired" xml:space="preserve">
     <value>یہ خانہ ضروری ہے۔</value>
@@ -966,5 +990,44 @@
   </data>
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>ہوم ورک میں زیادہ سے زیادہ تین فائلیں ہو سکتی ہیں۔ دوسری فائل اپ لوڈ کرنے سے پہلے ایک فائل ہٹائیں۔</value>
+  </data>
+  <data name="IdentityOverrideReasonRequired" xml:space="preserve">
+    <value>تصدیق شدہ شناختی نمبر تبدیل کرنے کی وجہ لکھیں۔</value>
+  </data>
+  <data name="IdentityNumberNotSet" xml:space="preserve">
+    <value>اس شخص کا کوئی شناختی نمبر نہیں ہے جس کی تصدیق کی جائے۔</value>
+  </data>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>پے رول رن صرف منظور ہونے کے بعد ہی ادا شدہ کے طور پر نشان زد ہو سکتا ہے۔</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>یہ پے رول رن پہلے ہی ادا شدہ ہے۔</value>
+  </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>اس کیمپس میں اسی نام کی ہاسٹل عمارت پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>اس عمارت میں اسی نمبر کا کمرہ پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="HostelRoomFull" xml:space="preserve">
+    <value>کمرے میں کوئی خالی بستر نہیں ہے۔</value>
+  </data>
+  <data name="HostelStudentAlreadyBoarding" xml:space="preserve">
+    <value>اس طالب علم کے پاس ہاسٹل میں پہلے سے بستر ہے۔</value>
+  </data>
+  <data name="HostelStudentNotActive" xml:space="preserve">
+    <value>صرف فعال طالب علم کو بستر دیا جا سکتا ہے۔</value>
+  </data>
+  <data name="HostelStudentNotOnCampus" xml:space="preserve">
+    <value>طالب علم اس کیمپس میں داخل نہیں ہے۔</value>
+  </data>
+  <data name="HostelBedTransferSameRoom" xml:space="preserve">
+    <value>طالب علم کا اس کمرے میں پہلے سے بستر ہے۔</value>
+  </data>
+  <data name="HostelBedDateBeforeStart" xml:space="preserve">
+    <value>تاریخ بستر دیے جانے سے پہلے کی نہیں ہو سکتی۔</value>
+  </data>
+  <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
+    <value>یہ شخص پہلے سے اس عمارت کا وارڈن ہے۔</value>
   </data>
 </root>

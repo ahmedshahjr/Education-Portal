@@ -1,9 +1,14 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
 using EducationPortal.Web.Jobs;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
 
 namespace EducationPortal.Application.FunctionalTests.Communication;
 
@@ -51,5 +56,56 @@ internal static class CommunicationTestHelpers
         using var response = await session.GetAsync(path);
         response.StatusCode.ShouldBe(System.Net.HttpStatusCode.OK, path);
         return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
+    }
+
+    /// <summary>A school with the modules the delivery log needs (Students, Parent communication and Campus).</summary>
+    public static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
+    {
+        var school = await TestApp.AddSchoolAsync(name, domain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.ParentCommunication, ModuleCode.Campus]);
+        return school;
+    }
+
+    public static async Task<int> AddCampusAsync(int schoolId, string name, string code)
+    {
+        await TestApp.AddAsync(Campus.Create(schoolId, name, code));
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Name == name).Select(c => c.Id).SingleAsync();
+    }
+
+    public static async Task QueueAsync(int schoolId, int? campusId, string subject, string sourceKey)
+    {
+        TestApp.UseTenant(schoolId);
+        await TestApp.AddAsync(OutboxMessage.Queue(schoolId, "campus-test-account", OutboxChannel.InApp, subject, "Body.", sourceKey, DateTimeOffset.UtcNow, campusId: campusId));
+    }
+
+    public static async Task<Guid> PublicIdAsync(int schoolId, int campusId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Id == campusId).Select(c => c.PublicId).SingleAsync();
+    }
+
+    /// <summary>Marks the school's message with this subject as a dead letter, the way the dispatcher does after its last attempt.</summary>
+    public static async Task DeadLetterAsync(int schoolId, string subject, string error)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var message = await context.OutboxMessages.SingleAsync(m => m.Subject == subject);
+        message.DeadLetter(error, DateTimeOffset.UtcNow);
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>The public id of the school's message with this subject, as the API names it.</summary>
+    public static async Task<Guid> MessagePublicIdAsync(int schoolId, string subject)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.OutboxMessages.Where(m => m.Subject == subject).Select(m => m.PublicId).SingleAsync();
     }
 }

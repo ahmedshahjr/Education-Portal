@@ -18,6 +18,8 @@ public sealed record MyPayslipDto(
     Guid RunId,
     DateOnly BillingMonth,
     decimal Basic,
+    decimal Allowances,
+    decimal UnpaidLeave,
     decimal LoanDeductions,
     decimal NetPay,
     DateTimeOffset? ApprovedAt);
@@ -46,9 +48,9 @@ public class GetMyPayslipsQueryHandler
         return await (
             from line in _context.PayrollLines.AsNoTracking()
             join run in _context.PayrollRuns.AsNoTracking() on line.PayrollRunId equals run.Id
-            where line.UserDetailsId == personId && run.Status == PayrollRunStatus.Approved
+            where line.UserDetailsId == personId && (run.Status == PayrollRunStatus.Approved || run.Status == PayrollRunStatus.Disbursed)
             orderby run.BillingMonth descending
-            select new MyPayslipDto(run.PublicId, run.BillingMonth, line.Basic, line.LoanDeductions, line.NetPay, run.ApprovedAt))
+            select new MyPayslipDto(run.PublicId, run.BillingMonth, line.Basic, line.Allowances, line.UnpaidLeave, line.LoanDeductions, line.NetPay, run.ApprovedAt))
             .ToListAsync(cancellationToken);
     }
 }

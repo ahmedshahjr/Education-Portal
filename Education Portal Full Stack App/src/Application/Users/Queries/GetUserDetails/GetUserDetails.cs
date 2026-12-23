@@ -2,16 +2,15 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Users.Dtos;
-using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Users.Queries.GetUserDetails;
 
 /// <summary>
 /// Lists the current school's people, optionally only one user type (for example the principals). The school is the one the
-/// request's host resolves to (SEC-AUTHZ-04). Needs the Staff module.
+/// request's host resolves to (SEC-AUTHZ-04). Needs the Staff module and the View right in it (administrators hold every right).
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.Staff)]
+[Authorize(Module = ModuleCode.Staff, Right = AccessRight.View)]
 public record GetUserDetailsQuery
 {
     /// <summary>When set, only the people of this type are listed.</summary>
@@ -45,7 +44,7 @@ public class GetUserDetailsQueryHandler
         return await query
             .OrderBy(u => u.LastName)
             .ThenBy(u => u.FirstName)
-            .Select(u => new UserDetailsDto(u.PublicId, u.FirstName, u.MiddleName, u.LastName, u.UserType, u.Phone, u.IdentityDocument, u.IdentityNumberMasked))
+            .Select(u => new UserDetailsDto(u.PublicId, u.FirstName, u.MiddleName, u.LastName, u.UserType, u.Phone, u.IdentityDocument, u.IdentityNumberMasked, u.IdentityVerifiedAt))
             .ToListAsync(cancellationToken);
     }
 }

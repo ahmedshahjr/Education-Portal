@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,7 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { debounceTime } from 'rxjs';
-import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
@@ -25,6 +25,7 @@ import {
   LibraryCopyDto,
   LibraryCirculationEntryDto,
   LibraryLoanDto,
+  LibraryLoanStatus,
   ReturnLibraryLoanCommand,
   SettleLibraryFineCommand,
   UpdateLibrarySettingsCommand,
@@ -36,6 +37,7 @@ import {
   RULE_MAX_DAILY_FINE,
   SEARCH_MAX_LENGTH,
   copyStatusLabel,
+  loanStatusLabel,
   RULE_MAX_FINE_CAP,
   RULE_MAX_LOAN_DAYS,
   REASON_MAX_LENGTH,
@@ -119,7 +121,11 @@ export class LibraryPage {
     { key: 'historyFine', header: $localize`:@@library.column.fine:Fine so far`, valueFn: (h) => h.fineAmount, align: 'right' },
   ];
 
+  /** The status badge of an open loan. Its template is read after the view is created, so the loan columns are computed. */
+  private readonly loanStatusCell = viewChild.required<TemplateRef<DataTableCellContext<LibraryLoanDto>>>('loanStatusCell');
+
   readonly bookColumns: DataTableColumn<LibraryCatalogDto['books'][number]>[] = [
+    { key: 'isbn', header: $localize`:@@library.column.isbn:ISBN`, valueFn: (b) => b.isbn ?? null },
     { key: 'title', header: $localize`:@@library.column.title:Title`, valueFn: (b) => b.title, sortable: true },
     { key: 'author', header: $localize`:@@library.column.author:Author`, valueFn: (b) => b.author, sortable: true },
     { key: 'category', header: $localize`:@@library.column.category:Category`, valueFn: (b) => b.category, sortable: true },
@@ -127,14 +133,16 @@ export class LibraryPage {
     { key: 'copies', header: $localize`:@@library.column.copies:Copies`, valueFn: (b) => `${b.availableCopies} / ${b.copies}`, align: 'right' },
   ];
 
-  readonly loanColumns: DataTableColumn<LibraryLoanDto>[] = [
+  readonly loanColumns = computed<DataTableColumn<LibraryLoanDto>[]>(() => [
     { key: 'barcode', header: $localize`:@@library.column.barcode:Barcode`, valueFn: (l) => l.barcode },
     { key: 'title', header: $localize`:@@library.column.loanTitle:Title`, valueFn: (l) => l.title },
     { key: 'borrower', header: $localize`:@@library.column.borrower:Borrower`, valueFn: (l) => `${l.borrowerName} (${borrowerTypeLabel(l.borrowerType)})` },
+    { key: 'issued', header: $localize`:@@library.column.issued:Issued`, valueFn: (l) => calendarDateText(l.issueDate) },
     { key: 'due', header: $localize`:@@library.column.due:Due`, valueFn: (l) => calendarDateText(l.dueDate) },
     { key: 'overdue', header: $localize`:@@library.column.overdue:Overdue days`, valueFn: (l) => l.overdueDays, align: 'right' },
     { key: 'fine', header: $localize`:@@library.column.fine:Fine so far`, valueFn: (l) => l.accruedFine, align: 'right' },
-  ];
+    { key: 'status', header: $localize`:@@library.column.loanStatus:Status`, valueFn: (l) => loanStatusLabel(l.status), cell: this.loanStatusCell() },
+  ]);
 
   readonly addForm = this.formBuilder.nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(TITLE_MAX_LENGTH)]],
@@ -174,6 +182,8 @@ export class LibraryPage {
   readonly maxShelf = SHELF_MAX_LENGTH;
   readonly borrowerTypes = [LibraryBorrowerType.Student, LibraryBorrowerType.Staff];
   readonly borrowerTypeLabel = borrowerTypeLabel;
+  readonly loanStatusLabel = loanStatusLabel;
+  readonly overdueStatus = LibraryLoanStatus.Overdue;
 
   /** The school's circulation rules. The limits are the server's, so a value out of range is shown in the field. */
   readonly rulesForm = this.formBuilder.nonNullable.group({

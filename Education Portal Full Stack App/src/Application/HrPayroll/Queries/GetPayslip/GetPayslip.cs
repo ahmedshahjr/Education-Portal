@@ -35,6 +35,8 @@ public sealed record PayslipDto(
     string StaffName,
     DateOnly BillingMonth,
     decimal Basic,
+    decimal Allowances,
+    decimal UnpaidLeave,
     decimal LoanDeductions,
     decimal NetPay,
     DateTimeOffset? ApprovedAt);
@@ -72,7 +74,7 @@ public class GetPayslipQueryHandler
 
         await _campusAccess.EnsureCampusAsync(run.CampusId, ModuleCode.HrPayroll, AccessRight.View, cancellationToken);
 
-        if (run.Status != PayrollRunStatus.Approved)
+        if (!run.IsLocked)
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException(
                 [new ValidationFailure(nameof(request.RunId), ValidationMessages.PayslipRunNotApproved)]);
@@ -96,6 +98,8 @@ public class GetPayslipQueryHandler
             $"{names.FirstName} {names.LastName}",
             run.BillingMonth,
             line.Basic,
+            line.Allowances,
+            line.UnpaidLeave,
             line.LoanDeductions,
             line.NetPay,
             run.ApprovedAt);

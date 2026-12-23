@@ -47,6 +47,28 @@
         i18n-emptyDescription="@@fees.noInvoicesDescription"
       />
 
+      @if (detailError(); as message) {
+        <p class="mm-error" role="alert">{{ message }}</p>
+      }
+      @if (detail(); as d) {
+        <section class="fee-invoice-detail" aria-labelledby="fee-invoice-detail-title">
+          <h3 id="fee-invoice-detail-title"><span i18n="@@fees.detail.title">Invoice</span> {{ d.number }}</h3>
+          <p>{{ d.studentName }} · {{ d.billingPeriod }} · <span i18n="@@fees.detail.balance">Balance</span>: {{ d.balance.toFixed(2) }}</p>
+          <app-data-table
+            [data]="d.lines"
+            [columns]="detailLineColumns"
+            emptyTitle="No lines"
+            i18n-emptyTitle="@@fees.detail.noLines"
+          />
+          <app-data-table
+            [data]="d.receipts"
+            [columns]="detailReceiptColumns"
+            emptyTitle="No receipts"
+            i18n-emptyTitle="@@fees.detail.noReceipts"
+          />
+        </section>
+      }
+
       <h2 class="fee-invoices__heading" i18n="@@fees.split.heading">Split an invoice into installments</h2>
       <form class="fee-invoices__form" [formGroup]="splitForm" (ngSubmit)="splitInvoice()">
         <mat-form-field appearance="outline">
@@ -111,6 +133,16 @@
     }
   </mat-card-content>
 </mat-card>
+
+<ng-template #collectCell let-invoice>
+  @if (canCollect(invoice)) {
+    <button mat-stroked-button type="button" (click)="collect(invoice)" i18n="@@fees.collect.action">Collect</button>
+  }
+</ng-template>
+
+<ng-template #viewCell let-invoice>
+  <button mat-stroked-button type="button" (click)="openDetail(invoice)" i18n="@@fees.view.action">Details</button>
+</ng-template>
 
 <ng-template #pdfCell let-invoice>
   <button mat-stroked-button type="button" (click)="downloadPdf(invoice)" i18n="@@fees.pdf.download">Download PDF</button>

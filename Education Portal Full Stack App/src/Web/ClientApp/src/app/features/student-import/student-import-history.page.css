@@ -5,3 +5,19 @@
 .history__empty {
   color: var(--mm-text-muted, #5f6368);
 }
+
+.history__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-end: 12px;
+}
+
+.history__range-error {
+  color: var(--mm-error, #b3261e);
+}
+
+.history__id {
+  font-family: monospace;
+  font-size: 0.85em;
+}

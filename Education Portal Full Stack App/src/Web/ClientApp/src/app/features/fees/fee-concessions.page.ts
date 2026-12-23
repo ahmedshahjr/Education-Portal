@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -10,18 +10,22 @@ import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
-import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   CampusesClient,
+  DecideFeeConcessionCommand,
+  FeeConcessionDecision,
   FeeConcessionDto,
   FeeConcessionKind,
+  FeeConcessionStatus,
   FeeConcessionsClient,
   FeeDiscountType,
   FeeHeadDto,
   FeeHeadsClient,
   ProposeFeeConcessionCommand,
+  RevokeFeeConcessionCommand,
   StudentDirectoryItemDto,
   StudentsClient,
 } from '../../web-api-client';
@@ -33,6 +37,7 @@ import {
   concessionKindLabel,
   concessionStatusLabel,
 } from './fee-concessions.logic';
+import { sendFeeChange } from './fee-change';
 
 /**
  * Fee concessions of a campus (EDP-40): the concessions proposed for its students, and a form that proposes one. A proposed
@@ -72,21 +77,44 @@ export class FeeConcessionsPage {
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
 
+  /** The filters above the table (EDP-40): null means all. Applied to the rows already loaded for the campus. */
+  readonly statusFilter = signal<FeeConcessionStatus | null>(null);
+  readonly kindFilter = signal<FeeConcessionKind | null>(null);
+  protected readonly visibleRows = computed(() => {
+    const status = this.statusFilter();
+    const kind = this.kindFilter();
+    return (this.rows() ?? []).filter((c) => (status === null || c.status === status) && (kind === null || c.kind === kind));
+  });
+
+  /** The reason an approver gives for a decision or a revocation. The server requires it, so the form requires it too. */
+  readonly decisionReason = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(CONCESSION_REASON_MAX_LENGTH)] });
+
+  private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<FeeConcessionDto>>>('statusCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<FeeConcessionDto>>>('actionsCell');
+
   /** Shows a student's name in place of the id the concession carries. */
   protected studentName(studentId: string): string {
     const student = this.studentOptions().find((s) => s.id === studentId);
     return student ? `${student.firstName} ${student.lastName}` : studentId;
   }
 
-  protected readonly columns: DataTableColumn<FeeConcessionDto>[] = [
+  protected readonly columns = computed<DataTableColumn<FeeConcessionDto>[]>(() => [
     { key: 'student', header: $localize`:@@fees.concession.student:Student`, valueFn: (c) => this.studentName(c.studentId), sortable: true },
     { key: 'kind', header: $localize`:@@fees.concession.kind:Kind`, valueFn: (c) => concessionKindLabel(c.kind), sortable: true },
     { key: 'discount', header: $localize`:@@fees.concession.discount:Discount`, valueFn: (c) => concessionDiscountLabel(c.discountType, c.value) },
     { key: 'valid', header: $localize`:@@fees.concession.valid:Valid`, valueFn: (c) => `${c.validFrom.toISOString().slice(0, 10)} – ${c.validTo.toISOString().slice(0, 10)}` },
     { key: 'heads', header: $localize`:@@fees.concession.heads:Applicable heads`, valueFn: (c) => concessionHeadsLabel(c.feeHeadCodes) },
-    { key: 'status', header: $localize`:@@fees.concession.statusColumn:Status`, valueFn: (c) => concessionStatusLabel(c.status), sortable: true },
+    { key: 'status', header: $localize`:@@fees.concession.statusColumn:Status`, valueFn: (c) => concessionStatusLabel(c.status), sortable: true, cell: this.statusCell() },
     { key: 'reason', header: $localize`:@@fees.concession.reason:Reason`, valueFn: (c) => c.reason },
-  ];
+    { key: 'actions', header: $localize`:@@fees.concession.actions:Actions`, sortable: false, cell: this.actionsCell() },
+  ]);
+
+  protected readonly statusOptions = Object.values(FeeConcessionStatus);
+  protected readonly pendingStatus = FeeConcessionStatus.Pending;
+  protected readonly approvedStatus = FeeConcessionStatus.Approved;
+  protected readonly approveDecision = FeeConcessionDecision.Approve;
+  protected readonly rejectDecision = FeeConcessionDecision.Reject;
+  protected readonly statusLabel = concessionStatusLabel;
 
   /** The form that proposes a concession. Its limits are the server's. */
   readonly form = this.formBuilder.nonNullable.group({
@@ -139,6 +167,56 @@ export class FeeConcessionsPage {
       next: (list) => this.rows.set(list),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
+  }
+
+  /** Approves or rejects a pending concession. The approver's reason is required (EDP-40). */
+  protected decide(row: FeeConcessionDto, decision: FeeConcessionDecision): void {
+    if (!this.reasonIsValid()) {
+      return;
+    }
+
+    const message =
+      decision === FeeConcessionDecision.Approve
+        ? $localize`:@@fees.concession.approved:The concession is approved.`
+        : $localize`:@@fees.concession.rejected:The concession is rejected.`;
+    sendFeeChange(
+      this.concessions.decideFeeConcession(row.id, new DecideFeeConcessionCommand({ concessionId: row.id, decision, reason: this.decisionReason.value })),
+      this.saving,
+      this.toast,
+      message,
+      () => this.afterChange(),
+    );
+  }
+
+  /** Revokes an approved concession from today. Past invoices stay as they are (EDP-40). */
+  protected revoke(row: FeeConcessionDto): void {
+    if (!this.reasonIsValid()) {
+      return;
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    sendFeeChange(
+      this.concessions.revokeFeeConcession(row.id, new RevokeFeeConcessionCommand({ concessionId: row.id, effectiveDate: today, reason: this.decisionReason.value })),
+      this.saving,
+      this.toast,
+      $localize`:@@fees.concession.revokedDone:The concession is revoked from today.`,
+      () => this.afterChange(),
+    );
+  }
+
+  /** Clears the decision reason and reloads the list after an approval, rejection or revocation. */
+  private afterChange(): void {
+    this.decisionReason.reset('');
+    this.load();
+  }
+
+  private reasonIsValid(): boolean {
+    if (this.decisionReason.invalid) {
+      this.decisionReason.markAsTouched();
+      return false;
+    }
+    return true;
   }
 
   propose(): void {

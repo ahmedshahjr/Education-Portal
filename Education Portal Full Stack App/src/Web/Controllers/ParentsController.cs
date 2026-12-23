@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Web.Filters;
 using EducationPortal.Application.Parents.Commands.ApplyStudentLeave;
 using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
@@ -7,9 +8,12 @@ using EducationPortal.Application.Parents.Queries.GetMyChildPublishedResults;
 using EducationPortal.Application.Parents.Queries.GetMyChildTimetable;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoice;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoicePdf;
+using EducationPortal.Application.Parents.Queries.GetMyChildFeeReceipt;
+using EducationPortal.Application.Parents.Queries.GetMyChildFeeReceiptPdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildFees;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomework;
 using EducationPortal.Application.Parents.Queries.GetMyChildren;
+using EducationPortal.Application.Parents.Queries.GetMyChildSummaries;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
@@ -25,11 +29,14 @@ namespace EducationPortal.Web.Controllers;
 public class ParentsController(
     IRequestRules rules,
     GetMyChildrenQueryHandler getMyChildren,
+    GetMyChildSummariesQueryHandler getMyChildSummaries,
     GetMyChildAttendanceQueryHandler getMyChildAttendance,
     GetMyChildHomeworkQueryHandler getMyChildHomework,
     GetMyChildFeesQueryHandler getMyChildFees,
     GetMyChildFeeInvoicePdfQueryHandler getMyChildFeeInvoicePdf,
     GetMyChildFeeInvoiceQueryHandler getMyChildFeeInvoice,
+    GetMyChildFeeReceiptQueryHandler getMyChildFeeReceipt,
+    GetMyChildFeeReceiptPdfQueryHandler getMyChildFeeReceiptPdf,
     GetMyChildPublishedResultsQueryHandler getMyChildPublishedResults,
     GetMyChildTimetableQueryHandler getMyChildTimetable,
     ApplyStudentLeaveCommandHandler applyStudentLeave,
@@ -43,6 +50,16 @@ public class ParentsController(
         var query = new GetMyChildrenQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyChildren.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/child-summaries")]
+    [EndpointSummary("My children's household header")]
+    [EndpointDescription("Returns each linked child with the class level of the active enrolment and the first campus. Read only. Needs the Students module.")]
+    public async Task<ActionResult<IReadOnlyList<MyChildSummaryDto>>> GetMyChildSummaries(CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildSummariesQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyChildSummaries.Handle(query, cancellationToken));
     }
 
     [HttpGet("me/children/{studentId:guid}/attendance")]
@@ -94,6 +111,28 @@ public class ParentsController(
         var query = new GetMyChildFeeInvoicePdfQuery { InvoiceId = id };
         await rules.CheckAsync(query, cancellationToken);
         var (content, fileName) = await getMyChildFeeInvoicePdf.Handle(query, cancellationToken);
+        return File(content, "application/pdf", fileName);
+    }
+
+    [HttpGet("me/children/{studentId:guid}/fees/receipts/{id:guid}")]
+    [EndpointSummary("My child's fee receipt")]
+    [EndpointDescription("Returns one counter receipt of a linked child. Refused with 403 unless the parent is linked to the child with financial notices on; a receipt of another child, or of a voided invoice, is not found. Read only. Needs the Fees module and the View right.")]
+    public async Task<ActionResult<FeeReceiptDto>> GetMyChildFeeReceipt(Guid studentId, Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildFeeReceiptQuery { StudentId = studentId, ReceiptId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyChildFeeReceipt.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/fee-receipts/{id:guid}/pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("Download my child's fee receipt as PDF")]
+    [EndpointDescription("Returns a counter receipt as PDF when the parent is linked to the receipt's student with financial notices on. Read only. Needs the Fees module and the View right.")]
+    public async Task<IActionResult> GetMyChildFeeReceiptPdf(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildFeeReceiptPdfQuery { ReceiptId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getMyChildFeeReceiptPdf.Handle(query, cancellationToken);
         return File(content, "application/pdf", fileName);
     }
 

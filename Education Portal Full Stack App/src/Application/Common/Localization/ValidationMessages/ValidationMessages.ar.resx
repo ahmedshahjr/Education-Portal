@@ -531,8 +531,29 @@
   <data name="EnquiryClosedCannotEnrol" xml:space="preserve">
     <value>لا يمكن تسجيل استفسار مغلق.</value>
   </data>
+  <data name="EnquiryClosingReasonRequired" xml:space="preserve">
+    <value>اذكر سبب إغلاق الاستفسار.</value>
+  </data>
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>لا يُسجَّل هنا إلا مكالمة هاتفية أو زيارة شخصية.</value>
+  </data>
+  <data name="EnquiryDuplicateOpen" xml:space="preserve">
+    <value>يوجد استفسار مفتوح بالفعل لهذا الطفل ولرقم هاتف ولي الأمر هذا.</value>
+  </data>
+  <data name="EnquiryDateOfBirthRequired" xml:space="preserve">
+    <value>أدخل تاريخ ميلاد الطفل.</value>
+  </data>
+  <data name="EnquiryChildAgeOutOfRange" xml:space="preserve">
+    <value>يجب أن يكون عمر الطفل بين 3 و30 سنة في يوم تقديم الاستفسار.</value>
+  </data>
+  <data name="EnquiryCodesUsedUp" xml:space="preserve">
+    <value>لم تبقَ أرقام استفسارات لهذه المدرسة.</value>
+  </data>
+  <data name="EnquiryOfficerNotStaff" xml:space="preserve">
+    <value>يجب أن يكون المسؤول عضوًا في الطاقم أو معلمًا أو المدير.</value>
+  </data>
+  <data name="EnquiryOfficerNotOnCampus" xml:space="preserve">
+    <value>يجب أن يكون المسؤول مُعيّنًا لحرم المدرسة الخاص بالاستفسار.</value>
   </data>
   <data name="PublicEnquiryConsentRequired" xml:space="preserve">
     <value>يُرجى تأكيد موافقتك على إشعار الخصوصية وحماية البيانات قبل الإرسال.</value>
@@ -599,6 +620,9 @@
   </data>
   <data name="StudentImportNoRows" xml:space="preserve">
     <value>لا توجد صفوف طلاب في الملف.</value>
+  </data>
+  <data name="StudentImportFormulaCell" xml:space="preserve">
+    <value>تبدأ هذه الخلية بحرف صيغة (=، @، + أو -)، لذلك يُرفض الصف.</value>
   </data>
   <data name="StudentImportRequired" xml:space="preserve">
     <value>هذه الخلية مطلوبة.</value>
@@ -966,5 +990,44 @@
   </data>
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>يقبل الواجب ثلاثة ملفات كحد أقصى. احذف ملفًا قبل رفع آخر.</value>
+  </data>
+  <data name="IdentityOverrideReasonRequired" xml:space="preserve">
+    <value>أدخل سبب تغيير رقم هوية موثّق.</value>
+  </data>
+  <data name="IdentityNumberNotSet" xml:space="preserve">
+    <value>لا يوجد لهذا الشخص رقم هوية لتوثيقه.</value>
+  </data>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>لا يمكن تعليم مسير الرواتب كمصروف إلا بعد اعتماده.</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>تم صرف مسير الرواتب هذا من قبل.</value>
+  </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>يوجد مبنى سكن بهذا الاسم في هذا الحرم بالفعل.</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>يوجد في هذا المبنى غرفة بهذا الرقم بالفعل.</value>
+  </data>
+  <data name="HostelRoomFull" xml:space="preserve">
+    <value>لا يوجد سرير شاغر في الغرفة.</value>
+  </data>
+  <data name="HostelStudentAlreadyBoarding" xml:space="preserve">
+    <value>هذا الطالب لديه سرير في السكن بالفعل.</value>
+  </data>
+  <data name="HostelStudentNotActive" xml:space="preserve">
+    <value>لا يمكن تخصيص سرير إلا لطالب نشط.</value>
+  </data>
+  <data name="HostelStudentNotOnCampus" xml:space="preserve">
+    <value>الطالب غير مسجل في هذا الحرم.</value>
+  </data>
+  <data name="HostelBedTransferSameRoom" xml:space="preserve">
+    <value>لدى الطالب سرير في هذه الغرفة بالفعل.</value>
+  </data>
+  <data name="HostelBedDateBeforeStart" xml:space="preserve">
+    <value>لا يمكن أن يكون التاريخ قبل تاريخ منح السرير.</value>
+  </data>
+  <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
+    <value>هذا الشخص مشرف على هذا المبنى بالفعل.</value>
   </data>
 </root>

@@ -13,6 +13,10 @@ const children = [
   { id: 'c-2', firstName: 'Zara', middleName: null, lastName: 'Khan', userType: 'Student', phone: null },
 ];
 
+const summaries = [
+  { id: 'c-1', firstName: 'Ali', lastName: 'Khan', classLevel: 'Class1', campusName: 'Main campus' },
+];
+
 const attendanceAli = [
   { courseId: 'k-1', courseName: 'Math', counts: { present: 8, absent: 1, late: 0, excused: 1, halfDay: 0, percentage: 90 } },
 ];
@@ -104,6 +108,7 @@ const loadFeesTab = async (view: ReturnType<typeof setup>) => {
   const { fixture, http, element } = view;
   fixture.detectChanges();
   (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+  (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
   (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
   (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
   (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
@@ -123,6 +128,17 @@ const viewFirstInvoice = (element: HTMLElement) => {
   const row = [...element.querySelectorAll<HTMLElement>('[aria-label="Invoices"] li')].find((li) => li.textContent?.includes('INV-2026-0001'));
   [...row!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('View details'))?.click();
 };
+
+/** Answers a request with a 403 refusal, as the server does for another child or school. */
+const refuseWith403 = async (http: HttpTestingController, url: string) =>
+  (await expectRequest(http, url)).flush(json({ title: 'Forbidden', status: 403, detail: 'Not allowed' }), {
+    status: 403,
+    statusText: 'Forbidden',
+  });
+
+/** The read-only receipt detail section, by its heading. */
+const receiptDetailText = (element: HTMLElement) =>
+  element.querySelector('#receipt-detail-heading')?.closest('section')?.textContent ?? '';
 
 /** Picks an option of the filter whose label contains `label`. Angular Material draws the options in an overlay on the body. */
 const pickFilter = async (fixture: ComponentFixture<unknown>, element: HTMLElement, label: string, option: string) => {
@@ -158,6 +174,7 @@ const openLeaveTab = async (fixture: ComponentFixture<MyChildrenPage>, element: 
 /** Answers the first child's page with nothing in it, so a leave test starts from the leave tab. */
 const flushChildPageEmpty = async (http: HttpTestingController) => {
   (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+  (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
   (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
   (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
   (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json([]));
@@ -181,6 +198,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
@@ -196,10 +214,33 @@ describe('MyChildrenPage', () => {
     });
   });
 
+  it('shows the household header with the class and campus of the selected child', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const header = element.querySelector('[aria-label="Household"]')?.textContent ?? '';
+      expect(header).toContain('Ali Khan');
+      expect(header).toContain('Class 1');
+      expect(header).toContain('Main campus');
+    });
+  });
+
   it('loads the other child when the parent switches, and shows only that child data', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
 
@@ -220,6 +261,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     const aliHomework = await expectRequest(http, '/api/Parents/me/children/c-1/homework');
 
@@ -239,6 +281,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json([]));
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -251,6 +294,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
@@ -309,10 +353,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = await loadFeesTab(setup());
     viewFirstInvoice(element);
 
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees/invoices/i-1')).flush(
-      json({ title: 'Forbidden', status: 403, detail: 'Not allowed' }),
-      { status: 403, statusText: 'Forbidden' },
-    );
+    await refuseWith403(http, '/api/Parents/me/children/c-1/fees/invoices/i-1');
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -323,10 +364,110 @@ describe('MyChildrenPage', () => {
     });
   });
 
+/** Clicks a button of the receipt row RCP-0001 whose text contains `label`. */
+const clickReceiptButton = (element: HTMLElement, label: string) => {
+  const row = [...element.querySelectorAll<HTMLElement>('[aria-label="Receipts"] li')].find((li) => li.textContent?.includes('RCP-0001'));
+  [...row!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(label))?.click();
+};
+
+const receiptDetail = {
+  id: 'r-1',
+  number: 'RCP-0001',
+  invoiceId: 'i-1',
+  invoiceNumber: 'INV-2026-0001',
+  campusId: 'p-1',
+  amount: 400,
+  method: 'Cash',
+  receivedOn: '2026-04-10',
+  reference: 'CASH-77',
+  reversed: false,
+};
+
+describe('MyChildrenPage receipts', () => {
+  it('downloads the receipt PDF from the receipt row', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:receipt');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+    clickReceiptButton(element, 'Download receipt PDF');
+    (await expectRequest(http, '/api/Parents/me/fee-receipts/r-1/pdf')).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+
+    await vi.waitFor(() => {
+      expect(click).toHaveBeenCalled();
+    });
+    fixture.detectChanges();
+    expect(element.querySelector('[aria-label="Receipts"]')?.textContent ?? '').toContain('RCP-0001');
+    click.mockRestore();
+  });
+
+  it('shows a refused receipt download as a message', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    clickReceiptButton(element, 'Download receipt PDF');
+    await refuseWith403(http, '/api/Parents/me/fee-receipts/r-1/pdf');
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('The receipt could not be downloaded');
+    });
+  });
+
+  it('opens one receipt read only with its number, invoice, amount, date, method and reference', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    clickReceiptButton(element, 'View receipt');
+
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees/receipts/r-1')).flush(json(receiptDetail));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const detail = receiptDetailText(element);
+      expect(detail).toContain('Receipt RCP-0001');
+      expect(detail).toContain('INV-2026-0001');
+      expect(detail).toContain('400.00 PKR');
+      expect(detail).toContain('Cash');
+      expect(detail).toContain('CASH-77');
+      expect(detail).toContain('Valid');
+      expect(detail).not.toContain('Reversed');
+    });
+  });
+
+  it('shows a reversed receipt as reversed', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    clickReceiptButton(element, 'View receipt');
+
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees/receipts/r-1')).flush(json({ ...receiptDetail, reference: null, reversed: true }));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const detail = receiptDetailText(element);
+      expect(detail).toContain('Reversed');
+      expect(detail).not.toContain('CASH-77');
+    });
+  });
+
+  it('shows a refusal of the receipt detail as a message and no detail', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    clickReceiptButton(element, 'View receipt');
+
+    await refuseWith403(http, '/api/Parents/me/children/c-1/fees/receipts/r-1');
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('The receipt could not be opened');
+      expect(element.querySelector('#receipt-detail-heading')).toBeNull();
+    });
+  });
+});
+
   it('hides the Fees tab and does not request fees when the Fees module is off', async () => {
     const { fixture, http, element } = setup([ModuleCode.Students]);
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
 
@@ -344,6 +485,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
     (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(
