@@ -929,6 +929,7 @@
     "fees.chooseCampus": "اختر حرما",
     "fees.chooseCampusDescription": "تُحفظ الفواتير لكل حرم. اختر حرما لعرض فواتيره.",
     "fees.column.balance": "الرصيد",
+    "fees.column.student": "الطالب",
     "fees.column.gross": "الإجمالي",
     "fees.column.discount": "الخصم",
     "fees.column.paid": "المدفوع",
