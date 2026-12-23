@@ -73,7 +73,7 @@
       <h2 class="inventory__heading" i18n="@@inventory.custody.heading">Assets held now</h2>
       <app-data-table
         [data]="custody() ?? []"
-        [columns]="custodyColumns"
+        [columns]="custodyColumns()"
         [loading]="custody() === null"
         searchPlaceholder="Search staff or assets..."
         i18n-searchPlaceholder="@@inventory.custody.search"
@@ -260,3 +260,7 @@
     }
   </mat-card-content>
 </mat-card>
+
+<ng-template #hrExitCell let-row>
+  <span class="inventory__badge" [class.inventory__badge--blocks]="row.blocksHrExit">{{ hrExitImpactLabel(row.blocksHrExit) }}</span>
+</ng-template>

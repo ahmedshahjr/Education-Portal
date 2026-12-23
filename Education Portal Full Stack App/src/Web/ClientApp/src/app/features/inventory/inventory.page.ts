@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -13,7 +13,7 @@ import { CampusOption } from '../../shared/components/campus-filter/campus-filte
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { LocaleService } from '../../core/i18n/locale.service';
 import { formatCalendarDate } from '../../core/i18n/calendar-date.pipe';
-import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -133,15 +133,19 @@ export class InventoryPage {
     { key: 'warranty', header: $localize`:@@inventory.column.warranty:Warranty until`, valueFn: (u) => formatCalendarDate(u.warrantyExpiresOn, this.locale.culture) || null, sortable: true },
   ];
 
-  protected readonly custodyColumns: DataTableColumn<ActiveAssetCustodyDto>[] = [
+  private readonly hrExitCell = viewChild.required<TemplateRef<DataTableCellContext<ActiveAssetCustodyDto>>>('hrExitCell');
+
+  protected readonly hrExitImpactLabel = hrExitImpactLabel;
+
+  protected readonly custodyColumns = computed<DataTableColumn<ActiveAssetCustodyDto>[]>(() => [
     { key: 'holder', header: $localize`:@@inventory.custody.column.holder:Staff member`, valueFn: (r) => r.holderName, sortable: true },
     { key: 'userType', header: $localize`:@@inventory.custody.column.userType:Staff type`, valueFn: (r) => userTypeLabel(r.holderUserType), sortable: true },
     { key: 'serial', header: $localize`:@@inventory.column.serial:Serial number`, valueFn: (r) => r.serialNumber, sortable: true },
     { key: 'name', header: $localize`:@@inventory.column.name:Item`, valueFn: (r) => r.name, sortable: true },
     { key: 'issued', header: $localize`:@@inventory.custody.column.issued:Handed over`, valueFn: (r) => formatCalendarDate(r.issuedOn, this.locale.culture), sortable: true },
     { key: 'daysHeld', header: $localize`:@@inventory.custody.column.daysHeld:Days held`, valueFn: (r) => r.daysHeld, sortable: true },
-    { key: 'hrExit', header: $localize`:@@inventory.custody.column.hrExit:HR exit impact`, valueFn: (r) => hrExitImpactLabel(r.blocksHrExit), sortable: true },
-  ];
+    { key: 'hrExit', header: $localize`:@@inventory.custody.column.hrExit:HR exit impact`, valueFn: (r) => hrExitImpactLabel(r.blocksHrExit), sortable: true, cell: this.hrExitCell() },
+  ]);
 
   /** The asset whose custody history is shown, and its periods as table rows (dates in the page culture). */
   readonly historyUnitId = signal<string | null>(null);

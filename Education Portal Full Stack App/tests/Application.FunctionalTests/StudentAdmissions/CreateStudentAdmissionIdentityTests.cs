@@ -1,9 +1,13 @@
 ﻿using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.StudentAdmissions.Dtos;
 using EducationPortal.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +24,23 @@ public class CreateStudentAdmissionIdentityTests : TestBase
 {
     private const string SchoolDomain = "school1.localhost";
     private const string SchoolAdminEmail = "admin@school1.local";
+
+    [Test]
+    public async Task ShouldShowOnlyTheLastFourCharactersOfTheCnicOnTheAdmissionRead()
+    {
+        using var session = await SignInSchoolAsync("PK", "Pakistan");
+        using var created = await session.PostAsync("/api/StudentAdmissions", Admission(IdentityDocumentType.Cnic, "35202-1234567-1"));
+        created.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var id = await created.Content.ReadFromJsonAsync<Guid>();
+
+        using var get = await session.GetAsync($"/api/StudentAdmissions/{id}");
+        get.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var read = await get.Content.ReadFromJsonAsync<StudentAdmissionDto>(new JsonSerializerOptions(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } });
+
+        read.ShouldNotBeNull();
+        read.IdentityNumberMasked.ShouldBe("***********67-1");
+        read.IdentityNumberMasked!.ShouldNotContain("35202");
+    }
 
     [Test]
     public async Task ShouldStoreAPakistaniCnicEncrypted()
