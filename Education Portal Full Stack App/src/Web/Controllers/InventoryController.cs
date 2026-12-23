@@ -5,6 +5,7 @@ using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.RetireInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
 using EducationPortal.Application.Inventory.Commands.WriteOffIssuedInventoryUnit;
+using EducationPortal.Application.Inventory.Queries.GetActiveAssetCustody;
 using EducationPortal.Application.Inventory.Queries.GetAssetCustodyHistory;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
 using EducationPortal.Domain.Enums;
@@ -20,6 +21,7 @@ public class InventoryController(
     IRequestRules rules,
     GetInventoryUnitsQueryHandler getUnits,
     GetAssetCustodyHistoryQueryHandler getHistory,
+    GetActiveAssetCustodyQueryHandler getActiveCustody,
     RegisterInventoryUnitCommandHandler register,
     IssueAssetCustodyCommandHandler issue,
     ReturnAssetCustodyCommandHandler returnAsset,
@@ -35,6 +37,16 @@ public class InventoryController(
         var query = new GetInventoryUnitsQuery { CampusId = campusId, Status = status };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getUnits.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("custody")]
+    [EndpointSummary("The assets staff hold now")]
+    [EndpointDescription("Returns every open custody period on the campuses the user may view: the holder, the asset, the hand-over date, the days held and whether the holder's open exit clearance is blocked by it. Optional campus. Needs the Inventory module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<ActiveAssetCustodyDto>>> GetActiveCustody([FromQuery] Guid? campusId, CancellationToken cancellationToken)
+    {
+        var query = new GetActiveAssetCustodyQuery { CampusId = campusId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getActiveCustody.Handle(query, cancellationToken));
     }
 
     [HttpGet("units/{id:guid}/custody")]
