@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
@@ -31,10 +33,18 @@ import {
   ASSET_CATEGORY_MAX_LENGTH,
   ASSET_NAME_MAX_LENGTH,
   CONDITION_MAX_LENGTH,
+  PURCHASE_COST_MAX,
   SERIAL_NUMBER_MAX_LENGTH,
   WRITE_OFF_REASON_MAX_LENGTH,
   statusLabel,
 } from './inventory.logic';
+
+/** The warranty cannot end before the purchase: both dates are local midnight, so a plain comparison is exact. */
+function warrantyNotBeforePurchase(control: AbstractControl): ValidationErrors | null {
+  const bought = control.parent?.get('purchasedOn')?.value as Date | null | undefined;
+  const warranty = control.value as Date | null;
+  return bought && warranty && warranty < bought ? { warrantyBeforePurchase: true } : null;
+}
 
 /**
  * Serialized assets and custody (EDP-68): the asset register of a campus, with the holder of each issued asset. A form registers
@@ -48,6 +58,7 @@ import {
     MatButtonModule,
     MatCardModule,
     MatCheckboxModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -55,6 +66,7 @@ import {
     EmptyStateComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [provideNativeDateAdapter()],
   templateUrl: './inventory.page.html',
   styleUrl: './inventory.page.css',
 })
@@ -83,6 +95,14 @@ export class InventoryPage {
     { key: 'category', header: $localize`:@@inventory.column.category:Category`, valueFn: (u) => u.category, sortable: true },
     { key: 'status', header: $localize`:@@inventory.column.status:Status`, valueFn: (u) => statusLabel(u.status), sortable: true },
     { key: 'holder', header: $localize`:@@inventory.column.holder:Held by`, valueFn: (u) => u.holderName ?? null },
+    {
+      key: 'cost',
+      header: $localize`:@@inventory.column.cost:Cost`,
+      valueFn: (u) => (u.purchaseCost === undefined ? null : new Intl.NumberFormat(this.locale.culture, { minimumFractionDigits: 2 }).format(u.purchaseCost)),
+      sortable: true,
+    },
+    { key: 'purchasedOn', header: $localize`:@@inventory.column.purchasedOn:Purchased`, valueFn: (u) => formatCalendarDate(u.purchasedOn, this.locale.culture) || null, sortable: true },
+    { key: 'warranty', header: $localize`:@@inventory.column.warranty:Warranty until`, valueFn: (u) => formatCalendarDate(u.warrantyExpiresOn, this.locale.culture) || null, sortable: true },
   ];
 
   /** The asset whose custody history is shown, and its periods as table rows (dates in the page culture). */
@@ -101,6 +121,9 @@ export class InventoryPage {
     serialNumber: ['', [Validators.required, Validators.maxLength(SERIAL_NUMBER_MAX_LENGTH)]],
     name: ['', [Validators.required, Validators.maxLength(ASSET_NAME_MAX_LENGTH)]],
     category: ['', [Validators.required, Validators.maxLength(ASSET_CATEGORY_MAX_LENGTH)]],
+    purchaseCost: new FormControl<number | null>(null, [Validators.min(0), Validators.max(PURCHASE_COST_MAX)]),
+    purchasedOn: new FormControl<Date | null>(null),
+    warrantyExpiresOn: new FormControl<Date | null>(null, [warrantyNotBeforePurchase]),
   });
 
   /** The issue form: an available asset, the staff member's id and the condition at handover. */
@@ -145,6 +168,7 @@ export class InventoryPage {
   protected readonly maxName = ASSET_NAME_MAX_LENGTH;
   protected readonly maxCategory = ASSET_CATEGORY_MAX_LENGTH;
   protected readonly maxCondition = CONDITION_MAX_LENGTH;
+  protected readonly maxPurchaseCost = PURCHASE_COST_MAX;
 
   constructor() {
     this.peopleClient.getUserDetails(undefined).subscribe({
@@ -205,7 +229,15 @@ export class InventoryPage {
 
     const value = this.registerForm.getRawValue();
     this.saving.set(true);
-    this.inventory.register(new RegisterInventoryUnitCommand({ campusId: campus, serialNumber: value.serialNumber, name: value.name, category: value.category })).subscribe({
+    this.inventory.register(new RegisterInventoryUnitCommand({
+        campusId: campus,
+        serialNumber: value.serialNumber,
+        name: value.name,
+        category: value.category,
+        purchaseCost: value.purchaseCost ?? undefined,
+        purchasedOn: value.purchasedOn ?? undefined,
+        warrantyExpiresOn: value.warrantyExpiresOn ?? undefined,
+      })).subscribe({
       next: () => {
         this.saving.set(false);
         this.registerForm.reset();

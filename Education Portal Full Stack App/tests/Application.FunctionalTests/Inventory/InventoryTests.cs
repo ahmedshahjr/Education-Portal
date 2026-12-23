@@ -292,4 +292,69 @@ public class InventoryTests : TestBase
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         return school;
     }
+
+    [Test]
+    public async Task ShouldStoreThePurchaseCostAndDatesAndShowThemInTheRegister()
+    {
+        var school = await SetUpSchoolAsync("Inventory Purchase", "inventory-purchase.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand
+        {
+            CampusId = campus,
+            SerialNumber = "LAP-PUR-1",
+            Name = "Laptop",
+            Category = "IT",
+            PurchaseCost = 1250.50m,
+            PurchasedOn = new DateOnly(2026, 3, 1),
+            WarrantyExpiresOn = new DateOnly(2029, 3, 1),
+        });
+
+        var unit = (await ListAsync(campus)).Single();
+        unit.PurchaseCost.ShouldBe(1250.50m);
+        unit.PurchasedOn.ShouldBe(new DateOnly(2026, 3, 1));
+        unit.WarrantyExpiresOn.ShouldBe(new DateOnly(2029, 3, 1));
+    }
+
+    [Test]
+    public async Task ShouldRefuseANegativeCostOrAWarrantyThatEndsBeforeThePurchase()
+    {
+        var school = await SetUpSchoolAsync("Inventory Warranty", "inventory-warranty.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand
+        {
+            CampusId = campus, SerialNumber = "PRJ-NEG", Name = "Projector", Category = "AV", PurchaseCost = -1m,
+        }));
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand
+        {
+            CampusId = campus,
+            SerialNumber = "PRJ-WAR",
+            Name = "Projector",
+            Category = "AV",
+            PurchasedOn = new DateOnly(2026, 3, 1),
+            WarrantyExpiresOn = new DateOnly(2026, 2, 28),
+        }));
+
+        (await ListAsync(campus)).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldAcceptThePurchaseCostLimitAndRefuseOneCentMore()
+    {
+        var school = await SetUpSchoolAsync("Inventory Limit", "inventory-limit.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "EXP-MAX", Name = "Server", Category = "IT", PurchaseCost = InventoryUnit.PurchaseCostMax });
+        (await ListAsync(campus)).Single().PurchaseCost.ShouldBe(InventoryUnit.PurchaseCostMax);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand
+        {
+            CampusId = campus, SerialNumber = "EXP-OVER", Name = "Server", Category = "IT", PurchaseCost = InventoryUnit.PurchaseCostMax + 0.01m,
+        }));
+    }
 }

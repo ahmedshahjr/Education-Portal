@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Schools.Queries.GetSchoolDetails;
 
@@ -9,7 +10,7 @@ namespace EducationPortal.Application.Schools.Queries.GetSchoolDetails;
 /// A school's registration and contact details. Its administrator reads their own school; the master tenant names the school.
 /// Needs the School module.
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
+[Authorize(Module = ModuleCode.School, Right = AccessRight.View)]
 public record GetSchoolDetailsQuery
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

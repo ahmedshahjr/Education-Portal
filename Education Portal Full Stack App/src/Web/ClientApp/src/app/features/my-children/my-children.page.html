@@ -180,6 +180,7 @@
               </div>
             </ng-template>
           </mat-tab>
+          @if (feesEnabled()) {
           <mat-tab label="Fees" i18n-label="@@myChildren.tabFees">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -227,6 +228,7 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
           <mat-tab label="Leave requests" i18n-label="@@myChildren.tabLeave">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">

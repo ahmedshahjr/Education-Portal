@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -17,6 +18,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
+  AccessRight,
   AdmissionStatus,
   CampusDto,
   CampusesClient,
@@ -24,6 +26,7 @@ import {
   ClassOfferingsClient,
   CreateClassOfferingCommand,
   IClassOfferingDto,
+  ModuleCode,
   UpdateClassOfferingCommand,
 } from '../../web-api-client';
 import {
@@ -66,6 +69,7 @@ function seatsValidator(group: AbstractControl): ValidationErrors | null {
     DataTableComponent,
     CampusFilterComponent,
     AppIconComponent,
+    HasRightDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './class-offerings.page.html',
@@ -77,6 +81,10 @@ export class ClassOfferingsPage {
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
 
+  protected readonly schoolModule = ModuleCode.School;
+  protected readonly rightCreate = AccessRight.Create;
+  protected readonly rightEdit = AccessRight.Edit;
+  protected readonly rightDelete = AccessRight.Delete;
   protected readonly levels = CLASS_LEVELS;
   protected readonly levelLabel = classLevelLabel;
   protected readonly statuses = ADMISSION_STATUSES;

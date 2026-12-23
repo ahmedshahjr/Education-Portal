@@ -207,6 +207,16 @@ public static class TestApp
     /// <summary>Creates an administrator of the master tenant and runs as that user.</summary>
     public static async Task<string> RunAsAdministratorAsync()
     {
+        // A test that sets up a second school calls this again: sign in as the existing administrator instead of creating a duplicate.
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var existing = await userManager.FindByNameAsync(AdministratorEmail);
+        if (existing is not null)
+        {
+            RunAsExistingUser(existing.SchoolId, existing.Id, [Roles.Administrator]);
+            return existing.Id;
+        }
+
         return await RunAsUserAsync(AdministratorEmail, AdministratorPassword, [Roles.Administrator]);
     }
 

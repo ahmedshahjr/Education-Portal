@@ -6,6 +6,15 @@ export const BILLING_PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** Academic year such as 2026-2027, the same limit as the server. */
 export const ACADEMIC_YEAR_MAX_LENGTH = 9;
 
+/** Every invoice status, in the order the status filter lists them. */
+export const INVOICE_STATUSES: readonly FeeInvoiceStatus[] = [
+  FeeInvoiceStatus.Issued,
+  FeeInvoiceStatus.PartiallyPaid,
+  FeeInvoiceStatus.Paid,
+  FeeInvoiceStatus.Overdue,
+  FeeInvoiceStatus.Voided,
+];
+
 /** The status of an invoice as text for the table, in the page's language. */
 export function invoiceStatusLabel(status: FeeInvoiceStatus): string {
   switch (status) {

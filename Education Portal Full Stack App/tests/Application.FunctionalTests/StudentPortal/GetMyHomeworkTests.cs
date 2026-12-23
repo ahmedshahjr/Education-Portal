@@ -142,6 +142,21 @@ public class GetMyHomeworkTests : TestBase
     }
 
     [Test]
+    public async Task ShouldAcceptAWebPFileAndReturnItWithItsType()
+    {
+        var setUp = await SetUpAsync("Homework WebP", "homework-webp.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Poster", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+        byte[] webP = [.. "RIFF"u8, 0x10, 0x00, 0x00, 0x00, .. "WEBPVP8 "u8, 0x00, 0x00, 0x00, 0x00];
+
+        await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "poster.webp", Content = webP });
+
+        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId });
+        file.ContentType.ShouldBe("image/webp");
+        file.Content.ShouldBe(webP);
+    }
+
+    [Test]
     public async Task ShouldRefuseAFileThatIsInfectedAndStoreNothing()
     {
         var setUp = await SetUpAsync("Homework File Infected", "homework-file-infected.localhost");
