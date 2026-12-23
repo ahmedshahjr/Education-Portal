@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL, IdentityDocumentType } from '../../web-api-client';
+import { API_BASE_URL, Gender, IdentityDocumentType } from '../../web-api-client';
 import { StudentAdmissionPage } from './student-admission.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -79,5 +79,44 @@ describe('StudentAdmissionPage identity document', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).not.toContain('Identity number');
     });
+  });
+});
+
+describe('StudentAdmissionPage masked identity number (EDP-27)', () => {
+  it('shows the masked number of the admitted student, never the full number', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/CountryPacks/current').flush(
+      blob({ code: 'PK', name: 'Pakistan', version: 1, identityDocuments: ['Cnic'] }),
+    );
+    const id = '11111111-1111-1111-1111-111111111111';
+    const form = fixture.componentInstance['form'];
+    form.patchValue({
+      firstName: 'Ali',
+      lastName: 'Khan',
+      gender: Gender.Female,
+      dateOfBirth: new Date(2015, 3, 1),
+      fatherName: 'Test Father',
+      guardianPhone: '+15555550100',
+      nationality: 'Pakistani',
+      address: '1 Test Road',
+      city: 'Lahore',
+      classApplied: 'Class 1',
+      admissionDate: new Date(),
+      identityDocument: IdentityDocumentType.Cnic,
+      identityNumber: '35202-1234567-1',
+    });
+
+    fixture.componentInstance['save']();
+    http.expectOne('/api/StudentAdmissions').flush(blob(id), { status: 201, statusText: 'Created' });
+    // The create response is read from its blob asynchronously, so the follow-up read is issued after a tick.
+    await vi.waitFor(() => {
+      http.expectOne(`/api/StudentAdmissions/${id}`).flush(blob({ identityNumberMasked: '***********67-1' }));
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('***********67-1');
+    });
+    expect(fixture.nativeElement.textContent).not.toContain('35202-1234567-1');
   });
 });

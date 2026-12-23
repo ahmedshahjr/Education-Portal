@@ -138,7 +138,7 @@ public class EnquiryAssessmentTests : TestBase
         var campus = await MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
         var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
-        await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Closed });
+        await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Closed, ClosingReason = "Parent withdrew the application" });
 
         await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(Schedule(enquiry, AssessmentKind.Interview, maxMarks: 50)));
     }

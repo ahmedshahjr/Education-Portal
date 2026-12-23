@@ -20,6 +20,10 @@ const MODULE_TEXT: Readonly<Partial<Record<ModuleCode, ModuleText>>> = {
     name: $localize`:@@module.campus.name:Campuses`,
     description: $localize`:@@module.campus.description:Create and edit the school's campuses.`,
   },
+  OfflineSync: {
+    name: $localize`:@@module.offlineSync.name:Offline sync`,
+    description: $localize`:@@module.offlineSync.description:Campus-to-cloud sync of offline work and its conflict inbox.`,
+  },
   DataLocks: {
     name: $localize`:@@module.dataLocks.name:Period data locks`,
     description: $localize`:@@module.dataLocks.description:Cutoff dates that stop backdated edits, with audited temporary unlocks.`,

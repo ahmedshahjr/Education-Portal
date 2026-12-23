@@ -17,3 +17,21 @@
   border-block-end: 1px solid var(--mm-border, #e0e0e0);
   text-align: start;
 }
+
+.student-timetable__week {
+  margin-block-start: var(--mm-space-5, 24px);
+}
+
+.student-timetable__heading {
+  margin-block: 0 var(--mm-space-3, 12px);
+  text-align: start;
+}
+
+.student-timetable__day-card {
+  margin-block-end: var(--mm-space-3, 12px);
+}
+
+.student-timetable__none {
+  margin: 0;
+  text-align: start;
+}
