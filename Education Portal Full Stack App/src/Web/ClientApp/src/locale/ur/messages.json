@@ -3093,14 +3093,11 @@
     "inventory.column.custodian": "موجودہ امانت دار",
     "inventory.column.warrantyExpiry": "وارنٹی کی میعاد",
     "inventory.custody.column.department": "شعبہ",
-<<<<<<< HEAD
+    "attendance.filterStudent": "طالب علم",
+    "attendance.filterAllStudents": "تمام طلباء",
     "fees.schedule.colCampus": "کیمپس",
     "fees.concession.colCampus": "کیمپس",
     "fees.schedule.cloneNextYear": "اگلے سال میں نقل کریں",
     "fees.schedule.cloned": "فیس کے شیڈول اگلے سال میں نقل کر دیے گئے ہیں۔"
-=======
-    "attendance.filterStudent": "طالب علم",
-    "attendance.filterAllStudents": "تمام طلباء"
->>>>>>> origin/development
   }
 }

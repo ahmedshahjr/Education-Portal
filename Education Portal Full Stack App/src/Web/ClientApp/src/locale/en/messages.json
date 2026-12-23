@@ -3109,14 +3109,11 @@
     "inventory.column.custodian": "Current custodian",
     "inventory.column.warrantyExpiry": "Warranty expiry",
     "inventory.custody.column.department": "Department",
-<<<<<<< HEAD
+    "attendance.filterStudent": "Student",
+    "attendance.filterAllStudents": "All students",
     "fees.schedule.colCampus": "Campus",
     "fees.concession.colCampus": "Campus",
     "fees.schedule.cloneNextYear": "Clone to next year",
     "fees.schedule.cloned": "The fee schedules are copied to the next year."
-=======
-    "attendance.filterStudent": "Student",
-    "attendance.filterAllStudents": "All students"
->>>>>>> origin/development
   }
 }
