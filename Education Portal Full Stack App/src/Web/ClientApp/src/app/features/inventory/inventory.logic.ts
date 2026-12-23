@@ -7,6 +7,8 @@ export const ASSET_CATEGORY_MAX_LENGTH = 50;
 export const CONDITION_MAX_LENGTH = 200;
 /** The largest purchase cost, the server's decimal(18,2) limit. */
 export const PURCHASE_COST_MAX = 9999999999999999.99;
+/** A write-off reason: the server stores it after a "Written off: " prefix in the same 200 characters (WriteOffIssuedInventoryUnitCommandValidator). */
+export const WRITE_OFF_REASON_MAX_LENGTH = CONDITION_MAX_LENGTH - 'Written off: '.length;
 
 /** The status of an asset as text for the badge, in the page's language. */
 export function statusLabel(status: InventoryStatus): string {

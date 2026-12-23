@@ -21,6 +21,7 @@ import {
   ReturnLibraryLoanCommand,
   SettleLibraryFineCommand,
   UpdateLibrarySettingsCommand,
+  WriteOffLibraryLoanCommand,
 } from '../../web-api-client';
 import {
   AUTHOR_MAX_LENGTH,
@@ -28,6 +29,7 @@ import {
   RULE_MAX_DAILY_FINE,
   RULE_MAX_FINE_CAP,
   RULE_MAX_LOAN_DAYS,
+  REASON_MAX_LENGTH,
   RULE_MAX_LOANS,
   borrowerTypeLabel,
   CATEGORY_MAX_LENGTH,
@@ -110,7 +112,14 @@ export class LibraryPage {
     barcode: ['', [Validators.required, Validators.maxLength(BARCODE_MAX_LENGTH)]],
   });
 
+  /** The form that closes a loan whose copy the borrower reported lost. The reason is mandatory, so a blank one is refused. */
+  readonly lostForm = this.formBuilder.nonNullable.group({
+    barcode: ['', [Validators.required, Validators.maxLength(BARCODE_MAX_LENGTH)]],
+    reason: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(REASON_MAX_LENGTH)]],
+  });
+
   readonly maxBarcode = BARCODE_MAX_LENGTH;
+  readonly maxReason = REASON_MAX_LENGTH;
   readonly maxTitle = TITLE_MAX_LENGTH;
   readonly maxAuthor = AUTHOR_MAX_LENGTH;
   readonly maxCategory = CATEGORY_MAX_LENGTH;
@@ -263,6 +272,29 @@ export class LibraryPage {
         this.saving.set(false);
         this.settleForm.reset({ barcode: '' });
         this.toast.success($localize`:@@library.fineSettled:The fine of ${amount}:amount: is paid.`);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  closeLostLoan(): void {
+    const campus = this.campusId();
+    if (campus === null || this.lostForm.invalid) {
+      this.lostForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.lostForm.getRawValue();
+    this.saving.set(true);
+    this.library.writeOffLoan(new WriteOffLibraryLoanCommand({ campusId: campus, barcode: value.barcode, reason: value.reason })).subscribe({
+      next: (charge) => {
+        this.saving.set(false);
+        this.lostForm.reset({ barcode: '', reason: '' });
+        this.toast.success($localize`:@@library.lostClosed:The copy is written off. A charge of ${charge}:charge: is raised.`);
         this.load();
       },
       error: (error: unknown) => {

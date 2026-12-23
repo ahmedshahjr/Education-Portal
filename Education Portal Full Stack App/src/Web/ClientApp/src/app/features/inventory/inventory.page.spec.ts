@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InventoryPage } from './inventory.page';
-import { SERIAL_NUMBER_MAX_LENGTH } from './inventory.logic';
+import { SERIAL_NUMBER_MAX_LENGTH, WRITE_OFF_REASON_MAX_LENGTH } from './inventory.logic';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const UNITS_URL = '/api/Inventory/units?campusId=campus-1';
@@ -138,6 +138,43 @@ describe('InventoryPage (integration)', () => {
     sent.flush(json({}));
     await vi.waitFor(() => expect(page.issueForm.controls.holderId.value).toBe(''));
     http.match(UNITS_URL).forEach((reload) => reload.flush(json([])));
+  });
+
+  it('refuses a write-off without a reason before any request, and sends the reason with the asset', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', serialNumber: 'LAP-002', status: 'Issued', holderId: 'person-1', holderName: 'Sara Ahmed' }]));
+
+    const page = fixture.componentInstance;
+    page.writeOffForm.controls.unitId.setValue('unit-2');
+    page.writeOffForm.controls.reason.setValue('   ');
+    expect(page.writeOffForm.controls.reason.hasError('pattern')).toBe(true);
+    page.writeOff();
+    http.expectNone((request) => request.method === 'POST');
+
+    page.writeOffForm.controls.reason.setValue('Lost on the bus');
+    page.writeOff();
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Inventory/units/unit-2/write-off');
+    expect(JSON.parse(String(sent.request.body)).reason).toBe('Lost on the bus');
+    sent.flush(null);
+    await vi.waitFor(() => http.expectOne(UNITS_URL).flush(json([])));
+  });
+
+  it('refuses a write-off reason longer than the server limit before any request', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([]));
+
+    const page = fixture.componentInstance;
+    page.writeOffForm.controls.unitId.setValue('unit-2');
+    page.writeOffForm.controls.reason.setValue('x'.repeat(WRITE_OFF_REASON_MAX_LENGTH + 1));
+    expect(page.writeOffForm.controls.reason.hasError('maxlength')).toBe(true);
+    page.writeOff();
+    http.expectNone((request) => request.method === 'POST');
   });
 
   it('refuses a warranty that ends before the purchase, and sends the purchase cost and dates with the asset', async () => {

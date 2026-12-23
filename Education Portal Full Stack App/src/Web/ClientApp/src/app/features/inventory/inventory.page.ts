@@ -27,6 +27,7 @@ import {
   ReturnAssetCustodyCommand,
   UserDetailsClient,
   UserDetailsDto,
+  WriteOffIssuedInventoryUnitCommand,
 } from '../../web-api-client';
 import {
   ASSET_CATEGORY_MAX_LENGTH,
@@ -34,6 +35,7 @@ import {
   CONDITION_MAX_LENGTH,
   PURCHASE_COST_MAX,
   SERIAL_NUMBER_MAX_LENGTH,
+  WRITE_OFF_REASON_MAX_LENGTH,
   statusLabel,
 } from './inventory.logic';
 
@@ -153,6 +155,14 @@ export class InventoryPage {
   readonly retireForm = this.formBuilder.nonNullable.group({
     unitId: ['', Validators.required],
   });
+
+  /** Writing off an asset that is still held: the holder's custody closes with this reason. The reason is mandatory. */
+  readonly writeOffForm = this.formBuilder.nonNullable.group({
+    unitId: ['', Validators.required],
+    reason: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(WRITE_OFF_REASON_MAX_LENGTH)]],
+  });
+
+  protected readonly maxWriteOffReason = WRITE_OFF_REASON_MAX_LENGTH;
 
   protected readonly maxSerial = SERIAL_NUMBER_MAX_LENGTH;
   protected readonly maxName = ASSET_NAME_MAX_LENGTH;
@@ -320,6 +330,28 @@ export class InventoryPage {
         this.saving.set(false);
         this.retireForm.reset({ unitId: '' });
         this.toast.success($localize`:@@inventory.retired:The asset is retired.`);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  writeOff(): void {
+    if (this.writeOffForm.invalid) {
+      this.writeOffForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.writeOffForm.getRawValue();
+    this.saving.set(true);
+    this.inventory.writeOffIssued(value.unitId, new WriteOffIssuedInventoryUnitCommand({ unitId: value.unitId, reason: value.reason })).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.writeOffForm.reset({ unitId: '', reason: '' });
+        this.toast.success($localize`:@@inventory.writtenOff:The asset is written off and the holder is cleared.`);
         this.load();
       },
       error: (error: unknown) => {

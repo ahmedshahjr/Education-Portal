@@ -168,6 +168,26 @@
         </mat-form-field>
         <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.retire">Retire</button>
       </form>
+
+      <h2 class="inventory__heading" i18n="@@inventory.writeOffHeading">Write off an asset still held</h2>
+      <form class="inventory__form" [formGroup]="writeOffForm" (ngSubmit)="writeOff()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.writeOffUnit">Asset held by staff</mat-label>
+          <mat-select formControlName="unitId">
+            @for (unit of issued(); track unit.id) {
+              <mat-option [value]="unit.id">{{ unit.serialNumber }} · {{ unit.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.writeOffReason">Reason</mat-label>
+          <input matInput formControlName="reason" [maxlength]="maxWriteOffReason" />
+          @if (writeOffForm.controls.reason.hasError('required') || writeOffForm.controls.reason.hasError('pattern')) {
+            <mat-error i18n="@@inventory.writeOffReasonRequired">Enter the reason for the write-off.</mat-error>
+          }
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.writeOff">Write off</button>
+      </form>
     }
   </mat-card-content>
 </mat-card>
