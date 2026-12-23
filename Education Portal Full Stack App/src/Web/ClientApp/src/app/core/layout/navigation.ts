@@ -33,7 +33,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
     title: $localize`:@@nav.school:School`,
     items: [
       { id: 'subscription', label: $localize`:@@nav.subscription:My subscription`, icon: 'layers', route: '/subscription', access: 'school-administrator' },
-      { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'git-branch', route: '/campuses', access: 'school-administrator', module: MODULE_CODES.campus },
+      { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'git-branch', route: '/campuses', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
       { id: 'exit-clearances', label: $localize`:@@nav.exitClearances:Staff exits`, icon: 'user-circle', route: '/exit-clearances', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'payroll-runs', label: $localize`:@@nav.payrollRuns:Payroll runs`, icon: 'wallet', route: '/payroll-runs', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'people', label: $localize`:@@nav.people:Users`, icon: 'users', route: '/people', access: 'school-administrator', module: MODULE_CODES.staff },
@@ -102,7 +102,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
         children: [
           { id: 'branding', label: $localize`:@@nav.branding:Branding`, icon: 'sliders-horizontal', route: '/settings/branding', access: 'administrator' },
           { id: 'school-details', label: $localize`:@@nav.schoolDetails:School details`, icon: 'file-text', route: '/settings/school-details', access: 'school-administrator', module: MODULE_CODES.school },
-          { id: 'campus-codes', label: $localize`:@@nav.campusCodes:Campus codes`, icon: 'git-branch', route: '/settings/campus-codes', access: 'school-administrator', module: MODULE_CODES.campus },
+          { id: 'campus-codes', label: $localize`:@@nav.campusCodes:Campus codes`, icon: 'git-branch', route: '/settings/campus-codes', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
         ],
       },
     ],

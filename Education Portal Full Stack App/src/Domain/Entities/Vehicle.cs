@@ -64,4 +64,7 @@ public class Vehicle : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userDetailsId);
         DriverUserDetailsId = userDetailsId;
     }
+
+    /// <summary>Removes the driver, for example when the staff member leaves the school. The vehicle keeps its students' stops.</summary>
+    public void ClearDriver() => DriverUserDetailsId = null;
 }

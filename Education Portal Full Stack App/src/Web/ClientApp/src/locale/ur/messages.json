@@ -2586,6 +2586,13 @@
     "payrollRuns.status.approved": "منظور شدہ",
     "payrollRuns.status.draft": "مسودہ",
     "payrollRuns.prepared": "پے رول رن تیار ہو گیا ہے۔ اسے ایک دوسرے شخص کو منظور کرنا ہوگا۔",
-    "payrollRuns.approved": "پے رول رن منظور ہو گیا ہے اور اب حتمی ہے۔"
+    "payrollRuns.approved": "پے رول رن منظور ہو گیا ہے اور اب حتمی ہے۔",
+    "attendance.lockHistoryHeading": "لاک تاریخ",
+    "attendance.searchLockHistory": "لاک تاریخ تلاش کریں...",
+    "attendance.emptyLockHistory": "ابھی تک لاک میں کوئی تبدیلی نہیں",
+    "attendance.emptyLockHistoryDescription": "لاک یا کھولا گیا رجسٹر کھولنے کی وجہ کے ساتھ یہاں ظاہر ہوگا۔",
+    "attendance.colLockState": "حالت",
+    "attendance.stateLocked": "لاک",
+    "attendance.stateUnlocked": "کھلا"
   }
 }
