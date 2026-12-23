@@ -2784,6 +2784,7 @@
     "communication.notDelivered": "لم يُرسل بعد",
     "communication.colDeliveredVia": "أُرسلت عبر",
     "communication.filterChannel": "القناة",
+    "communication.filterCampus": "الحرم المدرسي",
     "communication.filterFrom": "أُضيفت من",
     "communication.filterTo": "أُضيفت حتى",
     "communication.rangeInvalid": "تاريخ النهاية قبل تاريخ البداية.",

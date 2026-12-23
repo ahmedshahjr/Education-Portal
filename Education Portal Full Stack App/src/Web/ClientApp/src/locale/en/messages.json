@@ -2800,6 +2800,7 @@
     "communication.notDelivered": "Not sent yet",
     "communication.colDeliveredVia": "Delivered via",
     "communication.filterChannel": "Channel",
+    "communication.filterCampus": "Campus",
     "communication.filterFrom": "Queued from",
     "communication.filterTo": "Queued to",
     "communication.rangeInvalid": "The end date is before the start date.",

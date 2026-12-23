@@ -4756,6 +4756,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<int?>("CampusId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Channel")
                         .HasColumnType("integer");
 
@@ -4820,9 +4823,13 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("Audience");
 
+                    b.HasIndex("CampusId");
+
                     b.HasIndex("Channel");
 
                     b.HasIndex("DeliveredVia");
+
+                    b.HasIndex("SchoolId", "CampusId");
 
                     b.HasIndex("Status", "NextAttemptAt");
 
@@ -14207,6 +14214,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.EventAudience>", null)
                         .WithMany()
                         .HasForeignKey("Audience")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
+                        .WithMany()
+                        .HasForeignKey("CampusId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.OutboxChannel>", null)

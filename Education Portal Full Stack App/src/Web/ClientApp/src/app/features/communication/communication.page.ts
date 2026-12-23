@@ -19,6 +19,8 @@ import { dateKey } from '../academic-calendar/academic-calendar.logic';
 import {
   BroadcastDto,
   BroadcastsClient,
+  CampusDto,
+  CampusesClient,
   DeliveryLogDto,
   DeliveryLogsClient,
   EventAudience,
@@ -79,6 +81,7 @@ interface BroadcastRow {
 export class CommunicationPage implements OnInit {
   private readonly broadcasts = inject(BroadcastsClient);
   private readonly deliveryLogs = inject(DeliveryLogsClient);
+  private readonly campusesClient = inject(CampusesClient);
   private readonly toast = inject(ToastService);
   private readonly dates = new LocalDatePipe();
   private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<DeliveryRow>>>('statusCell');
@@ -100,6 +103,8 @@ export class CommunicationPage implements OnInit {
   protected readonly broadcastsError = signal<string | null>(null);
   protected readonly statusFilter = signal<OutboxStatus | undefined>(undefined);
   protected readonly channelFilter = signal<OutboxChannel | undefined>(undefined);
+  protected readonly campuses = signal<readonly CampusDto[]>([]);
+  protected readonly campusFilter = signal<string | undefined>(undefined);
   protected readonly fromFilter = signal<Date | null>(null);
   protected readonly toFilter = signal<Date | null>(null);
   protected readonly rangeError = computed(() => {
@@ -183,6 +188,7 @@ export class CommunicationPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.campusesClient.getCampuses().subscribe({ next: (campuses) => this.campuses.set(campuses), error: () => this.campuses.set([]) });
     this.load();
   }
 
@@ -213,7 +219,9 @@ export class CommunicationPage implements OnInit {
     this.logs.set(null);
     const from = this.fromFilter();
     const to = this.toFilter();
-    this.deliveryLogs.getDeliveryLogs(this.statusFilter(), this.channelFilter(), from ?? undefined, to ?? undefined).subscribe({
+    this.deliveryLogs
+      .getDeliveryLogs(this.statusFilter(), this.channelFilter(), from ?? undefined, to ?? undefined, this.campusFilter())
+      .subscribe({
       next: (logs) => this.logs.set(logs),
       error: (error: unknown) => {
         this.logs.set([]);
@@ -229,6 +237,11 @@ export class CommunicationPage implements OnInit {
 
   changeChannel(channel: OutboxChannel | undefined): void {
     this.channelFilter.set(channel);
+    this.loadLog();
+  }
+
+  changeCampus(campusId: string | undefined): void {
+    this.campusFilter.set(campusId);
     this.loadLog();
   }
 

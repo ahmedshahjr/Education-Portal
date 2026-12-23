@@ -9,8 +9,8 @@ namespace EducationPortal.Application.FunctionalTests.Communication;
 /// <summary>
 /// The delivery log can be filtered by channel and by a day range (EDP-48), and each row shows the channel that carried a sent
 /// message (DeliveredVia). Another school never sees the rows, a range that ends before it starts is refused, and the filters
-/// are refused while the Parent communication module is off (AGENTS.md section 2). Outbox messages store no campus, so the log
-/// has no campus filter.
+/// are refused while the Parent communication module is off (AGENTS.md section 2). The campus filter is in
+/// <see cref="DeliveryLogCampusFilterTests"/>.
 /// </summary>
 public class DeliveryLogFilterTests : TestBase
 {

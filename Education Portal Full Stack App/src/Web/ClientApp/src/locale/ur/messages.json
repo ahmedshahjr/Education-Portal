@@ -2784,6 +2784,7 @@
     "communication.notDelivered": "ابھی نہیں بھیجا گیا",
     "communication.colDeliveredVia": "کس ذریعے سے پہنچا",
     "communication.filterChannel": "ذریعہ",
+    "communication.filterCampus": "کیمپس",
     "communication.filterFrom": "اس تاریخ سے قطار میں",
     "communication.filterTo": "اس تاریخ تک قطار میں",
     "communication.rangeInvalid": "آخری تاریخ پہلی تاریخ سے پہلے ہے۔",
