@@ -70,7 +70,7 @@ function submitDialog() {
 }
 
 afterEach(() => {
-  document.querySelectorAll('.cdk-overlay-container').forEach((node) => (node.innerHTML = ''));
+  document.querySelectorAll('.cdk-overlay-container').forEach((node) => node.replaceChildren());
   document.documentElement.removeAttribute('dir');
 });
 
