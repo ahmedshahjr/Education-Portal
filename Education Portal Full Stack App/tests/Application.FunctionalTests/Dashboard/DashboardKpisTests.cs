@@ -179,8 +179,50 @@ public class DashboardKpisTests : TestBase
         accountant.MoneyCards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.FeesCollectedKey]);
 
         var all = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
-        all.Cards.Count.ShouldBe(3);
+        all.Cards.Count.ShouldBe(5);
         all.MoneyCards.Count.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldCountTeachingAndNonTeachingStaffSeparatelyInTheHrManagersView()
+    {
+        var school = await TestApp.AddSchoolAsync("Dashboard Split", "dashboard-split.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-split.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        var campusId = await TestApp.MainCampusPublicIdAsync(school.Id);
+
+        var teacher = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Hina", LastName = "Malik", UserType = UserType.Teacher });
+        await TestApp.SendAsync(new OnboardStaffCommand
+        {
+            UserDetailsId = teacher,
+            CampusId = campusId,
+            Track = StaffTrack.Teaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = new DateOnly(1990, 5, 1),
+            JoiningDate = new DateOnly(2024, 8, 1),
+            HighestQualification = "MSc Mathematics",
+            MaxWeeklyPeriods = 24,
+            SubstituteEligible = true,
+        });
+        var clerk = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Omar", LastName = "Ali", UserType = UserType.Staff });
+        await TestApp.SendAsync(new OnboardStaffCommand
+        {
+            UserDetailsId = clerk,
+            CampusId = campusId,
+            Track = StaffTrack.NonTeaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = new DateOnly(1988, 3, 1),
+            JoiningDate = new DateOnly(2023, 1, 1),
+            Department = NonTeachingDepartment.Admin,
+            Designation = "Accounts clerk",
+            ShiftRoster = ShiftRoster.Morning,
+        });
+
+        var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
+        hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStaffKey).Value.ShouldBe(2);
+        hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.TeachingStaffKey).Value.ShouldBe(1);
+        hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.NonTeachingStaffKey).Value.ShouldBe(1);
     }
 
     [Test]
@@ -198,7 +240,13 @@ public class DashboardKpisTests : TestBase
         await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Annual, StartDate = today.AddDays(20), EndDate = today.AddDays(20), Reason = "Family trip." });
 
         var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
-        hr.Cards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.ActiveStaffKey, GetDashboardKpisQueryHandler.PendingLeavesKey]);
+        hr.Cards.Select(c => c.Key).ShouldBe([
+            GetDashboardKpisQueryHandler.ActiveStaffKey,
+            GetDashboardKpisQueryHandler.TeachingStaffKey,
+            GetDashboardKpisQueryHandler.NonTeachingStaffKey,
+            GetDashboardKpisQueryHandler.PendingLeavesKey,
+        ]);
+        hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.TeachingStaffKey).Value.ShouldBe(0);
         hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.PendingLeavesKey).Value.ShouldBe(2);
 
         var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
@@ -215,7 +263,11 @@ public class DashboardKpisTests : TestBase
 
         var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
 
-        hr.Cards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.ActiveStaffKey]);
+        hr.Cards.Select(c => c.Key).ShouldBe([
+            GetDashboardKpisQueryHandler.ActiveStaffKey,
+            GetDashboardKpisQueryHandler.TeachingStaffKey,
+            GetDashboardKpisQueryHandler.NonTeachingStaffKey,
+        ]);
     }
 
     [Test]

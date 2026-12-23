@@ -669,6 +669,8 @@
     "customizer.theme": "Theme option",
     "customizer.title": "Settings",
     "dashboard.kpi.activeStaff": "Active staff",
+    "dashboard.kpi.teachingStaff": "Teaching staff",
+    "dashboard.kpi.nonTeachingStaff": "Non-teaching staff",
     "dashboard.kpi.activeStudents": "Active students",
     "dashboard.kpi.allCampuses": "All campuses",
     "dashboard.kpi.empty": "There are no dashboard figures for your modules and campuses yet.",
