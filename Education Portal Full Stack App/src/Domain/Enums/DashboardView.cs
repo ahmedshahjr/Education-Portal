@@ -17,4 +17,7 @@ public enum DashboardView
 
     /// <summary>The HR manager's cards: active staff and leave applications waiting for a decision.</summary>
     HrManager = 3,
+
+    /// <summary>The academic coordinator's cards: active enrolments and today's absences.</summary>
+    AcademicCoordinator = 4,
 }
