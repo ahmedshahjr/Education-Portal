@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Communication.Commands.RetryDelivery;
 using EducationPortal.Application.Communication.Queries.GetDeliveryLogs;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
@@ -93,38 +94,32 @@ public class DeliveryLogCampusFilterTests : TestBase
             TestApp.SendAsync<IReadOnlyList<DeliveryLogDto>>(new GetDeliveryLogsQuery { CampusId = main }));
     }
 
-    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
+    [Test]
+    public async Task ShouldRefuseRetryingAMessageOfACampusTheUserCannotEditAndAllowTheirOwnCampus()
     {
-        var school = await TestApp.AddSchoolAsync(name, domain);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.ParentCommunication, ModuleCode.Campus]);
-        return school;
+        var school = await SetUpSchoolAsync("School One", SchoolDomain);
+        var main = await TestApp.MainCampusIdAsync(school.Id);
+        var second = await AddCampusAsync(school.Id, "Second", "2002");
+        await QueueAsync(school.Id, main, "Main campus notice", "main-1");
+        await QueueAsync(school.Id, second, "Second campus notice", "second-1");
+        await DeadLetterAsync(school.Id, "Main campus notice", "InvalidOperationException");
+        await DeadLetterAsync(school.Id, "Second campus notice", "InvalidOperationException");
+        var userId = await TestApp.RunAsUserAsync(school.Id, RestrictedEmail, TestApp.AdministratorPassword, []);
+        await GiveParentCommunicationViewOnMainCampusOnlyAsync(school.Id, userId, main, canEdit: true);
+        TestApp.UseTenant(school.Id);
+
+        // The Edit right holds on the main campus only: the second campus's dead letter is refused, the main campus's is retried.
+        var secondMessage = await MessagePublicIdAsync(school.Id, "Second campus notice");
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new RetryDeliveryCommand { Id = secondMessage }));
+
+        var mainMessage = await MessagePublicIdAsync(school.Id, "Main campus notice");
+        await TestApp.SendAsync(new RetryDeliveryCommand { Id = mainMessage });
+        var retried = await TestApp.SendAsync<IReadOnlyList<DeliveryLogDto>>(new GetDeliveryLogsQuery { CampusId = await PublicIdAsync(school.Id, main) });
+        retried.Single().Status.ShouldBe(OutboxStatus.Queued);
     }
 
-    private static async Task<int> AddCampusAsync(int schoolId, string name, string code)
-    {
-        await TestApp.AddAsync(Campus.Create(schoolId, name, code));
-        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
-        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Name == name).Select(c => c.Id).SingleAsync();
-    }
-
-    private static async Task QueueAsync(int schoolId, int? campusId, string subject, string sourceKey)
-    {
-        TestApp.UseTenant(schoolId);
-        await TestApp.AddAsync(OutboxMessage.Queue(schoolId, "campus-test-account", OutboxChannel.InApp, subject, "Body.", sourceKey, DateTimeOffset.UtcNow, campusId: campusId));
-    }
-
-    private static async Task<Guid> PublicIdAsync(int schoolId, int campusId)
-    {
-        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
-        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Id == campusId).Select(c => c.PublicId).SingleAsync();
-    }
-
-    /// <summary>Gives the account a role with the Parent communication View right on the main campus, and a person assigned to that campus only.</summary>
-    private static async Task GiveParentCommunicationViewOnMainCampusOnlyAsync(int schoolId, string userId, int mainCampusId)
+    /// <summary>Gives the account a role with the Parent communication View right (and Edit when asked) on the main campus, and a person assigned to that campus only.</summary>
+    private static async Task GiveParentCommunicationViewOnMainCampusOnlyAsync(int schoolId, string userId, int mainCampusId, bool canEdit = false)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
@@ -136,7 +131,7 @@ public class DeliveryLogCampusFilterTests : TestBase
 
         var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.ParentCommunication);
         var campus = await context.Campuses.SingleAsync(c => c.Id == mainCampusId);
-        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, false, false, false, false, false, false));
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, false, canEdit, false, false, false, false));
 
         context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
 

@@ -1,4 +1,5 @@
-import { EventAudience, OutboxChannel, OutboxStatus } from '../../web-api-client';
+import type { BadgeTone } from '../../shared/components/status-badge/status-badge.component';
+import { DeliveryLogDto, EventAudience, OutboxChannel, OutboxStatus } from '../../web-api-client';
 
 export const BROADCAST_TITLE_MAX_LENGTH = 200;
 export const BROADCAST_BODY_MAX_LENGTH = 1800;
@@ -21,7 +22,21 @@ export function deliveryStatusLabel(status: OutboxStatus): string {
     case OutboxStatus.Sent:
       return $localize`:@@communication.statusSent:Sent`;
     case OutboxStatus.DeadLetter:
-      return $localize`:@@communication.statusDeadLetter:Failed`;
+      return $localize`:@@communication.statusDeadLetter:Dead letter`;
+  }
+}
+
+/** The colour of a delivery status badge: a dead letter is an error, a sent message a success, a retry a warning. */
+export function deliveryStatusTone(status: OutboxStatus): BadgeTone {
+  switch (status) {
+    case OutboxStatus.Sent:
+      return 'success';
+    case OutboxStatus.Retrying:
+      return 'warning';
+    case OutboxStatus.DeadLetter:
+      return 'error';
+    case OutboxStatus.Queued:
+      return 'primary';
   }
 }
 
@@ -73,4 +88,54 @@ export function broadcastSummary(sent: number, pending: number, failed: number):
  */
 export function audienceName(value: unknown): EventAudience | null {
   return typeof value === 'string' && (Object.values(EventAudience) as string[]).includes(value) ? (value as EventAudience) : null;
+}
+
+/** One step of a delivery's timeline: what happened, when (empty when no time is kept for it) and a short detail. */
+export interface DeliveryTimelineStep {
+  readonly label: string;
+  readonly time: string;
+  readonly detail: string;
+}
+
+/** Times and labels the timeline needs, already formatted by the page (so this stays free of the time zone). */
+export interface DeliveryTimelineText {
+  readonly queued: string;
+  readonly nextAttempt: string;
+  readonly sent: string;
+  readonly deadLetter: string;
+  readonly channelLabel: (channel: OutboxChannel) => string;
+  readonly format: (value: Date) => string;
+}
+
+/**
+ * The non-personal timeline of one delivery (EDP-48): when it was queued, how many attempts it has had, the next attempt
+ * while it is retrying, when it was sent and by which channel, and the reason it became a dead letter. Only ids, statuses,
+ * times and the short error code the API keeps are used: never the body or the recipient. The API keeps no time per attempt,
+ * so the attempts are a count, not a list of times.
+ */
+export function deliveryTimeline(log: DeliveryLogDto, text: DeliveryTimelineText): readonly DeliveryTimelineStep[] {
+  const steps: DeliveryTimelineStep[] = [
+    { label: text.queued, time: text.format(log.created), detail: '' },
+    { label: $localize`:@@communication.timelineAttempts:Attempts so far: ${log.attempts}:COUNT:`, time: '', detail: '' },
+  ];
+
+  if (log.lastError && log.status !== OutboxStatus.DeadLetter) {
+    steps.push({ label: $localize`:@@communication.timelineLastError:Last error`, time: '', detail: log.lastError });
+  }
+
+  if (log.status === OutboxStatus.Retrying) {
+    steps.push({ label: text.nextAttempt, time: text.format(log.nextAttemptAt), detail: '' });
+  }
+
+  if (log.sentAt) {
+    const via = log.deliveredVia ?? log.channel;
+    steps.push({ label: text.sent, time: text.format(log.sentAt), detail: $localize`:@@communication.timelineDeliveredVia:Delivered via ${text.channelLabel(via)}:CHANNEL:` });
+  }
+
+  if (log.status === OutboxStatus.DeadLetter && log.deadLetteredAt) {
+    const reason = log.lastError ? log.lastError : $localize`:@@communication.timelineNoReason:No reason recorded`;
+    steps.push({ label: text.deadLetter, time: text.format(log.deadLetteredAt), detail: reason });
+  }
+
+  return steps;
 }
