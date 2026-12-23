@@ -10,8 +10,11 @@ using EducationPortal.Application.Parents.Commands.LinkStudent;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoice;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoicePdf;
+using EducationPortal.Application.Parents.Queries.GetMyChildFeeReceipt;
+using EducationPortal.Application.Parents.Queries.GetMyChildFeeReceiptPdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildFees;
 using EducationPortal.Domain.Constants;
+using System.Text;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Shouldly;
@@ -200,6 +203,94 @@ public class ParentFeesTests : TestBase
             TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildFeeInvoicePdfQuery { InvoiceId = Guid.NewGuid() }));
         await Should.ThrowAsync<ModuleNotEnabledException>(() =>
             TestApp.SendAsync<MyChildFeeInvoiceDto>(new GetMyChildFeeInvoiceQuery { StudentId = Guid.NewGuid(), InvoiceId = Guid.NewGuid() }));
+    }
+
+    [Test]
+    public async Task ShouldReturnTheLinkedChildsReceiptAsPdf()
+    {
+        var setUp = await SetUpAsync("Parent Receipt Pdf", "parent-receipt-pdf.localhost");
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(setUp.CampusId, "2026-04");
+        var receipt = await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildFeeReceiptPdfQuery { ReceiptId = receipt.ReceiptId });
+
+        content.ShouldNotBeEmpty();
+        Encoding.ASCII.GetString(content, 0, 5).ShouldBe("%PDF-");
+        fileName.ShouldBe($"{receipt.Number}.pdf");
+    }
+
+    [Test]
+    public async Task ShouldShowTheLinkedChildsReceiptDetail()
+    {
+        var setUp = await SetUpAsync("Parent Receipt Detail", "parent-receipt-detail.localhost");
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(setUp.CampusId, "2026-04");
+        var receipt = await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var detail = await TestApp.SendAsync<FeeReceiptDto>(new GetMyChildFeeReceiptQuery { StudentId = setUp.AliId, ReceiptId = receipt.ReceiptId });
+
+        detail.Number.ShouldBe(receipt.Number);
+        detail.InvoiceNumber.ShouldBe(invoice.Number);
+        detail.Amount.ShouldBe(400m);
+        detail.Reversed.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheReceiptOfAChildNotLinkedToTheParent()
+    {
+        var setUp = await SetUpAsync("Parent Receipt Unlinked", "parent-receipt-unlinked.localhost");
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.RegistrarId, [Roles.Administrator]);
+        var zara = await CollectFeePaymentTests.AdmitAsync("Zara", "Noor", "+15555550703", "Class 1", setUp.CampusId);
+        var zaraInvoice = await InvoiceOfAsync(zara, setUp.CampusId, "2026-05");
+        var zaraReceipt = await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(zaraInvoice.Id, 400m));
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildFeeReceiptPdfQuery { ReceiptId = zaraReceipt.ReceiptId }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<FeeReceiptDto>(new GetMyChildFeeReceiptQuery { StudentId = zara, ReceiptId = zaraReceipt.ReceiptId }));
+    }
+
+    [Test]
+    public async Task ShouldNotFindAReceiptOfAnotherChildOfTheParentOrOfAnotherSchool()
+    {
+        var setUp = await SetUpAsync("Parent Receipt Own School", "parent-receipt-own-school.localhost");
+        var (_, otherCampus) = await CollectFeePaymentTests.SetUpSchoolAsync("Parent Receipt Other School", "parent-receipt-other-school.localhost", "SA", "SAR", "Asia/Riyadh");
+        await CollectFeePaymentTests.AdmitAsync("Omar", "Ali", "+15555550704", "Class 1", otherCampus);
+        var otherInvoice = await CollectFeePaymentTests.BillOneInvoiceAsync(otherCampus, "2026-04");
+        var otherReceipt = await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(otherInvoice.Id, 400m));
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildFeeReceiptPdfQuery { ReceiptId = otherReceipt.ReceiptId }));
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<FeeReceiptDto>(new GetMyChildFeeReceiptQuery { StudentId = setUp.AliId, ReceiptId = otherReceipt.ReceiptId }));
+    }
+
+    [Test]
+    public async Task ShouldNotFindAReceiptThatDoesNotExist()
+    {
+        var setUp = await SetUpAsync("Parent Receipt Missing", "parent-receipt-missing.localhost");
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildFeeReceiptPdfQuery { ReceiptId = Guid.NewGuid() }));
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<FeeReceiptDto>(new GetMyChildFeeReceiptQuery { StudentId = setUp.AliId, ReceiptId = Guid.NewGuid() }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheReceiptPdfAndDetailWhenTheFeesModuleIsOff()
+    {
+        var school = await TestApp.AddSchoolAsync("Parent Receipts Module Off", "parent-receipts-module-off.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@parent-receipts-module-off.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildFeeReceiptPdfQuery { ReceiptId = Guid.NewGuid() }));
+        await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<FeeReceiptDto>(new GetMyChildFeeReceiptQuery { StudentId = Guid.NewGuid(), ReceiptId = Guid.NewGuid() }));
     }
 
     /// <summary>
