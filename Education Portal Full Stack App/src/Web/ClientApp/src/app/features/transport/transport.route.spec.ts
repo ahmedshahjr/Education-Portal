@@ -32,7 +32,11 @@ async function setup(moduleCodes: ModuleCode[], grantView: boolean) {
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: API_BASE_URL, useValue: '' },
-      provideRouter([{ path: '', component: ScreenStub }, { path: 'transport', canActivate: transportRoute().canActivate, component: ScreenStub }]),
+      provideRouter([
+        { path: '', component: ScreenStub },
+        { path: 'access-denied', component: ScreenStub },
+        { path: 'transport', canActivate: transportRoute().canActivate, component: ScreenStub },
+      ]),
     ],
   });
   TestBed.inject(ModulesService).set(moduleCodes);
