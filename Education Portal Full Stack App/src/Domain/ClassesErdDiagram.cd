@@ -1845,5 +1845,12 @@
       <FileName>Enums\LibraryLoanStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
+  <Class Name="EducationPortal.Domain.Entities.CountryPackStatutoryRate" Collapsed="true">
+    <Position X="0.5" Y="151.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\CountryPackStatutoryRate.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

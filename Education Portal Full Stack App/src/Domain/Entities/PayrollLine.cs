@@ -13,7 +13,7 @@ public class PayrollLine : BaseEntity, ITenantOwned
         // For EF Core.
     }
 
-    private PayrollLine(int schoolId, int userDetailsId, decimal basic, decimal unpaidLeave, decimal loanDeductions)
+    private PayrollLine(int schoolId, int userDetailsId, decimal basic, decimal unpaidLeave, decimal loanDeductions, decimal statutoryDeductions)
     {
         SchoolId = schoolId;
         UserDetailsId = userDetailsId;
@@ -21,23 +21,37 @@ public class PayrollLine : BaseEntity, ITenantOwned
         Allowances = 0m;
         UnpaidLeave = unpaidLeave;
         LoanDeductions = loanDeductions;
-        NetPay = Basic + Allowances - UnpaidLeave - LoanDeductions;
+        StatutoryDeductions = statutoryDeductions;
+        NetPay = Basic + Allowances - UnpaidLeave - LoanDeductions - StatutoryDeductions;
     }
 
-    internal static PayrollLine Create(int schoolId, int userDetailsId, decimal basic, decimal unpaidLeave, decimal loanDeductions) =>
-        new(schoolId, userDetailsId, basic, unpaidLeave, loanDeductions);
+    internal static PayrollLine Create(int schoolId, int userDetailsId, decimal basic, decimal unpaidLeave, decimal loanDeductions, decimal statutoryDeductions) =>
+        new(schoolId, userDetailsId, basic, unpaidLeave, loanDeductions, statutoryDeductions);
 
     /// <summary>
-    /// The unpaid leave deduction of one month: the basic pay divided by the calendar days of the month, times the unpaid
-    /// leave days in that month, rounded to 2 decimals (away from zero).
+    /// The unpaid leave deduction of one month: the basic pay divided by the working days of the month, times the unpaid
+    /// working days, rounded to 2 decimals (away from zero). A month with no working day deducts nothing.
     /// </summary>
-    public static decimal UnpaidLeaveAmount(decimal basic, int unpaidDays, int daysInMonth)
+    public static decimal UnpaidLeaveAmount(decimal basic, int unpaidWorkingDays, int workingDaysInMonth)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(unpaidDays);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(unpaidDays, daysInMonth);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(daysInMonth);
+        ArgumentOutOfRangeException.ThrowIfNegative(unpaidWorkingDays);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(unpaidWorkingDays, workingDaysInMonth);
+        if (workingDaysInMonth == 0)
+        {
+            return 0m;
+        }
 
-        return Math.Round(basic * unpaidDays / daysInMonth, 2, MidpointRounding.AwayFromZero);
+        return Math.Round(basic * unpaidWorkingDays / workingDaysInMonth, 2, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>
+    /// The statutory deductions of one month: each active rate of the pack as a percentage of basic pay, summed and rounded to
+    /// 2 decimals (away from zero). No rate configured means 0.
+    /// </summary>
+    public static decimal StatutoryAmount(decimal basic, IEnumerable<decimal> ratePercents)
+    {
+        var total = ratePercents.Sum(rate => basic * rate / 100m);
+        return Math.Round(total, 2, MidpointRounding.AwayFromZero);
     }
 
     public int SchoolId { get; private set; }
@@ -59,6 +73,9 @@ public class PayrollLine : BaseEntity, ITenantOwned
     /// <summary>The loan instalments due this month, summed.</summary>
     public decimal LoanDeductions { get; private set; }
 
-    /// <summary>Basic pay plus allowances, less the unpaid leave and the loan deductions. Never negative.</summary>
+    /// <summary>The statutory deductions of the country pack (see <see cref="StatutoryAmount"/>). 0 when the pack has no rate.</summary>
+    public decimal StatutoryDeductions { get; private set; }
+
+    /// <summary>Basic pay plus allowances, less the unpaid leave, the loan and the statutory deductions. Never negative.</summary>
     public decimal NetPay { get; private set; }
 }
