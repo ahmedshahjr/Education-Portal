@@ -1,26 +1,60 @@
 <app-page-header
   title="Student import history"
   i18n-title="@@history.title"
-  subtitle="Every import of a student file, with its counts. A refused file can be downloaded as an error report."
+  subtitle="Every import of a student file, with its counts. A failed file can be downloaded as an error report."
   i18n-subtitle="@@history.subtitle"
 ></app-page-header>
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <mat-form-field appearance="outline">
-      <mat-label i18n="@@history.campus">Campus</mat-label>
-      <mat-select [value]="campusId()" (valueChange)="filterBy($event)">
-        <mat-option value="" i18n="@@history.allCampuses">All campuses</mat-option>
-        @for (campus of campusList(); track campus.id) {
-          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+    <div class="history__filters">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@history.campus">Campus</mat-label>
+        <mat-select [value]="campusId()" (valueChange)="filterBy($event)">
+          <mat-option value="" i18n="@@history.allCampuses">All campuses</mat-option>
+          @for (campus of campusList(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@history.status">Status</mat-label>
+        <mat-select [value]="outcome()" (valueChange)="filterByOutcome($event)">
+          <mat-option value="" i18n="@@history.statusAll">All statuses</mat-option>
+          <mat-option value="Imported" i18n="@@history.outcomeImported">Completed</mat-option>
+          <mat-option value="Refused" i18n="@@history.outcomeRefused">Failed</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@history.importedFrom">Imported from</mat-label>
+        <input matInput [matDatepicker]="fromPicker" [value]="importedFrom()" (dateChange)="setImportedFrom($event.value)" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+        <mat-datepicker #fromPicker />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@history.importedTo">Imported to</mat-label>
+        <input matInput [matDatepicker]="toPicker" [value]="importedTo()" (dateChange)="setImportedTo($event.value)" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+        <mat-datepicker #toPicker />
+      </mat-form-field>
+    </div>
+
+    @if (rangeInvalid()) {
+      <p class="history__range-error" role="alert" i18n="@@history.rangeInvalid">The end date must be on or after the start date.</p>
+    }
 
     @if (!loading() && batches().length === 0) {
       <p class="history__empty" i18n="@@history.empty">No student files have been imported yet.</p>
     } @else {
       <table mat-table [dataSource]="batches()" class="history__table">
+        <ng-container matColumnDef="batchId">
+          <th mat-header-cell *matHeaderCellDef i18n="@@history.columnBatchId">Import batch ID</th>
+          <td mat-cell *matCellDef="let batch" class="history__id">{{ batch.batchId }}</td>
+        </ng-container>
+
         <ng-container matColumnDef="importedAt">
           <th mat-header-cell *matHeaderCellDef i18n="@@history.columnImportedAt">Imported at</th>
           <td mat-cell *matCellDef="let batch">{{ batch.importedAt | localDate: 'dateTime' }}</td>
@@ -29,6 +63,11 @@
         <ng-container matColumnDef="campus">
           <th mat-header-cell *matHeaderCellDef i18n="@@history.columnCampus">Campus</th>
           <td mat-cell *matCellDef="let batch">{{ campusName(batch.campusId) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="uploadedBy">
+          <th mat-header-cell *matHeaderCellDef i18n="@@history.columnUploadedBy">Uploaded by</th>
+          <td mat-cell *matCellDef="let batch">{{ batch.uploadedBy ?? '' }}</td>
         </ng-container>
 
         <ng-container matColumnDef="rows">
@@ -47,7 +86,7 @@
         </ng-container>
 
         <ng-container matColumnDef="outcome">
-          <th mat-header-cell *matHeaderCellDef i18n="@@history.columnOutcome">Outcome</th>
+          <th mat-header-cell *matHeaderCellDef i18n="@@history.columnOutcome">Status</th>
           <td mat-cell *matCellDef="let batch">{{ outcomeLabel(batch.outcome) }}</td>
         </ng-container>
 

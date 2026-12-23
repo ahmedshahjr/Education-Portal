@@ -11,4 +11,5 @@ public sealed record UserDetailsDto(
     UserType UserType,
     string? Phone,
     IdentityDocumentType? IdentityDocument = null,
-    string? IdentityNumberMasked = null);
+    string? IdentityNumberMasked = null,
+    DateTimeOffset? IdentityVerifiedAt = null);

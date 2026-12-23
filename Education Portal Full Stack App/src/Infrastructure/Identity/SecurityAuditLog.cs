@@ -46,7 +46,8 @@ internal sealed class SecurityAuditLog : ISecurityAuditLog
         SecurityAuditOutcome outcome,
         string? actorUserId = null,
         string? targetType = null,
-        string? targetId = null)
+        string? targetId = null,
+        string? details = null)
     {
         var httpContext = _httpContextAccessor.HttpContext;
         var actor = actorUserId ?? _user.Id;
@@ -61,6 +62,7 @@ internal sealed class SecurityAuditLog : ISecurityAuditLog
             ActorSchoolId = _currentTenant.IsResolved ? _currentTenant.SchoolId : null,
             TargetType = targetType,
             TargetId = targetId,
+            Details = details,
             SourceIp = httpContext?.Connection.RemoteIpAddress?.ToString(),
             UserAgent = Truncate(httpContext?.Request.Headers["User-Agent"].ToString(), MaxUserAgentLength),
             TraceId = Truncate(Activity.Current?.TraceId.ToString() ?? httpContext?.TraceIdentifier, MaxTraceIdLength),

@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@a
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import { AuthService } from '../../core/auth/auth.service';
+import { ToastService } from '../../shared/services/toast.service';
 import { API_BASE_URL, UserType } from '../../web-api-client';
 import { PersonPageComponent } from './person-page.component';
 
@@ -199,6 +201,7 @@ describe('PersonPageComponent, identity document of a Pakistani school', () => {
     const { page, http, fixture } = await render(pakistan);
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    vi.spyOn(TestBed.inject(ToastService), 'success').mockImplementation(() => undefined);
 
     page.form.patchValue({
       firstName: 'Ayesha',
@@ -236,5 +239,178 @@ describe('PersonPageComponent, identity document of a Pakistani school', () => {
 
     expect(fixture.nativeElement.textContent).toContain('The number is not in the format of this document.');
     http.expectNone('/api/UserDetails');
+  });
+});
+
+describe('PersonPageComponent, verified identity number (EDP-27)', () => {
+  const STAFF_PERSON = '0190f3a0-0000-7000-8000-000000000031';
+  const STUDENT_PERSON = '0190f3a0-0000-7000-8000-000000000032';
+  const CNIC_NUMBER = '35202-1234567-1';
+  const pakistan = { code: 'PK', name: 'Pakistan', version: 1, identityDocuments: ['Cnic'] };
+
+  /** The signed-in account: an administrator or not, the rights it holds, and whether it is the Principal. */
+  interface Account {
+    administrator: boolean;
+    rights: { modules: { module: string; rights: { right: string; allCampuses: boolean; campusIds: string[] }[] }[]; isPrincipal: boolean };
+  }
+
+  const editing = (module: string): Account['rights']['modules'] => [{ module, rights: [{ right: 'Edit', allCampuses: true, campusIds: [] }] }];
+
+  /** Opens the page for one person, with the account's rights and the school's country pack, answering each request. */
+  async function renderPerson(person: Record<string, unknown>, account: Account) {
+    TestBed.configureTestingModule({
+      imports: [PersonPageComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: API_BASE_URL, useValue: '' },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: person['id'] }) } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(PersonPageComponent);
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthService).initialize().subscribe();
+    fixture.detectChanges();
+
+    const page = fixture.componentInstance as unknown as PersonPageHost;
+    await vi.waitFor(() => {
+      for (const request of http.match(() => true)) {
+        const url = request.request.url;
+        if (url === '/api/Users/me') {
+          request.flush(json({ id: 'user-1', userName: 'staff', roles: account.administrator ? ['Administrator'] : [], mustChangePassword: false }));
+        } else if (url === '/api/Users/me/rights') {
+          request.flush(json({ ...account.rights, modules: account.rights.modules, isParent: false }));
+        } else if (url.includes('/built-in')) {
+          request.flush(null, { status: 204, statusText: 'No Content' });
+        } else if (url.includes('/CountryPacks/current')) {
+          request.flush(json(pakistan));
+        } else if (url === '/api/UserDetails' || url === '/api/UserDetails?') {
+          request.flush(json([person]));
+        } else {
+          request.flush(json([]));
+        }
+      }
+      fixture.detectChanges();
+      expect(page.loading()).toBe(false);
+    });
+    return { fixture, http, page, root: fixture.nativeElement as HTMLElement };
+  }
+
+  const buttonWithText = (root: HTMLElement, text: string) =>
+    Array.from(root.querySelectorAll('button')).find((button) => button.textContent?.includes(text));
+
+  const control = (root: HTMLElement, name: string) => root.querySelector<HTMLInputElement>(`input[formcontrolname="${name}"]`);
+
+  it('shows Verified and no verify action once the number is verified', async () => {
+    const { root } = await renderPerson(
+      { id: STAFF_PERSON, firstName: 'Ayesha', lastName: 'Khan', userType: UserType.Teacher, identityNumberMasked: '***********67-1', identityVerifiedAt: '2026-12-20T10:00:00Z' },
+      { administrator: false, rights: { modules: editing('Staff'), isPrincipal: false } }
+    );
+
+    expect(root.textContent).toContain('Verified');
+    expect(buttonWithText(root, 'Verify number')).toBeUndefined();
+  });
+
+  it('verifies an unverified number when the account has Edit in Staff, and then shows it verified', async () => {
+    const { fixture, http, root } = await renderPerson(
+      { id: STAFF_PERSON, firstName: 'Ayesha', lastName: 'Khan', userType: UserType.Teacher, identityNumberMasked: '***********67-1' },
+      { administrator: false, rights: { modules: editing('Staff'), isPrincipal: false } }
+    );
+
+    // The confirmation toast is not under test here, so it is not shown.
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'success').mockImplementation(() => undefined);
+    buttonWithText(root, 'Verify number')?.click();
+    http.expectOne({ method: 'POST', url: `/api/UserDetails/${STAFF_PERSON}/identity-number/verify` }).flush(null, { status: 204, statusText: 'No Content' });
+    fixture.detectChanges();
+
+    expect(root.textContent).toContain('Verified');
+    expect(buttonWithText(root, 'Verify number')).toBeUndefined();
+    expect(toast).toHaveBeenCalledWith('Identity number verified.');
+  });
+
+  it('offers no verify action to an account without Edit in Staff', async () => {
+    const { root } = await renderPerson(
+      { id: STAFF_PERSON, firstName: 'Ayesha', lastName: 'Khan', userType: UserType.Teacher, identityNumberMasked: '***********67-1' },
+      { administrator: false, rights: { modules: [], isPrincipal: false } }
+    );
+
+    expect(buttonWithText(root, 'Verify number')).toBeUndefined();
+  });
+
+  it('a student is verified with the Students right, so a Staff-only account has no verify action for a student', async () => {
+    const { root } = await renderPerson(
+      { id: STUDENT_PERSON, firstName: 'Ali', lastName: 'Khan', userType: UserType.Student, identityNumberMasked: '***********67-1' },
+      { administrator: false, rights: { modules: editing('Staff'), isPrincipal: false } }
+    );
+
+    expect(buttonWithText(root, 'Verify number')).toBeUndefined();
+  });
+
+  it('locks a verified number for an account that is neither an administrator nor the Principal', async () => {
+    const { root } = await renderPerson(
+      { id: STAFF_PERSON, firstName: 'Ayesha', lastName: 'Khan', userType: UserType.Teacher, identityDocument: 'Cnic', identityNumberMasked: '***********67-1', identityVerifiedAt: '2026-12-20T10:00:00Z' },
+      { administrator: false, rights: { modules: editing('Staff'), isPrincipal: false } }
+    );
+
+    expect(control(root, 'identityNumber')?.disabled).toBe(true);
+    expect(control(root, 'identityOverrideReason')).toBeNull();
+    expect(root.textContent).toContain('Only an administrator or the Principal can change it.');
+  });
+
+  it('an administrator changes a verified number only with a reason, and the reason is sent', async () => {
+    const { fixture, http, page } = await renderPerson(
+      { id: STAFF_PERSON, firstName: 'Ayesha', lastName: 'Khan', userType: UserType.Teacher, identityDocument: 'Cnic', identityNumberMasked: '***********67-1', identityVerifiedAt: '2026-12-20T10:00:00Z' },
+      { administrator: true, rights: { modules: [], isPrincipal: false } }
+    );
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    page.form.patchValue({ identityDocument: 'Cnic', identityNumber: '35202-7654321-9' });
+    fixture.detectChanges();
+    expect(page.form.invalid).toBe(true);
+    page.save();
+    http.expectNone({ method: 'PUT', url: `/api/UserDetails/${STAFF_PERSON}` });
+
+    page.form.patchValue({ identityOverrideReason: '  Typing error on the form  ' });
+    fixture.detectChanges();
+    expect(page.form.invalid).toBe(false);
+    page.save();
+
+    const request = http.expectOne({ method: 'PUT', url: `/api/UserDetails/${STAFF_PERSON}` });
+    expect(JSON.parse(request.request.body as string)).toMatchObject({
+      identityDocument: 'Cnic',
+      identityNumber: '35202-7654321-9',
+      identityOverrideReason: 'Typing error on the form',
+    });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/people']));
+  });
+
+  it('the Principal may change a verified number with a reason, and sees the reason field', async () => {
+    const { fixture, http, page, root } = await renderPerson(
+      { id: STAFF_PERSON, firstName: 'Ayesha', lastName: 'Khan', userType: UserType.Teacher, identityDocument: 'Cnic', identityNumberMasked: '***********67-1', identityVerifiedAt: '2026-12-20T10:00:00Z' },
+      { administrator: false, rights: { modules: editing('Staff'), isPrincipal: true } }
+    );
+
+    expect(control(root, 'identityOverrideReason')).not.toBeNull();
+    page.form.patchValue({ identityDocument: 'Cnic', identityNumber: CNIC_NUMBER });
+    fixture.detectChanges();
+    expect(page.form.invalid).toBe(true);
+    // Save marks the form touched, so the reason's error shows, as it does for the user.
+    page.save();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Give the reason for changing a verified number.');
+    http.expectNone({ method: 'PUT', url: `/api/UserDetails/${STAFF_PERSON}` });
+  });
+
+  it('a verified number that is not changed needs no reason', async () => {
+    const { fixture, page } = await renderPerson(
+      { id: STAFF_PERSON, firstName: 'Ayesha', lastName: 'Khan', userType: UserType.Teacher, identityDocument: 'Cnic', identityNumberMasked: '***********67-1', identityVerifiedAt: '2026-12-20T10:00:00Z' },
+      { administrator: true, rights: { modules: [], isPrincipal: false } }
+    );
+
+    page.form.patchValue({ lastName: 'Changed' });
+    fixture.detectChanges();
+    expect(page.form.invalid).toBe(false);
   });
 });

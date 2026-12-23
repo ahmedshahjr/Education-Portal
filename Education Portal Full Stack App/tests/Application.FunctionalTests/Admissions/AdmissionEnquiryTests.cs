@@ -201,6 +201,7 @@ public class AdmissionEnquiryTests : TestBase
         CampusId = campus,
         Level = ClassLevel.Class1,
         Channel = EnquiryChannel.Phone,
+        DateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-8),
         ChildName = "Test Child",
         ParentName = "Test Parent",
         Phone = "+15555550100",
