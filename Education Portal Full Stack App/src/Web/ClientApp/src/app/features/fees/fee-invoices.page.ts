@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { paymentMethodLabel } from './fee-counter.logic';
 import { problemMessages } from '../../core/http/problem-details';
+import { saveFile } from '../../shared/files/save-file';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
@@ -305,12 +306,7 @@ export class FeeInvoicesPage {
   }
 
   private saveFile(data: Blob, fileName: string): void {
-    const url = URL.createObjectURL(data);
-    const link = this.document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+    saveFile(this.document, data, fileName);
   }
 
   protected accrueLateFines(): void {

@@ -48,6 +48,7 @@ public class GetFeeReceiptsQueryHandler
             from r in query
             join i in _context.FeeInvoices.AsNoTracking() on r.FeeInvoiceId equals i.Id
             join c in _context.Campuses.AsNoTracking() on r.CampusId equals c.Id
+            join p in _context.UserDetails.AsNoTracking() on i.StudentUserDetailsId equals p.Id
             orderby r.Created descending
             select new FeeReceiptDto(
                 r.PublicId,
@@ -59,7 +60,9 @@ public class GetFeeReceiptsQueryHandler
                 r.Method,
                 r.ReceivedOn,
                 r.Reference,
-                _context.FeeReceiptReversals.Any(v => v.FeeReceiptId == r.Id)))
+                _context.FeeReceiptReversals.Any(v => v.FeeReceiptId == r.Id),
+                p.FirstName + " " + p.LastName,
+                r.CollectedBy))
             .ToListAsync(cancellationToken);
     }
 }
