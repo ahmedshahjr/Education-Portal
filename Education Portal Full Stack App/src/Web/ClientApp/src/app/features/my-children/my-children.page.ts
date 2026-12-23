@@ -80,7 +80,7 @@ export class MyChildrenPage {
   protected readonly academicYearFilter = signal('');
   protected readonly statusFilter = signal<'all' | 'open' | 'paid'>('all');
   protected readonly academicYears = computed(() =>
-    [...new Set((this.fees()?.invoices ?? []).map((invoice) => invoice.academicYear))].sort(),
+    [...new Set((this.fees()?.invoices ?? []).map((invoice) => invoice.academicYear))].sort((a, b) => a.localeCompare(b)),
   );
   protected readonly filteredInvoices = computed(() => {
     const invoices = this.fees()?.invoices ?? [];

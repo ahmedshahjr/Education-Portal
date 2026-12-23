@@ -99,6 +99,31 @@ const openFeesTab = (element: HTMLElement) => {
 /** The text of the invoices list, without the receipts. */
 const invoiceList = (element: HTMLElement) => element.querySelector('[aria-label="Invoices"]')?.textContent ?? '';
 
+/** Loads the children, their attendance, homework and fees, and opens the Fees tab with the invoices listed. */
+const loadFeesTab = async (view: ReturnType<typeof setup>) => {
+  const { fixture, http, element } = view;
+  fixture.detectChanges();
+  (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+
+  await vi.waitFor(async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    openFeesTab(element);
+    fixture.detectChanges();
+    expect(invoiceList(element)).toContain('INV-2026-0001');
+  });
+  return view;
+};
+
+/** Clicks View details on the invoice INV-2026-0001. */
+const viewFirstInvoice = (element: HTMLElement) => {
+  const row = [...element.querySelectorAll<HTMLElement>('[aria-label="Invoices"] li')].find((li) => li.textContent?.includes('INV-2026-0001'));
+  [...row!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('View details'))?.click();
+};
+
 /** Picks an option of the filter whose label contains `label`. Angular Material draws the options in an overlay on the body. */
 const pickFilter = async (fixture: ComponentFixture<unknown>, element: HTMLElement, label: string, option: string) => {
   const field = [...element.querySelectorAll<HTMLElement>('mat-form-field')].find((f) => f.textContent?.includes(label));
@@ -244,24 +269,12 @@ describe('MyChildrenPage', () => {
     });
   });
   it('shows the balance summary in the campus currency and narrows the invoices by status on the client', async () => {
-    const { fixture, http, element } = setup();
-    fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
-
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      openFeesTab(element);
-      fixture.detectChanges();
-      const text = element.textContent ?? '';
-      expect(text).toContain('Total due');
-      expect(text).toContain('600.00 PKR');
-      expect(text).toContain('Paid this year');
-      expect(invoiceList(element)).toContain('INV-2025-0007');
-    });
+    const { fixture, element } = await loadFeesTab(setup());
+    const text = element.textContent ?? '';
+    expect(text).toContain('Total due');
+    expect(text).toContain('600.00 PKR');
+    expect(text).toContain('Paid this year');
+    expect(invoiceList(element)).toContain('INV-2025-0007');
 
     await pickFilter(fixture, element, 'Status', 'Paid');
     expect(invoiceList(element)).toContain('INV-2025-0007');
@@ -273,23 +286,8 @@ describe('MyChildrenPage', () => {
   });
 
   it('opens one invoice with its lines and the payments made against it, read only', async () => {
-    const { fixture, http, element } = setup();
-    fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
-
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      openFeesTab(element);
-      fixture.detectChanges();
-      expect(invoiceList(element)).toContain('INV-2026-0001');
-    });
-
-    const row = [...element.querySelectorAll<HTMLElement>('[aria-label="Invoices"] li')].find((li) => li.textContent?.includes('INV-2026-0001'));
-    [...row!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('View details'))?.click();
+    const { fixture, http, element } = await loadFeesTab(setup());
+    viewFirstInvoice(element);
 
     (await expectRequest(http, '/api/Parents/me/children/c-1/fees/invoices/i-1')).flush(
       json({ invoice: feesAli.invoices[0], lines: [{ code: 'TUITION', name: 'Tuition', amount: 1000, discount: 0, net: 1000 }], payments: feesAli.receipts }),
@@ -308,23 +306,8 @@ describe('MyChildrenPage', () => {
   });
 
   it('shows a refusal of the invoice detail as a message and no detail', async () => {
-    const { fixture, http, element } = setup();
-    fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
-
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      openFeesTab(element);
-      fixture.detectChanges();
-      expect(invoiceList(element)).toContain('INV-2026-0001');
-    });
-
-    const row = [...element.querySelectorAll<HTMLElement>('[aria-label="Invoices"] li')].find((li) => li.textContent?.includes('INV-2026-0001'));
-    [...row!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('View details'))?.click();
+    const { fixture, http, element } = await loadFeesTab(setup());
+    viewFirstInvoice(element);
 
     (await expectRequest(http, '/api/Parents/me/children/c-1/fees/invoices/i-1')).flush(
       json({ title: 'Forbidden', status: 403, detail: 'Not allowed' }),
