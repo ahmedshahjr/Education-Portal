@@ -2556,6 +2556,8 @@
     "myChildren.attendanceError": "تعذر تحميل الحضور",
     "myChildren.attendanceLabel": "الحضور حسب المادة",
     "myChildren.childLabel": "الطالب",
+    "myChildren.householdLabel": "الأسرة",
+    "myChildren.householdCampus": "الفرع {$INTERPOLATION}",
     "myChildren.homeworkDue": "الموعد {$INTERPOLATION}",
     "myChildren.homeworkEmpty": "لم يُنشر أي واجب منزلي",
     "myChildren.homeworkError": "تعذر تحميل الواجبات المنزلية",

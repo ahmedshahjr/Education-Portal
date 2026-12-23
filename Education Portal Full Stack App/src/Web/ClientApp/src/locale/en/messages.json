@@ -2574,6 +2574,8 @@
     "myChildren.attendanceError": "Attendance could not be loaded",
     "myChildren.attendanceLabel": "Attendance per course",
     "myChildren.childLabel": "Child",
+    "myChildren.householdLabel": "Household",
+    "myChildren.householdCampus": "Campus {$INTERPOLATION}",
     "myChildren.homeworkDue": "Due {$INTERPOLATION}",
     "myChildren.homeworkEmpty": "No homework published",
     "myChildren.homeworkError": "Homework could not be loaded",
