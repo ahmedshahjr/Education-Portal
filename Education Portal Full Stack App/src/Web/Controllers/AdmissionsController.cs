@@ -26,10 +26,27 @@ public class AdmissionsController(
 {
     [HttpGet("enquiries")]
     [EndpointSummary("List admission enquiries")]
-    [EndpointDescription("Returns the enquiries on the campuses the user may view, newest first, optionally one status. Needs the Admissions module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<AdmissionEnquiryDto>>> GetEnquiries([FromQuery] EnquiryStatus? status, CancellationToken cancellationToken)
+    [EndpointDescription("Returns the enquiries on the campuses the user may view, newest first. Optional filters combine: search (child name, parent name or phone), campus, grade, status, channel and a submitted-date range. Needs the Admissions module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<AdmissionEnquiryDto>>> GetEnquiries(
+        [FromQuery] string? search,
+        [FromQuery] Guid? campusId,
+        [FromQuery] ClassLevel? level,
+        [FromQuery] EnquiryStatus? status,
+        [FromQuery] EnquiryChannel? channel,
+        [FromQuery] DateOnly? submittedFrom,
+        [FromQuery] DateOnly? submittedTo,
+        CancellationToken cancellationToken)
     {
-        var query = new GetAdmissionEnquiriesQuery { Status = status };
+        var query = new GetAdmissionEnquiriesQuery
+        {
+            Search = search,
+            CampusId = campusId,
+            Level = level,
+            Status = status,
+            Channel = channel,
+            SubmittedFrom = submittedFrom,
+            SubmittedTo = submittedTo,
+        };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getEnquiries.Handle(query, cancellationToken));
     }
