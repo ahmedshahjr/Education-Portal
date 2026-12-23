@@ -610,7 +610,7 @@ export const routes: Routes = [
       },
       {
         path: 'events',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.Create)],
         loadComponent: () =>
           import('./features/school-events/school-events.page').then(
             (m) => m.SchoolEventsPage,

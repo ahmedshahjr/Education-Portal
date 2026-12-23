@@ -57,3 +57,17 @@ public class AttendanceCorrectionAuditConfiguration : IEntityTypeConfiguration<A
         builder.HasIndex(a => new { a.SchoolId, a.RegisterId, a.ChangedAt });
     }
 }
+
+public class AttendanceRegisterLockChangeConfiguration : IEntityTypeConfiguration<AttendanceRegisterLockChange>
+{
+    public void Configure(EntityTypeBuilder<AttendanceRegisterLockChange> builder)
+    {
+        builder.Property(a => a.Reason).HasMaxLength(AttendanceRegisterLockChange.ReasonMaxLength);
+        builder.HasOne<AttendanceRegister>().WithMany().HasForeignKey(a => a.RegisterId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(a => a.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(a => a.ChangedByUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // The lock history of one register, read in order of the change (EDP-34).
+        builder.HasIndex(a => new { a.SchoolId, a.RegisterId, a.ChangedAt });
+    }
+}
