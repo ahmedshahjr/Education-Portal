@@ -11,6 +11,7 @@ using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
 using EducationPortal.Application.Inventory.Queries.GetActiveAssetCustody;
 using EducationPortal.Application.Inventory.Queries.GetAssetCustodyHistory;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
+using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 using EducationPortal.Application.Inventory.Commands.WriteOffIssuedInventoryUnit;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
@@ -314,6 +315,38 @@ public class InventoryTests : TestBase
         // A returned asset drops out of the list.
         await TestApp.SendAsync(new ReturnAssetCustodyCommand { UnitId = laptop, NeedsRepair = false });
         (await ListCustodyAsync(campus)).Select(h => h.SerialNumber).ShouldBe(["CAM-CL-1"]);
+    }
+
+    [Test]
+    public async Task ShouldShowTheHolderDepartmentFromTheStaffRecordInTheCustodyList()
+    {
+        var school = await SetUpSchoolAsync("Inventory Custody Department", "inventory-custody-department.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var clerk = await TestApp.PersonAsync(school.Id, "Omar", UserType.Staff, "Farooq");
+        var teacher = await StaffAsync(school.Id, "Sara", "Ahmed");
+        await TestApp.SendAsync<Guid>(new OnboardStaffCommand
+        {
+            UserDetailsId = clerk,
+            CampusId = campus,
+            Track = StaffTrack.NonTeaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = new DateOnly(1990, 4, 12),
+            JoiningDate = new DateOnly(2020, 8, 1),
+            Department = NonTeachingDepartment.Accounts,
+            Designation = "Accounts Clerk",
+            ShiftRoster = ShiftRoster.Morning,
+        });
+        var laptop = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "LAP-DEP-1", Name = "Laptop", Category = "IT" });
+        var printer = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "PRN-DEP-1", Name = "Printer", Category = "Office" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = laptop, HolderId = clerk, IssueCondition = "Good" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = printer, HolderId = teacher, IssueCondition = "Good" });
+
+        var held = await ListCustodyAsync(campus);
+
+        // The clerk's department comes from the staff record; a teacher with no staff record has none.
+        held.Single(h => h.SerialNumber == "LAP-DEP-1").HolderDepartment.ShouldBe(NonTeachingDepartment.Accounts);
+        held.Single(h => h.SerialNumber == "PRN-DEP-1").HolderDepartment.ShouldBeNull();
     }
 
     [Test]

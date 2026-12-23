@@ -1212,7 +1212,6 @@
     "inventory.chooseCampus": "Choose a campus",
     "inventory.chooseCampusDescription": "Assets are kept per campus. Choose one to see its register.",
     "inventory.column.category": "Category",
-    "inventory.column.holder": "Held by",
     "inventory.column.name": "Item",
     "inventory.column.serial": "Serial number",
     "inventory.column.status": "Status",
@@ -1277,9 +1276,9 @@
     "inventory.column.campus": "Campus",
     "inventory.custody.blocksExit": "Blocks HR exit",
     "inventory.custody.column.daysHeld": "Days held",
-    "inventory.custody.column.holder": "Staff member",
+    "inventory.custody.column.holder": "Staff name",
     "inventory.custody.column.hrExit": "HR exit impact",
-    "inventory.custody.column.issued": "Handed over",
+    "inventory.custody.column.issued": "Issued date",
     "inventory.custody.column.userType": "Staff type",
     "inventory.custody.empty": "Nobody holds an asset",
     "inventory.custody.emptyDescription": "Every asset of this campus is available, in maintenance or retired.",
@@ -2891,6 +2890,10 @@
     "payrollRuns.column.approvedBy": "Approved by",
     "payrollRuns.column.status": "Status",
     "payrollRuns.column.actions": "Actions",
-    "payrollRuns.notApproved": "Not approved yet"
+    "payrollRuns.notApproved": "Not approved yet",
+    "inventory.column.assetTag": "Asset tag / serial #",
+    "inventory.column.custodian": "Current custodian",
+    "inventory.column.warrantyExpiry": "Warranty expiry",
+    "inventory.custody.column.department": "Department"
   }
 }
