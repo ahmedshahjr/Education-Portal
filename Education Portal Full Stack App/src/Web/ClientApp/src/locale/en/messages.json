@@ -683,6 +683,8 @@
     "dashboard.kpi.activeEnrolments": "Active enrolments",
     "dashboard.kpi.todaysAbsences": "Absences today",
     "dashboard.kpi.viewAcademic": "Academic coordinator",
+    "dashboard.kpi.openEnquiries": "Open enquiries",
+    "dashboard.kpi.viewAdmissions": "Admissions",
     "dashboard.kpi.feesCollected": "Fees collected",
     "dashboard.kpi.periodFrom": "From",
     "dashboard.kpi.periodTo": "To",
