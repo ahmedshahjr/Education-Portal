@@ -62,20 +62,20 @@ describe('transport route guard', () => {
     expect(router.url).toBe('/transport');
   });
 
-  it('sends the user home when the Transport module is off for the school', async () => {
+  it('sends the user to access denied when the Transport module is off for the school', async () => {
     const router = await setup([ModuleCode.School], true);
 
     await router.navigateByUrl('/transport');
 
-    expect(router.url).toBe('/');
+    expect(router.url).toBe('/access-denied');
   });
 
-  it('sends the user home when they have no View right in Transport', async () => {
+  it('sends the user to access denied when they have no View right in Transport', async () => {
     const router = await setup([ModuleCode.Transport], false);
 
     await router.navigateByUrl('/transport');
 
-    expect(router.url).toBe('/');
+    expect(router.url).toBe('/access-denied');
   });
 
   it('is guarded by the Transport module code', () => {
