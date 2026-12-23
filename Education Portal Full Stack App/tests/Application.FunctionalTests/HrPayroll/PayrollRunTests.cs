@@ -10,11 +10,13 @@ using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.GetEmployeeLoans;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRun;
+using EducationPortal.Application.HrPayroll.Queries.ExportPayrollBankFile;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRuns;
 using EducationPortal.Application.HrPayroll.Queries.GetPayslip;
 using EducationPortal.Application.StaffProfiles.Commands.DecideSalaryChange;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 using EducationPortal.Application.StaffProfiles.Commands.RequestSalaryChange;
+using EducationPortal.Application.StaffProfiles.Commands.SetStaffSecureDetails;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -263,6 +265,104 @@ public class PayrollRunTests : TestBase
 
         TestApp.UseTenant(school.Id);
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new GetPayslipQuery { RunId = run, StaffId = sana }));
+    }
+
+    [Test]
+    public async Task ShouldExportTheNetPayAndTheDecryptedAccountOfEachStaffMemberOnceApproved()
+    {
+        var school = await SetUpSchoolAsync("Bank File Happy", "bank-file-happy.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        var bilal = await PaidStaffAsync(school, campus, "Bilal", 500m);
+        await SetIbanAsync(school, hina, "GB82 WEST 1234 5698 7654 32");
+        await SetIbanAsync(school, bilal, "DE89 3704 0044 0532 0130 00");
+        var run = await PrepareAsync(campus, RunMonth);
+
+        // A draft can still change, so its bank file is refused.
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ExportPayrollBankFileQuery { RunId = run }));
+
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+
+        var file = await TestApp.SendAsync<PayrollBankFileDto>(new ExportPayrollBankFileQuery { RunId = run });
+        file.BillingMonth.ShouldBe(FebruaryFirst);
+        var lines = file.Csv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        lines.Length.ShouldBe(3, "one header and one line per staff member");
+        lines[0].ShouldBe(PayrollBankCsv.Header);
+        lines.ShouldContain(line => line.Contains("Hina Staff,GB82WEST12345698765432,1000.00,2027-02,Payroll 2027-02", StringComparison.Ordinal));
+        lines.ShouldContain(line => line.Contains("Bilal Staff,DE89370400440532013000,500.00,2027-02,Payroll 2027-02", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheBankFileWhenAStaffMemberHasNoAccount()
+    {
+        var school = await SetUpSchoolAsync("Bank File Missing", "bank-file-missing.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await PaidStaffAsync(school, campus, "Bilal", 500m);
+        await SetIbanAsync(school, hina, "GB82 WEST 1234 5698 7654 32");
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ExportPayrollBankFileQuery { RunId = run }));
+    }
+
+    [Test]
+    public async Task ShouldNotExportTheBankFileOfAnotherSchool()
+    {
+        var one = await SetUpSchoolAsync("Bank File Isolation One", "bank-iso-one.localhost");
+        var two = await SetUpSchoolAsync("Bank File Isolation Two", "bank-iso-two.localhost");
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        var omar = await PaidStaffAsync(two, campusOfTwo, "Omar", 900m);
+        await SetIbanAsync(two, omar, "GB82 WEST 1234 5698 7654 32");
+        var runOfTwo = await PrepareAsync(campusOfTwo, RunMonth);
+        AsApprover(two);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = runOfTwo });
+
+        TestApp.UseTenant(one.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new ExportPayrollBankFileQuery { RunId = runOfTwo }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheBankFileWithoutTheExportRight()
+    {
+        var school = await SetUpSchoolAsync("Bank File Rights", "bank-file-rights.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await SetIbanAsync(school, hina, "GB82 WEST 1234 5698 7654 32");
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+
+        var viewerId = await TestApp.RunAsUserAsync(school.Id, "viewer@bank-file-rights.localhost", TestApp.AdministratorPassword, []);
+        await GiveViewWithoutCreateAsync(school.Id, viewerId);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new ExportPayrollBankFileQuery { RunId = run }));
+    }
+
+    /// <summary>Sets the bank account of a paid staff member as the administrator, through the encrypted-details command.</summary>
+    private static async Task SetIbanAsync(PayrollSchool school, Guid person, string iban)
+    {
+        AsAdmin(school);
+        var profile = await StaffProfileIdAsync(school.Id, person);
+        await TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = profile, Iban = iban });
+    }
+
+    private static async Task<Guid> StaffProfileIdAsync(int schoolId, Guid person)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await (
+            from profile in context.StaffProfiles
+            join staff in context.UserDetails on profile.UserDetailsId equals staff.Id
+            where profile.SchoolId == schoolId && staff.PublicId == person
+            select profile.PublicId)
+            .SingleAsync();
     }
 
     /// <summary>
