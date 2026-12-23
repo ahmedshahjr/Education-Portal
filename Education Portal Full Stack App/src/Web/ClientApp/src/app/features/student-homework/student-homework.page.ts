@@ -6,8 +6,8 @@ import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { AssignmentSubmissionMode, MyHomeworkDto, StudentPortalClient } from '../../web-api-client';
-import { HOMEWORK_FILE_ACCEPT, homeworkFileProblem, HomeworkFileProblem } from './homework-file.rules';
+import { AssignmentSubmissionMode, HomeworkFileInfoDto, MyHomeworkDto, StudentPortalClient } from '../../web-api-client';
+import { HOMEWORK_FILE_ACCEPT, HOMEWORK_FILE_MAX_COUNT, homeworkFileProblem, HomeworkFileProblem } from './homework-file.rules';
 import { downloadFileName, HomeworkFileApi, saveDownload } from './homework-file.api';
 
 /**
@@ -33,6 +33,9 @@ export class StudentHomeworkPage {
   protected readonly fileError = signal<string | null>(null);
   protected readonly uploadingId = signal<string | null>(null);
   protected readonly downloadingId = signal<string | null>(null);
+  /** The files the student uploaded for each homework, by assignment id, oldest first. */
+  protected readonly files = signal<Readonly<Record<string, readonly HomeworkFileInfoDto[]>>>({});
+  protected readonly maxFiles = HOMEWORK_FILE_MAX_COUNT;
 
   protected readonly submissionMode = AssignmentSubmissionMode;
   protected readonly fileAccept = HOMEWORK_FILE_ACCEPT;
@@ -44,8 +47,23 @@ export class StudentHomeworkPage {
   protected load(): void {
     this.loadError.set(null);
     this.studentPortal.getMyHomework().subscribe({
-      next: (items) => this.assignments.set(items),
+      next: (items) => {
+        this.assignments.set(items);
+        items.filter((item) => item.submissionMode === AssignmentSubmissionMode.DigitalUpload).forEach((item) => this.loadFiles(item.id));
+      },
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+    });
+  }
+
+  /** The student's files for one homework, shown under the upload control. */
+  protected filesOf(assignmentId: string): readonly HomeworkFileInfoDto[] {
+    return this.files()[assignmentId] ?? [];
+  }
+
+  private loadFiles(assignmentId: string): void {
+    this.studentPortal.getMyHomeworkFiles(assignmentId).subscribe({
+      next: (list) => this.files.update((all) => ({ ...all, [assignmentId]: list })),
+      error: (error: unknown) => this.fileError.set(problemMessages(error)[0]),
     });
   }
 
@@ -75,6 +93,10 @@ export class StudentHomeworkPage {
     }
 
     this.fileError.set(null);
+    if (this.filesOf(item.id).length >= HOMEWORK_FILE_MAX_COUNT) {
+      this.fileError.set($localize`:@@studentHomework.fileLimit:A homework takes at most three files. Remove one before you upload another.`);
+      return;
+    }
     const problem = await homeworkFileProblem(file);
     if (problem) {
       this.fileError.set(fileProblemMessage(problem));
@@ -85,7 +107,7 @@ export class StudentHomeworkPage {
     this.homeworkFiles.upload(item.id, file).subscribe({
       next: () => {
         this.uploadingId.set(null);
-        this.load();
+        this.loadFiles(item.id);
       },
       error: (error: unknown) => {
         this.uploadingId.set(null);
@@ -94,11 +116,11 @@ export class StudentHomeworkPage {
     });
   }
 
-  /** Downloads the student's own file for the assignment (EDP-61). */
-  protected downloadFile(item: MyHomeworkDto): void {
+  /** Downloads one of the student's own files for the assignment (EDP-61). */
+  protected downloadFile(item: MyHomeworkDto, file: HomeworkFileInfoDto): void {
     this.fileError.set(null);
     this.downloadingId.set(item.id);
-    this.homeworkFiles.download(item.id).subscribe({
+    this.homeworkFiles.download(item.id, file.id).subscribe({
       next: (response) => {
         this.downloadingId.set(null);
         if (response.body) {

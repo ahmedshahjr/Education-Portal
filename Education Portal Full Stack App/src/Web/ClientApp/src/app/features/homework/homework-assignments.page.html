@@ -140,9 +140,9 @@
                   <td>{{ row.firstName }} {{ row.lastName }}</td>
                   <td>{{ submittedLabel(row) }}</td>
                   <td>
-                    @if (row.hasFile) {
-                      <button mat-stroked-button type="button" (click)="downloadSubmission(assignment, row)" i18n="@@homework.download">Download</button>
-                    } @else {
+                    @for (file of row.files; track file.id) {
+                      <button mat-stroked-button type="button" (click)="downloadSubmission(assignment, row, file)">{{ file.fileName }}</button>
+                    } @empty {
                       <span class="mm-ac__muted" i18n="@@homework.noFile">No file</span>
                     }
                   </td>

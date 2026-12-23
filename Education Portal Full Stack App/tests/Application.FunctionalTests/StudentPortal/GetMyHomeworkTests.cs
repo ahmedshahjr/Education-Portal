@@ -120,25 +120,30 @@ public class GetMyHomeworkTests : TestBase
 
         await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "../my work.pdf", Content = PdfBytes });
 
-        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId });
+        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId, FileId = await FirstFileIdAsync(assignmentId) });
         file.ContentType.ShouldBe("application/pdf");
         file.FileName.ShouldBe("my work.pdf");
         file.Content.ShouldBe(PdfBytes);
     }
 
     [Test]
-    public async Task ShouldReplaceTheEarlierFileWithANewUpload()
+    public async Task ShouldKeepUpToThreeFilesAndRefuseAFourth()
     {
-        var setUp = await SetUpAsync("Homework File Replace", "homework-file-replace.localhost");
+        var setUp = await SetUpAsync("Homework File Limit", "homework-file-limit.localhost");
         var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
         await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "first.pdf", Content = PdfBytes });
-
         await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "second.png", Content = PngBytes });
+        await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "third.pdf", Content = PdfBytes });
 
-        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId });
-        file.ContentType.ShouldBe("image/png");
-        file.Content.ShouldBe(PngBytes);
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "fourth.png", Content = PngBytes }));
+
+        var files = await TestApp.SendAsync<IReadOnlyList<HomeworkFileInfoDto>>(new GetMyHomeworkFilesQuery { AssignmentId = assignmentId });
+        files.Select(f => f.FileName).ShouldBe(new[] { "first.pdf", "second.png", "third.pdf" });
+        var second = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId, FileId = files[1].Id });
+        second.ContentType.ShouldBe("image/png");
+        second.Content.ShouldBe(PngBytes);
     }
 
     [Test]
@@ -151,7 +156,7 @@ public class GetMyHomeworkTests : TestBase
 
         await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "poster.webp", Content = webP });
 
-        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId });
+        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId, FileId = await FirstFileIdAsync(assignmentId) });
         file.ContentType.ShouldBe("image/webp");
         file.Content.ShouldBe(webP);
     }
@@ -166,8 +171,8 @@ public class GetMyHomeworkTests : TestBase
 
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
             TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "virus.pdf", Content = infected }));
-        await Should.ThrowAsync<NotFoundException>(() =>
-            TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId }));
+        var files = await TestApp.SendAsync<IReadOnlyList<HomeworkFileInfoDto>>(new GetMyHomeworkFilesQuery { AssignmentId = assignmentId });
+        files.ShouldBeEmpty();
     }
 
     [Test]
@@ -216,7 +221,8 @@ public class GetMyHomeworkTests : TestBase
         await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "work.png", Content = PngBytes });
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
-        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetSubmissionFileQuery { AssignmentId = assignmentId, StudentId = setUp.Ali });
+        var fileId = await FirstFileIdAsync(assignmentId);
+        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetSubmissionFileQuery { AssignmentId = assignmentId, StudentId = setUp.Ali, FileId = fileId });
 
         file.ContentType.ShouldBe("image/png");
         file.FileName.ShouldBe("work.png");
@@ -242,6 +248,13 @@ public class GetMyHomeworkTests : TestBase
         var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() =>
             TestApp.SendAsync<HomeworkFileDto>(new GetSubmissionFileQuery { AssignmentId = Guid.NewGuid(), StudentId = setUp.Ali }));
         refused.ModuleCode.ShouldBe(ModuleCode.Lms);
+    }
+
+    /// <summary>The id of the first file the signed-in student uploaded for the homework.</summary>
+    private static async Task<Guid> FirstFileIdAsync(Guid assignmentId)
+    {
+        var files = await TestApp.SendAsync<IReadOnlyList<HomeworkFileInfoDto>>(new GetMyHomeworkFilesQuery { AssignmentId = assignmentId });
+        return files[0].Id;
     }
 
     private static PublishAssignmentCommand Publish(Guid courseId, Guid campusId, string title, DateTimeOffset dueAt) => new()

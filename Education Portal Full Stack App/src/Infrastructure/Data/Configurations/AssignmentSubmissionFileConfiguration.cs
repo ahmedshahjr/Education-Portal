@@ -14,7 +14,7 @@ public class AssignmentSubmissionFileConfiguration : IEntityTypeConfiguration<As
         builder.HasOne<AssignmentSubmission>().WithMany().HasForeignKey(f => f.SubmissionId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Campus>().WithMany().HasForeignKey(f => f.CampusId).OnDelete(DeleteBehavior.Restrict);
 
-        // One current file per submission.
-        builder.HasIndex(f => new { f.SchoolId, f.SubmissionId }).IsUnique();
+        // A submission has up to HomeworkFileRules.MaxFiles files; the limit is checked when a file is added.
+        builder.HasIndex(f => new { f.SchoolId, f.SubmissionId });
     }
 }

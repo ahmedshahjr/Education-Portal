@@ -19,6 +19,8 @@ public record GetSubmissionFileQuery
     public Guid AssignmentId { get; init; }
 
     public Guid StudentId { get; init; }
+
+    public Guid FileId { get; init; }
 }
 
 public class GetSubmissionFileQueryHandler
@@ -55,10 +57,10 @@ public class GetSubmissionFileQueryHandler
         var studentId = await _context.UserDetails.ResolveIdAsync(request.StudentId, cancellationToken);
 
         var file = await _context.AssignmentSubmissionFiles.AsNoTracking()
-            .Where(f => _context.AssignmentSubmissions.Any(
+            .Where(f => f.PublicId == request.FileId && _context.AssignmentSubmissions.Any(
                 s => s.Id == f.SubmissionId && s.AssignmentId == assignmentId && s.StudentUserDetailsId == studentId))
             .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new NotFoundException(request.StudentId.ToString(), nameof(AssignmentSubmissionFile));
+            ?? throw new NotFoundException(request.FileId.ToString(), nameof(AssignmentSubmissionFile));
 
         return new HomeworkFileDto(file.FileName, file.ContentType, file.Content);
     }

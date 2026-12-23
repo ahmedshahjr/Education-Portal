@@ -8,14 +8,16 @@ using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkFile;
 
-/// <summary>The student's own uploaded file for one homework (EDP-61). Needs the LMS module and the View right.</summary>
+/// <summary>One of the student's own uploaded files for one homework (EDP-61). Needs the LMS module and the View right.</summary>
 [Authorize(Module = ModuleCode.Lms, Right = AccessRight.View)]
 public record GetMyHomeworkFileQuery
 {
     public Guid AssignmentId { get; init; }
+
+    public Guid FileId { get; init; }
 }
 
-/// <summary>Returns the student's own current file, only while they are enrolled in the class and may view the campus.</summary>
+/// <summary>Returns one of the student's own files, only while they are enrolled in the class and may view the campus.</summary>
 public class GetMyHomeworkFileQueryHandler
 {
     private readonly ICampusAccess _campusAccess;
@@ -52,10 +54,10 @@ public class GetMyHomeworkFileQueryHandler
         }
 
         var file = await _context.AssignmentSubmissionFiles.AsNoTracking()
-            .Where(f => _context.AssignmentSubmissions.Any(
+            .Where(f => f.PublicId == request.FileId && _context.AssignmentSubmissions.Any(
                 s => s.Id == f.SubmissionId && s.AssignmentId == assignmentId && s.StudentUserDetailsId == personId))
             .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new NotFoundException(request.AssignmentId.ToString(), nameof(AssignmentSubmissionFile));
+            ?? throw new NotFoundException(request.FileId.ToString(), nameof(AssignmentSubmissionFile));
 
         return new HomeworkFileDto(file.FileName, file.ContentType, file.Content);
     }
