@@ -78,7 +78,7 @@
                 <td>{{ row.firstName }} {{ row.lastName }}</td>
                 <td>
                   <mat-form-field appearance="outline">
-                    <input matInput dir="ltr" maxlength="20" [value]="rollDrafts()[row.enrolmentId ?? ''] ?? ''" (input)="setDraft(row.enrolmentId ?? '', $any($event.target).value)" />
+                    <input matInput dir="ltr" maxlength="20" i18n-aria-label="@@academics.colRoll" aria-label="Roll #" [value]="rollDrafts()[row.enrolmentId ?? ''] ?? ''" (input)="setDraft(row.enrolmentId ?? '', $any($event.target).value)" />
                   </mat-form-field>
                 </td>
                 <td>
