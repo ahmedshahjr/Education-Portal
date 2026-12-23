@@ -15,6 +15,7 @@ import { LocaleService } from '../../core/i18n/locale.service';
 import { formatCalendarDate } from '../../core/i18n/calendar-date.pipe';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   ActiveAssetCustodyDto,
@@ -30,7 +31,15 @@ import {
   UserDetailsDto,
   WriteOffIssuedInventoryUnitCommand,
 } from '../../web-api-client';
-import { AssetRegisterFilter, filterAssets, hrExitImpactLabel, statusLabel, userTypeLabel } from './inventory.logic';
+import {
+  AssetRegisterFilter,
+  filterAssets,
+  holderDepartmentText,
+  hrExitImpactLabel,
+  statusLabel,
+  statusTone,
+  userTypeLabel,
+} from './inventory.logic';
 import {
   ASSET_CATEGORY_MAX_LENGTH,
   ASSET_NAME_MAX_LENGTH,
@@ -65,6 +74,7 @@ function warrantyNotBeforePurchase(control: AbstractControl): ValidationErrors |
     MatSelectModule,
     DataTableComponent,
     EmptyStateComponent,
+    StatusBadgeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [provideNativeDateAdapter()],
@@ -116,13 +126,18 @@ export class InventoryPage {
   protected readonly available = computed(() => (this.units() ?? []).filter((u) => u.status === InventoryStatus.Available));
   protected readonly issued = computed(() => (this.units() ?? []).filter((u) => u.status === InventoryStatus.Issued));
 
-  protected readonly columns: DataTableColumn<InventoryUnitDto>[] = [
-    { key: 'campus', header: $localize`:@@inventory.column.campus:Campus`, valueFn: (u) => this.campusName(u.campusId), sortable: true },
-    { key: 'serial', header: $localize`:@@inventory.column.serial:Serial number`, valueFn: (u) => u.serialNumber, sortable: true },
+  /** The cell templates of the two tables, drawn from the page template (badges for status and HR exit). */
+  private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<InventoryUnitDto>>>('statusCell');
+
+  /** The register columns, in the order of the ticket: asset tag, item, category, campus, custodian, warranty, status. */
+  protected readonly columns = computed<DataTableColumn<InventoryUnitDto>[]>(() => [
+    { key: 'serial', header: $localize`:@@inventory.column.assetTag:Asset tag / serial #`, valueFn: (u) => u.serialNumber, sortable: true },
     { key: 'name', header: $localize`:@@inventory.column.name:Item`, valueFn: (u) => u.name, sortable: true },
     { key: 'category', header: $localize`:@@inventory.column.category:Category`, valueFn: (u) => u.category, sortable: true },
-    { key: 'status', header: $localize`:@@inventory.column.status:Status`, valueFn: (u) => statusLabel(u.status), sortable: true },
-    { key: 'holder', header: $localize`:@@inventory.column.holder:Held by`, valueFn: (u) => u.holderName ?? null },
+    { key: 'campus', header: $localize`:@@inventory.column.campus:Campus`, valueFn: (u) => this.campusName(u.campusId), sortable: true },
+    { key: 'holder', header: $localize`:@@inventory.column.custodian:Current custodian`, valueFn: (u) => u.holderName ?? null },
+    { key: 'warranty', header: $localize`:@@inventory.column.warrantyExpiry:Warranty expiry`, valueFn: (u) => formatCalendarDate(u.warrantyExpiresOn, this.locale.culture) || null, sortable: true },
+    { key: 'status', header: $localize`:@@inventory.column.status:Status`, valueFn: (u) => statusLabel(u.status), sortable: true, cell: this.statusCell() },
     {
       key: 'cost',
       header: $localize`:@@inventory.column.cost:Cost`,
@@ -130,22 +145,31 @@ export class InventoryPage {
       sortable: true,
     },
     { key: 'purchasedOn', header: $localize`:@@inventory.column.purchasedOn:Purchased`, valueFn: (u) => formatCalendarDate(u.purchasedOn, this.locale.culture) || null, sortable: true },
-    { key: 'warranty', header: $localize`:@@inventory.column.warranty:Warranty until`, valueFn: (u) => formatCalendarDate(u.warrantyExpiresOn, this.locale.culture) || null, sortable: true },
-  ];
+  ]);
 
+  /** The HR exit badge cell, drawn from the page template (development, EDP-68 #517). */
   private readonly hrExitCell = viewChild.required<TemplateRef<DataTableCellContext<ActiveAssetCustodyDto>>>('hrExitCell');
 
   protected readonly hrExitImpactLabel = hrExitImpactLabel;
 
+  /** The active custody list: staff name, department, asset tag, item, issued date, days held, HR exit impact. */
   protected readonly custodyColumns = computed<DataTableColumn<ActiveAssetCustodyDto>[]>(() => [
-    { key: 'holder', header: $localize`:@@inventory.custody.column.holder:Staff member`, valueFn: (r) => r.holderName, sortable: true },
+    { key: 'holder', header: $localize`:@@inventory.custody.column.holder:Staff name`, valueFn: (r) => r.holderName, sortable: true },
+    {
+      key: 'department',
+      header: $localize`:@@inventory.custody.column.department:Department`,
+      valueFn: (r) => holderDepartmentText(r.holderDepartment),
+      sortable: true,
+    },
     { key: 'userType', header: $localize`:@@inventory.custody.column.userType:Staff type`, valueFn: (r) => userTypeLabel(r.holderUserType), sortable: true },
-    { key: 'serial', header: $localize`:@@inventory.column.serial:Serial number`, valueFn: (r) => r.serialNumber, sortable: true },
+    { key: 'serial', header: $localize`:@@inventory.column.assetTag:Asset tag / serial #`, valueFn: (r) => r.serialNumber, sortable: true },
     { key: 'name', header: $localize`:@@inventory.column.name:Item`, valueFn: (r) => r.name, sortable: true },
-    { key: 'issued', header: $localize`:@@inventory.custody.column.issued:Handed over`, valueFn: (r) => formatCalendarDate(r.issuedOn, this.locale.culture), sortable: true },
+    { key: 'issued', header: $localize`:@@inventory.custody.column.issued:Issued date`, valueFn: (r) => formatCalendarDate(r.issuedOn, this.locale.culture), sortable: true },
     { key: 'daysHeld', header: $localize`:@@inventory.custody.column.daysHeld:Days held`, valueFn: (r) => r.daysHeld, sortable: true },
     { key: 'hrExit', header: $localize`:@@inventory.custody.column.hrExit:HR exit impact`, valueFn: (r) => hrExitImpactLabel(r.blocksHrExit), sortable: true, cell: this.hrExitCell() },
   ]);
+  /** The badge helper the status cell uses. */
+  protected readonly statusTone = statusTone;
 
   /** The asset whose custody history is shown, and its periods as table rows (dates in the page culture). */
   readonly historyUnitId = signal<string | null>(null);

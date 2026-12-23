@@ -580,6 +580,31 @@ public class PayrollRunTests : TestBase
     }
 
     [Test]
+    public async Task ShouldStopASecondSaveOfARunThatWasDisbursedMeanwhile()
+    {
+        // Two racing disbursements both read the run as Approved. The row version (xmin) makes the second save fail.
+        var school = await SetUpSchoolAsync("Disburse Race", "disburse-race.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Yusuf", 600m);
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+
+        using var racing = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(racing.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var racingContext = racing.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var stale = await racingContext.PayrollRuns.SingleAsync(r => r.PublicId == run);
+
+        AsAdmin(school);
+        await TestApp.SendAsync(new DisbursePayrollRunCommand { RunId = run });
+
+        stale.Disburse(school.AdminId, DateTimeOffset.UtcNow);
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() => racingContext.SaveChangesAsync());
+
+        (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Status.ShouldBe(PayrollRunStatus.Disbursed);
+    }
+
+    [Test]
     public async Task ShouldNotDisburseAnotherSchoolsRun()
     {
         var one = await SetUpSchoolAsync("Disburse Isolation One", "disburse-iso-one.localhost");
@@ -979,6 +1004,35 @@ public class PayrollRunTests : TestBase
         entries.Single().Lines.Count.ShouldBe(3);
         entries.Single().Lines.Sum(l => l.Debit).ShouldBe(1500m);
         entries.Single().Lines.Sum(l => l.Credit).ShouldBe(1500m);
+    }
+
+    [Test]
+    public async Task ShouldCreditStatutoryDeductionsToTheirOwnLiabilityAccount()
+    {
+        var school = await SetUpSchoolAsync("Payroll Statutory Ledger", "payroll-statutory-ledger.localhost", withLedger: true);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await BindCountryPackAsync(school.Id, "PAYROLL-STAT-LEDGER", [("EMPLOYEE_PENSION", 5m, true)]);
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+
+        await TestApp.SendAsync<PostPayrollPostingsResult>(new PostPayrollPostingsCommand { Now = LedgerNow });
+
+        // Basic 1000 is debited; the 50 statutory deduction is credited to 2120, net 950 to 2110, and no loan line on 1301.
+        var entry = (await ReadPayrollEntriesAsync(school.Id)).Single();
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var accountCodes = await context.LedgerAccounts.AsNoTracking()
+            .Where(a => a.SchoolId == school.Id)
+            .ToDictionaryAsync(a => a.Id, a => a.Code);
+        var creditsByCode = entry.Lines.Where(l => l.Credit > 0m).ToDictionary(l => accountCodes[l.LedgerAccountId], l => l.Credit);
+        creditsByCode.ShouldBe(new Dictionary<string, decimal> { ["2120"] = 50m, ["2110"] = 950m });
+        entry.Lines.Sum(l => l.Debit).ShouldBe(1000m);
+        entry.Lines.Sum(l => l.Credit).ShouldBe(1000m);
     }
 
     [Test]

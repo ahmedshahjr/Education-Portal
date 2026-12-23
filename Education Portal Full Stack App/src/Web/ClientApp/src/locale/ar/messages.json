@@ -1210,7 +1210,6 @@
     "inventory.chooseCampus": "اختر فرعًا",
     "inventory.chooseCampusDescription": "تُحفظ الأصول لكل فرع. اختر فرعًا لعرض سجله.",
     "inventory.column.category": "الفئة",
-    "inventory.column.holder": "مع",
     "inventory.column.name": "الصنف",
     "inventory.column.serial": "الرقم التسلسلي",
     "inventory.column.status": "الحالة",
@@ -1275,7 +1274,7 @@
     "inventory.column.campus": "الحرم الجامعي",
     "inventory.custody.blocksExit": "يمنع مخالصة الموارد البشرية",
     "inventory.custody.column.daysHeld": "أيام الحيازة",
-    "inventory.custody.column.holder": "الموظف",
+    "inventory.custody.column.holder": "اسم الموظف",
     "inventory.custody.column.hrExit": "أثر مخالصة الموارد البشرية",
     "inventory.custody.column.issued": "تاريخ التسليم",
     "inventory.custody.column.userType": "نوع الموظف",
@@ -3071,6 +3070,10 @@
     "transport.loadError": "تعذر تحميل بيانات النقل",
     "nav.transport": "النقل",
     "transport.field.fitness": "تاريخ انتهاء الفحص الفني",
-    "transport.chooseCampus": "اختر حرمًا"
+    "transport.chooseCampus": "اختر حرمًا",
+    "inventory.column.assetTag": "رقم الأصل / الرقم التسلسلي",
+    "inventory.column.custodian": "الحائز الحالي",
+    "inventory.column.warrantyExpiry": "انتهاء الضمان",
+    "inventory.custody.column.department": "القسم"
   }
 }

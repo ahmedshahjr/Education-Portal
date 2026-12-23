@@ -1,3 +1,7 @@
+<ng-template #statusCell let-unit>
+  <app-status-badge [tone]="statusTone(unit.status)">{{ statusText(unit.status) }}</app-status-badge>
+</ng-template>
+
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     <mat-form-field appearance="outline" class="inventory__campus">
@@ -60,7 +64,7 @@
 
       <app-data-table
         [data]="filteredUnits()"
-        [columns]="columns"
+        [columns]="columns()"
         [loading]="units() === null"
         searchPlaceholder="Search assets..."
         i18n-searchPlaceholder="@@inventory.search"

@@ -8,6 +8,12 @@ public class PayrollRunConfiguration : IEntityTypeConfiguration<PayrollRun>
 {
     public void Configure(EntityTypeBuilder<PayrollRun> builder)
     {
+        // Row version from PostgreSQL (xmin): two racing disbursements cannot both save (double-disbursement guard).
+        builder.Property<uint>("xmin")
+            .HasColumnName("xmin")
+            .HasColumnType("xid")
+            .ValueGeneratedOnAddOrUpdate()
+            .IsConcurrencyToken();
         builder.HasOne<School>().WithMany().HasForeignKey(r => r.SchoolId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Campus>().WithMany().HasForeignKey(r => r.CampusId).OnDelete(DeleteBehavior.Restrict);
 
@@ -47,6 +53,7 @@ public class PayrollPostingConfiguration : IEntityTypeConfiguration<PayrollPosti
 
         builder.Property(p => p.Gross).HasPrecision(18, 4);
         builder.Property(p => p.Deductions).HasPrecision(18, 4);
+        builder.Property(p => p.StatutoryDeductions).HasPrecision(18, 4);
         builder.Property(p => p.Net).HasPrecision(18, 4);
         builder.Property(p => p.LastError).HasMaxLength(PayrollPosting.ErrorMaxLength);
 
