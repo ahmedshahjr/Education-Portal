@@ -1,4 +1,5 @@
-﻿using EducationPortal.Application.Common.Exceptions;
+﻿using System.Net;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
@@ -364,6 +365,93 @@ public class InventoryTests : TestBase
         await Should.ThrowAsync<ForbiddenAccessException>(() => ListCustodyAsync(north));
         (await ListCustodyAsync(main)).ShouldBeEmpty();
         (await ListCustodyAsync(null)).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheInventoryEndpointsWithoutASignIn()
+    {
+        var school = await SetUpSchoolAsync("Inventory Anonymous", "inventory-anonymous.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "ANON-1", Name = "Camera", Category = "Security" });
+
+        using var anonymous = TestHttp.CreateDevelopmentSession("inventory-anonymous.localhost");
+
+        (await anonymous.GetAsync("/api/Inventory/custody")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync("/api/Inventory/units")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync($"/api/Inventory/units/{unit}/custody")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheInventoryEndpointsToAUserWithoutTheViewRight()
+    {
+        var school = await SetUpSchoolAsync("Inventory No Right", "inventory-no-right.localhost");
+        await TestApp.RunAsUserAsync(school.Id, "viewless@inventory-no-right.localhost", TestApp.AdministratorPassword, []);
+        using var viewless = await SignInOverHttpAsync("inventory-no-right.localhost", "viewless@inventory-no-right.localhost");
+
+        (await viewless.GetAsync("/api/Inventory/custody")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await viewless.GetAsync("/api/Inventory/units")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
+    public async Task ShouldRefuseACampusTheUserIsNotAssignedToOverHttp()
+    {
+        var school = await SetUpSchoolAsync("Inventory Campus Http", "inventory-campus-http.localhost");
+        var main = await TestApp.MainCampusPublicIdAsync(school.Id);
+        await TestApp.AddAsync(Campus.Create(school.Id, "North", "0002"));
+        var north = await CampusPublicIdAsync(school.Id, "North");
+        TestApp.UseTenant(school.Id);
+        var userId = await TestApp.RunAsUserAsync(school.Id, "viewer@inventory-campus-http.localhost", TestApp.AdministratorPassword, []);
+        await GiveInventoryViewOnMainCampusAsync(school.Id, userId);
+        using var viewer = await SignInOverHttpAsync("inventory-campus-http.localhost", "viewer@inventory-campus-http.localhost");
+
+        (await viewer.GetAsync($"/api/Inventory/custody?campusId={north}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await viewer.GetAsync($"/api/Inventory/units?campusId={north}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        // The campus the user is assigned to is still readable (the positive control for the refusals above).
+        (await viewer.GetAsync($"/api/Inventory/custody?campusId={main}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Test]
+    public async Task ShouldReturnNotFoundForAnotherSchoolsAssetOverHttp()
+    {
+        var one = await SetUpSchoolAsync("Inventory Http One", "inventory-http-one.localhost");
+        var campusOfOne = await TestApp.MainCampusPublicIdAsync(one.Id);
+        TestApp.UseTenant(one.Id);
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campusOfOne, SerialNumber = "HTTP-ISO-1", Name = "Camera", Category = "Security" });
+
+        await SetUpSchoolAsync("Inventory Http Two", "inventory-http-two.localhost");
+        using var adminTwo = await SignInOverHttpAsync("inventory-http-two.localhost", "admin@inventory-http-two.localhost");
+
+        (await adminTwo.GetAsync($"/api/Inventory/units/{unit}/custody")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        var custody = await adminTwo.GetAsync("/api/Inventory/custody");
+        custody.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await custody.Content.ReadAsStringAsync()).ShouldBe("[]");
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheInventoryEndpointsWithModuleNotEnabledOverHttp()
+    {
+        await SetUpSchoolAsync("Inventory Http Off", "inventory-http-off.localhost", includeInventory: false);
+        using var admin = await SignInOverHttpAsync("inventory-http-off.localhost", "admin@inventory-http-off.localhost");
+
+        using var custody = await admin.GetAsync("/api/Inventory/custody");
+        custody.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await custody.Content.ReadAsStringAsync()).ShouldContain(ModuleNotEnabledException.ErrorCode);
+
+        using var units = await admin.GetAsync("/api/Inventory/units");
+        units.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await units.Content.ReadAsStringAsync()).ShouldContain(ModuleNotEnabledException.ErrorCode);
+    }
+
+    /// <summary>Signs in over HTTP on the school's domain, as the Angular client does. The caller disposes the session.</summary>
+    private static async Task<HttpSession> SignInOverHttpAsync(string domain, string email)
+    {
+        var session = TestHttp.CreateDevelopmentSession(domain);
+        using var response = await session.SignInAsync(email, TestApp.AdministratorPassword);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return session;
     }
 
     private static async Task<IReadOnlyList<InventoryUnitDto>> ListAsync(Guid? campus) =>
