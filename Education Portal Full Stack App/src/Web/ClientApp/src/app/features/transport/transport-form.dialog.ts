@@ -141,6 +141,8 @@ export class TransportFormDialog {
         return $localize`:@@transport.form.assignTitle:Put a vehicle on the route`;
       case 'delay':
         return $localize`:@@transport.form.delayTitle:Report a delay`;
+      default:
+        throw new Error(`Unknown transport form kind: ${String(this.data.kind)}`);
     }
   }
 
