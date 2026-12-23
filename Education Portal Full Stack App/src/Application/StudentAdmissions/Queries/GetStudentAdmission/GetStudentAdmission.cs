@@ -48,7 +48,8 @@ public class GetStudentAdmissionQueryHandler
                 s.ClassApplied,
                 s.PreviousSchool,
                 s.GuardianPhone,
-                s.AdmissionDate))
+                s.AdmissionDate,
+                s.IdentityNumberMasked))
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
     }
