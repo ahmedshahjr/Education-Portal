@@ -1094,6 +1094,8 @@
     "fees.split.countError": "اختر من 2 إلى 6 أقساط.",
     "fees.split.submit": "تقسيم الفاتورة",
     "fees.split.done": "تم تقسيم الفاتورة إلى أقساط.",
+    "fees.collect.column": "تحصيل",
+    "fees.collect.action": "تحصيل",
     "fees.status.paid": "مدفوعة",
     "fees.status.partiallyPaid": "مدفوعة جزئيا",
     "fees.status.voided": "ملغاة",
