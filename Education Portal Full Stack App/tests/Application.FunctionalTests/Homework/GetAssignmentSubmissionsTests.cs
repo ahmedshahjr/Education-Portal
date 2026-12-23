@@ -5,6 +5,7 @@ using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignmentSubmissions;
+using EducationPortal.Application.Homework.Queries.GetSubmissionFile;
 using EducationPortal.Application.FunctionalTests.StudentPortal;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
@@ -82,6 +83,15 @@ public class GetAssignmentSubmissionsTests : TestBase
         await MakeTeacherAccountAsync(setUp, "unassigned.teacher@roster-campus.localhost", campusAssigned: false, teacherIsOwner: true);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<AssignmentSubmissionDto>>(new GetAssignmentSubmissionsQuery { AssignmentId = setUp.AssignmentId }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheFileDownloadOfTheCourseTeacherNotAssignedToTheCampus()
+    {
+        var setUp = await SetUpAsync("Roster Download Campus", "roster-download-campus.localhost");
+        await MakeTeacherAccountAsync(setUp, "unassigned.download@roster-download-campus.localhost", campusAssigned: false, teacherIsOwner: true);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<HomeworkFileDto>(new GetSubmissionFileQuery { AssignmentId = setUp.AssignmentId, StudentId = setUp.Ali }));
     }
 
     [Test]
