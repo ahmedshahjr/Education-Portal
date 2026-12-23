@@ -6,6 +6,7 @@ import {
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { JournalSource } from '../../web-api-client';
 import { VouchersPage } from './vouchers.page';
 
 const json = (body: unknown) =>
@@ -118,5 +119,81 @@ describe('VouchersPage', () => {
 
     expect(page['errors']()[0]).toContain('Enter a reason');
     http.expectNone((r) => r.url.includes('/reverse'));
+  });
+
+  it('filters the list by search text, source and date range', async () => {
+    const feeReceipt = {
+      ...VOUCHERS[0],
+      id: 'v-2',
+      number: 'JV-2026-0002',
+      narration: 'Fee receipt 77',
+      entryDate: '2026-11-01',
+      source: 'Fees',
+    };
+    await answerInitialLoad(http, [...VOUCHERS, feeReceipt]);
+    const page = fixture.componentInstance;
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('JV-2026-0002');
+    });
+
+    page['search'].set('fee');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('JV-2026-0002');
+    expect(fixture.nativeElement.textContent).not.toContain('JV-2026-0001');
+
+    page['search'].set('');
+    page['sourceFilter'].set(JournalSource.Manual);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    expect(fixture.nativeElement.textContent).not.toContain('JV-2026-0002');
+
+    page['sourceFilter'].set(null);
+    page['fromDate'].set('2026-12-01');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    expect(fixture.nativeElement.textContent).not.toContain('JV-2026-0002');
+
+    page['fromDate'].set('2027-01-01');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'No vouchers match these filters.',
+    );
+  });
+
+  it('opens a voucher with its lines and totals', async () => {
+    await answerInitialLoad(http, VOUCHERS);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    });
+    const details = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ).find((b) => (b as HTMLButtonElement).textContent?.trim() === 'Details') as HTMLButtonElement;
+    details.click();
+
+    (await requestsTo(http, '/api/JournalVouchers/v-1')).forEach((r) =>
+      r.flush(
+        json({
+          voucher: VOUCHERS[0],
+          lines: [
+            { accountId: 'a-1', accountCode: '1101', accountName: 'Cash', debit: 250, credit: 0 },
+            { accountId: 'a-2', accountCode: '4101', accountName: 'Fees', debit: 0, credit: 250 },
+          ],
+        }),
+      ),
+    );
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('Voucher JV-2026-0001');
+      expect(text).toContain('1101 Cash');
+      expect(text).toContain('4101 Fees');
+      expect(text).toContain('Totals');
+      expect(text).toContain('250.00');
+    });
   });
 });
