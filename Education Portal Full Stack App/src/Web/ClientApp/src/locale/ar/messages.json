@@ -1816,6 +1816,7 @@
     "roles.right.edit": "تعديل",
     "roles.right.export": "تصدير",
     "roles.right.view": "عرض",
+    "roles.right.unmask": "كشف الأرقام",
     "roles.save": "حفظ الدور",
     "roles.saved": "تم حفظ الدور.",
     "roles.search": "ابحث عن الأدوار...",

@@ -16,6 +16,8 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
     /// <summary>Room for the encrypted identity number (the envelope of the field encryption, EDP-4).</summary>
     public const int IdentityNumberEncryptedMaxLength = 128;
 
+    public const int IdentityNumberMaskedMaxLength = 32;
+
     private UserDetails()
     {
         // For EF Core.
@@ -128,8 +130,11 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
     /// <summary>The encrypted number of <see cref="IdentityDocument"/>. Never stored in plain text (EDP-4).</summary>
     public string? IdentityNumberEncrypted { get; private set; }
 
-    /// <summary>Records the identity document and its already encrypted number. Both are set, or both are cleared.</summary>
-    public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber)
+    /// <summary>The number as readers without the Unmask right see it (EDP-27), for example <c>******1234</c>.</summary>
+    public string? IdentityNumberMasked { get; private set; }
+
+    /// <summary>Records the identity document, its already encrypted number and its masked form. All three are set together.</summary>
+    public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber, string maskedNumber)
     {
         if (IsDeleted)
         {
@@ -137,8 +142,10 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(encryptedNumber);
+        ArgumentException.ThrowIfNullOrWhiteSpace(maskedNumber);
         IdentityDocument = document;
         IdentityNumberEncrypted = encryptedNumber;
+        IdentityNumberMasked = maskedNumber;
     }
 
     /// <summary>Removes the identity document of the person.</summary>
@@ -146,5 +153,6 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
     {
         IdentityDocument = null;
         IdentityNumberEncrypted = null;
+        IdentityNumberMasked = null;
     }
 }

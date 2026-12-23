@@ -26,6 +26,8 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     /// <summary>The encrypted number: base64 of a 12-byte nonce, a 16-byte tag and the number.</summary>
     public const int IdentityNumberEncryptedMaxLength = 128;
 
+    public const int IdentityNumberMaskedMaxLength = 32;
+
     /// <summary>The youngest and oldest age, in whole years on the admission date, that the portal accepts.</summary>
     public const int MinimumAgeYears = 3;
     public const int MaximumAgeYears = 30;
@@ -238,6 +240,9 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     /// <summary>The identity number, encrypted with AES-256-GCM (EDP-4). Never returned by the API.</summary>
     public string? IdentityNumberEncrypted { get; private set; }
 
+    /// <summary>The number as readers without the Unmask right see it (EDP-27), for example <c>******1234</c>.</summary>
+    public string? IdentityNumberMasked { get; private set; }
+
     /// <summary>The household the student belongs to, when linked (EDP-31). At most one.</summary>
     public int? HouseholdId { get; private set; }
 
@@ -281,11 +286,12 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     }
 
     /// <summary>Records the identity document with its number already encrypted by the caller.</summary>
-    public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber)
+    public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber, string maskedNumber)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(encryptedNumber);
         IdentityDocument = document;
         IdentityNumberEncrypted = encryptedNumber;
+        IdentityNumberMasked = maskedNumber;
     }
 }
 
