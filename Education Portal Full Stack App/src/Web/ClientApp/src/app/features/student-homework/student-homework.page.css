@@ -33,3 +33,15 @@
   color: var(--mm-error, #b3261e);
   margin-block-end: var(--mm-space-2, 8px);
 }
+
+.student-homework__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mm-space-2, 8px);
+  margin-block-start: var(--mm-space-2, 8px);
+}
+
+.student-homework__uploading {
+  color: var(--mm-text-secondary, #5f6368);
+}

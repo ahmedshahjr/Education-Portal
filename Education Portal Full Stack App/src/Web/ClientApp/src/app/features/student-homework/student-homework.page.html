@@ -28,6 +28,9 @@
     @if (handInError(); as message) {
       <p class="student-homework__error" role="alert">{{ message }}</p>
     }
+    @if (fileError(); as message) {
+      <p class="student-homework__error" role="alert">{{ message }}</p>
+    }
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
         <table class="student-homework__table">
@@ -55,6 +58,27 @@
                 <td>
                   @if (item.submissionMode === submissionMode.DigitalUpload) {
                     <span i18n="@@studentHomework.modeDigital">Upload online</span>
+                    <div class="student-homework__file">
+                      <input
+                        type="file"
+                        class="student-homework__file-input"
+                        [accept]="fileAccept"
+                        [disabled]="uploadingId() === item.id"
+                        (change)="chooseFile(item, $event)"
+                        i18n-aria-label="@@studentHomework.chooseFileLabel"
+                        aria-label="Choose a file to upload for this homework"
+                      />
+                      @if (uploadingId() === item.id) {
+                        <span class="student-homework__uploading" i18n="@@studentHomework.uploading">Uploading…</span>
+                      }
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        [disabled]="downloadingId() === item.id"
+                        (click)="downloadFile(item)"
+                        i18n="@@studentHomework.downloadMine"
+                      >Download my file</button>
+                    </div>
                   } @else {
                     <span i18n="@@studentHomework.modePhysical">Written in notebook</span>
                   }

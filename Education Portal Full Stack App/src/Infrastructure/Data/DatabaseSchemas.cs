@@ -75,6 +75,7 @@ public static class DatabaseSchemas
         [typeof(StaffClearanceAlert)] = Schools,
         [typeof(StaffAttendance)] = Schools,
         [typeof(LeaveApplication)] = Schools,
+        [typeof(StudentLeaveRequest)] = Schools,
         [typeof(EmployeeLoan)] = Schools,
         [typeof(EmployeeLoanInstallment)] = Schools,
         [typeof(PayrollRun)] = Schools,
