@@ -5190,6 +5190,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal>("Allowances")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
                     b.Property<decimal>("Basic")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
@@ -5213,6 +5217,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
+
+                    b.Property<decimal>("UnpaidLeave")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<int>("UserDetailsId")
                         .HasColumnType("integer");

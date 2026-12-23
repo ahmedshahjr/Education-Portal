@@ -13,6 +13,8 @@ public class PayrollLineConfiguration : IEntityTypeConfiguration<PayrollLine>
         builder.HasOne<UserDetails>().WithMany().HasForeignKey(l => l.UserDetailsId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(l => l.Basic).HasPrecision(18, 4).IsRequired();
+        builder.Property(l => l.Allowances).HasPrecision(18, 4).IsRequired();
+        builder.Property(l => l.UnpaidLeave).HasPrecision(18, 4).IsRequired();
         builder.Property(l => l.LoanDeductions).HasPrecision(18, 4).IsRequired();
         builder.Property(l => l.NetPay).HasPrecision(18, 4).IsRequired();
 

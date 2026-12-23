@@ -92,6 +92,8 @@
             <tr>
               <th i18n="@@payrollRuns.detail.staff">Staff member</th>
               <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.basic">Basic pay</th>
+              <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.allowances">Allowances</th>
+              <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.unpaidLeave">Unpaid leave</th>
               <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.loans">Loan deductions</th>
               <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.net">Net pay</th>
               <th scope="col" i18n="@@payrollRuns.detail.payslip">Payslip</th>
@@ -102,6 +104,8 @@
               <tr>
                 <td>{{ line.staffName }}</td>
                 <td class="mm-payroll__amount">{{ line.basic | number: '1.2-2' }}</td>
+                <td class="mm-payroll__amount">{{ line.allowances | number: '1.2-2' }}</td>
+                <td class="mm-payroll__amount">{{ line.unpaidLeave | number: '1.2-2' }}</td>
                 <td class="mm-payroll__amount">{{ line.loanDeductions | number: '1.2-2' }}</td>
                 <td class="mm-payroll__amount">{{ line.netPay | number: '1.2-2' }}</td>
                 <td>
@@ -116,12 +120,15 @@
             <tr>
               <th scope="row" i18n="@@payrollRuns.detail.total">Total</th>
               <td class="mm-payroll__amount">{{ run.totalBasic | number: '1.2-2' }}</td>
-              <td class="mm-payroll__amount">{{ run.totalDeductions | number: '1.2-2' }}</td>
+              <td></td>
+              <td></td>
+              <td></td>
               <td class="mm-payroll__amount">{{ run.totalNet | number: '1.2-2' }}</td>
               <td></td>
             </tr>
           </tfoot>
         </table>
+        <p class="mm-payroll__meta" i18n="@@payrollRuns.totalDeductions">Total deductions: {{ run.totalDeductions | number: '1.2-2' }}</p>
 
         <div class="mm-payroll__posting">
           <span i18n="@@payrollRuns.posting.label">Ledger posting</span>
