@@ -61,6 +61,8 @@ public class GetPayrollRunQueryHandler
                     person?.PublicId ?? Guid.Empty,
                     person is null ? string.Empty : $"{person.FirstName} {person.LastName}",
                     l.Basic,
+                    l.Allowances,
+                    l.UnpaidLeave,
                     l.LoanDeductions,
                     l.NetPay);
             })
