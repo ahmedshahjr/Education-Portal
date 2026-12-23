@@ -64,8 +64,7 @@ public class RegisterInventoryUnitCommandValidator : AbstractValidator<RegisterI
             .When(c => c.PurchaseCost is not null)
             .WithMessage(_ => ValidationMessages.InventoryFieldInvalid);
         RuleFor(c => c.WarrantyExpiresOn)
-            .GreaterThanOrEqualTo(c => c.PurchasedOn!.Value)
-            .When(c => c.WarrantyExpiresOn is not null && c.PurchasedOn is not null)
+            .Must((c, warranty) => warranty is null || c.PurchasedOn is null || warranty >= c.PurchasedOn)
             .WithMessage(_ => ValidationMessages.InventoryFieldInvalid);
     }
 }
