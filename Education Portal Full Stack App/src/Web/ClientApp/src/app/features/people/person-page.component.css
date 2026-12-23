@@ -46,6 +46,17 @@
   letter-spacing: 0.04em;
 }
 
+.mm-person-page__verified {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--mm-space-2);
+  border-radius: 999px;
+  background: var(--mm-light-success);
+  color: var(--mm-text);
+  font-size: var(--mm-text-sm);
+  font-weight: 600;
+}
+
 .mm-person-page__errors {
   color: var(--mm-error);
 }

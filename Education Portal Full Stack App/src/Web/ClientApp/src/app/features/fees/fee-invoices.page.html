@@ -112,6 +112,12 @@
   </mat-card-content>
 </mat-card>
 
+<ng-template #collectCell let-invoice>
+  @if (canCollect(invoice)) {
+    <button mat-stroked-button type="button" (click)="collect(invoice)" i18n="@@fees.collect.action">Collect</button>
+  }
+</ng-template>
+
 <ng-template #pdfCell let-invoice>
   <button mat-stroked-button type="button" (click)="downloadPdf(invoice)" i18n="@@fees.pdf.download">Download PDF</button>
 </ng-template>

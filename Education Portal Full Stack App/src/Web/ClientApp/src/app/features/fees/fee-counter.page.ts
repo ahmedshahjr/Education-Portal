@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -66,6 +67,9 @@ export class FeeCounterPage {
   protected readonly methodLabel = paymentMethodLabel;
   protected readonly maxReference = PAYMENT_REFERENCE_MAX_LENGTH;
 
+  /** The invoice to choose once its list loads, when the page is opened from an invoice's Collect action (EDP-41). */
+  private readonly presetInvoiceId = inject(ActivatedRoute).snapshot.queryParamMap.get('invoice');
+
   constructor() {
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
   }
@@ -85,7 +89,12 @@ export class FeeCounterPage {
 
     this.loadError.set(null);
     this.invoicesClient.getFeeInvoices(campus, undefined, undefined).subscribe({
-      next: (list) => this.invoices.set(list),
+      next: (list) => {
+        this.invoices.set(list);
+        if (this.presetInvoiceId && list.some((i) => i.id === this.presetInvoiceId)) {
+          this.form.patchValue({ invoiceId: this.presetInvoiceId });
+        }
+      },
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
   }
