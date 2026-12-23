@@ -83,7 +83,7 @@ export class FeeConcessionsPage {
   readonly kindFilter = signal<FeeConcessionKind | null>(null);
   readonly yearFilter = signal<string | null>(null);
   /** The academic years the loaded concessions name, for the year filter (EDP-40). */
-  protected readonly academicYears = computed(() => [...new Set((this.rows() ?? []).map((c) => c.academicYear))].sort());
+  protected readonly academicYears = computed(() => [...new Set((this.rows() ?? []).map((c) => c.academicYear))].sort((a, b) => a.localeCompare(b)));
   protected readonly visibleRows = computed(() => {
     const status = this.statusFilter();
     const kind = this.kindFilter();
