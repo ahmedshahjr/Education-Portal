@@ -12,7 +12,7 @@ import { downloadFileName, HomeworkFileApi, saveDownload } from './homework-file
 
 /**
  * The homework published to the signed-in student's classes (EDP-64). The server returns only the classes the student is enrolled
- * in, soonest due first. A student hands in a marked homework or uploads a PDF, PNG or JPEG file for an online one (EDP-61).
+ * in, soonest due first. A student hands in a marked homework or uploads a PDF, PNG, JPEG or WebP file for an online one (EDP-61).
  */
 @Component({
   selector: 'app-student-homework-page',
@@ -116,6 +116,6 @@ export class StudentHomeworkPage {
 /** The message for a file the browser refused before sending it (EDP-61). */
 function fileProblemMessage(problem: HomeworkFileProblem): string {
   return problem === 'too-large'
-    ? $localize`:@@studentHomework.fileTooLarge:The file is larger than 5 MB.`
-    : $localize`:@@studentHomework.fileNotAllowed:Upload a PDF, PNG or JPEG file.`;
+    ? $localize`:@@studentHomework.fileTooLarge:The file is larger than 10 MB.`
+    : $localize`:@@studentHomework.fileNotAllowed:Upload a PDF, PNG, JPEG or WebP file.`;
 }
