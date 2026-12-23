@@ -2728,6 +2728,25 @@
     "library.searchHistory": "Search history...",
     "library.noHistory": "No loans yet",
     "library.noHistoryDescription": "This title has not been lent yet.",
-    "library.detailLoading": "Loading the title..."
+    "library.detailLoading": "Loading the title...",
+    "communication.notDelivered": "Not sent yet",
+    "communication.colDeliveredVia": "Delivered via",
+    "communication.filterChannel": "Channel",
+    "communication.filterFrom": "Queued from",
+    "communication.filterTo": "Queued to",
+    "communication.rangeInvalid": "The end date is before the start date.",
+    "communication.summary": "Sent {$SENT} · Waiting {$PENDING} · Failed {$FAILED}",
+    "communication.notRecorded": "Not recorded",
+    "communication.colBroadcastTitle": "Title",
+    "communication.colAudience": "For",
+    "communication.colBroadcastChannels": "Channels",
+    "communication.colRecipients": "Recipients",
+    "communication.colSentBy": "Sent by",
+    "communication.colBroadcastSent": "Sent at",
+    "communication.colDelivery": "Delivery",
+    "communication.broadcastsHeading": "Past broadcasts",
+    "communication.searchBroadcasts": "Search broadcasts...",
+    "communication.broadcastsEmpty": "No broadcasts yet",
+    "communication.broadcastsEmptyDescription": "Broadcasts you send appear here, with who they reached and how they were delivered."
   }
 }
