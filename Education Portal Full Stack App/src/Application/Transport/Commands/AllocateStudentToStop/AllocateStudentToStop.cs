@@ -89,17 +89,29 @@ public class AllocateStudentToStopCommandHandler
             throw TransportRules.Invalid("StudentId", ValidationMessages.TransportStudentAlreadyAllocated);
         }
 
-        // The seat cap is checked against the open allocations of the route in this save.
-        var seatsTaken = await _context.StudentTransportAllocations.CountAsync(a => a.RouteId == route.Id && a.EndedOn == null, cancellationToken);
-        if (seatsTaken >= vehicle.SeatCapacity)
+        var startedOn = DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
+        var studentUserDetailsId = student.UserDetailsId;
+
+        return await _context.ExecuteInTransactionAsync(async token =>
         {
-            throw TransportRules.Invalid("RouteId", ValidationMessages.TransportNoSeatsLeft);
-        }
+            // Lock the vehicle row until the commit, so two requests cannot both take its last seat (EDP-71 hard seat cap).
+            // A no-op update takes the row lock; the count below then sees the other request's seat once it commits.
+            await _context.Vehicles.Where(v => v.Id == vehicleId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(v => v.SeatCapacity, v => v.SeatCapacity), token);
 
-        var allocation = StudentTransportAllocation.Create(schoolId, route.CampusId, student.UserDetailsId, route.Id, stop.Id, DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime));
-        _context.StudentTransportAllocations.Add(allocation);
-        await _context.SaveChangesAsync(cancellationToken);
+            // A vehicle can run several routes, so the cap counts the open seats of every route that uses it.
+            var vehicleRouteIds = await _context.TransportRoutes.Where(r => r.VehicleId == vehicleId).Select(r => r.Id).ToListAsync(token);
+            var seatsTaken = await _context.StudentTransportAllocations.CountAsync(a => vehicleRouteIds.Contains(a.RouteId) && a.EndedOn == null, token);
+            if (seatsTaken >= vehicle.SeatCapacity)
+            {
+                throw TransportRules.Invalid("RouteId", ValidationMessages.TransportNoSeatsLeft);
+            }
 
-        return allocation.PublicId;
+            var allocation = StudentTransportAllocation.Create(schoolId, route.CampusId, studentUserDetailsId, route.Id, stop.Id, startedOn);
+            _context.StudentTransportAllocations.Add(allocation);
+            await _context.SaveChangesAsync(token);
+
+            return allocation.PublicId;
+        }, cancellationToken);
     }
 }
