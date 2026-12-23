@@ -2815,7 +2815,6 @@
     "communication.searchBroadcasts": "ابحث في الرسائل الجماعية...",
     "communication.broadcastsEmpty": "لا توجد رسائل جماعية بعد",
     "communication.broadcastsEmptyDescription": "تظهر هنا الرسائل الجماعية التي ترسلها، مع من وصلت إليهم وكيف سُلّمت.",
-<<<<<<< HEAD
     "nav.area.academics": "الدراسة",
     "nav.area.people": "الأشخاص",
     "nav.area.finance": "المالية",
@@ -2825,7 +2824,6 @@
     "accessDenied.title": "لا يمكنك فتح هذه الصفحة",
     "accessDenied.message": "هذه الصفحة غير متاحة لدورك أو لمدرستك. اطلب من مدير المدرسة الوصول إذا احتجت إليه.",
     "accessDenied.home": "الذهاب إلى صفحتي الرئيسية",
-=======
     "fees.concession.actions": "الإجراءات",
     "fees.concession.filterStatus": "الحالة",
     "fees.concession.filterKind": "نوع الإعفاء",
@@ -2869,7 +2867,6 @@
     "history.importedFrom": "مستورد من",
     "history.importedTo": "مستورد حتى",
     "history.rangeInvalid": "يجب أن يكون تاريخ الانتهاء في تاريخ البداية أو بعده.",
->>>>>>> origin/development
     "attendance.filterFrom": "من",
     "attendance.filterTo": "إلى",
     "payrollRuns.filter.month": "شهر الفاتورة",

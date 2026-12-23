@@ -2831,7 +2831,6 @@
     "communication.searchBroadcasts": "Search broadcasts...",
     "communication.broadcastsEmpty": "No broadcasts yet",
     "communication.broadcastsEmptyDescription": "Broadcasts you send appear here, with who they reached and how they were delivered.",
-<<<<<<< HEAD
     "nav.area.academics": "Academics",
     "nav.area.people": "People",
     "nav.area.finance": "Finance",
@@ -2841,7 +2840,6 @@
     "accessDenied.title": "You cannot open this page",
     "accessDenied.message": "This page is not available for your role or your school. Ask your school administrator if you need access.",
     "accessDenied.home": "Go to my home",
-=======
     "fees.concession.actions": "Actions",
     "fees.concession.filterStatus": "Status",
     "fees.concession.filterKind": "Concession type",
@@ -2885,7 +2883,6 @@
     "history.importedFrom": "Imported from",
     "history.importedTo": "Imported to",
     "history.rangeInvalid": "The end date must be on or after the start date.",
->>>>>>> origin/development
     "attendance.filterFrom": "From",
     "attendance.filterTo": "To",
     "payrollRuns.filter.month": "Billing month",
