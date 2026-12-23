@@ -53,18 +53,21 @@ public class GetAssignmentSubmissionsQueryHandler
             join u in _context.UserDetails on e.StudentUserDetailsId equals u.Id
             where e.ClassOfferingId == course.ClassOfferingId
             orderby u.FirstName, u.LastName
-            select new { u.Id, u.PublicId, u.FirstName, u.LastName }).ToListAsync(cancellationToken);
+            select new { u.Id, u.PublicId, u.FirstName, u.LastName, e.RollNumber }).ToListAsync(cancellationToken);
 
         var submissions = await _context.AssignmentSubmissions.AsNoTracking()
             .Where(s => s.AssignmentId == assignmentId)
             .ToDictionaryAsync(s => s.StudentUserDetailsId, s => s, cancellationToken);
 
-        // The submissions that have an uploaded file, read in one query (no file content is loaded here).
-        var submissionsWithFile = (await (
+        // The files of every submission of the assignment, read in one query (no file content is loaded here).
+        var filesBySubmission = (await (
             from f in _context.AssignmentSubmissionFiles.AsNoTracking()
             join s in _context.AssignmentSubmissions.AsNoTracking() on f.SubmissionId equals s.Id
             where s.AssignmentId == assignmentId
-            select f.SubmissionId).ToListAsync(cancellationToken)).ToHashSet();
+            orderby f.Created
+            select new { f.SubmissionId, f.PublicId, f.FileName, f.ContentType, f.SizeBytes }).ToListAsync(cancellationToken))
+            .GroupBy(f => f.SubmissionId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<HomeworkFileInfoDto>)g.Select(f => new HomeworkFileInfoDto(f.PublicId, f.FileName, f.ContentType, f.SizeBytes)).ToList());
 
         return roster
             .Select(student =>
@@ -74,10 +77,13 @@ public class GetAssignmentSubmissionsQueryHandler
                     student.PublicId,
                     student.FirstName,
                     student.LastName,
+                    student.RollNumber,
                     submission?.Score,
                     submission?.Feedback,
                     submission?.SubmittedAt,
-                    submission is not null && submissionsWithFile.Contains(submission.Id));
+                    submission is not null && filesBySubmission.TryGetValue(submission.Id, out var files)
+                        ? files
+                        : []);
             })
             .ToList();
     }

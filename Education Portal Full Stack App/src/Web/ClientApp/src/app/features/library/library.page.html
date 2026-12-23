@@ -26,6 +26,32 @@
       />
     } @else {
       <h2 class="library__heading" i18n="@@library.catalogHeading">Catalogue</h2>
+      <form class="library__filters" [formGroup]="filterForm" role="search">
+        <mat-form-field appearance="outline" class="library__search">
+          <mat-label i18n="@@library.filterSearch">Search ISBN, title, barcode or borrower</mat-label>
+          <input matInput formControlName="search" [maxlength]="maxSearch" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.filterCategory">Category</mat-label>
+          <mat-select formControlName="category">
+            <mat-option [value]="null" i18n="@@library.filterAll">All</mat-option>
+            @for (name of catalog()?.categories ?? []; track name) {
+              <mat-option [value]="name">{{ name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.filterCopyStatus">Copy status</mat-label>
+          <mat-select formControlName="copyStatus">
+            <mat-option [value]="null" i18n="@@library.filterAll">All</mat-option>
+            @for (status of copyStatuses; track status) {
+              <mat-option [value]="status">{{ copyStatusLabel(status) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-checkbox formControlName="overdueOnly" i18n="@@library.filterOverdue">Overdue loans only</mat-checkbox>
+      </form>
+
       <app-data-table
         [data]="catalog()?.books ?? []"
         [columns]="bookColumns"
@@ -36,7 +62,58 @@
         i18n-emptyTitle="@@library.noBooks"
         emptyDescription="Add the first title of this campus below."
         i18n-emptyDescription="@@library.noBooksDescription"
+        (rowClick)="openBook($event)"
       />
+
+      @if (detailId() !== null) {
+        <section class="library__detail" aria-labelledby="library-detail-heading">
+          <div class="library__detail-head">
+            <h2 id="library-detail-heading" class="library__heading" i18n="@@library.detailHeading">Title details</h2>
+            <button mat-button type="button" (click)="closeBook()" i18n="@@library.closeDetail">Close</button>
+          </div>
+          @if (detailError(); as message) {
+            <app-empty-state
+              icon="alert-triangle"
+              title="The title could not be loaded"
+              i18n-title="@@library.detailError"
+              [description]="message"
+            />
+          } @else if (bookDetail(); as detail) {
+            <p class="library__meta" i18n="@@library.detailMeta">{{ detail.title }} by {{ detail.author }}, {{ detail.category }}</p>
+
+            <h3 class="library__subheading" i18n="@@library.copiesHeading">Copies</h3>
+            <app-data-table
+              [data]="detail.copies"
+              [columns]="copyColumns"
+              [loading]="false"
+              searchPlaceholder="Search copies..."
+              i18n-searchPlaceholder="@@library.searchCopies"
+              emptyTitle="No copies"
+              i18n-emptyTitle="@@library.noCopies"
+              emptyDescription="This title has no copies yet."
+              i18n-emptyDescription="@@library.noCopiesDescription"
+            />
+
+            <h3 class="library__subheading" i18n="@@library.historyHeading">Circulation history</h3>
+            @if (detail.historyTruncated) {
+              <p class="library__meta" i18n="@@library.historyTruncated">Only the 100 most recent loans are shown.</p>
+            }
+            <app-data-table
+              [data]="detail.history"
+              [columns]="historyColumns"
+              [loading]="false"
+              searchPlaceholder="Search history..."
+              i18n-searchPlaceholder="@@library.searchHistory"
+              emptyTitle="No loans yet"
+              i18n-emptyTitle="@@library.noHistory"
+              emptyDescription="This title has not been lent yet."
+              i18n-emptyDescription="@@library.noHistoryDescription"
+            />
+          } @else {
+            <p class="library__meta" i18n="@@library.detailLoading">Loading the title...</p>
+          }
+        </section>
+      }
 
       <h2 class="library__heading" i18n="@@library.loansHeading">Open loans</h2>
       <app-data-table

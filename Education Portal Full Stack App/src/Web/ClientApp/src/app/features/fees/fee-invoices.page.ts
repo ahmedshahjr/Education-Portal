@@ -11,15 +11,30 @@ import { CampusOption } from '../../shared/components/campus-filter/campus-filte
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { countryTermLabel } from '../../shared/regional/country-terms';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccrueLateFinesCommand,
   BillFeesCommand,
   CampusesClient,
+  CountryPacksClient,
   FeeInvoiceDto,
   FeeInvoicesClient,
+  FeeInvoiceStatus,
+  SplitFeeInvoiceCommand,
+  VoidFeeInvoiceCommand,
 } from '../../web-api-client';
-import { ACADEMIC_YEAR_MAX_LENGTH, BILLING_PERIOD_PATTERN, invoiceStatusLabel } from './fee-invoices.logic';
+import {
+  ACADEMIC_YEAR_MAX_LENGTH,
+  BILLING_PERIOD_PATTERN,
+  canSplitInvoice,
+  canVoidInvoice,
+  INVOICE_STATUSES,
+  invoiceStatusLabel,
+  SPLIT_MAX_COUNT,
+  SPLIT_MIN_COUNT,
+  VOID_REASON_MAX_LENGTH,
+} from './fee-invoices.logic';
 
 /**
  * Fee invoices of a campus (EDP-41): the invoices of one billing period, a form that bills a period, and the action that
@@ -43,6 +58,7 @@ import { ACADEMIC_YEAR_MAX_LENGTH, BILLING_PERIOD_PATTERN, invoiceStatusLabel } 
 })
 export class FeeInvoicesPage {
   private readonly invoices = inject(FeeInvoicesClient);
+  private readonly countryPacks = inject(CountryPacksClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
@@ -52,6 +68,9 @@ export class FeeInvoicesPage {
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
   readonly billingPeriod = signal<string | null>(null);
+  /** The status filter: null shows every status (EDP-41). The server filters by it. */
+  protected readonly statusFilter = signal<FeeInvoiceStatus | null>(null);
+  protected readonly statusOptions = INVOICE_STATUSES;
   readonly rows = signal<readonly FeeInvoiceDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
@@ -60,7 +79,11 @@ export class FeeInvoicesPage {
     { key: 'number', header: $localize`:@@fees.column.number:Invoice`, valueFn: (i) => i.number, sortable: true },
     { key: 'period', header: $localize`:@@fees.column.period:Period`, valueFn: (i) => i.billingPeriod, sortable: true },
     { key: 'due', header: $localize`:@@fees.column.due:Due date`, valueFn: (i) => i.dueDate.toISOString().slice(0, 10), sortable: true },
+    { key: 'student', header: $localize`:@@fees.column.student:Student`, valueFn: (i) => i.studentName ?? '', sortable: true },
+    { key: 'gross', header: $localize`:@@fees.column.gross:Gross`, valueFn: (i) => i.gross.toFixed(2), sortable: true },
+    { key: 'discount', header: $localize`:@@fees.column.discount:Discount`, valueFn: (i) => i.discount.toFixed(2), sortable: true },
     { key: 'net', header: $localize`:@@fees.column.net:Net`, valueFn: (i) => i.net.toFixed(2), sortable: true },
+    { key: 'paid', header: $localize`:@@fees.column.paid:Paid`, valueFn: (i) => i.paid.toFixed(2), sortable: true },
     { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (i) => i.lateFine.toFixed(2) },
     { key: 'balance', header: $localize`:@@fees.column.balance:Balance`, valueFn: (i) => i.balance.toFixed(2), sortable: true },
     { key: 'status', header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
@@ -75,14 +98,57 @@ export class FeeInvoicesPage {
 
   protected readonly maxAcademicYear = ACADEMIC_YEAR_MAX_LENGTH;
 
+  /** The void form: the invoice to void and the reason, which the server keeps with it (EDP-41). */
+  readonly voidForm = this.formBuilder.nonNullable.group({
+    invoiceId: ['', Validators.required],
+    reason: ['', [Validators.pattern(/\S/), Validators.maxLength(VOID_REASON_MAX_LENGTH)]],
+  });
+
+  protected readonly maxVoidReason = VOID_REASON_MAX_LENGTH;
+
+  /** The split form: the invoice and the number of installments, 2 to 6 (EDP-41). */
+  readonly splitForm = this.formBuilder.nonNullable.group({
+    invoiceId: ['', Validators.required],
+    count: [SPLIT_MIN_COUNT, [Validators.required, Validators.min(SPLIT_MIN_COUNT), Validators.max(SPLIT_MAX_COUNT)]],
+  });
+
+  protected readonly installmentCounts = Array.from({ length: SPLIT_MAX_COUNT - SPLIT_MIN_COUNT + 1 }, (_, i) => SPLIT_MIN_COUNT + i);
+
+  /** The issued invoices of the list that can be split into installments. */
+  readonly splittable = computed(() => (this.rows() ?? []).filter(canSplitInvoice));
+
+  /** The invoices of the list that can still be voided. */
+  readonly voidable = computed(() => (this.rows() ?? []).filter(canVoidInvoice));
+
   constructor() {
+    this.loadDocumentTerms();
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+  }
+
+  protected statusLabel(status: FeeInvoiceStatus): string {
+    return invoiceStatusLabel(status);
+  }
+
+  /** Filters the list by status. The server applies the filter, so the list reloads. */
+  selectStatus(status: FeeInvoiceStatus | null): void {
+    this.statusFilter.set(status);
+    this.load();
   }
 
   selectCampus(id: string): void {
     this.campusId.set(id);
     this.rows.set(null);
     this.load();
+  }
+
+  /** The regional document words of the school's country pack, shown under the title (EDP-27). Empty for the generic wording. */
+  protected readonly documentTerms = signal<readonly string[]>([]);
+
+  protected loadDocumentTerms(): void {
+    this.countryPacks.getCurrentSchoolCountryPack().subscribe({
+      next: (pack) => this.documentTerms.set((pack?.terminology ?? []).map(countryTermLabel)),
+      error: (error: unknown) => this.toast.error(error),
+    });
   }
 
   protected load(): void {
@@ -92,7 +158,7 @@ export class FeeInvoicesPage {
     }
 
     this.loadError.set(null);
-    this.invoices.getFeeInvoices(campus, this.billingPeriod() ?? undefined, undefined).subscribe({
+    this.invoices.getFeeInvoices(campus, this.billingPeriod() ?? undefined, this.statusFilter() ?? undefined).subscribe({
       next: (list) => this.rows.set(list),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
@@ -112,6 +178,52 @@ export class FeeInvoicesPage {
         this.saving.set(false);
         this.toast.success($localize`:@@fees.billed:The period is billed.`);
         this.billingPeriod.set(value.billingPeriod);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  /** Splits the chosen issued invoice into installments. The server refuses one already split. */
+  splitInvoice(): void {
+    if (this.splitForm.controls.invoiceId.value === '' || this.splitForm.invalid) {
+      this.splitForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.splitForm.getRawValue();
+    this.saving.set(true);
+    this.invoices.splitFeeInvoice(value.invoiceId, new SplitFeeInvoiceCommand({ invoiceId: value.invoiceId, count: value.count })).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.success($localize`:@@fees.split.done:The invoice is split into installments.`);
+        this.splitForm.reset({ invoiceId: '', count: SPLIT_MIN_COUNT });
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  /** Voids the chosen invoice with its reason. The server keeps the invoice and refuses one with payments. */
+  voidInvoice(): void {
+    if (this.voidForm.invalid) {
+      this.voidForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.voidForm.getRawValue();
+    this.saving.set(true);
+    this.invoices.voidFeeInvoice(value.invoiceId, new VoidFeeInvoiceCommand({ invoiceId: value.invoiceId, reason: value.reason.trim() })).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.success($localize`:@@fees.void.done:The invoice is voided.`);
+        this.voidForm.reset();
         this.load();
       },
       error: (error: unknown) => {

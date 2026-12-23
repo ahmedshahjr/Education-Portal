@@ -93,14 +93,14 @@ describe('StudentHomeworkPage', () => {
     await expectScreenToShow(fixture, 'Fractions worksheet');
 
     const big = new File(['%PDF-1.4'], 'big.pdf', { type: 'application/pdf' });
-    Object.defineProperty(big, 'size', { value: 5 * 1024 * 1024 + 1 });
+    Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
     await chooseFile(fixture, big);
 
-    await expectScreenToShow(fixture, 'The file is larger than 5 MB.');
+    await expectScreenToShow(fixture, 'The file is larger than 10 MB.');
     expect(http.match((request) => request.method === 'POST')).toEqual([]);
   });
 
-  it('refuses a file that is not a PDF, PNG or JPEG before sending anything', async () => {
+  it('refuses a file that is not a PDF, PNG, JPEG or WebP before sending anything', async () => {
     configureStudentPortalTesting();
     const fixture = TestBed.createComponent(StudentHomeworkPage);
     const http = TestBed.inject(HttpTestingController);
@@ -110,7 +110,7 @@ describe('StudentHomeworkPage', () => {
 
     await chooseFile(fixture, new File(['MZ fake program'], 'virus.exe', { type: 'application/octet-stream' }));
 
-    await expectScreenToShow(fixture, 'Upload a PDF, PNG or JPEG file.');
+    await expectScreenToShow(fixture, 'Upload a PDF, PNG, JPEG or WebP file.');
     expect(http.match((request) => request.method === 'POST')).toEqual([]);
   });
 
@@ -129,7 +129,9 @@ describe('StudentHomeworkPage', () => {
     expect(upload.request.method).toBe('POST');
     expect((upload.request.body as FormData).get('File')).toBeInstanceOf(File);
     upload.flush(null);
-    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([digitalHomework(assignmentId)]));
+    const listRequests = http.match(`/api/StudentPortal/me/homework/${assignmentId}/files`);
+    expect(listRequests.length).toBeGreaterThan(0);
+    listRequests.forEach((request) => request.flush(jsonBody([])));
   });
 
   it('downloads the student\'s own file for the assignment', async () => {
@@ -151,9 +153,13 @@ describe('StudentHomeworkPage', () => {
     });
 
     try {
-      const button = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes('Download my file')) as HTMLButtonElement;
+      http.expectOne(`/api/StudentPortal/me/homework/${assignmentId}/files`).flush(jsonBody([
+        { id: '0190f3a0-0000-7000-8000-000000000010', fileName: 'work.pdf', contentType: 'application/pdf', sizeBytes: 9 },
+      ]));
+      await expectScreenToShow(fixture, 'work.pdf');
+      const button = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes('work.pdf')) as HTMLButtonElement;
       button.click();
-      http.expectOne(`/api/StudentPortal/me/homework/${assignmentId}/file`).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), {
+      http.expectOne(`/api/StudentPortal/me/homework/${assignmentId}/files/0190f3a0-0000-7000-8000-000000000010`).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), {
         headers: { 'Content-Disposition': 'attachment; filename=work.pdf' },
       });
 

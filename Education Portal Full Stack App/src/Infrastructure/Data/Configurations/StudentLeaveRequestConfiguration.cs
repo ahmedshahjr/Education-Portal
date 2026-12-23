@@ -12,8 +12,10 @@ public class StudentLeaveRequestConfiguration : IEntityTypeConfiguration<Student
         builder.HasOne<Campus>().WithMany().HasForeignKey(r => r.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UserDetails>().WithMany().HasForeignKey(r => r.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UserDetails>().WithMany().HasForeignKey(r => r.RequestedByUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(r => r.DecidedByUserDetailsId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(r => r.Reason).HasMaxLength(StudentLeaveRequest.ReasonMaxLength).IsRequired();
+        builder.Property(r => r.DecisionRemarks).HasMaxLength(StudentLeaveRequest.DecisionRemarksMaxLength);
 
         builder.HasIndex(r => new { r.SchoolId, r.StudentUserDetailsId, r.StartDate });
     }

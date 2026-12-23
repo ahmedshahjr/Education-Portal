@@ -18,6 +18,11 @@ public class GetCountryPacksQueryHandler(IApplicationDbContext context)
         await context.CountryPacks
             .OrderBy(p => p.Code)
             .ThenBy(p => p.Version)
-            .Select(p => new CountryPackDto(p.Code, p.Name, p.Version, p.IsActive))
+            .Select(p => new CountryPackDto(
+                p.Code,
+                p.Name,
+                p.Version,
+                p.IsActive,
+                context.Schools.Count(s => s.CountryPackCode == p.Code && s.CountryPackVersion == p.Version)))
             .ToListAsync(cancellationToken);
 }

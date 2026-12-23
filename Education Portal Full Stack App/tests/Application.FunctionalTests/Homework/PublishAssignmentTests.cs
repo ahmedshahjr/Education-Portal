@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
+using EducationPortal.Application.Homework.Commands.UpdateAssignment;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignments;
 using EducationPortal.Domain.Constants;
@@ -35,6 +36,11 @@ public class PublishAssignmentTests : TestBase
         published.Instructions.ShouldBe("Solve questions 1 to 10.");
         published.SubmissionMode.ShouldBe(AssignmentSubmissionMode.DigitalUpload);
         published.DueAt.ShouldBe(Published.AddDays(3));
+        published.CourseName.ShouldBe("Math");
+        published.ClassLevel.ShouldBe("Class1");
+        published.SectionNames.ShouldBe("");
+        published.CampusName.ShouldBe(Campus.MainName);
+        published.TeacherName.ShouldBe("Sara Teacher");
     }
 
     [Test]
@@ -61,6 +67,71 @@ public class PublishAssignmentTests : TestBase
         var setUp = await SetUpCourseAsync("Homework No Module", "homework-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
 
         var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<Guid>(PublishCommand(setUp, dueAt: Published.AddDays(1))));
+        refused.ModuleCode.ShouldBe(ModuleCode.Lms);
+    }
+
+    [Test]
+    public async Task ShouldEditTheTitleInstructionsAndDueTimeOfAnAssignment()
+    {
+        var setUp = await SetUpCourseAsync("Homework Edit", "homework-edit.localhost");
+        var id = await TestApp.SendAsync<Guid>(PublishCommand(setUp, dueAt: Published.AddDays(3)));
+
+        await TestApp.SendAsync(new UpdateAssignmentCommand
+        {
+            AssignmentId = id,
+            Title = "Fractions worksheet, part 2",
+            Instructions = "Solve questions 11 to 20.",
+            DueAt = Published.AddDays(5),
+        });
+
+        var published = (await TestApp.SendAsync<IReadOnlyList<AssignmentDto>>(new GetAssignmentsQuery { CourseId = setUp.CourseId })).ShouldHaveSingleItem();
+        published.Title.ShouldBe("Fractions worksheet, part 2");
+        published.Instructions.ShouldBe("Solve questions 11 to 20.");
+        published.DueAt.ShouldBe(Published.AddDays(5));
+        published.PublishedAt.ShouldBe(Published);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnEditWhoseDueTimeIsBeforeThePublishTime()
+    {
+        var setUp = await SetUpCourseAsync("Homework Edit Due", "homework-edit-due.localhost");
+        var id = await TestApp.SendAsync<Guid>(PublishCommand(setUp, dueAt: Published.AddDays(3)));
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new UpdateAssignmentCommand
+        {
+            AssignmentId = id,
+            Title = "Fractions worksheet",
+            DueAt = Published.AddMinutes(-1),
+        }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnEditOfAnAssignmentOfAnotherSchool()
+    {
+        var mine = await SetUpCourseAsync("Homework Edit Mine", "homework-edit-mine.localhost");
+        var theirs = await SetUpCourseAsync("Homework Edit Theirs", "homework-edit-theirs.localhost");
+        var theirId = await TestApp.SendAsync<Guid>(PublishCommand(theirs, dueAt: Published.AddDays(3)));
+        TestApp.UseTenant(mine.School.Id);
+
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new UpdateAssignmentCommand
+        {
+            AssignmentId = theirId,
+            Title = "Changed",
+            DueAt = Published.AddDays(4),
+        }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnEditWhenTheLmsModuleIsOff()
+    {
+        await SetUpCourseAsync("Homework Edit Off", "homework-edit-off.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new UpdateAssignmentCommand
+        {
+            AssignmentId = Guid.NewGuid(),
+            Title = "Changed",
+            DueAt = Published.AddDays(4),
+        }));
         refused.ModuleCode.ShouldBe(ModuleCode.Lms);
     }
 

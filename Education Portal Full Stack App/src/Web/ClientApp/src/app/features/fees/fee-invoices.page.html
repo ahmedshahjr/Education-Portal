@@ -9,6 +9,16 @@
       </mat-select>
     </mat-form-field>
 
+    <mat-form-field appearance="outline" class="fee-invoices__status">
+      <mat-label i18n="@@fees.filter.status">Status</mat-label>
+      <mat-select [value]="statusFilter()" (selectionChange)="selectStatus($event.value)">
+        <mat-option [value]="null" i18n="@@fees.filter.allStatuses">All statuses</mat-option>
+        @for (status of statusOptions; track status) {
+          <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
     @if (campusId() === null) {
       <app-empty-state
         icon="receipt"
@@ -36,6 +46,52 @@
         emptyDescription="Bill a period below to create the invoices of a campus."
         i18n-emptyDescription="@@fees.noInvoicesDescription"
       />
+
+      <h2 class="fee-invoices__heading" i18n="@@fees.split.heading">Split an invoice into installments</h2>
+      <form class="fee-invoices__form" [formGroup]="splitForm" (ngSubmit)="splitInvoice()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.split.invoice">Invoice</mat-label>
+          <mat-select formControlName="invoiceId" required>
+            @for (invoice of splittable(); track invoice.id) {
+              <mat-option [value]="invoice.id">{{ invoice.number }}</mat-option>
+            }
+          </mat-select>
+          <mat-error i18n="@@fees.split.invoiceError">Choose an issued invoice.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.split.count">Installments</mat-label>
+          <mat-select formControlName="count" required>
+            @for (count of installmentCounts; track count) {
+              <mat-option [value]="count">{{ count }}</mat-option>
+            }
+          </mat-select>
+          <mat-error i18n="@@fees.split.countError">Choose 2 to 6 installments.</mat-error>
+        </mat-form-field>
+        <button mat-stroked-button type="submit" [disabled]="saving()" i18n="@@fees.split.submit">Split invoice</button>
+      </form>
+
+      <h2 class="fee-invoices__heading" i18n="@@fees.void.heading">Void an invoice</h2>
+      <form class="fee-invoices__form" [formGroup]="voidForm" (ngSubmit)="voidInvoice()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.void.invoice">Invoice</mat-label>
+          <mat-select formControlName="invoiceId" required>
+            @for (invoice of voidable(); track invoice.id) {
+              <mat-option [value]="invoice.id">{{ invoice.number }}</mat-option>
+            }
+          </mat-select>
+          <mat-error i18n="@@fees.void.invoiceError">Choose an invoice that has no payment.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="fee-invoices__reason">
+          <mat-label i18n="@@fees.void.reason">Reason</mat-label>
+          <input matInput formControlName="reason" [maxlength]="maxVoidReason" required />
+          <mat-error i18n="@@fees.void.reasonError">Enter a reason, up to 200 characters.</mat-error>
+        </mat-form-field>
+        <button mat-stroked-button type="submit" [disabled]="saving()" i18n="@@fees.void.submit">Void invoice</button>
+      </form>
+
+      @if (documentTerms().length) {
+        <p class="fee-invoices__terms" i18n="@@fees.documentTerms">Documents this school issues: {{ documentTerms().join(', ') }}</p>
+      }
 
       <h2 class="fee-invoices__heading" i18n="@@fees.billHeading">Bill a period</h2>
       <form class="fee-invoices__form" [formGroup]="billForm" (ngSubmit)="bill()">

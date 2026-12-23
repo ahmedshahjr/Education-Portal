@@ -22,8 +22,8 @@ describe('CountryPacksPage', () => {
 
     http.expectOne('/api/CountryPacks').flush(
       blob([
-        { code: 'PK', name: 'Pakistan', version: 1, isActive: true },
-        { code: 'GLOBAL_DEFAULT', name: 'Global default', version: 2, isActive: false },
+        { code: 'PK', name: 'Pakistan', version: 1, isActive: true, boundSchools: 3 },
+        { code: 'GLOBAL_DEFAULT', name: 'Global default', version: 2, isActive: false, boundSchools: 0 },
       ]),
     );
 
@@ -35,9 +35,10 @@ describe('CountryPacksPage', () => {
       expect(rows[0].textContent).toContain('PK');
       expect(rows[0].textContent).toContain('Pakistan');
       expect(rows[0].textContent).toContain('Active');
+      expect(rows[0].textContent).toContain('3');
       expect(rows[1].textContent).toContain('GLOBAL_DEFAULT');
       expect(rows[1].textContent).toContain('2');
-      expect(rows[1].textContent).toContain('Inactive');
+      expect(rows[1].textContent).toContain('Deprecated');
     });
   });
 

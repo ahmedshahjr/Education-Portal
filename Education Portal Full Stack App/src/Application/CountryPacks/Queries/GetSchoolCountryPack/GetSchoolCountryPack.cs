@@ -50,6 +50,11 @@ public class GetSchoolCountryPackQueryHandler
 
         return pack is null
             ? null
-            : new SchoolCountryPackDto(pack.Code, pack.Name, pack.Version, IdentityDocumentRules.ForCountryPack(pack.Code));
+            : new SchoolCountryPackDto(
+                pack.Code,
+                pack.Name,
+                pack.Version,
+                IdentityDocumentRules.ForCountryPack(pack.Code),
+                CountryPackTerminology.ForCountryPack(pack.Code));
     }
 }

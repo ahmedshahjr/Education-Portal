@@ -513,6 +513,9 @@
   <data name="HomeworkScoreAboveMax" xml:space="preserve">
     <value>نمبر زیادہ سے زیادہ نمبروں سے زیادہ ہیں۔</value>
   </data>
+  <data name="RollNumberTaken" xml:space="preserve">
+    <value>یہ رول نمبر اس کلاس میں پہلے سے استعمال ہو رہا ہے۔</value>
+  </data>
   <data name="HomeworkDueBeforePublished" xml:space="preserve">
     <value>اسائنمنٹ کی آخری تاریخ اس کی اشاعت سے پہلے نہیں ہو سکتی۔</value>
   </data>
@@ -530,6 +533,24 @@
   </data>
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>یہاں صرف فون کال یا ذاتی ملاقات ریکارڈ کی جاتی ہے۔</value>
+  </data>
+  <data name="EnquiryDuplicateOpen" xml:space="preserve">
+    <value>اسی بچے اور والد/والدہ کے فون نمبر کے ساتھ ایک کھلا استفسار پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="EnquiryDateOfBirthRequired" xml:space="preserve">
+    <value>بچے کی تاریخ پیدائش درج کریں۔</value>
+  </data>
+  <data name="EnquiryChildAgeOutOfRange" xml:space="preserve">
+    <value>استفسار جمع کرتے وقت بچے کی عمر 3 سے 30 سال کے درمیان ہونی چاہیے۔</value>
+  </data>
+  <data name="EnquiryCodesUsedUp" xml:space="preserve">
+    <value>اس اسکول کے استفسار نمبر ختم ہو چکے ہیں۔</value>
+  </data>
+  <data name="EnquiryOfficerNotStaff" xml:space="preserve">
+    <value>افسر کسی عملے کا رکن، استاد یا پرنسپل ہونا چاہیے۔</value>
+  </data>
+  <data name="EnquiryOfficerNotOnCampus" xml:space="preserve">
+    <value>افسر کو استفسار کے کیمپس پر تعینات ہونا چاہیے۔</value>
   </data>
   <data name="PublicEnquiryConsentRequired" xml:space="preserve">
     <value>بھیجنے سے پہلے براہِ کرم رازداری اور ڈیٹا کے نوٹس سے اتفاق کی تصدیق کریں۔</value>
@@ -678,12 +699,6 @@
   <data name="PayslipRunNotApproved" xml:space="preserve">
     <value>پے سلپ صرف اس وقت دستیاب ہے جب پے رول رن منظور ہو جائے۔</value>
   </data>
-  <data name="BankFileRunNotApproved" xml:space="preserve">
-    <value>بینک فائل صرف اس وقت دستیاب ہے جب پے رول رن منظور ہو جائے۔</value>
-  </data>
-  <data name="BankFileMissingIban" xml:space="preserve">
-    <value>اس رن میں ایک ملازم کا بینک اکاؤنٹ نہیں ہے، اس لیے بینک فائل نہیں بن سکتی۔</value>
-  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>اخراج مکمل کرنے سے پہلے تینوں محکموں کو کلیئر کرنا ہوگا۔</value>
   </data>
@@ -768,11 +783,23 @@
   <data name="SyncOperationIdsNotUnique" xml:space="preserve">
     <value>دفعے کی ہر کارروائی کا اپنا کلائنٹ کارروائی شناخت کنندہ ہونا چاہیے۔</value>
   </data>
+  <data name="SyncConflictAlreadyResolved" xml:space="preserve">
+    <value>یہ تنازع پہلے ہی حل ہو چکا ہے۔</value>
+  </data>
   <data name="SyncIdRequired" xml:space="preserve">
     <value>دفعے، کارروائی اور انوائس میں سے ہر ایک کو شناخت کنندہ درکار ہے۔</value>
   </data>
   <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
     <value>یہ رسید پہلے ہی منسوخ ہو چکی ہے۔</value>
+  </data>
+  <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
+    <value>یہ انوائس پہلے ہی منسوخ ہو چکی ہے۔</value>
+  </data>
+  <data name="FeeInvoiceHasPayments" xml:space="preserve">
+    <value>اس انوائس پر ادائیگیاں ہیں۔ منسوخ کرنے سے پہلے انہیں واپس کریں۔</value>
+  </data>
+  <data name="FeeInvoiceAccountsMissing" xml:space="preserve">
+    <value>اس اسکول کے چارٹ آف اکاؤنٹس میں وصولی یا فیس آمدنی کا اکاؤنٹ موجود نہیں۔</value>
   </data>
   <data name="BankPayoutReferenceExists" xml:space="preserve">
     <value>اس حوالہ نمبر کی ادائیگی اسکول کے لیے پہلے سے درج ہے۔</value>
@@ -955,10 +982,13 @@
   <data name="HomeworkNotUploadable" xml:space="preserve">
     <value>یہ ہوم ورک کاغذ پر جمع ہوتا ہے، اس لیے فائل اپ لوڈ نہیں کی جاتی۔</value>
   </data>
-  <data name="HostelBuildingNameTaken" xml:space="preserve">
-    <value>اس برانچ میں اس نام کی ہاسٹل عمارت پہلے سے موجود ہے۔</value>
+  <data name="HomeworkFileLimit" xml:space="preserve">
+    <value>ہوم ورک میں زیادہ سے زیادہ تین فائلیں ہو سکتی ہیں۔ دوسری فائل اپ لوڈ کرنے سے پہلے ایک فائل ہٹائیں۔</value>
   </data>
-  <data name="HostelRoomNumberTaken" xml:space="preserve">
-    <value>اس عمارت میں اس نمبر کا کمرہ پہلے سے موجود ہے۔</value>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>پے رول رن صرف منظور ہونے کے بعد ہی ادا شدہ کے طور پر نشان زد ہو سکتا ہے۔</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>یہ پے رول رن پہلے ہی ادا شدہ ہے۔</value>
   </data>
 </root>

@@ -124,11 +124,84 @@ public class AdmissionEnquiryTests : TestBase
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(PhoneEnquiry(campus)));
     }
 
+    [Test]
+    public async Task ShouldSearchByChildNameParentNameOrPhoneIgnoringCase()
+    {
+        var school = await SetUpSchoolAsync("Enquiry Search", "enquiry-search.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var amina = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus) with { ChildName = "Amina Khan", ParentName = "Sara Khan", Phone = "+15555550111" });
+        var omar = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus) with { ChildName = "Omar Ali", ParentName = "Hina Ali", Phone = "+15555550222" });
+
+        var byChild = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { Search = "aMINa" });
+        byChild.Select(e => e.Id).ShouldBe([amina]);
+
+        var byParent = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { Search = "hina ali" });
+        byParent.Select(e => e.Id).ShouldBe([omar]);
+
+        var byPhone = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { Search = "550111" });
+        byPhone.Select(e => e.Id).ShouldBe([amina]);
+
+        var none = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { Search = "no such name" });
+        none.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldCombineChannelGradeStatusAndSubmittedDateFilters()
+    {
+        var school = await SetUpSchoolAsync("Enquiry Filters", "enquiry-filters.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var phone = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var walkIn = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus) with
+        {
+            Channel = EnquiryChannel.InPerson,
+            Level = ClassLevel.Class2,
+            Phone = "+15555550333",
+        });
+        await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = phone, Status = EnquiryStatus.Contacted });
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var inPerson = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { Channel = EnquiryChannel.InPerson });
+        inPerson.Select(e => e.Id).ShouldBe([walkIn]);
+
+        var grade1 = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { Level = ClassLevel.Class1 });
+        grade1.Select(e => e.Id).ShouldBe([phone]);
+
+        var contacted = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { Status = EnquiryStatus.Contacted });
+        contacted.Select(e => e.Id).ShouldBe([phone]);
+
+        var campusOnly = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { CampusId = campus, Channel = EnquiryChannel.Phone });
+        campusOnly.Select(e => e.Id).ShouldBe([phone]);
+
+        var todayOnly = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { SubmittedFrom = today, SubmittedTo = today });
+        todayOnly.Count.ShouldBe(2);
+
+        var yesterday = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { SubmittedTo = today.AddDays(-1) });
+        yesterday.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnInvertedDateRangeAndAnOverlongSearch()
+    {
+        var school = await SetUpSchoolAsync("Enquiry Validation", "enquiry-validation.localhost");
+        TestApp.UseTenant(school.Id);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(
+            new GetAdmissionEnquiriesQuery { SubmittedFrom = today, SubmittedTo = today.AddDays(-1) }));
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(
+            new GetAdmissionEnquiriesQuery { Search = new string('x', GetAdmissionEnquiriesQuery.SearchMaxLength + 1) }));
+    }
+
     private static CreateAdmissionEnquiryCommand PhoneEnquiry(Guid campus) => new()
     {
         CampusId = campus,
         Level = ClassLevel.Class1,
         Channel = EnquiryChannel.Phone,
+        DateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-8),
         ChildName = "Test Child",
         ParentName = "Test Parent",
         Phone = "+15555550100",

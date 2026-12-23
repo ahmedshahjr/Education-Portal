@@ -1062,6 +1062,12 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         
+        internal static string SyncConflictAlreadyResolved {
+            get {
+                return ResourceManager.GetString("SyncConflictAlreadyResolved", resourceCulture);
+            }
+        }
+        
         internal static string SyncIdRequired {
             get {
                 return ResourceManager.GetString("SyncIdRequired", resourceCulture);
@@ -1074,6 +1080,33 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string FeeReceiptAlreadyReversed {
             get {
                 return ResourceManager.GetString("FeeReceiptAlreadyReversed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This invoice has already been voided.
+        /// </summary>
+        internal static string FeeInvoiceAlreadyVoided {
+            get {
+                return ResourceManager.GetString("FeeInvoiceAlreadyVoided", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This invoice has payments. Reverse them before voiding it.
+        /// </summary>
+        internal static string FeeInvoiceHasPayments {
+            get {
+                return ResourceManager.GetString("FeeInvoiceHasPayments", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The chart of accounts has no receivable or fee income account for this school.
+        /// </summary>
+        internal static string FeeInvoiceAccountsMissing {
+            get {
+                return ResourceManager.GetString("FeeInvoiceAccountsMissing", resourceCulture);
             }
         }
         
@@ -1429,11 +1462,29 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A homework takes at most three files. Remove one before you upload another..
+        /// </summary>
+        internal static string HomeworkFileLimit {
+            get {
+                return ResourceManager.GetString("HomeworkFileLimit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This homework is handed in on paper, so no file is uploaded.
         /// </summary>
         internal static string HomeworkNotUploadable {
             get {
                 return ResourceManager.GetString("HomeworkNotUploadable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That roll number is already used in this class.
+        /// </summary>
+        internal static string RollNumberTaken {
+            get {
+                return ResourceManager.GetString("RollNumberTaken", resourceCulture);
             }
         }
         
@@ -1488,6 +1539,60 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string EnquiryChannelNotRecordedHere {
             get {
                 return ResourceManager.GetString("EnquiryChannelNotRecordedHere", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An open enquiry already exists for this child and parent phone number.
+        /// </summary>
+        internal static string EnquiryDuplicateOpen {
+            get {
+                return ResourceManager.GetString("EnquiryDuplicateOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the child's date of birth.
+        /// </summary>
+        internal static string EnquiryDateOfBirthRequired {
+            get {
+                return ResourceManager.GetString("EnquiryDateOfBirthRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The child must be between 3 and 30 years old when the enquiry is submitted.
+        /// </summary>
+        internal static string EnquiryChildAgeOutOfRange {
+            get {
+                return ResourceManager.GetString("EnquiryChildAgeOutOfRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This school has no enquiry numbers left.
+        /// </summary>
+        internal static string EnquiryCodesUsedUp {
+            get {
+                return ResourceManager.GetString("EnquiryCodesUsedUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The officer must be a staff member, a teacher or the principal.
+        /// </summary>
+        internal static string EnquiryOfficerNotStaff {
+            get {
+                return ResourceManager.GetString("EnquiryOfficerNotStaff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The officer must be assigned to the enquiry's campus.
+        /// </summary>
+        internal static string EnquiryOfficerNotOnCampus {
+            get {
+                return ResourceManager.GetString("EnquiryOfficerNotOnCampus", resourceCulture);
             }
         }
         
@@ -2157,6 +2262,24 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string PayslipRunNotApproved {
             get {
                 return ResourceManager.GetString("PayslipRunNotApproved", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Only an approved payroll run can be marked as disbursed.
+        /// </summary>
+        internal static string PayrollRunNotApprovedForDisbursement {
+            get {
+                return ResourceManager.GetString("PayrollRunNotApprovedForDisbursement", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This payroll run has already been disbursed.
+        /// </summary>
+        internal static string PayrollRunAlreadyDisbursed {
+            get {
+                return ResourceManager.GetString("PayrollRunAlreadyDisbursed", resourceCulture);
             }
         }
         

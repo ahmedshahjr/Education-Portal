@@ -163,13 +163,9 @@ describe('PersonPageComponent, changing a person', () => {
     fixture.detectChanges();
 
     const existing = { id: EXISTING, firstName: 'Ayesha', lastName: 'Khan', userType: UserType.Teacher, email: 'ayesha@school.local' };
-    for (let round = 0; round < 10; round++) {
-      await tick();
-      const pending = http.match(() => true);
-      if (pending.length === 0) {
-        break;
-      }
-      for (const request of pending) {
+    // The form loads in a chain of requests, and each answer starts the next one, so answer whatever is pending until the page is ready.
+    await vi.waitFor(() => {
+      for (const request of http.match(() => true)) {
         if (request.request.url.includes('/built-in')) {
           request.flush(null, { status: 204, statusText: 'No Content' });
         } else if (request.request.url === '/api/UserDetails' || request.request.url === '/api/UserDetails?') {
@@ -178,8 +174,8 @@ describe('PersonPageComponent, changing a person', () => {
           request.flush(json([]));
         }
       }
-    }
-    await vi.waitFor(() => expect((fixture.componentInstance as unknown as PersonPageHost).loading()).toBe(false));
+      expect((fixture.componentInstance as unknown as PersonPageHost).loading()).toBe(false);
+    });
 
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const page = fixture.componentInstance as unknown as PersonPageHost;
@@ -202,7 +198,7 @@ describe('PersonPageComponent, identity document of a Pakistani school', () => {
   it('sends the CNIC and its number, trimmed, when a person is added', async () => {
     const { page, http, fixture } = await render(pakistan);
     const router = TestBed.inject(Router);
-    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     page.form.patchValue({
       firstName: 'Ayesha',
@@ -219,6 +215,7 @@ describe('PersonPageComponent, identity document of a Pakistani school', () => {
     const request = http.expectOne('/api/UserDetails');
     expect(JSON.parse(request.request.body as string)).toMatchObject({ identityDocument: 'Cnic', identityNumber: '35202-1234567-1' });
     request.flush(json(NEW_PERSON));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/people']));
   });
 
   it('refuses a CNIC in the wrong format and sends nothing', async () => {

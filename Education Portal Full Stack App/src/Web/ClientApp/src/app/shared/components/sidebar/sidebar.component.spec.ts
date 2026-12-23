@@ -6,11 +6,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BrandingService } from '../../../core/branding/branding.service';
 import { APP_NAV_SECTIONS } from '../../../core/layout/navigation';
+import { LayoutService } from '../../../core/layout/layout.service';
 import { API_BASE_URL, BrandingDto } from '../../../web-api-client';
 import { SidebarComponent } from './sidebar.component';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** A pointer event with its type (mouse, pen or touch), as the browser sends it. */
+const pointer = (type: 'pointerenter' | 'pointerleave', pointerType: string) => {
+  const event = new Event(type);
+  Object.defineProperty(event, 'pointerType', { value: pointerType });
+  return event;
+};
 /** Waits for the request to be made: each response is read as a Blob, so the next request comes a few ticks later. */
 async function answer(http: HttpTestingController, match: (url: string) => boolean, body: unknown) {
   await vi.waitFor(() => http.expectOne((r) => match(r.url)).flush(json(body)));
@@ -65,7 +72,7 @@ describe('SidebarComponent with the real sign-in, modules and rights (integratio
     expect(off.hrefs()).not.toContain(routeOf('class-offerings'));
     TestBed.resetTestingModule();
 
-    const on = await renderSidebar({ administrator: true, master: false, modules: ['School'] });
+    const on = await renderSidebar({ administrator: true, master: false, modules: ['School'], rights: [{ module: 'School', rights: [{ right: 'View' }] }] });
     expect(on.hrefs()).toContain(routeOf('class-offerings'));
   });
 
@@ -142,6 +149,56 @@ describe('SidebarComponent with the real sign-in, modules and rights (integratio
     expect(withRights.hrefs()).toContain(routeOf('admissions'));
     expect(withRights.hrefs()).toContain(routeOf('households'));
     expect(withRights.hrefs()).toContain(routeOf('chart-of-accounts'));
+  });
+
+  it('a mouse click on a link does not hold the sidebar open: after the mouse leaves, the topbar toggle collapses it to mini', async () => {
+    const { fixture, element } = await renderSidebar({ administrator: false, master: false, modules: [] });
+    const layout = TestBed.inject(LayoutService);
+    const aside = element.querySelector('.mm-sidebar') as HTMLElement;
+    layout.setSidebarMode('full');
+    fixture.detectChanges();
+
+    aside.dispatchEvent(pointer('pointerenter', 'mouse'));
+    element.querySelector<HTMLAnchorElement>(`nav a[href="${routeOf('dashboard')}"]`)!.click();
+    fixture.detectChanges();
+    expect(layout.sidebarMode()).toBe('full');
+
+    // The mouse moves to the topbar, then its hamburger calls toggleSidebar; from full it collapses to mini.
+    aside.dispatchEvent(pointer('pointerleave', 'mouse'));
+    layout.toggleSidebar();
+    fixture.detectChanges();
+    expect(layout.sidebarMode()).toBe('mini');
+    expect(aside.classList.contains('is-mini')).toBe(true);
+    expect(aside.classList.contains('is-collapsed')).toBe(true);
+  });
+
+  it('the mini rail opens while a mouse is over it and closes when it leaves; a touch tap does not open it', async () => {
+    const { fixture, element } = await renderSidebar({ administrator: false, master: false, modules: [] });
+    const layout = TestBed.inject(LayoutService);
+    layout.setSidebarMode('mini');
+    fixture.detectChanges();
+    const aside = element.querySelector('.mm-sidebar') as HTMLElement;
+    expect(aside.classList.contains('is-collapsed')).toBe(true);
+
+    aside.dispatchEvent(pointer('pointerenter', 'mouse'));
+    fixture.detectChanges();
+    expect(aside.classList.contains('is-collapsed')).toBe(false);
+
+    aside.dispatchEvent(pointer('pointerleave', 'mouse'));
+    fixture.detectChanges();
+    expect(aside.classList.contains('is-collapsed')).toBe(true);
+
+    aside.dispatchEvent(pointer('pointerenter', 'touch'));
+    fixture.detectChanges();
+    expect(aside.classList.contains('is-collapsed')).toBe(true);
+  });
+
+  it('the full sidebar is never collapsed by the pointer', async () => {
+    const { fixture, element } = await renderSidebar({ administrator: false, master: false, modules: [] });
+    TestBed.inject(LayoutService).setSidebarMode('full');
+    fixture.detectChanges();
+
+    expect((element.querySelector('.mm-sidebar') as HTMLElement).classList.contains('is-collapsed')).toBe(false);
   });
 
   it('hides admissions, households and the chart of accounts when the module is off', async () => {

@@ -15,6 +15,7 @@ public class InventoryUnitConfiguration : IEntityTypeConfiguration<InventoryUnit
         builder.Property(u => u.SerialNumber).IsRequired().HasMaxLength(InventoryUnit.SerialNumberMaxLength);
         builder.Property(u => u.Name).IsRequired().HasMaxLength(InventoryUnit.NameMaxLength);
         builder.Property(u => u.Category).IsRequired().HasMaxLength(InventoryUnit.CategoryMaxLength);
+        builder.Property(u => u.PurchaseCost).HasPrecision(18, 2);
 
         // The serial number (asset tag) is unique per campus (EDP-68).
         builder.HasIndex(u => new { u.CampusId, u.SerialNumber }).IsUnique();

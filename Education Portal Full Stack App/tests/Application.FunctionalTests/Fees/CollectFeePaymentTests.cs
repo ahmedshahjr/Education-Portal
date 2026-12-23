@@ -213,7 +213,7 @@ public class CollectFeePaymentTests : TestBase
             TestApp.SendAsync(new ReverseFeeReceiptCommand { ReceiptId = receipt.ReceiptId, Reason = "Not my campus" }));
     }
 
-    private static async Task GiveApproveWithoutCampusAsync(int schoolId, string userId)
+    internal static async Task GiveApproveWithoutCampusAsync(int schoolId, string userId)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
@@ -286,12 +286,13 @@ public class CollectFeePaymentTests : TestBase
         await userManager.UpdateAsync(user);
     }
 
-    internal static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(string name, string domain)
+    internal static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(
+        string name, string domain, string countryCode = "AE", string currencyCode = "AED", string timeZoneId = "Asia/Dubai")
     {
         await TestApp.RunAsAdministratorAsync();
-        var country = await TestApp.AddCountryAsync("AE", name, ["en"], "en", "Asia/Dubai", "AED");
+        var country = await TestApp.AddCountryAsync(countryCode, name, ["en"], "en", timeZoneId, currencyCode);
         var school = await TestApp.AddSchoolAsync(name, domain, country.Id);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, ModuleCode.UsersRoles, ModuleCode.Accounting]);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, ModuleCode.UsersRoles, ModuleCode.Accounting, ModuleCode.OfflineSync]);
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         var campus = await CampusOfAsync(school.Id);
         var head = await TestApp.SendAsync<Guid>(new CreateFeeHeadCommand { Code = "TUITION", Name = "Tuition", TaxClassification = FeeTaxClassification.ZeroRated });

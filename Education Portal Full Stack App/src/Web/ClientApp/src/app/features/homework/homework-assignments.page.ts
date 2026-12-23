@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,13 +19,21 @@ import {
   AssignmentSubmissionMode,
   CloseAssignmentCommand,
   GradeAssignmentCommand,
+  HomeworkFileInfoDto,
 } from '../../web-api-client';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import {
   buildPublishCommand,
   campusForCourse,
+  buildUpdateCommand,
   dueAfterNowValidator,
+  dueNotBeforePublishedValidator,
+  distinctValues,
+  filterAssignments,
+  gradeSectionLabel,
   GradeDraft,
+  HomeworkStatusFilter,
+  toDateTimeLocal,
   gradeDraftError,
   HOMEWORK_FEEDBACK_MAX_LENGTH,
   HOMEWORK_INSTRUCTIONS_MAX_LENGTH,
@@ -73,6 +81,36 @@ export class HomeworkAssignmentsPage {
 
   /** The homework of the chosen course, or null while it is loading. */
   protected readonly list = signal<readonly AssignmentDto[] | null>(null);
+  /** The list filters: status and the due-date range, applied to the loaded list. */
+  protected readonly statusFilter = signal<HomeworkStatusFilter>('all');
+  protected readonly dueFrom = signal('');
+  protected readonly dueTo = signal('');
+  protected readonly campusFilter = signal('');
+  protected readonly gradeSectionFilter = signal('');
+  protected readonly subjectFilter = signal('');
+  protected readonly visibleRows = computed(() =>
+    filterAssignments(this.list() ?? [], {
+      status: this.statusFilter(),
+      dueFrom: this.dueFrom(),
+      dueTo: this.dueTo(),
+      campus: this.campusFilter(),
+      gradeSection: this.gradeSectionFilter(),
+      subject: this.subjectFilter(),
+    })
+  );
+  /** The choices of each list filter, taken from the homework the teacher can see. */
+  protected readonly campusChoices = computed(() => distinctValues(this.list() ?? [], (a) => a.campusName));
+  protected readonly gradeSectionChoices = computed(() => distinctValues(this.list() ?? [], gradeSectionLabel));
+  protected readonly subjectChoices = computed(() => distinctValues(this.list() ?? [], (a) => a.courseName));
+  /** The assignment being edited, or null while no edit is open. */
+  protected readonly editing = signal<AssignmentDto | null>(null);
+  protected readonly editError = signal<string | null>(null);
+  protected readonly editBusy = signal(false);
+  protected readonly editForm = inject(FormBuilder).group({
+    title: ['', [Validators.required, Validators.maxLength(HOMEWORK_TITLE_MAX_LENGTH)]],
+    instructions: ['', Validators.maxLength(HOMEWORK_INSTRUCTIONS_MAX_LENGTH)],
+    dueAt: ['', [Validators.required, dueNotBeforePublishedValidator(() => this.editing()?.publishedAt ?? null)]],
+  });
   protected readonly listError = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -88,6 +126,11 @@ export class HomeworkAssignmentsPage {
 
   protected readonly columns: DataTableColumn<AssignmentDto>[] = [
     { key: 'title', header: $localize`:@@homework.colTitle:Title`, valueFn: (a) => a.title },
+    { key: 'courseName', header: $localize`:@@homework.colSubject:Subject`, valueFn: (a) => a.courseName },
+    { key: 'gradeSection', header: $localize`:@@homework.colGradeSection:Grade / Section`, valueFn: (a) => [a.classLevel, a.sectionNames].filter(Boolean).join(' / ') },
+    { key: 'teacherName', header: $localize`:@@homework.colTeacher:Teacher`, valueFn: (a) => a.teacherName },
+    { key: 'campusName', header: $localize`:@@homework.colCampus:Campus`, valueFn: (a) => a.campusName },
+    { key: 'publishedAt', header: $localize`:@@homework.colPublished:Published`, valueFn: (a) => new Date(a.publishedAt).toLocaleString() },
     { key: 'dueAt', header: $localize`:@@homework.colDue:Due`, valueFn: (a) => new Date(a.dueAt).toLocaleString() },
     { key: 'mode', header: $localize`:@@homework.colMode:Submission`, valueFn: (a) => this.modeLabel(a.submissionMode) },
     { key: 'maxMarks', header: $localize`:@@homework.colMaxMarks:Max marks`, valueFn: (a) => a.maxMarks ?? '' },
@@ -99,6 +142,46 @@ export class HomeworkAssignmentsPage {
     this.lookups.loadCourses();
     this.lookups.loadOfferings();
     this.form.controls.courseId.valueChanges.pipe(takeUntilDestroyed()).subscribe((courseId) => this.loadList(courseId));
+  }
+
+  /** Opens the edit form with the assignment's current title, instructions and due time. */
+  protected openEdit(assignment: AssignmentDto): void {
+    this.editError.set(null);
+    this.editing.set(assignment);
+    this.editForm.reset({
+      title: assignment.title,
+      instructions: assignment.instructions ?? '',
+      dueAt: toDateTimeLocal(assignment.dueAt),
+    });
+  }
+
+  protected cancelEdit(): void {
+    this.editing.set(null);
+    this.editError.set(null);
+  }
+
+  /** Saves the edited title, instructions and due time, then shows the list again. */
+  protected saveEdit(): void {
+    const assignment = this.editing();
+    if (!assignment || this.editBusy()) return;
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      return;
+    }
+    this.editBusy.set(true);
+    this.editError.set(null);
+    this.assignments.updateAssignment(buildUpdateCommand(assignment.id, this.editForm.getRawValue())).subscribe({
+      next: () => {
+        this.editBusy.set(false);
+        this.editing.set(null);
+        this.toast.success($localize`:@@homework.updated:Homework updated.`);
+        this.reloadList();
+      },
+      error: (error: unknown) => {
+        this.editBusy.set(false);
+        this.editError.set(problemMessages(error)[0]);
+      },
+    });
   }
 
   protected modeLabel(mode: AssignmentSubmissionMode): string {
@@ -122,14 +205,14 @@ export class HomeworkAssignmentsPage {
     });
   }
 
-  /** Downloads the file a student handed in. The server answers as an attachment, so the browser saves it. */
-  protected downloadSubmission(assignment: AssignmentDto, row: AssignmentSubmissionDto): void {
-    this.assignments.getSubmissionFile(assignment.id, row.studentId).subscribe({
+  /** Downloads one file a student handed in. The server answers as an attachment, so the browser saves it. */
+  protected downloadSubmission(assignment: AssignmentDto, row: AssignmentSubmissionDto, submitted: HomeworkFileInfoDto): void {
+    this.assignments.getSubmissionFile(assignment.id, row.studentId, submitted.id).subscribe({
       next: (file) => {
         const url = URL.createObjectURL(file.data);
         const link = this.document.createElement('a');
         link.href = url;
-        link.download = `${row.firstName}-${row.lastName}-${assignment.title}`.replace(/\s+/g, '-').toLowerCase();
+        link.download = submitted.fileName;
         link.click();
         URL.revokeObjectURL(url);
       },
@@ -216,10 +299,11 @@ export class HomeworkAssignmentsPage {
               studentId,
               firstName: row.firstName,
               lastName: row.lastName,
+              rollNumber: row.rollNumber,
               score: saved.score ?? undefined,
               feedback: saved.feedback.trim() || undefined,
               submittedAt: row.submittedAt,
-              hasFile: row.hasFile,
+              files: row.files,
             })
           : row
       )

@@ -231,4 +231,13 @@ public enum SecurityAuditEventType
 
     /// <summary>A saved attendance register was locked or unlocked (EDP-34). Records the register's id; an unlock's reason is kept in the lock history, not here.</summary>
     AttendanceRegisterLockChanged = 79,
+
+    /// <summary>A fee invoice was voided (EDP-41). Records the invoice's id, never the reason or the student.</summary>
+    FeeInvoiceVoided = 80,
+
+    /// <summary>A dual-payment sync conflict was resolved (EDP-22). Records the conflict's id and the resolution, never the reason.</summary>
+    SyncConflictResolved = 81,
+
+    /// <summary>An approved payroll run was marked as disbursed (EDP-59). Records the run's id, never the amounts or the bank accounts.</summary>
+    PayrollRunDisbursed = 82,
 }

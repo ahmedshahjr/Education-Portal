@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,13 +10,16 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { invoiceStatusLabel } from '../fees/fee-invoices.logic';
 import {
   FeeInvoiceDto,
+  FeeInvoiceStatus,
+  MyChildFeeInvoiceDto,
   MyChildFeesDto,
+  PaymentMethod,
   MyChildLeaveRequestDto,
   MyCourseAttendanceDto,
   MyHomeworkDto,
@@ -54,6 +57,10 @@ import {
 })
 export class MyChildrenPage {
   private readonly parents = inject(ParentsClient);
+  private readonly modules = inject(ModulesService);
+
+  /** The Fees tab and its request are shown only when the Fees module is on for the school (the server refuses it otherwise, SEC-AUTHZ-01). */
+  protected readonly feesEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.fees));
 
   protected readonly children = signal<readonly UserDetailsDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -69,6 +76,32 @@ export class MyChildrenPage {
   protected readonly timetableError = signal<string | null>(null);
   protected readonly fees = signal<MyChildFeesDto | null>(null);
   protected readonly feesError = signal<string | null>(null);
+  /** Client-side filters over the loaded invoices (EDP-66). They only narrow what the server returned; the server stays the authority. */
+  protected readonly academicYearFilter = signal('');
+  protected readonly statusFilter = signal<'all' | 'open' | 'paid'>('all');
+  protected readonly academicYears = computed(() =>
+    [...new Set((this.fees()?.invoices ?? []).map((invoice) => invoice.academicYear))].sort((a, b) => a.localeCompare(b)),
+  );
+  protected readonly filteredInvoices = computed(() => {
+    const invoices = this.fees()?.invoices ?? [];
+    const year = this.academicYearFilter();
+    const status = this.statusFilter();
+    return invoices.filter((invoice) => {
+      if (year && invoice.academicYear !== year) {
+        return false;
+      }
+      if (status === 'open') {
+        return invoice.status !== FeeInvoiceStatus.Paid;
+      }
+      if (status === 'paid') {
+        return invoice.status === FeeInvoiceStatus.Paid;
+      }
+      return true;
+    });
+  });
+  /** The invoice opened in the detail panel: its lines and payments, read only (EDP-66). */
+  protected readonly selectedInvoice = signal<MyChildFeeInvoiceDto | null>(null);
+  protected readonly invoiceError = signal<string | null>(null);
   protected readonly pdfError = signal<string | null>(null);
   protected readonly leaves = signal<readonly MyChildLeaveRequestDto[] | null>(null);
   protected readonly leavesError = signal<string | null>(null);
@@ -109,6 +142,10 @@ export class MyChildrenPage {
     this.homeworkError.set(null);
     this.fees.set(null);
     this.feesError.set(null);
+    this.academicYearFilter.set('');
+    this.statusFilter.set('all');
+    this.selectedInvoice.set(null);
+    this.invoiceError.set(null);
     this.pdfError.set(null);
     this.results.set(null);
     this.resultsError.set(null);
@@ -121,10 +158,12 @@ export class MyChildrenPage {
     this.leaveForm.reset();
 
     this.loadLeaves(childId);
-    this.parents.getMyChildFees(childId).subscribe({
-      next: (fees) => this.ifSelected(childId, () => this.fees.set(fees)),
-      error: (error: unknown) => this.ifSelected(childId, () => this.feesError.set(problemMessages(error)[0])),
-    });
+    if (this.feesEnabled()) {
+      this.parents.getMyChildFees(childId).subscribe({
+        next: (fees) => this.ifSelected(childId, () => this.fees.set(fees)),
+        error: (error: unknown) => this.ifSelected(childId, () => this.feesError.set(problemMessages(error)[0])),
+      });
+    }
     this.parents.getMyChildAttendance(childId).subscribe({
       next: (rows) => this.ifSelected(childId, () => this.attendance.set(rows)),
       error: (error: unknown) => this.ifSelected(childId, () => this.attendanceError.set(problemMessages(error)[0])),
@@ -207,8 +246,55 @@ export class MyChildrenPage {
     return value === undefined || value === null ? '-' : `${Math.round(value)}%`;
   }
 
+  /** The status as the parent reads it: an invoice with nothing paid yet is "Unpaid" (EDP-66). */
   protected statusLabel(invoice: FeeInvoiceDto): string {
-    return invoiceStatusLabel(invoice.status);
+    switch (invoice.status) {
+      case FeeInvoiceStatus.Issued:
+        return $localize`:@@myChildren.statusUnpaid:Unpaid`;
+      case FeeInvoiceStatus.PartiallyPaid:
+        return $localize`:@@myChildren.statusPartiallyPaid:Partly paid`;
+      case FeeInvoiceStatus.Paid:
+        return $localize`:@@myChildren.statusPaid:Paid`;
+      case FeeInvoiceStatus.Overdue:
+        return $localize`:@@myChildren.statusOverdue:Overdue`;
+      default:
+        return String(invoice.status);
+    }
+  }
+
+  protected statusClass(invoice: FeeInvoiceDto): string {
+    return `mm-my-children__badge mm-my-children__badge--${String(invoice.status).toLowerCase()}`;
+  }
+
+  /** The payment method as the parent reads it on a receipt (EDP-66). */
+  protected methodLabel(method: PaymentMethod): string {
+    switch (method) {
+      case PaymentMethod.Cash:
+        return $localize`:@@myChildren.methodCash:Cash`;
+      case PaymentMethod.BankTransfer:
+        return $localize`:@@myChildren.methodBank:Bank transfer`;
+      case PaymentMethod.Cheque:
+        return $localize`:@@myChildren.methodCheque:Cheque`;
+      case PaymentMethod.MobileWallet:
+        return $localize`:@@myChildren.methodWallet:Mobile wallet`;
+      default:
+        return String(method);
+    }
+  }
+
+  /** Opens one invoice's lines and payments for the selected child. A late reply for another child is ignored. */
+  protected openInvoice(childId: string, invoice: FeeInvoiceDto): void {
+    this.invoiceError.set(null);
+    this.selectedInvoice.set(null);
+    this.parents.getMyChildFeeInvoice(childId, invoice.id).subscribe({
+      next: (detail) => this.ifSelected(childId, () => this.selectedInvoice.set(detail)),
+      error: (error: unknown) => this.ifSelected(childId, () => this.invoiceError.set(problemMessages(error)[0])),
+    });
+  }
+
+  protected closeInvoice(): void {
+    this.selectedInvoice.set(null);
+    this.invoiceError.set(null);
   }
 
   /** Downloads one of the selected child's invoices. The server refuses an invoice of a child whose fees are not linked to the parent. */

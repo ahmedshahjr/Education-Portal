@@ -31,7 +31,7 @@ const overlayLinks = (): string[] =>
 
 describe('TopbarComponent with the real sign-in, modules and rights (integration)', () => {
   it('offers in the shortcuts grid only the screens the school administrator may open', async () => {
-    const { button, openMenu } = await renderTopbar({ administrator: true, master: false, modules: ['School', 'Campus'] });
+    const { button, openMenu } = await renderTopbar({ administrator: true, master: false, modules: ['School', 'Campus'], rights: [{ module: 'Campus', rights: [{ right: 'View' }] }] });
     await openMenu(button('Quick shortcuts')!);
 
     const links = overlayLinks();

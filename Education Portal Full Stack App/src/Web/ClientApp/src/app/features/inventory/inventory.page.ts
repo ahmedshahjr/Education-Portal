@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
@@ -15,6 +17,7 @@ import { DataTableColumn, DataTableComponent } from '../../shared/components/dat
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
+  ActiveAssetCustodyDto,
   AssetCustodyPeriodDto,
   CampusesClient,
   InventoryClient,
@@ -27,14 +30,22 @@ import {
   UserDetailsDto,
   WriteOffIssuedInventoryUnitCommand,
 } from '../../web-api-client';
+import { AssetRegisterFilter, filterAssets, hrExitImpactLabel, statusLabel, userTypeLabel } from './inventory.logic';
 import {
   ASSET_CATEGORY_MAX_LENGTH,
   ASSET_NAME_MAX_LENGTH,
   CONDITION_MAX_LENGTH,
+  PURCHASE_COST_MAX,
   SERIAL_NUMBER_MAX_LENGTH,
   WRITE_OFF_REASON_MAX_LENGTH,
-  statusLabel,
 } from './inventory.logic';
+
+/** The warranty cannot end before the purchase: both dates are local midnight, so a plain comparison is exact. */
+function warrantyNotBeforePurchase(control: AbstractControl): ValidationErrors | null {
+  const bought = control.parent?.get('purchasedOn')?.value as Date | null | undefined;
+  const warranty = control.value as Date | null;
+  return bought && warranty && warranty < bought ? { warrantyBeforePurchase: true } : null;
+}
 
 /**
  * Serialized assets and custody (EDP-68): the asset register of a campus, with the holder of each issued asset. A form registers
@@ -48,6 +59,7 @@ import {
     MatButtonModule,
     MatCardModule,
     MatCheckboxModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -55,6 +67,7 @@ import {
     EmptyStateComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [provideNativeDateAdapter()],
   templateUrl: './inventory.page.html',
   styleUrl: './inventory.page.css',
 })
@@ -70,19 +83,64 @@ export class InventoryPage {
   readonly people = signal<readonly UserDetailsDto[]>([]);
   readonly campusId = signal<string | null>(null);
   readonly units = signal<readonly InventoryUnitDto[] | null>(null);
+  /** The assets staff hold now on the chosen campus, with the days held and the HR exit impact. */
+  readonly custody = signal<readonly ActiveAssetCustodyDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
+
+  /** The register filters. They apply to the loaded assets; the search box of the table searches every column. */
+  readonly statusFilter = signal<InventoryStatus | null>(null);
+  readonly categoryFilter = signal<string | null>(null);
+  readonly holderFilter = signal<string | null>(null);
+  readonly statuses = [InventoryStatus.Available, InventoryStatus.Issued, InventoryStatus.Maintenance, InventoryStatus.Retired];
+  /** The distinct categories and custodians of the loaded assets, for the filter choices. */
+  readonly categories = computed(() => [...new Set((this.units() ?? []).map((u) => u.category))].sort((a, b) => a.localeCompare(b)));
+  readonly custodians = computed(() => {
+    const holders = new Map<string, string>();
+    for (const unit of this.units() ?? []) {
+      if (unit.holderId && unit.holderName) {
+        holders.set(unit.holderId, unit.holderName);
+      }
+    }
+    return [...holders].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  });
+  readonly filteredUnits = computed(() =>
+    filterAssets(this.units() ?? [], { status: this.statusFilter(), category: this.categoryFilter(), holderId: this.holderFilter() }),
+  );
+  readonly anyFilter = computed(() => this.statusFilter() !== null || this.categoryFilter() !== null || this.holderFilter() !== null);
+
+  /** The asset whose profile and custody timeline are shown. */
+  readonly selectedUnit = computed(() => (this.units() ?? []).find((u) => u.id === this.historyUnitId()) ?? null);
 
   /** Available assets can be issued; issued ones can be returned. */
   protected readonly available = computed(() => (this.units() ?? []).filter((u) => u.status === InventoryStatus.Available));
   protected readonly issued = computed(() => (this.units() ?? []).filter((u) => u.status === InventoryStatus.Issued));
 
   protected readonly columns: DataTableColumn<InventoryUnitDto>[] = [
+    { key: 'campus', header: $localize`:@@inventory.column.campus:Campus`, valueFn: (u) => this.campusName(u.campusId), sortable: true },
     { key: 'serial', header: $localize`:@@inventory.column.serial:Serial number`, valueFn: (u) => u.serialNumber, sortable: true },
     { key: 'name', header: $localize`:@@inventory.column.name:Item`, valueFn: (u) => u.name, sortable: true },
     { key: 'category', header: $localize`:@@inventory.column.category:Category`, valueFn: (u) => u.category, sortable: true },
     { key: 'status', header: $localize`:@@inventory.column.status:Status`, valueFn: (u) => statusLabel(u.status), sortable: true },
     { key: 'holder', header: $localize`:@@inventory.column.holder:Held by`, valueFn: (u) => u.holderName ?? null },
+    {
+      key: 'cost',
+      header: $localize`:@@inventory.column.cost:Cost`,
+      valueFn: (u) => this.formatCost(u.purchaseCost),
+      sortable: true,
+    },
+    { key: 'purchasedOn', header: $localize`:@@inventory.column.purchasedOn:Purchased`, valueFn: (u) => formatCalendarDate(u.purchasedOn, this.locale.culture) || null, sortable: true },
+    { key: 'warranty', header: $localize`:@@inventory.column.warranty:Warranty until`, valueFn: (u) => formatCalendarDate(u.warrantyExpiresOn, this.locale.culture) || null, sortable: true },
+  ];
+
+  protected readonly custodyColumns: DataTableColumn<ActiveAssetCustodyDto>[] = [
+    { key: 'holder', header: $localize`:@@inventory.custody.column.holder:Staff member`, valueFn: (r) => r.holderName, sortable: true },
+    { key: 'userType', header: $localize`:@@inventory.custody.column.userType:Staff type`, valueFn: (r) => userTypeLabel(r.holderUserType), sortable: true },
+    { key: 'serial', header: $localize`:@@inventory.column.serial:Serial number`, valueFn: (r) => r.serialNumber, sortable: true },
+    { key: 'name', header: $localize`:@@inventory.column.name:Item`, valueFn: (r) => r.name, sortable: true },
+    { key: 'issued', header: $localize`:@@inventory.custody.column.issued:Handed over`, valueFn: (r) => formatCalendarDate(r.issuedOn, this.locale.culture), sortable: true },
+    { key: 'daysHeld', header: $localize`:@@inventory.custody.column.daysHeld:Days held`, valueFn: (r) => r.daysHeld, sortable: true },
+    { key: 'hrExit', header: $localize`:@@inventory.custody.column.hrExit:HR exit impact`, valueFn: (r) => hrExitImpactLabel(r.blocksHrExit), sortable: true },
   ];
 
   /** The asset whose custody history is shown, and its periods as table rows (dates in the page culture). */
@@ -101,6 +159,9 @@ export class InventoryPage {
     serialNumber: ['', [Validators.required, Validators.maxLength(SERIAL_NUMBER_MAX_LENGTH)]],
     name: ['', [Validators.required, Validators.maxLength(ASSET_NAME_MAX_LENGTH)]],
     category: ['', [Validators.required, Validators.maxLength(ASSET_CATEGORY_MAX_LENGTH)]],
+    purchaseCost: new FormControl<number | null>(null, [Validators.min(0), Validators.max(PURCHASE_COST_MAX)]),
+    purchasedOn: new FormControl<Date | null>(null),
+    warrantyExpiresOn: new FormControl<Date | null>(null, [warrantyNotBeforePurchase]),
   });
 
   /** The issue form: an available asset, the staff member's id and the condition at handover. */
@@ -145,6 +206,7 @@ export class InventoryPage {
   protected readonly maxName = ASSET_NAME_MAX_LENGTH;
   protected readonly maxCategory = ASSET_CATEGORY_MAX_LENGTH;
   protected readonly maxCondition = CONDITION_MAX_LENGTH;
+  protected readonly maxPurchaseCost = PURCHASE_COST_MAX;
 
   constructor() {
     this.peopleClient.getUserDetails(undefined).subscribe({
@@ -152,6 +214,33 @@ export class InventoryPage {
       error: () => this.people.set([]),
     });
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+  }
+
+  /** The campus name for the register's campus column. */
+  protected campusName(campusId: string): string {
+    return this.campuses().find((campus) => campus.id === campusId)?.name ?? '';
+  }
+
+  /** The cost as text in the page culture, or null when none is recorded. */
+  formatCost(cost: number | null | undefined): string | null {
+    return cost === undefined || cost === null ? null : new Intl.NumberFormat(this.locale.culture, { minimumFractionDigits: 2 }).format(cost);
+  }
+
+  protected statusText(status: InventoryStatus): string {
+    return statusLabel(status);
+  }
+
+  protected formatDate(value: Date): string {
+    return formatCalendarDate(value, this.locale.culture);
+  }
+
+  protected readonly notRecorded = $localize`:@@inventory.profile.notRecorded:Not recorded`;
+  protected readonly notHeld = $localize`:@@inventory.profile.notHeld:Not held`;
+
+  clearFilters(): void {
+    this.statusFilter.set(null);
+    this.categoryFilter.set(null);
+    this.holderFilter.set(null);
   }
 
   selectCampus(id: string): void {
@@ -168,6 +257,10 @@ export class InventoryPage {
     this.loadError.set(null);
     this.inventory.getUnits(campus, undefined).subscribe({
       next: (units) => this.units.set(units),
+      error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+    });
+    this.inventory.getActiveCustody(campus).subscribe({
+      next: (held) => this.custody.set(held),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
   }
@@ -205,7 +298,15 @@ export class InventoryPage {
 
     const value = this.registerForm.getRawValue();
     this.saving.set(true);
-    this.inventory.register(new RegisterInventoryUnitCommand({ campusId: campus, serialNumber: value.serialNumber, name: value.name, category: value.category })).subscribe({
+    this.inventory.register(new RegisterInventoryUnitCommand({
+        campusId: campus,
+        serialNumber: value.serialNumber,
+        name: value.name,
+        category: value.category,
+        purchaseCost: value.purchaseCost ?? undefined,
+        purchasedOn: value.purchasedOn ?? undefined,
+        warrantyExpiresOn: value.warrantyExpiresOn ?? undefined,
+      })).subscribe({
       next: () => {
         this.saving.set(false);
         this.registerForm.reset();

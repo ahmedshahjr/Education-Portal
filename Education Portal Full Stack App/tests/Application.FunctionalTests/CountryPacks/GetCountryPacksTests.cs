@@ -33,6 +33,26 @@ public class GetCountryPacksTests : TestBase
     }
 
     [Test]
+    public async Task ShouldCountTheSchoolsBoundToEachPackVersion()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        using var master = await CommercialHttp.SignInAsMasterAsync();
+        var pakistan = await TestApp.AddCountryAsync("PK", "Pakistan", ["en"], "en", "Asia/Karachi", "PKR");
+        var school = await TestApp.AddSchoolAsync("School One", "school1.localhost");
+        using (var assign = await master.PutAsync($"/api/Schools/{school.PublicId}/country", new { countryId = pakistan.PublicId }))
+        {
+            assign.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        using var response = await master.GetAsync("/api/CountryPacks");
+
+        var packs = await response.Content.ReadFromJsonAsync<List<CountryPackDto>>();
+        packs.ShouldNotBeNull();
+        packs.Single(p => p.Code == "PK").BoundSchools.ShouldBe(1);
+        packs.Single(p => p.Code == "AE").BoundSchools.ShouldBe(0);
+    }
+
+    [Test]
     public async Task ShouldRefuseASchoolAdministrator()
     {
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);

@@ -231,6 +231,7 @@ public class AttendanceRegisterTests : TestBase
 
         var otherCourse = await CreateOtherTeachersCourseAsync(setUp);
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { CourseId = otherCourse, Date = Today }));
+        // The other teacher has no section in this class, so the register is refused even though the course is in the same class.
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SaveDailyRegisterCommand
         {
             CourseId = otherCourse,
@@ -246,6 +247,31 @@ public class AttendanceRegisterTests : TestBase
         await MakeTeacherAccountAsync(setUp, "unassigned.teacher@register-campus.localhost", campusAssigned: false);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { CourseId = setUp.CourseId, Date = Today }));
+    }
+
+    [Test]
+    public async Task ShouldFilterTheCorrectionLogByCampusAndByThePersonWhoChangedTheMark()
+    {
+        var setUp = await SetUpClassAsync("Register Filter", "register-filter.localhost");
+        await SaveAllPresentAsync(setUp, Today);
+        await TestApp.SendAsync(new SaveDailyRegisterCommand
+        {
+            CourseId = setUp.CourseId,
+            Date = Today,
+            CorrectionReason = "Confirmed by the parent",
+            Marks =
+            [
+                new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+                new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Absent, null),
+                new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+            ],
+        });
+
+        var byCampus = await TestApp.SendAsync<IReadOnlyList<AttendanceCorrectionDto>>(new GetAttendanceCorrectionsQuery { CampusId = await CampusPublicIdAsync(setUp.School.Id) });
+        byCampus.ShouldHaveSingleItem();
+
+        // An unknown person is a 404, the same as every other filter on a public id.
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<AttendanceCorrectionDto>>(new GetAttendanceCorrectionsQuery { ChangedById = Guid.NewGuid() }));
     }
 
     [Test]
@@ -434,6 +460,9 @@ public class AttendanceRegisterTests : TestBase
         await TestApp.AddAsync(teacher);
         var course = Course.Create(school.Id, offering.Id, "Math", teacher.Id, campusId);
         await TestApp.AddAsync(course);
+        var section = Section.Create(school.Id, campusId, offering.Id, "A");
+        await TestApp.AddAsync(section);
+        await TestApp.AddAsync(TeacherSectionAssignment.Create(school.Id, section.Id, teacher.Id));
 
         var ali = await AdmitAndEnrolAsync("Ali", offering.PublicId);
         var sara = await AdmitAndEnrolAsync("Sara", offering.PublicId);

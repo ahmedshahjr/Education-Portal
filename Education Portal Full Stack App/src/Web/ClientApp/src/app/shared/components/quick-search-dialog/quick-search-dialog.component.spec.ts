@@ -38,7 +38,7 @@ describe('QuickSearchDialogComponent with the real menu (integration)', () => {
   });
 
   it('filters to the visible screens only, matching the menu section as well as the label', async () => {
-    const { type, rows } = await renderDialog({ administrator: true, master: false, modules: ['School', 'Campus'] });
+    const { type, rows } = await renderDialog({ administrator: true, master: false, modules: ['School', 'Campus'], rights: [{ module: 'Campus', rights: [{ right: 'View' }] }] });
 
     type('campus');
     expect(rows().map((r) => r.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('Campuses')]));
@@ -56,7 +56,7 @@ describe('QuickSearchDialogComponent with the real menu (integration)', () => {
   });
 
   it('moves the highlight with the arrow keys and opens the highlighted screen on Enter', async () => {
-    const { press, navigate, close, rows } = await renderDialog({ administrator: true, master: false, modules: ['School', 'Campus'] });
+    const { press, navigate, close, rows } = await renderDialog({ administrator: true, master: false, modules: ['School', 'Campus'], rights: [{ module: 'Campus', rights: [{ right: 'View' }] }] });
     const highlighted = () => rows().findIndex((r) => r.getAttribute('aria-selected') === 'true');
     expect(highlighted()).toBe(0);
 

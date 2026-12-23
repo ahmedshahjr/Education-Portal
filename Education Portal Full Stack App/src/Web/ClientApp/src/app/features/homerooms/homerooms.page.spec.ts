@@ -57,7 +57,7 @@ describe('HomeroomsPage', () => {
     await vi.waitFor(() => fixture.detectChanges());
 
     const page = fixture.componentInstance as unknown as {
-      form: { setValue: (v: Record<string, string>) => void; controls: { section: { setValue: (v: string) => void } } };
+      form: { setValue: (v: Record<string, string>) => void; controls: { section: { setValue: (v: string) => void; value: string } } };
       assign: () => void;
     };
 
@@ -73,5 +73,7 @@ describe('HomeroomsPage', () => {
     const body = JSON.parse(request.request.body as string) as Record<string, string>;
     expect(body).toEqual(expect.objectContaining({ campusId: CAMPUS, classOfferingId: OFFERING, section: 'A', teacherId: TEACHER }));
     request.flush(blob(TEACHER));
+    // The reply is read asynchronously; the form clears only when it has been handled, before the test ends.
+    await vi.waitFor(() => expect(page.form.controls.section.value).toBe(''));
   });
 });

@@ -513,6 +513,9 @@
   <data name="HomeworkScoreAboveMax" xml:space="preserve">
     <value>الدرجة أعلى من الدرجة القصوى.</value>
   </data>
+  <data name="RollNumberTaken" xml:space="preserve">
+    <value>رقم الدرجة هذا مستخدم في هذا الصف بالفعل.</value>
+  </data>
   <data name="HomeworkDueBeforePublished" xml:space="preserve">
     <value>يجب أن يكون موعد تسليم الواجب بعد نشره.</value>
   </data>
@@ -530,6 +533,24 @@
   </data>
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>لا يُسجَّل هنا إلا مكالمة هاتفية أو زيارة شخصية.</value>
+  </data>
+  <data name="EnquiryDuplicateOpen" xml:space="preserve">
+    <value>يوجد استفسار مفتوح بالفعل لهذا الطفل ولرقم هاتف ولي الأمر هذا.</value>
+  </data>
+  <data name="EnquiryDateOfBirthRequired" xml:space="preserve">
+    <value>أدخل تاريخ ميلاد الطفل.</value>
+  </data>
+  <data name="EnquiryChildAgeOutOfRange" xml:space="preserve">
+    <value>يجب أن يكون عمر الطفل بين 3 و30 سنة في يوم تقديم الاستفسار.</value>
+  </data>
+  <data name="EnquiryCodesUsedUp" xml:space="preserve">
+    <value>لم تبقَ أرقام استفسارات لهذه المدرسة.</value>
+  </data>
+  <data name="EnquiryOfficerNotStaff" xml:space="preserve">
+    <value>يجب أن يكون المسؤول عضوًا في الطاقم أو معلمًا أو المدير.</value>
+  </data>
+  <data name="EnquiryOfficerNotOnCampus" xml:space="preserve">
+    <value>يجب أن يكون المسؤول مُعيّنًا لحرم المدرسة الخاص بالاستفسار.</value>
   </data>
   <data name="PublicEnquiryConsentRequired" xml:space="preserve">
     <value>يُرجى تأكيد موافقتك على إشعار الخصوصية وحماية البيانات قبل الإرسال.</value>
@@ -678,12 +699,6 @@
   <data name="PayslipRunNotApproved" xml:space="preserve">
     <value>لا يتوفر كشف الراتب إلا بعد اعتماد مسير الرواتب.</value>
   </data>
-  <data name="BankFileRunNotApproved" xml:space="preserve">
-    <value>لا يتوفر ملف التحويلات البنكية إلا بعد اعتماد مسير الرواتب.</value>
-  </data>
-  <data name="BankFileMissingIban" xml:space="preserve">
-    <value>يوجد موظف في هذا المسير بلا حساب بنكي، لذلك لا يمكن إنشاء ملف التحويلات.</value>
-  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>يجب أن تُنهي الأقسام الثلاثة إخلاء طرفها قبل إكمال إنهاء الخدمة.</value>
   </data>
@@ -768,11 +783,23 @@
   <data name="SyncOperationIdsNotUnique" xml:space="preserve">
     <value>يجب أن يكون لكل عملية في الدفعة معرّف عملية خاص بها.</value>
   </data>
+  <data name="SyncConflictAlreadyResolved" xml:space="preserve">
+    <value>تم حل هذا التعارض من قبل.</value>
+  </data>
   <data name="SyncIdRequired" xml:space="preserve">
     <value>تحتاج الدفعة والعملية والفاتورة إلى معرّف.</value>
   </data>
   <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
     <value>تم عكس هذا الإيصال بالفعل.</value>
+  </data>
+  <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
+    <value>تم إلغاء هذه الفاتورة من قبل.</value>
+  </data>
+  <data name="FeeInvoiceHasPayments" xml:space="preserve">
+    <value>لهذه الفاتورة دفعات. ألغِ الدفعات قبل إلغاء الفاتورة.</value>
+  </data>
+  <data name="FeeInvoiceAccountsMissing" xml:space="preserve">
+    <value>لا يحتوي دليل الحسابات على حساب الذمم المدينة أو إيرادات الرسوم لهذه المدرسة.</value>
   </data>
   <data name="BankPayoutReferenceExists" xml:space="preserve">
     <value>دفعة بهذا المرجع مسجلة بالفعل للمدرسة.</value>
@@ -955,10 +982,13 @@
   <data name="HomeworkNotUploadable" xml:space="preserve">
     <value>يُسلَّم هذا الواجب ورقيًا، لذلك لا يُرفع ملف.</value>
   </data>
-  <data name="HostelBuildingNameTaken" xml:space="preserve">
-    <value>يوجد مبنى سكن بهذا الاسم في الفرع بالفعل.</value>
+  <data name="HomeworkFileLimit" xml:space="preserve">
+    <value>يقبل الواجب ثلاثة ملفات كحد أقصى. احذف ملفًا قبل رفع آخر.</value>
   </data>
-  <data name="HostelRoomNumberTaken" xml:space="preserve">
-    <value>توجد غرفة بهذا الرقم في المبنى بالفعل.</value>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>لا يمكن تعليم مسير الرواتب كمصروف إلا بعد اعتماده.</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>تم صرف مسير الرواتب هذا من قبل.</value>
   </data>
 </root>

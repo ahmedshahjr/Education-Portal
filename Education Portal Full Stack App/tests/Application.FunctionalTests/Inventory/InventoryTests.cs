@@ -7,6 +7,7 @@ using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
 using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.RetireInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
+using EducationPortal.Application.Inventory.Queries.GetActiveAssetCustody;
 using EducationPortal.Application.Inventory.Queries.GetAssetCustodyHistory;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
 using EducationPortal.Application.Inventory.Commands.WriteOffIssuedInventoryUnit;
@@ -15,6 +16,8 @@ using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -272,6 +275,97 @@ public class InventoryTests : TestBase
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new WriteOffIssuedInventoryUnitCommand { UnitId = Guid.NewGuid(), Reason = "Module off" }));
     }
 
+    [Test]
+    public async Task ShouldListTheAssetsStaffHoldNowWithTheDaysHeldAndTheHrExitImpact()
+    {
+        var school = await SetUpSchoolAsync("Inventory Custody List", "inventory-custody-list.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var sara = await StaffAsync(school.Id, "Sara", "Ahmed");
+        var ali = await StaffAsync(school.Id, "Ali", "Khan");
+        var laptop = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "LAP-CL-1", Name = "Laptop", Category = "IT" });
+        var camera = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "CAM-CL-1", Name = "Camera", Category = "Security" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = laptop, HolderId = sara, IssueCondition = "Good" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = camera, HolderId = ali, IssueCondition = "Good" });
+
+        // Ali is leaving with the camera still issued: the open exit clearance is blocked by it.
+        await TestApp.SendAsync<Guid>(new StartExitClearanceCommand
+        {
+            CampusId = campus,
+            StaffId = ali,
+            Type = ExitType.Resignation,
+            ExitDate = new DateOnly(2026, 6, 30),
+            Reason = "Resigned to join another school",
+        });
+        await BackdateOpenCustodyAsync(laptop, 5);
+
+        var held = await ListCustodyAsync(campus);
+        held.Select(h => h.SerialNumber).ShouldBe(["LAP-CL-1", "CAM-CL-1"]);
+        held[0].HolderName.ShouldBe("Sara Ahmed");
+        held[0].HolderUserType.ShouldBe(UserType.Teacher);
+        held[0].DaysHeld.ShouldBe(5);
+        held[0].BlocksHrExit.ShouldBeFalse();
+
+        // Boundary: an asset handed over today has been held for zero days, and blocks the open exit.
+        held[1].DaysHeld.ShouldBe(0);
+        held[1].BlocksHrExit.ShouldBeTrue();
+
+        // A returned asset drops out of the list.
+        await TestApp.SendAsync(new ReturnAssetCustodyCommand { UnitId = laptop, NeedsRepair = false });
+        (await ListCustodyAsync(campus)).Select(h => h.SerialNumber).ShouldBe(["CAM-CL-1"]);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnEmptyCampusIdInTheCustodyList()
+    {
+        var school = await SetUpSchoolAsync("Inventory Custody Empty", "inventory-custody-empty.localhost");
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => ListCustodyAsync(Guid.Empty));
+    }
+
+    [Test]
+    public async Task ShouldNotListAnotherSchoolsCustodyAndRefuseTheListWhenTheModuleIsOff()
+    {
+        var one = await SetUpSchoolAsync("Inventory Custody One", "inventory-custody-one.localhost");
+        var campusOfOne = await TestApp.MainCampusPublicIdAsync(one.Id);
+        TestApp.UseTenant(one.Id);
+        var teacher = await StaffAsync(one.Id, "Noor", "Ali");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campusOfOne, SerialNumber = "PRJ-C1", Name = "Projector", Category = "AV" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
+        (await ListCustodyAsync(null)).Count.ShouldBe(1);
+
+        var two = await SetUpSchoolAsync("Inventory Custody Two", "inventory-custody-two.localhost");
+        TestApp.UseTenant(two.Id);
+        (await ListCustodyAsync(null)).ShouldBeEmpty();
+
+        var three = await SetUpSchoolAsync("Inventory Custody Off", "inventory-custody-off.localhost", includeInventory: false);
+        TestApp.UseTenant(three.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => ListCustodyAsync(null));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheCustodyOfACampusTheUserIsNotAssignedTo()
+    {
+        var school = await SetUpSchoolAsync("Inventory Custody Campus", "inventory-custody-campus.localhost");
+        var main = await TestApp.MainCampusPublicIdAsync(school.Id);
+        await TestApp.AddAsync(Campus.Create(school.Id, "North", "0002"));
+        var north = await CampusPublicIdAsync(school.Id, "North");
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Noor", "Ali");
+        var onNorth = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = north, SerialNumber = "PRJ-N1", Name = "Projector", Category = "AV" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = onNorth, HolderId = teacher, IssueCondition = "Good" });
+
+        // A teacher whose role gives the Inventory View right on every campus, but who is assigned to the main campus only.
+        var userId = await TestApp.RunAsUserAsync(school.Id, "teacher@inventory-custody-campus.localhost", TestApp.AdministratorPassword, []);
+        await GiveInventoryViewOnMainCampusAsync(school.Id, userId);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => ListCustodyAsync(north));
+        (await ListCustodyAsync(main)).ShouldBeEmpty();
+        (await ListCustodyAsync(null)).ShouldBeEmpty();
+    }
+
     private static async Task<IReadOnlyList<InventoryUnitDto>> ListAsync(Guid? campus) =>
         await TestApp.SendAsync<IReadOnlyList<InventoryUnitDto>>(new GetInventoryUnitsQuery { CampusId = campus });
 
@@ -291,5 +385,122 @@ public class InventoryTests : TestBase
         await TestApp.SubscribeAsync(school.Id, modules.ToArray());
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         return school;
+    }
+
+    [Test]
+    public async Task ShouldStoreThePurchaseCostAndDatesAndShowThemInTheRegister()
+    {
+        var school = await SetUpSchoolAsync("Inventory Purchase", "inventory-purchase.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand
+        {
+            CampusId = campus,
+            SerialNumber = "LAP-PUR-1",
+            Name = "Laptop",
+            Category = "IT",
+            PurchaseCost = 1250.50m,
+            PurchasedOn = new DateOnly(2026, 3, 1),
+            WarrantyExpiresOn = new DateOnly(2029, 3, 1),
+        });
+
+        var unit = (await ListAsync(campus)).Single();
+        unit.PurchaseCost.ShouldBe(1250.50m);
+        unit.PurchasedOn.ShouldBe(new DateOnly(2026, 3, 1));
+        unit.WarrantyExpiresOn.ShouldBe(new DateOnly(2029, 3, 1));
+    }
+
+    [Test]
+    public async Task ShouldRefuseANegativeCostOrAWarrantyThatEndsBeforeThePurchase()
+    {
+        var school = await SetUpSchoolAsync("Inventory Warranty", "inventory-warranty.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand
+        {
+            CampusId = campus, SerialNumber = "PRJ-NEG", Name = "Projector", Category = "AV", PurchaseCost = -1m,
+        }));
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand
+        {
+            CampusId = campus,
+            SerialNumber = "PRJ-WAR",
+            Name = "Projector",
+            Category = "AV",
+            PurchasedOn = new DateOnly(2026, 3, 1),
+            WarrantyExpiresOn = new DateOnly(2026, 2, 28),
+        }));
+
+        (await ListAsync(campus)).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldAcceptThePurchaseCostLimitAndRefuseOneCentMore()
+    {
+        var school = await SetUpSchoolAsync("Inventory Limit", "inventory-limit.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "EXP-MAX", Name = "Server", Category = "IT", PurchaseCost = InventoryUnit.PurchaseCostMax });
+        (await ListAsync(campus)).Single().PurchaseCost.ShouldBe(InventoryUnit.PurchaseCostMax);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand
+        {
+            CampusId = campus, SerialNumber = "EXP-OVER", Name = "Server", Category = "IT", PurchaseCost = InventoryUnit.PurchaseCostMax + 0.01m,
+        }));
+    }
+
+    private static async Task<IReadOnlyList<ActiveAssetCustodyDto>> ListCustodyAsync(Guid? campus) =>
+        await TestApp.SendAsync<IReadOnlyList<ActiveAssetCustodyDto>>(new GetActiveAssetCustodyQuery { CampusId = campus });
+
+    /// <summary>Moves the hand-over date of the open custody of an asset back, so the days held can be checked.</summary>
+    private static async Task BackdateOpenCustodyAsync(Guid unit, int days)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var unitId = await context.InventoryUnits.Where(u => u.PublicId == unit).Select(u => u.Id).SingleAsync();
+        var issuedOn = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-days);
+        await context.AssetCustodyLogs
+            .Where(l => l.InventoryUnitId == unitId && l.ReturnedOn == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.IssuedOn, issuedOn));
+    }
+
+    private static async Task<Guid> CampusPublicIdAsync(int schoolId, string name)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Name == name).Select(c => c.PublicId).SingleAsync();
+    }
+
+    /// <summary>Gives the user the Inventory View right on every campus, and assigns the user's person to the main campus only.</summary>
+    private static async Task GiveInventoryViewOnMainCampusAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var role = SchoolRole.Create(schoolId, "Inventory viewer");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Inventory);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, false, false, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+
+        var person = UserDetails.Create(schoolId, "Inventory", null, "Viewer", UserType.Teacher, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+        context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campus.Id));
+
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
+        await context.SaveChangesAsync();
     }
 }

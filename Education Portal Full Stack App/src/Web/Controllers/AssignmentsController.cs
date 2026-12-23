@@ -3,6 +3,7 @@ using EducationPortal.Application.Homework.Commands.ArchiveAssignment;
 using EducationPortal.Application.Homework.Commands.CloseAssignment;
 using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
+using EducationPortal.Application.Homework.Commands.UpdateAssignment;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignments;
 using EducationPortal.Application.Homework.Queries.GetAssignmentSubmissions;
@@ -23,7 +24,8 @@ public class AssignmentsController(
     GetAssignmentSubmissionsQueryHandler getAssignmentSubmissions,
     GetSubmissionFileQueryHandler getSubmissionFile,
     CloseAssignmentCommandHandler closeAssignment,
-    ArchiveAssignmentCommandHandler archiveAssignment) : ApiControllerBase
+    ArchiveAssignmentCommandHandler archiveAssignment,
+    UpdateAssignmentCommandHandler updateAssignment) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the assignments of a course")]
@@ -55,13 +57,13 @@ public class AssignmentsController(
         return Ok(await getAssignmentSubmissions.Handle(query, cancellationToken));
     }
 
-    [HttpGet("{assignmentId:guid}/submissions/{studentId:guid}/file")]
+    [HttpGet("{assignmentId:guid}/submissions/{studentId:guid}/files/{fileId:guid}")]
     [Produces("application/octet-stream")] // the file's own type is set on the response; this lets the client generator type it as a file
     [EndpointSummary("Download a student's homework file")]
-    [EndpointDescription("Returns the file a student handed in for an assignment, as an attachment. Only the course's teacher or an administrator, for a campus the user is assigned to. Needs the LMS module and the View right.")]
-    public async Task<IActionResult> GetSubmissionFile(Guid assignmentId, Guid studentId, CancellationToken cancellationToken)
+    [EndpointDescription("Returns one file a student handed in for an assignment, as an attachment. Only the course's teacher or an administrator, for a campus the user is assigned to. Needs the LMS module and the View right.")]
+    public async Task<IActionResult> GetSubmissionFile(Guid assignmentId, Guid studentId, Guid fileId, CancellationToken cancellationToken)
     {
-        var query = new GetSubmissionFileQuery { AssignmentId = assignmentId, StudentId = studentId };
+        var query = new GetSubmissionFileQuery { AssignmentId = assignmentId, StudentId = studentId, FileId = fileId };
         await rules.CheckAsync(query, cancellationToken);
         var file = await getSubmissionFile.Handle(query, cancellationToken);
 
@@ -101,6 +103,17 @@ public class AssignmentsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         await archiveAssignment.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("update")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Edit an assignment")]
+    [EndpointDescription("Changes an assignment's title, instructions and due time. The due time may not be before the publish time. Only the course's teacher or an administrator, for a campus the user is assigned to. Needs the LMS module and the Edit right.")]
+    public async Task<IActionResult> UpdateAssignment(UpdateAssignmentCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await updateAssignment.Handle(command, cancellationToken);
         return NoContent();
     }
 }

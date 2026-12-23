@@ -175,6 +175,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'country-packs/:code/:version',
+        canActivate: [masterAdministratorGuard],
+        loadComponent: () =>
+          import('./features/country-packs/country-pack-detail.page').then(
+            (m) => m.CountryPackDetailPage,
+          ),
+      },
+      {
         path: 'modules',
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>
@@ -286,6 +294,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'bank-reconciliation',
+        canActivate: [
+          moduleGuard(MODULE_CODES.accounting),
+          rightsGuard(MODULE_CODES.accounting, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/accounting/bank-reconciliation.page').then(
+            (m) => m.BankReconciliationPage,
+          ),
+      },
+      {
         path: 'financial-reports',
         canActivate: [
           moduleGuard(MODULE_CODES.accounting),
@@ -369,7 +388,7 @@ export const routes: Routes = [
       },
       {
         path: 'settings/school-details',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
         loadComponent: () =>
           import('./features/school-details/school-details.page').then(
             (m) => m.SchoolDetailsPage,
@@ -425,7 +444,7 @@ export const routes: Routes = [
       },
       {
         path: 'class-offerings',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
         loadComponent: () =>
           import('./features/class-offerings/class-offerings.page').then(
             (m) => m.ClassOfferingsPage,
@@ -626,6 +645,11 @@ export const routes: Routes = [
           import('./features/school-events/school-events.page').then(
             (m) => m.SchoolEventsPage,
           ),
+      },
+      {
+        path: 'student-leave',
+        canActivate: [rightsGuard(MODULE_CODES.parentCommunication, AccessRight.View), moduleGuard(MODULE_CODES.parentCommunication)],
+        loadComponent: () => import('./features/student-leave-approval/student-leave-approval.page').then((m) => m.StudentLeaveApprovalPage),
       },
       {
         path: 'communication',
