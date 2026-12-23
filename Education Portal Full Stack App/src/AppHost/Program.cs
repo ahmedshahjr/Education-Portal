@@ -60,6 +60,16 @@ if (builder.ExecutionContext.IsRunMode)
         .WithEnvironment("Secrets__HashiCorp__Token", vaultToken)
         .WaitFor(vault);
 
+    // Local virus scanner for homework files (EDP-61): ClamAV runs as a container and the API scans every upload over
+    // its TCP port before the file is kept. No WaitFor: the API starts without it, and an upload is refused while the
+    // scanner is unavailable (fail closed). The first start downloads the virus signatures and takes a few minutes.
+    var clamAv = builder.AddContainer(Services.ClamAv, "clamav/clamav", "1.4")
+        .WithLifetime(ContainerLifetime.Persistent)
+        .WithEndpoint(port: LocalPorts.ClamAv, targetPort: 3310, name: "clamav", scheme: "tcp");
+
+    web.WithEnvironment("Scanning__ClamAv__Host", "localhost")
+        .WithEnvironment("Scanning__ClamAv__Port", LocalPorts.ClamAv.ToString());
+
     // Local observability stack (ADR-007): the app sends logs, metrics and traces to the Collector only, which
     // forwards them to Prometheus, Loki, Jaeger and the Aspire dashboard. Grafana shows all three.
     var otelCollector = builder.AddObservabilityStack();

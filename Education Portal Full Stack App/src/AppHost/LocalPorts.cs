@@ -10,6 +10,7 @@ internal static class LocalPorts
 {
     public const int DatabaseServer = 15432;
     public const int Vault = 8200;
+    public const int ClamAv = 13310;
     public const int WebFrontend = 14200;
 
     public const int Prometheus = 9090;
