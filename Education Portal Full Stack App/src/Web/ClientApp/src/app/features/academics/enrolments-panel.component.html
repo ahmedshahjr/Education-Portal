@@ -42,3 +42,53 @@
     </form>
   </mat-card-content>
 </mat-card>
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@academics.rollHeading">Roll numbers</h2>
+    <p class="mm-ac__muted" i18n="@@academics.rollHelp">Choose a class to give each student a roll number. A roll number is unique within its class, and a blank one clears it.</p>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@academics.colOffering">Class</mat-label>
+      <mat-select [value]="rollClassId()" (selectionChange)="loadRollNumbers($event.value)">
+        @for (offering of lookups.offerings(); track offering.id) {
+          <mat-option [value]="offering.id">{{ offeringLabel(offering) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (rollError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+
+    @if (rollRows(); as rows) {
+      @if (rows.length === 0) {
+        <p class="mm-ac__muted" i18n="@@academics.rollEmpty">No students are enrolled in this class yet.</p>
+      } @else {
+        <table class="mm-ac__table">
+          <thead>
+            <tr>
+              <th i18n="@@academics.colStudent">Student</th>
+              <th i18n="@@academics.colRoll">Roll #</th>
+              <th><span class="mm-ac__muted" i18n="@@academics.colSave">Save</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.enrolmentId) {
+              <tr>
+                <td>{{ row.firstName }} {{ row.lastName }}</td>
+                <td>
+                  <mat-form-field appearance="outline">
+                    <input matInput dir="ltr" maxlength="20" [value]="rollDrafts()[row.enrolmentId ?? ''] ?? ''" (input)="setDraft(row.enrolmentId ?? '', $any($event.target).value)" />
+                  </mat-form-field>
+                </td>
+                <td>
+                  <button mat-flat-button type="button" [disabled]="rollBusy()" (click)="saveRollNumber(row)" i18n="@@academics.rollSave">Save roll number</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  </mat-card-content>
+</mat-card>

@@ -1,5 +1,6 @@
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.SetEnrolmentRollNumber;
+using EducationPortal.Application.Academics.Queries.GetClassEnrolments;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
@@ -31,6 +32,20 @@ public class SetEnrolmentRollNumberTests : TestBase
 
         await TestApp.SendAsync(new SetEnrolmentRollNumberCommand { EnrolmentId = ali, RollNumber = "  " });
         (await RollNumberAsync(ali)).ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldShowTheRollNumberOfEachStudentInTheClassList()
+    {
+        var setUp = await SetUpAsync("Roll List", "roll-list.localhost", modules: [ModuleCode.AcademicSetup, ModuleCode.Students, ModuleCode.Lms, ModuleCode.Exams]);
+        var ali = await EnrolAsync(setUp, "Ali");
+        await EnrolAsync(setUp, "Sara");
+        await TestApp.SendAsync(new SetEnrolmentRollNumberCommand { EnrolmentId = ali, RollNumber = "5" });
+
+        var list = await TestApp.SendAsync<IReadOnlyList<ClassEnrolmentDto>>(new GetClassEnrolmentsQuery { ClassOfferingId = setUp.OfferingPublicId });
+
+        list.Single(e => e.EnrolmentId == ali).RollNumber.ShouldBe("5");
+        list.Single(e => e.EnrolmentId != ali).RollNumber.ShouldBeNull();
     }
 
     [Test]
