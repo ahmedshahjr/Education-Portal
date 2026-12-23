@@ -36,6 +36,6 @@ public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermissi
 
         builder.ToTable(t => t.HasCheckConstraint(
             "CK_RolePermissions_NeedView",
-            "\"CanView\" OR NOT (\"CanCreate\" OR \"CanEdit\" OR \"CanDelete\" OR \"CanApprove\" OR \"CanExport\" OR \"CanViewHistory\")"));
+            "\"CanView\" OR NOT (\"CanCreate\" OR \"CanEdit\" OR \"CanDelete\" OR \"CanApprove\" OR \"CanExport\" OR \"CanViewHistory\" OR \"CanUnmask\")"));
     }
 }

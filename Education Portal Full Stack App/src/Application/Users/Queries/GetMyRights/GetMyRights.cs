@@ -78,7 +78,7 @@ public class GetMyRightsQueryHandler
                 where p.SchoolId == schoolId && roleIds.Contains(p.SchoolRoleId)
                 select new
                 {
-                    m.Code, p.CampusId, p.AllCampuses, p.CanView, p.CanCreate, p.CanEdit, p.CanDelete, p.CanApprove, p.CanExport, p.CanViewHistory,
+                    m.Code, p.CampusId, p.AllCampuses, p.CanView, p.CanCreate, p.CanEdit, p.CanDelete, p.CanApprove, p.CanExport, p.CanViewHistory, p.CanUnmask,
                 })
             .ToListAsync(cancellationToken);
 
@@ -95,7 +95,7 @@ public class GetMyRightsQueryHandler
 
             foreach (var right in AllRights)
             {
-                var given = moduleRows.Where(r => Has(r.CanView, r.CanCreate, r.CanEdit, r.CanDelete, r.CanApprove, r.CanExport, r.CanViewHistory, right)).ToList();
+                var given = moduleRows.Where(r => Has(r.CanView, r.CanCreate, r.CanEdit, r.CanDelete, r.CanApprove, r.CanExport, r.CanViewHistory, r.CanUnmask, right)).ToList();
                 if (given.Count == 0)
                 {
                     continue;
@@ -141,7 +141,7 @@ public class GetMyRightsQueryHandler
         return await _context.UserDetails.AnyAsync(u => u.Id == id && u.UserType == UserType.Parent, cancellationToken);
     }
 
-    private static bool Has(bool view, bool create, bool edit, bool delete, bool approve, bool export, bool history, AccessRight right) => right switch
+    private static bool Has(bool view, bool create, bool edit, bool delete, bool approve, bool export, bool history, bool unmask, AccessRight right) => right switch
     {
         AccessRight.View => view,
         AccessRight.Create => create,
@@ -150,6 +150,7 @@ public class GetMyRightsQueryHandler
         AccessRight.Approve => approve,
         AccessRight.Export => export,
         AccessRight.ViewHistory => history,
+        AccessRight.Unmask => unmask,
         _ => false,
     };
 }

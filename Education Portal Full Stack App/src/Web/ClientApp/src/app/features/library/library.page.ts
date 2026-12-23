@@ -1,10 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { debounceTime } from 'rxjs';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
@@ -14,9 +17,13 @@ import {
   AddLibraryBookCommand,
   CampusesClient,
   IssueLibraryLoanCommand,
+  LibraryBookDetailDto,
   LibraryBorrowerType,
   LibraryCatalogDto,
   LibraryClient,
+  LibraryCopyStatus,
+  LibraryCopyDto,
+  LibraryCirculationEntryDto,
   LibraryLoanDto,
   ReturnLibraryLoanCommand,
   SettleLibraryFineCommand,
@@ -27,16 +34,22 @@ import {
   AUTHOR_MAX_LENGTH,
   BARCODE_MAX_LENGTH,
   RULE_MAX_DAILY_FINE,
+  SEARCH_MAX_LENGTH,
+  copyStatusLabel,
   RULE_MAX_FINE_CAP,
   RULE_MAX_LOAN_DAYS,
   REASON_MAX_LENGTH,
   RULE_MAX_LOANS,
   borrowerTypeLabel,
+  calendarDateText,
   CATEGORY_MAX_LENGTH,
   parseBarcodes,
   SHELF_MAX_LENGTH,
   TITLE_MAX_LENGTH,
 } from './library.logic';
+
+/** The text shown in the history for a loan that is still open. */
+const openLoanLabel = $localize`:@@library.openLoan:On loan`;
 
 /**
  * The library (EDP-67): the catalogue of a campus with its copies, the open loans with their overdue days and the fine so far, and
@@ -49,6 +62,7 @@ import {
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -71,6 +85,40 @@ export class LibraryPage {
   readonly loadError = signal<string | null>(null);
   readonly saving = signal(false);
 
+  /** The title whose detail panel is open (its copies and circulation history), or null when the panel is closed. */
+  readonly detailId = signal<string | null>(null);
+  readonly bookDetail = signal<LibraryBookDetailDto | null>(null);
+  readonly detailError = signal<string | null>(null);
+
+  /** The catalogue filters. Each change reloads the catalogue from the server after a short pause, so typing does not send a request per key. */
+  readonly filterForm = this.formBuilder.group({
+    search: this.formBuilder.nonNullable.control('', [Validators.maxLength(SEARCH_MAX_LENGTH)]),
+    category: this.formBuilder.control<string | null>(null),
+    copyStatus: this.formBuilder.control<LibraryCopyStatus | null>(null),
+    overdueOnly: this.formBuilder.nonNullable.control(false),
+  });
+
+  readonly maxSearch = SEARCH_MAX_LENGTH;
+  readonly copyStatuses = [LibraryCopyStatus.Available, LibraryCopyStatus.Issued, LibraryCopyStatus.Lost, LibraryCopyStatus.Damaged];
+  readonly copyStatusLabel = copyStatusLabel;
+
+  readonly copyColumns: DataTableColumn<LibraryCopyDto>[] = [
+    { key: 'barcode', header: $localize`:@@library.column.barcode:Barcode`, valueFn: (c) => c.barcode },
+    { key: 'status', header: $localize`:@@library.column.copyStatus:Status`, valueFn: (c) => copyStatusLabel(c.status) },
+    { key: 'holder', header: $localize`:@@library.column.holder:Current holder`, valueFn: (c) => (c.holderName ? `${c.holderName} (${borrowerTypeLabel(c.holderType ?? LibraryBorrowerType.Student)})` : null) },
+    { key: 'due', header: $localize`:@@library.column.due:Due`, valueFn: (c) => calendarDateText(c.dueDate) },
+    { key: 'writeOff', header: $localize`:@@library.column.writeOffReason:Write-off reason`, valueFn: (c) => c.writeOffReason ?? null },
+  ];
+
+  readonly historyColumns: DataTableColumn<LibraryCirculationEntryDto>[] = [
+    { key: 'barcode', header: $localize`:@@library.column.barcode:Barcode`, valueFn: (h) => h.barcode },
+    { key: 'borrower', header: $localize`:@@library.column.borrower:Borrower`, valueFn: (h) => `${h.borrowerName} (${borrowerTypeLabel(h.borrowerType)})` },
+    { key: 'issued', header: $localize`:@@library.column.issued:Issued`, valueFn: (h) => calendarDateText(h.issueDate) },
+    { key: 'historyDue', header: $localize`:@@library.column.due:Due`, valueFn: (h) => calendarDateText(h.dueDate) },
+    { key: 'returned', header: $localize`:@@library.column.returned:Returned`, valueFn: (h) => calendarDateText(h.returnDate) ?? openLoanLabel },
+    { key: 'historyFine', header: $localize`:@@library.column.fine:Fine so far`, valueFn: (h) => h.fineAmount, align: 'right' },
+  ];
+
   readonly bookColumns: DataTableColumn<LibraryCatalogDto['books'][number]>[] = [
     { key: 'title', header: $localize`:@@library.column.title:Title`, valueFn: (b) => b.title, sortable: true },
     { key: 'author', header: $localize`:@@library.column.author:Author`, valueFn: (b) => b.author, sortable: true },
@@ -83,7 +131,7 @@ export class LibraryPage {
     { key: 'barcode', header: $localize`:@@library.column.barcode:Barcode`, valueFn: (l) => l.barcode },
     { key: 'title', header: $localize`:@@library.column.loanTitle:Title`, valueFn: (l) => l.title },
     { key: 'borrower', header: $localize`:@@library.column.borrower:Borrower`, valueFn: (l) => `${l.borrowerName} (${borrowerTypeLabel(l.borrowerType)})` },
-    { key: 'due', header: $localize`:@@library.column.due:Due`, valueFn: (l) => l.dueDate.toString() },
+    { key: 'due', header: $localize`:@@library.column.due:Due`, valueFn: (l) => calendarDateText(l.dueDate) },
     { key: 'overdue', header: $localize`:@@library.column.overdue:Overdue days`, valueFn: (l) => l.overdueDays, align: 'right' },
     { key: 'fine', header: $localize`:@@library.column.fine:Fine so far`, valueFn: (l) => l.accruedFine, align: 'right' },
   ];
@@ -139,6 +187,12 @@ export class LibraryPage {
   constructor() {
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
     this.loadRules();
+    this.filterForm.valueChanges.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => {
+      // A search over the server limit is shown in the field and not sent.
+      if (this.filterForm.valid) {
+        this.load();
+      }
+    });
   }
 
   protected loadRules(): void {
@@ -180,9 +234,45 @@ export class LibraryPage {
     }
 
     this.loadError.set(null);
-    this.library.getCatalog(campus).subscribe({
-      next: (catalog) => this.catalog.set(catalog),
-      error: (error: unknown) => this.loadError.set(String(error)),
+    const filters = this.filterForm.getRawValue();
+    // An empty filter is left out of the request, so the URL stays the same as before the filters existed.
+    this.library
+      .getCatalog(
+        campus,
+        filters.search.trim() || undefined,
+        filters.category ?? undefined,
+        filters.copyStatus ?? undefined,
+        filters.overdueOnly || undefined,
+      )
+      .subscribe({
+        next: (catalog) => {
+          this.catalog.set(catalog);
+          const open = this.detailId();
+          if (open !== null) {
+            this.loadBook(open);
+          }
+        },
+        error: (error: unknown) => this.loadError.set(String(error)),
+      });
+  }
+
+  /** Opens the detail panel of a title: its copies with their holders and its circulation history. */
+  openBook(book: { readonly id: string }): void {
+    this.detailId.set(book.id);
+    this.loadBook(book.id);
+  }
+
+  closeBook(): void {
+    this.detailId.set(null);
+    this.bookDetail.set(null);
+    this.detailError.set(null);
+  }
+
+  private loadBook(id: string): void {
+    this.detailError.set(null);
+    this.library.getBook(id).subscribe({
+      next: (detail) => this.bookDetail.set(detail),
+      error: (error: unknown) => this.detailError.set(String(error)),
     });
   }
 

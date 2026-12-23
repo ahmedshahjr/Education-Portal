@@ -67,6 +67,14 @@ public class ProblemDetailsExceptionHandler(
                 Title = localizer["The request is not valid."],
                 Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
             }),
+            // A person with no identity number on file (EDP-27): 404 with a code, so the client can say so.
+            IdentityNumberNotRecordedException => (StatusCodes.Status404NotFound, new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                Title = localizer["The specified resource was not found."],
+                Extensions = { ["code"] = IdentityNumberNotRecordedException.ErrorCode },
+            }),
             ModuleNotEnabledException notEnabled => (StatusCodes.Status403Forbidden, new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,
