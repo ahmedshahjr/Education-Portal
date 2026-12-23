@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.FunctionalTests.Users;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -102,8 +103,7 @@ public class HostelTests : TestBase
         await CreateAsync(admin, "/api/Hostel/buildings", Building("Main House", main, SchoolGenderPolicy.CoEducation));
         await CreateAsync(admin, "/api/Hostel/buildings", Building("North House", north, SchoolGenderPolicy.CoEducation));
 
-        var personId = await TestApp.RunAsUserAsync(school.Id, PersonEmail, TestApp.AdministratorPassword, []);
-        await GiveHostelRightsAsync(school.Id, personId, main);
+        await AddWardenAsync(school.Id, main);
         using var warden = await SignInAsync(SchoolDomain, PersonEmail);
 
         // Their own campus works; North is refused for writes and reads, and the unfiltered list shows only the main campus.
@@ -158,6 +158,28 @@ public class HostelTests : TestBase
         var campus = Campus.Create(schoolId, name, code);
         await TestApp.AddAsync(campus);
         return campus.PublicId;
+    }
+
+    /// <summary>
+    /// A person with a sign-in account, a Hostel role (View and Create) on the main campus, and that campus assigned (AGENTS.md
+    /// section 2: a person acts only on the campuses they are assigned to and the role gives rights on).
+    /// </summary>
+    private static async Task AddWardenAsync(int schoolId, Guid mainCampus)
+    {
+        TestApp.UseTenant(schoolId);
+        var person = UserDetails.Create(schoolId, "Warden", null, "Khan", UserType.Teacher, null);
+        await TestApp.AddAsync(person);
+
+        var userId = await TestApp.RunAsUserAsync(schoolId, PersonEmail, TestApp.AdministratorPassword, []);
+        await PersonAccountFixtures.LinkAccountAsync(PersonEmail, person.Id);
+        await GiveHostelRightsAsync(schoolId, userId, mainCampus);
+
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var campus = await context.Campuses.SingleAsync(c => c.PublicId == mainCampus);
+        context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campus.Id));
+        await context.SaveChangesAsync();
     }
 
     /// <summary>A school role with View and Create on Hostel, limited to one campus (ADR-022).</summary>
