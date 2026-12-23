@@ -1089,7 +1089,7 @@ flowchart TB
 
 ### Compliance guards flow
 
-`.githooks/pre-commit`, `.github/workflows/compliance-guards.yml` and `.github/workflows/compliance-sources-review.yml`. The compliance guards run on every pull request, whatever branch it targets, and on pushes to `master`, `development` and `main`. Pull requests opened by Dependabot skip only the PR-description checklist checks (review questions, security and engineering checklists); every other check runs (SEC-CHG-05).
+`.githooks/pre-commit`, `.github/workflows/compliance-guards.yml` and `.github/workflows/compliance-sources-review.yml`. The compliance guards run on every pull request, whatever branch it targets, and on pushes to `master`, `development` and `main`. Pull requests opened by Dependabot skip only the PR-description checklist checks (review questions, security and engineering checklists); every other check runs (SEC-CHG-05). The functional tests run in three shards side by side (`Functional tests (shard N)` jobs, each with its own PostgreSQL through Aspire); the filters are exhaustive, so a new test folder runs without any change to the workflow. Integration tests, the build and the audits run in the `Dependency audit, build and tests` job, and a run is green only when every job is green.
 
 ```mermaid
 flowchart TB

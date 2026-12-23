@@ -5,7 +5,10 @@ using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignmentSubmissions;
+using EducationPortal.Application.FunctionalTests.StudentPortal;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
+using EducationPortal.Application.StudentPortal.Commands.UploadMyHomeworkFile;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -41,6 +44,26 @@ public class GetAssignmentSubmissionsTests : TestBase
         var sara = rows.Single(r => r.StudentId == setUp.Sara);
         sara.Score.ShouldBeNull();
         sara.Feedback.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldShowWhoHandedInAFileAndWhenSoTheTeacherCanDownloadIt()
+    {
+        var setUp = await SetUpAsync("Roster Files", "roster-files.localhost");
+        var aliAccount = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "roster-files.localhost", "ali", setUp.Ali);
+        TestApp.RunAsExistingUser(setUp.School.Id, aliAccount, [Roles.Administrator]);
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = setUp.AssignmentId });
+        await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = setUp.AssignmentId, FileName = "ali.pdf", Content = [.. "%PDF-1.4\n%ali\n"u8] });
+
+        await TestApp.RunAsUserAsync(setUp.School.Id, "reviewer@roster-files.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var rows = await TestApp.SendAsync<IReadOnlyList<AssignmentSubmissionDto>>(new GetAssignmentSubmissionsQuery { AssignmentId = setUp.AssignmentId });
+
+        var ali = rows.Single(r => r.StudentId == setUp.Ali);
+        ali.HasFile.ShouldBeTrue();
+        ali.SubmittedAt.ShouldNotBeNull();
+        var sara = rows.Single(r => r.StudentId == setUp.Sara);
+        sara.HasFile.ShouldBeFalse();
+        sara.SubmittedAt.ShouldBeNull();
     }
 
     [Test]

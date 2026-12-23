@@ -10,9 +10,9 @@ namespace EducationPortal.Application.StudentAdmissions.Queries.GetStudentAdmiss
 
 /// <summary>
 /// Reads one student's admission form, named by the student's public id. The school is the one the request's host resolves
-/// to, so another school's student is 404 (SEC-AUTHZ-04). Needs the Students module.
+/// to, so another school's student is 404 (SEC-AUTHZ-04). Needs the Students module and the View right.
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.Students)]
+[Authorize(Module = ModuleCode.Students, Right = AccessRight.View)]
 public record GetStudentAdmissionQuery(Guid Id);
 
 public class GetStudentAdmissionQueryHandler

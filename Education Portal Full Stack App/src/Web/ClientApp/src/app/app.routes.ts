@@ -459,7 +459,7 @@ export const routes: Routes = [
       },
       {
         path: 'student-admissions',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.students)],
+        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.Create)],
         loadComponent: () =>
           import('./features/academics/student-admission.page').then(
             (m) => m.StudentAdmissionPage,
