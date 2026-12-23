@@ -38,6 +38,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'payroll-runs', label: $localize`:@@nav.payrollRuns:Payroll runs`, icon: 'wallet', route: '/payroll-runs', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'people', label: $localize`:@@nav.people:Users`, icon: 'users', route: '/people', access: 'school-administrator', module: MODULE_CODES.staff },
       { id: 'roles', label: $localize`:@@nav.roles:Roles`, icon: 'key-round', route: '/roles', access: 'school-administrator', module: MODULE_CODES.usersRoles },
+      { id: 'transport', label: $localize`:@@nav.transport:Transport`, icon: 'map-pin', route: '/transport', access: 'school-user', module: MODULE_CODES.transport, right: AccessRight.View },
       { id: 'library', label: $localize`:@@nav.library:Library`, icon: 'book-open', route: '/library', access: 'school-user', module: MODULE_CODES.library, right: AccessRight.View },
       { id: 'fee-heads', label: $localize`:@@nav.feeHeads:Fee heads`, icon: 'receipt', route: '/fees/heads', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
       { id: 'fee-concessions', label: $localize`:@@nav.feeConcessions:Fee concessions`, icon: 'receipt', route: '/fees/concessions', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
