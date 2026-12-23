@@ -2523,5 +2523,23 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to A hostel building with this name already exists on the campus.
+        /// </summary>
+        internal static string HostelBuildingNameTaken {
+            get {
+                return ResourceManager.GetString("HostelBuildingNameTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A room with this number already exists in the building.
+        /// </summary>
+        internal static string HostelRoomNumberTaken {
+            get {
+                return ResourceManager.GetString("HostelRoomNumberTaken", resourceCulture);
+            }
+        }
+        
     }
 }
