@@ -224,4 +224,32 @@ public class OutboxTests : TestBase
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         return session;
     }
+
+    [Test]
+    public async Task ShouldCountTheRecipientsOfABroadcastWithoutQueueingAnything()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.ParentCommunication]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+
+        using var count = await admin.GetAsync("/api/Broadcasts/recipient-count?audience=All");
+        count.StatusCode.ShouldBe(HttpStatusCode.OK, await count.Content.ReadAsStringAsync());
+        (await count.Content.ReadFromJsonAsync<int>()).ShouldBe(1);
+
+        // The preview queues nothing: the delivery log stays empty.
+        (await ReadLogAsync(admin, null)).GetArrayLength().ShouldBe(0);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheRecipientCountWhenTheParentCommunicationModuleIsOff()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+
+        using var count = await admin.GetAsync("/api/Broadcasts/recipient-count?audience=All");
+        count.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
 }

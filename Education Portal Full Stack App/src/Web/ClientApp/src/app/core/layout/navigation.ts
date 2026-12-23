@@ -103,7 +103,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
         children: [
           { id: 'branding', label: $localize`:@@nav.branding:Branding`, icon: 'sliders-horizontal', route: '/settings/branding', access: 'administrator' },
           { id: 'school-details', label: $localize`:@@nav.schoolDetails:School details`, icon: 'file-text', route: '/settings/school-details', access: 'school-administrator', module: MODULE_CODES.school },
-          { id: 'campus-codes', label: $localize`:@@nav.campusCodes:Campus codes`, icon: 'git-branch', route: '/settings/campus-codes', access: 'school-administrator', module: MODULE_CODES.campus },
+          { id: 'campus-codes', label: $localize`:@@nav.campusCodes:Campus codes`, icon: 'git-branch', route: '/settings/campus-codes', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
         ],
       },
     ],

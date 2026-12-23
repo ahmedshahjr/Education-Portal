@@ -89,7 +89,7 @@ export const routes: Routes = [
       },
       {
         path: 'settings/campus-codes',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.campus)],
+        canActivate: [moduleGuard(MODULE_CODES.campus), rightsGuard(MODULE_CODES.campus, AccessRight.View)],
         loadComponent: () =>
           import('./features/settings/campus-codes.page').then(
             (m) => m.CampusCodesPage,

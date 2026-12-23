@@ -29,6 +29,9 @@
             <mat-option [value]="audience">{{ audienceLabel(audience) }}</mat-option>
           }
         </mat-select>
+        @if (recipients() !== null) {
+          <mat-hint i18n="@@communication.reach">This reaches {{ recipients() }} people.</mat-hint>
+        }
       </mat-form-field>
 
       <div class="mm-ac__actions">

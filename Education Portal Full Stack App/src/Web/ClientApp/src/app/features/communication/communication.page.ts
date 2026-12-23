@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -10,6 +11,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { catchError, of, startWith, switchMap } from 'rxjs';
 import { audienceLabel, EVENT_AUDIENCES } from '../school-events/school-events.logic';
 import { BroadcastsClient, DeliveryLogDto, DeliveryLogsClient, EventAudience, OutboxChannel, OutboxStatus, SendBroadcastCommand } from '../../web-api-client';
 import {
@@ -65,8 +67,10 @@ export class CommunicationPage implements OnInit {
   protected readonly sending = signal(false);
   protected readonly retryingId = signal<string | null>(null);
   protected readonly errors = signal<readonly string[]>([]);
+  /** How many accounts the chosen audience reaches; null while counting or when the count failed. */
+  protected readonly recipients = signal<number | null>(null);
 
-  protected readonly form = inject(FormBuilder).nonNullable.group({
+  readonly form = inject(FormBuilder).nonNullable.group({
     title: ['', [Validators.required, Validators.maxLength(BROADCAST_TITLE_MAX_LENGTH)]],
     body: ['', Validators.maxLength(BROADCAST_BODY_MAX_LENGTH)],
     audience: [EventAudience.All as EventAudience, Validators.required],
@@ -94,6 +98,17 @@ export class CommunicationPage implements OnInit {
     { key: 'sent', header: $localize`:@@communication.colSent:Sent at`, valueFn: (r) => r.sent },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.retryCell() },
   ]);
+
+  constructor() {
+    // The preview is recounted for every audience chosen. A slower earlier reply is dropped (switchMap).
+    this.form.controls.audience.valueChanges
+      .pipe(
+        startWith(this.form.controls.audience.value),
+        switchMap((audience) => this.broadcasts.recipientCount(audience).pipe(catchError(() => of(null)))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((count) => this.recipients.set(count));
+  }
 
   ngOnInit(): void {
     this.load();

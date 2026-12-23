@@ -11,7 +11,15 @@ import { problemMessages } from '../../core/http/problem-details';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { AssignmentDto, AssignmentsClient, AssignmentSubmissionDto, AssignmentSubmissionMode, GradeAssignmentCommand } from '../../web-api-client';
+import {
+  ArchiveAssignmentCommand,
+  AssignmentDto,
+  AssignmentsClient,
+  AssignmentSubmissionDto,
+  AssignmentSubmissionMode,
+  CloseAssignmentCommand,
+  GradeAssignmentCommand,
+} from '../../web-api-client';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import {
   buildPublishCommand,
@@ -84,6 +92,7 @@ export class HomeworkAssignmentsPage {
     { key: 'mode', header: $localize`:@@homework.colMode:Submission`, valueFn: (a) => this.modeLabel(a.submissionMode) },
     { key: 'maxMarks', header: $localize`:@@homework.colMaxMarks:Max marks`, valueFn: (a) => a.maxMarks ?? '' },
     { key: 'submitted', header: $localize`:@@homework.colSubmittedCount:Submitted`, valueFn: (a) => `${a.submittedCount} / ${a.rosterCount}` },
+    { key: 'status', header: $localize`:@@homework.colStatus:Status`, valueFn: (a) => (a.isClosed ? $localize`:@@homework.statusClosed:Closed` : $localize`:@@homework.statusOpen:Open`) },
   ];
 
   constructor() {
@@ -132,6 +141,27 @@ export class HomeworkAssignmentsPage {
     return row.submittedAt
       ? new Date(row.submittedAt).toLocaleString()
       : $localize`:@@homework.notHandedIn:Not handed in`;
+  }
+
+  /** Closes an assignment so it takes no more hand-ins, then shows the list again. */
+  protected closeHomework(assignment: AssignmentDto): void {
+    this.assignments.closeAssignment(new CloseAssignmentCommand({ assignmentId: assignment.id })).subscribe({
+      next: () => this.reloadList(),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /** Archives an assignment: it leaves the list, and its hand-ins are kept. */
+  protected archiveHomework(assignment: AssignmentDto): void {
+    this.assignments.archiveAssignment(new ArchiveAssignmentCommand({ assignmentId: assignment.id })).subscribe({
+      next: () => this.reloadList(),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  private reloadList(): void {
+    const courseId = this.form.controls.courseId.value;
+    if (courseId) this.loadList(courseId);
   }
 
   protected draftOf(studentId: string): GradeDraft {

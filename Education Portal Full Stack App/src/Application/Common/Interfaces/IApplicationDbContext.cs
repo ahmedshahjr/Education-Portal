@@ -86,6 +86,10 @@ public interface IApplicationDbContext
 
     DbSet<Course> Courses { get; }
 
+    DbSet<Section> Sections { get; }
+
+    DbSet<TeacherSectionAssignment> TeacherSectionAssignments { get; }
+
     DbSet<Enrolment> Enrolments { get; }
 
     DbSet<Assessment> Assessments { get; }
@@ -142,6 +146,8 @@ public interface IApplicationDbContext
     DbSet<ExitClearance> ExitClearances { get; }
 
     DbSet<PayrollRun> PayrollRuns { get; }
+
+    DbSet<PayrollLine> PayrollLines { get; }
 
     DbSet<PayrollPosting> PayrollPostings { get; }
 

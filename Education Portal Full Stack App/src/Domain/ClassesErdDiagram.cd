@@ -1709,45 +1709,27 @@
       <FileName>Entities\HomeworkFileRules.cs</FileName>
     </TypeIdentifier>
   </Class>
-  <Class Name="EducationPortal.Domain.Entities.HostelBuilding" Collapsed="true">
-    <Position X="0.5" Y="124.25" Width="1.75" />
-    <TypeIdentifier>
-      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Entities\HostelBuilding.cs</FileName>
-    </TypeIdentifier>
-  </Class>
-  <Class Name="EducationPortal.Domain.Entities.HostelRoom" Collapsed="true">
-    <Position X="2.75" Y="124.25" Width="1.75" />
-    <TypeIdentifier>
-      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Entities\HostelRoom.cs</FileName>
-    </TypeIdentifier>
-  </Class>
   <Class Name="EducationPortal.Domain.Entities.StudentLeaveRequest" Collapsed="true">
-    <Position X="0.5" Y="126.75" Width="1.75" />
+    <Position X="0.5" Y="124.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\StudentLeaveRequest.cs</FileName>
     </TypeIdentifier>
   </Class>
-<<<<<<< HEAD
-  <Class Name="EducationPortal.Domain.Entities.BankPayout" Collapsed="true">
+  <Class Name="EducationPortal.Domain.Entities.Section" Collapsed="true">
     <Position X="0.5" Y="126.75" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Entities\BankPayout.cs</FileName>
+      <FileName>Entities\Section.cs</FileName>
     </TypeIdentifier>
   </Class>
-=======
-  <Class Name="EducationPortal.Domain.Entities.AttendanceRegisterLockChange" Collapsed="true">
-    <Position X="0.5" Y="126.75" Width="1.75" />
+  <Class Name="EducationPortal.Domain.Entities.TeacherSectionAssignment" Collapsed="true">
+    <Position X="2.75" Y="126.75" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Entities\AttendanceRegisterLockChange.cs</FileName>
+      <FileName>Entities\TeacherSectionAssignment.cs</FileName>
     </TypeIdentifier>
   </Class>
-<<<<<<< HEAD
-=======
   <Enum Name="EducationPortal.Domain.Enums.PayrollBankFileFormat" Collapsed="true">
     <Position X="0.5" Y="129.25" Width="1.75" />
     <TypeIdentifier>
@@ -1755,17 +1737,33 @@
       <FileName>Enums\PayrollBankFileFormat.cs</FileName>
     </TypeIdentifier>
   </Enum>
-<<<<<<< HEAD
+  <Class Name="EducationPortal.Domain.Entities.AttendanceRegisterLockChange" Collapsed="true">
+    <Position X="0.5" Y="131.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\AttendanceRegisterLockChange.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Class Name="EducationPortal.Domain.Entities.BankPayout" Collapsed="true">
-    <Position X="0.5" Y="129.25" Width="1.75" />
+    <Position X="0.5" Y="134.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\BankPayout.cs</FileName>
     </TypeIdentifier>
   </Class>
-=======
->>>>>>> origin/development
->>>>>>> origin/development
->>>>>>> origin/development
+  <Class Name="EducationPortal.Domain.Entities.HostelBuilding" Collapsed="true">
+    <Position X="2.75" Y="134.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\HostelBuilding.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.HostelRoom" Collapsed="true">
+    <Position X="5" Y="134.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\HostelRoom.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>
