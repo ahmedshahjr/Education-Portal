@@ -94,7 +94,7 @@ export class InventoryPage {
   readonly holderFilter = signal<string | null>(null);
   readonly statuses = [InventoryStatus.Available, InventoryStatus.Issued, InventoryStatus.Maintenance, InventoryStatus.Retired];
   /** The distinct categories and custodians of the loaded assets, for the filter choices. */
-  readonly categories = computed(() => [...new Set((this.units() ?? []).map((u) => u.category))].sort());
+  readonly categories = computed(() => [...new Set((this.units() ?? []).map((u) => u.category))].sort((a, b) => a.localeCompare(b)));
   readonly custodians = computed(() => {
     const holders = new Map<string, string>();
     for (const unit of this.units() ?? []) {

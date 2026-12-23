@@ -21,6 +21,16 @@ const laptop = {
   holderName: null,
 };
 
+/** Opens the register on its only campus and answers the first loads: the staff, the campuses, the assets and the custody (none). */
+async function openRegister(fixture: ComponentFixture<InventoryPage>, http: HttpTestingController, units: unknown[]): Promise<void> {
+  fixture.detectChanges();
+  http.expectOne('/api/UserDetails').flush(json([]));
+  http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+  await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+  http.expectOne(UNITS_URL).flush(json(units));
+  http.expectOne(CUSTODY_URL).flush(json([]));
+}
+
 describe('InventoryPage (integration)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<InventoryPage>;
@@ -37,12 +47,7 @@ describe('InventoryPage (integration)', () => {
   afterEach(() => http.verify());
 
   it('loads the only campus, then shows its assets with the status in words', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([laptop]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, [laptop]);
 
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
@@ -53,12 +58,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('refuses a serial number longer than the server limit before any request is sent', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, []);
 
     const page = fixture.componentInstance;
     page.registerForm.controls.serialNumber.setValue('X'.repeat(SERIAL_NUMBER_MAX_LENGTH + 1));
@@ -70,12 +70,7 @@ describe('InventoryPage (integration)', () => {
     http.expectNone((request) => request.method === 'POST');
   });
   it('marks an asset in maintenance repaired and retires another, each as one request', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', status: 'Maintenance' }]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, [{ ...laptop, id: 'unit-2', status: 'Maintenance' }]);
 
     const page = fixture.componentInstance;
     page.maintenanceForm.controls.unitId.setValue('unit-2');
@@ -92,12 +87,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('does not offer an issued asset for retirement', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-3', status: 'Issued', holderName: 'Sara Ahmed' }]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, [{ ...laptop, id: 'unit-3', status: 'Issued', holderName: 'Sara Ahmed' }]);
 
     expect(fixture.componentInstance.retirable()).toEqual([]);
   });
@@ -152,12 +142,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('refuses a write-off without a reason before any request, and sends the reason with the asset', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', serialNumber: 'LAP-002', status: 'Issued', holderId: 'person-1', holderName: 'Sara Ahmed' }]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, [{ ...laptop, id: 'unit-2', serialNumber: 'LAP-002', status: 'Issued', holderId: 'person-1', holderName: 'Sara Ahmed' }]);
 
     const page = fixture.componentInstance;
     page.writeOffForm.controls.unitId.setValue('unit-2');
@@ -176,12 +161,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('refuses a write-off reason longer than the server limit before any request', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, []);
 
     const page = fixture.componentInstance;
     page.writeOffForm.controls.unitId.setValue('unit-2');
@@ -192,12 +172,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('refuses a warranty that ends before the purchase, and sends the purchase cost and dates with the asset', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, []);
 
     const page = fixture.componentInstance;
     page.registerForm.setValue({
@@ -225,12 +200,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('refuses a negative purchase cost before any request', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, []);
 
     const page = fixture.componentInstance;
     page.registerForm.patchValue({ serialNumber: 'LAP-010', name: 'Laptop', category: 'IT', purchaseCost: -5 });
@@ -240,12 +210,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('accepts a purchase cost at the limit and refuses one cent more, before any request', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, []);
 
     const page = fixture.componentInstance;
     page.registerForm.patchValue({ serialNumber: 'LAP-LIM', name: 'Server', category: 'IT', purchaseCost: PURCHASE_COST_MAX });
