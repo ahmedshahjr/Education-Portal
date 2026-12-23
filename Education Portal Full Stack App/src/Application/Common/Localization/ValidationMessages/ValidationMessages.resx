@@ -816,6 +816,9 @@
   <data name="FeeHeadInactive" xml:space="preserve">
     <value>This fee head is inactive. Activate it before you set a schedule for it.</value>
   </data>
+  <data name="FeeConcessionHeadsRepeated" xml:space="preserve">
+    <value>Each fee head can be named only once.</value>
+  </data>
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>The school needs a country before it can set fees.</value>
   </data>

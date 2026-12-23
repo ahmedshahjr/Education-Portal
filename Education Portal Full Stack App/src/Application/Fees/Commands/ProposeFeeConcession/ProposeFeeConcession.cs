@@ -51,7 +51,7 @@ public class ProposeFeeConcessionCommandValidator : AbstractValidator<ProposeFee
         RuleFor(c => c.ValidTo).GreaterThanOrEqualTo(c => c.ValidFrom);
         RuleFor(c => c.Reason).NotEmpty().MaximumLength(FeeConcession.ReasonMaxLength);
         RuleFor(c => c.FeeHeadIds).Must(ids => ids.All(id => id != Guid.Empty) && ids.Distinct().Count() == ids.Count)
-            .WithMessage("Each named fee head is named once.");
+            .WithMessage(_ => ValidationMessages.FeeConcessionHeadsRepeated);
     }
 }
 
