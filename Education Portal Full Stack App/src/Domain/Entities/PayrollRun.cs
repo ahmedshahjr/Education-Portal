@@ -34,8 +34,10 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
     /// <summary>
     /// Prepares a draft run. <paramref name="staff"/> is every staff member of the campus with a salary; <paramref name="loanDues"/>
     /// are the instalments due in the billing month, and <paramref name="unpaidLeave"/> the approved unpaid leave spells.
-    /// A loan due for someone who is not on the staff list is refused, and so is a person whose loan deductions and unpaid
-    /// leave together would be more than their basic pay.
+    /// <paramref name="nonWorkingDays"/> are the days of the month that are not working days (weekends and school holidays):
+    /// unpaid leave is counted in working days only. <paramref name="statutoryRates"/> are the active rates of the school's
+    /// country pack, in percent of basic pay. A loan due for someone who is not on the staff list is refused, and so is a
+    /// person whose deductions together would be more than their basic pay.
     /// </summary>
     public static PayrollRun Prepare(
         int schoolId,
@@ -44,7 +46,9 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
         string preparedBy,
         IReadOnlyList<StaffPay> staff,
         IReadOnlyList<LoanDue> loanDues,
-        IReadOnlyList<UnpaidLeaveSpell> unpaidLeave)
+        IReadOnlyList<UnpaidLeaveSpell> unpaidLeave,
+        IReadOnlySet<DateOnly> nonWorkingDays,
+        IReadOnlyList<decimal> statutoryRates)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -68,16 +72,18 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(person.Basic, nameof(staff));
             var dues = loanDues.Where(d => d.UserDetailsId == person.UserDetailsId).ToList();
             var deducted = dues.Sum(d => d.Amount);
+            var workingDays = WorkingDaysInMonth(month, nonWorkingDays);
             var unpaid = PayrollLine.UnpaidLeaveAmount(
                 person.Basic,
-                UnpaidLeaveDaysInMonth(unpaidLeave, person.UserDetailsId, month),
-                DateTime.DaysInMonth(month.Year, month.Month));
-            if (deducted + unpaid > person.Basic)
+                UnpaidWorkingDaysInMonth(unpaidLeave, person.UserDetailsId, month, nonWorkingDays),
+                workingDays);
+            var statutory = PayrollLine.StatutoryAmount(person.Basic, statutoryRates);
+            if (deducted + unpaid + statutory > person.Basic)
             {
-                throw new InvalidOperationException("Loan deductions and unpaid leave are more than the basic pay of a staff member.");
+                throw new InvalidOperationException("The deductions of a staff member are more than their basic pay.");
             }
 
-            run._lines.Add(PayrollLine.Create(schoolId, person.UserDetailsId, person.Basic, unpaid, deducted));
+            run._lines.Add(PayrollLine.Create(schoolId, person.UserDetailsId, person.Basic, unpaid, deducted, statutory));
             foreach (var due in dues)
             {
                 run._loanRecoveries.Add(PayrollLoanRecovery.Create(schoolId, due.UserDetailsId, due.InstallmentId, due.Amount));
@@ -123,7 +129,7 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
 
     public decimal TotalBasic => _lines.Sum(l => l.Basic);
 
-    public decimal TotalDeductions => _lines.Sum(l => l.UnpaidLeave + l.LoanDeductions);
+    public decimal TotalDeductions => _lines.Sum(l => l.UnpaidLeave + l.LoanDeductions + l.StatutoryDeductions);
 
     public decimal TotalNet => _lines.Sum(l => l.NetPay);
 
@@ -172,8 +178,24 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
     /// </summary>
     public readonly record struct UnpaidLeaveSpell(int UserDetailsId, DateOnly StartDate, DateOnly EndDate);
 
-    /// <summary>The distinct calendar days of the unpaid leave of one person that fall inside the billing month.</summary>
-    private static int UnpaidLeaveDaysInMonth(IReadOnlyList<UnpaidLeaveSpell> spells, int userDetailsId, DateOnly month)
+    /// <summary>The working days of the month: every day that is not in <paramref name="nonWorkingDays"/>.</summary>
+    private static int WorkingDaysInMonth(DateOnly month, IReadOnlySet<DateOnly> nonWorkingDays)
+    {
+        var daysInMonth = DateTime.DaysInMonth(month.Year, month.Month);
+        var count = 0;
+        for (var day = 0; day < daysInMonth; day++)
+        {
+            if (!nonWorkingDays.Contains(month.AddDays(day)))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>The distinct working days of the unpaid leave of one person that fall inside the billing month.</summary>
+    private static int UnpaidWorkingDaysInMonth(IReadOnlyList<UnpaidLeaveSpell> spells, int userDetailsId, DateOnly month, IReadOnlySet<DateOnly> nonWorkingDays)
     {
         var monthEnd = month.AddMonths(1).AddDays(-1);
         var days = new HashSet<DateOnly>();
@@ -183,7 +205,10 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
             var last = spell.EndDate < monthEnd ? spell.EndDate : monthEnd;
             for (var day = first; day <= last; day = day.AddDays(1))
             {
-                days.Add(day);
+                if (!nonWorkingDays.Contains(day))
+                {
+                    days.Add(day);
+                }
             }
         }
 

@@ -43,7 +43,7 @@ export class DashboardKpisComponent {
   protected readonly from = signal<Date | null>(null);
   protected readonly to = signal<Date | null>(null);
   protected readonly view = signal<DashboardViewName>('All');
-  protected readonly viewOptions: readonly DashboardViewName[] = ['All', 'Principal', 'Accountant'];
+  protected readonly viewOptions: readonly DashboardViewName[] = ['All', 'Principal', 'Accountant', 'HrManager'];
 
   /** The same rule the server applies: the period's last day is not before its first day. Mirrored so the page says so first. */
   protected readonly periodValid = computed(() => {
@@ -106,6 +106,8 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.activeStaff:Active staff`;
       case 'fees-collected':
         return $localize`:@@dashboard.kpi.feesCollected:Fees collected`;
+      case 'pending-leaves':
+        return $localize`:@@dashboard.kpi.pendingLeaves:Leave requests waiting`;
       default:
         return '';
     }
@@ -118,6 +120,8 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.viewPrincipal:Principal`;
       case 'Accountant':
         return $localize`:@@dashboard.kpi.viewAccountant:Accountant`;
+      case 'HrManager':
+        return $localize`:@@dashboard.kpi.viewHrManager:HR manager`;
       default:
         return $localize`:@@dashboard.kpi.viewAll:All cards`;
     }
@@ -137,6 +141,8 @@ export class DashboardKpisComponent {
         return '/staff';
       case 'fees-collected':
         return '/fees/receipts';
+      case 'pending-leaves':
+        return '/staff-leave';
       default:
         return null;
     }

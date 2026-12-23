@@ -14,4 +14,7 @@ public enum DashboardView
 
     /// <summary>The accountant's cards: fees collected.</summary>
     Accountant = 2,
+
+    /// <summary>The HR manager's cards: active staff and leave applications waiting for a decision.</summary>
+    HrManager = 3,
 }

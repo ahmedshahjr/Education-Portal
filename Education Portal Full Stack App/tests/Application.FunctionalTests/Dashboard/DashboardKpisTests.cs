@@ -1,5 +1,6 @@
 using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
 using EducationPortal.Application.FunctionalTests.Fees;
+using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Fees.Commands.CollectFeePayment;
 using EducationPortal.Application.Fees.Commands.ReverseFeeReceipt;
@@ -178,6 +179,41 @@ public class DashboardKpisTests : TestBase
         var all = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
         all.Cards.Count.ShouldBe(2);
         all.MoneyCards.Count.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldShowThePendingLeavesCardOnlyInTheHrManagersViewAndCountOnlyPendingLeaves()
+    {
+        var school = await TestApp.AddSchoolAsync("Dashboard Hr", "dashboard-hr.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-hr.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        var teacher = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Hina", LastName = "Teacher", UserType = UserType.Teacher });
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Sick, StartDate = today.AddDays(10), EndDate = today.AddDays(10), Reason = "Fever." });
+        await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Annual, StartDate = today.AddDays(20), EndDate = today.AddDays(20), Reason = "Family trip." });
+
+        var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
+        hr.Cards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.ActiveStaffKey, GetDashboardKpisQueryHandler.PendingLeavesKey]);
+        hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.PendingLeavesKey).Value.ShouldBe(2);
+
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+        principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.PendingLeavesKey);
+    }
+
+    [Test]
+    public async Task ShouldLeaveThePendingLeavesCardOutWhenTheHrPayrollModuleIsOff()
+    {
+        var school = await TestApp.AddSchoolAsync("Dashboard No Hr", "dashboard-no-hr.localhost");
+        await TestApp.SubscribeAsync(school.Id, []);
+        await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-no-hr.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+
+        var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
+
+        hr.Cards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.ActiveStaffKey]);
     }
 
     private static CreateStudentAdmissionCommand AdmissionFor(string firstName) => new()
