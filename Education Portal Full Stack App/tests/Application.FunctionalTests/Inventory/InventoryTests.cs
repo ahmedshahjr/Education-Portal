@@ -9,6 +9,7 @@ using EducationPortal.Application.Inventory.Commands.RetireInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
 using EducationPortal.Application.Inventory.Queries.GetAssetCustodyHistory;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
+using EducationPortal.Application.Inventory.Commands.WriteOffIssuedInventoryUnit;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -215,6 +216,60 @@ public class InventoryTests : TestBase
 
         await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" }));
         (await ListAsync(campus)).Single().Status.ShouldBe(InventoryStatus.Available);
+    }
+
+    [Test]
+    public async Task ShouldWriteOffAnAssetStillHeldSoTheHolderCanBeClearedFromInventory()
+    {
+        var school = await SetUpSchoolAsync("Inventory Write Off", "inventory-write-off.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Hira", "Khan");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "LOST-TAB-1", Name = "Tablet", Category = "IT" });
+        var available = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "LOST-TAB-2", Name = "Tablet", Category = "IT" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
+
+        var exit = await TestApp.SendAsync<Guid>(new StartExitClearanceCommand
+        {
+            CampusId = campus,
+            StaffId = teacher,
+            Type = ExitType.Resignation,
+            ExitDate = new DateOnly(2026, 6, 30),
+            Reason = "Resigned to join another school",
+        });
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new ClearExitDepartmentCommand { ExitId = exit, Department = ExitDepartment.Inventory }));
+
+        // The reason is mandatory, and only an asset that is still held can be written off this way.
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new WriteOffIssuedInventoryUnitCommand { UnitId = unit, Reason = "  " }));
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new WriteOffIssuedInventoryUnitCommand { UnitId = available, Reason = "Not held" }));
+
+        await TestApp.SendAsync(new WriteOffIssuedInventoryUnitCommand { UnitId = unit, Reason = "Lost on a school trip" });
+
+        var written = (await ListAsync(campus)).Single(u => u.SerialNumber == "LOST-TAB-1");
+        written.Status.ShouldBe(InventoryStatus.Retired);
+        await TestApp.SendAsync(new ClearExitDepartmentCommand { ExitId = exit, Department = ExitDepartment.Inventory });
+
+        // The written-off asset cannot be issued again.
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" }));
+    }
+
+    [Test]
+    public async Task ShouldNotWriteOffAnotherSchoolsAssetAndRefuseAModuleThatIsOff()
+    {
+        var one = await SetUpSchoolAsync("Inventory Write Off One", "inventory-write-off-one.localhost");
+        var campusOfOne = await TestApp.MainCampusPublicIdAsync(one.Id);
+        TestApp.UseTenant(one.Id);
+        var teacher = await StaffAsync(one.Id, "Omar", "Iqbal");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campusOfOne, SerialNumber = "ISO-TAB-1", Name = "Tablet", Category = "IT" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
+
+        var two = await SetUpSchoolAsync("Inventory Write Off Two", "inventory-write-off-two.localhost");
+        TestApp.UseTenant(two.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new WriteOffIssuedInventoryUnitCommand { UnitId = unit, Reason = "Not mine" }));
+
+        var three = await SetUpSchoolAsync("Inventory Write Off Off", "inventory-write-off-off.localhost", includeInventory: false);
+        TestApp.UseTenant(three.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new WriteOffIssuedInventoryUnitCommand { UnitId = Guid.NewGuid(), Reason = "Module off" }));
     }
 
     private static async Task<IReadOnlyList<InventoryUnitDto>> ListAsync(Guid? campus) =>
