@@ -3164,6 +3164,7 @@
     "accounting.details": "تفصیلات",
     "accounting.addChild": "ذیلی کھاتہ شامل کریں",
     "accounting.viewLedger": "کھاتہ بہی دیکھیں",
+    "accounting.noPostingsForAccount": "اس مدت میں اس اکاؤنٹ کے کوئی مرحّلہ واؤچر نہیں ہیں۔",
     "accounting.closeDetails": "بند کریں",
     "accounting.detailHeading": "کھاتے کی تفصیلات",
     "accounting.detail.parent": "بڑا کھاتہ",
