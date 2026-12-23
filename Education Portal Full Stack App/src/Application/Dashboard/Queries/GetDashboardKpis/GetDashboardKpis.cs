@@ -64,20 +64,25 @@ public class GetDashboardKpisQueryHandler
     public const string ActiveStaffKey = "active-staff";
     public const string FeesCollectedKey = "fees-collected";
     public const string PendingLeavesKey = "pending-leaves";
+    public const string ActiveEnrolmentsKey = "active-enrolments";
+    public const string TodaysAbsencesKey = "todays-absences";
 
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
     private readonly ICampusAccess _campusAccess;
     private readonly IModuleAccess _moduleAccess;
     private readonly ITenantLocaleSettings _locale;
+    private readonly TimeProvider _time;
 
     public GetDashboardKpisQueryHandler(
         IApplicationDbContext context,
         ICurrentTenant tenant,
         ICampusAccess campusAccess,
         IModuleAccess moduleAccess,
-        ITenantLocaleSettings locale)
+        ITenantLocaleSettings locale,
+        TimeProvider time)
     {
+        _time = time;
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
@@ -119,6 +124,18 @@ public class GetDashboardKpisQueryHandler
             cards.Add(pendingLeaves);
         }
 
+        var enrolments = await ActiveEnrolmentsCardAsync(schoolId, campusId, cancellationToken);
+        if (enrolments is not null)
+        {
+            cards.Add(enrolments);
+        }
+
+        var absences = await TodaysAbsencesCardAsync(schoolId, campusId, cancellationToken);
+        if (absences is not null)
+        {
+            cards.Add(absences);
+        }
+
         var moneyCards = new List<KpiMoneyCardDto>();
         var fees = await FeesCollectedCardAsync(schoolId, campusId, request.FromDate, request.ToDate, cancellationToken);
         if (fees is not null)
@@ -140,41 +157,87 @@ public class GetDashboardKpisQueryHandler
         DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey,
         DashboardView.Accountant => key == FeesCollectedKey,
         DashboardView.HrManager => key is ActiveStaffKey or PendingLeavesKey,
+        DashboardView.AcademicCoordinator => key is ActiveEnrolmentsKey or TodaysAbsencesKey,
         _ => true,
     };
+
+    /// <summary>
+    /// Active enrolments (a student enrolled in a class counts once per class), in the campuses the user may view. Null when the
+    /// Academic setup module is off or the user has no View right there.
+    /// </summary>
+    private Task<KpiCardDto?> ActiveEnrolmentsCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken) =>
+        CampusCountCardAsync(
+            ActiveEnrolmentsKey,
+            ModuleCode.AcademicSetup,
+            schoolId,
+            campusId,
+            allowed => from e in _context.Enrolments.AsNoTracking()
+                       join o in _context.ClassOfferings.AsNoTracking() on e.ClassOfferingId equals o.Id
+                       where e.Status == EnrolmentStatus.Active && (allowed == null || allowed.Contains(o.CampusId))
+                       select o.CampusId,
+            cancellationToken);
+
+    /// <summary>
+    /// Absent marks on today's attendance registers (UTC day, as the other day views use), in the campuses the user may view. Null
+    /// when the Attendance module is off or the user has no View right there.
+    /// </summary>
+    private Task<KpiCardDto?> TodaysAbsencesCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken)
+    {
+        var today = DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
+        return CampusCountCardAsync(
+            TodaysAbsencesKey,
+            ModuleCode.Attendance,
+            schoolId,
+            campusId,
+            allowed => from m in _context.AttendanceMarks.AsNoTracking()
+                       join r in _context.AttendanceRegisters.AsNoTracking() on m.RegisterId equals r.Id
+                       where m.Status == AttendanceStatus.Absent && r.Date == today && (allowed == null || allowed.Contains(r.CampusId))
+                       select r.CampusId,
+            cancellationToken);
+    }
 
     /// <summary>
     /// Staff leave applications waiting for the Principal's decision, in the campuses the user may view. Null when the HR and payroll
     /// module is off for the school or the user has no View right there. A decided application is not counted.
     /// </summary>
-    private async Task<KpiCardDto?> PendingLeavesCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken)
+    private Task<KpiCardDto?> PendingLeavesCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken) =>
+        CampusCountCardAsync(
+            PendingLeavesKey,
+            ModuleCode.HrPayroll,
+            schoolId,
+            campusId,
+            allowed => from l in _context.LeaveApplications.AsNoTracking()
+                       where l.Status == LeaveStatus.Pending && (allowed == null || allowed.Contains(l.CampusId))
+                       select l.CampusId,
+            cancellationToken);
+
+    /// <summary>
+    /// One count card for a module: each row is one campus id from <paramref name="rowsOf"/>, narrowed to the user's campuses and to the
+    /// filtered campus. Null when the module is off for the school (or the filtered campus) or the user may view no campus of it.
+    /// </summary>
+    private async Task<KpiCardDto?> CampusCountCardAsync(
+        string key, ModuleCode module, int schoolId, int? campusId, Func<List<int>?, IQueryable<int>> rowsOf, CancellationToken cancellationToken)
     {
-        if (!await _moduleAccess.HasModuleAsync(schoolId, ModuleCode.HrPayroll, campusId, cancellationToken))
+        if (!await _moduleAccess.HasModuleAsync(schoolId, module, campusId, cancellationToken))
         {
             return null;
         }
 
-        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.HrPayroll, AccessRight.View, cancellationToken))?.ToList();
+        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(module, AccessRight.View, cancellationToken))?.ToList();
         if (allowed is { Count: 0 })
         {
             return null;
         }
 
-        var pending = _context.LeaveApplications.AsNoTracking()
-            .Where(l => l.Status == LeaveStatus.Pending)
-            .Where(l => allowed == null || allowed.Contains(l.CampusId))
-            .Where(l => campusId == null || l.CampusId == campusId);
-
-        var total = await pending.CountAsync(cancellationToken);
-
-        var byCampus = await (from l in pending
-                              join c in _context.Campuses.AsNoTracking() on l.CampusId equals c.Id
+        var rows = rowsOf(allowed).Where(id => campusId == null || id == campusId);
+        var byCampus = await (from id in rows
+                              join c in _context.Campuses.AsNoTracking() on id equals c.Id
                               group c by new { c.PublicId, c.Name } into g
                               orderby g.Key.Name
                               select new KpiCampusValueDto(g.Key.PublicId, g.Key.Name, g.Count()))
             .ToListAsync(cancellationToken);
 
-        return new KpiCardDto(PendingLeavesKey, ModuleCode.HrPayroll, total, byCampus);
+        return new KpiCardDto(key, module, byCampus.Sum(v => v.Value), byCampus);
     }
 
     /// <summary>

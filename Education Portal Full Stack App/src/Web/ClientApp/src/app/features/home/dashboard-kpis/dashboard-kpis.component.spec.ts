@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@a
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DashboardViewName } from './dashboard-kpis.api';
 import { DashboardKpisComponent } from './dashboard-kpis.component';
 import { csvCell, kpiCardsToCsv } from './kpi-csv';
 
@@ -144,26 +145,37 @@ describe('DashboardKpisComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.mm-kpi-label')?.textContent).toContain('Fees collected');
   });
 
-  it('asks the server for the HR manager card set and shows the pending leave requests', async () => {
+  /** Opens one card set, answers the server with its cards, and returns the labels shown on screen. */
+  const showCardSet = (view: DashboardViewName, cards: unknown[]): string[] => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();
     http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [studentsCard, staffCard], moneyCards: [] });
     answerCampuses();
 
-    fixture.componentInstance['chooseView']('HrManager');
+    fixture.componentInstance['chooseView'](view);
 
     const sent = http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis'));
-    expect(sent.request.params.get('view')).toBe('HrManager');
-    sent.flush({
-      cards: [
-        { key: 'active-staff', module: 'Staff', value: 12, byCampus: [] },
-        { key: 'pending-leaves', module: 'HrPayroll', value: 3, byCampus: [] },
-      ],
-      moneyCards: [],
-    });
+    expect(sent.request.params.get('view')).toBe(view);
+    sent.flush({ cards, moneyCards: [] });
     fixture.detectChanges();
-    const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.mm-kpi-label')).map((el) => el.textContent ?? '');
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.mm-kpi-label')).map((el) => el.textContent ?? '');
+  };
+
+  it('asks the server for the HR manager card set and shows the pending leave requests', () => {
+    const labels = showCardSet('HrManager', [
+      { key: 'active-staff', module: 'Staff', value: 12, byCampus: [] },
+      { key: 'pending-leaves', module: 'HrPayroll', value: 3, byCampus: [] },
+    ]);
     expect(labels.some((text) => text.includes('Leave requests waiting'))).toBe(true);
+  });
+
+  it('asks the server for the academic coordinator card set and shows the enrolments and absences', () => {
+    const labels = showCardSet('AcademicCoordinator', [
+      { key: 'active-enrolments', module: 'AcademicSetup', value: 40, byCampus: [] },
+      { key: 'todays-absences', module: 'Attendance', value: 4, byCampus: [] },
+    ]);
+    expect(labels.some((text) => text.includes('Active enrolments'))).toBe(true);
+    expect(labels.some((text) => text.includes('Absences today'))).toBe(true);
   });
 
   it('shows the empty message when the user may see no card', async () => {

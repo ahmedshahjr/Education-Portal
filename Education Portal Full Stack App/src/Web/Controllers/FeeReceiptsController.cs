@@ -3,6 +3,7 @@ using EducationPortal.Application.Fees.Commands.CollectFeePayment;
 using EducationPortal.Application.Fees.Commands.ReverseFeeReceipt;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Fees.Queries.GetFeeReceipts;
+using EducationPortal.Application.Fees.Queries.GetFeeReceiptPdf;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,7 +16,8 @@ public class FeeReceiptsController(
     IRequestRules rules,
     CollectFeePaymentCommandHandler collectPayment,
     ReverseFeeReceiptCommandHandler reverseReceipt,
-    GetFeeReceiptsQueryHandler getReceipts) : ApiControllerBase
+    GetFeeReceiptsQueryHandler getReceipts,
+    GetFeeReceiptPdfQueryHandler getReceiptPdf) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List counter receipts")]
@@ -34,6 +36,18 @@ public class FeeReceiptsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await collectPayment.Handle(command, cancellationToken));
+    }
+
+    [HttpGet("{id:guid}/pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("Download a counter receipt as PDF")]
+    [EndpointDescription("Returns the receipt as a one-page PDF. Needs the Fees module with the View right on the receipt's campus.")]
+    public async Task<IActionResult> GetFeeReceiptPdf(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetFeeReceiptPdfQuery { ReceiptId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getReceiptPdf.Handle(query, cancellationToken);
+        return File(content, "application/pdf", fileName);
     }
 
     [HttpPost("{id:guid}/reversal")]

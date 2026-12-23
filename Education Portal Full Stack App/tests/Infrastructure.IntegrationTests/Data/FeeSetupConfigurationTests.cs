@@ -65,6 +65,26 @@ public class FeeSetupConfigurationTests
         entity.FindProperty(nameof(FeeConcession.Reason))!.GetMaxLength().ShouldBe(FeeConcession.ReasonMaxLength);
     }
 
+    [Test]
+    public void ShouldNameAFeeHeadOnAConcessionOnlyOnce()
+    {
+        var entity = MapEntity<FeeConcessionFeeHead>(new FeeConcessionFeeHeadConfiguration());
+
+        entity.GetIndexes().ShouldContain(i => i.IsUnique && i.Properties.Select(p => p.Name).SequenceEqual(new[] { nameof(FeeConcessionFeeHead.FeeConcessionId), nameof(FeeConcessionFeeHead.FeeHeadId) }));
+    }
+
+    [Test]
+    public void ShouldDeleteTheFeeHeadsOfAConcessionWithTheConcession()
+    {
+        var builder = new ModelBuilder();
+        builder.ApplyConfiguration(new FeeConcessionConfiguration());
+        builder.ApplyConfiguration(new FeeConcessionFeeHeadConfiguration());
+        var foreignKey = builder.Model.FindEntityType(typeof(FeeConcessionFeeHead))!.GetForeignKeys()
+            .Single(f => f.PrincipalEntityType.ClrType == typeof(FeeConcession));
+
+        foreignKey.DeleteBehavior.ShouldBe(DeleteBehavior.Cascade);
+    }
+
     private static IMutableEntityType MapEntity<T>(IEntityTypeConfiguration<T> configuration) where T : class
     {
         var builder = new ModelBuilder();

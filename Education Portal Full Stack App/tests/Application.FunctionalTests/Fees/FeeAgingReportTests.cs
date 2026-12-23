@@ -26,13 +26,13 @@ public class FeeAgingReportTests : TestBase
         report.Rows.Count.ShouldBe(1);
         report.Rows[0].InvoiceId.ShouldBe(overdue.Id);
         report.Rows[0].Balance.ShouldBe(1000m);
-        report.Rows[0].Bucket.ShouldBe(FeeAgingReportBuilder.Bucket91Plus);
+        report.Rows[0].Bucket.ShouldBe(FeeAgingReportBuilder.Bucket61Plus);
         report.Rows[0].DaysPastDue.ShouldBeGreaterThan(90);
         report.Buckets.Count.ShouldBe(4);
-        var oldest = report.Buckets.Single(b => b.Bucket == FeeAgingReportBuilder.Bucket91Plus);
+        var oldest = report.Buckets.Single(b => b.Bucket == FeeAgingReportBuilder.Bucket61Plus);
         oldest.Count.ShouldBe(1);
         oldest.Amount.ShouldBe(1000m);
-        report.Buckets.Where(b => b.Bucket != FeeAgingReportBuilder.Bucket91Plus).ShouldAllBe(b => b.Count == 0 && b.Amount == 0m);
+        report.Buckets.Where(b => b.Bucket != FeeAgingReportBuilder.Bucket61Plus).ShouldAllBe(b => b.Count == 0 && b.Amount == 0m);
 
         await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(overdue.Id, 1000m));
 
@@ -68,7 +68,7 @@ public class FeeAgingReportTests : TestBase
 
         csv.ShouldStartWith("Invoice,Campus,Due date,Days past due,Bucket,Balance\r\n");
         csv.ShouldContain(invoice.Number);
-        csv.ShouldContain(",91+,1000.00");
+        csv.ShouldContain(",61+,1000.00");
     }
 
     [Test]
@@ -91,5 +91,20 @@ public class FeeAgingReportTests : TestBase
         ExportFeeAgingReportQueryHandler.CsvValue("=HYPERLINK(\"x\")").ShouldBe("\"'=HYPERLINK(\"\"x\"\")\"");
         ExportFeeAgingReportQueryHandler.CsvValue("+1").ShouldBe("'+1");
         ExportFeeAgingReportQueryHandler.CsvValue("INV-1").ShouldBe("INV-1");
+    }
+
+    [Test]
+    public async Task ShouldSumBalancesNotYetDueInTheCurrentBucketWithoutListingThem()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Aging Current", "aging-current.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Noor", "Saad", "+15555550702", "Class 1", campus);
+        await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2027-06");
+
+        var report = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery());
+
+        report.Rows.ShouldBeEmpty();
+        var current = report.Buckets.Single(b => b.Bucket == FeeAgingReportBuilder.BucketCurrent);
+        current.Count.ShouldBe(1);
+        current.Amount.ShouldBe(1000m);
     }
 }

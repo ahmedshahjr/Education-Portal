@@ -3,7 +3,9 @@ using EducationPortal.Application.FunctionalTests.Fees;
 using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Fees.Commands.CollectFeePayment;
+using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Fees.Commands.ReverseFeeReceipt;
+using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
@@ -177,7 +179,7 @@ public class DashboardKpisTests : TestBase
         accountant.MoneyCards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.FeesCollectedKey]);
 
         var all = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
-        all.Cards.Count.ShouldBe(2);
+        all.Cards.Count.ShouldBe(3);
         all.MoneyCards.Count.ShouldBe(1);
     }
 
@@ -214,6 +216,41 @@ public class DashboardKpisTests : TestBase
         var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
 
         hr.Cards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.ActiveStaffKey]);
+    }
+
+    [Test]
+    public async Task ShouldCountActiveEnrolmentsInTheAcademicCoordinatorsViewAndShowTodaysAbsencesWithZero()
+    {
+        var school = await TestApp.AddSchoolAsync("Dashboard Academic", "dashboard-academic.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Attendance]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-academic.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        var ali = await CollectFeePaymentTests.AdmitAsync("Ali", "Khan", "+15555550901", "Class 1", campus);
+        var sara = await CollectFeePaymentTests.AdmitAsync("Sara", "Khan", "+15555550902", "Class 1", campus);
+        var classOffering = await TestApp.SendAsync<Guid>(new CreateClassOfferingCommand
+        {
+            CampusId = campus,
+            Level = ClassLevel.Class1,
+            AcademicYear = "2026-27",
+            MonthlyFee = 1000,
+            CurrencyCode = "USD",
+            SeatsTotal = 30,
+            SeatsAvailable = 30,
+            Status = AdmissionStatus.Open,
+            ShowFee = true,
+        });
+        await TestApp.SendAsync(new EnrolStudentCommand { StudentId = ali, ClassOfferingId = classOffering });
+        await TestApp.SendAsync(new EnrolStudentCommand { StudentId = sara, ClassOfferingId = classOffering });
+
+        TestApp.UseTenant(school.Id);
+        var academic = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.AcademicCoordinator });
+        academic.Cards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.ActiveEnrolmentsKey, GetDashboardKpisQueryHandler.TodaysAbsencesKey]);
+        academic.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveEnrolmentsKey).Value.ShouldBe(2);
+        academic.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.TodaysAbsencesKey).Value.ShouldBe(0);
+
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+        principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.ActiveEnrolmentsKey);
     }
 
     private static CreateStudentAdmissionCommand AdmissionFor(string firstName) => new()

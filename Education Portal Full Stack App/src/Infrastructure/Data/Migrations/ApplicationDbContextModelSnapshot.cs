@@ -2776,6 +2776,57 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.ToTable("FeeConcessions", "fees");
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.FeeConcessionFeeHead", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<int>("FeeConcessionId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FeeHeadId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("FeeHeadId");
+
+                    b.HasIndex("SchoolId");
+
+                    b.HasIndex("FeeConcessionId", "FeeHeadId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.ToTable("FeeConcessionFeeHeads", "fees");
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.FeeHead", b =>
                 {
                     b.Property<int>("Id")
@@ -13807,6 +13858,33 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.FeeConcessionFeeHead", b =>
+                {
+                    b.HasOne("EducationPortal.Domain.Entities.FeeConcession", null)
+                        .WithMany("FeeHeads")
+                        .HasForeignKey("FeeConcessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.FeeHead", null)
+                        .WithMany()
+                        .HasForeignKey("FeeHeadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.FeeHead", b =>
                 {
                     b.HasOne("EducationPortal.Domain.Entities.School", null)
@@ -16091,6 +16169,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
             modelBuilder.Entity("EducationPortal.Domain.Entities.EmployeeLoan", b =>
                 {
                     b.Navigation("_installments");
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.FeeConcession", b =>
+                {
+                    b.Navigation("FeeHeads");
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.FeeInvoice", b =>

@@ -44,3 +44,8 @@ export function concessionStatusLabel(value: FeeConcessionStatus): string {
 export function concessionDiscountLabel(type: FeeDiscountType, value: number): string {
   return type === FeeDiscountType.Percent ? `${value}%` : value.toFixed(2);
 }
+
+/** The fee heads a concession applies to, by code; "All" when it names none (every fee head). */
+export function concessionHeadsLabel(codes: readonly string[]): string {
+  return codes.length > 0 ? codes.join(', ') : $localize`:@@fees.concession.allHeads:All`;
+}

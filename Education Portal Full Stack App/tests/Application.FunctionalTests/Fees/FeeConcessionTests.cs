@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Fees.Commands.CreateFeeHead;
 using EducationPortal.Application.Fees.Commands.DecideFeeConcession;
 using EducationPortal.Application.Fees.Commands.ProposeFeeConcession;
 using EducationPortal.Application.Fees.Commands.RevokeFeeConcession;
@@ -97,6 +98,74 @@ public class FeeConcessionTests : TestBase
     }
 
     [Test]
+    public async Task ShouldNameTheFeeHeadsAConcessionAppliesToAndListTheirCodes()
+    {
+        var (_, campus, student) = await SetUpSchoolWithStudentAsync("Concession Heads", "concession-heads.localhost");
+        var tuition = await CreateHeadAsync("TUITION", "Tuition");
+        var transport = await CreateHeadAsync("TRANSPORT", "Transport");
+
+        var concession = await TestApp.SendAsync<Guid>(ProposalWithHeads(campus, student, [transport, tuition]));
+
+        var listed = (await ListAsync()).Single(c => c.Id == concession);
+        listed.FeeHeadIds.ShouldBe([transport, tuition]);
+        listed.FeeHeadCodes.ShouldBe(["TRANSPORT", "TUITION"]);
+    }
+
+    [Test]
+    public async Task ShouldListNoHeadsForAConcessionThatNamesNone()
+    {
+        var (_, campus, student) = await SetUpSchoolWithStudentAsync("Concession All Heads", "concession-all-heads.localhost");
+        await CreateHeadAsync("TUITION", "Tuition");
+
+        var concession = await ProposeAsync(campus, student);
+
+        var listed = (await ListAsync()).Single(c => c.Id == concession);
+        listed.FeeHeadIds.ShouldBeEmpty();
+        listed.FeeHeadCodes.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAFeeHeadOfAnotherSchool()
+    {
+        var (mine, campus, student) = await SetUpSchoolWithStudentAsync("Concession Head Mine", "concession-head-mine.localhost");
+        await SetUpSchoolWithStudentAsync("Concession Head Other", "concession-head-other.localhost");
+        var theirs = await CreateHeadAsync("TUITION", "Tuition");
+
+        TestApp.UseTenant(mine.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<Guid>(ProposalWithHeads(campus, student, [theirs])));
+        (await ListAsync()).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAFeeHeadNamedTwice()
+    {
+        var (_, campus, student) = await SetUpSchoolWithStudentAsync("Concession Twice", "concession-twice.localhost");
+        var tuition = await CreateHeadAsync("TUITION", "Tuition");
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(ProposalWithHeads(campus, student, [tuition, tuition])));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAProposalNamingFeeHeadsWhenTheFeesModuleIsOff()
+    {
+        var school = await TestApp.AddSchoolAsync("Concession Heads Module Off", "concession-heads-module-off.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@concession-heads-module-off.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<Guid>(ProposalWithHeads(Guid.NewGuid(), Guid.NewGuid(), [Guid.NewGuid()])));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAProposalNamingHeadsFromAUserWithoutTheFeesRight()
+    {
+        var (school, campus, student) = await SetUpSchoolWithStudentAsync("Concession Heads Denied", "concession-heads-denied.localhost");
+        var tuition = await CreateHeadAsync("TUITION", "Tuition");
+        await TestApp.RunAsUserAsync(school.Id, "clerk@concession-heads-denied.localhost", TestApp.AdministratorPassword, []);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(ProposalWithHeads(campus, student, [tuition])));
+    }
+
+    [Test]
     public void ShouldRefuseAPercentageOverHundredAndAnEmptyReasonInTheValidators()
     {
         var proposal = new ProposeFeeConcessionCommandValidator();
@@ -123,6 +192,12 @@ public class FeeConcessionTests : TestBase
         ValidTo = new DateOnly(2027, 3, 31),
         Reason = reason,
     };
+
+    private static ProposeFeeConcessionCommand ProposalWithHeads(Guid campus, Guid student, IReadOnlyList<Guid> feeHeads) =>
+        Proposal(campus, student, FeeDiscountType.Percent, 10m, "Merit list 2026") with { FeeHeadIds = feeHeads };
+
+    private static async Task<Guid> CreateHeadAsync(string code, string name) =>
+        await TestApp.SendAsync<Guid>(new CreateFeeHeadCommand { Code = code, Name = name, TaxClassification = FeeTaxClassification.ZeroRated });
 
     private static async Task<Guid> ProposeAsync(Guid campus, Guid student) =>
         await TestApp.SendAsync<Guid>(Proposal(campus, student, FeeDiscountType.Percent, 10m, "Merit list 2026"));

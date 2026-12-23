@@ -29,7 +29,11 @@ const concession = {
   validTo: '2027-03-31T00:00:00Z',
   reason: 'Second child',
   proposedBy: 'admin',
+  feeHeadIds: [],
+  feeHeadCodes: [],
 };
+
+const tuition = { id: 'head-1', code: 'TUITION', name: 'Tuition', taxClassification: 'ZeroRated', isActive: true };
 
 describe('FeeConcessionsPage (integration)', () => {
   let http: HttpTestingController;
@@ -48,11 +52,14 @@ describe('FeeConcessionsPage (integration)', () => {
 
   it('shows the concessions of the only campus with the kind and status in words', async () => {
     fixture.detectChanges();
+    http.expectOne('/api/FeeHeads').flush(json([tuition]));
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
     (await waitFor(http, '/api/Students?campusId=campus-1')).flush(
       json([{ id: 'student-1', firstName: 'Ali', lastName: 'Khan', classApplied: 'Class 3' }]),
     );
-    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([concession]));
+    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(
+      json([concession, { ...concession, id: 'concession-2', feeHeadIds: ['head-1'], feeHeadCodes: ['TUITION'] }]),
+    );
 
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
@@ -60,11 +67,42 @@ describe('FeeConcessionsPage (integration)', () => {
       expect(element.textContent).toContain('Ali Khan');
       expect(element.textContent).toContain('Sibling');
       expect(element.textContent).toContain('Pending');
+      expect(element.textContent).toContain('Applicable heads');
+      expect(element.textContent).toContain('All');
+      expect(element.textContent).toContain('TUITION');
     });
+  });
+
+  it('sends the fee heads a concession names with the proposal, and none when left empty', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/FeeHeads').flush(json([tuition]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
+    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([]));
+
+    const page = fixture.componentInstance;
+    page.form.patchValue({
+      studentId: 'student-1',
+      value: 10,
+      reason: 'Second child',
+      validFrom: new Date(2026, 3, 1),
+      validTo: new Date(2027, 2, 31),
+      feeHeadIds: ['head-1'],
+    });
+    page.propose();
+
+    const post = http.expectOne((request) => request.method === 'POST' && request.url === '/api/FeeConcessions');
+    expect(JSON.parse(post.request.body as string).feeHeadIds).toEqual(['head-1']);
+    post.flush(json('concession-3'));
+
+    // The page reloads the students and the concessions of the campus after a proposal.
+    (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
+    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([]));
   });
 
   it('refuses a reason longer than the server limit before any request is sent', async () => {
     fixture.detectChanges();
+    http.expectOne('/api/FeeHeads').flush(json([]));
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
     await flushReload(http);
 
@@ -80,6 +118,7 @@ describe('FeeConcessionsPage (integration)', () => {
   async function loadCampus(concessions: object[]): Promise<HTMLElement> {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    http.expectOne('/api/FeeHeads').flush(json([tuition]));
     (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
     (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json(concessions));
     const element = fixture.nativeElement as HTMLElement;

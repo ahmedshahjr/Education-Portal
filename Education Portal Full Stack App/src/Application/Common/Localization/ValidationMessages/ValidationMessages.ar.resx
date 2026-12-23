@@ -819,6 +819,9 @@
   <data name="FeeHeadInactive" xml:space="preserve">
     <value>نوع الرسوم هذا غير نشط. فعّله قبل تحديد جدول له.</value>
   </data>
+  <data name="FeeConcessionHeadsRepeated" xml:space="preserve">
+    <value>يمكن ذكر كل نوع رسوم مرة واحدة فقط.</value>
+  </data>
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>يجب تحديد دولة للمدرسة قبل تحديد الرسوم.</value>
   </data>
