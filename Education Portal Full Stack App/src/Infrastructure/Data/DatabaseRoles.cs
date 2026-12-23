@@ -40,6 +40,16 @@ public static class DatabaseRoles
         [DatabaseSchemas.Lookups] = ReadOnlyRights,
     };
 
+    /// <summary>
+    /// Column-level updates on an append-only table: the accountant's resolution of a dual-payment conflict (EDP-22) is the
+    /// only change the runtime role makes to it. The row, the amounts and the receipt stay append-only.
+    /// </summary>
+    private static readonly (string Schema, string Table, string Columns)[] ColumnUpdates =
+    [
+        // The audit columns of BaseAuditableEntity change with the resolution, so they are granted with it.
+        (DatabaseSchemas.Sync, "DualPaymentConflicts", "\"Resolution\", \"ResolutionReason\", \"ResolvedAt\", \"LastModified\", \"LastModifiedBy\""),
+    ];
+
     /// <summary>Creates or updates the runtime role with its password and grants. Runs as the owner connection only.</summary>
     public static async Task ProvisionRuntimeRoleAsync(string ownerConnection, string runtimePassword, CancellationToken cancellationToken = default)
     {
@@ -80,6 +90,11 @@ public static class DatabaseRoles
                 ALTER DEFAULT PRIVILEGES IN SCHEMA "{schema}" GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO {role};
                 """,
                 cancellationToken);
+        }
+
+        foreach (var (schema, table, columns) in ColumnUpdates)
+        {
+            await ExecuteAsync(connection, $"GRANT UPDATE ({columns}) ON \"{schema}\".\"{table}\" TO {role};", cancellationToken);
         }
     }
 

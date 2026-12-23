@@ -8,11 +8,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { phoneValidator } from '../../shared/validation/contact-validators';
 import { identityNumberValidator } from '../../shared/validation/identity-number-validators';
 import { RegionalIdentityFieldsComponent } from '../../shared/components/regional-identity-fields/regional-identity-fields.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { CountryPacksClient, IdentityDocumentType, UserDetailsClient, UserDetailsDto, UserType } from '../../web-api-client';
+import { AccessRight, CountryPacksClient, IdentityDocumentType, ModuleCode, UserDetailsClient, UserDetailsDto, UserType } from '../../web-api-client';
 import { buildPersonChanges, needsAdmissionDetails } from './person-changes';
 import { PersonFormData, PersonFormResult } from './person-form.models';
 import { PersonFormDataService } from './person-form-data.service';
@@ -26,7 +27,7 @@ import { PersonSaverService } from './person-saver.service';
  */
 @Component({
   selector: 'app-person-page',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, RegionalIdentityFieldsComponent],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, RegionalIdentityFieldsComponent, HasRightDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './person-page.component.html',
   styleUrl: './person-page.component.css',
@@ -61,6 +62,14 @@ export class PersonPageComponent {
 
   /** The identity documents the school's country pack asks for; empty when it asks for none (EDP-27). */
   protected readonly documents = signal<readonly IdentityDocumentType[]>([]);
+
+  /** The rights the reveal action needs, for the template's *appHasRight (display only; the server checks again). */
+  protected readonly moduleStaff = ModuleCode.Staff;
+  protected readonly rightUnmask = AccessRight.Unmask;
+
+  /** The full identity number, once the user asked to see it (EDP-27). Null while it is masked. */
+  protected readonly revealedNumber = signal<string | null>(null);
+  protected readonly revealing = signal(false);
 
   constructor() {
     this.packs.getCurrentSchoolCountryPack().subscribe({
@@ -142,6 +151,29 @@ export class PersonPageComponent {
       built.controls.oneTimePassword.setValidators([Validators.required, Validators.minLength(15), Validators.maxLength(128)]);
     }
     return built;
+  }
+
+  /** Shows the full identity number, or hides it again. The server audits every reveal; the number is never logged here. */
+  protected toggleIdentityNumber(): void {
+    if (this.revealedNumber() !== null) {
+      this.revealedNumber.set(null);
+      return;
+    }
+    if (this.person === null || this.revealing()) {
+      return;
+    }
+
+    this.revealing.set(true);
+    this.peopleClient.unmaskIdentityNumber(this.person.id).subscribe({
+      next: (number) => {
+        this.revealedNumber.set(number);
+        this.revealing.set(false);
+      },
+      error: (error: unknown) => {
+        this.revealing.set(false);
+        this.errors.set(problemMessages(error));
+      },
+    });
   }
 
   protected save(): void {

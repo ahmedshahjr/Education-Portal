@@ -1062,6 +1062,12 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         
+        internal static string SyncConflictAlreadyResolved {
+            get {
+                return ResourceManager.GetString("SyncConflictAlreadyResolved", resourceCulture);
+            }
+        }
+        
         internal static string SyncIdRequired {
             get {
                 return ResourceManager.GetString("SyncIdRequired", resourceCulture);
@@ -1470,6 +1476,15 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string HomeworkNotUploadable {
             get {
                 return ResourceManager.GetString("HomeworkNotUploadable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That roll number is already used in this class.
+        /// </summary>
+        internal static string RollNumberTaken {
+            get {
+                return ResourceManager.GetString("RollNumberTaken", resourceCulture);
             }
         }
         

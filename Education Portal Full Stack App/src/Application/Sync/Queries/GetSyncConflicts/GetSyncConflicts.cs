@@ -10,8 +10,8 @@ namespace EducationPortal.Application.Sync.Queries.GetSyncConflicts;
 /// <summary>
 /// The conflict inbox of a campus (EDP-22): the dual-payment conflicts the campus sync raised (EDP-69), newest first. A conflict
 /// is listed only for a campus the user may act on with the View right in the OfflineSync module; another school's campus
-/// is not found, and another campus of the same school is refused with 403. The list is read only: a resolution is not built
-/// yet, so every conflict stays listed.
+/// is not found, and another campus of the same school is refused with 403. Each conflict carries its resolution, if the accountant
+/// closed it.
 /// </summary>
 [Authorize(Module = ModuleCode.OfflineSync, Right = AccessRight.View)]
 public record GetSyncConflictsQuery
@@ -27,7 +27,9 @@ public record SyncConflictDto(
     string InvoiceNumber,
     string ReceiptNumber,
     decimal ExcessAmount,
-    DateTimeOffset DetectedAt);
+    DateTimeOffset DetectedAt,
+    ConflictResolution? Resolution,
+    DateTimeOffset? ResolvedAt);
 
 public class GetSyncConflictsQueryValidator : AbstractValidator<GetSyncConflictsQuery>
 {
@@ -62,7 +64,7 @@ public class GetSyncConflictsQueryHandler
                       join r in _context.FeeReceipts on c.FeeReceiptId equals r.Id
                       where c.CampusId == campusId
                       orderby c.DetectedAt descending, c.Id descending
-                      select new SyncConflictDto(c.PublicId, i.PublicId, i.Number, r.Number, c.ExcessAmount, c.DetectedAt))
+                      select new SyncConflictDto(c.PublicId, i.PublicId, i.Number, r.Number, c.ExcessAmount, c.DetectedAt, c.Resolution, c.ResolvedAt))
             .Take(MaxRows)
             .ToListAsync(cancellationToken);
     }

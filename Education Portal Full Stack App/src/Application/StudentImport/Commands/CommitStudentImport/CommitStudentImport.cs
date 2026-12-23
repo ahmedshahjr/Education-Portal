@@ -5,6 +5,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.StudentImport.Common;
 using EducationPortal.Application.Common.Identity;
 using EducationPortal.Domain.Entities;
@@ -74,6 +75,7 @@ public class CommitStudentImportCommandHandler
         var schoolId = _tenant.SchoolId;
         var campusId = await _context.Campuses.ResolveIdAsync(request.CampusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campusId, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, campusId, DataLockSection.StudentsJoining, DataLockRules.Today(_timeProvider), cancellationToken);
 
         var rows = _workbook.ReadRows(request.Content);
         var plan = await StudentImportPlanner.PlanAsync(_context, schoolId, campusId, rows, _timeProvider, cancellationToken);

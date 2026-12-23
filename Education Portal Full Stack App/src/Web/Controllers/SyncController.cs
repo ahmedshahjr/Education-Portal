@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Sync.Commands.ApplySyncBatch;
+using EducationPortal.Application.Sync.Commands.ResolveSyncConflict;
 using EducationPortal.Application.Sync.Queries.GetSyncConflicts;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ namespace EducationPortal.Web.Controllers;
 /// <summary>Campus-to-cloud sync of offline work (Fees module, EDP-69) and the conflict inbox of a campus (OfflineSync module, EDP-22).</summary>
 [Route("api/Sync")]
 [Microsoft.AspNetCore.Authorization.Authorize]
-public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler applySyncBatch, GetSyncConflictsQueryHandler getSyncConflicts) : ApiControllerBase
+public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler applySyncBatch, GetSyncConflictsQueryHandler getSyncConflicts, ResolveSyncConflictCommandHandler resolveSyncConflict) : ApiControllerBase
 {
     [HttpPost("batches")]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
@@ -28,5 +29,17 @@ public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler ap
     {
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getSyncConflicts.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("conflicts/{id:guid}/resolution")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Resolve a sync conflict")]
+    [EndpointDescription("Closes an open dual-payment conflict of a campus with a resolution and a reason, once. Records the audit event. No receipt, journal entry or balance changes. Needs the OfflineSync module with the Approve right on the campus.")]
+    public async Task<IActionResult> ResolveSyncConflict(Guid id, ResolveSyncConflictCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { ConflictId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await resolveSyncConflict.Handle(request, cancellationToken);
+        return NoContent();
     }
 }

@@ -71,11 +71,11 @@ public class SendBroadcastCommandHandler
         var accounts = await _recipients.AccountIdsAsync(schoolId, request.Audience, cancellationToken);
         foreach (var account in accounts)
         {
-            _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.InApp, request.Title, body, sourceKey, now));
+            _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.InApp, request.Title, body, sourceKey, now, request.Audience));
 
             if (await _identityService.GetEmailAsync(account) is not null)
             {
-                _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.Email, request.Title, body, sourceKey, now));
+                _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.Email, request.Title, body, sourceKey, now, request.Audience));
             }
         }
 

@@ -513,6 +513,9 @@
   <data name="HomeworkScoreAboveMax" xml:space="preserve">
     <value>الدرجة أعلى من الدرجة القصوى.</value>
   </data>
+  <data name="RollNumberTaken" xml:space="preserve">
+    <value>رقم الدرجة هذا مستخدم في هذا الصف بالفعل.</value>
+  </data>
   <data name="HomeworkDueBeforePublished" xml:space="preserve">
     <value>يجب أن يكون موعد تسليم الواجب بعد نشره.</value>
   </data>
@@ -761,6 +764,9 @@
   </data>
   <data name="SyncOperationIdsNotUnique" xml:space="preserve">
     <value>يجب أن يكون لكل عملية في الدفعة معرّف عملية خاص بها.</value>
+  </data>
+  <data name="SyncConflictAlreadyResolved" xml:space="preserve">
+    <value>تم حل هذا التعارض من قبل.</value>
   </data>
   <data name="SyncIdRequired" xml:space="preserve">
     <value>تحتاج الدفعة والعملية والفاتورة إلى معرّف.</value>
