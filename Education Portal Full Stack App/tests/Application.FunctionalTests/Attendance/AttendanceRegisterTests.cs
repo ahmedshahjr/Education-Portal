@@ -231,6 +231,7 @@ public class AttendanceRegisterTests : TestBase
 
         var otherCourse = await CreateOtherTeachersCourseAsync(setUp);
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { CourseId = otherCourse, Date = Today }));
+        // The other teacher has no section in this class, so the register is refused even though the course is in the same class.
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SaveDailyRegisterCommand
         {
             CourseId = otherCourse,
@@ -434,6 +435,9 @@ public class AttendanceRegisterTests : TestBase
         await TestApp.AddAsync(teacher);
         var course = Course.Create(school.Id, offering.Id, "Math", teacher.Id, campusId);
         await TestApp.AddAsync(course);
+        var section = Section.Create(school.Id, campusId, offering.Id, "A");
+        await TestApp.AddAsync(section);
+        await TestApp.AddAsync(TeacherSectionAssignment.Create(school.Id, section.Id, teacher.Id));
 
         var ali = await AdmitAndEnrolAsync("Ali", offering.PublicId);
         var sara = await AdmitAndEnrolAsync("Sara", offering.PublicId);

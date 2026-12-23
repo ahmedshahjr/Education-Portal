@@ -7,6 +7,8 @@ using EducationPortal.Application.Library.Commands.UpdateLibrarySettings;
 using EducationPortal.Application.Library.Queries.GetLibrarySettings;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryCopy;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryLoan;
+using EducationPortal.Application.Library.Queries.GetLibraryBook;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -19,6 +21,7 @@ namespace EducationPortal.Web.Controllers;
 public class LibraryController(
     IRequestRules rules,
     GetLibraryCatalogQueryHandler getCatalog,
+    GetLibraryBookQueryHandler getBook,
     AddLibraryBookCommandHandler addBook,
     IssueLibraryLoanCommandHandler issueLoan,
     ReturnLibraryLoanCommandHandler returnLoan,
@@ -30,12 +33,28 @@ public class LibraryController(
 {
     [HttpGet("catalog")]
     [EndpointSummary("The library catalogue and open loans")]
-    [EndpointDescription("Returns the titles with their copy counts and the open loans with due dates, overdue days and the fine so far, on the campuses the user may view. Needs the Library module and the View right.")]
-    public async Task<ActionResult<LibraryCatalogDto>> GetCatalog([FromQuery] Guid? campusId, CancellationToken cancellationToken)
+    [EndpointDescription("Returns the titles with their copy counts and the open loans with due dates, overdue days and the fine so far, on the campuses the user may view. Optional filters: search (ISBN, title, barcode, borrower name), category, copy status and overdue only. Needs the Library module and the View right.")]
+    public async Task<ActionResult<LibraryCatalogDto>> GetCatalog(
+        [FromQuery] Guid? campusId,
+        [FromQuery] string? search,
+        [FromQuery] string? category,
+        [FromQuery] LibraryCopyStatus? copyStatus,
+        [FromQuery] bool overdueOnly,
+        CancellationToken cancellationToken)
     {
-        var query = new GetLibraryCatalogQuery { CampusId = campusId };
+        var query = new GetLibraryCatalogQuery { CampusId = campusId, Search = search, Category = category, CopyStatus = copyStatus, OverdueOnly = overdueOnly };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getCatalog.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("books/{id:guid}")]
+    [EndpointSummary("A title with its copies and circulation history")]
+    [EndpointDescription("Returns one title with its physical copies (status, and the current holder and due date while issued) and its most recent circulation history. Needs the Library module and the View right on the title's campus.")]
+    public async Task<ActionResult<LibraryBookDetailDto>> GetBook(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetLibraryBookQuery { BookId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getBook.Handle(query, cancellationToken));
     }
 
     [HttpPost("books")]
