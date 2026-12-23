@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { StaffClearancesPage } from './staff-clearances.page';
+import { expectRequestEventually, settle } from '../../shared/testing/http-test-helpers';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const CAMPUS = 'campus-1';
@@ -31,11 +32,6 @@ function rights(...grants: string[]) {
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, 20));
 
-async function settle(fixture: ComponentFixture<StaffClearancesPage>): Promise<void> {
-  await pause();
-  fixture.detectChanges();
-}
-
 async function render(grants: string[], rows: unknown[] = [clearance]) {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
@@ -48,8 +44,7 @@ async function render(grants: string[], rows: unknown[] = [clearance]) {
   fixture.detectChanges();
   http.expectOne('/api/Campuses').flush(json([{ id: CAMPUS, name: 'Main campus' }]));
   http.expectOne((r) => r.url.startsWith('/api/UserDetails')).flush(json([{ id: STAFF, firstName: 'Ali', lastName: 'Khan' }]));
-  await pause();
-  http.expectOne((r) => r.url.startsWith('/api/StaffClearances')).flush(json(rows));
+  (await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'))).flush(json(rows));
   await settle(fixture);
   return { fixture, http };
 }
@@ -104,8 +99,7 @@ describe('StaffClearancesPage (integration)', () => {
     const update = http.expectOne({ method: 'PUT', url: `/api/StaffClearances/${CLEARANCE}/status` });
     expect(JSON.parse(update.request.body as string)).toMatchObject({ status: 'Verified', expiryDate: '2027-06-30' });
     update.flush(null);
-    await pause();
-    http.expectOne((r) => r.url.startsWith('/api/StaffClearances')).flush(json([clearance]));
+    (await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'))).flush(json([clearance]));
     http.verify();
   });
 
@@ -118,8 +112,7 @@ describe('StaffClearancesPage (integration)', () => {
     const create = http.expectOne({ method: 'POST', url: '/api/StaffClearances' });
     expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, type: 'PoliceClearance' });
     create.flush(json(CLEARANCE));
-    await pause();
-    http.expectOne((r) => r.url.startsWith('/api/StaffClearances')).flush(json([clearance]));
+    (await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'))).flush(json([clearance]));
     http.verify();
   });
 });
