@@ -23,6 +23,13 @@ const laptop = {
   holderName: null,
 };
 
+/** The register of the filter and search tests: a laptop, a camera held by a person, and a projector in maintenance. */
+const REGISTER_UNITS = [
+  laptop,
+  { ...laptop, id: 'unit-2', serialNumber: 'CAM-1', name: 'Camera', category: 'Security', status: 'Issued', holderId: 'person-2', holderName: 'Ali Khan' },
+  { ...laptop, id: 'unit-3', serialNumber: 'PRJ-1', name: 'Projector', category: 'AV', status: 'Maintenance' },
+];
+
 /** Opens the register on its only campus and answers the first loads: the staff, the campuses, the assets and the custody (none). */
 async function openCampus(fixture: ComponentFixture<InventoryPage>, http: HttpTestingController): Promise<void> {
   fixture.detectChanges();
@@ -229,15 +236,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('filters the register by status, category and custodian, shows the campus, and clears the filters', async () => {
-    await openCampus(fixture, http);
-    http.expectOne(UNITS_URL).flush(
-      json([
-        laptop,
-        { ...laptop, id: 'unit-2', serialNumber: 'CAM-1', name: 'Camera', category: 'Security', status: 'Issued', holderId: 'person-2', holderName: 'Ali Khan' },
-        { ...laptop, id: 'unit-3', serialNumber: 'PRJ-1', name: 'Projector', category: 'AV', status: 'Maintenance' },
-      ]),
-    );
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, REGISTER_UNITS);
 
     const page = fixture.componentInstance;
     const element = fixture.nativeElement as HTMLElement;
@@ -345,15 +344,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('searches the register by serial number, asset tag, item name and custodian name', async () => {
-    await openCampus(fixture, http);
-    http.expectOne(UNITS_URL).flush(
-      json([
-        laptop,
-        { ...laptop, id: 'unit-2', serialNumber: 'CAM-1', name: 'Camera', category: 'Security', status: 'Issued', holderId: 'person-2', holderName: 'Ali Khan' },
-        { ...laptop, id: 'unit-3', serialNumber: 'PRJ-1', name: 'Projector', category: 'AV', status: 'Maintenance' },
-      ]),
-    );
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, REGISTER_UNITS);
 
     const register = fixture.debugElement.queryAll(By.directive(DataTableComponent))[0].componentInstance as DataTableComponent<object>;
     const element = fixture.nativeElement as HTMLElement;
@@ -394,11 +385,11 @@ describe('InventoryPage (integration)', () => {
     http.expectOne(CUSTODY_URL).flush(
       json([
         {
-          unitId: 'unit-1',
+          unitId: 'unit-7',
           campusId: 'campus-1',
-          serialNumber: 'LAP-001',
+          serialNumber: 'LAP-DEP-7',
           name: 'Laptop',
-          holderId: 'person-1',
+          holderId: 'person-7',
           holderName: 'Omar Farooq',
           holderUserType: 'Staff',
           holderDepartment: 'Accounts',
