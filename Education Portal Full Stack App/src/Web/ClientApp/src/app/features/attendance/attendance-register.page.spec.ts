@@ -176,11 +176,32 @@ describe('AttendanceRegisterPage', () => {
     expect(ctx.element.textContent).toContain('locked by the principal');
     expect(button(ctx.element, 'Save register').disabled).toBe(true);
 
+    expect(button(ctx.element, 'Unlock register').disabled).toBe(true);
+    const reason = [...ctx.element.querySelectorAll<HTMLInputElement>('input')].find((i) => i.closest('mat-form-field')?.textContent?.includes('Reason for the unlock'));
+    expect(reason).not.toBeNull();
+    reason!.value = '  Biometric punch arrived late  ';
+    reason!.dispatchEvent(new Event('input'));
+    ctx.fixture.detectChanges();
+
     button(ctx.element, 'Unlock register').click();
     const unlock = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/lock' && r.method === 'PUT');
-    expect(unlock.request.body).toEqual({ registerId: 'register-1', locked: false });
+    expect(unlock.request.body).toEqual({ registerId: 'register-1', locked: false, reason: 'Biometric punch arrived late' });
     unlock.flush(null);
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET').flush(dailyRegister({ saved: true, registerId: 'register-1' }));
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
+  });
+
+  it('shows the lock history with the reason of each unlock', async () => {
+    const ctx = await render();
+    await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));
+
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/lock-history' && r.method === 'GET').flush([
+      { changedAt: '2026-12-23T08:00:00Z', campusId: CAMPUS, campusName: 'Main', courseId: COURSE, courseName: 'Math', date: todayKey(), locked: false, reason: 'Biometric punch arrived late', changedBy: 'Ms. Nadia' },
+    ]);
+    ctx.fixture.detectChanges();
+
+    expect(ctx.element.textContent).toContain('Lock history');
+    expect(ctx.element.textContent).toContain('Biometric punch arrived late');
+    expect(ctx.element.textContent).toContain('Unlocked');
   });
 });

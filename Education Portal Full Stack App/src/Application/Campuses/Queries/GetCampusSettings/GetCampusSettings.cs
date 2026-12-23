@@ -7,7 +7,7 @@ using EducationPortal.Domain.Constants;
 namespace EducationPortal.Application.Campuses.Queries.GetCampusSettings;
 
 /// <summary>Reads the current school's campus code settings (whether the prefix is on, and the prefix). Needs the Campuses module.</summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.Campus)]
+[Authorize(Module = ModuleCode.Campus, Right = AccessRight.View)]
 public record GetCampusSettingsQuery;
 
 public class GetCampusSettingsQueryHandler

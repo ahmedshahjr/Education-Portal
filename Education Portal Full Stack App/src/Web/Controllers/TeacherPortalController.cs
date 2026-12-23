@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyDailyRegisters;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyMarkSheets;
+using EducationPortal.Application.TeacherPortal.Queries.GetMyPayslips;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyTeachingDay;
 using EducationPortal.Application.Timetable.Common;
 using Microsoft.AspNetCore.Mvc;
@@ -15,7 +16,8 @@ public class TeacherPortalController(
     IRequestRules rules,
     GetMyTeachingDayQueryHandler getMyTeachingDay,
     GetMyMarkSheetsQueryHandler getMyMarkSheets,
-    GetMyDailyRegistersQueryHandler getMyDailyRegisters) : ApiControllerBase
+    GetMyDailyRegistersQueryHandler getMyDailyRegisters,
+    GetMyPayslipsQueryHandler getMyPayslips) : ApiControllerBase
 {
     [HttpGet("my-day")]
     [EndpointSummary("My teaching day")]
@@ -45,5 +47,15 @@ public class TeacherPortalController(
         var query = new GetMyDailyRegistersQuery { Date = date };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyDailyRegisters.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("my-payslips")]
+    [EndpointSummary("My payslips")]
+    [EndpointDescription("Returns the signed-in staff member's own payslips from approved payroll runs, newest first. Only the account's own line is read. Needs the HR & Payroll module; no right is needed to read one's own payslips.")]
+    public async Task<ActionResult<IReadOnlyList<MyPayslipDto>>> GetMyPayslips(CancellationToken cancellationToken)
+    {
+        var query = new GetMyPayslipsQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyPayslips.Handle(query, cancellationToken));
     }
 }

@@ -1,4 +1,4 @@
-﻿using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Entities;
 
 namespace EducationPortal.Application.Common.Interfaces;
 
@@ -86,6 +86,10 @@ public interface IApplicationDbContext
 
     DbSet<Course> Courses { get; }
 
+    DbSet<Section> Sections { get; }
+
+    DbSet<TeacherSectionAssignment> TeacherSectionAssignments { get; }
+
     DbSet<Enrolment> Enrolments { get; }
 
     DbSet<Assessment> Assessments { get; }
@@ -111,6 +115,10 @@ public interface IApplicationDbContext
     DbSet<ClubMembership> ClubMemberships { get; }
 
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }
+
+    DbSet<HostelBuilding> HostelBuildings { get; }
+
+    DbSet<HostelRoom> HostelRooms { get; }
 
     DbSet<Assignment> Assignments { get; }
 
@@ -138,6 +146,8 @@ public interface IApplicationDbContext
     DbSet<ExitClearance> ExitClearances { get; }
 
     DbSet<PayrollRun> PayrollRuns { get; }
+
+    DbSet<PayrollLine> PayrollLines { get; }
 
     DbSet<PayrollPosting> PayrollPostings { get; }
 
@@ -215,6 +225,8 @@ public interface IApplicationDbContext
 
     DbSet<JournalEntry> JournalEntries { get; }
 
+    DbSet<BankPayout> BankPayouts { get; }
+
     DbSet<JournalLine> JournalLines { get; }
 
     /// <summary>Holidays on each school's calendar.</summary>
@@ -233,6 +245,9 @@ public interface IApplicationDbContext
     DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts { get; }
 
     DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits { get; }
+
+    /// <summary>The append-only history of register locks and unlocks (EDP-34).</summary>
+    DbSet<AttendanceRegisterLockChange> AttendanceRegisterLockChanges { get; }
 
     /// <summary>The cutoff of each operational section per campus (EDP-6).</summary>
     DbSet<PeriodLock> PeriodLocks { get; }

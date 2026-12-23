@@ -144,6 +144,19 @@
         </mat-form-field>
         <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@library.settle">Mark fine as paid</button>
       </form>
+
+      <h2 class="library__heading" i18n="@@library.lostHeading">Close a lost loan</h2>
+      <form class="library__form" [formGroup]="lostForm" (ngSubmit)="closeLostLoan()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.barcode">Barcode</mat-label>
+          <input matInput formControlName="barcode" [maxlength]="maxBarcode" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.lostReason">Reason</mat-label>
+          <input matInput formControlName="reason" [maxlength]="maxReason" required />
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@library.closeLost">Write off as lost</button>
+      </form>
     }
   </mat-card-content>
 </mat-card>

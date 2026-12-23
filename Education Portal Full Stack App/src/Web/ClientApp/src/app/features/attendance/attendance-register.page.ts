@@ -9,7 +9,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { AttendanceCorrectionDto, AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto } from '../../web-api-client';
+import { AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import { AttendanceMarkRequest, AttendanceRegisterApi } from './attendance-register.api';
@@ -75,8 +75,13 @@ export class AttendanceRegisterPage implements OnInit {
   protected readonly rows = signal<readonly RollRow[]>([]);
   protected readonly history = signal<readonly AttendanceRegisterSummaryDto[] | null>(null);
   protected readonly corrections = signal<readonly AttendanceCorrectionDto[] | null>(null);
+  /** The lock and unlock history of the course, with the unlock reasons (EDP-34). */
+  protected readonly lockHistory = signal<readonly AttendanceLockChangeDto[] | null>(null);
   /** The reason typed for the corrections of a saved register (EDP-34). */
   protected readonly correctionReason = signal('');
+
+  /** The reason typed to unlock a locked register; kept in the lock history (EDP-34). */
+  protected readonly unlockReason = signal('');
   protected readonly loadError = signal<string | null>(null);
   protected readonly errors = signal<readonly string[]>([]);
   protected readonly busy = signal(false);
@@ -103,6 +108,14 @@ export class AttendanceRegisterPage implements OnInit {
     { key: 'student', header: $localize`:@@attendance.colStudent:Student`, valueFn: (c) => c.studentName },
     { key: 'change', header: $localize`:@@attendance.colChange:Change`, valueFn: (c) => `${attendanceStatusLabel(c.oldStatus)} → ${attendanceStatusLabel(c.newStatus)}` },
     { key: 'reason', header: $localize`:@@attendance.colReason:Reason`, valueFn: (c) => c.reason },
+    { key: 'by', header: $localize`:@@attendance.colChangedBy:Changed by`, valueFn: (c) => c.changedBy ?? '' },
+  ];
+
+  protected readonly lockColumns: DataTableColumn<AttendanceLockChangeDto>[] = [
+    { key: 'changedAt', header: $localize`:@@attendance.colChangedAt:Changed at`, valueFn: (c) => new Date(c.changedAt).toLocaleString() },
+    { key: 'date', header: $localize`:@@attendance.colDate:Date`, valueFn: (c) => dateKey(fromApiDate(c.date)) },
+    { key: 'state', header: $localize`:@@attendance.colLockState:State`, valueFn: (c) => (c.locked ? $localize`:@@attendance.stateLocked:Locked` : $localize`:@@attendance.stateUnlocked:Unlocked`) },
+    { key: 'reason', header: $localize`:@@attendance.colReason:Reason`, valueFn: (c) => c.reason ?? '' },
     { key: 'by', header: $localize`:@@attendance.colChangedBy:Changed by`, valueFn: (c) => c.changedBy ?? '' },
   ];
 
@@ -202,10 +215,12 @@ export class AttendanceRegisterPage implements OnInit {
     }
 
     const locking = !this.registerLocked();
+    const reason = this.unlockReason().trim();
     this.busy.set(true);
-    this.api.setRegisterLock(register.registerId, locking).subscribe({
+    this.api.setRegisterLock(register.registerId, locking, locking ? undefined : reason).subscribe({
       next: () => {
         this.busy.set(false);
+        this.unlockReason.set('');
         this.toast.success(locking ? $localize`:@@attendance.lockedToast:Register locked.` : $localize`:@@attendance.unlockedToast:Register unlocked.`);
         this.open();
       },
@@ -226,6 +241,10 @@ export class AttendanceRegisterPage implements OnInit {
     this.api.listCorrections(courseId).subscribe({
       next: (rows) => this.corrections.set(rows),
       error: () => this.corrections.set([]),
+    });
+    this.api.listLockHistory(courseId).subscribe({
+      next: (rows) => this.lockHistory.set(rows),
+      error: () => this.lockHistory.set([]),
     });
   }
 }
