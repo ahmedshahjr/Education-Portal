@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { API_BASE_URL, EventAudience } from '../../web-api-client';
 import { CommunicationPage } from './communication.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -22,6 +22,7 @@ async function render() {
         { id: 'l2', subject: 'Sports day', channel: 'WhatsApp', deliveredVia: 'Sms', status: 'Sent', attempts: 1, created: '2026-12-02T08:00:00Z', sentAt: '2026-12-02T08:01:00Z', lastError: null },
       ])
     );
+  http.expectOne((r) => r.url.startsWith('/api/Broadcasts/recipient-count')).flush(blob(3));
   const element = fixture.nativeElement as HTMLElement;
   await vi.waitFor(async () => {
     await fixture.whenStable();
@@ -73,5 +74,19 @@ describe('CommunicationPage', () => {
     send.flush(blob(1));
     // The response is read asynchronously, so the reload is waited for.
     await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs')).flush(blob([])));
+  });
+
+  it('shows how many people the chosen audience reaches, and recounts when the audience changes', async () => {
+    const { fixture, http, element } = await render();
+    expect(element.textContent).toContain('This reaches 3 people.');
+
+    fixture.componentInstance.form.controls.audience.setValue(EventAudience.Parents);
+    const count = http.expectOne((r) => r.url.startsWith('/api/Broadcasts/recipient-count'));
+    expect(count.request.urlWithParams).toContain('audience=Parents');
+    count.flush(blob(12));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('This reaches 12 people.');
+    });
   });
 });

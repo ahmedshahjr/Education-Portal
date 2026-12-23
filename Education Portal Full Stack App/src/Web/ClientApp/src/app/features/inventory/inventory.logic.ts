@@ -5,6 +5,8 @@ export const SERIAL_NUMBER_MAX_LENGTH = 50;
 export const ASSET_NAME_MAX_LENGTH = 100;
 export const ASSET_CATEGORY_MAX_LENGTH = 50;
 export const CONDITION_MAX_LENGTH = 200;
+/** The largest purchase cost accepted, the same as the server's InventoryUnit.PurchaseCostMax (one trillion less a cent). */
+export const PURCHASE_COST_MAX = 999999999999.99;
 /** A write-off reason: the server stores it after a "Written off: " prefix in the same 200 characters (WriteOffIssuedInventoryUnitCommandValidator). */
 export const WRITE_OFF_REASON_MAX_LENGTH = CONDITION_MAX_LENGTH - 'Written off: '.length;
 

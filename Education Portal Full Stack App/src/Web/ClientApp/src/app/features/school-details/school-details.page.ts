@@ -10,13 +10,16 @@ import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { ToastService } from '../../shared/services/toast.service';
 import { phoneValidator } from '../../shared/validation/contact-validators';
 import { emailValidator } from '../../shared/validation/email-validators';
 import { websiteValidator } from '../../shared/validation/website-validators';
 import {
+  AccessRight,
   CampusesClient,
   CampusLocationsDto,
+  ModuleCode,
   SchoolDetailsClient,
   SchoolDetailsDto,
   UpdateSchoolDetailsCommand,
@@ -31,6 +34,7 @@ import {
   selector: 'app-school-details-page',
   imports: [
     ReactiveFormsModule,
+    HasRightDirective,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
@@ -51,6 +55,8 @@ export class SchoolDetailsPage {
   private readonly toast = inject(ToastService);
   private readonly locale = inject(LOCALE_ID);
 
+  protected readonly schoolModule = ModuleCode.School;
+  protected readonly rightEdit = AccessRight.Edit;
   protected readonly loaded = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly busy = signal(false);

@@ -1,17 +1,19 @@
 namespace EducationPortal.Domain.Entities;
 
 /// <summary>
-/// The limits and the type check of a student's homework file (EDP-61 design, decided 2026-12-22). A file is PDF, PNG or JPEG of at
-/// most 5 MB. The type comes from the first bytes, never from the file name or the browser's content type.
+/// The limits and the type check of a student's homework file (EDP-61, raised to 10 MB on 2026-12-23). A file is PDF, PNG, JPEG or WebP
+/// of at most 10 MB. The type comes from the first bytes, never from the file name or the browser's content type.
 /// </summary>
 public static class HomeworkFileRules
 {
-    public const int MaxBytes = 5 * 1024 * 1024;
+    public const int MaxBytes = 10 * 1024 * 1024;
     public const int FileNameMaxLength = 200;
 
     private static readonly byte[] PdfSignature = "%PDF-"u8.ToArray();
     private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private static readonly byte[] JpegSignature = [0xFF, 0xD8, 0xFF];
+    private static readonly byte[] RiffSignature = "RIFF"u8.ToArray();
+    private static readonly byte[] WebPSignature = "WEBP"u8.ToArray();
 
     /// <summary>The content type of the bytes, or null when they are not an allowed file.</summary>
     public static string? DetectContentType(ReadOnlySpan<byte> content)
@@ -29,6 +31,12 @@ public static class HomeworkFileRules
         if (content.StartsWith(JpegSignature))
         {
             return "image/jpeg";
+        }
+
+        // WebP is a RIFF container whose form type, at offset 8, is "WEBP".
+        if (content.StartsWith(RiffSignature) && content.Length >= 12 && content.Slice(8, 4).SequenceEqual(WebPSignature))
+        {
+            return "image/webp";
         }
 
         return null;

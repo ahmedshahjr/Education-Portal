@@ -82,4 +82,18 @@ public class Assignment : BaseAuditableEntity, ITenantOwned
 
     /// <summary>The most marks a student can get, or null when the assignment is not scored.</summary>
     public decimal? MaxMarks { get; private set; }
+
+    /// <summary>When the teacher closed the assignment, or null while it is open. A closed assignment takes no more hand-ins.</summary>
+    public DateTimeOffset? ClosedAt { get; private set; }
+
+    /// <summary>When the teacher archived the assignment, or null. An archived assignment is hidden from the list but kept.</summary>
+    public DateTimeOffset? ArchivedAt { get; private set; }
+
+    public bool IsClosed => ClosedAt is not null;
+
+    /// <summary>Closes the assignment. Closing it again keeps the first time.</summary>
+    public void Close(DateTimeOffset at) => ClosedAt ??= at;
+
+    /// <summary>Archives the assignment. Archiving it again keeps the first time. Nothing is deleted: hand-ins stay for the record.</summary>
+    public void Archive(DateTimeOffset at) => ArchivedAt ??= at;
 }

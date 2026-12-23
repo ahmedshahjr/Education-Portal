@@ -132,6 +132,7 @@ describe('HomeworkAssignmentsPage', () => {
         maxMarks: 10,
         submittedCount: 1,
         rosterCount: 2,
+        isClosed: false,
       });
 
     const roster = [

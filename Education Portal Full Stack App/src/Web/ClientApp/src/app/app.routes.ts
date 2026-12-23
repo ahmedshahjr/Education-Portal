@@ -89,7 +89,7 @@ export const routes: Routes = [
       },
       {
         path: 'settings/campus-codes',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.campus)],
+        canActivate: [moduleGuard(MODULE_CODES.campus), rightsGuard(MODULE_CODES.campus, AccessRight.View)],
         loadComponent: () =>
           import('./features/settings/campus-codes.page').then(
             (m) => m.CampusCodesPage,
@@ -377,7 +377,7 @@ export const routes: Routes = [
       },
       {
         path: 'settings/school-details',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
         loadComponent: () =>
           import('./features/school-details/school-details.page').then(
             (m) => m.SchoolDetailsPage,
@@ -433,7 +433,7 @@ export const routes: Routes = [
       },
       {
         path: 'class-offerings',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
         loadComponent: () =>
           import('./features/class-offerings/class-offerings.page').then(
             (m) => m.ClassOfferingsPage,

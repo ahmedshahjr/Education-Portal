@@ -2,18 +2,20 @@
  * The limits of a student's homework file (EDP-61). They mirror HomeworkFileRules on the server, so a wrong file is refused before
  * any request is sent. The server still checks every file again.
  */
-export const HOMEWORK_FILE_MAX_BYTES = 5 * 1024 * 1024;
+export const HOMEWORK_FILE_MAX_BYTES = 10 * 1024 * 1024;
 
-/** The file picker's accept list: PDF, PNG or JPEG. */
-export const HOMEWORK_FILE_ACCEPT = 'application/pdf,image/png,image/jpeg';
+/** The file picker's accept list: PDF, PNG, JPEG or WebP. */
+export const HOMEWORK_FILE_ACCEPT = 'application/pdf,image/png,image/jpeg,image/webp';
 
 export type HomeworkFileProblem = 'too-large' | 'not-allowed';
 
 const PDF_SIGNATURE = [0x25, 0x50, 0x44, 0x46, 0x2d];
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const JPEG_SIGNATURE = [0xff, 0xd8, 0xff];
+const RIFF_SIGNATURE = [0x52, 0x49, 0x46, 0x46];
+const WEBP_SIGNATURE = [0x57, 0x45, 0x42, 0x50];
 
-/** The content type of the first bytes of a file, or null when the bytes are not PDF, PNG or JPEG. */
+/** The content type of the first bytes of a file, or null when the bytes are not PDF, PNG, JPEG or WebP. */
 export function detectHomeworkFileType(head: Uint8Array): string | null {
   if (startsWith(head, PDF_SIGNATURE)) {
     return 'application/pdf';
@@ -24,6 +26,9 @@ export function detectHomeworkFileType(head: Uint8Array): string | null {
   if (startsWith(head, JPEG_SIGNATURE)) {
     return 'image/jpeg';
   }
+  if (startsWith(head, RIFF_SIGNATURE) && head.length >= 12 && startsWith(head.subarray(8), WEBP_SIGNATURE)) {
+    return 'image/webp';
+  }
   return null;
 }
 
@@ -32,7 +37,7 @@ export async function homeworkFileProblem(file: File): Promise<HomeworkFileProbl
   if (file.size > HOMEWORK_FILE_MAX_BYTES) {
     return 'too-large';
   }
-  const head = new Uint8Array(await file.slice(0, PNG_SIGNATURE.length).arrayBuffer());
+  const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   return detectHomeworkFileType(head) === null ? 'not-allowed' : null;
 }
 
