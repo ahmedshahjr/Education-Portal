@@ -647,6 +647,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'student-leave',
+        canActivate: [rightsGuard(MODULE_CODES.parentCommunication, AccessRight.View), moduleGuard(MODULE_CODES.parentCommunication)],
+        loadComponent: () => import('./features/student-leave-approval/student-leave-approval.page').then((m) => m.StudentLeaveApprovalPage),
+      },
+      {
         path: 'communication',
         canActivate: [rightsGuard(MODULE_CODES.parentCommunication, AccessRight.View), moduleGuard(MODULE_CODES.parentCommunication)],
         loadComponent: () => import('./features/communication/communication.page').then((m) => m.CommunicationPage),

@@ -1,15 +1,18 @@
 using EducationPortal.Domain.Common;
+using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Domain.Entities;
 
 /// <summary>
 /// A payment taken at a campus during an outage that was also paid online for the same invoice (the table
 /// <c>DualPaymentConflicts</c>, EDP-69). Both receipts are kept. The invoice takes only what it still owed, and the excess is
-/// credited to <c>2150 Advance fee credit</c> by the journal entry it points at. Append-only: the accountant's resolution is
-/// a later feature, so a conflict never changes here.
+/// credited to <c>2150 Advance fee credit</c> by the journal entry it points at. The accountant closes it once, with
+/// <see cref="Resolve"/>: the resolution is recorded, but no receipt, journal entry or balance changes.
 /// </summary>
 public class DualPaymentConflict : BaseAuditableEntity, ITenantOwned
 {
+    public const int ResolutionReasonMaxLength = 500;
+
     private DualPaymentConflict()
     {
         // For EF Core.
@@ -58,4 +61,38 @@ public class DualPaymentConflict : BaseAuditableEntity, ITenantOwned
     public decimal ExcessAmount { get; private set; }
 
     public DateTimeOffset DetectedAt { get; private set; }
+
+    /// <summary>How the accountant closed the conflict. Null while it is open.</summary>
+    public ConflictResolution? Resolution { get; private set; }
+
+    /// <summary>The accountant's reason, required for every resolution. Null while the conflict is open.</summary>
+    public string? ResolutionReason { get; private set; }
+
+    public DateTimeOffset? ResolvedAt { get; private set; }
+
+    public bool IsResolved => Resolution is not null;
+
+    /// <summary>Closes an open conflict once. The reason is kept with the conflict; the money is not touched.</summary>
+    public void Resolve(ConflictResolution resolution, string reason, DateTimeOffset resolvedAt)
+    {
+        if (!Enum.IsDefined(resolution))
+        {
+            throw new ArgumentOutOfRangeException(nameof(resolution), resolution, "Not a resolution.");
+        }
+
+        if (IsResolved)
+        {
+            throw new InvalidOperationException("The conflict is already resolved.");
+        }
+
+        var trimmed = reason?.Trim();
+        if (string.IsNullOrEmpty(trimmed) || trimmed.Length > ResolutionReasonMaxLength)
+        {
+            throw new ArgumentException($"A resolution needs a reason of at most {ResolutionReasonMaxLength} characters.", nameof(reason));
+        }
+
+        Resolution = resolution;
+        ResolutionReason = trimmed;
+        ResolvedAt = resolvedAt.ToUniversalTime();
+    }
 }

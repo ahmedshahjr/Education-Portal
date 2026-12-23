@@ -1,10 +1,13 @@
 using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
+using EducationPortal.Application.Admissions.Commands.AssignEnquiryOfficer;
 using EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry;
 using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Commands.RequestCampusVisit;
 using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
+using EducationPortal.Application.Admissions.Queries.GetEnquiryFollowUps;
+using EducationPortal.Application.Admissions.Queries.GetEnquiryVisits;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
@@ -18,11 +21,14 @@ namespace EducationPortal.Web.Controllers;
 public class AdmissionsController(
     IRequestRules rules,
     GetAdmissionEnquiriesQueryHandler getEnquiries,
+    GetEnquiryFollowUpsQueryHandler getFollowUps,
+    GetEnquiryVisitsQueryHandler getVisits,
     CreateAdmissionEnquiryCommandHandler createEnquiry,
     ChangeEnquiryStatusCommandHandler changeStatus,
     AddEnquiryFollowUpCommandHandler addFollowUp,
     RequestCampusVisitCommandHandler requestVisit,
-    ApproveAndEnrolEnquiryCommandHandler approveAndEnrol) : ApiControllerBase
+    ApproveAndEnrolEnquiryCommandHandler approveAndEnrol,
+    AssignEnquiryOfficerCommandHandler assignOfficer) : ApiControllerBase
 {
     [HttpGet("enquiries")]
     [EndpointSummary("List admission enquiries")]
@@ -100,6 +106,20 @@ public class AdmissionsController(
         return NoContent();
     }
 
+    [HttpPut("enquiries/{id:guid}/officer")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Assign an enquiry to a staff member")]
+    [EndpointDescription("Gives the enquiry to a principal, teacher or staff member who is assigned to the enquiry's campus. Needs the Admissions module and the Edit right on that campus.")]
+    public async Task<IActionResult> AssignOfficer(Guid id, AssignEnquiryOfficerCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the enquiry; an id in the body is ignored.
+        var request = command with { EnquiryId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await assignOfficer.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("enquiries/{id:guid}/visits")]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Book a campus visit")]
@@ -109,5 +129,25 @@ public class AdmissionsController(
         var request = command with { EnquiryId = id };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await requestVisit.Handle(request, cancellationToken));
+    }
+
+    [HttpGet("enquiries/{id:guid}/follow-ups")]
+    [EndpointSummary("List an enquiry's follow-ups")]
+    [EndpointDescription("Returns the calls, emails, visits and notes recorded for the enquiry, newest first. Needs the Admissions module and the View right on the enquiry's campus.")]
+    public async Task<ActionResult<IReadOnlyList<EnquiryFollowUpDto>>> GetFollowUps(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetEnquiryFollowUpsQuery { EnquiryId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getFollowUps.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("enquiries/{id:guid}/visits")]
+    [EndpointSummary("List an enquiry's campus visits")]
+    [EndpointDescription("Returns the campus visits booked from the enquiry, newest first by scheduled time. Needs the Admissions module and the View right on the enquiry's campus.")]
+    public async Task<ActionResult<IReadOnlyList<CampusVisitDto>>> GetVisits(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetEnquiryVisitsQuery { EnquiryId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getVisits.Handle(query, cancellationToken));
     }
 }

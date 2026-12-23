@@ -5,7 +5,9 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.StudentImport.Common;
+using EducationPortal.Application.Common.Identity;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -73,6 +75,7 @@ public class CommitStudentImportCommandHandler
         var schoolId = _tenant.SchoolId;
         var campusId = await _context.Campuses.ResolveIdAsync(request.CampusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campusId, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, campusId, DataLockSection.StudentsJoining, DataLockRules.Today(_timeProvider), cancellationToken);
 
         var rows = _workbook.ReadRows(request.Content);
         var plan = await StudentImportPlanner.PlanAsync(_context, schoolId, campusId, rows, _timeProvider, cancellationToken);
@@ -103,7 +106,7 @@ public class CommitStudentImportCommandHandler
 
             if (planned.Identity is { } identity)
             {
-                profile.RecordIdentityDocument(identity.Type, await _encryptor.EncryptAsync(identity.Number, cancellationToken));
+                profile.RecordIdentityDocument(identity.Type, await _encryptor.EncryptAsync(identity.Number, cancellationToken), IdentityNumberMask.Mask(identity.Number));
             }
 
             people.Add((planned, person, profile));

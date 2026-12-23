@@ -5,6 +5,7 @@ using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
 using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
 using EducationPortal.Application.Parents.Queries.GetMyChildPublishedResults;
 using EducationPortal.Application.Parents.Queries.GetMyChildTimetable;
+using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoice;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoicePdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildFees;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomework;
@@ -30,6 +31,7 @@ public class ParentsController(
     GetMyChildHomeworkQueryHandler getMyChildHomework,
     GetMyChildFeesQueryHandler getMyChildFees,
     GetMyChildFeeInvoicePdfQueryHandler getMyChildFeeInvoicePdf,
+    GetMyChildFeeInvoiceQueryHandler getMyChildFeeInvoice,
     GetMyChildPublishedResultsQueryHandler getMyChildPublishedResults,
     GetMyChildTimetableQueryHandler getMyChildTimetable,
     ApplyStudentLeaveCommandHandler applyStudentLeave,
@@ -83,6 +85,16 @@ public class ParentsController(
         var query = new GetMyChildFeesQuery { StudentId = studentId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyChildFees.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/children/{studentId:guid}/fees/invoices/{id:guid}")]
+    [EndpointSummary("My child's fee invoice with lines and payments")]
+    [EndpointDescription("Returns one invoice of a linked child with its line items and the payments made against it. Refused with 403 unless the parent is linked to the child with financial notices on; another child's invoice, or a voided one, is not found. Read only. Needs the Fees module and the View right.")]
+    public async Task<ActionResult<MyChildFeeInvoiceDto>> GetMyChildFeeInvoice(Guid studentId, Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildFeeInvoiceQuery { StudentId = studentId, InvoiceId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyChildFeeInvoice.Handle(query, cancellationToken));
     }
 
     [HttpGet("me/fee-invoices/{id:guid}/pdf")]

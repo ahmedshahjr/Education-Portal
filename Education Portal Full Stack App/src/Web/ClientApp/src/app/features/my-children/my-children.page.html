@@ -195,19 +195,86 @@
                   @if (pdfError(); as message) {
                     <app-empty-state icon="alert-triangle" title="The invoice could not be downloaded" i18n-title="@@myChildren.pdfError" [description]="message" />
                   }
+                  <section class="mm-my-children__summary" aria-label="Balance summary" i18n-aria-label="@@myChildren.summaryLabel">
+                    <div class="mm-my-children__stat">
+                      <span class="mm-my-children__meta" i18n="@@myChildren.totalDue">Total due</span>
+                      <strong>{{ data.totalDue | number: '1.2-2' }} {{ data.currencyCode }}</strong>
+                    </div>
+                    <div class="mm-my-children__stat">
+                      <span class="mm-my-children__meta" i18n="@@myChildren.overdue">Overdue</span>
+                      <strong>{{ data.overdue | number: '1.2-2' }} {{ data.currencyCode }}</strong>
+                    </div>
+                    <div class="mm-my-children__stat">
+                      <span class="mm-my-children__meta" i18n="@@myChildren.paidThisYear">Paid this year</span>
+                      <strong>{{ data.paidThisYear | number: '1.2-2' }} {{ data.currencyCode }}</strong>
+                    </div>
+                  </section>
                   <h3 class="mm-my-children__heading" i18n="@@myChildren.invoicesHeading">Invoices</h3>
+                  <div class="mm-my-children__filters">
+                    <mat-form-field appearance="outline">
+                      <mat-label i18n="@@myChildren.filterYear">Academic year</mat-label>
+                      <mat-select [value]="academicYearFilter()" (valueChange)="academicYearFilter.set($event)">
+                        <mat-option value="" i18n="@@myChildren.filterAllYears">All years</mat-option>
+                        @for (year of academicYears(); track year) {
+                          <mat-option [value]="year">{{ year }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label i18n="@@myChildren.filterStatus">Status</mat-label>
+                      <mat-select [value]="statusFilter()" (valueChange)="statusFilter.set($event)">
+                        <mat-option value="all" i18n="@@myChildren.filterAllStatuses">All</mat-option>
+                        <mat-option value="open" i18n="@@myChildren.filterOpen">Open</mat-option>
+                        <mat-option value="paid" i18n="@@myChildren.filterPaid">Paid</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
                   @if (data.invoices.length === 0) {
                     <app-empty-state icon="receipt" title="No invoices yet" i18n-title="@@myChildren.invoicesEmpty" />
+                  } @else if (filteredInvoices().length === 0) {
+                    <app-empty-state icon="receipt" title="No invoices match these filters" i18n-title="@@myChildren.invoicesNoMatch" />
                   } @else {
                     <ul class="mm-my-children__list" aria-label="Invoices" i18n-aria-label="@@myChildren.invoicesLabel">
-                      @for (invoice of data.invoices; track invoice.id) {
+                      @for (invoice of filteredInvoices(); track invoice.id) {
                         <li class="mm-my-children__row">
                           <span>{{ invoice.number }} <span class="mm-my-children__meta">({{ invoice.billingPeriod }})</span></span>
-                          <span class="mm-my-children__meta" i18n="@@myChildren.invoiceSummary">Balance {{ invoice.balance | number: '1.2-2' }}, due {{ invoice.dueDate | calendarDate }}, {{ statusLabel(invoice) }}</span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.invoiceSummary">Amount {{ invoice.net | number: '1.2-2' }} {{ data.currencyCode }}, Balance {{ invoice.balance | number: '1.2-2' }}, due {{ invoice.dueDate | calendarDate }}</span>
+                          <span [class]="statusClass(invoice)">{{ statusLabel(invoice) }}</span>
+                          <button mat-stroked-button type="button" (click)="openInvoice(selectedId()!, invoice)" i18n="@@myChildren.viewInvoice">View details</button>
                           <button mat-stroked-button type="button" (click)="downloadInvoice(invoice)" i18n="@@myChildren.downloadInvoice">Download PDF</button>
                         </li>
                       }
                     </ul>
+                  }
+                  @if (invoiceError(); as message) {
+                    <app-empty-state icon="alert-triangle" title="The invoice could not be opened" i18n-title="@@myChildren.invoiceError" [description]="message" />
+                  }
+                  @if (selectedInvoice(); as detail) {
+                    <section class="mm-my-children__detail" aria-labelledby="invoice-detail-heading">
+                      <h3 id="invoice-detail-heading" class="mm-my-children__heading" i18n="@@myChildren.invoiceDetailHeading">Invoice {{ detail.invoice.number }}</h3>
+                      <ul class="mm-my-children__list" aria-label="Invoice lines" i18n-aria-label="@@myChildren.linesLabel">
+                        @for (line of detail.lines; track line.code) {
+                          <li class="mm-my-children__row mm-my-children__row--sub">
+                            <span>{{ line.name }}</span>
+                            <span class="mm-my-children__meta" i18n="@@myChildren.lineAmounts">Amount {{ line.amount | number: '1.2-2' }}, discount {{ line.discount | number: '1.2-2' }}, net {{ line.net | number: '1.2-2' }}</span>
+                          </li>
+                        }
+                      </ul>
+                      <h4 class="mm-my-children__heading" i18n="@@myChildren.allocationsHeading">Payments against this invoice</h4>
+                      @if (detail.payments.length === 0) {
+                        <p class="mm-my-children__meta" i18n="@@myChildren.allocationsEmpty">No payments have been made yet</p>
+                      } @else {
+                        <ul class="mm-my-children__list" aria-label="Payments" i18n-aria-label="@@myChildren.allocationsLabel">
+                          @for (payment of detail.payments; track payment.id) {
+                            <li class="mm-my-children__row mm-my-children__row--sub">
+                              <span>{{ payment.number }}</span>
+                              <span class="mm-my-children__meta" i18n="@@myChildren.allocationSummary">{{ payment.amount | number: '1.2-2' }} {{ data.currencyCode }}, {{ payment.receivedOn | calendarDate }}, {{ methodLabel(payment.method) }}</span>
+                            </li>
+                          }
+                        </ul>
+                      }
+                      <button mat-stroked-button type="button" (click)="closeInvoice()" i18n="@@myChildren.closeInvoice">Close details</button>
+                    </section>
                   }
                   <h3 class="mm-my-children__heading" i18n="@@myChildren.receiptsHeading">Receipts</h3>
                   @if (data.receipts.length === 0) {
@@ -217,7 +284,7 @@
                       @for (receipt of data.receipts; track receipt.id) {
                         <li class="mm-my-children__row">
                           <span>{{ receipt.number }} <span class="mm-my-children__meta">({{ receipt.invoiceNumber }})</span></span>
-                          <span class="mm-my-children__meta" i18n="@@myChildren.receiptSummary">{{ receipt.amount | number: '1.2-2' }}, {{ receipt.receivedOn | calendarDate }}</span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.receiptSummary">{{ receipt.amount | number: '1.2-2' }} {{ data.currencyCode }}, {{ receipt.receivedOn | calendarDate }}, {{ methodLabel(receipt.method) }}</span>
                         </li>
                       }
                     </ul>

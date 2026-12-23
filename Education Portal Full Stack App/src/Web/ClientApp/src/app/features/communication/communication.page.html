@@ -47,6 +47,28 @@
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@communication.broadcastsHeading">Past broadcasts</h2>
+
+    @if (broadcastsError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+
+    <app-data-table
+      [data]="broadcastRows()"
+      [columns]="broadcastColumns()"
+      [loading]="pastBroadcasts() === null && !broadcastsError()"
+      searchPlaceholder="Search broadcasts..."
+      i18n-searchPlaceholder="@@communication.searchBroadcasts"
+      emptyTitle="No broadcasts yet"
+      i18n-emptyTitle="@@communication.broadcastsEmpty"
+      emptyDescription="Broadcasts you send appear here, with who they reached and how they were delivered."
+      i18n-emptyDescription="@@communication.broadcastsEmptyDescription"
+    ></app-data-table>
+  </mat-card-content>
+</mat-card>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
     <h2 class="mm-ac__heading" i18n="@@communication.logHeading">Delivery log</h2>
     <form class="mm-ac__form" novalidate>
       <mat-form-field appearance="outline">
@@ -58,7 +80,35 @@
           }
         </mat-select>
       </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.filterChannel">Channel</mat-label>
+        <mat-select [value]="channelFilter()" (valueChange)="changeChannel($event)">
+          <mat-option [value]="undefined" i18n="@@communication.filterAll">All</mat-option>
+          @for (channel of channels; track channel) {
+            <mat-option [value]="channel">{{ channelLabel(channel) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.filterFrom">Queued from</mat-label>
+        <input matInput [matDatepicker]="fromPicker" [value]="fromFilter()" (dateChange)="changeFrom($event.value)" autocomplete="off" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker"></mat-datepicker-toggle>
+        <mat-datepicker #fromPicker></mat-datepicker>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.filterTo">Queued to</mat-label>
+        <input matInput [matDatepicker]="toPicker" [value]="toFilter()" (dateChange)="changeTo($event.value)" autocomplete="off" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker"></mat-datepicker-toggle>
+        <mat-datepicker #toPicker></mat-datepicker>
+      </mat-form-field>
     </form>
+
+    @if (rangeError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
 
     @if (loadError(); as message) {
       <p class="mm-ac__error" role="alert">{{ message }}</p>

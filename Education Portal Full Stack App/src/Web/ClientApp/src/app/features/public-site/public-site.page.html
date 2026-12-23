@@ -143,6 +143,18 @@
                 fieldId="childName"
                 [control]="form.controls.childName"
               />
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label i18n="@@admission.dateOfBirth">Date of birth</mat-label>
+                <input matInput [matDatepicker]="birthPicker" [max]="today" formControlName="dateOfBirth" id="dateOfBirth" />
+                <mat-datepicker-toggle matIconSuffix [for]="birthPicker" />
+                <mat-datepicker #birthPicker />
+                @if (form.controls.dateOfBirth.hasError('required')) {
+                  <mat-error i18n="@@admission.required">This field is required.</mat-error>
+                } @else if (form.controls.dateOfBirth.hasError('childAge')) {
+                  <mat-error i18n="@@publicSite.childAge">The child must be 3 to 30 years old when the form is sent.</mat-error>
+                }
+              </mat-form-field>
+
               <app-form-input
                 label="Parent or guardian name"
                 i18n-label="@@publicSite.parentName"

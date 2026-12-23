@@ -53,7 +53,7 @@ public class GetAssignmentSubmissionsQueryHandler
             join u in _context.UserDetails on e.StudentUserDetailsId equals u.Id
             where e.ClassOfferingId == course.ClassOfferingId
             orderby u.FirstName, u.LastName
-            select new { u.Id, u.PublicId, u.FirstName, u.LastName }).ToListAsync(cancellationToken);
+            select new { u.Id, u.PublicId, u.FirstName, u.LastName, e.RollNumber }).ToListAsync(cancellationToken);
 
         var submissions = await _context.AssignmentSubmissions.AsNoTracking()
             .Where(s => s.AssignmentId == assignmentId)
@@ -77,6 +77,7 @@ public class GetAssignmentSubmissionsQueryHandler
                     student.PublicId,
                     student.FirstName,
                     student.LastName,
+                    student.RollNumber,
                     submission?.Score,
                     submission?.Feedback,
                     submission?.SubmittedAt,
