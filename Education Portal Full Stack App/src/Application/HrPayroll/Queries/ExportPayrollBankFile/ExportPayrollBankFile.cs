@@ -67,7 +67,7 @@ public class ExportPayrollBankFileQueryHandler
 
         await _campusAccess.EnsureCampusAsync(run.CampusId, ModuleCode.HrPayroll, AccessRight.Export, cancellationToken);
 
-        if (run.Status != PayrollRunStatus.Approved)
+        if (!run.IsLocked)
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException(
                 [new ValidationFailure(nameof(request.RunId), ValidationMessages.BankFileRunNotApproved)]);

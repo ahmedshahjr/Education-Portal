@@ -80,6 +80,8 @@ export class PayrollRunsPage {
 
   protected readonly campusOptions = computed(() => this.campuses().map((campus) => ({ id: campus.id, name: campus.name })));
   protected readonly approved = PayrollRunStatus.Approved;
+  protected readonly draft = PayrollRunStatus.Draft;
+  protected readonly disbursed = PayrollRunStatus.Disbursed;
 
   /** Ends a request that failed: the controls come back and the problem is shown. */
   private readonly failed = (error: unknown): void => {
@@ -116,12 +118,22 @@ export class PayrollRunsPage {
     return run.canApprove && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve, run.campusId);
   }
 
-  protected canExportBankFile(run: PayrollRunSummaryDto | PayrollRunDetailDto): boolean {
+  /** The accountant marks an approved run as paid out (EDP-59). A disbursed run is never disbursed again. */
+  protected canDisburse(run: PayrollRunSummaryDto | PayrollRunDetailDto): boolean {
     return run.status === PayrollRunStatus.Approved && this.rights.can(ModuleCode.HrPayroll, AccessRight.Export, run.campusId);
   }
 
+  protected canExportBankFile(run: PayrollRunSummaryDto | PayrollRunDetailDto): boolean {
+    return this.isLocked(run) && this.rights.can(ModuleCode.HrPayroll, AccessRight.Export, run.campusId);
+  }
+
   protected canViewPayslips(run: PayrollRunDetailDto): boolean {
-    return run.status === PayrollRunStatus.Approved && this.rights.can(ModuleCode.HrPayroll, AccessRight.View, run.campusId);
+    return this.isLocked(run) && this.rights.can(ModuleCode.HrPayroll, AccessRight.View, run.campusId);
+  }
+
+  /** An approved or disbursed run is final: it has payslips and a bank file. */
+  private isLocked(run: { status: PayrollRunStatus }): boolean {
+    return run.status === PayrollRunStatus.Approved || run.status === PayrollRunStatus.Disbursed;
   }
 
   /** The billing month as a calendar day (the API sends midnight UTC, see fromApiDate). */
@@ -134,9 +146,14 @@ export class PayrollRunsPage {
   }
 
   protected statusLabel(status: PayrollRunStatus): string {
-    return status === PayrollRunStatus.Approved
-      ? $localize`:@@payrollRuns.status.approved:Approved`
-      : $localize`:@@payrollRuns.status.draft:Draft`;
+    switch (status) {
+      case PayrollRunStatus.Approved:
+        return $localize`:@@payrollRuns.status.approved:Approved`;
+      case PayrollRunStatus.Disbursed:
+        return $localize`:@@payrollRuns.status.disbursed:Disbursed`;
+      default:
+        return $localize`:@@payrollRuns.status.draft:Draft`;
+    }
   }
 
   protected selectCampus(campusId: string): void {
@@ -200,6 +217,19 @@ export class PayrollRunsPage {
       next: () => {
         this.busy.set(false);
         this.toast.success($localize`:@@payrollRuns.approved:The payroll run is approved and is now final.`);
+        this.openRun.set(null);
+        this.load();
+      },
+      error: this.failed,
+    });
+  }
+
+  protected disburse(run: PayrollRunSummaryDto | PayrollRunDetailDto): void {
+    this.busy.set(true);
+    this.runsClient.disburse(run.id).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.toast.success($localize`:@@payrollRuns.disbursed:The payroll run is marked as disbursed.`);
         this.openRun.set(null);
         this.load();
       },

@@ -29,9 +29,14 @@ public sealed record AttendanceCorrectionDto(
 [Authorize(Module = ModuleCode.Attendance, Right = AccessRight.View)]
 public record GetAttendanceCorrectionsQuery
 {
+    public Guid? CampusId { get; init; }
+
     public Guid? CourseId { get; init; }
 
     public Guid? StudentId { get; init; }
+
+    /// <summary>The person who made the change (EDP-34 "Changed By" filter).</summary>
+    public Guid? ChangedById { get; init; }
 
     public DateOnly? From { get; init; }
 
@@ -62,8 +67,14 @@ public class GetAttendanceCorrectionsQueryHandler
         var courseId = request.CourseId is { } coursePublicId
             ? await _context.Courses.ResolveIdAsync(coursePublicId, cancellationToken)
             : (int?)null;
+        var campusId = request.CampusId is { } campusPublicId
+            ? await _context.Campuses.ResolveIdAsync(campusPublicId, cancellationToken)
+            : (int?)null;
         var studentId = request.StudentId is { } studentPublicId
             ? await _context.UserDetails.ResolveIdAsync(studentPublicId, cancellationToken)
+            : (int?)null;
+        var changedById = request.ChangedById is { } changerPublicId
+            ? await _context.UserDetails.ResolveIdAsync(changerPublicId, cancellationToken)
             : (int?)null;
         var allowedCampuses = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Attendance, AccessRight.View, cancellationToken);
         var allowedIds = allowedCampuses?.ToList();
@@ -74,8 +85,10 @@ public class GetAttendanceCorrectionsQueryHandler
                      join campus in _context.Campuses.AsNoTracking() on audit.CampusId equals campus.Id
                      join student in _context.UserDetails.AsNoTracking() on audit.StudentUserDetailsId equals student.Id
                      where (allowedIds == null || allowedIds.Contains(audit.CampusId))
+                         && (campusId == null || audit.CampusId == campusId)
                          && (courseId == null || register.CourseId == courseId)
                          && (studentId == null || audit.StudentUserDetailsId == studentId)
+                         && (changedById == null || audit.ChangedByUserDetailsId == changedById)
                          && (request.From == null || register.Date >= request.From)
                          && (request.To == null || register.Date <= request.To)
                      select new { audit, register.Date, course, campus, student };

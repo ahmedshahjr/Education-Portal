@@ -13,6 +13,7 @@ public class PayrollRunConfiguration : IEntityTypeConfiguration<PayrollRun>
 
         builder.Property(r => r.PreparedBy).HasMaxLength(PayrollRun.PreparedByMaxLength).IsRequired();
         builder.Property(r => r.ApprovedBy).HasMaxLength(PayrollRun.PreparedByMaxLength);
+        builder.Property(r => r.DisbursedBy).HasMaxLength(PayrollRun.PreparedByMaxLength);
         builder.Property(r => r.BillingMonth).IsRequired();
 
         builder.Ignore(r => r.Lines);
@@ -26,6 +27,7 @@ public class PayrollRunConfiguration : IEntityTypeConfiguration<PayrollRun>
         builder.Ignore(r => r.TotalBasic);
         builder.Ignore(r => r.TotalDeductions);
         builder.Ignore(r => r.TotalNet);
+        builder.Ignore(r => r.IsLocked);
 
         // One payroll run per campus and billing month, enforced by the database too (EDP-59).
         builder.HasIndex(r => new { r.CampusId, r.BillingMonth }).IsUnique();

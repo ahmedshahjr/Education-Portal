@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
+using EducationPortal.Application.HrPayroll.Commands.DisbursePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.ExportPayrollBankFile;
@@ -24,6 +25,7 @@ public class PayrollRunsController(
     GetPayrollRunQueryHandler getRun,
     PreparePayrollRunCommandHandler prepare,
     ApprovePayrollRunCommandHandler approve,
+    DisbursePayrollRunCommandHandler disburse,
     GetPayslipQueryHandler getPayslip,
     IPayslipRenderer payslipRenderer,
     ExportPayrollBankFileQueryHandler exportBankFile) : ApiControllerBase
@@ -67,6 +69,18 @@ public class PayrollRunsController(
         var command = new ApprovePayrollRunCommand { RunId = id };
         await rules.CheckAsync(command, cancellationToken);
         await approve.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/disburse")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Mark an approved payroll run as disbursed")]
+    [EndpointDescription("The accountant marks an approved run as paid out. A draft run is refused, and a disbursed run is immutable. Needs the HR & Payroll module and the Export right on the campus.")]
+    public async Task<IActionResult> Disburse(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new DisbursePayrollRunCommand { RunId = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await disburse.Handle(command, cancellationToken);
         return NoContent();
     }
 
