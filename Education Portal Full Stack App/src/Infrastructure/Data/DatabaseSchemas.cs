@@ -97,6 +97,7 @@ public static class DatabaseSchemas
         [typeof(EnquiryAssessment)] = Admissions,
 
         [typeof(FeeConcession)] = Fees,
+        [typeof(FeeConcessionFeeHead)] = Fees,
         [typeof(LedgerAccount)] = Accounting,
         [typeof(JournalEntry)] = Accounting,
         [typeof(BankPayout)] = Accounting,

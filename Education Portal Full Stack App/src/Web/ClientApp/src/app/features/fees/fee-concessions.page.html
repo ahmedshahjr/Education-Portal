@@ -92,6 +92,15 @@
             }
           </mat-select>
         </mat-form-field>
+        <mat-form-field appearance="outline" class="fee-concessions__heads">
+          <mat-label i18n="@@fees.concession.feeHeads">Applicable fee heads</mat-label>
+          <mat-select formControlName="feeHeadIds" multiple>
+            @for (head of feeHeads(); track head.id) {
+              <mat-option [value]="head.id">{{ head.code }} · {{ head.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint i18n="@@fees.concession.feeHeadsHint">Leave empty to apply to every fee head.</mat-hint>
+        </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label i18n="@@fees.concession.discountType">Discount type</mat-label>
           <mat-select formControlName="discountType">

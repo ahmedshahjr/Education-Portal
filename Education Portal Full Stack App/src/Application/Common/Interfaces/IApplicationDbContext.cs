@@ -168,6 +168,8 @@ public interface IApplicationDbContext
     DbSet<ClassOffering> ClassOfferings { get; }
 
     DbSet<FeeConcession> FeeConcessions { get; }
+
+    DbSet<FeeConcessionFeeHead> FeeConcessionFeeHeads { get; }
     DbSet<FeeHead> FeeHeads { get; }
 
     DbSet<FeeSchedule> FeeSchedules { get; }

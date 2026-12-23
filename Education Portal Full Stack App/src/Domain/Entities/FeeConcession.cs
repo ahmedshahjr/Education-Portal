@@ -21,9 +21,12 @@ public class FeeConcession : BaseAuditableEntity, ITenantOwned
         ProposedBy = string.Empty;
     }
 
+    private readonly List<FeeConcessionFeeHead> _feeHeads = [];
+
     /// <summary>
     /// Proposes a concession. A percentage is more than 0 and at most 100; an amount is more than 0. The valid dates are in order
-    /// and the reason is required.
+    /// and the reason is required. <paramref name="feeHeadIds"/> are the fee heads it applies to (saved ids of the same school); an
+    /// empty list means every fee head. A head may be named once.
     /// </summary>
     public static FeeConcession Propose(
         int schoolId,
@@ -35,6 +38,7 @@ public class FeeConcession : BaseAuditableEntity, ITenantOwned
         DateOnly validFrom,
         DateOnly validTo,
         string reason,
+        IReadOnlyCollection<int> feeHeadIds,
         string proposedBy)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
@@ -69,7 +73,12 @@ public class FeeConcession : BaseAuditableEntity, ITenantOwned
             throw new ArgumentException($"A reason is at most {ReasonMaxLength} characters.", nameof(reason));
         }
 
-        return new FeeConcession
+        if (feeHeadIds.Any(id => id <= 0) || feeHeadIds.Distinct().Count() != feeHeadIds.Count)
+        {
+            throw new ArgumentException("Each named fee head is a saved head, named once.", nameof(feeHeadIds));
+        }
+
+        var concession = new FeeConcession
         {
             SchoolId = schoolId,
             CampusId = campusId,
@@ -83,6 +92,12 @@ public class FeeConcession : BaseAuditableEntity, ITenantOwned
             Reason = reason.Trim(),
             ProposedBy = proposedBy,
         };
+        foreach (var feeHeadId in feeHeadIds)
+        {
+            concession._feeHeads.Add(FeeConcessionFeeHead.Create(schoolId, feeHeadId));
+        }
+
+        return concession;
     }
 
     public int SchoolId { get; private set; }
@@ -109,6 +124,9 @@ public class FeeConcession : BaseAuditableEntity, ITenantOwned
 
     /// <summary>The account that proposed it. An approver must be a different account.</summary>
     public string ProposedBy { get; private set; }
+
+    /// <summary>The fee heads this concession applies to. Empty means every fee head.</summary>
+    public IReadOnlyCollection<FeeConcessionFeeHead> FeeHeads => _feeHeads;
 
     public string? DecisionBy { get; private set; }
 

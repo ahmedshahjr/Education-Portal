@@ -16,7 +16,7 @@ namespace EducationPortal.Application.Fees.Commands.BillFees;
 /// <summary>
 /// Bulk billing for one campus and one billing period (EDP-41). Each active student of the campus gets one invoice per period
 /// with one line per fee schedule of its grade. The sibling discount (rank 2 and later in the household) and the approved concessions
-/// valid in the period (EDP-40) are applied. Idempotent: a student who already has an invoice for the
+/// valid in the period (EDP-40) are applied. A concession applies only to the fee heads it names, or to every head when it names none. Idempotent: a student who already has an invoice for the
 /// period and year is skipped. Needs the Fees module with the Create right on the campus and an open FeesBilling period.
 /// </summary>
 [Authorize(Module = ModuleCode.Fees, Right = AccessRight.Create)]
@@ -99,9 +99,17 @@ public class BillFeesCommandHandler
         var periodEnd = periodStart.AddMonths(1).AddDays(-1);
         var concessions = await _context.FeeConcessions.AsNoTracking()
             .Where(c => c.CampusId == campusId && c.Status == FeeConcessionStatus.Approved && c.ValidFrom <= periodEnd && c.ValidTo >= periodStart)
-            .Select(c => new { c.StudentUserDetailsId, c.DiscountType, c.Value })
+            .Select(c => new { c.Id, c.StudentUserDetailsId, c.DiscountType, c.Value })
             .ToListAsync(cancellationToken);
-        var concessionsByStudent = concessions.GroupBy(c => c.StudentUserDetailsId).ToDictionary(g => g.Key, g => g.ToList());
+        var concessionIds = concessions.Select(c => c.Id).ToList();
+        var namedHeads = await _context.FeeConcessionFeeHeads.AsNoTracking()
+            .Where(h => concessionIds.Contains(h.FeeConcessionId))
+            .Select(h => new { h.FeeConcessionId, h.FeeHeadId })
+            .ToListAsync(cancellationToken);
+        var headsByConcession = namedHeads.GroupBy(h => h.FeeConcessionId).ToDictionary(g => g.Key, g => g.Select(h => h.FeeHeadId).ToHashSet());
+        var concessionsByStudent = concessions.GroupBy(c => c.StudentUserDetailsId).ToDictionary(
+            g => g.Key,
+            g => g.Select(c => new ConcessionTerms(c.Id, c.DiscountType, c.Value, headsByConcession.GetValueOrDefault(c.Id))).ToList());
 
         var created = 0;
         var skipped = 0;
@@ -125,21 +133,26 @@ public class BillFeesCommandHandler
             }
 
             var rank = ranks.TryGetValue(student.UserDetailsId, out var r) ? r.Rank : 1;
-            // Approved concessions (EDP-40) for the period: percentages add to the sibling discount and cap at 100; amounts are
-            // spread over the lines in order. A concession applies to every fee head of the grade (the fee-head filter is open).
+            // Approved concessions (EDP-40) for the period, per fee line: the ones that name this line's fee head (or name none) apply.
+            // Percentages add to the sibling discount and cap at 100; amounts are spent in order over the lines they apply to.
             var mineConcessions = concessionsByStudent.TryGetValue(student.UserDetailsId, out var cs) ? cs : [];
-            var concessionPct = mineConcessions.Where(c => c.DiscountType == FeeDiscountType.Percent).Sum(c => c.Value);
-            var fixedRemaining = mineConcessions.Where(c => c.DiscountType == FeeDiscountType.Amount).Sum(c => c.Value);
+            var fixedRemaining = mineConcessions.Where(c => c.DiscountType == FeeDiscountType.Amount).ToDictionary(c => c.Id, c => c.Value);
 
             var lines = new List<FeeInvoiceLine>();
             foreach (var s in mine)
             {
+                var lineConcessions = mineConcessions.Where(c => c.AppliesTo(s.FeeHeadId)).ToList();
+                var concessionPct = lineConcessions.Where(c => c.DiscountType == FeeDiscountType.Percent).Sum(c => c.Value);
                 var siblingPct = rank >= 2 ? s.SiblingDiscountPercent : 0m;
                 var pct = Math.Min(100m, siblingPct + concessionPct);
                 var discount = decimal.Round(s.Amount * pct / 100m, decimals, MidpointRounding.AwayFromZero);
-                var fixedHere = Math.Min(fixedRemaining, s.Amount - discount);
-                discount += fixedHere;
-                fixedRemaining -= fixedHere;
+                foreach (var fixedConcession in lineConcessions.Where(c => c.DiscountType == FeeDiscountType.Amount))
+                {
+                    var fixedHere = Math.Min(fixedRemaining[fixedConcession.Id], s.Amount - discount);
+                    discount += fixedHere;
+                    fixedRemaining[fixedConcession.Id] -= fixedHere;
+                }
+
                 lines.Add(FeeInvoiceLine.Create(schoolId, 0, s.FeeHeadId, s.Amount, discount, s.LateFeePerDay, s.LateFeeCap));
             }
 
@@ -158,6 +171,12 @@ public class BillFeesCommandHandler
         }
 
         return new BillFeesResult(created, skipped);
+    }
+
+    /// <summary>An approved concession valid in the period: its kind of discount, its value and the fee heads it names (none means all).</summary>
+    private sealed record ConcessionTerms(int Id, FeeDiscountType DiscountType, decimal Value, HashSet<int>? FeeHeadIds)
+    {
+        public bool AppliesTo(int feeHeadId) => FeeHeadIds is null || FeeHeadIds.Count == 0 || FeeHeadIds.Contains(feeHeadId);
     }
 
     /// <summary>Tells each guardian with financial notices on that an invoice was issued for their child (EDP-13).</summary>

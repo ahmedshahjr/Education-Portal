@@ -1122,6 +1122,15 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to The school needs a country before it can set fees.
         /// </summary>
+        /// <summary>
+        ///   Looks up a localized string similar to Each fee head can be named only once..
+        /// </summary>
+        internal static string FeeConcessionHeadsRepeated {
+            get {
+                return ResourceManager.GetString("FeeConcessionHeadsRepeated", resourceCulture);
+            }
+        }
+
         internal static string FeesNeedCountry {
             get {
                 return ResourceManager.GetString("FeesNeedCountry", resourceCulture);
