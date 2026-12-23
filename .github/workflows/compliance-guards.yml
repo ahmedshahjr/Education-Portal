@@ -171,7 +171,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -sSfL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          curl -sSfL --proto '=https' --tlsv1.2 https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
           bash dotnet-install.sh --jsonfile "$SOLUTION_DIR/global.json" --install-dir "$HOME/.dotnet"
           echo "$HOME/.dotnet" >> "$GITHUB_PATH"
           echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
@@ -239,7 +239,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -sSfL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          curl -sSfL --proto '=https' --tlsv1.2 https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
           bash dotnet-install.sh --jsonfile "$SOLUTION_DIR/global.json" --install-dir "$HOME/.dotnet"
           echo "$HOME/.dotnet" >> "$GITHUB_PATH"
           echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
