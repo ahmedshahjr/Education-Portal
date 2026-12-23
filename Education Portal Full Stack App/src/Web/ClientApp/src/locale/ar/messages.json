@@ -2748,6 +2748,8 @@
     "communication.broadcastsHeading": "الرسائل الجماعية السابقة",
     "communication.searchBroadcasts": "ابحث في الرسائل الجماعية...",
     "communication.broadcastsEmpty": "لا توجد رسائل جماعية بعد",
-    "communication.broadcastsEmptyDescription": "تظهر هنا الرسائل الجماعية التي ترسلها، مع من وصلت إليهم وكيف سُلّمت."
+    "communication.broadcastsEmptyDescription": "تظهر هنا الرسائل الجماعية التي ترسلها، مع من وصلت إليهم وكيف سُلّمت.",
+    "attendance.filterFrom": "من",
+    "attendance.filterTo": "إلى"
   }
 }
