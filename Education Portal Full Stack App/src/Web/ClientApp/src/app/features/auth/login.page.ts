@@ -4,8 +4,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { landingRouteFor } from '../../core/auth/landing-route';
 import { BrandingService } from '../../core/branding/branding.service';
 import { LocaleService } from '../../core/i18n/locale.service';
+import { ModulesService } from '../../core/modules/modules.service';
+import { RightsService } from '../../core/rights/rights.service';
 import { FormInputComponent } from '../../shared/components/form-input/form-input.component';
 import { LanguageMenuComponent } from '../../shared/components/language-menu/language-menu.component';
 import { TrialBannerComponent } from '../../shared/components/trial-banner/trial-banner.component';
@@ -30,6 +33,8 @@ export class LoginPage {
   private readonly locale = inject(LocaleService);
   private readonly subscriptions = inject(SubscriptionsClient);
   protected readonly branding = inject(BrandingService);
+  private readonly rights = inject(RightsService);
+  private readonly modules = inject(ModulesService);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     identifier: ['', [Validators.required, Validators.maxLength(256), identifierValidator]],
@@ -49,14 +54,19 @@ export class LoginPage {
     });
   }
 
-  /** After sign-in: the page asked for, else the master portal on the master's address, else the school's home. */
+  /** After sign-in: the page asked for, else the landing page of the user's role (EDP-7, see landingRouteFor). */
   private destination(): string {
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
     if (returnUrl) {
       return localReturnUrl(returnUrl);
     }
 
-    return this.branding.isMaster() ? '/schools' : '/';
+    return landingRouteFor({
+      isMaster: this.branding.isMaster(),
+      isAdministrator: this.auth.isAdministrator(),
+      isParent: this.rights.isParent(),
+      canUse: (module, right) => this.modules.isEnabled(module) && this.rights.can(module, right),
+    });
   }
 
   /**

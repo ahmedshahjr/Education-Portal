@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -89,6 +90,11 @@ public class ApproveAndEnrolEnquiryCommandHandler
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.EnquiryId), ValidationMessages.EnquiryClosedCannotEnrol)]);
         }
+
+        // A closed period stops the decision and the joining of students, as it does for every other entry in the period.
+        var today = DataLockRules.Today(_timeProvider);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, DataLockSection.AdmissionsDecisions, today, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, DataLockSection.StudentsJoining, today, cancellationToken);
 
         var classOfferingId = await _context.ClassOfferings.ResolveIdAsync(request.ClassOfferingId, cancellationToken);
         var offering = await _context.ClassOfferings.FirstOrDefaultAsync(
