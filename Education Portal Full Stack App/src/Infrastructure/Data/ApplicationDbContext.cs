@@ -195,6 +195,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<HostelRoom> HostelRooms => Set<HostelRoom>();
 
+    public DbSet<HostelBedAllocation> HostelBedAllocations => Set<HostelBedAllocation>();
+
+    public DbSet<HostelBuildingWarden> HostelBuildingWardens => Set<HostelBuildingWarden>();
+
     public DbSet<StudentAchievement> StudentAchievements => Set<StudentAchievement>();
 
     public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();

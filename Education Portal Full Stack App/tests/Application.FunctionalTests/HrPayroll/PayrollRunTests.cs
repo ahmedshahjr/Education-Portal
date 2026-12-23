@@ -190,11 +190,84 @@ public class PayrollRunTests : TestBase
         await PaidStaffAsync(school, campus, "Hamza", 550m);
 
         var viewerId = await TestApp.RunAsUserAsync(school.Id, "viewer@payroll-rights.localhost", TestApp.AdministratorPassword, []);
-        await GiveViewWithoutCreateAsync(school.Id, viewerId);
+        await GiveHrPayrollAccessAsync(school.Id, viewerId, canView: true);
         TestApp.UseTenant(school.Id);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => PrepareCommandAsync(campus, RunMonth));
         (await TestApp.SendAsync<IReadOnlyList<PayrollRunSummaryDto>>(new GetPayrollRunsQuery { CampusId = campus })).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldListEachRunWithItsEmployeesTotalsAndBothSigners()
+    {
+        var school = await SetUpSchoolAsync("Payroll List", "payroll-list.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await PaidStaffAsync(school, campus, "Bilal", 500m);
+        var loan = await RequestLoanAsync(school, campus, hina, principal: 300m, installments: 3);
+        await ApproveLoanAsync(school, loan);
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+
+        var listed = (await RunsAsync(campus)).ShouldHaveSingleItem();
+        listed.Id.ShouldBe(run);
+        listed.EmployeeCount.ShouldBe(2);
+        listed.TotalBasic.ShouldBe(1500m);
+        listed.TotalDeductions.ShouldBe(100m);
+        listed.TotalNet.ShouldBe(1400m);
+        listed.Status.ShouldBe(PayrollRunStatus.Approved);
+        listed.PreparedBy.ShouldBe(school.AdminId);
+        listed.ApprovedBy.ShouldBe(school.ApproverId);
+        listed.ApprovedAt.ShouldNotBeNull();
+    }
+
+    [Test]
+    public async Task ShouldFilterTheRunsByBillingMonthAndStatus()
+    {
+        var school = await SetUpSchoolAsync("Payroll Filter", "payroll-filter.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Yusuf", 600m);
+        var february = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = february });
+        AsAdmin(school);
+        var march = await PrepareAsync(campus, new DateOnly(2027, 3, 1));
+
+        (await RunsAsync(campus)).Select(r => r.Id).ToArray().ShouldBe([march, february], "newest month first");
+        (await RunsAsync(campus, month: new DateOnly(2027, 2, 20))).Select(r => r.Id).ToArray().ShouldBe([february]);
+        (await RunsAsync(campus, status: PayrollRunStatus.Draft)).Select(r => r.Id).ToArray().ShouldBe([march]);
+        (await RunsAsync(campus, status: PayrollRunStatus.Approved)).Select(r => r.Id).ToArray().ShouldBe([february]);
+        (await RunsAsync(campus, month: new DateOnly(2027, 2, 1), status: PayrollRunStatus.Draft)).ShouldBeEmpty();
+        (await RunsAsync(campus, month: new DateOnly(2027, 4, 1))).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldNotListAnotherSchoolsRunsWhenFilteredByMonth()
+    {
+        var one = await SetUpSchoolAsync("Payroll Month One", "payroll-month-one.localhost");
+        var two = await SetUpSchoolAsync("Payroll Month Two", "payroll-month-two.localhost");
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        await PaidStaffAsync(two, campusOfTwo, "Dania", 700m);
+        await PrepareAsync(campusOfTwo, RunMonth);
+
+        TestApp.UseTenant(one.Id);
+        await Should.ThrowAsync<NotFoundException>(() => RunsAsync(campusOfTwo, month: FebruaryFirst));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheRunListWithoutTheViewRight()
+    {
+        var school = await SetUpSchoolAsync("Payroll No View", "payroll-no-view.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Ruqayya", 650m);
+        var noRightsId = await TestApp.RunAsUserAsync(school.Id, "norights@payroll-no-view.localhost", TestApp.AdministratorPassword, []);
+        await GiveHrPayrollAccessAsync(school.Id, noRightsId, canView: false);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => RunsAsync(campus));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => RunsAsync(campus, month: RunMonth));
     }
 
     [Test]
@@ -341,7 +414,7 @@ public class PayrollRunTests : TestBase
         await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
 
         var viewerId = await TestApp.RunAsUserAsync(school.Id, "viewer@bank-file-rights.localhost", TestApp.AdministratorPassword, []);
-        await GiveViewWithoutCreateAsync(school.Id, viewerId);
+        await GiveHrPayrollAccessAsync(school.Id, viewerId, canView: true);
         TestApp.UseTenant(school.Id);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new ExportPayrollBankFileQuery { RunId = run }));
@@ -440,7 +513,7 @@ public class PayrollRunTests : TestBase
         await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
 
         var viewerId = await TestApp.RunAsUserAsync(school.Id, "viewer@disburse-rights.localhost", TestApp.AdministratorPassword, []);
-        await GiveViewWithoutCreateAsync(school.Id, viewerId);
+        await GiveHrPayrollAccessAsync(school.Id, viewerId, canView: true);
         TestApp.UseTenant(school.Id);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new DisbursePayrollRunCommand { RunId = run }));
@@ -618,8 +691,8 @@ public class PayrollRunTests : TestBase
     private static async Task<Guid> PrepareCommandAsync(Guid campus, DateOnly month) =>
         await TestApp.SendAsync<Guid>(new PreparePayrollRunCommand { CampusId = campus, BillingMonth = month });
 
-    private static async Task<IReadOnlyList<PayrollRunSummaryDto>> RunsAsync(Guid campus) =>
-        await TestApp.SendAsync<IReadOnlyList<PayrollRunSummaryDto>>(new GetPayrollRunsQuery { CampusId = campus });
+    private static async Task<IReadOnlyList<PayrollRunSummaryDto>> RunsAsync(Guid campus, DateOnly? month = null, PayrollRunStatus? status = null) =>
+        await TestApp.SendAsync<IReadOnlyList<PayrollRunSummaryDto>>(new GetPayrollRunsQuery { CampusId = campus, Month = month, Status = status });
 
     private static async Task<IReadOnlyList<EmployeeLoanDto>> LoansAsync(Guid campus) =>
         await TestApp.SendAsync<IReadOnlyList<EmployeeLoanDto>>(new GetEmployeeLoansQuery { CampusId = campus });
@@ -637,20 +710,27 @@ public class PayrollRunTests : TestBase
         SubstituteEligible = false,
     };
 
-    /// <summary>Gives a user the View right on HR and payroll across every campus, without the Create or Approve right.</summary>
-    private static async Task GiveViewWithoutCreateAsync(int schoolId, string userId)
+    /// <summary>
+    /// Gives a user a role on HR and payroll across every campus, and assigns the user to the main campus. With <paramref name="canView"/>
+    /// the role has the View right and no Create or Approve right; without it the role holds no right at all.
+    /// </summary>
+    private static async Task GiveHrPayrollAccessAsync(int schoolId, string userId, bool canView)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-        var role = SchoolRole.Create(schoolId, "Payroll viewer");
+        var role = SchoolRole.Create(schoolId, canView ? "Payroll viewer" : "Payroll without rights");
         context.SchoolRoles.Add(role);
         await context.SaveChangesAsync();
 
         var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.HrPayroll);
         var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
-        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canApprove: false, canExport: false, canViewHistory: false));
+        if (canView)
+        {
+            context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canApprove: false, canExport: false, canViewHistory: false));
+        }
+
         context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
 
         // The viewer is also a person assigned to the main campus, so only the missing Create right can refuse the run.

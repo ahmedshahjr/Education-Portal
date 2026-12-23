@@ -84,7 +84,7 @@ public class ReportRouteDelayCommandHandler
 
         foreach (var guardian in guardians)
         {
-            await GuardianMessages.QueueForGuardianAsync(_context, _identityService, schoolId, guardian, subject, body, sourceKey, now, cancellationToken);
+            await GuardianMessages.QueueForGuardianAsync(_context, _identityService, schoolId, guardian, subject, body, sourceKey, now, cancellationToken, route.CampusId);
         }
 
         await _context.SaveChangesAsync(cancellationToken);

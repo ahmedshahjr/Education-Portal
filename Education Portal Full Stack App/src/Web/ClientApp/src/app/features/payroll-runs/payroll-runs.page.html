@@ -43,14 +43,37 @@
     </mat-card>
   }
 
-  <mat-form-field class="mm-payroll__campus">
-    <mat-label i18n="@@payrollRuns.filter.campus">Campus</mat-label>
-    <mat-select [value]="selectedCampusId()" (selectionChange)="selectCampus($event.value)">
-      @for (campus of campusOptions(); track campus.id) {
-        <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
+  <div class="mm-payroll__filters">
+    <mat-form-field class="mm-payroll__campus">
+      <mat-label i18n="@@payrollRuns.filter.campus">Campus</mat-label>
+      <mat-select [value]="selectedCampusId()" (selectionChange)="selectCampus($event.value)">
+        @for (campus of campusOptions(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <form class="mm-payroll__filters" [formGroup]="filterForm">
+      <mat-form-field>
+        <mat-label i18n="@@payrollRuns.filter.month">Billing month</mat-label>
+        <input matInput [matDatepicker]="filterMonthPicker" formControlName="month" />
+        <mat-datepicker-toggle matIconSuffix [for]="filterMonthPicker" />
+        <mat-datepicker #filterMonthPicker />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@payrollRuns.filter.status">Status</mat-label>
+        <mat-select formControlName="status">
+          <mat-option [value]="null" i18n="@@payrollRuns.filter.allStatuses">All statuses</mat-option>
+          @for (status of statusOptions; track status) {
+            <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <button mat-stroked-button type="button" (click)="clearFilters()" i18n="@@payrollRuns.filter.clear">Clear filters</button>
+    </form>
+  </div>
 
   @if (openRun(); as run) {
     <mat-card class="mm-card mm-elevated mm-payroll__detail">
@@ -137,39 +160,64 @@
         i18n-description="@@payrollRuns.emptyDescription"
       />
     } @else {
-      @for (run of list; track run.id) {
-        <mat-card class="mm-card mm-elevated mm-payroll">
-          <mat-card-content>
-            <div class="mm-payroll__summary">
-              <div>
-                <strong>{{ monthOf(run) | calendarDate: 'monthYear' }}</strong>
-                <span class="mm-payroll__meta">
-                  {{ campusName(run.campusId) }} · {{ run.employeeCount }}
-                  <span i18n="@@payrollRuns.employees">employees</span>
-                </span>
-              </div>
-              <span class="mm-payroll__status" [class.mm-payroll__status--disbursed]="run.status === disbursed">{{ statusLabel(run.status) }}</span>
-            </div>
-
-            <div class="mm-payroll__totals">
-              <span i18n="@@payrollRuns.totalNet">Total net: {{ run.totalNet | number: '1.2-2' }}</span>
-            </div>
-
-            <div class="mm-payroll__actions">
-              <button mat-stroked-button type="button" [disabled]="busy()" (click)="open(run)" i18n="@@payrollRuns.view">View</button>
-              @if (canApprove(run)) {
-                <button mat-flat-button type="button" [disabled]="busy()" (click)="approve(run)" i18n="@@payrollRuns.approve">Approve run</button>
-              }
-              @if (canDisburse(run)) {
-                <button mat-flat-button type="button" [disabled]="busy()" (click)="disburse(run)" i18n="@@payrollRuns.disburse">Mark as disbursed</button>
-              }
-              @if (canExportBankFile(run)) {
-                <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadBankFile(run)" i18n="@@payrollRuns.bankFile">Download bank file</button>
-              }
-            </div>
-          </mat-card-content>
-        </mat-card>
-      }
+      <mat-card class="mm-card mm-elevated mm-payroll">
+        <mat-card-content>
+          <div class="mm-payroll__scroll">
+            <table class="mm-payroll__table">
+              <caption class="mm-payroll__caption" i18n="@@payrollRuns.listCaption">Payroll runs of the selected campus</caption>
+              <thead>
+                <tr>
+                  <th scope="col" i18n="@@payrollRuns.column.month">Billing month</th>
+                  <th scope="col" i18n="@@payrollRuns.column.campus">Campus</th>
+                  <th scope="col" class="mm-payroll__amount" i18n="@@payrollRuns.column.employees">Employee count</th>
+                  <th scope="col" class="mm-payroll__amount" i18n="@@payrollRuns.column.gross">Total gross</th>
+                  <th scope="col" class="mm-payroll__amount" i18n="@@payrollRuns.column.deductions">Total deductions</th>
+                  <th scope="col" class="mm-payroll__amount" i18n="@@payrollRuns.column.net">Total net</th>
+                  <th scope="col" i18n="@@payrollRuns.column.preparedBy">Prepared by</th>
+                  <th scope="col" i18n="@@payrollRuns.column.approvedBy">Approved by</th>
+                  <th scope="col" i18n="@@payrollRuns.column.status">Status</th>
+                  <th scope="col" i18n="@@payrollRuns.column.actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (run of list; track run.id) {
+                  <tr>
+                    <td>{{ monthOf(run) | calendarDate: 'monthYear' }}</td>
+                    <td>{{ campusName(run.campusId) }}</td>
+                    <td class="mm-payroll__amount">{{ run.employeeCount }}</td>
+                    <td class="mm-payroll__amount">{{ run.totalBasic | number: '1.2-2' }}</td>
+                    <td class="mm-payroll__amount">{{ run.totalDeductions | number: '1.2-2' }}</td>
+                    <td class="mm-payroll__amount">{{ run.totalNet | number: '1.2-2' }}</td>
+                    <td>{{ run.preparedBy }}</td>
+                    <td>
+                      @if (run.approvedBy; as approver) {
+                        {{ approver }}
+                      } @else {
+                        <span class="mm-payroll__hint" i18n="@@payrollRuns.notApproved">Not approved yet</span>
+                      }
+                    </td>
+                    <td><span [class.mm-payroll__status--disbursed]="run.status === disbursed">{{ statusLabel(run.status) }}</span></td>
+                    <td>
+                      <div class="mm-payroll__actions">
+                        <button mat-stroked-button type="button" [disabled]="busy()" (click)="open(run)" i18n="@@payrollRuns.view">View</button>
+                        @if (canApprove(run)) {
+                          <button mat-flat-button type="button" [disabled]="busy()" (click)="approve(run)" i18n="@@payrollRuns.approve">Approve run</button>
+                        }
+                        @if (canDisburse(run)) {
+                          <button mat-flat-button type="button" [disabled]="busy()" (click)="disburse(run)" i18n="@@payrollRuns.disburse">Mark as disbursed</button>
+                        }
+                        @if (canExportBankFile(run)) {
+                          <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadBankFile(run)" i18n="@@payrollRuns.bankFile">Download bank file</button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </mat-card-content>
+      </mat-card>
     }
   } @else {
     <app-loading-state />

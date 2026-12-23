@@ -32,10 +32,11 @@ public class PayrollRunsController(
 {
     [HttpGet]
     [EndpointSummary("List the payroll runs of a campus")]
-    [EndpointDescription("Returns the monthly payroll runs of the campus, newest month first, with their totals. Optional status. Needs the HR & Payroll module and the View right on the campus.")]
-    public async Task<ActionResult<IReadOnlyList<PayrollRunSummaryDto>>> GetRuns([FromQuery] Guid campusId, [FromQuery] PayrollRunStatus? status, CancellationToken cancellationToken)
+    [EndpointDescription("Returns the monthly payroll runs of the campus, newest month first, with their totals. Optional status and billing month. Needs the HR & Payroll module and the View right on the campus.")]
+    public async Task<ActionResult<IReadOnlyList<PayrollRunSummaryDto>>> GetRuns([FromQuery] Guid campusId, [FromQuery] PayrollRunStatus? status, [FromQuery] DateTimeOffset? month, CancellationToken cancellationToken)
     {
-        var query = new GetPayrollRunsQuery { CampusId = campusId, Status = status };
+        // The generated client sends the month as an ISO date-time (midnight UTC), which DateOnly does not bind.
+        var query = new GetPayrollRunsQuery { CampusId = campusId, Status = status, Month = month is { } at ? DateOnly.FromDateTime(at.UtcDateTime) : null };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getRuns.Handle(query, cancellationToken));
     }

@@ -24,6 +24,7 @@ async function render() {
     );
   http.expectOne((r) => r.url.startsWith('/api/Broadcasts/recipient-count')).flush(blob(3));
   http.expectOne((r) => r.method === 'GET' && r.url === '/api/Broadcasts').flush(blob(pastBroadcasts));
+  http.expectOne((r) => r.method === 'GET' && r.url === '/api/Campuses').flush(blob([{ id: 'c1', name: 'Main campus' }]));
   const element = fixture.nativeElement as HTMLElement;
   await vi.waitFor(async () => {
     await fixture.whenStable();
@@ -95,6 +96,15 @@ describe('CommunicationPage', () => {
     expect(range.request.urlWithParams).toContain('channel=Email');
     expect(range.request.urlWithParams).toContain('from=2026-12-01');
     range.flush(blob([]));
+  });
+
+  it('sends the campus of the log filter to the API and lists the campuses to choose from', async () => {
+    const { fixture, http, element } = await render();
+    expect(element.textContent).toContain('Campus');
+
+    fixture.componentInstance.changeCampus('c1');
+    const campus = http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs') && r.urlWithParams.includes('campusId=c1'));
+    campus.flush(blob([]));
   });
 
   it('does not send a range that ends before it starts, and says why', async () => {

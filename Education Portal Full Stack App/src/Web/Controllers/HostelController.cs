@@ -1,7 +1,11 @@
-using EducationPortal.Application.Common.Security;
+﻿using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Hostel.Commands.AllocateHostelBed;
+using EducationPortal.Application.Hostel.Commands.AssignHostelWarden;
 using EducationPortal.Application.Hostel.Commands.CreateHostelBuilding;
 using EducationPortal.Application.Hostel.Commands.CreateHostelRoom;
+using EducationPortal.Application.Hostel.Commands.TransferHostelBed;
 using EducationPortal.Application.Hostel.Common;
+using EducationPortal.Application.Hostel.Queries.GetHostelBedAllocations;
 using EducationPortal.Application.Hostel.Queries.GetHostelBuildings;
 using EducationPortal.Application.Hostel.Queries.GetHostelRooms;
 using EducationPortal.Web.Filters;
@@ -17,7 +21,11 @@ public class HostelController(
     GetHostelBuildingsQueryHandler getBuildings,
     CreateHostelBuildingCommandHandler createBuilding,
     GetHostelRoomsQueryHandler getRooms,
-    CreateHostelRoomCommandHandler createRoom) : ApiControllerBase
+    CreateHostelRoomCommandHandler createRoom,
+    GetHostelBedAllocationsQueryHandler getAllocations,
+    AllocateHostelBedCommandHandler allocateBed,
+    TransferHostelBedCommandHandler transferBed,
+    AssignHostelWardenCommandHandler assignWarden) : ApiControllerBase
 {
     [HttpGet("buildings")]
     [EndpointSummary("List hostel buildings")]
@@ -59,5 +67,48 @@ public class HostelController(
         var request = command with { SchoolId = schoolId, BuildingId = id };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await createRoom.Handle(request, cancellationToken));
+    }
+
+    [HttpGet("allocations")]
+    [EndpointSummary("List hostel bed allocations")]
+    [EndpointDescription("Returns the beds of one room, or of every room the user may see: open beds first. Needs the Hostel module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HostelBedAllocationDto>>> GetAllocations(Guid? schoolId, Guid? roomId, CancellationToken cancellationToken)
+    {
+        var query = new GetHostelBedAllocationsQuery { SchoolId = schoolId, RoomId = roomId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getAllocations.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("allocations")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Give a student a bed")]
+    [EndpointDescription("Gives an active student enrolled on the room's campus a bed in a room with a free bed. A student holds one open bed. Needs the Hostel module and the Create right.")]
+    public async Task<ActionResult<Guid>> AllocateBed(Guid? schoolId, AllocateHostelBedCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await allocateBed.Handle(request, cancellationToken));
+    }
+
+    [HttpPost("students/{studentId:guid}/transfer")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Transfer a student to another bed")]
+    [EndpointDescription("Closes the student's open bed and opens one in another room with a free bed, in one step. Needs the Hostel module and the Edit right.")]
+    public async Task<ActionResult<Guid>> TransferBed(Guid? schoolId, Guid studentId, TransferHostelBedCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, StudentId = studentId };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await transferBed.Handle(request, cancellationToken));
+    }
+
+    [HttpPost("buildings/{id:guid}/wardens")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Name a warden of a hostel building")]
+    [EndpointDescription("Names a staff member with a verified police clearance as warden of the building. Needs the Hostel module and the Edit right.")]
+    public async Task<ActionResult<Guid>> AssignWarden(Guid? schoolId, Guid id, AssignHostelWardenCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, BuildingId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await assignWarden.Handle(request, cancellationToken));
     }
 }

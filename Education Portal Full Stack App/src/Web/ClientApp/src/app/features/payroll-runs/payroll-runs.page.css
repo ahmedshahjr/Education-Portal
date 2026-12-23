@@ -14,7 +14,6 @@
   min-width: 16rem;
 }
 
-.mm-payroll + .mm-payroll,
 .mm-payroll__detail {
   margin-block-start: var(--mm-space-3, 12px);
 }
@@ -28,18 +27,6 @@
 
 .mm-payroll__meta {
   color: var(--mm-text-secondary, #5f6368);
-}
-
-.mm-payroll__status {
-  font-weight: 600;
-}
-
-.mm-payroll__status--disbursed {
-  color: var(--mm-primary, inherit);
-}
-
-.mm-payroll__totals {
-  margin-block: var(--mm-space-2, 8px);
 }
 
 .mm-payroll__actions {
@@ -76,4 +63,28 @@
 .mm-payroll__amount {
   text-align: end;
   font-variant-numeric: tabular-nums;
+}
+
+.mm-payroll__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mm-space-3, 12px);
+}
+
+.mm-payroll__scroll {
+  overflow-x: auto;
+}
+
+.mm-payroll__caption {
+  text-align: start;
+  color: var(--mm-text-secondary, #5f6368);
+}
+
+.mm-payroll__status {
+  font-weight: 600;
+}
+
+.mm-payroll__status--disbursed {
+  color: var(--mm-primary, inherit);
 }
