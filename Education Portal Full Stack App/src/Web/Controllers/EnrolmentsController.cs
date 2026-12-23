@@ -1,5 +1,6 @@
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.PromoteStudents;
+using EducationPortal.Application.Academics.Commands.SetEnrolmentRollNumber;
 using EducationPortal.Application.Academics.Queries.GetClassEnrolments;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Web.Filters;
@@ -10,7 +11,7 @@ namespace EducationPortal.Web.Controllers;
 /// <summary>Enrolments of students in class offerings (ADR-019).</summary>
 [Route("api/Enrolments")]
 [Microsoft.AspNetCore.Authorization.Authorize]
-public class EnrolmentsController(IRequestRules rules, EnrolStudentCommandHandler enrolStudent, PromoteStudentsCommandHandler promoteStudents, GetClassEnrolmentsQueryHandler getClassEnrolments) : ApiControllerBase
+public class EnrolmentsController(IRequestRules rules, EnrolStudentCommandHandler enrolStudent, PromoteStudentsCommandHandler promoteStudents, GetClassEnrolmentsQueryHandler getClassEnrolments, SetEnrolmentRollNumberCommandHandler setEnrolmentRollNumber) : ApiControllerBase
 {
     [HttpPost]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
@@ -20,6 +21,17 @@ public class EnrolmentsController(IRequestRules rules, EnrolStudentCommandHandle
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await enrolStudent.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("roll-numbers")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Set a student's roll number")]
+    [EndpointDescription("Sets or clears (blank) the roll number of an enrolment. The roll number is unique within the class. Needs the Academic setup module and the Edit right on the class's campus.")]
+    public async Task<ActionResult> SetRollNumber(SetEnrolmentRollNumberCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await setEnrolmentRollNumber.Handle(command, cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("promotions")]

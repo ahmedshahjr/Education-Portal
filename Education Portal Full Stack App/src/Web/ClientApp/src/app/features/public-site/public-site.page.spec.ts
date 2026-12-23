@@ -56,6 +56,22 @@ describe('PublicSitePage', () => {
     TestBed.inject(HttpTestingController).expectNone('/api/PublicSite/enquiries');
   });
 
+  it('refuses a child outside 3 to 30 years old and sends nothing', () => {
+    const { fixture, element } = setup(SITE);
+    const component = fixture.componentInstance as unknown as {
+      form: { controls: { dateOfBirth: { errors: unknown } }; patchValue: (value: object) => void };
+    };
+    component.form.patchValue({ dateOfBirth: new Date(new Date().getFullYear() - 2, 0, 1) });
+    fixture.detectChanges();
+
+    expect(component.form.controls.dateOfBirth.errors).toEqual({ childAge: true });
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('The child must be 3 to 30 years old');
+    TestBed.inject(HttpTestingController).expectNone('/api/PublicSite/enquiries');
+  });
+
   it('sends the enquiry with consent and shows its reference', async () => {
     const { fixture, element } = setup(SITE);
     const component = fixture.componentInstance as unknown as {
@@ -64,6 +80,7 @@ describe('PublicSitePage', () => {
     component.form.patchValue({
       campusId: SITE.campuses[0].id,
       childName: 'Ali Khan',
+      dateOfBirth: new Date(new Date().getFullYear() - 8, 4, 1),
       parentName: 'Sara Khan',
       phone: '+92 21 1234567',
       email: 'sara@example.com',

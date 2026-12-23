@@ -103,6 +103,14 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
 
     public DateTimeOffset? ApprovedAt { get; private set; }
 
+    /// <summary>The accountant who marked the run as paid out. Set once, when the run is disbursed.</summary>
+    public string? DisbursedBy { get; private set; }
+
+    public DateTimeOffset? DisbursedAt { get; private set; }
+
+    /// <summary>True once the run is approved or later: its figures are final and it has payslips and a bank file.</summary>
+    public bool IsLocked => Status is PayrollRunStatus.Approved or PayrollRunStatus.Disbursed;
+
     public IReadOnlyList<PayrollLine> Lines => _lines.AsReadOnly();
 
     public IReadOnlyList<PayrollLoanRecovery> LoanRecoveries => _loanRecoveries.AsReadOnly();
@@ -130,6 +138,20 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
         Status = PayrollRunStatus.Approved;
         ApprovedBy = deciderUserId;
         ApprovedAt = approvedAt;
+    }
+
+    /// <summary>Marks an approved run as disbursed (paid out). A draft run is refused, and a disbursed run is never disbursed again.</summary>
+    public void Disburse(string disburserUserId, DateTimeOffset disbursedAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(disburserUserId);
+        if (Status != PayrollRunStatus.Approved)
+        {
+            throw new InvalidOperationException("Only an approved payroll run can be disbursed.");
+        }
+
+        Status = PayrollRunStatus.Disbursed;
+        DisbursedBy = disburserUserId;
+        DisbursedAt = disbursedAt;
     }
 
     /// <summary>A staff member's basic pay for the month.</summary>

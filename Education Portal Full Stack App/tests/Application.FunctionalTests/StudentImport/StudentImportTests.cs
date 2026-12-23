@@ -1,4 +1,6 @@
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Application.StudentDirectory.Dtos;
@@ -78,6 +80,22 @@ public class StudentImportTests : TestBase
 
         await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file }));
         (await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery())).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheImportWhenTheStudentJoiningPeriodIsLocked()
+    {
+        var school = await SetUpSchoolAsync("Import Locked", "import-locked.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.StudentsJoining, CutoffDate = DataLockRules.Today(TimeProvider.System) });
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"));
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new CommitStudentImportCommand { CampusId = campus, Content = file }));
+
+        var directory = await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery());
+        directory.ShouldBeEmpty();
     }
 
     [Test]

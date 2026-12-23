@@ -26,7 +26,7 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
         // For EF Core.
     }
 
-    private OutboxMessage(int schoolId, string recipientAccountId, OutboxChannel channel, string subject, string? body, string sourceKey, DateTimeOffset queuedAt)
+    private OutboxMessage(int schoolId, string recipientAccountId, OutboxChannel channel, string subject, string? body, string sourceKey, DateTimeOffset queuedAt, EventAudience? audience)
     {
         SchoolId = schoolId;
         RecipientAccountId = recipientAccountId;
@@ -34,12 +34,16 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
         Subject = subject;
         Body = body;
         SourceKey = sourceKey;
+        Audience = audience;
         Status = OutboxStatus.Queued;
         NextAttemptAt = queuedAt;
     }
 
-    /// <summary>Queues a message for one account. Times are stored in UTC.</summary>
-    public static OutboxMessage Queue(int schoolId, string recipientAccountId, OutboxChannel channel, string subject, string? body, string sourceKey, DateTimeOffset queuedAt)
+    /// <summary>
+    /// Queues a message for one account. Times are stored in UTC. <paramref name="audience"/> is the audience of a broadcast
+    /// (the list of broadcasts shows it); other messages leave it null.
+    /// </summary>
+    public static OutboxMessage Queue(int schoolId, string recipientAccountId, OutboxChannel channel, string subject, string? body, string sourceKey, DateTimeOffset queuedAt, EventAudience? audience = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentException.ThrowIfNullOrWhiteSpace(recipientAccountId);
@@ -54,7 +58,12 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
             throw new ArgumentOutOfRangeException(nameof(channel), channel, "Not a channel.");
         }
 
-        return new OutboxMessage(schoolId, recipientAccountId, channel, subject.Trim(), string.IsNullOrWhiteSpace(body) ? null : body.Trim(), sourceKey, queuedAt.ToUniversalTime());
+        if (audience is not null && !Enum.IsDefined(audience.Value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(audience), audience, "Not an audience.");
+        }
+
+        return new OutboxMessage(schoolId, recipientAccountId, channel, subject.Trim(), string.IsNullOrWhiteSpace(body) ? null : body.Trim(), sourceKey, queuedAt.ToUniversalTime(), audience);
     }
 
     /// <summary>The wait before the next attempt after a failure: 2 minutes after the first, 4 after the second.</summary>
@@ -131,6 +140,9 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
     public string? Body { get; private set; }
 
     public string SourceKey { get; private set; } = string.Empty;
+
+    /// <summary>The audience of the broadcast this message belongs to; null for other messages and for broadcasts queued before it was stored.</summary>
+    public EventAudience? Audience { get; private set; }
 
     public OutboxStatus Status { get; private set; }
 

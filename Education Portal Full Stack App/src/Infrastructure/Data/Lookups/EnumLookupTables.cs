@@ -97,6 +97,7 @@ public static class EnumLookupTables
         Map<OutboxMessage, OutboxChannel>(builder, Tables[59], m => m.Channel);
         Map<OutboxMessage, OutboxStatus>(builder, Tables[60], m => m.Status);
         Reference<OutboxMessage, OutboxChannel?>(builder, m => m.DeliveredVia);
+        Reference<OutboxMessage, EventAudience?>(builder, m => m.Audience);
         Map<LibraryBookCopy, LibraryCopyStatus>(builder, Tables[61], c => c.Status);
         Map<LibraryLoan, LibraryBorrowerType>(builder, Tables[62], l => l.BorrowerType);
         Map<AttendanceMark, AttendanceStatus>(builder, Tables[63], m => m.Status);

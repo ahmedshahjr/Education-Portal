@@ -103,11 +103,19 @@ public class AdmissionEnquiryConfiguration : IEntityTypeConfiguration<AdmissionE
         // Two approvals of one enquiry at once: the second save fails and the handler answers with the first student (EDP-29).
         builder.Property(o => o.Version).IsConcurrencyToken();
 
+        // The reference code is unique per school, so two creates can never hand out the same number (EDP-28).
+        builder.Property(e => e.Code).IsRequired().HasMaxLength(EnquiryCode.Length);
+        builder.HasIndex(e => new { e.SchoolId, e.Code }).IsUnique();
+
         builder.Property(e => e.ChildName).IsRequired().HasMaxLength(AdmissionEnquiry.NameMaxLength);
         builder.Property(e => e.ParentName).IsRequired().HasMaxLength(AdmissionEnquiry.NameMaxLength);
         builder.Property(e => e.Phone).IsRequired().HasMaxLength(ContactRules.PhoneMaxLength);
         builder.Property(e => e.Email).HasMaxLength(ContactRules.EmailMaxLength);
         builder.Property(e => e.Message).HasMaxLength(AdmissionEnquiry.MessageMaxLength);
+
+        // Nullable in the database: rows saved before the date of birth was collected are not back-filled (EDP-28).
+        // The create use cases require it for every new enquiry.
+        builder.Property(e => e.DateOfBirth);
 
         // The school's inbox: newest first, filtered by status.
         builder.HasIndex(e => new { e.SchoolId, e.Status, e.SubmittedAt });
@@ -128,6 +136,7 @@ public class EnquiryFollowUpConfiguration : IEntityTypeConfiguration<EnquiryFoll
 
         builder.Property(f => f.Note).IsRequired().HasMaxLength(EnquiryFollowUp.NoteMaxLength);
         builder.HasIndex(f => new { f.EnquiryId, f.OccurredAt });
+        builder.HasIndex(f => new { f.EnquiryId, f.ScheduledFor });
     }
 }
 
