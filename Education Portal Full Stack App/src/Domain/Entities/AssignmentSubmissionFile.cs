@@ -3,8 +3,9 @@ using EducationPortal.Domain.Common;
 namespace EducationPortal.Domain.Entities;
 
 /// <summary>
-/// The one current file a student uploaded for a homework submission (EDP-61, table <c>lms.AssignmentSubmissionFiles</c>). A new upload
-/// replaces the old row. The bytes are stored in the database for now, behind <c>IHomeworkFileStore</c>, so the storage can move later.
+/// One file a student uploaded for a homework submission (EDP-61, table <c>lms.AssignmentSubmissionFiles</c>). A submission keeps up to
+/// <see cref="HomeworkFileRules.MaxFiles"/> files. The bytes are stored in the database for now, behind <c>IHomeworkFileStore</c>, so the
+/// storage can move later.
 /// </summary>
 public class AssignmentSubmissionFile : BaseAuditableEntity, ITenantOwned
 {
@@ -33,7 +34,7 @@ public class AssignmentSubmissionFile : BaseAuditableEntity, ITenantOwned
 
         if (content.Length is 0 or > HomeworkFileRules.MaxBytes)
         {
-            throw new ArgumentOutOfRangeException(nameof(content), "A homework file is between 1 byte and 5 MB.");
+            throw new ArgumentOutOfRangeException(nameof(content), "A homework file is between 1 byte and 10 MB.");
         }
 
         var contentType = HomeworkFileRules.DetectContentType(content)

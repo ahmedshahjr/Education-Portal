@@ -1417,6 +1417,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A homework takes at most three files. Remove one before you upload another..
+        /// </summary>
+        internal static string HomeworkFileLimit {
+            get {
+                return ResourceManager.GetString("HomeworkFileLimit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This homework is handed in on paper, so no file is uploaded.
         /// </summary>
         internal static string HomeworkNotUploadable {

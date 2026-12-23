@@ -63,7 +63,7 @@
                         type="file"
                         class="student-homework__file-input"
                         [accept]="fileAccept"
-                        [disabled]="uploadingId() === item.id"
+                        [disabled]="uploadingId() === item.id || filesOf(item.id).length >= maxFiles"
                         (change)="chooseFile(item, $event)"
                         i18n-aria-label="@@studentHomework.chooseFileLabel"
                         aria-label="Choose a file to upload for this homework"
@@ -71,13 +71,11 @@
                       @if (uploadingId() === item.id) {
                         <span class="student-homework__uploading" i18n="@@studentHomework.uploading">Uploading…</span>
                       }
-                      <button
-                        mat-stroked-button
-                        type="button"
-                        [disabled]="downloadingId() === item.id"
-                        (click)="downloadFile(item)"
-                        i18n="@@studentHomework.downloadMine"
-                      >Download my file</button>
+                      @for (file of filesOf(item.id); track file.id) {
+                        <button mat-stroked-button type="button" [disabled]="downloadingId() === item.id" (click)="downloadFile(item, file)">{{ file.fileName }}</button>
+                      } @empty {
+                        <span class="student-homework__uploading" i18n="@@studentHomework.noFileYet">No file uploaded yet.</span>
+                      }
                     </div>
                   } @else {
                     <span i18n="@@studentHomework.modePhysical">Written in notebook</span>

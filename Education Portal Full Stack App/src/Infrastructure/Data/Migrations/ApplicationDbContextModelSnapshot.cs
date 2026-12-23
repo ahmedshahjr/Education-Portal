@@ -662,8 +662,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("SubmissionId");
 
-                    b.HasIndex("SchoolId", "SubmissionId")
-                        .IsUnique();
+                    b.HasIndex("SchoolId", "SubmissionId");
 
                     b.HasIndex("TenantId", "SchoolId");
 

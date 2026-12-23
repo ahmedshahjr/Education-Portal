@@ -62,10 +62,10 @@ public class GetAssignmentSubmissionsTests : TestBase
         var rows = await TestApp.SendAsync<IReadOnlyList<AssignmentSubmissionDto>>(new GetAssignmentSubmissionsQuery { AssignmentId = setUp.AssignmentId });
 
         var ali = rows.Single(r => r.StudentId == setUp.Ali);
-        ali.HasFile.ShouldBeTrue();
+        ali.Files.Count.ShouldBe(1);
         ali.SubmittedAt.ShouldNotBeNull();
         var sara = rows.Single(r => r.StudentId == setUp.Sara);
-        sara.HasFile.ShouldBeFalse();
+        sara.Files.ShouldBeEmpty();
         sara.SubmittedAt.ShouldBeNull();
     }
 

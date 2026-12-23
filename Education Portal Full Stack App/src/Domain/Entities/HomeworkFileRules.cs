@@ -7,6 +7,9 @@ namespace EducationPortal.Domain.Entities;
 public static class HomeworkFileRules
 {
     public const int MaxBytes = 10 * 1024 * 1024;
+
+    /// <summary>The most files a student may hand in for one homework (EDP-61, raised on 2026-12-23).</summary>
+    public const int MaxFiles = 3;
     public const int FileNameMaxLength = 200;
 
     private static readonly byte[] PdfSignature = "%PDF-"u8.ToArray();
