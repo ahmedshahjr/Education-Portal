@@ -49,3 +49,8 @@ export const SPLIT_MAX_COUNT = 6;
 export function canSplitInvoice(invoice: FeeInvoiceDto): boolean {
   return invoice.status === FeeInvoiceStatus.Issued;
 }
+
+/** An invoice that is not voided and still owes money can be collected at the counter. */
+export function canCollectInvoice(invoice: FeeInvoiceDto): boolean {
+  return invoice.balance > 0 && invoice.status !== FeeInvoiceStatus.Voided;
+}

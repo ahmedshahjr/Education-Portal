@@ -79,7 +79,16 @@ public class GetFeeInvoicesQueryHandler
                 i.Paid,
                 i.Balance,
                 i.Status,
-                p.FirstName + " " + p.LastName))
+                p.FirstName + " " + p.LastName,
+                (from e in _context.Enrolments.AsNoTracking()
+                 join o in _context.ClassOfferings.AsNoTracking() on e.ClassOfferingId equals o.Id
+                 join sec in _context.Sections.AsNoTracking() on o.Id equals sec.ClassOfferingId
+                 where e.StudentUserDetailsId == i.StudentUserDetailsId
+                     && e.Status == EnrolmentStatus.Active
+                     && o.AcademicYear == i.AcademicYear
+                     && o.CampusId == i.CampusId
+                 orderby sec.Name
+                 select sec.Name).FirstOrDefault()))
             .ToListAsync(cancellationToken);
     }
 }

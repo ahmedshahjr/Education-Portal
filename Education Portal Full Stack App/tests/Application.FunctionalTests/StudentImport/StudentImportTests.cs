@@ -207,6 +207,44 @@ public class StudentImportTests : TestBase
     }
 
     [Test]
+    public async Task ShouldFilterTheHistoryByOutcomeAndImportDate()
+    {
+        var school = await SetUpSchoolAsync("History Filters", "history-filters.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan")) });
+        var badRow = TestWorkbook.ValidRow("Omar", "Farooq");
+        badRow[StudentImportColumns.DateOfBirth] = "15/09/2015";
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(badRow) }));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var refused = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { Outcome = StudentImportOutcome.Refused });
+        refused.ShouldHaveSingleItem().Outcome.ShouldBe(StudentImportOutcome.Refused);
+
+        var today2 = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { ImportedFrom = today, ImportedTo = today });
+        today2.Count.ShouldBe(2);
+
+        var tomorrow = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { ImportedFrom = today.AddDays(1) });
+        tomorrow.ShouldBeEmpty();
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { ImportedFrom = today.AddDays(1), ImportedTo = today }));
+    }
+
+    [Test]
+    public async Task ShouldNameTheUserWhoUploadedEachImport()
+    {
+        var school = await SetUpSchoolAsync("History Uploader", "history-uploader.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan")) });
+
+        var history = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery());
+        history.ShouldHaveSingleItem().UploadedBy.ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Test]
     public async Task ShouldHideAnotherSchoolsImportsAndReports()
     {
         var one = await SetUpSchoolAsync("History Isolation One", "history-iso-one.localhost");
