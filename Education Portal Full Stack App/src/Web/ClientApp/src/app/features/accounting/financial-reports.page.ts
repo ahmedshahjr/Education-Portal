@@ -6,6 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -51,6 +52,9 @@ export class FinancialReportsPage {
   private readonly statements = inject(FinancialStatementsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  /** The account a chart row asked to see; its ledger opens once the statement loads (EDP-44). */
+  private readonly focusAccountId = signal<string | null>(null);
 
   protected readonly kinds = Object.values(FinancialStatementKind);
   protected readonly campuses = signal<CampusDto[]>([]);
@@ -74,6 +78,18 @@ export class FinancialReportsPage {
       next: (campuses) => this.campuses.set(campuses),
       error: (error: unknown) => this.errors.set(problemMessages(error)),
     });
+
+    const account = this.route.snapshot.queryParamMap.get('account');
+    if (account) {
+      this.focusAccountId.set(account);
+      const today = new Date();
+      const current = this.form.getRawValue();
+      this.form.patchValue({
+        from: current.from ?? new Date(today.getFullYear(), 0, 1),
+        to: current.to ?? today,
+      });
+      this.run();
+    }
   }
 
   /** Builds the statement for the chosen kind and period. The server refuses a period that ends before it starts. */
@@ -99,6 +115,7 @@ export class FinancialReportsPage {
         next: (statement) => {
           this.statement.set(statement);
           this.loading.set(false);
+          this.openFocusedLedger(statement);
         },
         error: (error: unknown) => {
           this.statement.set(null);
@@ -126,6 +143,23 @@ export class FinancialReportsPage {
         next: (ledger) => this.ledger.set(ledger),
         error: (error: unknown) => this.errors.set(problemMessages(error)),
       });
+  }
+
+  /** Opens the ledger of the account a chart row asked for, if the statement has it. */
+  private openFocusedLedger(statement: FinancialStatementDto): void {
+    const focus = this.focusAccountId();
+    if (!focus) {
+      return;
+    }
+    this.focusAccountId.set(null);
+    const row = statement.rows.find((r) => r.accountId === focus);
+    if (row) {
+      this.openLedger(row);
+    } else {
+      this.errors.set([
+        $localize`:@@accounting.noPostingsForAccount:This account has no posted vouchers in this period.`,
+      ]);
+    }
   }
 
   protected closeLedger(): void {
