@@ -72,7 +72,7 @@ public class GetPayslipQueryHandler
 
         await _campusAccess.EnsureCampusAsync(run.CampusId, ModuleCode.HrPayroll, AccessRight.View, cancellationToken);
 
-        if (run.Status != PayrollRunStatus.Approved)
+        if (!run.IsLocked)
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException(
                 [new ValidationFailure(nameof(request.RunId), ValidationMessages.PayslipRunNotApproved)]);

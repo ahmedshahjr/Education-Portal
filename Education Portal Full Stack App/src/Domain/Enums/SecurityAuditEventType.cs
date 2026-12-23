@@ -234,4 +234,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A fee invoice was voided (EDP-41). Records the invoice's id, never the reason or the student.</summary>
     FeeInvoiceVoided = 80,
+
+    /// <summary>An approved payroll run was marked as disbursed (EDP-59). Records the run's id, never the amounts or the bank accounts.</summary>
+    PayrollRunDisbursed = 81,
 }

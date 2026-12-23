@@ -961,4 +961,10 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>ہوم ورک میں زیادہ سے زیادہ تین فائلیں ہو سکتی ہیں۔ دوسری فائل اپ لوڈ کرنے سے پہلے ایک فائل ہٹائیں۔</value>
   </data>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>پے رول رن صرف منظور ہونے کے بعد ہی ادا شدہ کے طور پر نشان زد ہو سکتا ہے۔</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>یہ پے رول رن پہلے ہی ادا شدہ ہے۔</value>
+  </data>
 </root>

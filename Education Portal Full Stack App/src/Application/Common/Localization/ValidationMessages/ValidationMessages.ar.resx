@@ -961,4 +961,10 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>يقبل الواجب ثلاثة ملفات كحد أقصى. احذف ملفًا قبل رفع آخر.</value>
   </data>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>لا يمكن تعليم مسير الرواتب كمصروف إلا بعد اعتماده.</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>تم صرف مسير الرواتب هذا من قبل.</value>
+  </data>
 </root>

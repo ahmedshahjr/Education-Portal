@@ -5148,6 +5148,13 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("DisbursedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisbursedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
 
@@ -10767,6 +10774,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 2,
                             Name = "Approved"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Disbursed"
                         });
                 });
 
@@ -11418,6 +11430,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 80,
                             Name = "FeeInvoiceVoided"
+                        },
+                        new
+                        {
+                            Id = 81,
+                            Name = "PayrollRunDisbursed"
                         });
                 });
 

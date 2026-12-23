@@ -961,4 +961,10 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>A homework takes at most three files. Remove one before you upload another.</value>
   </data>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>Only an approved payroll run can be marked as disbursed.</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>This payroll run has already been disbursed.</value>
+  </data>
 </root>

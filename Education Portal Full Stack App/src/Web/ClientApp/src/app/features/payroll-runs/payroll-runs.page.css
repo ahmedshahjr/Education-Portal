@@ -34,6 +34,10 @@
   font-weight: 600;
 }
 
+.mm-payroll__status--disbursed {
+  color: var(--mm-primary, inherit);
+}
+
 .mm-payroll__totals {
   margin-block: var(--mm-space-2, 8px);
 }
