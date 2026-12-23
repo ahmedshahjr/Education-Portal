@@ -19,6 +19,9 @@ public record GetFeeConcessionsQuery
     public FeeConcessionStatus? Status { get; init; }
 
     public FeeConcessionKind? Kind { get; init; }
+
+    /// <summary>Only the concessions of this academic year, such as 2026-27.</summary>
+    public string? AcademicYear { get; init; }
 }
 
 public class GetFeeConcessionsQueryHandler
@@ -58,6 +61,12 @@ public class GetFeeConcessionsQueryHandler
             query = query.Where(c => c.Kind == kind);
         }
 
+        if (!string.IsNullOrWhiteSpace(request.AcademicYear))
+        {
+            var year = request.AcademicYear.Trim();
+            query = query.Where(c => c.AcademicYear == year);
+        }
+
         var rows = await (
             from c in query
             join p in _context.UserDetails.AsNoTracking() on c.StudentUserDetailsId equals p.Id
@@ -69,6 +78,7 @@ public class GetFeeConcessionsQueryHandler
                 c.PublicId,
                 StudentId = p.PublicId,
                 CampusId = campus.PublicId,
+                c.AcademicYear,
                 c.Kind,
                 c.Status,
                 c.DiscountType,
@@ -98,6 +108,7 @@ public class GetFeeConcessionsQueryHandler
                 r.PublicId,
                 r.StudentId,
                 r.CampusId,
+                r.AcademicYear,
                 r.Kind,
                 r.Status,
                 r.DiscountType,

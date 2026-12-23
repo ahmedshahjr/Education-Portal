@@ -14,6 +14,7 @@ public class FeeConcessionConfiguration : IEntityTypeConfiguration<FeeConcession
         builder.HasOne<UserDetails>().WithMany().HasForeignKey(c => c.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(c => c.Value).HasPrecision(18, 4);
+        builder.Property(c => c.AcademicYear).IsRequired().HasMaxLength(FeeConcession.AcademicYearMaxLength);
         builder.Property(c => c.Reason).IsRequired().HasMaxLength(FeeConcession.ReasonMaxLength);
         builder.Property(c => c.ProposedBy).IsRequired().HasMaxLength(FeeConcession.UserIdMaxLength);
         builder.Property(c => c.DecisionBy).HasMaxLength(FeeConcession.UserIdMaxLength);

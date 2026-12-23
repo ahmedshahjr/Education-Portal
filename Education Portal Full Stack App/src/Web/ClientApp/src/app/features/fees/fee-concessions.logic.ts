@@ -3,6 +3,9 @@ import { FeeConcessionKind, FeeConcessionStatus, FeeDiscountType } from '../../w
 /** Limit of the reason of a concession, the same as the server's (FeeConcession). The form checks it before any request. */
 export const CONCESSION_REASON_MAX_LENGTH = 500;
 
+/** Limit of the academic year of a concession, the same as the server's (FeeConcession.AcademicYearMaxLength). */
+export const CONCESSION_ACADEMIC_YEAR_MAX_LENGTH = 9;
+
 /** A percentage discount cannot be more than the whole fee, the same as the server's rule. */
 export const CONCESSION_MAX_PERCENT = 100;
 

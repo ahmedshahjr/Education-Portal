@@ -3126,6 +3126,10 @@
     "fees.schedule.cloneNextYear": "اگلے سال میں نقل کریں",
     "fees.schedule.cloned": "فیس کے شیڈول اگلے سال میں نقل کر دیے گئے ہیں۔",
     "fees.head.ledger": "منسلک لیجر اکاؤنٹ",
-    "fees.head.ledgerNone": "ابھی کوئی اکاؤنٹ نہیں"
+    "fees.head.ledgerNone": "ابھی کوئی اکاؤنٹ نہیں",
+    "fees.concession.colYear": "تعلیمی سال",
+    "fees.concession.filterYear": "تعلیمی سال",
+    "fees.concession.academicYear": "تعلیمی سال",
+    "fees.concession.academicYearError": "تعلیمی سال 9 حروف تک درج کریں، جیسے 2026-27۔"
   }
 }

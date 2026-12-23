@@ -13,6 +13,7 @@ public class FeeConcession : BaseAuditableEntity, ITenantOwned
 {
     public const int ReasonMaxLength = 500;
     public const int UserIdMaxLength = 450;
+    public const int AcademicYearMaxLength = 9;
 
     private FeeConcession()
     {
@@ -37,6 +38,7 @@ public class FeeConcession : BaseAuditableEntity, ITenantOwned
         decimal value,
         DateOnly validFrom,
         DateOnly validTo,
+        string academicYear,
         string reason,
         IReadOnlyCollection<int> feeHeadIds,
         string proposedBy)
@@ -67,6 +69,12 @@ public class FeeConcession : BaseAuditableEntity, ITenantOwned
             throw new ArgumentException("The valid-to date is before the valid-from date.", nameof(validTo));
         }
 
+        ArgumentException.ThrowIfNullOrWhiteSpace(academicYear);
+        if (academicYear.Trim().Length > AcademicYearMaxLength)
+        {
+            throw new ArgumentException($"An academic year is at most {AcademicYearMaxLength} characters.", nameof(academicYear));
+        }
+
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         if (reason.Trim().Length > ReasonMaxLength)
         {
@@ -88,6 +96,7 @@ public class FeeConcession : BaseAuditableEntity, ITenantOwned
             Value = value,
             ValidFrom = validFrom,
             ValidTo = validTo,
+            AcademicYear = academicYear.Trim(),
             Status = FeeConcessionStatus.Pending,
             Reason = reason.Trim(),
             ProposedBy = proposedBy,
@@ -119,6 +128,9 @@ public class FeeConcession : BaseAuditableEntity, ITenantOwned
     public DateOnly ValidFrom { get; private set; }
 
     public DateOnly ValidTo { get; private set; }
+
+    /// <summary>The academic year the concession is for, such as 2026-27. Set when it is proposed; rows saved before it existed have none.</summary>
+    public string AcademicYear { get; private set; } = string.Empty;
 
     public string Reason { get; private set; }
 

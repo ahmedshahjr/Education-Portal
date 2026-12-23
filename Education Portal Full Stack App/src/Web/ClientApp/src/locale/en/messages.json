@@ -3142,6 +3142,10 @@
     "fees.schedule.cloneNextYear": "Clone to next year",
     "fees.schedule.cloned": "The fee schedules are copied to the next year.",
     "fees.head.ledger": "Linked GL account",
-    "fees.head.ledgerNone": "No account yet"
+    "fees.head.ledgerNone": "No account yet",
+    "fees.concession.colYear": "Academic year",
+    "fees.concession.filterYear": "Academic year",
+    "fees.concession.academicYear": "Academic year",
+    "fees.concession.academicYearError": "Enter an academic year up to 9 characters, such as 2026-27."
   }
 }
