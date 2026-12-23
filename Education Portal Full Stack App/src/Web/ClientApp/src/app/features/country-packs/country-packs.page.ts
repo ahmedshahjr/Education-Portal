@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -43,6 +44,8 @@ export class CountryPacksPage {
   /** The status filter: all packs, only the Active ones (bindable), or only the Deprecated ones. */
   protected readonly statusFilter = new FormControl<'all' | 'active' | 'deprecated'>('all', { nonNullable: true });
 
+  private readonly router = inject(Router);
+
   protected readonly rows = computed<readonly CountryPackRow[]>(() => {
     const filter = this.statusFilter.value;
     return (this.packs() ?? [])
@@ -63,6 +66,11 @@ export class CountryPacksPage {
 
   constructor() {
     this.load();
+  }
+
+  /** Opens the detail view of the pack version the row shows (EDP-26, section 4). */
+  protected open(row: CountryPackRow): void {
+    void this.router.navigate(['/country-packs', row.pack.code, row.pack.version]);
   }
 
   protected load(): void {

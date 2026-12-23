@@ -47,6 +47,10 @@
         i18n-emptyDescription="@@fees.noInvoicesDescription"
       />
 
+      @if (documentTerms().length) {
+        <p class="fee-invoices__terms" i18n="@@fees.documentTerms">Documents this school issues: {{ documentTerms().join(', ') }}</p>
+      }
+
       <h2 class="fee-invoices__heading" i18n="@@fees.billHeading">Bill a period</h2>
       <form class="fee-invoices__form" [formGroup]="billForm" (ngSubmit)="bill()">
         <mat-form-field appearance="outline">
