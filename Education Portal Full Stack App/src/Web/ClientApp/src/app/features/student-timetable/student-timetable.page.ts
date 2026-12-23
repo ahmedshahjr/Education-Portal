@@ -1,7 +1,7 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { forkJoin } from 'rxjs';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
@@ -22,7 +22,7 @@ export interface WeekDay {
  */
 @Component({
   selector: 'app-student-timetable-page',
-  imports: [DatePipe, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent],
+  imports: [LocalDatePipe, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-timetable.page.html',
   styleUrl: './student-timetable.page.css',

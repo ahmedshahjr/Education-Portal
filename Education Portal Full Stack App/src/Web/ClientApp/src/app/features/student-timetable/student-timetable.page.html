@@ -58,7 +58,7 @@
     @for (day of days; track day.date.getTime()) {
       <mat-card class="mm-card mm-elevated student-timetable__day-card">
         <mat-card-content>
-          <h3 class="student-timetable__day">{{ day.date | date: 'EEEE, d MMM' }}</h3>
+          <h3 class="student-timetable__day">{{ day.date | localDate }}</h3>
           @if (day.lessons.length === 0) {
             <p class="student-timetable__none" i18n="@@studentTimetable.weekNone">No lessons</p>
           } @else {
