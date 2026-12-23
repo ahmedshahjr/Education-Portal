@@ -275,6 +275,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'bank-reconciliation',
+        canActivate: [
+          moduleGuard(MODULE_CODES.accounting),
+          rightsGuard(MODULE_CODES.accounting, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/accounting/bank-reconciliation.page').then(
+            (m) => m.BankReconciliationPage,
+          ),
+      },
+      {
         path: 'financial-reports',
         canActivate: [
           moduleGuard(MODULE_CODES.accounting),

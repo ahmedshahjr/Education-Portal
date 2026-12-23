@@ -2535,5 +2535,27 @@
     "myChildren.leaveStatusApproved": "موافق عليه",
     "myChildren.leaveStatusRejected": "مرفوض",
     "myChildren.leaveStatusPending": "في انتظار المدرسة"
-  }
+  },
+  "reconcile.title": "تسوية البنك وبوابة الدفع",
+  "reconcile.checkTitle": "التسوية",
+  "reconcile.campus": "الفرع",
+  "reconcile.allCampuses": "كل الفروع",
+  "reconcile.asAt": "حتى تاريخ",
+  "reconcile.check": "تحقق من التسوية",
+  "reconcile.booked": "المسجل خارج حساب المقاصة",
+  "reconcile.recorded": "المسجل من الكشوف",
+  "reconcile.drift": "الفرق",
+  "reconcile.reconciled": "تمت التسوية: الفرق صفر.",
+  "reconcile.notReconciled": "لم تتم التسوية: سجّل الدفعات الناقصة أو راجع السندات.",
+  "reconcile.recordTitle": "تسجيل دفعة",
+  "reconcile.campusRequired": "اختر فرعًا.",
+  "reconcile.reference": "مرجع الكشف",
+  "reconcile.referenceRequired": "أدخل المرجع من الكشف.",
+  "reconcile.referenceTooLong": "المرجع 60 حرفًا كحد أقصى.",
+  "reconcile.paidOn": "تاريخ الدفع",
+  "reconcile.amount": "المبلغ",
+  "reconcile.amountInvalid": "يجب أن يكون المبلغ أكبر من صفر.",
+  "reconcile.record": "تسجيل الدفعة",
+  "reconcile.recordedOk": "تم تسجيل الدفعة.",
+  "nav.bankReconciliation": "تسوية البنك"
 }
