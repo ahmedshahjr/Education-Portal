@@ -120,6 +120,10 @@ public interface IApplicationDbContext
 
     DbSet<HostelRoom> HostelRooms { get; }
 
+    DbSet<HostelBedAllocation> HostelBedAllocations { get; }
+
+    DbSet<HostelBuildingWarden> HostelBuildingWardens { get; }
+
     DbSet<Assignment> Assignments { get; }
 
     DbSet<AssignmentSubmission> AssignmentSubmissions { get; }
