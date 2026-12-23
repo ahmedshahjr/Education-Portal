@@ -196,7 +196,7 @@ export class StudentDirectoryPage {
     this.statusBusy.set(true);
     this.statusErrors.set([]);
     this.client
-      .changeStatusPOST(
+      .changeStatus(
         p.id,
         new ChangeStudentStatusCommand({ studentId: p.id, status: value.status, reason: value.reason.trim(), effectiveDate: effective ?? undefined }),
       )

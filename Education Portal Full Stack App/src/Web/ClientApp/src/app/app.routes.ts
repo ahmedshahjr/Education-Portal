@@ -283,6 +283,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'sync-conflicts',
+        canActivate: [
+          moduleGuard(MODULE_CODES.offlineSync),
+          rightsGuard(MODULE_CODES.offlineSync, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/sync-conflicts/sync-conflicts.page').then(
+            (m) => m.SyncConflictsPage,
+          ),
+      },
+      {
         path: 'chart-of-accounts',
         canActivate: [
           moduleGuard(MODULE_CODES.accounting),

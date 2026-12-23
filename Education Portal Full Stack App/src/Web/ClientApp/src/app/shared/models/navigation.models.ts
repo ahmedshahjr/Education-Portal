@@ -14,6 +14,7 @@ export type AppIconName =
   | 'shopping-cart'
   | 'phone'
   | 'book-open'
+  | 'refresh-cw'
   | 'users'
   | 'file-text'
   | 'ticket'

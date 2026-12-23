@@ -1,5 +1,5 @@
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
-import { LibraryBorrowerType, LibraryCopyStatus } from '../../web-api-client';
+import { LibraryBorrowerType, LibraryCopyStatus, LibraryLoanStatus } from '../../web-api-client';
 
 /** Field limits of the library, the same as the server's (LibraryBook, LibraryBookCopy, LibraryLoan). The forms check them first. */
 export const TITLE_MAX_LENGTH = 200;
@@ -42,6 +42,11 @@ export function copyStatusLabel(status: LibraryCopyStatus): string {
     case LibraryCopyStatus.Damaged:
       return $localize`:@@library.status.damaged:Damaged`;
   }
+}
+
+/** A loan status as a word for the badge in the loans list, in the page's language. */
+export function loanStatusLabel(status: LibraryLoanStatus): string {
+  return status === LibraryLoanStatus.Overdue ? $localize`:@@library.loanStatus.overdue:Overdue` : $localize`:@@library.status.issued:Issued`;
 }
 
 /** A calendar date (`DateOnly`, sent as midnight UTC) as `yyyy-MM-dd` for the list, or null when there is none. */
