@@ -618,6 +618,9 @@
   <data name="StudentImportNoRows" xml:space="preserve">
     <value>لا توجد صفوف طلاب في الملف.</value>
   </data>
+  <data name="StudentImportFormulaCell" xml:space="preserve">
+    <value>تبدأ هذه الخلية بحرف صيغة (=، @، + أو -)، لذلك يُرفض الصف.</value>
+  </data>
   <data name="StudentImportRequired" xml:space="preserve">
     <value>هذه الخلية مطلوبة.</value>
   </data>

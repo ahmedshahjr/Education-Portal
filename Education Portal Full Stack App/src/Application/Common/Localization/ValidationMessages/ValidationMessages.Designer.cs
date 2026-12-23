@@ -2100,6 +2100,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This cell starts with a formula character (=, @, + or -), so the row is refused..
+        /// </summary>
+        internal static string StudentImportFormulaCell {
+            get {
+                return ResourceManager.GetString("StudentImportFormulaCell", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This cell is required..
         /// </summary>
         internal static string StudentImportRequired {
