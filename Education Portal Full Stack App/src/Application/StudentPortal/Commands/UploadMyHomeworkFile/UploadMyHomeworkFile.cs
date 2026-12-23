@@ -73,6 +73,11 @@ public class UploadMyHomeworkFileCommandHandler
 
         var assignmentId = await _context.Assignments.ResolveIdAsync(request.AssignmentId, cancellationToken);
         var assignment = await _context.Assignments.SingleAsync(a => a.Id == assignmentId, cancellationToken);
+        if (assignment.IsClosed)
+        {
+            // A closed assignment takes no more uploads (EDP-61, close and archive).
+            throw new ForbiddenAccessException();
+        }
         await _campusAccess.EnsureCampusAsync(assignment.CampusId, ModuleCode.Lms, AccessRight.View, cancellationToken);
 
         if (assignment.SubmissionMode != AssignmentSubmissionMode.DigitalUpload)

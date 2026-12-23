@@ -95,6 +95,8 @@
           <div class="mm-hw__picks">
             @for (assignment of rows; track assignment.id) {
               <button mat-stroked-button type="button" (click)="openGrading(assignment)">{{ assignment.title }}</button>
+              <button mat-button type="button" [disabled]="assignment.isClosed" (click)="closeHomework(assignment)" i18n="@@homework.close">Close</button>
+              <button mat-button type="button" (click)="archiveHomework(assignment)" i18n="@@homework.archive">Archive</button>
             }
           </div>
         }

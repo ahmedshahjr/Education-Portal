@@ -1,4 +1,6 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Homework.Commands.ArchiveAssignment;
+using EducationPortal.Application.Homework.Commands.CloseAssignment;
 using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Common;
@@ -19,7 +21,9 @@ public class AssignmentsController(
     GetAssignmentsQueryHandler getAssignments,
     GradeAssignmentCommandHandler gradeAssignment,
     GetAssignmentSubmissionsQueryHandler getAssignmentSubmissions,
-    GetSubmissionFileQueryHandler getSubmissionFile) : ApiControllerBase
+    GetSubmissionFileQueryHandler getSubmissionFile,
+    CloseAssignmentCommandHandler closeAssignment,
+    ArchiveAssignmentCommandHandler archiveAssignment) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the assignments of a course")]
@@ -75,6 +79,28 @@ public class AssignmentsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         await gradeAssignment.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("close")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Close an assignment")]
+    [EndpointDescription("Closes an assignment so it takes no more hand-ins. Only the course's teacher or an administrator, for a campus the user is assigned to. Needs the LMS module and the Edit right.")]
+    public async Task<IActionResult> CloseAssignment(CloseAssignmentCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await closeAssignment.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("archive")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Archive an assignment")]
+    [EndpointDescription("Archives an assignment: it leaves the list but its hand-ins are kept. Only the course's teacher or an administrator, for a campus the user is assigned to. Needs the LMS module and the Edit right.")]
+    public async Task<IActionResult> ArchiveAssignment(ArchiveAssignmentCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await archiveAssignment.Handle(command, cancellationToken);
         return NoContent();
     }
 }
