@@ -72,4 +72,7 @@ public record StaffProfileDto
 
     /// <summary>The current monthly salary, set only by an approved salary change (View right on HR &amp; Payroll).</summary>
     public decimal? MonthlySalary { get; init; }
+
+    /// <summary>The monthly allowance paid on top of basic pay (zero when none). Set with the Edit right on HR &amp; Payroll.</summary>
+    public decimal MonthlyAllowance { get; init; }
 }

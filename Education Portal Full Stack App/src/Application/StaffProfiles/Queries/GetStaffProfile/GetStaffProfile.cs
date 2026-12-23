@@ -59,6 +59,7 @@ public class GetStaffProfileQueryHandler
             RegionalStaffIdLast4 = staff.RegionalStaffIdLast4,
             IbanLast4 = staff.IbanLast4,
             MonthlySalary = staff.MonthlySalary,
+            MonthlyAllowance = staff.MonthlyAllowance,
         };
     }
 }

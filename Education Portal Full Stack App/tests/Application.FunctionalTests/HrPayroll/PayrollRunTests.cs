@@ -69,7 +69,7 @@ public class PayrollRunTests : TestBase
             l => l.Basic.ShouldBe(1000m),
             l => l.LoanDeductions.ShouldBe(100m),
             l => l.NetPay.ShouldBe(900m));
-        draft.TotalBasic.ShouldBe(1500m);
+        draft.TotalGross.ShouldBe(1500m);
         draft.TotalDeductions.ShouldBe(100m);
         draft.TotalNet.ShouldBe(1400m);
         draft.CanApprove.ShouldBeFalse("the preparer cannot approve the run");
@@ -161,7 +161,7 @@ public class PayrollRunTests : TestBase
         var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
         draft.Lines.Single(l => l.StaffName == "Hina Staff").ShouldSatisfyAllConditions(
             l => l.Basic.ShouldBe(1000m),
-            l => l.Allowances.ShouldBe(0m, "no allowance model exists yet"),
+            l => l.Allowances.ShouldBe(0m, "no allowance is set for this staff member"),
             l => l.UnpaidLeave.ShouldBe(100m),
             l => l.LoanDeductions.ShouldBe(100m),
             l => l.NetPay.ShouldBe(800m));
@@ -307,7 +307,7 @@ public class PayrollRunTests : TestBase
         var listed = (await RunsAsync(campus)).ShouldHaveSingleItem();
         listed.Id.ShouldBe(run);
         listed.EmployeeCount.ShouldBe(2);
-        listed.TotalBasic.ShouldBe(1500m);
+        listed.TotalGross.ShouldBe(1500m);
         listed.TotalDeductions.ShouldBe(100m);
         listed.TotalNet.ShouldBe(1400m);
         listed.Status.ShouldBe(PayrollRunStatus.Approved);
@@ -1023,6 +1023,7 @@ public class PayrollRunTests : TestBase
         var line = (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Lines.Single();
         line.Allowances.ShouldBe(150m);
         line.NetPay.ShouldBe(1150m);
+        (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).TotalGross.ShouldBe(1150m);
         AsApprover(school);
         await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
         AsAdmin(school);
