@@ -2914,6 +2914,9 @@
     "payrollRuns.column.approvedBy": "اعتمده",
     "payrollRuns.column.status": "الحالة",
     "payrollRuns.column.actions": "الإجراءات",
-    "payrollRuns.notApproved": "لم يُعتمد بعد"
+    "payrollRuns.notApproved": "لم يُعتمد بعد",
+    "payrollRuns.posting.label": "ترحيل دفتر الأستاذ",
+    "payrollRuns.posting.voucher": "قيد الترحيل في دفتر الأستاذ",
+    "payrollRuns.posting.notPosted": "لم يُرحَّل بعد"
   }
 }

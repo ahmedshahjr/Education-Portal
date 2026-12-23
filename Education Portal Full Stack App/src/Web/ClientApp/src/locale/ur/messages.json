@@ -2914,6 +2914,9 @@
     "payrollRuns.column.approvedBy": "منظور کنندہ",
     "payrollRuns.column.status": "حیثیت",
     "payrollRuns.column.actions": "اقدامات",
-    "payrollRuns.notApproved": "ابھی منظور نہیں ہوا"
+    "payrollRuns.notApproved": "ابھی منظور نہیں ہوا",
+    "payrollRuns.posting.label": "جنرل لیجر میں درج",
+    "payrollRuns.posting.voucher": "جنرل لیجر کا واؤچر",
+    "payrollRuns.posting.notPosted": "ابھی تک درج نہیں ہوا"
   }
 }

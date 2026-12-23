@@ -2930,6 +2930,9 @@
     "payrollRuns.column.approvedBy": "Approved by",
     "payrollRuns.column.status": "Status",
     "payrollRuns.column.actions": "Actions",
-    "payrollRuns.notApproved": "Not approved yet"
+    "payrollRuns.notApproved": "Not approved yet",
+    "payrollRuns.posting.label": "Ledger posting",
+    "payrollRuns.posting.voucher": "GL posting voucher",
+    "payrollRuns.posting.notPosted": "Not posted yet"
   }
 }
