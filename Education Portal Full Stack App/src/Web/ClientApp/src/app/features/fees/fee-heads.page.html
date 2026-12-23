@@ -56,6 +56,15 @@
             }
           </mat-select>
         </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.head.ledger">Linked GL account</mat-label>
+          <mat-select formControlName="ledgerAccountId">
+            <mat-option value="" i18n="@@fees.head.ledgerNone">No account yet</mat-option>
+            @for (account of accounts(); track account.id) {
+              <mat-option [value]="account.id">{{ account.code }} {{ account.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
         <button mat-flat-button type="submit" [disabled]="saving()">
           @if (editing()) {
             <span i18n="@@fees.head.save">Save changes</span>

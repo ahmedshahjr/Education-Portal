@@ -2855,6 +2855,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<string>("LastModifiedBy")
                         .HasColumnType("text");
 
+                    b.Property<int?>("LedgerAccountId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2875,6 +2878,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("LedgerAccountId");
 
                     b.HasIndex("TaxClassification");
 
@@ -13891,6 +13896,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.FeeHead", b =>
                 {
+                    b.HasOne("EducationPortal.Domain.Entities.LedgerAccount", "LedgerAccount")
+                        .WithMany()
+                        .HasForeignKey("LedgerAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("EducationPortal.Domain.Entities.School", null)
                         .WithMany()
                         .HasForeignKey("SchoolId")
@@ -13908,6 +13918,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("LedgerAccount");
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.FeeInstallment", b =>

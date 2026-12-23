@@ -3140,6 +3140,8 @@
     "fees.schedule.colCampus": "Campus",
     "fees.concession.colCampus": "Campus",
     "fees.schedule.cloneNextYear": "Clone to next year",
-    "fees.schedule.cloned": "The fee schedules are copied to the next year."
+    "fees.schedule.cloned": "The fee schedules are copied to the next year.",
+    "fees.head.ledger": "Linked GL account",
+    "fees.head.ledgerNone": "No account yet"
   }
 }
