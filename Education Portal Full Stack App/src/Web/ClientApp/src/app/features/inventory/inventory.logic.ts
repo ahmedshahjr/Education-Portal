@@ -5,6 +5,8 @@ export const SERIAL_NUMBER_MAX_LENGTH = 50;
 export const ASSET_NAME_MAX_LENGTH = 100;
 export const ASSET_CATEGORY_MAX_LENGTH = 50;
 export const CONDITION_MAX_LENGTH = 200;
+/** The largest purchase cost, the server's decimal(18,2) limit. */
+export const PURCHASE_COST_MAX = 9999999999999999.99;
 
 /** The status of an asset as text for the badge, in the page's language. */
 export function statusLabel(status: InventoryStatus): string {

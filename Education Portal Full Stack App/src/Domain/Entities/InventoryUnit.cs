@@ -16,6 +16,9 @@ public class InventoryUnit : BaseAuditableEntity, ITenantOwned
 
     public const int CategoryMaxLength = 50;
 
+    /// <summary>The largest purchase cost that fits the decimal(18,2) column.</summary>
+    public const decimal PurchaseCostMax = 9_999_999_999_999_999.99m;
+
     private InventoryUnit()
     {
         // For EF Core.
@@ -34,8 +37,19 @@ public class InventoryUnit : BaseAuditableEntity, ITenantOwned
         Status = InventoryStatus.Available;
     }
 
-    /// <summary>Registers an asset as available. The serial number (asset tag) is unique per campus; name and category are required.</summary>
-    public static InventoryUnit Register(int schoolId, int campusId, string serialNumber, string name, string category)
+    /// <summary>
+    /// Registers an asset as available. The serial number (asset tag) is unique per campus; name and category are required.
+    /// The purchase cost, purchase date and warranty expiry are optional; a warranty cannot end before the purchase.
+    /// </summary>
+    public static InventoryUnit Register(
+        int schoolId,
+        int campusId,
+        string serialNumber,
+        string name,
+        string category,
+        decimal? purchaseCost = null,
+        DateOnly? purchasedOn = null,
+        DateOnly? warrantyExpiresOn = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -49,8 +63,24 @@ public class InventoryUnit : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfGreaterThan(serial.Length, SerialNumberMaxLength, nameof(serialNumber));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(itemName.Length, NameMaxLength, nameof(name));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(itemCategory.Length, CategoryMaxLength, nameof(category));
+        if (purchaseCost is { } cost)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(cost, nameof(purchaseCost));
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(cost, PurchaseCostMax, nameof(purchaseCost));
+        }
 
-        return new InventoryUnit(schoolId, campusId, serial, itemName, itemCategory);
+        if (purchasedOn is { } bought && warrantyExpiresOn is { } warranty && warranty < bought)
+        {
+            throw new ArgumentOutOfRangeException(nameof(warrantyExpiresOn), "The warranty cannot end before the purchase.");
+        }
+
+        var unit = new InventoryUnit(schoolId, campusId, serial, itemName, itemCategory)
+        {
+            PurchaseCost = purchaseCost,
+            PurchasedOn = purchasedOn,
+            WarrantyExpiresOn = warrantyExpiresOn,
+        };
+        return unit;
     }
 
     public int SchoolId { get; private set; }
@@ -64,6 +94,15 @@ public class InventoryUnit : BaseAuditableEntity, ITenantOwned
     public string Category { get; private set; }
 
     public InventoryStatus Status { get; private set; }
+
+    /// <summary>What the school paid for the asset, when recorded.</summary>
+    public decimal? PurchaseCost { get; private set; }
+
+    /// <summary>The date of purchase, when recorded (a date without a time).</summary>
+    public DateOnly? PurchasedOn { get; private set; }
+
+    /// <summary>The last day of the warranty, when recorded.</summary>
+    public DateOnly? WarrantyExpiresOn { get; private set; }
 
     /// <summary>The staff member holding the unit, set only while <see cref="InventoryStatus.Issued"/>.</summary>
     public int? CurrentHolderUserDetailsId { get; private set; }
