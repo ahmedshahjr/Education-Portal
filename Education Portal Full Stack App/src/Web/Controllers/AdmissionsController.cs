@@ -124,7 +124,7 @@ public class AdmissionsController(
     [HttpGet("enquiries/{id:guid}/assessments")]
     [EndpointSummary("List an enquiry's tests and interviews")]
     [EndpointDescription("Returns the entrance tests and interviews of the enquiry, in the order they are scheduled. Needs the Admissions module and the View right on the campus.")]
-    public async Task<ActionResult<IReadOnlyList<EnquiryAssessmentDto>>> GetAssessments(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<EnquiryAssessmentDto>>> GetEnquiryAssessments(Guid id, CancellationToken cancellationToken)
     {
         var query = new GetEnquiryAssessmentsQuery { EnquiryId = id };
         await rules.CheckAsync(query, cancellationToken);
