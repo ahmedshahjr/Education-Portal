@@ -113,7 +113,14 @@
 
       <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()" i18n="@@attendance.save">Save register</button>
       @if (current.saved && current.registerId) {
-        <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggleLock()">
+        @if (registerLocked()) {
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@attendance.unlockReasonLabel">Reason for the unlock</mat-label>
+            <input matInput [value]="unlockReason()" [attr.maxlength]="correctionMax" (input)="unlockReason.set($any($event.target).value)" />
+            <mat-hint i18n="@@attendance.unlockReasonHint">Required. It is kept in the register's lock history.</mat-hint>
+          </mat-form-field>
+        }
+        <button mat-stroked-button type="button" [disabled]="busy() || (registerLocked() && unlockReason().trim() === '')" (click)="toggleLock()">
           @if (registerLocked()) {
             <span i18n="@@attendance.unlock">Unlock register</span>
           } @else {
@@ -138,6 +145,19 @@
       i18n-emptyTitle="@@attendance.emptyCorrections"
       emptyDescription="A changed status of a saved register appears here."
       i18n-emptyDescription="@@attendance.emptyCorrectionsDescription"
+    ></app-data-table>
+
+    <h2 class="mm-ac__heading" i18n="@@attendance.lockHistoryHeading">Lock history</h2>
+    <app-data-table
+      [data]="lockHistory() ?? []"
+      [columns]="lockColumns"
+      [loading]="lockHistory() === null"
+      searchPlaceholder="Search lock history..."
+      i18n-searchPlaceholder="@@attendance.searchLockHistory"
+      emptyTitle="No lock changes yet"
+      i18n-emptyTitle="@@attendance.emptyLockHistory"
+      emptyDescription="A locked or unlocked register appears here, with the unlock reason."
+      i18n-emptyDescription="@@attendance.emptyLockHistoryDescription"
     ></app-data-table>
   </mat-card-content>
 </mat-card>

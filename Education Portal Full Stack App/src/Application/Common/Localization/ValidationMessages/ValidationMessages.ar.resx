@@ -678,6 +678,12 @@
   <data name="PayslipRunNotApproved" xml:space="preserve">
     <value>لا يتوفر كشف الراتب إلا بعد اعتماد مسير الرواتب.</value>
   </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>لا يتوفر ملف التحويلات البنكية إلا بعد اعتماد مسير الرواتب.</value>
+  </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>يوجد موظف في هذا المسير بلا حساب بنكي، لذلك لا يمكن إنشاء ملف التحويلات.</value>
+  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>يجب أن تُنهي الأقسام الثلاثة إخلاء طرفها قبل إكمال إنهاء الخدمة.</value>
   </data>
@@ -767,6 +773,9 @@
   </data>
   <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
     <value>تم عكس هذا الإيصال بالفعل.</value>
+  </data>
+  <data name="BankPayoutReferenceExists" xml:space="preserve">
+    <value>دفعة بهذا المرجع مسجلة بالفعل للمدرسة.</value>
   </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>يوجد جدول رسوم لهذا النوع والصف والسنة في الفرع بالفعل.</value>
@@ -945,5 +954,11 @@
   </data>
   <data name="HomeworkNotUploadable" xml:space="preserve">
     <value>يُسلَّم هذا الواجب ورقيًا، لذلك لا يُرفع ملف.</value>
+  </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>يوجد مبنى سكن بهذا الاسم في الفرع بالفعل.</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>توجد غرفة بهذا الرقم في المبنى بالفعل.</value>
   </data>
 </root>

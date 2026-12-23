@@ -14,64 +14,8 @@ import { AppIconComponent } from '../app-icon/app-icon.component';
   selector: 'app-language-menu',
   imports: [MatButtonModule, MatMenuModule, MatTooltipModule, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (locale.languages.length > 1) {
-      <button
-        mat-button
-        type="button"
-        class="mm-language-btn"
-        [matMenuTriggerFor]="languageMenu"
-        [disabled]="locale.changing()"
-        aria-label="Change language"
-        i18n-aria-label="@@language.change"
-        matTooltip="Language"
-        i18n-matTooltip="@@language.tooltip"
-      >
-        <app-icon name="globe" [size]="18" />
-        <span class="mm-language-btn__name" [attr.lang]="locale.language">{{ current() }}</span>
-      </button>
-
-      <mat-menu #languageMenu="matMenu" xPosition="before">
-        @for (language of locale.languages; track language.code) {
-          <button
-            mat-menu-item
-            type="button"
-            [attr.lang]="language.code"
-            [attr.dir]="language.isRightToLeft ? 'rtl' : 'ltr'"
-            [attr.aria-current]="language.code === locale.language ? 'true' : null"
-            (click)="choose(language.code)"
-          >
-            @if (language.code === locale.language) {
-              <app-icon name="check" [size]="16" />
-            }
-            <span>{{ language.nativeName }}</span>
-          </button>
-        }
-      </mat-menu>
-
-      @if (error(); as message) {
-        <span class="mm-visually-hidden" role="alert">{{ message }}</span>
-      }
-    }
-  `,
-  styles: `
-    /* Centred on the same 40px line as the icon buttons beside it, so it does not sit higher. */
-    .mm-language-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      height: 40px;
-      line-height: 1;
-      vertical-align: middle;
-      color: var(--mm-text-secondary);
-    }
-
-    .mm-language-btn__name {
-      margin-inline-start: 2px;
-      font-size: var(--mm-text-sm);
-      line-height: 1;
-    }
-  `,
+  templateUrl: './language-menu.component.html',
+  styleUrl: './language-menu.component.scss',
 })
 export class LanguageMenuComponent {
   protected readonly locale = inject(LocaleService);
