@@ -7,6 +7,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { paymentMethodLabel } from './fee-counter.logic';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
@@ -19,6 +20,9 @@ import {
   BillFeesCommand,
   CampusesClient,
   CountryPacksClient,
+  FeeInvoiceDetailDto,
+  FeeInvoiceDetailLine,
+  FeeInvoiceDetailReceipt,
   FeeInvoiceDto,
   FeeInvoicesClient,
   FeeInvoiceStatus,
@@ -67,6 +71,7 @@ export class FeeInvoicesPage {
   private readonly document = inject(DOCUMENT);
   private readonly pdfCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('pdfCell');
   private readonly collectCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('collectCell');
+  private readonly viewCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('viewCell');
   private readonly router = inject(Router);
 
   readonly campuses = signal<readonly CampusOption[]>([]);
@@ -93,6 +98,7 @@ export class FeeInvoicesPage {
     { key: 'status', header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
     { key: 'pdf', header: $localize`:@@fees.pdf.column:Invoice PDF`, sortable: false, cell: this.pdfCell() },
     { key: 'collect', header: $localize`:@@fees.collect.column:Collect`, sortable: false, cell: this.collectCell() },
+    { key: 'view', header: $localize`:@@fees.view.column:Details`, sortable: false, cell: this.viewCell() },
   ]);
 
   /** The billing form: the academic year and the billing period (YYYY-MM) to bill. */
@@ -239,6 +245,36 @@ export class FeeInvoicesPage {
   }
 
   protected readonly canCollect = canCollectInvoice;
+
+  /** The invoice open in the detail panel, with its lines and receipts (EDP-41). */
+  protected readonly detail = signal<FeeInvoiceDetailDto | null>(null);
+  protected readonly detailError = signal<string | null>(null);
+
+  protected readonly detailLineColumns: DataTableColumn<FeeInvoiceDetailLine>[] = [
+    { key: 'feeHead', header: $localize`:@@fees.detail.feeHead:Fee head`, valueFn: (l) => l.feeHeadName, sortable: true },
+    { key: 'amount', header: $localize`:@@fees.column.gross:Gross`, valueFn: (l) => l.amount.toFixed(2), sortable: true },
+    { key: 'discount', header: $localize`:@@fees.column.discount:Discount`, valueFn: (l) => l.discount.toFixed(2), sortable: true },
+    { key: 'net', header: $localize`:@@fees.column.net:Net`, valueFn: (l) => l.net.toFixed(2), sortable: true },
+    { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (l) => l.lateFine.toFixed(2) },
+  ];
+
+  protected readonly detailReceiptColumns: DataTableColumn<FeeInvoiceDetailReceipt>[] = [
+    { key: 'number', header: $localize`:@@fees.receipt.number:Receipt`, valueFn: (r) => r.number, sortable: true },
+    { key: 'date', header: $localize`:@@fees.receipt.date:Date`, valueFn: (r) => r.receivedOn.toISOString().slice(0, 10), sortable: true },
+    { key: 'amount', header: $localize`:@@fees.receipt.amount:Amount`, valueFn: (r) => r.amount.toFixed(2), sortable: true },
+    { key: 'method', header: $localize`:@@fees.receipt.method:Method`, valueFn: (r) => paymentMethodLabel(r.method), sortable: true },
+    { key: 'reference', header: $localize`:@@fees.receipt.reference:Reference`, valueFn: (r) => r.reference ?? '' },
+    { key: 'collectedBy', header: $localize`:@@fees.receipt.collectedBy:Collected by`, valueFn: (r) => r.collectedBy },
+  ];
+
+  /** Opens the detail panel of one invoice. */
+  openDetail(invoice: FeeInvoiceDto): void {
+    this.detailError.set(null);
+    this.invoices.getFeeInvoice(invoice.id).subscribe({
+      next: (detail) => this.detail.set(detail),
+      error: (error: unknown) => this.detailError.set(problemMessages(error)[0]),
+    });
+  }
 
   /** Opens the counter with this invoice chosen, so a clerk can take the payment (EDP-41). Only invoices with a balance can be collected. */
   protected collect(invoice: FeeInvoiceDto): void {
