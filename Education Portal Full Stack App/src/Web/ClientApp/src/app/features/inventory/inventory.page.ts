@@ -36,7 +36,6 @@ import {
   filterAssets,
   holderDepartmentText,
   hrExitImpactLabel,
-  hrExitTone,
   statusLabel,
   statusTone,
   userTypeLabel,
@@ -129,7 +128,6 @@ export class InventoryPage {
 
   /** The cell templates of the two tables, drawn from the page template (badges for status and HR exit). */
   private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<InventoryUnitDto>>>('statusCell');
-  private readonly hrExitCell = viewChild.required<TemplateRef<DataTableCellContext<ActiveAssetCustodyDto>>>('hrExitCell');
 
   /** The register columns, in the order of the ticket: asset tag, item, category, campus, custodian, warranty, status. */
   protected readonly columns = computed<DataTableColumn<InventoryUnitDto>[]>(() => [
@@ -149,6 +147,11 @@ export class InventoryPage {
     { key: 'purchasedOn', header: $localize`:@@inventory.column.purchasedOn:Purchased`, valueFn: (u) => formatCalendarDate(u.purchasedOn, this.locale.culture) || null, sortable: true },
   ]);
 
+  /** The HR exit badge cell, drawn from the page template (development, EDP-68 #517). */
+  private readonly hrExitCell = viewChild.required<TemplateRef<DataTableCellContext<ActiveAssetCustodyDto>>>('hrExitCell');
+
+  protected readonly hrExitImpactLabel = hrExitImpactLabel;
+
   /** The active custody list: staff name, department, asset tag, item, issued date, days held, HR exit impact. */
   protected readonly custodyColumns = computed<DataTableColumn<ActiveAssetCustodyDto>[]>(() => [
     { key: 'holder', header: $localize`:@@inventory.custody.column.holder:Staff name`, valueFn: (r) => r.holderName, sortable: true },
@@ -165,11 +168,8 @@ export class InventoryPage {
     { key: 'daysHeld', header: $localize`:@@inventory.custody.column.daysHeld:Days held`, valueFn: (r) => r.daysHeld, sortable: true },
     { key: 'hrExit', header: $localize`:@@inventory.custody.column.hrExit:HR exit impact`, valueFn: (r) => hrExitImpactLabel(r.blocksHrExit), sortable: true, cell: this.hrExitCell() },
   ]);
-
-  /** The badge helpers the page template uses. */
+  /** The badge helper the status cell uses. */
   protected readonly statusTone = statusTone;
-  protected readonly hrExitTone = hrExitTone;
-  protected readonly hrExitText = hrExitImpactLabel;
 
   /** The asset whose custody history is shown, and its periods as table rows (dates in the page culture). */
   readonly historyUnitId = signal<string | null>(null);

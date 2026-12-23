@@ -132,6 +132,32 @@ describe('InventoryPage (integration)', () => {
     });
   });
 
+  it('shows the HR exit impact of each held asset as a badge, marked when it blocks the exit', async () => {
+    await openCampus(fixture, http);
+    http.expectOne(UNITS_URL).flush(json([laptop]));
+    http.expectOne(CUSTODY_URL).flush(
+      json([
+        {
+          unitId: 'unit-1',
+          serialNumber: 'LAP-001',
+          name: 'Laptop',
+          holderName: 'Sara Ali',
+          holderUserType: 'Teacher',
+          issuedOn: '2026-12-01',
+          daysHeld: 22,
+          blocksHrExit: true,
+        },
+      ]),
+    );
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const badge = element.querySelector('span.inventory__badge--blocks');
+      expect(badge?.textContent?.trim()).toBe('Blocks HR exit');
+    });
+  });
+
   it('lists the school staff in the hand-over form and sends the chosen person', async () => {
     fixture.detectChanges();
     http.expectOne('/api/UserDetails').flush(json([{ id: 'person-1', firstName: 'Sara', middleName: null, lastName: 'Khan', userType: 'Teacher', phone: null }]));
@@ -412,6 +438,6 @@ describe('InventoryPage (integration)', () => {
     expect(headers).toEqual(expect.arrayContaining(['Asset tag / serial #', 'Item', 'Issued date', 'Days held', 'HR exit impact']));
     const cells = [...custodyTable.querySelectorAll('tbody tr td')].map((td) => td.textContent?.trim() ?? '');
     expect(cells).toEqual(expect.arrayContaining(['Accounts', 'Blocks HR exit']));
-    expect(custodyTable.querySelector('.mm-badge')?.textContent?.trim()).toBe('Blocks HR exit');
+    expect(custodyTable.querySelector('.inventory__badge')?.textContent?.trim()).toBe('Blocks HR exit');
   });
 });

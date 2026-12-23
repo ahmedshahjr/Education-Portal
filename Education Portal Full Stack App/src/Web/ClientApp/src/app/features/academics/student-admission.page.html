@@ -138,6 +138,10 @@
         <p class="mm-ac__error" role="alert">{{ message }}</p>
       }
 
+      @if (identityOnFile(); as masked) {
+        <p class="mm-ac__hint" i18n="@@admission.identityOnFile">Identity number on file: {{ masked }}</p>
+      }
+
       <div class="mm-ac__actions">
         <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@admission.save">Admit student</button>
       </div>

@@ -1,9 +1,6 @@
 <ng-template #statusCell let-unit>
   <app-status-badge [tone]="statusTone(unit.status)">{{ statusText(unit.status) }}</app-status-badge>
 </ng-template>
-<ng-template #hrExitCell let-row>
-  <app-status-badge [tone]="hrExitTone(row.blocksHrExit)">{{ hrExitText(row.blocksHrExit) }}</app-status-badge>
-</ng-template>
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
@@ -267,3 +264,7 @@
     }
   </mat-card-content>
 </mat-card>
+
+<ng-template #hrExitCell let-row>
+  <span class="inventory__badge" [class.inventory__badge--blocks]="row.blocksHrExit">{{ hrExitImpactLabel(row.blocksHrExit) }}</span>
+</ng-template>
