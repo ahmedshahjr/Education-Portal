@@ -4,6 +4,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Homework.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -63,6 +64,8 @@ public class UpdateAssignmentCommandHandler
             .Select(c => c.TeacherUserDetailsId)
             .SingleAsync(cancellationToken);
         await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, teacherId, cancellationToken);
+        var classOfferingId = await _context.Courses.Where(c => c.Id == assignment.CourseId).Select(c => c.ClassOfferingId).SingleAsync(cancellationToken);
+        await HomeworkTeachingRules.EnsureTeachesClassAsync(_context, _identityService, _user, classOfferingId, cancellationToken);
 
         if (request.DueAt < assignment.PublishedAt)
         {
