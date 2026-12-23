@@ -13,6 +13,7 @@ using EducationPortal.Application.Parents.Queries.GetMyChildFeeReceiptPdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildFees;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomework;
 using EducationPortal.Application.Parents.Queries.GetMyChildren;
+using EducationPortal.Application.Parents.Queries.GetMyChildSummaries;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
@@ -28,6 +29,7 @@ namespace EducationPortal.Web.Controllers;
 public class ParentsController(
     IRequestRules rules,
     GetMyChildrenQueryHandler getMyChildren,
+    GetMyChildSummariesQueryHandler getMyChildSummaries,
     GetMyChildAttendanceQueryHandler getMyChildAttendance,
     GetMyChildHomeworkQueryHandler getMyChildHomework,
     GetMyChildFeesQueryHandler getMyChildFees,
@@ -48,6 +50,16 @@ public class ParentsController(
         var query = new GetMyChildrenQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyChildren.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/child-summaries")]
+    [EndpointSummary("My children's household header")]
+    [EndpointDescription("Returns each linked child with the class level of the active enrolment and the first campus. Read only. Needs the Students module.")]
+    public async Task<ActionResult<IReadOnlyList<MyChildSummaryDto>>> GetMyChildSummaries(CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildSummariesQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyChildSummaries.Handle(query, cancellationToken));
     }
 
     [HttpGet("me/children/{studentId:guid}/attendance")]

@@ -22,15 +22,17 @@ describe('StudentImportHistoryPage', () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'c1', name: 'Main campus' }]));
     http.expectOne((request) => request.url === '/api/StudentImports/batches').flush([
-      { batchId: 'b1', campusId: 'c1', importedAt: '2026-12-17T07:00:00Z', totalRows: 2, importedCount: 2, errorCount: 0, outcome: 'Imported' },
-      { batchId: 'b2', campusId: 'c1', importedAt: '2026-12-17T08:00:00Z', totalRows: 3, importedCount: 0, errorCount: 1, outcome: 'Refused' },
+      { batchId: 'b1', campusId: 'c1', importedAt: '2026-12-17T07:00:00Z', totalRows: 2, importedCount: 2, errorCount: 0, outcome: 'Imported', uploadedBy: 'Sara Ahmed' },
+      { batchId: 'b2', campusId: 'c1', importedAt: '2026-12-17T08:00:00Z', totalRows: 3, importedCount: 0, errorCount: 1, outcome: 'Refused', uploadedBy: 'Sara Ahmed' },
     ]);
 
     await vi.waitFor(() => {
       fixture.detectChanges();
       const text = fixture.nativeElement.textContent;
       expect(text).toContain('Main campus');
-      expect(text).toContain('Refused, nothing saved');
+      expect(text).toContain('Failed');
+      expect(text).toContain('Sara Ahmed');
+      expect(text).toContain('b1');
     });
 
     const links = fixture.nativeElement.querySelectorAll('a[download]');
@@ -47,6 +49,41 @@ describe('StudentImportHistoryPage', () => {
     fixture.componentInstance.filterBy('c1');
 
     http.expectOne((request) => request.url === '/api/StudentImports/batches' && request.params.get('campusId') === 'c1').flush([]);
+  });
+
+  it('narrows the history by status and by the imported day', () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([]));
+    http.expectOne((request) => request.url === '/api/StudentImports/batches').flush([]);
+
+    fixture.componentInstance.filterByOutcome('Refused');
+
+    http
+      .expectOne((request) => request.url === '/api/StudentImports/batches' && request.params.get('outcome') === 'Refused')
+      .flush([]);
+
+    fixture.componentInstance.setImportedFrom(new Date(2026, 11, 1));
+    fixture.componentInstance.setImportedTo(new Date(2026, 11, 23));
+
+    http.expectOne((request) => {
+      return request.url === '/api/StudentImports/batches'
+        && request.params.get('importedFrom') === '2026-12-01'
+        && request.params.get('importedTo') === '2026-12-23';
+    }).flush([]);
+  });
+
+  it('sends nothing while the imported range is reversed', () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([]));
+    http.expectOne((request) => request.url === '/api/StudentImports/batches').flush([]);
+
+    fixture.componentInstance.setImportedFrom(new Date(2026, 11, 23));
+    fixture.componentInstance.setImportedTo(new Date(2026, 11, 1));
+
+    expect(fixture.componentInstance.rangeInvalid()).toBe(true);
+    http.expectNone((request) => request.params.has('importedTo'));
   });
 
   it('shows the empty message when no file has been imported', async () => {

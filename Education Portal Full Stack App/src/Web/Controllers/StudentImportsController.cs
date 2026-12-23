@@ -5,6 +5,7 @@ using EducationPortal.Application.StudentImport.Common;
 using EducationPortal.Application.StudentImport.Queries.GetStudentImportBatches;
 using EducationPortal.Application.StudentImport.Queries.GetStudentImportErrorReport;
 using EducationPortal.Application.StudentImport.Queries.GetStudentImportTemplate;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -67,11 +68,16 @@ public class StudentImportsController(
 
     [HttpGet("batches")]
     [EndpointSummary("List the student imports")]
-    [EndpointDescription("Returns the school's student imports, newest first, with their counts and outcome. Optionally only one campus. Needs the Students module and the View right.")]
+    [EndpointDescription("Returns the school's student imports, newest first, with their counts and outcome. Optionally only one campus, one outcome and an imported-date range. Needs the Students module and the View right.")]
     [ProducesResponseType(typeof(IReadOnlyList<StudentImportBatchDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<StudentImportBatchDto>>> ListBatches([FromQuery] Guid? campusId, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<StudentImportBatchDto>>> ListBatches(
+        [FromQuery] Guid? campusId,
+        [FromQuery] StudentImportOutcome? outcome,
+        [FromQuery] DateOnly? importedFrom,
+        [FromQuery] DateOnly? importedTo,
+        CancellationToken cancellationToken)
     {
-        var query = new GetStudentImportBatchesQuery { CampusId = campusId };
+        var query = new GetStudentImportBatchesQuery { CampusId = campusId, Outcome = outcome, ImportedFrom = importedFrom, ImportedTo = importedTo };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await batches.Handle(query, cancellationToken));
     }

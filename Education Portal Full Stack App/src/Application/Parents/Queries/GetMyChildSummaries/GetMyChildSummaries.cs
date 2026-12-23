@@ -1,0 +1,72 @@
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Enums;
+
+namespace EducationPortal.Application.Parents.Queries.GetMyChildSummaries;
+
+/// <summary>
+/// The household header of the parent portal (EDP-65): each linked child with the class level of the active enrolment and the
+/// name of the child's first campus. A child with no active enrolment or no campus has no level or campus name. Needs the
+/// Students module. Only the signed-in parent's linked children are returned (SEC-AUTHZ-04).
+/// </summary>
+[Authorize(Module = ModuleCode.Students)]
+public record GetMyChildSummariesQuery;
+
+/// <summary>A linked child in the household header.</summary>
+public record MyChildSummaryDto(Guid Id, string FirstName, string? LastName, ClassLevel? ClassLevel, string? CampusName);
+
+public class GetMyChildSummariesQueryHandler
+{
+    private readonly IApplicationDbContext _context;
+    private readonly IIdentityService _identityService;
+    private readonly IUser _user;
+
+    public GetMyChildSummariesQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user)
+    {
+        _context = context;
+        _identityService = identityService;
+        _user = user;
+    }
+
+    public async Task<IReadOnlyList<MyChildSummaryDto>> Handle(GetMyChildSummariesQuery request, CancellationToken cancellationToken)
+    {
+        var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty);
+        if (personId is null)
+        {
+            return [];
+        }
+
+        var children = await _context.ParentStudents
+            .AsNoTracking()
+            .Where(l => l.ParentUserDetailsId == personId.Value)
+            .Join(_context.UserDetails.AsNoTracking(), l => l.StudentUserDetailsId, u => u.Id, (l, u) => u)
+            .OrderBy(u => u.LastName)
+            .ThenBy(u => u.FirstName)
+            .Select(u => new { u.Id, u.PublicId, u.FirstName, u.LastName })
+            .ToListAsync(cancellationToken);
+
+        var childIds = children.Select(c => c.Id).ToList();
+
+        var levels = await _context.Enrolments
+            .AsNoTracking()
+            .Where(e => childIds.Contains(e.StudentUserDetailsId) && e.Status == EnrolmentStatus.Active)
+            .Join(_context.ClassOfferings.AsNoTracking(), e => e.ClassOfferingId, o => o.Id, (e, o) => new { e.StudentUserDetailsId, o.Level })
+            .ToListAsync(cancellationToken);
+
+        var campuses = await _context.UserCampuses
+            .AsNoTracking()
+            .Where(uc => childIds.Contains(uc.UserDetailsId))
+            .Join(_context.Campuses.AsNoTracking(), uc => uc.CampusId, c => c.Id, (uc, c) => new { uc.UserDetailsId, c.Name, uc.CampusId })
+            .OrderBy(x => x.CampusId)
+            .ToListAsync(cancellationToken);
+
+        return children
+            .Select(c => new MyChildSummaryDto(
+                c.PublicId,
+                c.FirstName,
+                c.LastName,
+                levels.Where(l => l.StudentUserDetailsId == c.Id).Select(l => (ClassLevel?)l.Level).FirstOrDefault(),
+                campuses.Where(x => x.UserDetailsId == c.Id).Select(x => x.Name).FirstOrDefault()))
+            .ToList();
+    }
+}
