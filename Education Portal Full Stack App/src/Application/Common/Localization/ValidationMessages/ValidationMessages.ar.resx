@@ -949,4 +949,10 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>يقبل الواجب ثلاثة ملفات كحد أقصى. احذف ملفًا قبل رفع آخر.</value>
   </data>
+  <data name="IdentityOverrideReasonRequired" xml:space="preserve">
+    <value>أدخل سبب تغيير رقم هوية موثّق.</value>
+  </data>
+  <data name="IdentityNumberNotSet" xml:space="preserve">
+    <value>لا يوجد لهذا الشخص رقم هوية لتوثيقه.</value>
+  </data>
 </root>

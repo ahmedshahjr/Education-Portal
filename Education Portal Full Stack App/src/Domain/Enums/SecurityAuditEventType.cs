@@ -231,4 +231,10 @@ public enum SecurityAuditEventType
 
     /// <summary>A saved attendance register was locked or unlocked (EDP-34). Records the register's id; an unlock's reason is kept in the lock history, not here.</summary>
     AttendanceRegisterLockChanged = 79,
+
+    /// <summary>A person's identity number was verified against the document (EDP-27). Never records the number.</summary>
+    IdentityNumberVerified = 80,
+
+    /// <summary>A verified identity number was changed or removed by an administrator or the Principal, with a reason (EDP-27). Records the reason and the masked values only, never the number.</summary>
+    IdentityNumberOverridden = 81,
 }

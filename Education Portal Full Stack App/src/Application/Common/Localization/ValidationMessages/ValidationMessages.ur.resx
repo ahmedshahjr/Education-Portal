@@ -949,4 +949,10 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>ہوم ورک میں زیادہ سے زیادہ تین فائلیں ہو سکتی ہیں۔ دوسری فائل اپ لوڈ کرنے سے پہلے ایک فائل ہٹائیں۔</value>
   </data>
+  <data name="IdentityOverrideReasonRequired" xml:space="preserve">
+    <value>تصدیق شدہ شناختی نمبر تبدیل کرنے کی وجہ لکھیں۔</value>
+  </data>
+  <data name="IdentityNumberNotSet" xml:space="preserve">
+    <value>اس شخص کا کوئی شناختی نمبر نہیں ہے جس کی تصدیق کی جائے۔</value>
+  </data>
 </root>

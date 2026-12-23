@@ -45,7 +45,7 @@ public class GetUserDetailsQueryHandler
         return await query
             .OrderBy(u => u.LastName)
             .ThenBy(u => u.FirstName)
-            .Select(u => new UserDetailsDto(u.PublicId, u.FirstName, u.MiddleName, u.LastName, u.UserType, u.Phone, u.IdentityDocument, u.IdentityNumberMasked))
+            .Select(u => new UserDetailsDto(u.PublicId, u.FirstName, u.MiddleName, u.LastName, u.UserType, u.Phone, u.IdentityDocument, u.IdentityNumberMasked, u.IdentityVerifiedAt))
             .ToListAsync(cancellationToken);
     }
 }

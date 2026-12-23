@@ -89,6 +89,17 @@ public class ProblemDetailsExceptionHandler(
                     ["feature"] = regionRefused.Feature,
                 },
             }),
+            // A verified identity number is read-only (EDP-27). 409: the request conflicts with the stored state.
+            IdentityNumberVerifiedException verified => (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = localizer["The identity number is verified and cannot be changed."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                Extensions =
+                {
+                    ["code"] = IdentityNumberVerifiedException.ErrorCode,
+                },
+            }),
             // A write inside a closed period (EDP-6). 422: the request is well formed but the period is locked.
             DataLockViolationException locked => (StatusCodes.Status422UnprocessableEntity, new ProblemDetails
             {
