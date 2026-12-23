@@ -2427,6 +2427,7 @@
     "homework.dueInPast": "آخری تاریخ ابھی کے وقت کے بعد ہونی چاہیے۔",
     "homework.colMode": "جمع کرانے کا طریقہ",
     "homework.colMaxMarks": "زیادہ سے زیادہ نمبر",
+    "homework.colSubmittedCount": "جمع شدہ",
     "homework.colSubmitted": "جمع کروایا گیا",
     "homework.colFile": "فائل",
     "homework.notHandedIn": "جمع نہیں کروایا",
