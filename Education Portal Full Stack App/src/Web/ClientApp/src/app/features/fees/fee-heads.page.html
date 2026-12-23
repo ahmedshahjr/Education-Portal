@@ -32,29 +32,12 @@
         </button>
       </ng-template>
 
-      @if (editing(); as head) {
+      @if (editing()) {
         <h2 class="fee-heads__heading" i18n="@@fees.head.editHeading">Edit fee head</h2>
-        <form class="fee-heads__form" [formGroup]="editForm" (ngSubmit)="saveEdit()">
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@fees.head.name">Name</mat-label>
-            <input matInput formControlName="name" [maxlength]="maxName" required />
-            <mat-error i18n="@@fees.head.fieldError">Enter a value up to the length limit.</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@fees.head.tax">Tax</mat-label>
-            <mat-select formControlName="taxClassification">
-              @for (option of taxOptions; track option) {
-                <mat-option [value]="option">{{ taxLabel(option) }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@fees.head.save">Save changes</button>
-          <button mat-stroked-button type="button" (click)="cancelEdit()" i18n="@@fees.head.cancel">Cancel</button>
-        </form>
+      } @else {
+        <h2 class="fee-heads__heading" i18n="@@fees.head.addHeading">Add a fee head</h2>
       }
-
-      <h2 class="fee-heads__heading" i18n="@@fees.head.addHeading">Add a fee head</h2>
-      <form class="fee-heads__form" [formGroup]="form" (ngSubmit)="add()">
+      <form class="fee-heads__form" [formGroup]="form" (ngSubmit)="editing() ? saveEdit() : add()">
         <mat-form-field appearance="outline">
           <mat-label i18n="@@fees.head.code">Code</mat-label>
           <input matInput formControlName="code" [maxlength]="maxCode" required />
@@ -73,7 +56,16 @@
             }
           </mat-select>
         </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@fees.head.add">Add fee head</button>
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          @if (editing()) {
+            <span i18n="@@fees.head.save">Save changes</span>
+          } @else {
+            <span i18n="@@fees.head.add">Add fee head</span>
+          }
+        </button>
+        @if (editing()) {
+          <button mat-stroked-button type="button" (click)="cancelEdit()" i18n="@@fees.head.cancel">Cancel</button>
+        }
       </form>
     }
   </mat-card-content>

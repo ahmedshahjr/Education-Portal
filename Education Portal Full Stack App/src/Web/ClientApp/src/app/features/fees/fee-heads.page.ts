@@ -47,13 +47,7 @@ export class FeeHeadsPage {
     { key: 'actions', header: $localize`:@@fees.head.actions:Actions`, sortable: false, cell: this.actionsCell() },
   ]);
 
-  /** The form that edits the name and tax of the fee head being edited. Its limits are the server's. */
-  readonly editForm = this.formBuilder.nonNullable.group({
-    name: ['', [Validators.required, Validators.maxLength(FEE_HEAD_NAME_MAX_LENGTH)]],
-    taxClassification: [FeeTaxClassification.ZeroRated as FeeTaxClassification, Validators.required],
-  });
-
-  /** The form that adds a fee head. Its limits are the server's. */
+  /** The form that adds a fee head, or edits the one being edited. Its limits are the server's. */
   readonly form = this.formBuilder.nonNullable.group({
     code: ['', [Validators.required, Validators.maxLength(FEE_HEAD_CODE_MAX_LENGTH)]],
     name: ['', [Validators.required, Validators.maxLength(FEE_HEAD_NAME_MAX_LENGTH)]],
@@ -82,26 +76,29 @@ export class FeeHeadsPage {
     });
   }
 
-  /** Opens the edit form with the fee head's current name and tax. */
+  /** Loads the fee head into the form. Its code never changes, so it is read only while editing. */
   protected startEdit(head: FeeHeadDto): void {
     this.editing.set(head);
-    this.editForm.reset({ name: head.name, taxClassification: head.taxClassification });
+    this.form.reset({ code: head.code, name: head.name, taxClassification: head.taxClassification });
+    this.form.controls.code.disable();
   }
 
   protected cancelEdit(): void {
     this.editing.set(null);
+    this.form.controls.code.enable();
+    this.form.reset({ code: '', name: '', taxClassification: FeeTaxClassification.ZeroRated });
   }
 
   /** Saves the name and tax of the fee head being edited. */
   protected saveEdit(): void {
     const head = this.editing();
-    if (head === null || this.editForm.invalid) {
-      this.editForm.markAllAsTouched();
+    if (head === null || this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
 
-    const value = this.editForm.getRawValue();
-    this.updateHead(head, value.name, value.taxClassification, head.isActive, $localize`:@@fees.head.updated:The fee head is saved.`, () => this.editing.set(null));
+    const value = this.form.getRawValue();
+    this.updateHead(head, value.name, value.taxClassification, head.isActive, $localize`:@@fees.head.updated:The fee head is saved.`, () => this.cancelEdit());
   }
 
   /** Deactivates an active fee head, or activates an inactive one. A fee head is never deleted (EDP-39). */

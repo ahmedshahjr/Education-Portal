@@ -81,7 +81,7 @@ describe('FeeHeadsPage (integration)', () => {
 
     buttonByText(element, 'Edit')!.click();
     fixture.detectChanges();
-    fixture.componentInstance.editForm.controls.name.setValue('Tuition fee');
+    fixture.componentInstance.form.controls.name.setValue('Tuition fee');
     buttonByText(element, 'Save changes')!.click();
 
     const update = http.expectOne('/api/FeeHeads/head-1');

@@ -89,7 +89,7 @@ describe('FeeSchedulesPage (integration)', () => {
     const element = await loadSchedules([schedule]);
     buttonByText(element, 'Edit')!.click();
     fixture.detectChanges();
-    fixture.componentInstance.editForm.controls.amount.setValue(1800);
+    fixture.componentInstance.form.controls.amount.setValue(1800);
     buttonByText(element, 'Save changes')!.click();
 
     const update = http.expectOne('/api/FeeSchedules/schedule-1');

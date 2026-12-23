@@ -79,7 +79,7 @@ export class FeeSchedulesPage {
   protected readonly editing = signal<FeeScheduleDto | null>(null);
 
   /** The academic years the loaded schedules use, for the year filter. */
-  protected readonly years = computed(() => [...new Set((this.rows() ?? []).map((s) => s.academicYear))].sort());
+  protected readonly years = computed(() => [...new Set((this.rows() ?? []).map((s) => s.academicYear))].sort((a, b) => a.localeCompare(b)));
 
   protected readonly visibleRows = computed(() => {
     const year = this.yearFilter();
@@ -99,15 +99,6 @@ export class FeeSchedulesPage {
     { key: 'sibling', header: $localize`:@@fees.schedule.colSibling:Sibling discount`, valueFn: (s) => `${s.siblingDiscountPercent}%` },
     { key: 'actions', header: $localize`:@@fees.schedule.colActions:Actions`, sortable: false, cell: this.actionsCell() },
   ]);
-
-  /** The form that edits the amounts of the schedule being edited. Its limits are the server's. */
-  readonly editForm = this.formBuilder.nonNullable.group({
-    amount: [0, [Validators.required, Validators.min(0)]],
-    dueDay: [FEE_SCHEDULE_MIN_DUE_DAY, [Validators.required, Validators.min(FEE_SCHEDULE_MIN_DUE_DAY), Validators.max(FEE_SCHEDULE_MAX_DUE_DAY)]],
-    lateFeePerDay: [0, [Validators.required, Validators.min(0)]],
-    lateFeeCap: [0, [Validators.required, Validators.min(0)]],
-    siblingDiscountPercent: [0, [Validators.required, Validators.min(0), Validators.max(FEE_SCHEDULE_MAX_PERCENT)]],
-  });
 
   /** The form that sets a fee schedule. Its limits are the server's. */
   readonly form = this.formBuilder.nonNullable.group({
@@ -154,39 +145,57 @@ export class FeeSchedulesPage {
     });
   }
 
+  /** Loads the schedule into the form. The year, grade and fee head of a schedule do not change, so they are read only. */
   protected startEdit(row: FeeScheduleDto): void {
     this.editing.set(row);
-    this.editForm.reset({
+    this.form.reset({
+      academicYear: row.academicYear,
+      level: row.level,
+      feeHeadId: row.feeHeadId,
       amount: row.amount,
       dueDay: row.dueDay,
       lateFeePerDay: row.lateFeePerDay,
       lateFeeCap: row.lateFeeCap,
       siblingDiscountPercent: row.siblingDiscountPercent,
     });
+    this.setIdentityEnabled(false);
   }
 
   protected cancelEdit(): void {
     this.editing.set(null);
+    this.setIdentityEnabled(true);
+    this.form.reset({ academicYear: '', level: ClassLevel.Class1, feeHeadId: '' });
   }
 
   /** Saves the amounts of the schedule being edited. It affects future billing runs only (EDP-39). */
   protected saveEdit(): void {
     const row = this.editing();
-    if (row === null || this.editForm.invalid) {
-      this.editForm.markAllAsTouched();
+    if (row === null || this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
 
     sendFeeChange(
-      this.schedules.updateFeeSchedule(row.id, new UpdateFeeScheduleCommand({ scheduleId: row.id, ...scheduleAmounts(this.editForm.getRawValue()) })),
+      this.schedules.updateFeeSchedule(row.id, new UpdateFeeScheduleCommand({ scheduleId: row.id, ...scheduleAmounts(this.form.getRawValue()) })),
       this.saving,
       this.toast,
       $localize`:@@fees.schedule.updated:The fee schedule is saved.`,
       () => {
-        this.editing.set(null);
+        this.cancelEdit();
         this.load();
       },
     );
+  }
+
+  /** The year, grade and fee head are fixed while a schedule is edited. */
+  private setIdentityEnabled(enabled: boolean): void {
+    for (const control of [this.form.controls.academicYear, this.form.controls.level, this.form.controls.feeHeadId]) {
+      if (enabled) {
+        control.enable();
+      } else {
+        control.disable();
+      }
+    }
   }
 
   add(): void {

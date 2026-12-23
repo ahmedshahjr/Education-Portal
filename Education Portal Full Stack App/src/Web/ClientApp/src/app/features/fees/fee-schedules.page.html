@@ -59,39 +59,10 @@
 
       @if (editing(); as row) {
         <h2 class="fee-schedules__heading" i18n="@@fees.schedule.editHeading">Edit the fee amount</h2>
-        <form class="fee-schedules__form" [formGroup]="editForm" (ngSubmit)="saveEdit()">
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@fees.schedule.amount">Amount</mat-label>
-            <input matInput type="number" formControlName="amount" min="0" required />
-            <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@fees.schedule.dueDay">Due day</mat-label>
-            <input matInput type="number" formControlName="dueDay" [min]="minDueDay" [max]="maxDueDay" required />
-            <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@fees.schedule.lateFeePerDay">Late fee per day</mat-label>
-            <input matInput type="number" formControlName="lateFeePerDay" min="0" required />
-            <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@fees.schedule.lateFeeCap">Late fee cap</mat-label>
-            <input matInput type="number" formControlName="lateFeeCap" min="0" required />
-            <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@fees.schedule.siblingDiscount">Sibling discount (%)</mat-label>
-            <input matInput type="number" formControlName="siblingDiscountPercent" [max]="maxPercent" min="0" required />
-            <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
-          </mat-form-field>
-          <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@fees.schedule.save">Save changes</button>
-          <button mat-stroked-button type="button" (click)="cancelEdit()" i18n="@@fees.schedule.cancel">Cancel</button>
-        </form>
+      } @else {
+        <h2 class="fee-schedules__heading" i18n="@@fees.schedule.addHeading">Set a fee schedule</h2>
       }
-
-      <h2 class="fee-schedules__heading" i18n="@@fees.schedule.addHeading">Set a fee schedule</h2>
-      <form class="fee-schedules__form" [formGroup]="form" (ngSubmit)="add()">
+      <form class="fee-schedules__form" [formGroup]="form" (ngSubmit)="editing() ? saveEdit() : add()">
         <mat-form-field appearance="outline">
           <mat-label i18n="@@fees.schedule.academicYear">Academic year</mat-label>
           <input matInput formControlName="academicYear" [maxlength]="maxAcademicYear" required />
@@ -138,7 +109,16 @@
           <input matInput type="number" formControlName="siblingDiscountPercent" [max]="maxPercent" min="0" required />
           <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
         </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@fees.schedule.add">Save fee amount</button>
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          @if (editing()) {
+            <span i18n="@@fees.schedule.save">Save changes</span>
+          } @else {
+            <span i18n="@@fees.schedule.add">Save fee amount</span>
+          }
+        </button>
+        @if (editing()) {
+          <button mat-stroked-button type="button" (click)="cancelEdit()" i18n="@@fees.schedule.cancel">Cancel</button>
+        }
       </form>
     }
   </mat-card-content>
