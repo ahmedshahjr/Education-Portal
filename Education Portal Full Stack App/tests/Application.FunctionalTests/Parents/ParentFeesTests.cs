@@ -2,10 +2,13 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Fees;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.FunctionalTests.StudentPortal;
+using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.CollectFeePayment;
+using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Parents.Commands.LinkStudent;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
+using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoice;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoicePdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildFees;
 using EducationPortal.Domain.Constants;
@@ -37,6 +40,71 @@ public class ParentFeesTests : TestBase
         var receipt = fees.Receipts.ShouldHaveSingleItem();
         receipt.Amount.ShouldBe(400m);
         receipt.InvoiceNumber.ShouldBe(invoice.Number);
+        fees.CurrencyCode.ShouldNotBeNullOrWhiteSpace();
+        fees.TotalDue.ShouldBe(600m);
+        fees.Overdue.ShouldBe(0m);
+        fees.PaidThisYear.ShouldBe(400m);
+    }
+
+    [Test]
+    public async Task ShouldShowTheInvoiceDetailWithItsLinesAndPayments()
+    {
+        var setUp = await SetUpAsync("Parent Fees Detail", "parent-fees-detail.localhost");
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(setUp.CampusId, "2026-04");
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var unpaid = await TestApp.SendAsync<MyChildFeeInvoiceDto>(new GetMyChildFeeInvoiceQuery { StudentId = setUp.AliId, InvoiceId = invoice.Id });
+        unpaid.Invoice.Number.ShouldBe(invoice.Number);
+        unpaid.Lines.ShouldNotBeEmpty();
+        unpaid.Payments.ShouldBeEmpty();
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.RegistrarId, [Roles.Administrator]);
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var paid = await TestApp.SendAsync<MyChildFeeInvoiceDto>(new GetMyChildFeeInvoiceQuery { StudentId = setUp.AliId, InvoiceId = invoice.Id });
+        paid.Invoice.Balance.ShouldBe(600m);
+        paid.Payments.ShouldHaveSingleItem().Amount.ShouldBe(400m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheInvoiceDetailOfAChildNotLinkedToTheParent()
+    {
+        var setUp = await SetUpAsync("Parent Fee Detail Unlinked", "parent-fee-detail-unlinked.localhost");
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.RegistrarId, [Roles.Administrator]);
+        var zara = await CollectFeePaymentTests.AdmitAsync("Zara", "Noor", "+15555550703", "Class 1", setUp.CampusId);
+        var zaraInvoice = await InvoiceOfAsync(zara, setUp.CampusId, "2026-05");
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<MyChildFeeInvoiceDto>(new GetMyChildFeeInvoiceQuery { StudentId = zara, InvoiceId = zaraInvoice.Id }));
+    }
+
+    [Test]
+    public async Task ShouldNotFindAnInvoiceThatBelongsToAnotherChildOfTheParent()
+    {
+        var setUp = await SetUpAsync("Parent Fee Detail Mismatch", "parent-fee-detail-mismatch.localhost");
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.RegistrarId, [Roles.Administrator]);
+        var zara = await CollectFeePaymentTests.AdmitAsync("Zara", "Noor", "+15555550704", "Class 1", setUp.CampusId);
+        var zaraInvoice = await InvoiceOfAsync(zara, setUp.CampusId, "2026-05");
+
+        // Ali is linked to this parent, but the invoice is Zara's: the route's child must match the invoice.
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<MyChildFeeInvoiceDto>(new GetMyChildFeeInvoiceQuery { StudentId = setUp.AliId, InvoiceId = zaraInvoice.Id }));
+    }
+
+    [Test]
+    public async Task ShouldNotFindTheInvoiceDetailOfAnotherSchool()
+    {
+        var setUp = await SetUpAsync("Parent Fee Detail Own School", "parent-fee-detail-own-school.localhost");
+        var (_, otherCampus) = await CollectFeePaymentTests.SetUpSchoolAsync("Parent Fee Detail Other School", "parent-fee-detail-other-school.localhost", "SA", "SAR", "Asia/Riyadh");
+        var otherChild = await CollectFeePaymentTests.AdmitAsync("Omar", "Haq", "+15555550705", "Class 1", otherCampus);
+        var otherInvoice = await InvoiceOfAsync(otherChild, otherCampus, "2026-04");
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<MyChildFeeInvoiceDto>(new GetMyChildFeeInvoiceQuery { StudentId = setUp.AliId, InvoiceId = otherInvoice.Id }));
     }
 
     [Test]
@@ -86,6 +154,8 @@ public class ParentFeesTests : TestBase
             TestApp.SendAsync<MyChildFeesDto>(new GetMyChildFeesQuery { StudentId = setUp.AliId }));
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
             TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildFeeInvoicePdfQuery { InvoiceId = invoice.Id }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<MyChildFeeInvoiceDto>(new GetMyChildFeeInvoiceQuery { StudentId = setUp.AliId, InvoiceId = invoice.Id }));
     }
 
     [Test]
@@ -128,6 +198,19 @@ public class ParentFeesTests : TestBase
             TestApp.SendAsync<MyChildFeesDto>(new GetMyChildFeesQuery { StudentId = Guid.NewGuid() }));
         await Should.ThrowAsync<ModuleNotEnabledException>(() =>
             TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildFeeInvoicePdfQuery { InvoiceId = Guid.NewGuid() }));
+        await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<MyChildFeeInvoiceDto>(new GetMyChildFeeInvoiceQuery { StudentId = Guid.NewGuid(), InvoiceId = Guid.NewGuid() }));
+    }
+
+    /// <summary>
+    /// Bills the campus for the period and returns the invoice of one student. The shared helper assumes a single student in the
+    /// campus, which these tests do not have.
+    /// </summary>
+    private static async Task<FeeInvoiceDto> InvoiceOfAsync(Guid studentId, Guid campus, string period)
+    {
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = period });
+        var invoices = await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = period });
+        return invoices.Single(i => i.StudentId == studentId);
     }
 
     /// <summary>
