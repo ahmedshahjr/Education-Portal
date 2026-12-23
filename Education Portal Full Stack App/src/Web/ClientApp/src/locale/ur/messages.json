@@ -3081,6 +3081,8 @@
     "inventory.column.assetTag": "اثاثے کا ٹیگ / سیریل نمبر",
     "inventory.column.custodian": "موجودہ امانت دار",
     "inventory.column.warrantyExpiry": "وارنٹی کی میعاد",
-    "inventory.custody.column.department": "شعبہ"
+    "inventory.custody.column.department": "شعبہ",
+    "attendance.filterStudent": "طالب علم",
+    "attendance.filterAllStudents": "تمام طلباء"
   }
 }

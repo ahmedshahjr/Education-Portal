@@ -54,11 +54,13 @@ export class AttendanceRegisterApi {
     to: string | null = null,
     campusId: string | null = null,
     changedById: string | null = null,
+    studentId: string | null = null,
   ): Observable<AttendanceCorrectionDto[]> {
     let params = new HttpParams();
     if (courseId) params = params.set('courseId', courseId);
     if (campusId) params = params.set('campusId', campusId);
     if (changedById) params = params.set('changedById', changedById);
+    if (studentId) params = params.set('studentId', studentId);
     if (from) params = params.set('from', from);
     if (to) params = params.set('to', to);
     return this.http

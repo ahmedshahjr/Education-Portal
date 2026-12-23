@@ -3081,6 +3081,8 @@
     "inventory.column.assetTag": "رقم الأصل / الرقم التسلسلي",
     "inventory.column.custodian": "الحائز الحالي",
     "inventory.column.warrantyExpiry": "انتهاء الضمان",
-    "inventory.custody.column.department": "القسم"
+    "inventory.custody.column.department": "القسم",
+    "attendance.filterStudent": "الطالب",
+    "attendance.filterAllStudents": "كل الطلاب"
   }
 }
