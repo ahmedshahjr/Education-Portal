@@ -17,6 +17,7 @@ using EducationPortal.Application.HrPayroll.Queries.ExportPayrollBankFile;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRuns;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.HrPayroll.Queries.GetPayslip;
+using EducationPortal.Application.StaffProfiles.Commands.SetStaffAllowance;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyPayslips;
 using EducationPortal.Application.StaffProfiles.Commands.DecideSalaryChange;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
@@ -1005,6 +1006,49 @@ public class PayrollRunTests : TestBase
         entries.Single().Lines.Count.ShouldBe(3);
         entries.Single().Lines.Sum(l => l.Debit).ShouldBe(1500m);
         entries.Single().Lines.Sum(l => l.Credit).ShouldBe(1500m);
+    }
+
+    [Test]
+    public async Task ShouldPayTheMonthlyAllowanceOnTopOfBasicPayAndDebitItToTheLedger()
+    {
+        var school = await SetUpSchoolAsync("Payroll Allowance", "payroll-allowance.localhost", withLedger: true);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        AsAdmin(school);
+        await TestApp.SendAsync(new SetStaffAllowanceCommand { Id = await StaffProfileIdAsync(school.Id, hina), Amount = 150m });
+
+        var run = await PrepareAsync(campus, RunMonth);
+
+        var line = (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Lines.Single();
+        line.Allowances.ShouldBe(150m);
+        line.NetPay.ShouldBe(1150m);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+
+        await TestApp.SendAsync<PostPayrollPostingsResult>(new PostPayrollPostingsCommand { Now = LedgerNow });
+
+        // Basic 1000 and allowance 150 are debited; net pay 1150 is credited. The ledger stays balanced.
+        var entry = (await ReadPayrollEntriesAsync(school.Id)).Single();
+        entry.Lines.Sum(l => l.Debit).ShouldBe(1150m);
+        entry.Lines.Sum(l => l.Credit).ShouldBe(1150m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnAllowanceChangeWithoutTheEditRight()
+    {
+        var school = await SetUpSchoolAsync("Allowance Rights", "allowance-rights.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        var profileId = await StaffProfileIdAsync(school.Id, hina);
+
+        var viewerId = await TestApp.RunAsUserAsync(school.Id, "viewer@allowance-rights.localhost", TestApp.AdministratorPassword, []);
+        await GiveHrPayrollAccessAsync(school.Id, viewerId, canView: true);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SetStaffAllowanceCommand { Id = profileId, Amount = 50m }));
     }
 
     [Test]

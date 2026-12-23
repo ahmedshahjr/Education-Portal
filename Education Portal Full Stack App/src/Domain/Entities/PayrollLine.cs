@@ -13,20 +13,20 @@ public class PayrollLine : BaseEntity, ITenantOwned
         // For EF Core.
     }
 
-    private PayrollLine(int schoolId, int userDetailsId, decimal basic, decimal unpaidLeave, decimal loanDeductions, decimal statutoryDeductions)
+    private PayrollLine(int schoolId, int userDetailsId, decimal basic, decimal allowances, decimal unpaidLeave, decimal loanDeductions, decimal statutoryDeductions)
     {
         SchoolId = schoolId;
         UserDetailsId = userDetailsId;
         Basic = basic;
-        Allowances = 0m;
+        Allowances = allowances;
         UnpaidLeave = unpaidLeave;
         LoanDeductions = loanDeductions;
         StatutoryDeductions = statutoryDeductions;
         NetPay = Basic + Allowances - UnpaidLeave - LoanDeductions - StatutoryDeductions;
     }
 
-    internal static PayrollLine Create(int schoolId, int userDetailsId, decimal basic, decimal unpaidLeave, decimal loanDeductions, decimal statutoryDeductions) =>
-        new(schoolId, userDetailsId, basic, unpaidLeave, loanDeductions, statutoryDeductions);
+    internal static PayrollLine Create(int schoolId, int userDetailsId, decimal basic, decimal allowances, decimal unpaidLeave, decimal loanDeductions, decimal statutoryDeductions) =>
+        new(schoolId, userDetailsId, basic, allowances, unpaidLeave, loanDeductions, statutoryDeductions);
 
     /// <summary>
     /// The unpaid leave deduction of one month: the basic pay divided by the working days of the month, times the unpaid
@@ -64,7 +64,7 @@ public class PayrollLine : BaseEntity, ITenantOwned
     /// <summary>The monthly salary of the staff member when the run was prepared.</summary>
     public decimal Basic { get; private set; }
 
-    /// <summary>Allowances added to the basic pay. No allowance model exists yet, so this is always 0.</summary>
+    /// <summary>The monthly allowance of the staff member, copied from the staff profile when the run is prepared.</summary>
     public decimal Allowances { get; private set; }
 
     /// <summary>The deduction for approved unpaid leave days in the month (see <see cref="UnpaidLeaveAmount"/>).</summary>

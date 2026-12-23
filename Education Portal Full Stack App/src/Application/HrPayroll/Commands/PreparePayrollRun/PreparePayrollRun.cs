@@ -71,7 +71,7 @@ public class PreparePayrollRunCommandHandler
         var staff = await _context.StaffProfiles
             .AsNoTracking()
             .Where(s => s.CampusId == campusId && s.MonthlySalary != null)
-            .Select(s => new PayrollRun.StaffPay(s.UserDetailsId, s.MonthlySalary!.Value))
+            .Select(s => new PayrollRun.StaffPay(s.UserDetailsId, s.MonthlySalary!.Value, s.MonthlyAllowance))
             .ToListAsync(cancellationToken);
 
         var staffIds = staff.Select(s => s.UserDetailsId).ToHashSet();
