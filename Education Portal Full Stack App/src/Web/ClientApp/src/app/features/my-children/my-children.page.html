@@ -277,6 +277,9 @@
                     </section>
                   }
                   <h3 class="mm-my-children__heading" i18n="@@myChildren.receiptsHeading">Receipts</h3>
+                  @if (receiptPdfError(); as message) {
+                    <app-empty-state icon="alert-triangle" title="The receipt could not be downloaded" i18n-title="@@myChildren.receiptPdfError" [description]="message" />
+                  }
                   @if (data.receipts.length === 0) {
                     <app-empty-state icon="receipt" title="No payments received yet" i18n-title="@@myChildren.receiptsEmpty" />
                   } @else {
@@ -285,9 +288,48 @@
                         <li class="mm-my-children__row">
                           <span>{{ receipt.number }} <span class="mm-my-children__meta">({{ receipt.invoiceNumber }})</span></span>
                           <span class="mm-my-children__meta" i18n="@@myChildren.receiptSummary">{{ receipt.amount | number: '1.2-2' }} {{ data.currencyCode }}, {{ receipt.receivedOn | calendarDate }}, {{ methodLabel(receipt.method) }}</span>
+                          <button mat-stroked-button type="button" (click)="openReceipt(selectedId()!, receipt)" i18n="@@myChildren.viewReceipt">View receipt</button>
+                          <button mat-stroked-button type="button" (click)="downloadReceipt(receipt)" i18n="@@myChildren.downloadReceipt">Download receipt PDF</button>
                         </li>
                       }
                     </ul>
+                  }
+                  @if (receiptError(); as message) {
+                    <app-empty-state icon="alert-triangle" title="The receipt could not be opened" i18n-title="@@myChildren.receiptError" [description]="message" />
+                  }
+                  @if (selectedReceipt(); as receipt) {
+                    <section class="mm-my-children__detail" aria-labelledby="receipt-detail-heading">
+                      <h3 id="receipt-detail-heading" class="mm-my-children__heading" i18n="@@myChildren.receiptDetailHeading">Receipt {{ receipt.number }}</h3>
+                      <ul class="mm-my-children__list" aria-label="Receipt details" i18n-aria-label="@@myChildren.receiptDetailLabel">
+                        <li class="mm-my-children__row mm-my-children__row--sub">
+                          <span i18n="@@myChildren.receiptInvoice">Invoice</span>
+                          <span>{{ receipt.invoiceNumber }}</span>
+                        </li>
+                        <li class="mm-my-children__row mm-my-children__row--sub">
+                          <span i18n="@@myChildren.receiptAmount">Amount</span>
+                          <span>{{ receipt.amount | number: '1.2-2' }} {{ data.currencyCode }}</span>
+                        </li>
+                        <li class="mm-my-children__row mm-my-children__row--sub">
+                          <span i18n="@@myChildren.receiptDate">Received on</span>
+                          <span>{{ receipt.receivedOn | calendarDate }}</span>
+                        </li>
+                        <li class="mm-my-children__row mm-my-children__row--sub">
+                          <span i18n="@@myChildren.receiptMethod">Method</span>
+                          <span>{{ methodLabel(receipt.method) }}</span>
+                        </li>
+                        @if (receipt.reference) {
+                          <li class="mm-my-children__row mm-my-children__row--sub">
+                            <span i18n="@@myChildren.receiptReference">Reference</span>
+                            <span>{{ receipt.reference }}</span>
+                          </li>
+                        }
+                        <li class="mm-my-children__row mm-my-children__row--sub">
+                          <span i18n="@@myChildren.receiptStatus">Status</span>
+                          <span>{{ receiptStatusLabel(receipt) }}</span>
+                        </li>
+                      </ul>
+                      <button mat-stroked-button type="button" (click)="closeReceipt()" i18n="@@myChildren.closeReceipt">Close receipt</button>
+                    </section>
                   }
                 } @else {
                   <app-loading-state />

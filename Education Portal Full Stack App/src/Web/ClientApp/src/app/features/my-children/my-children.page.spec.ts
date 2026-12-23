@@ -323,6 +323,111 @@ describe('MyChildrenPage', () => {
     });
   });
 
+/** Clicks a button of the receipt row RCP-0001 whose text contains `label`. */
+const clickReceiptButton = (element: HTMLElement, label: string) => {
+  const row = [...element.querySelectorAll<HTMLElement>('[aria-label="Receipts"] li')].find((li) => li.textContent?.includes('RCP-0001'));
+  [...row!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(label))?.click();
+};
+
+const receiptDetail = {
+  id: 'r-1',
+  number: 'RCP-0001',
+  invoiceId: 'i-1',
+  invoiceNumber: 'INV-2026-0001',
+  campusId: 'p-1',
+  amount: 400,
+  method: 'Cash',
+  receivedOn: '2026-04-10',
+  reference: 'CASH-77',
+  reversed: false,
+};
+
+describe('MyChildrenPage receipts', () => {
+  it('downloads the receipt PDF from the receipt row', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:receipt');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+    clickReceiptButton(element, 'Download receipt PDF');
+    (await expectRequest(http, '/api/Parents/me/fee-receipts/r-1/pdf')).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+
+    await vi.waitFor(() => {
+      expect(click).toHaveBeenCalled();
+    });
+    fixture.detectChanges();
+    expect(element.querySelector('[aria-label="Receipts"]')?.textContent ?? '').toContain('RCP-0001');
+    click.mockRestore();
+  });
+
+  it('shows a refused receipt download as a message', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    clickReceiptButton(element, 'Download receipt PDF');
+    (await expectRequest(http, '/api/Parents/me/fee-receipts/r-1/pdf')).flush(
+      json({ title: 'Forbidden', status: 403, detail: 'Not allowed' }),
+      { status: 403, statusText: 'Forbidden' },
+    );
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('The receipt could not be downloaded');
+    });
+  });
+
+  it('opens one receipt read only with its number, invoice, amount, date, method and reference', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    clickReceiptButton(element, 'View receipt');
+
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees/receipts/r-1')).flush(json(receiptDetail));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const detail = element.querySelector('#receipt-detail-heading')?.closest('section')?.textContent ?? '';
+      expect(detail).toContain('Receipt RCP-0001');
+      expect(detail).toContain('INV-2026-0001');
+      expect(detail).toContain('400.00 PKR');
+      expect(detail).toContain('Cash');
+      expect(detail).toContain('CASH-77');
+      expect(detail).toContain('Valid');
+      expect(detail).not.toContain('Reversed');
+    });
+  });
+
+  it('shows a reversed receipt as reversed', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    clickReceiptButton(element, 'View receipt');
+
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees/receipts/r-1')).flush(json({ ...receiptDetail, reference: null, reversed: true }));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const detail = element.querySelector('#receipt-detail-heading')?.closest('section')?.textContent ?? '';
+      expect(detail).toContain('Reversed');
+      expect(detail).not.toContain('CASH-77');
+    });
+  });
+
+  it('shows a refusal of the receipt detail as a message and no detail', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    clickReceiptButton(element, 'View receipt');
+
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees/receipts/r-1')).flush(
+      json({ title: 'Forbidden', status: 403, detail: 'Not allowed' }),
+      { status: 403, statusText: 'Forbidden' },
+    );
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('The receipt could not be opened');
+      expect(element.querySelector('#receipt-detail-heading')).toBeNull();
+    });
+  });
+});
+
   it('hides the Fees tab and does not request fees when the Fees module is off', async () => {
     const { fixture, http, element } = setup([ModuleCode.Students]);
     fixture.detectChanges();
