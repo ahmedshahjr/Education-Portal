@@ -64,6 +64,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<ParentStudent> ParentStudents => Set<ParentStudent>();
 
+    public DbSet<StudentLeaveRequest> StudentLeaveRequests => Set<StudentLeaveRequest>();
+
     public DbSet<Household> Households => Set<Household>();
 
     public DbSet<StaffClearance> StaffClearances => Set<StaffClearance>();

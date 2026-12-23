@@ -1,5 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,9 +17,11 @@ import { invoiceStatusLabel } from '../fees/fee-invoices.logic';
 import {
   FeeInvoiceDto,
   MyChildFeesDto,
+  MyChildLeaveRequestDto,
   MyCourseAttendanceDto,
   MyHomeworkDto,
   MyTermResultDto,
+  ApplyStudentLeaveCommand,
   ParentsClient,
   TimetableSlotDto,
   UserDetailsDto,
@@ -36,7 +40,9 @@ import {
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
+    MatInputModule,
     MatSelectModule,
+    ReactiveFormsModule,
     MatTabsModule,
     PageHeaderComponent,
     LoadingStateComponent,
@@ -64,6 +70,18 @@ export class MyChildrenPage {
   protected readonly fees = signal<MyChildFeesDto | null>(null);
   protected readonly feesError = signal<string | null>(null);
   protected readonly pdfError = signal<string | null>(null);
+  protected readonly leaves = signal<readonly MyChildLeaveRequestDto[] | null>(null);
+  protected readonly leavesError = signal<string | null>(null);
+  protected readonly leaveSaveError = signal<string | null>(null);
+  protected readonly leaveSent = signal(false);
+  protected readonly leaveSaving = signal(false);
+
+  /** Client mirror of the server's rules for a leave request (EDP-65): both days, the last not before the first, a reason of at most 500 characters. */
+  protected readonly leaveForm = inject(FormBuilder).nonNullable.group({
+    startDate: ['', Validators.required],
+    endDate: ['', [Validators.required, notBeforeStart]],
+    reason: ['', [Validators.required, Validators.maxLength(500)]],
+  });
 
   constructor() {
     this.load();
@@ -96,7 +114,13 @@ export class MyChildrenPage {
     this.resultsError.set(null);
     this.timetable.set(null);
     this.timetableError.set(null);
+    this.leaves.set(null);
+    this.leavesError.set(null);
+    this.leaveSent.set(false);
+    this.leaveSaveError.set(null);
+    this.leaveForm.reset();
 
+    this.loadLeaves(childId);
     this.parents.getMyChildFees(childId).subscribe({
       next: (fees) => this.ifSelected(childId, () => this.fees.set(fees)),
       error: (error: unknown) => this.ifSelected(childId, () => this.feesError.set(problemMessages(error)[0])),
@@ -117,6 +141,57 @@ export class MyChildrenPage {
       next: (rows) => this.ifSelected(childId, () => this.timetable.set(rows)),
       error: (error: unknown) => this.ifSelected(childId, () => this.timetableError.set(problemMessages(error)[0])),
     });
+  }
+
+  private loadLeaves(childId: string): void {
+    this.parents.getMyChildLeaveRequests(childId).subscribe({
+      next: (rows) => this.ifSelected(childId, () => this.leaves.set(rows)),
+      error: (error: unknown) => this.ifSelected(childId, () => this.leavesError.set(problemMessages(error)[0])),
+    });
+  }
+
+  /** Sends a leave request for the selected child, then lists the requests again. The server checks the link and the module. */
+  protected sendLeave(childId: string): void {
+    if (this.leaveForm.invalid || this.leaveSaving()) {
+      this.leaveForm.markAllAsTouched();
+      return;
+    }
+    const value = this.leaveForm.getRawValue();
+    this.leaveSaving.set(true);
+    this.leaveSaveError.set(null);
+    this.leaveSent.set(false);
+    this.parents
+      .applyStudentLeave(
+        new ApplyStudentLeaveCommand({
+          studentId: childId,
+          startDate: dayOf(value.startDate),
+          endDate: dayOf(value.endDate),
+          reason: value.reason,
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.leaveSaving.set(false);
+          this.leaveForm.reset();
+          this.leaveSent.set(true);
+          this.loadLeaves(childId);
+        },
+        error: (error: unknown) => {
+          this.leaveSaving.set(false);
+          this.leaveSaveError.set(problemMessages(error)[0]);
+        },
+      });
+  }
+
+  protected leaveStatusLabel(status: string): string {
+    switch (status) {
+      case 'Approved':
+        return $localize`:@@myChildren.leaveStatusApproved:Approved`;
+      case 'Rejected':
+        return $localize`:@@myChildren.leaveStatusRejected:Rejected`;
+      default:
+        return $localize`:@@myChildren.leaveStatusPending:Waiting for the school`;
+    }
   }
 
   protected fullName(child: UserDetailsDto): string {
@@ -157,4 +232,17 @@ export class MyChildrenPage {
       apply();
     }
   }
+}
+
+/** A `yyyy-MM-dd` value from a date input, as local midnight: the generated client sends it back as the same calendar day. */
+function dayOf(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** The last day must not be before the first day (the server rule ApplyStudentLeaveCommandValidator). */
+function notBeforeStart(control: AbstractControl): ValidationErrors | null {
+  const start = control.parent?.get('startDate')?.value;
+  const end = control.value;
+  return start && end && end < start ? { notBeforeStart: true } : null;
 }

@@ -4,6 +4,7 @@ using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.Homework.Common;
+using EducationPortal.Application.Homework.Queries.GetSubmissionFile;
 using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
 using EducationPortal.Application.StudentPortal.Commands.UploadMyHomeworkFile;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkFile;
@@ -188,6 +189,43 @@ public class GetMyHomeworkTests : TestBase
 
         var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() =>
             TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = Guid.NewGuid(), Content = PdfBytes }));
+        refused.ModuleCode.ShouldBe(ModuleCode.Lms);
+    }
+
+    [Test]
+    public async Task ShouldLetTheCourseTeacherDownloadTheStudentsFile()
+    {
+        var setUp = await SetUpAsync("Homework File Teacher", "homework-file-teacher.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+        await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "work.png", Content = PngBytes });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetSubmissionFileQuery { AssignmentId = assignmentId, StudentId = setUp.Ali });
+
+        file.ContentType.ShouldBe("image/png");
+        file.FileName.ShouldBe("work.png");
+        file.Content.ShouldBe(PngBytes);
+    }
+
+    [Test]
+    public async Task ShouldReportNoFileWhenTheStudentHandedNothingIn()
+    {
+        var setUp = await SetUpAsync("Homework File Nothing", "homework-file-nothing.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
+
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<HomeworkFileDto>(new GetSubmissionFileQuery { AssignmentId = assignmentId, StudentId = setUp.Ali }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheTeacherDownloadWhenTheLmsModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Homework File Teacher No Module", "homework-file-teacher-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<HomeworkFileDto>(new GetSubmissionFileQuery { AssignmentId = Guid.NewGuid(), StudentId = setUp.Ali }));
         refused.ModuleCode.ShouldBe(ModuleCode.Lms);
     }
 
