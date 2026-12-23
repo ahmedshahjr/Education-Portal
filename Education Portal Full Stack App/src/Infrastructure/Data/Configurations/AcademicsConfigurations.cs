@@ -17,6 +17,31 @@ public class CourseConfiguration : IEntityTypeConfiguration<Course>
     }
 }
 
+public class SectionConfiguration : IEntityTypeConfiguration<Section>
+{
+    public void Configure(EntityTypeBuilder<Section> builder)
+    {
+        builder.Property(s => s.Name).IsRequired().HasMaxLength(Section.NameMaxLength);
+        builder.HasOne<ClassOffering>().WithMany().HasForeignKey(s => s.ClassOfferingId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(s => s.CampusId).OnDelete(DeleteBehavior.Restrict);
+
+        // A name is used once per class offering in the school.
+        builder.HasIndex(s => new { s.SchoolId, s.ClassOfferingId, s.Name }).IsUnique();
+    }
+}
+
+public class TeacherSectionAssignmentConfiguration : IEntityTypeConfiguration<TeacherSectionAssignment>
+{
+    public void Configure(EntityTypeBuilder<TeacherSectionAssignment> builder)
+    {
+        builder.HasOne<Section>().WithMany().HasForeignKey(a => a.SectionId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(a => a.TeacherUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // A teacher is assigned to a section once.
+        builder.HasIndex(a => new { a.SchoolId, a.SectionId, a.TeacherUserDetailsId }).IsUnique();
+    }
+}
+
 public class EnrolmentConfiguration : IEntityTypeConfiguration<Enrolment>
 {
     public void Configure(EntityTypeBuilder<Enrolment> builder)

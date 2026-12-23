@@ -2581,6 +2581,13 @@
     "payrollRuns.status.approved": "Approved",
     "payrollRuns.status.draft": "Draft",
     "payrollRuns.prepared": "The payroll run is prepared. A second person must approve it.",
-    "payrollRuns.approved": "The payroll run is approved and is now final."
+    "payrollRuns.approved": "The payroll run is approved and is now final.",
+    "attendance.lockHistoryHeading": "Lock history",
+    "attendance.searchLockHistory": "Search lock history...",
+    "attendance.emptyLockHistory": "No lock changes yet",
+    "attendance.emptyLockHistoryDescription": "A locked or unlocked register appears here, with the unlock reason.",
+    "attendance.colLockState": "State",
+    "attendance.stateLocked": "Locked",
+    "attendance.stateUnlocked": "Unlocked"
   }
 }
