@@ -77,6 +77,22 @@ describe('DataLocksPage', () => {
   beforeEach(() => TestBed.resetTestingModule());
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
+  it('filters the list by module group and by state, and shows when a temporary unlock ends', async () => {
+    const { fixture, page, element } = await render('2026-01-10', true);
+    const controls = page as unknown as { groupFilter: { set(v: string | null): void }; stateFilter: { set(v: string): void } };
+
+    controls.groupFilter.set('Admissions');
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Admissions: enquiries and follow-ups');
+    expect(element.textContent).not.toContain('Fees: schedules and invoices');
+
+    controls.groupFilter.set(null);
+    controls.stateFilter.set('open');
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Temp unlocked until');
+    expect(element.textContent).not.toContain('Students: admission and joining date');
+  });
+
   it('lists every section of the campus with its cutoff and open state', async () => {
     const { element } = await render('2026-01-10', true);
     expect(element.textContent).toContain('Admissions: enquiries and follow-ups');
