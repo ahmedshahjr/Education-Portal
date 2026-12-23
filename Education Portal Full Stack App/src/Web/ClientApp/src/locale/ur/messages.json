@@ -2859,6 +2859,22 @@
     "history.importedTo": "درآمد تک",
     "history.rangeInvalid": "اختتامی تاریخ ابتدائی تاریخ کے برابر یا اس کے بعد ہونی چاہیے۔",
     "attendance.filterFrom": "از",
-    "attendance.filterTo": "تک"
+    "attendance.filterTo": "تک",
+    "payrollRuns.filter.month": "بلنگ ماہ",
+    "payrollRuns.filter.status": "حیثیت",
+    "payrollRuns.filter.allStatuses": "تمام حیثیتیں",
+    "payrollRuns.filter.clear": "فلٹر صاف کریں",
+    "payrollRuns.listCaption": "منتخب کیمپس کے پے رول رنز",
+    "payrollRuns.column.month": "بلنگ ماہ",
+    "payrollRuns.column.campus": "کیمپس",
+    "payrollRuns.column.employees": "ملازمین کی تعداد",
+    "payrollRuns.column.gross": "کل مجموعی تنخواہ",
+    "payrollRuns.column.deductions": "کل کٹوتیاں",
+    "payrollRuns.column.net": "کل خالص تنخواہ",
+    "payrollRuns.column.preparedBy": "تیار کنندہ",
+    "payrollRuns.column.approvedBy": "منظور کنندہ",
+    "payrollRuns.column.status": "حیثیت",
+    "payrollRuns.column.actions": "اقدامات",
+    "payrollRuns.notApproved": "ابھی منظور نہیں ہوا"
   }
 }

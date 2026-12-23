@@ -2859,6 +2859,22 @@
     "history.importedTo": "مستورد حتى",
     "history.rangeInvalid": "يجب أن يكون تاريخ الانتهاء في تاريخ البداية أو بعده.",
     "attendance.filterFrom": "من",
-    "attendance.filterTo": "إلى"
+    "attendance.filterTo": "إلى",
+    "payrollRuns.filter.month": "شهر الفاتورة",
+    "payrollRuns.filter.status": "الحالة",
+    "payrollRuns.filter.allStatuses": "كل الحالات",
+    "payrollRuns.filter.clear": "مسح الفلاتر",
+    "payrollRuns.listCaption": "مسيرات الرواتب للحرم المختار",
+    "payrollRuns.column.month": "شهر الفاتورة",
+    "payrollRuns.column.campus": "الحرم",
+    "payrollRuns.column.employees": "عدد الموظفين",
+    "payrollRuns.column.gross": "إجمالي الراتب",
+    "payrollRuns.column.deductions": "إجمالي الاستقطاعات",
+    "payrollRuns.column.net": "إجمالي الصافي",
+    "payrollRuns.column.preparedBy": "أعدّه",
+    "payrollRuns.column.approvedBy": "اعتمده",
+    "payrollRuns.column.status": "الحالة",
+    "payrollRuns.column.actions": "الإجراءات",
+    "payrollRuns.notApproved": "لم يُعتمد بعد"
   }
 }

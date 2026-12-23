@@ -2,7 +2,10 @@ using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.HrPayroll.Common;
 
-/// <summary>One payroll run as the list shows it (EDP-59). <c>CanApprove</c> is false for the preparer and for an approved run.</summary>
+/// <summary>
+/// One payroll run as the list shows it (EDP-59). <c>CanApprove</c> is false for the preparer and for an approved run.
+/// <c>PreparedBy</c> and <c>ApprovedBy</c> are the stored identity ids of the two people, not display names.
+/// </summary>
 public record PayrollRunSummaryDto(
     Guid Id,
     Guid CampusId,
@@ -13,7 +16,9 @@ public record PayrollRunSummaryDto(
     decimal TotalDeductions,
     decimal TotalNet,
     bool CanApprove,
-    DateTimeOffset? ApprovedAt);
+    DateTimeOffset? ApprovedAt,
+    string PreparedBy,
+    string? ApprovedBy);
 
 /// <summary>One staff member's pay line of a run (EDP-59).</summary>
 public record PayrollLineDto(Guid StaffId, string StaffName, decimal Basic, decimal LoanDeductions, decimal NetPay);

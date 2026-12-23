@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { buttonWithText, json, moduleRights, settle } from '../../shared/testing/http-test-helpers';
-import { API_BASE_URL } from '../../web-api-client';
+import { API_BASE_URL, PayrollRunStatus } from '../../web-api-client';
 import { PayrollRunsPage } from './payroll-runs.page';
 
 const CAMPUS = 'campus-1';
@@ -23,6 +23,8 @@ function run(overrides: Partial<Record<string, unknown>> = {}) {
     totalNet: 1400,
     canApprove: true,
     approvedAt: null,
+    preparedBy: 'user-preparer',
+    approvedBy: null,
     ...overrides,
   };
 }
@@ -56,6 +58,63 @@ describe('PayrollRunsPage (integration)', () => {
     expect(element.textContent).toContain('Main campus');
     expect(element.textContent).toContain('Draft');
     expect(element.textContent).toContain('1,400.00');
+  });
+
+  it('shows every column of the run list in order', async () => {
+    const { element } = await render(['View']);
+
+    const headers = Array.from(element.querySelectorAll('thead th')).map((th) => th.textContent?.trim());
+    expect(headers).toEqual([
+      'Billing month',
+      'Campus',
+      'Employee count',
+      'Total gross',
+      'Total deductions',
+      'Total net',
+      'Prepared by',
+      'Approved by',
+      'Status',
+      'Actions',
+    ]);
+    const cells = Array.from(element.querySelectorAll('tbody tr td')).map((td) => td.textContent?.trim());
+    expect(cells).toContain('2');
+    expect(cells).toContain('1,500.00');
+    expect(cells).toContain('100.00');
+    expect(cells).toContain('1,400.00');
+  });
+
+  it('shows who prepared and who approved a run, and says when it is not approved yet', async () => {
+    const draft = await render(['View']);
+    expect(draft.element.textContent).toContain('user-preparer');
+    expect(draft.element.textContent).toContain('Not approved yet');
+    draft.fixture.destroy();
+
+    TestBed.resetTestingModule();
+    const approved = await render(['View'], [run({ status: 'Approved', canApprove: false, approvedBy: 'user-approver', approvedAt: '2027-02-20T09:00:00Z' })]);
+    expect(approved.element.textContent).toContain('user-approver');
+    expect(approved.element.textContent).not.toContain('Not approved yet');
+  });
+
+  it('asks the server for the runs of the chosen state and billing month, and clears them again', async () => {
+    const { fixture, http, element } = await render(['View']);
+    const page = fixture.componentInstance as unknown as { filterForm: { controls: { status: { setValue(v: unknown): void }; month: { setValue(v: unknown): void } } } };
+
+    page.filterForm.controls.status.setValue(PayrollRunStatus.Approved);
+    http.expectOne((r) => r.url.startsWith('/api/PayrollRuns') && r.urlWithParams.includes('status=Approved')).flush(json([]));
+    await settle(fixture);
+
+    page.filterForm.controls.month.setValue(new Date(2027, 1, 15));
+    const byMonth = http.expectOne((r) => r.url.startsWith('/api/PayrollRuns') && r.urlWithParams.includes('status=Approved'));
+    expect(byMonth.request.urlWithParams).toContain(`month=${encodeURIComponent('2027-02-01T00:00:00.000Z')}`);
+    byMonth.flush(json([]));
+    await settle(fixture);
+
+    buttonWithText(element, 'Clear filters')!.click();
+    const cleared = http.expectOne((r) => r.url.startsWith('/api/PayrollRuns'));
+    expect(cleared.request.urlWithParams).not.toContain('status=');
+    expect(cleared.request.urlWithParams).not.toContain('month=');
+    cleared.flush(json([]));
+    await settle(fixture);
   });
 
   it('offers approval of a run prepared by someone else when the user has the Approve right', async () => {
@@ -146,12 +205,12 @@ describe('PayrollRunsPage (integration)', () => {
   it('hides the prepare form from a user without the Create right', async () => {
     const { element } = await render(['View']);
 
-    expect(element.querySelector('form')).toBeNull();
+    expect(element.querySelector('form.mm-payroll__form')).toBeNull();
   });
 
   it('shows the prepare form to a user with the Create right', async () => {
     const { element } = await render(['View', 'Create']);
 
-    expect(element.querySelector('form')).not.toBeNull();
+    expect(element.querySelector('form.mm-payroll__form')).not.toBeNull();
   });
 });
