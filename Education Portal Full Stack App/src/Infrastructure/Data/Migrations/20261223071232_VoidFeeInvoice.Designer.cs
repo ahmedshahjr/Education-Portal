@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261223065142_VoidFeeInvoice")]
+    [Migration("20261223071232_VoidFeeInvoice")]
     partial class VoidFeeInvoice
     {
         /// <inheritdoc />
@@ -665,8 +665,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("SubmissionId");
 
-                    b.HasIndex("SchoolId", "SubmissionId")
-                        .IsUnique();
+                    b.HasIndex("SchoolId", "SubmissionId");
 
                     b.HasIndex("TenantId", "SchoolId");
 
@@ -7395,6 +7394,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DecidedByUserDetailsId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DecisionRemarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
 
@@ -7435,6 +7444,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasAlternateKey("PublicId");
 
                     b.HasIndex("CampusId");
+
+                    b.HasIndex("DecidedByUserDetailsId");
 
                     b.HasIndex("RequestedByUserDetailsId");
 
@@ -10512,6 +10523,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 21,
                             Name = "Clubs"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Name = "OfflineSync"
                         });
                 });
 
@@ -14947,6 +14963,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("CampusId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedByUserDetailsId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
                         .WithMany()

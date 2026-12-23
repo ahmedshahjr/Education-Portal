@@ -10520,6 +10520,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 21,
                             Name = "Clubs"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Name = "OfflineSync"
                         });
                 });
 
