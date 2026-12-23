@@ -26,6 +26,7 @@ public sealed class PdfPayslipRenderer : IPayslipRenderer
             ($"Allowances: {Amount(payslip.Allowances)}", false, 11),
             ($"Unpaid leave deduction: {Amount(payslip.UnpaidLeave)}", false, 11),
             ($"Loan deductions: {Amount(payslip.LoanDeductions)}", false, 11),
+            ($"Statutory deductions: {Amount(payslip.StatutoryDeductions)}", false, 11),
             ($"Net pay: {Amount(payslip.NetPay)}", true, 11),
             ("", false, 11),
             (

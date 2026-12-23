@@ -2762,6 +2762,7 @@
     "payrollRuns.detail.staff": "Staff member",
     "payrollRuns.detail.basic": "Basic pay",
     "payrollRuns.detail.loans": "Loan deductions",
+    "payrollRuns.detail.statutory": "Statutory deductions",
     "payrollRuns.detail.net": "Net pay",
     "payrollRuns.detail.payslip": "Payslip",
     "payrollRuns.detail.total": "Total",
