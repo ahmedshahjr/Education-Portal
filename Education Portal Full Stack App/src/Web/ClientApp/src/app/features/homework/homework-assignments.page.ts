@@ -19,6 +19,7 @@ import {
   AssignmentSubmissionMode,
   CloseAssignmentCommand,
   GradeAssignmentCommand,
+  HomeworkFileInfoDto,
 } from '../../web-api-client';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import {
@@ -188,14 +189,14 @@ export class HomeworkAssignmentsPage {
     });
   }
 
-  /** Downloads the file a student handed in. The server answers as an attachment, so the browser saves it. */
-  protected downloadSubmission(assignment: AssignmentDto, row: AssignmentSubmissionDto): void {
-    this.assignments.getSubmissionFile(assignment.id, row.studentId).subscribe({
+  /** Downloads one file a student handed in. The server answers as an attachment, so the browser saves it. */
+  protected downloadSubmission(assignment: AssignmentDto, row: AssignmentSubmissionDto, submitted: HomeworkFileInfoDto): void {
+    this.assignments.getSubmissionFile(assignment.id, row.studentId, submitted.id).subscribe({
       next: (file) => {
         const url = URL.createObjectURL(file.data);
         const link = this.document.createElement('a');
         link.href = url;
-        link.download = `${row.firstName}-${row.lastName}-${assignment.title}`.replace(/\s+/g, '-').toLowerCase();
+        link.download = submitted.fileName;
         link.click();
         URL.revokeObjectURL(url);
       },
@@ -285,7 +286,7 @@ export class HomeworkAssignmentsPage {
               score: saved.score ?? undefined,
               feedback: saved.feedback.trim() || undefined,
               submittedAt: row.submittedAt,
-              hasFile: row.hasFile,
+              files: row.files,
             })
           : row
       )

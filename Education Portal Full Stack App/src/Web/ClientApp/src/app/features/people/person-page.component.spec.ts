@@ -163,13 +163,9 @@ describe('PersonPageComponent, changing a person', () => {
     fixture.detectChanges();
 
     const existing = { id: EXISTING, firstName: 'Ayesha', lastName: 'Khan', userType: UserType.Teacher, email: 'ayesha@school.local' };
-    for (let round = 0; round < 10; round++) {
-      await tick();
-      const pending = http.match(() => true);
-      if (pending.length === 0) {
-        break;
-      }
-      for (const request of pending) {
+    // The form loads in a chain of requests, and each answer starts the next one, so answer whatever is pending until the page is ready.
+    await vi.waitFor(() => {
+      for (const request of http.match(() => true)) {
         if (request.request.url.includes('/built-in')) {
           request.flush(null, { status: 204, statusText: 'No Content' });
         } else if (request.request.url === '/api/UserDetails' || request.request.url === '/api/UserDetails?') {
@@ -178,8 +174,8 @@ describe('PersonPageComponent, changing a person', () => {
           request.flush(json([]));
         }
       }
-    }
-    await vi.waitFor(() => expect((fixture.componentInstance as unknown as PersonPageHost).loading()).toBe(false));
+      expect((fixture.componentInstance as unknown as PersonPageHost).loading()).toBe(false);
+    });
 
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const page = fixture.componentInstance as unknown as PersonPageHost;

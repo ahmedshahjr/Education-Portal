@@ -141,8 +141,8 @@ describe('HomeworkAssignmentsPage', () => {
       });
 
     const roster = [
-      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', score: 7, feedback: 'Good', submittedAt: new Date('2026-12-22T10:00:00Z'), hasFile: true },
-      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', score: undefined, feedback: undefined, submittedAt: undefined, hasFile: false },
+      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', score: 7, feedback: 'Good', submittedAt: new Date('2026-12-22T10:00:00Z'), files: [{ id: 'f1', fileName: 'ali.pdf', contentType: 'application/pdf', sizeBytes: 10 }] },
+      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', score: undefined, feedback: undefined, submittedAt: undefined, files: [] },
     ];
 
     async function openRoster() {
@@ -160,6 +160,11 @@ describe('HomeworkAssignmentsPage', () => {
       return [...element.querySelectorAll('tbody tr')].find((tr) => tr.textContent?.includes(name)) as HTMLElement;
     }
 
+    /** The file download buttons of a roster row, leaving out the grade button. */
+    function fileButtons(row: HTMLElement): HTMLButtonElement[] {
+      return [...row.querySelectorAll('button')].filter((b) => b.textContent?.trim() !== 'Save grade');
+    }
+
     it('shows every student of the class with the grade already saved', async () => {
       const ctx = await openRoster();
 
@@ -172,11 +177,12 @@ describe('HomeworkAssignmentsPage', () => {
 
       const ali = rowOf(ctx.element, 'Ali Khan');
       expect(ali.textContent).not.toContain('Not handed in');
-      expect([...ali.querySelectorAll('button')].some((b) => b.textContent?.includes('Download'))).toBe(true);
+      expect(ali.textContent).toContain('ali.pdf');
       const sara = rowOf(ctx.element, 'Sara Ahmed');
       expect(sara.textContent).toContain('Not handed in');
-      expect([...sara.querySelectorAll('button')].some((b) => b.textContent?.includes('Download'))).toBe(false);
+      expect(fileButtons(sara).length).toBe(0);
       expect(sara.textContent).toContain('No file');
+      expect(fileButtons(ali).map((b) => b.textContent?.trim())).toEqual(['ali.pdf']);
     });
 
     it('saves a score within the maximum marks and sends the grade to the server', async () => {
