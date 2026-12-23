@@ -166,6 +166,29 @@ describe('DashboardKpisComponent', () => {
     expect(labels.some((text) => text.includes('Leave requests waiting'))).toBe(true);
   });
 
+  it('asks the server for the academic coordinator card set and shows the enrolments and absences', async () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [studentsCard, staffCard], moneyCards: [] });
+    answerCampuses();
+
+    fixture.componentInstance['chooseView']('AcademicCoordinator');
+
+    const sent = http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis'));
+    expect(sent.request.params.get('view')).toBe('AcademicCoordinator');
+    sent.flush({
+      cards: [
+        { key: 'active-enrolments', module: 'AcademicSetup', value: 40, byCampus: [] },
+        { key: 'todays-absences', module: 'Attendance', value: 4, byCampus: [] },
+      ],
+      moneyCards: [],
+    });
+    fixture.detectChanges();
+    const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.mm-kpi-label')).map((el) => el.textContent ?? '');
+    expect(labels.some((text) => text.includes('Active enrolments'))).toBe(true);
+    expect(labels.some((text) => text.includes('Absences today'))).toBe(true);
+  });
+
   it('shows the empty message when the user may see no card', async () => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();
