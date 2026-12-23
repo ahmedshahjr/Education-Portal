@@ -75,6 +75,7 @@ Effective access for a school user = **modules enabled for their school** ∩ **
    | USERS_ROLES | Users & Roles | Staff accounts, roles with rights per module, campus assignment | Core |
    | STUDENTS | Students | Student records and campus membership | Core |
    | STAFF | Staff | People of the school (UserDetails: principals, teachers and other staff, with first, middle and last name, phone and user type), and campus membership | Core |
+   | DATA_LOCKS | Period data locks | Cutoff dates that stop backdated edits, with audited temporary unlocks (EDP-6) | Core |
    | ADMISSIONS | Admissions | Enquiries, applications and admission decisions | Paid |
    | ATTENDANCE | Attendance | Daily and per-lesson attendance | Paid |
    | FEES | Fees | Fee structures, student invoices and fee collection | Paid |
@@ -87,7 +88,8 @@ Effective access for a school user = **modules enabled for their school** ∩ **
    | INVENTORY | Inventory | Serialized school assets, staff custody and the HR exit gate on Inventory (EDP-68) | Paid |
    | LMS | LMS | Online lessons, assignments and course material | Paid |
    | HOSTEL | Hostel | Rooms, allocations and boarders | Paid |
-   | ACCOUNTING | Accounting | Chart of accounts, journal vouchers, the general ledger and financial statements | Paid |
+   | ACCOUNTING | Accounting | Chart of accounts, journal vouchers, the general ledger and financial statements (EDP-12) | Core |
+   | CLUBS | Clubs | Student clubs and their members (EDP-62, EDP-64) | Paid |
 
    **Plans and price books** (decided 2026-11-13, [ADR-010](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-010-Plans-And-Regional-Price-Books.md)): the master sells **plans** (named bundles of paid modules: Starter, Standard, Full; core modules are in every plan) and single add-on modules. A **price book** per country holds the prices in one currency, per billing cycle (Monthly or Yearly), for plans and paid modules. Code: `Domain/Entities/Plan.cs`, `PlanModule.cs`, `PriceBook.cs`, `PriceBookItem.cs`, development seed in `PricingCatalog.cs` (placeholder prices). API, master only: `/api/Plans`, `/api/PriceBooks` and `/api/PriceBooks/{id}/prices`. Subscriptions use them from phase 3.
 

@@ -36,7 +36,7 @@ public enum ModuleCode
     // Core: part of every subscription (EDP-6).
     DataLocks = 18,
 
-    // Paid: the double-entry ledger (EDP-12).
+    // Core: the double-entry ledger, part of every subscription (EDP-12).
     Accounting = 19,
     // Paid: serialized assets and staff custody (EDP-68).
     Inventory = 20,
