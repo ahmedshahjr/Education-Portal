@@ -1094,6 +1094,7 @@
     "fees.split.countError": "Choose 2 to 6 installments.",
     "fees.split.submit": "Split invoice",
     "fees.split.done": "The invoice is split into installments.",
+    "fees.column.section": "Section",
     "fees.status.paid": "Paid",
     "fees.status.partiallyPaid": "Partly paid",
     "fees.status.voided": "Voided",
