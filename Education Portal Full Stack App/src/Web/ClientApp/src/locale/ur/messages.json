@@ -1093,6 +1093,7 @@
     "fees.split.countError": "2 سے 6 قسطیں چنیں۔",
     "fees.split.submit": "انوائس تقسیم کریں",
     "fees.split.done": "انوائس قسطوں میں تقسیم ہو گئی۔",
+    "fees.batchPdf.action": "بلنگ کی مدت کی انوائسز کا PDF ڈاؤن لوڈ کریں",
     "fees.status.paid": "ادا شدہ",
     "fees.status.partiallyPaid": "جزوی ادا شدہ",
     "fees.status.voided": "منسوخ شدہ",
