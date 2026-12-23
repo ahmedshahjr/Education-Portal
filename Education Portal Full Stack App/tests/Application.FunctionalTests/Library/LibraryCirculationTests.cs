@@ -11,6 +11,7 @@ using EducationPortal.Application.Library.Commands.SettleLibraryFine;
 using EducationPortal.Application.Library.Commands.UpdateLibrarySettings;
 using EducationPortal.Application.Library.Queries.GetLibrarySettings;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryCopy;
+using EducationPortal.Application.Library.Commands.WriteOffLibraryLoan;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -302,6 +303,78 @@ public class LibraryCirculationTests : TestBase
         fine.ShouldBeGreaterThan(0m);
         (await FeeInvoiceNetsAsync(school.Id)).ShouldBeEmpty();
         (await TestApp.SendAsync<decimal>(new SettleLibraryFineCommand { CampusId = campus, Barcode = "BK-FEE-2" })).ShouldBe(fine);
+    }
+
+    [Test]
+    public async Task ShouldCloseALostLoanAtTheReplacementCostSoTheExitCanClearLibrary()
+    {
+        var school = await SetUpSchoolAsync("Library Lost Loan", "library-lost-loan.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await TestApp.PersonAsync(school.Id, "Sana", UserType.Teacher, "Malik");
+        await AddBookAsync(campus, "LOST-1");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "LOST-1", BorrowerId = teacher, BorrowerType = LibraryBorrowerType.Staff });
+
+        var exit = await TestApp.SendAsync<Guid>(new StartExitClearanceCommand
+        {
+            CampusId = campus,
+            StaffId = teacher,
+            Type = ExitType.Resignation,
+            ExitDate = new DateOnly(2026, 6, 30),
+            Reason = "Resigned to join another school",
+        });
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new ClearExitDepartmentCommand { ExitId = exit, Department = ExitDepartment.Library }));
+
+        // A copy that is not on loan cannot be closed as lost, and the reason is mandatory.
+        await AddBookAsync(campus, "LOST-2");
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new WriteOffLibraryLoanCommand { CampusId = campus, Barcode = "LOST-2", Reason = "Not found" }));
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new WriteOffLibraryLoanCommand { CampusId = campus, Barcode = "LOST-1", Reason = "  " }));
+
+        var charge = await TestApp.SendAsync<decimal>(new WriteOffLibraryLoanCommand { CampusId = campus, Barcode = "LOST-1", Reason = "Borrower reports it lost" });
+
+        charge.ShouldBe(12m);
+        await TestApp.SendAsync(new ClearExitDepartmentCommand { ExitId = exit, Department = ExitDepartment.Library });
+        (await CatalogAsync(campus)).Books.Single(b => b.Title == "Title LOST-1").AvailableCopies.ShouldBe(0);
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "LOST-1" }));
+    }
+
+    [Test]
+    public async Task ShouldPostTheReplacementChargeOfAStudentsLostBookToFeesWhenFeesIsOn()
+    {
+        var school = await TestApp.AddSchoolAsync("Library Lost Fees", "library-lost-fees.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Staff, ModuleCode.HrPayroll, ModuleCode.AcademicSetup, ModuleCode.Students, ModuleCode.Library, ModuleCode.Fees]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@library-lost-fees.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Noor", UserType.Student);
+        await TestApp.SendAsync(new CreateAcademicYearCommand { Name = "2026-27", StartDate = new DateOnly(2026, 4, 1), EndDate = new DateOnly(2027, 3, 31), IsCurrent = true });
+        await AddBookAsync(campus, "LOST-FEE");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "LOST-FEE", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+
+        var charge = await TestApp.SendAsync<decimal>(new WriteOffLibraryLoanCommand { CampusId = campus, Barcode = "LOST-FEE", Reason = "Lost on a trip" });
+
+        (await FeeInvoiceNetsAsync(school.Id)).ShouldBe([charge]);
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new SettleLibraryFineCommand { CampusId = campus, Barcode = "LOST-FEE" }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseClosingALostLoanOfAnotherSchoolOrWhenTheModuleIsOff()
+    {
+        var one = await SetUpSchoolAsync("Library Lost Iso One", "library-lost-iso-one.localhost");
+        var campusOfOne = await TestApp.MainCampusPublicIdAsync(one.Id);
+        TestApp.UseTenant(one.Id);
+        var student = await TestApp.PersonAsync(one.Id, "Bilal", UserType.Student);
+        await AddBookAsync(campusOfOne, "ISO-LOST");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campusOfOne, Barcode = "ISO-LOST", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+
+        var two = await SetUpSchoolAsync("Library Lost Iso Two", "library-lost-iso-two.localhost");
+        TestApp.UseTenant(two.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new WriteOffLibraryLoanCommand { CampusId = campusOfOne, Barcode = "ISO-LOST", Reason = "Not mine" }));
+
+        var three = await SetUpSchoolAsync("Library Lost Module Off", "library-lost-module-off.localhost", includeLibrary: false);
+        var campusOfThree = await TestApp.MainCampusPublicIdAsync(three.Id);
+        TestApp.UseTenant(three.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new WriteOffLibraryLoanCommand { CampusId = campusOfThree, Barcode = "ISO-LOST", Reason = "Module off" }));
     }
 
     private static async Task<List<decimal>> FeeInvoiceNetsAsync(int schoolId)

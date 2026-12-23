@@ -236,6 +236,9 @@ public interface IApplicationDbContext
 
     DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits { get; }
 
+    /// <summary>The append-only history of register locks and unlocks (EDP-34).</summary>
+    DbSet<AttendanceRegisterLockChange> AttendanceRegisterLockChanges { get; }
+
     /// <summary>The cutoff of each operational section per campus (EDP-6).</summary>
     DbSet<PeriodLock> PeriodLocks { get; }
 

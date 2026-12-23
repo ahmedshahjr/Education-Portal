@@ -279,6 +279,8 @@
     "attendance.percentage": " · حاضری {$INTERPOLATION}%",
     "attendance.reasonHint": "محفوظ شدہ حالت بدلنے پر درکار ہے۔ یہ تصحیحات کے ریکارڈ میں محفوظ ہوگی۔",
     "attendance.reasonLabel": "تبدیلی کی وجہ",
+    "attendance.unlockReasonHint": "درکار ہے۔ یہ رجسٹر کی لاک تاریخ میں محفوظ ہوگی۔",
+    "attendance.unlockReasonLabel": "کھولنے کی وجہ",
     "attendance.registerLockedNotice": "یہ رجسٹر پرنسپل نے لاک کیا ہے۔ اسے کھولنے کے لیے ان سے کہیں۔",
     "attendance.required": "یہ خانہ ضروری ہے۔",
     "attendance.save": "رجسٹر محفوظ کریں",
