@@ -9,7 +9,7 @@ using EducationPortal.Domain.Enums;
 namespace EducationPortal.Application.SchoolPublicPage.Commands.DeleteClassOffering;
 
 /// <summary>Deletes a class offering. The row is kept (soft delete) and hidden everywhere. Needs the School module. Audited (SEC-LOG-03).</summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
+[Authorize(Module = ModuleCode.School, Right = AccessRight.Delete)]
 public record DeleteClassOfferingCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

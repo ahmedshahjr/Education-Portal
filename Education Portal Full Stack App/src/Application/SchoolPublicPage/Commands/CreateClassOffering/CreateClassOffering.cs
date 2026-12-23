@@ -12,7 +12,7 @@ namespace EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffer
 /// <summary>
 /// Adds a class offering to a school, for the whole school or one of its campuses. Needs the School module. Audited (SEC-LOG-03).
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
+[Authorize(Module = ModuleCode.School, Right = AccessRight.Create)]
 public record CreateClassOfferingCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
