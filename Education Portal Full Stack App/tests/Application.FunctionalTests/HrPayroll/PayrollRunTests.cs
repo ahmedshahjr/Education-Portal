@@ -798,6 +798,7 @@ public class PayrollRunTests : TestBase
 
         // 5 per cent of 1000 is 50. The deactivated rate is not deducted.
         var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+        draft.Lines.Single(l => l.StaffName == "Hina Staff").StatutoryDeductions.ShouldBe(50m);
         draft.Lines.Single(l => l.StaffName == "Hina Staff").NetPay.ShouldBe(950m);
         draft.TotalDeductions.ShouldBe(50m);
         draft.TotalNet.ShouldBe(950m);

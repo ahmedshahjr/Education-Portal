@@ -549,6 +549,9 @@
   <data name="EnquiryCodesUsedUp" xml:space="preserve">
     <value>This school has no enquiry numbers left.</value>
   </data>
+  <data name="AdmissionNumbersUsedUp" xml:space="preserve">
+    <value>This campus has no admission numbers left this year.</value>
+  </data>
   <data name="EnquiryOfficerNotStaff" xml:space="preserve">
     <value>The officer must be a staff member, a teacher or the principal.</value>
   </data>

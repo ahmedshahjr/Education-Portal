@@ -10,8 +10,8 @@ const report = {
   buckets: [
     { bucket: '1-30', count: 0, amount: 0 },
     { bucket: '31-60', count: 0, amount: 0 },
-    { bucket: '61-90', count: 0, amount: 0 },
-    { bucket: '91+', count: 1, amount: 1000 },
+    { bucket: 'current', count: 0, amount: 0 },
+    { bucket: '61+', count: 1, amount: 1000 },
   ],
   rows: [
     {
@@ -21,7 +21,7 @@ const report = {
       dueDate: '2026-04-30',
       daysPastDue: 236,
       balance: 1000,
-      bucket: '91+',
+      bucket: '61+',
     },
   ],
 };
@@ -50,7 +50,7 @@ describe('FeeAgingPage (integration)', () => {
     await vi.waitFor(() => {
       fixture.detectChanges();
       const element = fixture.nativeElement as HTMLElement;
-      expect(element.textContent).toContain('Over 90 days overdue');
+      expect(element.textContent).toContain('61 days or more overdue');
       expect(element.textContent).toContain('INV-1');
       expect(fixture.componentInstance.report()?.buckets.length).toBe(4);
       const link = element.querySelector('a[download]') as HTMLAnchorElement | null;

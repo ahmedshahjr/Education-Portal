@@ -66,6 +66,8 @@ public class GetDashboardKpisQueryHandler
     public const string PendingLeavesKey = "pending-leaves";
     public const string ActiveEnrolmentsKey = "active-enrolments";
     public const string TodaysAbsencesKey = "todays-absences";
+    public const string TeachingStaffKey = "teaching-staff";
+    public const string NonTeachingStaffKey = "non-teaching-staff";
 
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -118,6 +120,18 @@ public class GetDashboardKpisQueryHandler
             cards.Add(staff);
         }
 
+        var teaching = await StaffTrackCardAsync(TeachingStaffKey, StaffTrack.Teaching, schoolId, campusId, cancellationToken);
+        if (teaching is not null)
+        {
+            cards.Add(teaching);
+        }
+
+        var nonTeaching = await StaffTrackCardAsync(NonTeachingStaffKey, StaffTrack.NonTeaching, schoolId, campusId, cancellationToken);
+        if (nonTeaching is not null)
+        {
+            cards.Add(nonTeaching);
+        }
+
         var pendingLeaves = await PendingLeavesCardAsync(schoolId, campusId, cancellationToken);
         if (pendingLeaves is not null)
         {
@@ -156,7 +170,7 @@ public class GetDashboardKpisQueryHandler
     {
         DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey,
         DashboardView.Accountant => key == FeesCollectedKey,
-        DashboardView.HrManager => key is ActiveStaffKey or PendingLeavesKey,
+        DashboardView.HrManager => key is ActiveStaffKey or TeachingStaffKey or NonTeachingStaffKey or PendingLeavesKey,
         DashboardView.AcademicCoordinator => key is ActiveEnrolmentsKey or TodaysAbsencesKey,
         _ => true,
     };
@@ -175,6 +189,21 @@ public class GetDashboardKpisQueryHandler
                        join o in _context.ClassOfferings.AsNoTracking() on e.ClassOfferingId equals o.Id
                        where e.Status == EnrolmentStatus.Active && (allowed == null || allowed.Contains(o.CampusId))
                        select o.CampusId,
+            cancellationToken);
+
+    /// <summary>
+    /// Staff profiles on one track (teaching or non-teaching), in the campuses the user may view. Null when the Staff module is off
+    /// or the user has no View right there.
+    /// </summary>
+    private Task<KpiCardDto?> StaffTrackCardAsync(string key, StaffTrack track, int schoolId, int? campusId, CancellationToken cancellationToken) =>
+        CampusCountCardAsync(
+            key,
+            ModuleCode.Staff,
+            schoolId,
+            campusId,
+            allowed => from p in _context.StaffProfiles.AsNoTracking()
+                       where p.Track == track && (allowed == null || allowed.Contains(p.CampusId))
+                       select p.CampusId,
             cancellationToken);
 
     /// <summary>

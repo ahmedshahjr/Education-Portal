@@ -106,6 +106,10 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.activeStaff:Active staff`;
       case 'fees-collected':
         return $localize`:@@dashboard.kpi.feesCollected:Fees collected`;
+      case 'teaching-staff':
+        return $localize`:@@dashboard.kpi.teachingStaff:Teaching staff`;
+      case 'non-teaching-staff':
+        return $localize`:@@dashboard.kpi.nonTeachingStaff:Non-teaching staff`;
       case 'pending-leaves':
         return $localize`:@@dashboard.kpi.pendingLeaves:Leave requests waiting`;
       case 'active-enrolments':
@@ -144,6 +148,8 @@ export class DashboardKpisComponent {
       case 'active-students':
         return '/students';
       case 'active-staff':
+      case 'teaching-staff':
+      case 'non-teaching-staff':
         return '/staff';
       case 'fees-collected':
         return '/fees/receipts';

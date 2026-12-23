@@ -178,7 +178,7 @@ describe('PayrollRunsPage (integration)', () => {
       json({
         ...draft,
         lines: [
-          { staffId: 'person-1', staffName: 'Hina Staff', basic: 1000, allowances: 0, unpaidLeave: 71.43, loanDeductions: 100, netPay: 828.57 },
+          { staffId: 'person-1', staffName: 'Hina Staff', basic: 1000, allowances: 0, unpaidLeave: 71.43, loanDeductions: 100, statutoryDeductions: 50, netPay: 778.57 },
         ],
       }),
     );
@@ -187,7 +187,9 @@ describe('PayrollRunsPage (integration)', () => {
     expect(element.textContent).toContain('Allowances');
     expect(element.textContent).toContain('Unpaid leave');
     expect(element.textContent).toContain('71.43');
-    expect(element.textContent).toContain('828.57');
+    expect(element.textContent).toContain('Statutory deductions');
+    expect(element.textContent).toContain('50.00');
+    expect(element.textContent).toContain('778.57');
     expect(element.textContent).toContain('Total deductions: 171.43');
   });
 

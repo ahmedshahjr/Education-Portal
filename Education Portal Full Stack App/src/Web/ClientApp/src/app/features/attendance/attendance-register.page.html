@@ -138,6 +138,15 @@
     <div class="mm-ac__filters">
       <app-campus-filter [campuses]="campusOptions()" (selected)="setCorrectionCampus($event)" />
       <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterStudent">Student</mat-label>
+        <mat-select [value]="correctionStudentId()" (selectionChange)="setCorrectionStudent($event.value)">
+          <mat-option [value]="null" i18n="@@attendance.filterAllStudents">All students</mat-option>
+          @for (student of studentOptions(); track student.id) {
+            <mat-option [value]="student.id">{{ student.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
         <mat-label i18n="@@attendance.filterChangedBy">Changed by</mat-label>
         <mat-select [value]="correctionChangedById()" (selectionChange)="setCorrectionChangedBy($event.value)">
           <mat-option [value]="null" i18n="@@attendance.filterAnyone">Anyone</mat-option>

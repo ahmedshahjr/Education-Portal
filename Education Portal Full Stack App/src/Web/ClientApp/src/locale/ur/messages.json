@@ -653,6 +653,8 @@
     "customizer.theme": "تھیم",
     "customizer.title": "سیٹنگز",
     "dashboard.kpi.activeStaff": "فعال عملہ",
+    "dashboard.kpi.teachingStaff": "تدریسی عملہ",
+    "dashboard.kpi.nonTeachingStaff": "غیر تدریسی عملہ",
     "dashboard.kpi.activeStudents": "فعال طلبہ",
     "dashboard.kpi.allCampuses": "تمام کیمپس",
     "dashboard.kpi.empty": "آپ کے ماڈیولز اور کیمپسز کے لیے ابھی ڈیش بورڈ کے اعداد و شمار موجود نہیں ہیں۔",
@@ -1107,6 +1109,8 @@
     "fees.receipts.collectedBy": "Collected by",
     "fees.receipts.print": "Print",
     "fees.receipts.printAction": "Print",
+    "fees.aging.bucketCurrent": "موجودہ، ابھی واجب الادا نہیں",
+    "fees.aging.bucket61Plus": "61 دن یا اس سے زائد تاخیر",
     "fees.status.paid": "ادا شدہ",
     "fees.status.partiallyPaid": "جزوی ادا شدہ",
     "fees.status.voided": "منسوخ شدہ",
@@ -2478,6 +2482,12 @@
     "yearEnd.result": "{$INTERPOLATION} ترقی یافتہ، {$INTERPOLATION_1} دوبارہ، {$INTERPOLATION_2} فارغ التحصیل، {$INTERPOLATION_3} چھوڑے گئے۔",
     "yearEnd.student": "طالب علم",
     "yearEnd.submit": "ترقی چلائیں",
+    "yearEnd.campusFilter": "کیمپس",
+    "yearEnd.yearFilter": "ماخذ تعلیمی سال",
+    "yearEnd.roll": "رول نمبر",
+    "yearEnd.currentClass": "موجودہ کلاس",
+    "yearEnd.targetClass": "ہدف کلاس",
+    "yearEnd.seats": "اگلے سال کی کلاس میں نشستیں: {$INTERPOLATION} میں سے {$INTERPOLATION_1} لی گئیں",
     "yearEnd.summary": "ترقی: {$INTERPOLATION} · دوبارہ: {$INTERPOLATION_1} · فارغ التحصیل: {$INTERPOLATION_2}",
     "yearEnd.title": "سال کے آخر میں ترقی",
     "yearEnd.toClass": "اگلے سال کی کلاس",
@@ -2711,6 +2721,7 @@
     "payrollRuns.detail.staff": "ملازم",
     "payrollRuns.detail.basic": "بنیادی تنخواہ",
     "payrollRuns.detail.loans": "قرض کی کٹوتیاں",
+    "payrollRuns.detail.statutory": "قانونی کٹوتیاں",
     "payrollRuns.detail.net": "خالص تنخواہ",
     "payrollRuns.detail.payslip": "پے سلپ",
     "payrollRuns.detail.total": "کل",
@@ -3082,9 +3093,14 @@
     "inventory.column.custodian": "موجودہ امانت دار",
     "inventory.column.warrantyExpiry": "وارنٹی کی میعاد",
     "inventory.custody.column.department": "شعبہ",
+<<<<<<< HEAD
     "fees.schedule.colCampus": "کیمپس",
     "fees.concession.colCampus": "کیمپس",
     "fees.schedule.cloneNextYear": "اگلے سال میں نقل کریں",
     "fees.schedule.cloned": "فیس کے شیڈول اگلے سال میں نقل کر دیے گئے ہیں۔"
+=======
+    "attendance.filterStudent": "طالب علم",
+    "attendance.filterAllStudents": "تمام طلباء"
+>>>>>>> origin/development
   }
 }
