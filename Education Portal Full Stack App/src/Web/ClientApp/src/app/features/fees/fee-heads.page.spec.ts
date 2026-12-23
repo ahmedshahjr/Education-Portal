@@ -10,6 +10,8 @@ const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'applic
 
 const tuition = { id: 'head-1', code: 'TUITION', name: 'Tuition', taxClassification: 'ZeroRated', isActive: true };
 
+/** Renders the fee heads page with one tuition head, and waits until the table shows it. */
+
 describe('FeeHeadsPage (integration)', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<FeeHeadsPage>;
@@ -24,6 +26,18 @@ describe('FeeHeadsPage (integration)', () => {
   });
 
   afterEach(() => http.verify());
+
+  /** Renders the page with the given heads and waits until the table shows the first one. */
+  async function loadHeads(rows: object[]): Promise<HTMLElement> {
+    fixture.detectChanges();
+    http.expectOne('/api/FeeHeads').flush(json(rows));
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('TUITION');
+    });
+    return element;
+  }
 
   it('shows the fee heads with their tax classification in words', async () => {
     fixture.detectChanges();
@@ -51,13 +65,7 @@ describe('FeeHeadsPage (integration)', () => {
   });
 
   it('deactivates an active fee head without deleting it, then reloads the list', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/FeeHeads').flush(json([tuition]));
-    const element = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('TUITION');
-    });
+    const element = await loadHeads([tuition]);
 
     buttonByText(element, 'Deactivate')!.click();
 
@@ -69,13 +77,7 @@ describe('FeeHeadsPage (integration)', () => {
   });
 
   it('edits the name of a fee head and keeps its code', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/FeeHeads').flush(json([tuition]));
-    const element = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('TUITION');
-    });
+    const element = await loadHeads([tuition]);
 
     buttonByText(element, 'Edit')!.click();
     fixture.detectChanges();

@@ -8,6 +8,12 @@ import { buttonByText } from './fee-test-helpers';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
+/** After a decision the list is read again: students, then concessions. */
+const flushReload = async (http: HttpTestingController) => {
+  (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
+  (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([]));
+};
+
 /** The campus list is read from a blob, so the next request follows a moment later. */
 const waitFor = (http: HttpTestingController, url: string) => vi.waitFor(() => http.expectOne(url));
 
@@ -60,8 +66,7 @@ describe('FeeConcessionsPage (integration)', () => {
   it('refuses a reason longer than the server limit before any request is sent', async () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
-    (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
-    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([]));
+    await flushReload(http);
 
     const page = fixture.componentInstance;
     page.form.patchValue({ studentId: 'student-1', value: 10, reason: 'X'.repeat(CONCESSION_REASON_MAX_LENGTH + 1) });
@@ -94,8 +99,7 @@ describe('FeeConcessionsPage (integration)', () => {
     expect(decision.request.method).toBe('POST');
     expect(JSON.parse(decision.request.body as string)).toEqual(expect.objectContaining({ decision: 'Approve', reason: 'Verified sibling admission' }));
     decision.flush(null);
-    (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
-    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([]));
+    await flushReload(http);
   });
 
   it('does not send an approval when the reason is empty', async () => {
@@ -117,8 +121,7 @@ describe('FeeConcessionsPage (integration)', () => {
     const revoke = http.expectOne('/api/FeeConcessions/concession-1/revoke');
     expect(JSON.parse(revoke.request.body as string)).toEqual(expect.objectContaining({ reason: 'Family moved away' }));
     revoke.flush(null);
-    (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
-    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([]));
+    await flushReload(http);
   });
 
   it('filters the rows by status without a request', async () => {
