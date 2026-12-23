@@ -41,7 +41,15 @@ public record DeliveryLogDto(
     int Attempts,
     DateTimeOffset Created,
     DateTimeOffset? SentAt,
-    string? LastError);
+    string? LastError,
+    /// <summary>The campus the message is about (its public id), or null for a school-wide message.</summary>
+    Guid? CampusId,
+    /// <summary>The campus's name, or null for a school-wide message (also null when the campus was since removed).</summary>
+    string? CampusName,
+    /// <summary>When the next attempt is due, for a queued or retrying message; the time it was queued otherwise.</summary>
+    DateTimeOffset NextAttemptAt,
+    /// <summary>When the message became a dead letter; null for any other status.</summary>
+    DateTimeOffset? DeadLetteredAt);
 
 public class GetDeliveryLogsQueryValidator : AbstractValidator<GetDeliveryLogsQuery>
 {
@@ -122,10 +130,25 @@ public class GetDeliveryLogsQueryHandler
             messages = messages.Where(m => m.Created < endExclusive);
         }
 
+        // The campus of a message is read by a correlated subquery, so each row needs no second round trip.
+        var campuses = _context.Campuses.AsNoTracking();
         return await messages
             .OrderByDescending(m => m.Created)
             .Take(PageSize)
-            .Select(m => new DeliveryLogDto(m.PublicId, m.Subject, m.Channel, m.DeliveredVia, m.Status, m.Attempts, m.Created, m.SentAt, m.LastError))
+            .Select(m => new DeliveryLogDto(
+                m.PublicId,
+                m.Subject,
+                m.Channel,
+                m.DeliveredVia,
+                m.Status,
+                m.Attempts,
+                m.Created,
+                m.SentAt,
+                m.LastError,
+                campuses.Where(c => c.Id == m.CampusId).Select(c => (Guid?)c.PublicId).FirstOrDefault(),
+                campuses.Where(c => c.Id == m.CampusId).Select(c => c.Name).FirstOrDefault(),
+                m.NextAttemptAt,
+                m.DeadLetteredAt))
             .ToListAsync(cancellationToken);
     }
 }
