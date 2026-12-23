@@ -138,6 +138,19 @@
         <p class="mm-ac__error" role="alert">{{ message }}</p>
       }
 
+      @if (identityOnFile(); as masked) {
+        <p class="mm-ac__hint">
+          <span i18n="@@admission.identityOnFile">Identity number on file: {{ revealedNumber() ?? masked }}</span>
+          <button *appHasRight="[moduleStudents, rightUnmask]" mat-button type="button" [disabled]="revealing()" (click)="toggleIdentityNumber()">
+            @if (revealedNumber() === null) {
+              <ng-container i18n="@@admission.identityNumberShow">Show</ng-container>
+            } @else {
+              <ng-container i18n="@@admission.identityNumberHide">Hide</ng-container>
+            }
+          </button>
+        </p>
+      }
+
       <div class="mm-ac__actions">
         <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@admission.save">Admit student</button>
       </div>

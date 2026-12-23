@@ -8,6 +8,20 @@
   font: var(--mat-sys-title-medium);
 }
 
+.inventory__badge {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  font: var(--mat-sys-label-large);
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.inventory__badge--blocks {
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
 .inventory__form {
   display: flex;
   flex-wrap: wrap;

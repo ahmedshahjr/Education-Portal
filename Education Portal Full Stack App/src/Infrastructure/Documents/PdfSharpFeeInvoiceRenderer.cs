@@ -13,10 +13,23 @@ namespace EducationPortal.Infrastructure.Documents;
 /// </summary>
 public sealed class PdfSharpFeeInvoiceRenderer : IFeeInvoicePdfRenderer
 {
-    public byte[] Render(FeeInvoicePdfModel invoice)
+    public byte[] Render(FeeInvoicePdfModel invoice) => RenderMany([invoice]);
+
+    /// <summary>One PDF with one page per invoice, in the order given (EDP-41 batch PDF).</summary>
+    public byte[] RenderMany(IReadOnlyList<FeeInvoicePdfModel> invoices)
     {
         using var document = new PdfDocument();
-        document.Info.Title = invoice.Number;
+        document.Info.Title = invoices.Count == 1 ? invoices[0].Number : "Fee invoices";
+        foreach (var invoice in invoices)
+        {
+            DrawInvoice(document, invoice);
+        }
+
+        return Save(document);
+    }
+
+    private static void DrawInvoice(PdfDocument document, FeeInvoicePdfModel invoice)
+    {
         var page = NewPage(document);
         using var gfx = XGraphics.FromPdfPage(page);
 
@@ -61,6 +74,5 @@ public sealed class PdfSharpFeeInvoiceRenderer : IFeeInvoicePdfRenderer
             y += 18;
         }
 
-        return Save(document);
     }
 }
