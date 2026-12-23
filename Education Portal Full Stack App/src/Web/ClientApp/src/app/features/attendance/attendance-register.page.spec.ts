@@ -176,9 +176,16 @@ describe('AttendanceRegisterPage', () => {
     expect(ctx.element.textContent).toContain('locked by the principal');
     expect(button(ctx.element, 'Save register').disabled).toBe(true);
 
+    expect(button(ctx.element, 'Unlock register').disabled).toBe(true);
+    const reason = [...ctx.element.querySelectorAll<HTMLInputElement>('input')].find((i) => i.closest('mat-form-field')?.textContent?.includes('Reason for the unlock'));
+    expect(reason).not.toBeNull();
+    reason!.value = '  Biometric punch arrived late  ';
+    reason!.dispatchEvent(new Event('input'));
+    ctx.fixture.detectChanges();
+
     button(ctx.element, 'Unlock register').click();
     const unlock = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/lock' && r.method === 'PUT');
-    expect(unlock.request.body).toEqual({ registerId: 'register-1', locked: false });
+    expect(unlock.request.body).toEqual({ registerId: 'register-1', locked: false, reason: 'Biometric punch arrived late' });
     unlock.flush(null);
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET').flush(dailyRegister({ saved: true, registerId: 'register-1' }));
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);

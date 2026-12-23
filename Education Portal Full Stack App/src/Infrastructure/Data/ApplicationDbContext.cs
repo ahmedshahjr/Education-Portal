@@ -239,6 +239,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits => Set<AttendanceCorrectionAudit>();
 
+    public DbSet<AttendanceRegisterLockChange> AttendanceRegisterLockChanges => Set<AttendanceRegisterLockChange>();
+
     public DbSet<GradingScale> GradingScales => Set<GradingScale>();
 
     public DbSet<GradingBand> GradingBands => Set<GradingBand>();
