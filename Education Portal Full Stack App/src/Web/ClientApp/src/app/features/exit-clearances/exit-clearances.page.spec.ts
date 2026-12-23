@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { settle } from '../../shared/testing/http-test-helpers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
@@ -63,12 +64,6 @@ async function render(grants: string[], exits: unknown[] = [exit()]) {
   return { fixture, http, element: fixture.nativeElement as HTMLElement };
 }
 
-/** The generated client reads each response asynchronously; let that finish, then draw the screen. */
-async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
-  await fixture.whenStable();
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  fixture.detectChanges();
-}
 
 function buttonWithText(element: HTMLElement, text: string): HTMLButtonElement | undefined {
   return Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.trim() === text);

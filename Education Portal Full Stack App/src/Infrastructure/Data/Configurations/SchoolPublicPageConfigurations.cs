@@ -155,6 +155,28 @@ public class CampusVisitConfiguration : IEntityTypeConfiguration<CampusVisit>
     }
 }
 
+public class EnquiryAssessmentConfiguration : IEntityTypeConfiguration<EnquiryAssessment>
+{
+    public void Configure(EntityTypeBuilder<EnquiryAssessment> builder)
+    {
+        builder.HasOne<School>().WithMany().HasForeignKey(a => a.SchoolId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(a => a.Enquiry).WithMany().HasForeignKey(a => a.EnquiryId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(a => a.CampusId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(a => a.MaxMarks).HasPrecision(9, 2);
+        builder.Property(a => a.Score).HasPrecision(9, 2);
+        builder.Property(a => a.InterviewerRemarks).HasMaxLength(EnquiryAssessment.RemarksMaxLength);
+        builder.HasIndex(a => new { a.SchoolId, a.EnquiryId });
+
+        // The score is never below zero and never above the maximum marks, whatever the code path (EDP-28).
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_EnquiryAssessments_MaxMarksPositive", "\"MaxMarks\" > 0");
+            t.HasCheckConstraint("CK_EnquiryAssessments_ScoreInRange", "\"Score\" IS NULL OR (\"Score\" >= 0 AND \"Score\" <= \"MaxMarks\")");
+        });
+    }
+}
+
 public class SchoolReviewConfiguration : IEntityTypeConfiguration<SchoolReview>
 {
     public void Configure(EntityTypeBuilder<SchoolReview> builder)

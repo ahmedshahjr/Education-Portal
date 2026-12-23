@@ -18,13 +18,26 @@
   }
 }
 
+/*
+ * The mini rail expands over the page (it never pushes the content) with a shadow, above sticky toolbars (z-index 20)
+ * and below CDK overlays (1000). Hover only counts on devices that can hover, so a tap does not leave the rail open.
+ */
 @media (min-width: 769px) {
-  .mm-shell__sidenav.is-mini:hover,
-  /* Keyboard focus expands the rail, but a mouse click on a link does not keep it open (so the topbar toggle collapses it). */
+  @media (hover: hover) {
+    .mm-shell__sidenav.is-mini:hover {
+      width: var(--mm-sidebar-width);
+      inset-inline-start: 0;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12) !important;
+      z-index: 30;
+    }
+  }
+
+  /* Keyboard focus expands the rail so the labels are visible. A mouse click does not (mouse clicks never match :focus-visible), so the topbar toggle collapses it. */
   .mm-shell__sidenav.is-mini:has(:focus-visible) {
     width: var(--mm-sidebar-width);
+    inset-inline-start: 0;
     box-shadow: 0 10px 20px rgba(0, 0, 0, 0.12) !important;
-    z-index: 25;
+    z-index: 30;
   }
 }
 
