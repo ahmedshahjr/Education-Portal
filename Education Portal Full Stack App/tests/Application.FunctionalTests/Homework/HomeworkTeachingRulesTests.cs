@@ -42,6 +42,26 @@ public class HomeworkTeachingRulesTests : TestBase
     }
 
     [Test]
+    public async Task ShouldAllowPublishingByASubstituteWhoCoversTheCourseToday()
+    {
+        var setUp = await SetUpTeacherAsync("Substitute Today", "substitute-today.localhost");
+        await CoverCourseAsync(setUp, DateOnly.FromDateTime(DateTime.UtcNow));
+
+        var id = await TestApp.SendAsync<Guid>(PublishCommand(setUp, Published.AddDays(3)));
+
+        id.ShouldNotBe(Guid.Empty);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAPublishByASubstituteOnAnotherDay()
+    {
+        var setUp = await SetUpTeacherAsync("Substitute Other Day", "substitute-other-day.localhost");
+        await CoverCourseAsync(setUp, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1));
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(PublishCommand(setUp, Published.AddDays(3))));
+    }
+
+    [Test]
     public async Task ShouldRefuseAnEditByATeacherNotAssignedToTheClass()
     {
         var setUp = await SetUpTeacherAsync("Teaching Edit", "teaching-edit.localhost");
@@ -88,7 +108,18 @@ public class HomeworkTeachingRulesTests : TestBase
         await GrantTeacherLmsAsync(school.Id, userId, teacher.Id, campusId);
         TestApp.RunAsExistingUser(school.Id, userId, []);
 
-        return new TeacherSetUp(school, course.PublicId, await CampusPublicIdAsync(school.Id), offering.Id, campusId, teacher.Id);
+        return new TeacherSetUp(school, course.PublicId, await CampusPublicIdAsync(school.Id), offering.Id, campusId, teacher.Id, course.Id);
+    }
+
+    /// <summary>Makes the teacher the substitute for an absent teacher in one of the course's timetable slots on the given day.</summary>
+    private static async Task CoverCourseAsync(TeacherSetUp setUp, DateOnly date)
+    {
+        TestApp.UseTenant(setUp.School.Id);
+        var absent = UserDetails.Create(setUp.School.Id, "Omar", null, "Teacher", UserType.Teacher, null);
+        await TestApp.AddAsync(absent);
+        var slot = TimetableSlot.Create(setUp.School.Id, setUp.CourseInternalId, setUp.CampusId, Weekday.Monday, new TimeOnly(9, 0), new TimeOnly(10, 0), null);
+        await TestApp.AddAsync(slot);
+        await TestApp.AddAsync(SubstituteAssignment.Assign(setUp.School.Id, setUp.CampusId, slot.Id, date, absent.Id, setUp.TeacherId));
     }
 
     /// <summary>Makes the teacher assigned to one section of the course's class.</summary>
@@ -141,5 +172,5 @@ public class HomeworkTeachingRulesTests : TestBase
         return await context.Campuses.Where(c => c.SchoolId == schoolId).Select(c => c.PublicId).FirstAsync();
     }
 
-    private sealed record TeacherSetUp(EntityIds School, Guid CourseId, Guid CampusPublicId, int OfferingId, int CampusId, int TeacherId);
+    private sealed record TeacherSetUp(EntityIds School, Guid CourseId, Guid CampusPublicId, int OfferingId, int CampusId, int TeacherId, int CourseInternalId);
 }

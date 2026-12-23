@@ -15,7 +15,12 @@ public sealed record AssignmentDto(
     decimal? MaxMarks,
     int SubmittedCount,
     int RosterCount,
-    bool IsClosed);
+    bool IsClosed,
+    string CourseName,
+    string ClassLevel,
+    string SectionNames,
+    string CampusName,
+    string TeacherName);
 
 /// <summary>
 /// One student of the course's class with the score and feedback recorded for an assignment (null until graded), when the student

@@ -109,6 +109,10 @@ export class HomeworkAssignmentsPage {
 
   protected readonly columns: DataTableColumn<AssignmentDto>[] = [
     { key: 'title', header: $localize`:@@homework.colTitle:Title`, valueFn: (a) => a.title },
+    { key: 'courseName', header: $localize`:@@homework.colSubject:Subject`, valueFn: (a) => a.courseName },
+    { key: 'gradeSection', header: $localize`:@@homework.colGradeSection:Grade / Section`, valueFn: (a) => [a.classLevel, a.sectionNames].filter(Boolean).join(' / ') },
+    { key: 'teacherName', header: $localize`:@@homework.colTeacher:Teacher`, valueFn: (a) => a.teacherName },
+    { key: 'campusName', header: $localize`:@@homework.colCampus:Campus`, valueFn: (a) => a.campusName },
     { key: 'publishedAt', header: $localize`:@@homework.colPublished:Published`, valueFn: (a) => new Date(a.publishedAt).toLocaleString() },
     { key: 'dueAt', header: $localize`:@@homework.colDue:Due`, valueFn: (a) => new Date(a.dueAt).toLocaleString() },
     { key: 'mode', header: $localize`:@@homework.colMode:Submission`, valueFn: (a) => this.modeLabel(a.submissionMode) },

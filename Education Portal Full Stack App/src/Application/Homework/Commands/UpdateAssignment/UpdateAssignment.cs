@@ -44,13 +44,15 @@ public class UpdateAssignmentCommandHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _time;
 
-    public UpdateAssignmentCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user)
+    public UpdateAssignmentCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user, TimeProvider time)
     {
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
         _user = user;
+        _time = time;
     }
 
     public async Task Handle(UpdateAssignmentCommand request, CancellationToken cancellationToken)
@@ -65,7 +67,8 @@ public class UpdateAssignmentCommandHandler
             .SingleAsync(cancellationToken);
         await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, teacherId, cancellationToken);
         var classOfferingId = await _context.Courses.Where(c => c.Id == assignment.CourseId).Select(c => c.ClassOfferingId).SingleAsync(cancellationToken);
-        await HomeworkTeachingRules.EnsureTeachesClassAsync(_context, _identityService, _user, classOfferingId, cancellationToken);
+        var courseId = assignment.CourseId;
+        await HomeworkTeachingRules.EnsureCanTeachCourseAsync(_context, _identityService, _user, courseId, classOfferingId, _time, cancellationToken);
 
         if (request.DueAt < assignment.PublishedAt)
         {

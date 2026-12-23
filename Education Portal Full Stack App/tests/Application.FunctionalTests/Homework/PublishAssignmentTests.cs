@@ -36,6 +36,11 @@ public class PublishAssignmentTests : TestBase
         published.Instructions.ShouldBe("Solve questions 1 to 10.");
         published.SubmissionMode.ShouldBe(AssignmentSubmissionMode.DigitalUpload);
         published.DueAt.ShouldBe(Published.AddDays(3));
+        published.CourseName.ShouldBe("Math");
+        published.ClassLevel.ShouldBe("Class1");
+        published.SectionNames.ShouldBe("");
+        published.CampusName.ShouldBe(Campus.MainName);
+        published.TeacherName.ShouldBe("Sara Teacher");
     }
 
     [Test]

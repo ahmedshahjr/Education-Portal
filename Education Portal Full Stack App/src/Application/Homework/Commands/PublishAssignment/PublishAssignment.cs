@@ -56,6 +56,7 @@ public class PublishAssignmentCommandHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _time;
     private readonly ICurrentTenant _tenant;
 
     public PublishAssignmentCommandHandler(
@@ -63,13 +64,14 @@ public class PublishAssignmentCommandHandler
         ICampusAccess campusAccess,
         IIdentityService identityService,
         IUser user,
-        ICurrentTenant tenant)
+        ICurrentTenant tenant, TimeProvider time)
     {
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
         _user = user;
         _tenant = tenant;
+        _time = time;
     }
 
     public async Task<Guid> Handle(PublishAssignmentCommand request, CancellationToken cancellationToken)
@@ -84,7 +86,7 @@ public class PublishAssignmentCommandHandler
             .SingleAsync(cancellationToken);
         await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, teacherId, cancellationToken);
         var classOfferingId = await _context.Courses.Where(c => c.Id == courseId).Select(c => c.ClassOfferingId).SingleAsync(cancellationToken);
-        await HomeworkTeachingRules.EnsureTeachesClassAsync(_context, _identityService, _user, classOfferingId, cancellationToken);
+        await HomeworkTeachingRules.EnsureCanTeachCourseAsync(_context, _identityService, _user, courseId, classOfferingId, _time, cancellationToken);
 
         var assignment = Assignment.Create(
             _tenant.SchoolId, courseId, campusId, request.Title, request.Instructions, request.PublishedAt, request.DueAt, request.SubmissionMode, request.MaxMarks);

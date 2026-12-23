@@ -2624,6 +2624,10 @@
     "homework.dueBeforePublished": "The due date cannot be before the time the homework was published.",
     "homework.saveEdit": "Save changes",
     "homework.cancel": "Cancel",
-    "homework.updated": "Homework updated."
+    "homework.updated": "Homework updated.",
+    "homework.colSubject": "Subject",
+    "homework.colGradeSection": "Grade / Section",
+    "homework.colTeacher": "Teacher",
+    "homework.colCampus": "Campus"
   }
 }

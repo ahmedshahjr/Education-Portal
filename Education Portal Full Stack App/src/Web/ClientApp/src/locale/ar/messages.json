@@ -2624,6 +2624,10 @@
     "homework.dueBeforePublished": "لا يمكن أن يكون موعد التسليم قبل وقت نشر الواجب.",
     "homework.saveEdit": "حفظ التغييرات",
     "homework.cancel": "إلغاء",
-    "homework.updated": "تم تحديث الواجب."
+    "homework.updated": "تم تحديث الواجب.",
+    "homework.colSubject": "المادة",
+    "homework.colGradeSection": "الصف / الشعبة",
+    "homework.colTeacher": "المعلم",
+    "homework.colCampus": "الحرم"
   }
 }

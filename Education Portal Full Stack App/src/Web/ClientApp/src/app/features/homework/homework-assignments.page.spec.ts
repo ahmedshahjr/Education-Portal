@@ -133,6 +133,11 @@ describe('HomeworkAssignmentsPage', () => {
         submittedCount: 1,
         rosterCount: 2,
         isClosed: false,
+        courseName: 'Math',
+        classLevel: 'Class1',
+        sectionNames: 'A',
+        campusName: 'Main campus',
+        teacherName: 'Sara Teacher',
       });
 
     const roster = [
@@ -220,6 +225,11 @@ function published(overrides: Partial<Record<string, unknown>> = {}) {
     submittedCount: 0,
     rosterCount: 2,
     isClosed: false,
+    courseName: 'Math',
+    classLevel: 'Class1',
+    sectionNames: 'A, B',
+    campusName: 'Main campus',
+    teacherName: 'Sara Teacher',
     ...overrides,
   };
 }
@@ -256,6 +266,16 @@ describe('HomeworkAssignmentsPage list filters and edit', () => {
       expect(ctx.element.textContent).toContain('Fractions worksheet');
       expect(ctx.element.textContent).not.toContain('Closed worksheet');
     });
+  });
+
+  it('shows the subject, grade and sections, teacher and campus on every row', async () => {
+    const ctx = await renderListOf([published()]);
+
+    const row = ctx.element.querySelector('tbody tr') as HTMLElement;
+    expect(row.textContent).toContain('Math');
+    expect(row.textContent).toContain('Class1 / A, B');
+    expect(row.textContent).toContain('Sara Teacher');
+    expect(row.textContent).toContain('Main campus');
   });
 
   it('shows the status and the publish time of each homework in the list', async () => {

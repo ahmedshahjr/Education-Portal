@@ -2624,6 +2624,10 @@
     "homework.dueBeforePublished": "آخری تاریخ اس وقت سے پہلے نہیں ہو سکتی جب ہوم ورک شائع ہوا تھا۔",
     "homework.saveEdit": "تبدیلیاں محفوظ کریں",
     "homework.cancel": "منسوخ کریں",
-    "homework.updated": "ہوم ورک اپ ڈیٹ ہو گیا۔"
+    "homework.updated": "ہوم ورک اپ ڈیٹ ہو گیا۔",
+    "homework.colSubject": "مضمون",
+    "homework.colGradeSection": "جماعت / سیکشن",
+    "homework.colTeacher": "استاد",
+    "homework.colCampus": "کیمپس"
   }
 }
