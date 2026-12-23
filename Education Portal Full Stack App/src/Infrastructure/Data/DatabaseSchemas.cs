@@ -60,6 +60,8 @@ public static class DatabaseSchemas
         [typeof(RouteDelay)] = Transport,
         [typeof(HostelBuilding)] = Hostel,
         [typeof(HostelRoom)] = Hostel,
+        [typeof(HostelBedAllocation)] = Hostel,
+        [typeof(HostelBuildingWarden)] = Hostel,
         [typeof(ClubMembership)] = Academics,
         [typeof(HomeroomAssignment)] = Academics,
         [typeof(InventoryUnit)] = Schools,

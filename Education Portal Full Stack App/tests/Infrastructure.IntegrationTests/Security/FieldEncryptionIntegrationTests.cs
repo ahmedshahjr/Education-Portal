@@ -131,7 +131,8 @@ public class FieldEncryptionIntegrationTests
             SecurityAuditOutcome outcome,
             string? actorUserId = null,
             string? targetType = null,
-            string? targetId = null)
+            string? targetId = null,
+            string? details = null)
         {
             Records.Add((eventType, targetType, targetId));
             return Task.CompletedTask;
@@ -145,7 +146,8 @@ public class FieldEncryptionIntegrationTests
             SecurityAuditOutcome outcome,
             string? actorUserId = null,
             string? targetType = null,
-            string? targetId = null) =>
+            string? targetId = null,
+            string? details = null) =>
             throw new InvalidOperationException("The audit log is unavailable.");
     }
 }
