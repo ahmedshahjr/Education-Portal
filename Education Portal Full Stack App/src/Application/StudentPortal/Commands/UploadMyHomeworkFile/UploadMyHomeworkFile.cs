@@ -39,7 +39,7 @@ public class UploadMyHomeworkFileCommandValidator : AbstractValidator<UploadMyHo
 /// <summary>
 /// Stores the signed-in student's file for their class's homework (EDP-61). Only a student enrolled in the course's class may do it,
 /// on a campus they may view, and only for homework that is handed in as a file. The file is scanned first and kept only when it is
-/// clean; a new upload replaces the earlier file.
+/// clean; a student may keep up to three files for one homework.
 /// </summary>
 public class UploadMyHomeworkFileCommandHandler
 {
@@ -111,10 +111,11 @@ public class UploadMyHomeworkFileCommandHandler
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-        var earlier = await _context.AssignmentSubmissionFiles
-            .Where(f => f.SubmissionId == submission.Id)
-            .ToListAsync(cancellationToken);
-        _context.AssignmentSubmissionFiles.RemoveRange(earlier);
+        var stored = await _context.AssignmentSubmissionFiles.CountAsync(f => f.SubmissionId == submission.Id, cancellationToken);
+        if (stored >= HomeworkFileRules.MaxFiles)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.Content), ValidationMessages.HomeworkFileLimit)]);
+        }
 
         _context.AssignmentSubmissionFiles.Add(AssignmentSubmissionFile.Create(
             _tenant.SchoolId, assignment.CampusId, submission.Id, request.FileName, request.Content));

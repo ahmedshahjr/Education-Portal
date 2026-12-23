@@ -4,6 +4,9 @@
  */
 export const HOMEWORK_FILE_MAX_BYTES = 10 * 1024 * 1024;
 
+/** The most files a student may hand in for one homework (EDP-61). Mirrors HomeworkFileRules.MaxFiles. */
+export const HOMEWORK_FILE_MAX_COUNT = 3;
+
 /** The file picker's accept list: PDF, PNG, JPEG or WebP. */
 export const HOMEWORK_FILE_ACCEPT = 'application/pdf,image/png,image/jpeg,image/webp';
 

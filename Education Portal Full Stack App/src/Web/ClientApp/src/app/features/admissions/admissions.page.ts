@@ -116,6 +116,7 @@ export class AdmissionsPage implements OnInit {
 
   protected load(): void {
     this.loadError.set(null);
+    // No filter yet: the list shows every enquiry the school can see (the filter screen is a separate ticket).
     this.client.getEnquiries(undefined, undefined, undefined, undefined, undefined, undefined, undefined).subscribe({
       next: (list) => this.enquiries.set(list),
       error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),

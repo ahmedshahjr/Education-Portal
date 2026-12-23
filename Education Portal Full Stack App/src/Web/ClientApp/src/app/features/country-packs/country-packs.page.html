@@ -35,6 +35,7 @@
         i18n-searchPlaceholder="@@countryPacks.search"
         emptyTitle="No country packs"
         i18n-emptyTitle="@@countryPacks.empty"
+        (rowClick)="open($event)"
         emptyDescription="The platform ships its country packs when the database is seeded."
         i18n-emptyDescription="@@countryPacks.emptyDescription"
       />

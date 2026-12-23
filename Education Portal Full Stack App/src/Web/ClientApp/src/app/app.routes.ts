@@ -175,6 +175,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'country-packs/:code/:version',
+        canActivate: [masterAdministratorGuard],
+        loadComponent: () =>
+          import('./features/country-packs/country-pack-detail.page').then(
+            (m) => m.CountryPackDetailPage,
+          ),
+      },
+      {
         path: 'modules',
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>
@@ -283,6 +291,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/accounting/vouchers.page').then(
             (m) => m.VouchersPage,
+          ),
+      },
+      {
+        path: 'bank-reconciliation',
+        canActivate: [
+          moduleGuard(MODULE_CODES.accounting),
+          rightsGuard(MODULE_CODES.accounting, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/accounting/bank-reconciliation.page').then(
+            (m) => m.BankReconciliationPage,
           ),
       },
       {
