@@ -17,6 +17,9 @@ public record AddEnquiryFollowUpCommand
     public string Note { get; init; } = string.Empty;
 
     public DateTimeOffset? OccurredAt { get; init; }
+
+    /// <summary>When the next contact is planned, when the school books one (EDP-28). Optional.</summary>
+    public DateTimeOffset? ScheduledFor { get; init; }
 }
 
 public class AddEnquiryFollowUpCommandValidator : AbstractValidator<AddEnquiryFollowUpCommand>
@@ -48,7 +51,7 @@ public class AddEnquiryFollowUpCommandHandler
         var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
 
-        var followUp = EnquiryFollowUp.Create(enquiry, request.Kind, request.Note, request.OccurredAt ?? _timeProvider.GetUtcNow());
+        var followUp = EnquiryFollowUp.Create(enquiry, request.Kind, request.Note, request.OccurredAt ?? _timeProvider.GetUtcNow(), request.ScheduledFor);
         _context.EnquiryFollowUps.Add(followUp);
         await _context.SaveChangesAsync(cancellationToken);
     }

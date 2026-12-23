@@ -1,4 +1,5 @@
 using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
+using EducationPortal.Application.Admissions.Commands.AssignEnquiryOfficer;
 using EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry;
 using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
@@ -26,7 +27,8 @@ public class AdmissionsController(
     ChangeEnquiryStatusCommandHandler changeStatus,
     AddEnquiryFollowUpCommandHandler addFollowUp,
     RequestCampusVisitCommandHandler requestVisit,
-    ApproveAndEnrolEnquiryCommandHandler approveAndEnrol) : ApiControllerBase
+    ApproveAndEnrolEnquiryCommandHandler approveAndEnrol,
+    AssignEnquiryOfficerCommandHandler assignOfficer) : ApiControllerBase
 {
     [HttpGet("enquiries")]
     [EndpointSummary("List admission enquiries")]
@@ -101,6 +103,20 @@ public class AdmissionsController(
         var request = command with { EnquiryId = id };
         await rules.CheckAsync(request, cancellationToken);
         await addFollowUp.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("enquiries/{id:guid}/officer")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Assign an enquiry to a staff member")]
+    [EndpointDescription("Gives the enquiry to a principal, teacher or staff member who is assigned to the enquiry's campus. Needs the Admissions module and the Edit right on that campus.")]
+    public async Task<IActionResult> AssignOfficer(Guid id, AssignEnquiryOfficerCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the enquiry; an id in the body is ignored.
+        var request = command with { EnquiryId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await assignOfficer.Handle(request, cancellationToken);
         return NoContent();
     }
 

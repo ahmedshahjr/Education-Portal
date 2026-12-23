@@ -2453,6 +2453,7 @@
     "publicSite.level": "Class",
     "publicSite.anyLevel": "Not sure yet",
     "publicSite.childName": "Child's name",
+    "publicSite.childAge": "The child must be 3 to 30 years old when the form is sent.",
     "publicSite.parentName": "Parent or guardian name",
     "publicSite.phone": "Phone",
     "publicSite.email": "Email (optional)",
