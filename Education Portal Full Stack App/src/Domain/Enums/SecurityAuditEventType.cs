@@ -228,4 +228,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A teacher was named the homeroom teacher of a section (EDP-63). Records the section's id, never the teacher's name.</summary>
     HomeroomAssigned = 78,
+
+    /// <summary>A saved attendance register was locked or unlocked (EDP-34). Records the register's id; an unlock's reason is kept in the lock history, not here.</summary>
+    AttendanceRegisterLockChanged = 79,
 }
