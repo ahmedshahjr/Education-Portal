@@ -3027,6 +3027,8 @@
     "syncConflicts.colDetected": "Detected",
     "studentLeave.col.remarks": "Remarks",
     "studentLeave.title": "Student leave",
+    "attendance.filterChangedBy": "Changed by",
+    "attendance.filterAnyone": "Anyone",
     "transport.field.seats": "Seat capacity",
     "transport.addRoute": "Add route",
     "transport.field.pickupTime": "Pickup time",

@@ -3011,6 +3011,8 @@
     "syncConflicts.colDetected": "رُصد في",
     "studentLeave.col.remarks": "الملاحظات",
     "studentLeave.title": "إجازات الطلاب",
+    "attendance.filterChangedBy": "غيّره",
+    "attendance.filterAnyone": "أي شخص",
     "transport.field.seats": "عدد المقاعد",
     "transport.addRoute": "إضافة مسار",
     "transport.field.pickupTime": "وقت الاستلام",

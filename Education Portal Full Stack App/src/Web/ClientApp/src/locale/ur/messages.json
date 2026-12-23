@@ -3011,6 +3011,8 @@
     "syncConflicts.colDetected": "پتہ چلا",
     "studentLeave.col.remarks": "ریمارکس",
     "studentLeave.title": "طلبہ کی چھٹی",
+    "attendance.filterChangedBy": "تبدیل کنندہ",
+    "attendance.filterAnyone": "کوئی بھی",
     "transport.field.seats": "نشستوں کی تعداد",
     "transport.addRoute": "روٹ شامل کریں",
     "transport.field.pickupTime": "پک اپ کا وقت",

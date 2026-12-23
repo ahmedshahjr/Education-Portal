@@ -11,7 +11,7 @@ import { loadCampusOptions } from '../../shared/components/campus-filter/load-ca
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, CampusesClient, DailyRegisterDto } from '../../web-api-client';
+import { AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, CampusesClient, DailyRegisterDto, UserDetailsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import { AttendanceMarkRequest, AttendanceRegisterApi } from './attendance-register.api';
@@ -60,6 +60,7 @@ interface RollRow {
 export class AttendanceRegisterPage implements OnInit {
   private readonly api = inject(AttendanceRegisterApi);
   private readonly campusesClient = inject(CampusesClient);
+  private readonly peopleClient = inject(UserDetailsClient);
   private readonly toast = inject(ToastService);
   protected readonly lookups = inject(AcademicsLookups);
 
@@ -139,6 +140,22 @@ export class AttendanceRegisterPage implements OnInit {
   ngOnInit(): void {
     this.lookups.loadCourses();
     loadCampusOptions(this.campusesClient, this.campusOptions, () => undefined);
+    this.peopleClient.getUserDetails(undefined).subscribe({
+      next: (people) => this.changerOptions.set(people.map((person) => ({ id: person.id, name: `${person.firstName} ${person.lastName}` }))),
+      error: () => this.changerOptions.set([]),
+    });
+  }
+
+  /** The staff who may have changed a mark, for the "Changed by" filter (EDP-34). */
+  protected readonly changerOptions = signal<readonly { id: string; name: string }[]>([]);
+
+  /** The person the correction log is filtered to, or null for everyone (EDP-34). */
+  protected readonly correctionChangedById = signal<string | null>(null);
+
+  /** Filters the correction log to the changes one person made and reloads it (EDP-34). */
+  protected setCorrectionChangedBy(personId: string | null): void {
+    this.correctionChangedById.set(personId);
+    this.loadCorrections();
   }
 
   /** The campuses for the correction log filter (EDP-34). */
@@ -263,7 +280,9 @@ export class AttendanceRegisterPage implements OnInit {
   private loadCorrections(): void {
     const courseId = this.form.getRawValue().courseId ?? '';
     this.corrections.set(null);
-    this.api.listCorrections(courseId, this.correctionFrom(), this.correctionTo(), this.correctionCampusId()).subscribe({
+    this.api
+      .listCorrections(courseId, this.correctionFrom(), this.correctionTo(), this.correctionCampusId(), this.correctionChangedById())
+      .subscribe({
       next: (rows) => this.corrections.set(rows),
       error: () => this.corrections.set([]),
     });
