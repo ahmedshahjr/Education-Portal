@@ -93,14 +93,14 @@ describe('StudentHomeworkPage', () => {
     await expectScreenToShow(fixture, 'Fractions worksheet');
 
     const big = new File(['%PDF-1.4'], 'big.pdf', { type: 'application/pdf' });
-    Object.defineProperty(big, 'size', { value: 5 * 1024 * 1024 + 1 });
+    Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
     await chooseFile(fixture, big);
 
-    await expectScreenToShow(fixture, 'The file is larger than 5 MB.');
+    await expectScreenToShow(fixture, 'The file is larger than 10 MB.');
     expect(http.match((request) => request.method === 'POST')).toEqual([]);
   });
 
-  it('refuses a file that is not a PDF, PNG or JPEG before sending anything', async () => {
+  it('refuses a file that is not a PDF, PNG, JPEG or WebP before sending anything', async () => {
     configureStudentPortalTesting();
     const fixture = TestBed.createComponent(StudentHomeworkPage);
     const http = TestBed.inject(HttpTestingController);
@@ -110,7 +110,7 @@ describe('StudentHomeworkPage', () => {
 
     await chooseFile(fixture, new File(['MZ fake program'], 'virus.exe', { type: 'application/octet-stream' }));
 
-    await expectScreenToShow(fixture, 'Upload a PDF, PNG or JPEG file.');
+    await expectScreenToShow(fixture, 'Upload a PDF, PNG, JPEG or WebP file.');
     expect(http.match((request) => request.method === 'POST')).toEqual([]);
   });
 
