@@ -22,7 +22,7 @@
     } @else {
       <app-data-table
         [data]="rows() ?? []"
-        [columns]="columns"
+        [columns]="columns()"
         [loading]="rows() === null"
         searchPlaceholder="Search receipts..."
         i18n-searchPlaceholder="@@fees.receipts.search"
@@ -53,3 +53,7 @@
     }
   </mat-card-content>
 </mat-card>
+
+<ng-template #printCell let-receipt>
+  <button mat-stroked-button type="button" (click)="printReceipt(receipt)" i18n="@@fees.receipts.printAction">Print</button>
+</ng-template>

@@ -80,4 +80,21 @@ describe('FeeReceiptsPage (integration)', () => {
       requestedCampus = null;
     }
   });
+
+  it('shows the student and the collector, and prints a receipt as its PDF', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    const request = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')));
+    request.flush(json([{ ...receipt('a', false), studentName: 'Ali Khan', collectedBy: 'Clerk One' }]));
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Ali Khan');
+      expect(element.textContent).toContain('Clerk One');
+    });
+
+    fixture.componentInstance.printReceipt(fixture.componentInstance.rows()![0]);
+    http.expectOne('/api/FeeReceipts/a/pdf').flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+  });
 });

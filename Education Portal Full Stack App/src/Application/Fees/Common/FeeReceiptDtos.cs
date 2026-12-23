@@ -13,4 +13,6 @@ public record FeeReceiptDto(
     PaymentMethod Method,
     DateOnly ReceivedOn,
     string? Reference,
-    bool Reversed);
+    bool Reversed,
+    string? StudentName = null,
+    string? CollectedBy = null);
