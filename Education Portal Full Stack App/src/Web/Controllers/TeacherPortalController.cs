@@ -1,7 +1,9 @@
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyDailyRegisters;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyMarkSheets;
+using EducationPortal.Application.TeacherPortal.Queries.GetMyPayslipPdf;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyPayslips;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyTeachingDay;
 using EducationPortal.Application.Timetable.Common;
@@ -17,7 +19,9 @@ public class TeacherPortalController(
     GetMyTeachingDayQueryHandler getMyTeachingDay,
     GetMyMarkSheetsQueryHandler getMyMarkSheets,
     GetMyDailyRegistersQueryHandler getMyDailyRegisters,
-    GetMyPayslipsQueryHandler getMyPayslips) : ApiControllerBase
+    GetMyPayslipsQueryHandler getMyPayslips,
+    GetMyPayslipPdfQueryHandler getMyPayslipPdf,
+    IPayslipRenderer payslipRenderer) : ApiControllerBase
 {
     [HttpGet("my-day")]
     [EndpointSummary("My teaching day")]
@@ -57,5 +61,17 @@ public class TeacherPortalController(
         var query = new GetMyPayslipsQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyPayslips.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("my-payslips/{id:guid}/pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("Download my payslip")]
+    [EndpointDescription("The PDF payslip of the signed-in staff member for one approved payroll run. Any other staff member's line, a draft run or an unknown run returns 404. Needs the HR & Payroll module; no right is needed.")]
+    public async Task<IActionResult> GetMyPayslipPdf(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetMyPayslipPdfQuery { RunId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        var payslip = await getMyPayslipPdf.Handle(query, cancellationToken);
+        return File(payslipRenderer.Render(payslip), "application/pdf", "payslip.pdf");
     }
 }
