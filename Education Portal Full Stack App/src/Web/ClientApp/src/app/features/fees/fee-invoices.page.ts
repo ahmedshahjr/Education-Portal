@@ -11,11 +11,13 @@ import { CampusOption } from '../../shared/components/campus-filter/campus-filte
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { countryTermLabel } from '../../shared/regional/country-terms';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccrueLateFinesCommand,
   BillFeesCommand,
   CampusesClient,
+  CountryPacksClient,
   FeeInvoiceDto,
   FeeInvoicesClient,
 } from '../../web-api-client';
@@ -43,6 +45,7 @@ import { ACADEMIC_YEAR_MAX_LENGTH, BILLING_PERIOD_PATTERN, invoiceStatusLabel } 
 })
 export class FeeInvoicesPage {
   private readonly invoices = inject(FeeInvoicesClient);
+  private readonly countryPacks = inject(CountryPacksClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
@@ -76,6 +79,7 @@ export class FeeInvoicesPage {
   protected readonly maxAcademicYear = ACADEMIC_YEAR_MAX_LENGTH;
 
   constructor() {
+    this.loadDocumentTerms();
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
   }
 
@@ -83,6 +87,16 @@ export class FeeInvoicesPage {
     this.campusId.set(id);
     this.rows.set(null);
     this.load();
+  }
+
+  /** The regional document words of the school's country pack, shown under the title (EDP-27). Empty for the generic wording. */
+  protected readonly documentTerms = signal<readonly string[]>([]);
+
+  protected loadDocumentTerms(): void {
+    this.countryPacks.getCurrentSchoolCountryPack().subscribe({
+      next: (pack) => this.documentTerms.set((pack?.terminology ?? []).map(countryTermLabel)),
+      error: (error: unknown) => this.toast.error(error),
+    });
   }
 
   protected load(): void {

@@ -11,6 +11,7 @@ const REACHED_FROM_ANOTHER_SCREEN: ReadonlyMap<string, string> = new Map([
   ['staff/onboard', 'opened by the Onboard button on the staff list'],
   ['campuses/new', 'opened by the Add campus button on the campuses list'],
   ['roles/new', 'opened by the Add role button on the roles list'],
+  ['country-packs/:code/:version', 'opened by a row of the country packs list'],
 ]);
 
 interface MenuNode {

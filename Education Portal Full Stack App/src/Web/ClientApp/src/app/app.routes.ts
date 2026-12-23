@@ -175,6 +175,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'country-packs/:code/:version',
+        canActivate: [masterAdministratorGuard],
+        loadComponent: () =>
+          import('./features/country-packs/country-pack-detail.page').then(
+            (m) => m.CountryPackDetailPage,
+          ),
+      },
+      {
         path: 'modules',
         canActivate: [masterAdministratorGuard],
         loadComponent: () =>

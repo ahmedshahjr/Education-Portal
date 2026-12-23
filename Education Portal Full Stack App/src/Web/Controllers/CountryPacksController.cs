@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.CountryPacks.Common;
+using EducationPortal.Application.CountryPacks.Queries.GetCountryPackDetail;
 using EducationPortal.Application.CountryPacks.Queries.GetCountryPacks;
 using EducationPortal.Application.CountryPacks.Queries.GetSchoolCountryPack;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,11 @@ namespace EducationPortal.Web.Controllers;
 /// <summary>Country packs (EDP-26): the master portal's read-only list, and the current school's bound pack (EDP-27).</summary>
 [Route("api/CountryPacks")]
 [Microsoft.AspNetCore.Authorization.Authorize]
-public class CountryPacksController(IRequestRules rules, GetCountryPacksQueryHandler getCountryPacks, GetSchoolCountryPackQueryHandler getSchoolCountryPack) : ApiControllerBase
+public class CountryPacksController(
+    IRequestRules rules,
+    GetCountryPacksQueryHandler getCountryPacks,
+    GetCountryPackDetailQueryHandler getCountryPackDetail,
+    GetSchoolCountryPackQueryHandler getSchoolCountryPack) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List country packs")]
@@ -19,6 +24,16 @@ public class CountryPacksController(IRequestRules rules, GetCountryPacksQueryHan
         var query = new GetCountryPacksQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getCountryPacks.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("{code}/{version:int}")]
+    [EndpointSummary("Get one country pack")]
+    [EndpointDescription("Returns one country pack version with its identity documents, regional terms and bound school count. Master tenant only.")]
+    public async Task<ActionResult<CountryPackDetailDto>> GetCountryPack(string code, int version, CancellationToken cancellationToken)
+    {
+        var query = new GetCountryPackDetailQuery { Code = code, Version = version };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getCountryPackDetail.Handle(query, cancellationToken));
     }
 
     [HttpGet("current")]
