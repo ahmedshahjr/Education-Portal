@@ -7,9 +7,27 @@
 <mat-card class="panel">
   <div class="pickers">
     <mat-form-field>
+      <mat-label i18n="@@yearEnd.campusFilter">Campus</mat-label>
+      <mat-select [value]="campusFilter()" (valueChange)="campusFilter.set($event)">
+        @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label i18n="@@yearEnd.yearFilter">Source academic year</mat-label>
+      <mat-select [value]="yearFilter()" (valueChange)="yearFilter.set($event)">
+        @for (year of academicYears(); track year) {
+          <mat-option [value]="year">{{ year }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
       <mat-label i18n="@@yearEnd.fromClass">Class the students leave</mat-label>
       <mat-select [value]="sourceId()" (valueChange)="chooseSource($event)">
-        @for (c of classes(); track c.id) {
+        @for (c of sourceClasses(); track c.id) {
           <mat-option [value]="c.id">{{ classLabel(c) }}</mat-option>
         }
       </mat-select>
@@ -50,14 +68,19 @@
     <table class="students">
       <thead>
         <tr>
+          <th i18n="@@yearEnd.roll">Roll #</th>
           <th i18n="@@yearEnd.student">Student</th>
+          <th i18n="@@yearEnd.currentClass">Current class</th>
           <th i18n="@@yearEnd.choice">Decision</th>
+          <th i18n="@@yearEnd.targetClass">Target class</th>
         </tr>
       </thead>
       <tbody>
         @for (row of rows(); track row.studentId) {
           <tr>
+            <td>{{ row.rollNumber }}</td>
             <td>{{ row.firstName }} {{ row.lastName }}</td>
+            <td>{{ source() ? classLabel(source()!) : '' }}</td>
             <td>
               <mat-form-field>
                 <mat-select [value]="row.choice" (valueChange)="setChoice(row.studentId, $event)" [attr.aria-label]="row.firstName">
@@ -67,11 +90,15 @@
                 </mat-select>
               </mat-form-field>
             </td>
+            <td>{{ targetLabel(row.choice) }}</td>
           </tr>
         }
       </tbody>
     </table>
 
+    @if (seatUse(); as seats) {
+      <p class="summary" i18n="@@yearEnd.seats">Seats in the next-year class: {{ seats.taken }} of {{ seats.total }} taken</p>
+    }
     <p class="summary" i18n="@@yearEnd.summary">Promote: {{ counts().Promote }} · Repeat: {{ counts().Repeat }} · Graduate: {{ counts().Graduate }}</p>
 
     <button mat-flat-button type="button" [disabled]="!canSubmit()" (click)="submit()" i18n="@@yearEnd.submit">Run promotion</button>

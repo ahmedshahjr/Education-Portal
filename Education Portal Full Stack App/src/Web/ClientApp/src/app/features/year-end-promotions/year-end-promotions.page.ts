@@ -5,9 +5,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { classLevelLabel } from '../school-page/school-page.labels';
 import {
+  CampusesClient,
   ClassOfferingDto,
   ClassOfferingsClient,
   EnrolmentsClient,
@@ -30,6 +32,7 @@ interface PromotionRow {
   readonly studentId: string;
   readonly firstName: string;
   readonly lastName: string;
+  readonly rollNumber: string;
   readonly choice: PromotionChoice;
 }
 
@@ -47,12 +50,27 @@ interface PromotionRow {
 })
 export class YearEndPromotionsPage {
   private readonly offerings = inject(ClassOfferingsClient);
+  private readonly campusesClient = inject(CampusesClient);
   private readonly enrolments = inject(EnrolmentsClient);
   private readonly toast = inject(ToastService);
 
   protected readonly pageTitle = $localize`:@@yearEnd.title:Year-end promotion`;
   protected readonly choices = PROMOTION_CHOICES;
   protected readonly classes = signal<readonly ClassOfferingDto[]>([]);
+  /** The campus and source academic-year filters for the class the students leave (EDP-38). */
+  protected readonly campuses = signal<readonly CampusOption[]>([]);
+  protected readonly campusFilter = signal<string | null>(null);
+  protected readonly yearFilter = signal<string | null>(null);
+  protected readonly sourceClasses = computed(() =>
+    this.classes().filter(
+      (c) =>
+        (this.campusFilter() === null || c.campusId === this.campusFilter()) &&
+        (this.yearFilter() === null || c.academicYear === this.yearFilter()),
+    ),
+  );
+  protected readonly academicYears = computed(() =>
+    [...new Set(this.classes().map((c) => c.academicYear))].sort((a, b) => a.localeCompare(b)),
+  );
   protected readonly sourceId = signal<string | null>(null);
   protected readonly promoteToId = signal<string | null>(null);
   protected readonly repeatInId = signal<string | null>(null);
@@ -68,6 +86,11 @@ export class YearEndPromotionsPage {
     repeatClassMissing(this.rows().map((r) => r.choice), this.repeatInId()),
   );
   protected readonly counts = computed(() => choiceCounts(this.rows().map((r) => r.choice)));
+  /** Seats taken and seats in the next-year class, for the summary (EDP-38). */
+  protected readonly seatUse = computed(() => {
+    const target = this.promoteTo();
+    return target ? { taken: target.seatsTotal - target.seatsAvailable, total: target.seatsTotal } : null;
+  });
   protected readonly canSubmit = computed(
     () =>
       this.sourceId() !== null &&
@@ -78,6 +101,10 @@ export class YearEndPromotionsPage {
   );
 
   constructor() {
+    this.campusesClient.getCampuses().subscribe({
+      next: (list) => this.campuses.set(list.map((campus) => ({ id: campus.id, name: campus.name }))),
+      error: () => this.campuses.set([]),
+    });
     this.offerings.getClassOfferings(undefined).subscribe({
       next: (list) => this.classes.set(list),
       error: (error: unknown) => this.loadError.set(problemMessages(error).join(' ')),
@@ -100,7 +127,13 @@ export class YearEndPromotionsPage {
         this.rows.set(
           list
             .filter((e) => e.status === EnrolmentStatus.Active)
-            .map((e) => ({ studentId: e.studentId, firstName: e.firstName, lastName: e.lastName, choice: 'Promote' as PromotionChoice })),
+            .map((e) => ({
+              studentId: e.studentId,
+              firstName: e.firstName,
+              lastName: e.lastName,
+              rollNumber: e.rollNumber ?? '',
+              choice: 'Promote' as PromotionChoice,
+            })),
         ),
       error: (error: unknown) => this.toast.error(error),
     });
@@ -131,6 +164,17 @@ export class YearEndPromotionsPage {
       },
       error: (error: unknown) => this.toast.error(error),
     });
+  }
+
+  /** The class a student lands in with this decision: the next-year class, the repeat class, or none when they graduate. */
+  protected targetLabel(choice: PromotionChoice): string {
+    if (choice === 'Promote') {
+      return this.promoteTo() ? this.classLabel(this.promoteTo()!) : '';
+    }
+    if (choice === 'Repeat') {
+      return this.repeatIn() ? this.classLabel(this.repeatIn()!) : '';
+    }
+    return '';
   }
 
   protected classLabel(offering: ClassOfferingDto): string {
