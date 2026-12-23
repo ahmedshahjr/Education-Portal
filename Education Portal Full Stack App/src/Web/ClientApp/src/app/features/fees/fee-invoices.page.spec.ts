@@ -167,4 +167,14 @@ describe('FeeInvoicesPage (integration)', () => {
     request.flush(null);
     await vi.waitFor(() => http.expectOne(INVOICES_URL).flush(json([])));
   });
+
+  it('shows the student name of each invoice', async () => {
+    await openPage([{ ...invoice, studentName: 'Ali Khan' }]);
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Ali Khan');
+    });
+  });
 });

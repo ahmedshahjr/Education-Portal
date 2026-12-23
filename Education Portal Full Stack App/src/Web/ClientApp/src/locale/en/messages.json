@@ -929,6 +929,7 @@
     "fees.chooseCampus": "Choose a campus",
     "fees.chooseCampusDescription": "Invoices are kept per campus. Choose one to see its invoices.",
     "fees.column.balance": "Balance",
+    "fees.column.student": "Student",
     "fees.column.gross": "Gross",
     "fees.column.discount": "Discount",
     "fees.column.paid": "Paid",
