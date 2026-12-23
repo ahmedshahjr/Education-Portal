@@ -256,12 +256,12 @@ jobs:
         working-directory: ${{ env.SOLUTION_DIR }}/src/Web/ClientApp
         run: |
           set -euo pipefail
-          npm ci --legacy-peer-deps
+          npm ci --legacy-peer-deps --ignore-scripts
           npm run generate-api
 
       - name: Angular specs
         working-directory: ${{ env.SOLUTION_DIR }}/src/Web/ClientApp
-        run: npx ng test --watch=false
+        run: ./node_modules/.bin/ng test --watch=false
 
   functional-tests:
     # The functional suite shares one database and runs its tests one after another, so it is split into shards that
