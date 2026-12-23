@@ -226,6 +226,8 @@
     "admission.save": "طالب علم کو داخلہ دیں",
     "admission.saved": "طالب علم کو داخلہ مل گیا۔",
     "admission.identityOnFile": "محفوظ شناختی نمبر: {$INTERPOLATION}",
+    "admission.identityNumberShow": "دکھائیں",
+    "admission.identityNumberHide": "چھپائیں",
     "admission.subtitle": "نیا طالب علم درج کریں: بچے کی تفصیلات، سرپرست اور جس کلاس کے لیے درخواست ہے۔",
     "admission.title": "طالب علم کا داخلہ",
     "admissions.add": "استفسار درج کریں",

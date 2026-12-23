@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.StudentAdmissions.Dtos;
+using EducationPortal.Application.StudentAdmissions.Commands.UnmaskStudentIdentityNumber;
 using EducationPortal.Application.StudentAdmissions.Queries.GetStudentAdmission;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -57,6 +58,19 @@ public class StudentAdmissionRightsTests : TestBase
         TestApp.UseTenant(school.Id);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<StudentAdmissionDto>(new GetStudentAdmissionQuery(Guid.NewGuid())));
+    }
+
+    [Test]
+    public async Task ShouldRefuseRevealingAStudentsNumberWithoutTheUnmaskRight()
+    {
+        var school = await SetUpSchoolAsync("Admission Unmask Refused", "admission-unmask-refused.localhost");
+        TestApp.UseTenant(school.Id);
+        var viewer = await TestApp.RunAsUserAsync(school.Id, "viewer@admission-unmask-refused.localhost", TestApp.AdministratorPassword, []);
+        await GiveStudentsRightsAsync(school.Id, viewer, canView: true, canCreate: true);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<string>(new UnmaskStudentIdentityNumberCommand { Id = Guid.NewGuid() }));
     }
 
     private static CreateStudentAdmissionCommand Admission(string firstName, string lastName) => new()

@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL, Gender, IdentityDocumentType } from '../../web-api-client';
+import { AccessRight, API_BASE_URL, Gender, IdentityDocumentType, ModuleCode } from '../../web-api-client';
+import { RightsService } from '../../core/rights/rights.service';
 import { StudentAdmissionPage } from './student-admission.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -82,16 +83,38 @@ describe('StudentAdmissionPage identity document', () => {
   });
 });
 
-describe('StudentAdmissionPage masked identity number (EDP-27)', () => {
-  it('shows the masked number of the admitted student, never the full number', async () => {
-    const { fixture, http } = setup();
+describe('StudentAdmissionPage reveal of the identity number (EDP-27)', () => {
+  const id = '22222222-2222-2222-2222-222222222222';
+  const CNIC = '35202-1234567-1';
+
+  /** Loads the signed-in user's rights over the same HTTP boundary, with Unmask on the Students module only when asked. */
+  const loadRights = async (http: HttpTestingController, unmask: boolean) => {
+    const rightsService = TestBed.inject(RightsService);
+    const loaded = new Promise<void>((resolve) => rightsService.load().subscribe(() => resolve()));
+    http.expectOne('/api/Users/me/rights').flush(
+      blob({
+        modules: [
+          {
+            module: ModuleCode.Students,
+            rights: [
+              { right: AccessRight.View, allCampuses: true, campusIds: [] },
+              { right: AccessRight.Create, allCampuses: true, campusIds: [] },
+              ...(unmask ? [{ right: AccessRight.Unmask, allCampuses: true, campusIds: [] }] : []),
+            ],
+          },
+        ],
+      }),
+    );
+    await loaded;
+  };
+
+  /** Saves a complete Pakistani admission and waits until the masked number is on screen. */
+  const admit = async (fixture: ReturnType<typeof TestBed.createComponent<StudentAdmissionPage>>, http: HttpTestingController) => {
     fixture.detectChanges();
     http.expectOne('/api/CountryPacks/current').flush(
       blob({ code: 'PK', name: 'Pakistan', version: 1, identityDocuments: ['Cnic'] }),
     );
-    const id = '11111111-1111-1111-1111-111111111111';
-    const form = fixture.componentInstance['form'];
-    form.patchValue({
+    fixture.componentInstance['form'].patchValue({
       firstName: 'Ali',
       lastName: 'Khan',
       gender: Gender.Female,
@@ -104,12 +127,10 @@ describe('StudentAdmissionPage masked identity number (EDP-27)', () => {
       classApplied: 'Class 1',
       admissionDate: new Date(),
       identityDocument: IdentityDocumentType.Cnic,
-      identityNumber: '35202-1234567-1',
+      identityNumber: CNIC,
     });
-
     fixture.componentInstance['save']();
     http.expectOne('/api/StudentAdmissions').flush(blob(id), { status: 201, statusText: 'Created' });
-    // The create response is read from its blob asynchronously, so the follow-up read is issued after a tick.
     await vi.waitFor(() => {
       http.expectOne(`/api/StudentAdmissions/${id}`).flush(blob({ identityNumberMasked: '***********67-1' }));
     });
@@ -117,6 +138,33 @@ describe('StudentAdmissionPage masked identity number (EDP-27)', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('***********67-1');
     });
-    expect(fixture.nativeElement.textContent).not.toContain('35202-1234567-1');
+  };
+
+  it('reveals the full number on request for a user with the Unmask right, and hides it again', async () => {
+    const { fixture, http } = setup();
+    await loadRights(http, true);
+    await admit(fixture, http);
+
+    const show = fixture.nativeElement.querySelector('.mm-ac__hint button') as HTMLButtonElement;
+    expect(show).not.toBeNull();
+    show.click();
+    http.expectOne(`/api/StudentAdmissions/${id}/identity-number/unmask`).flush(blob(CNIC));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain(CNIC);
+    });
+
+    (fixture.nativeElement.querySelector('.mm-ac__hint button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain(CNIC);
+    expect(fixture.nativeElement.textContent).toContain('***********67-1');
+  });
+
+  it('offers no reveal to a user without the Unmask right', async () => {
+    const { fixture, http } = setup();
+    await loadRights(http, false);
+    await admit(fixture, http);
+
+    expect(fixture.nativeElement.querySelector('.mm-ac__hint button')).toBeNull();
   });
 });

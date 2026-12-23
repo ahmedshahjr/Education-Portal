@@ -242,6 +242,8 @@
     "admission.save": "Admit student",
     "admission.saved": "Student admitted.",
     "admission.identityOnFile": "Identity number on file: {$INTERPOLATION}",
+    "admission.identityNumberShow": "Show",
+    "admission.identityNumberHide": "Hide",
     "admission.subtitle": "Record a new student: the child's details, the guardian and the class applied for.",
     "admission.title": "Admit a student",
     "admissions.add": "Record enquiry",
