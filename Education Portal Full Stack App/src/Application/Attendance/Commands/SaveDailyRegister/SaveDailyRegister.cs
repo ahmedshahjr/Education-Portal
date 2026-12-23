@@ -88,7 +88,7 @@ public class SaveDailyRegisterCommandHandler
             .Where(c => c.Id == courseId)
             .Select(c => new { c.ClassOfferingId, c.TeacherUserDetailsId, c.CampusId })
             .SingleAsync(cancellationToken);
-        await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, course.TeacherUserDetailsId, cancellationToken);
+        await RegisterTeachingRules.EnsureCanRegisterAsync(_context, _identityService, _user, course.TeacherUserDetailsId, course.ClassOfferingId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(course.CampusId, ModuleCode.Attendance, AccessRight.Create, cancellationToken);
 
         if (request.Date > DataLockRules.Today(_clock))
