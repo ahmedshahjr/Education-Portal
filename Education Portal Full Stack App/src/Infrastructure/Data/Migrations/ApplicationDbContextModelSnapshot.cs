@@ -8833,6 +8833,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AdmissionNumber")
+                        .HasMaxLength(18)
+                        .HasColumnType("character varying(18)");
+
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("timestamp with time zone");
 
@@ -8916,6 +8920,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("IdentityDocument");
 
                     b.HasIndex("UserType");
+
+                    b.HasIndex("SchoolId", "AdmissionNumber")
+                        .IsUnique()
+                        .HasFilter("\"AdmissionNumber\" IS NOT NULL");
 
                     b.HasIndex("SchoolId", "PhoneE164");
 

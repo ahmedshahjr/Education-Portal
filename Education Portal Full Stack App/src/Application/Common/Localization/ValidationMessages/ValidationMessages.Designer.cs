@@ -1588,6 +1588,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This campus has no admission numbers left this year.
+        /// </summary>
+        internal static string AdmissionNumbersUsedUp {
+            get {
+                return ResourceManager.GetString("AdmissionNumbersUsedUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This school has no enquiry numbers left.
         /// </summary>
         internal static string EnquiryCodesUsedUp {

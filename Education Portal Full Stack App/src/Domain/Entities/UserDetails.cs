@@ -145,6 +145,35 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
     /// <summary>True once a user has verified the stored number. A verified number is read-only (EDP-27).</summary>
     public bool IsIdentityNumberVerified => IdentityVerifiedAt is not null;
 
+    /// <summary>The student's admission number, <c>ADM-CCCC-YYYY-NNNN</c>, set once when the student is admitted (EDP-29). Null for staff and for students who were not admitted through an enquiry.</summary>
+    public string? AdmissionNumber { get; private set; }
+
+    /// <summary>Sets the admission number of a student. It is set once, and only for a student who is not deleted.</summary>
+    public void AssignAdmissionNumber(string number)
+    {
+        if (IsDeleted)
+        {
+            throw new InvalidOperationException("A deleted person cannot be changed.");
+        }
+
+        if (UserType != UserType.Student)
+        {
+            throw new InvalidOperationException("Only a student has an admission number.");
+        }
+
+        if (AdmissionNumber is not null)
+        {
+            throw new InvalidOperationException("A student already has an admission number.");
+        }
+
+        if (!StudentAdmissionNumber.IsValid(number))
+        {
+            throw new ArgumentException("A student admission number has the form ADM-CCCC-YYYY-NNNN.", nameof(number));
+        }
+
+        AdmissionNumber = number;
+    }
+
     /// <summary>Records the identity document, its already encrypted number and its masked form. All three are set together. A new number is not verified.</summary>
     public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber, string maskedNumber)
     {

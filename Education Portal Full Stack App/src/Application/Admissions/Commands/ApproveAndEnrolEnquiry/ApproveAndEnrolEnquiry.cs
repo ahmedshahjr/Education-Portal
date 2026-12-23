@@ -1,3 +1,4 @@
+using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
@@ -114,6 +115,7 @@ public class ApproveAndEnrolEnquiryCommandHandler
             var studentPublicId = await _context.ExecuteInTransactionAsync(async ct =>
             {
                 var student = UserDetails.Create(schoolId, request.FirstName, request.MiddleName, request.LastName, UserType.Student, enquiry.Phone);
+                student.AssignAdmissionNumber(await StudentAdmissionNumberIssuer.NextAsync(_context, schoolId, enquiry.CampusId, now.UtcDateTime.Year, ct));
                 _context.UserDetails.Add(student);
                 await _context.SaveChangesAsync(ct);
 
