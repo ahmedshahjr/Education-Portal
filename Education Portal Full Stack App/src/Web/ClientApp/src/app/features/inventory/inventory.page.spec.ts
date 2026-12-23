@@ -22,11 +22,15 @@ const laptop = {
 };
 
 /** Opens the register on its only campus and answers the first loads: the staff, the campuses, the assets and the custody (none). */
-async function openRegister(fixture: ComponentFixture<InventoryPage>, http: HttpTestingController, units: unknown[]): Promise<void> {
+async function openCampus(fixture: ComponentFixture<InventoryPage>, http: HttpTestingController): Promise<void> {
   fixture.detectChanges();
   http.expectOne('/api/UserDetails').flush(json([]));
   http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
   await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+}
+
+async function openRegister(fixture: ComponentFixture<InventoryPage>, http: HttpTestingController, units: unknown[]): Promise<void> {
+  await openCampus(fixture, http);
   http.expectOne(UNITS_URL).flush(json(units));
   http.expectOne(CUSTODY_URL).flush(json([]));
 }
@@ -223,10 +227,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('filters the register by status, category and custodian, shows the campus, and clears the filters', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await openCampus(fixture, http);
     http.expectOne(UNITS_URL).flush(
       json([
         laptop,
@@ -267,10 +268,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('lists the assets staff hold now with the days held and whether they block the HR exit', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await openCampus(fixture, http);
     http.expectOne(UNITS_URL).flush(json([]));
     http.expectOne(CUSTODY_URL).flush(
       json([
@@ -314,10 +312,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('shows the asset profile with cost and warranty, and does not show a missing cost as zero', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/UserDetails').flush(json([]));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    await openCampus(fixture, http);
     http.expectOne(UNITS_URL).flush(
       json([
         { ...laptop, purchaseCost: 1200.5, purchasedOn: '2026-12-01', warrantyExpiresOn: '2027-12-01' },
