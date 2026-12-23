@@ -74,7 +74,7 @@ describe('AdmissionsPage', () => {
     http.verify();
   });
 
-  it('records a phone enquiry on the selected campus', () => {
+  it('records a phone enquiry on the selected campus', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
@@ -93,6 +93,8 @@ describe('AdmissionsPage', () => {
       phone: '+92 300 1234567',
     });
     post.flush(json('e-2'));
+    // The reply is read asynchronously, then the toast shows and the enquiries reload; wait for the reload before the test ends.
+    await vi.waitFor(() => http.expectOne('/api/Admissions/enquiries').flush(json([])));
     http.verify();
   });
 
@@ -131,6 +133,8 @@ describe('AdmissionsPage', () => {
       lastName: 'Khan',
     });
     post.flush(json('s-1'));
+    // The reply is read asynchronously, then the toast shows and the enquiries reload; wait for the reload before the test ends.
+    await vi.waitFor(() => http.expectOne('/api/Admissions/enquiries').flush(json([])));
     http.verify();
   });
 });

@@ -65,7 +65,7 @@ describe('SidebarComponent with the real sign-in, modules and rights (integratio
     expect(off.hrefs()).not.toContain(routeOf('class-offerings'));
     TestBed.resetTestingModule();
 
-    const on = await renderSidebar({ administrator: true, master: false, modules: ['School'] });
+    const on = await renderSidebar({ administrator: true, master: false, modules: ['School'], rights: [{ module: 'School', rights: [{ right: 'View' }] }] });
     expect(on.hrefs()).toContain(routeOf('class-offerings'));
   });
 
