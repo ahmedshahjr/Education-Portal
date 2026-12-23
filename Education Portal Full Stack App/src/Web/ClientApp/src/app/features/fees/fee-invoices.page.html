@@ -66,6 +66,10 @@
         <button mat-stroked-button type="submit" [disabled]="saving()" i18n="@@fees.void.submit">Void invoice</button>
       </form>
 
+      @if (documentTerms().length) {
+        <p class="fee-invoices__terms" i18n="@@fees.documentTerms">Documents this school issues: {{ documentTerms().join(', ') }}</p>
+      }
+
       <h2 class="fee-invoices__heading" i18n="@@fees.billHeading">Bill a period</h2>
       <form class="fee-invoices__form" [formGroup]="billForm" (ngSubmit)="bill()">
         <mat-form-field appearance="outline">

@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { ModulesService } from '../../core/modules/modules.service';
+import { API_BASE_URL, ModuleCode } from '../../web-api-client';
 import { MyChildrenPage } from './my-children.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -97,11 +98,13 @@ const flushChildPageEmpty = async (http: HttpTestingController) => {
   (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
 };
 
-const setup = () => {
+/** Sets the modules the school has on, before the page reads them (the Fees tab and its request depend on the Fees module). */
+const setup = (modules: ModuleCode[] = [ModuleCode.Students, ModuleCode.Fees]) => {
   TestBed.configureTestingModule({
     imports: [MyChildrenPage],
     providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
   });
+  TestBed.inject(ModulesService).set(modules);
   const fixture = TestBed.createComponent(MyChildrenPage);
   return { fixture, http: TestBed.inject(HttpTestingController), element: fixture.nativeElement as HTMLElement };
 };
@@ -198,6 +201,23 @@ describe('MyChildrenPage', () => {
       expect(text).toContain('Download PDF');
     });
   });
+  it('hides the Fees tab and does not request fees when the Fees module is off', async () => {
+    const { fixture, http, element } = setup([ModuleCode.Students]);
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const labels = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].map((t) => t.textContent ?? '');
+      expect(labels.some((label) => label.includes('Fees'))).toBe(false);
+      expect(labels.some((label) => label.includes('Attendance'))).toBe(true);
+    });
+    expect(http.match((request) => request.url.endsWith('/fees'))).toHaveLength(0);
+  });
+
   it('shows the report card and the timetable of the selected child', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();

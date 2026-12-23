@@ -28,7 +28,8 @@ public class StudentPortalController(
     GetMyClubsQueryHandler getMyClubs,
     SubmitMyHomeworkCommandHandler submitMyHomework,
     UploadMyHomeworkFileCommandHandler uploadMyHomeworkFile,
-    GetMyHomeworkFileQueryHandler getMyHomeworkFile) : ApiControllerBase
+    GetMyHomeworkFileQueryHandler getMyHomeworkFile,
+    GetMyHomeworkFilesQueryHandler getMyHomeworkFiles) : ApiControllerBase
 {
     [HttpGet("me/results")]
     [EndpointSummary("List my published results")]
@@ -96,7 +97,7 @@ public class StudentPortalController(
     [RequestSizeLimit(HomeworkFileRules.MaxBytes + 64 * 1024)]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Upload my homework file")]
-    [EndpointDescription("Stores the signed-in student's PDF, PNG or JPEG of at most 5 MB for one of their class's homework, after a malware scan. A new upload replaces the earlier file. Needs the LMS module and the View right.")]
+    [EndpointDescription("Stores the signed-in student's PDF, PNG, JPEG or WebP of at most 10 MB for one of their class's homework, after a malware scan. A homework takes at most three files. Needs the LMS module and the View right.")]
     public async Task<IActionResult> UploadMyHomeworkFile(Guid assignmentId, [FromForm] HomeworkFileForm form, CancellationToken cancellationToken)
     {
         if (form.File is null)
@@ -120,12 +121,22 @@ public class StudentPortalController(
         return NoContent();
     }
 
-    [HttpGet("me/homework/{assignmentId:guid}/file")]
-    [EndpointSummary("Download my homework file")]
-    [EndpointDescription("Returns the signed-in student's own uploaded file for one homework, as an attachment. Needs the LMS module and the View right.")]
-    public async Task<IActionResult> GetMyHomeworkFile(Guid assignmentId, CancellationToken cancellationToken)
+    [HttpGet("me/homework/{assignmentId:guid}/files")]
+    [EndpointSummary("List my homework files")]
+    [EndpointDescription("Lists the files the signed-in student uploaded for one homework, oldest first. Needs the LMS module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HomeworkFileInfoDto>>> GetMyHomeworkFiles(Guid assignmentId, CancellationToken cancellationToken)
     {
-        var query = new GetMyHomeworkFileQuery { AssignmentId = assignmentId };
+        var query = new GetMyHomeworkFilesQuery { AssignmentId = assignmentId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyHomeworkFiles.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/homework/{assignmentId:guid}/files/{fileId:guid}")]
+    [EndpointSummary("Download one of my homework files")]
+    [EndpointDescription("Returns one of the signed-in student's own uploaded files for a homework, as an attachment. Needs the LMS module and the View right.")]
+    public async Task<IActionResult> GetMyHomeworkFile(Guid assignmentId, Guid fileId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyHomeworkFileQuery { AssignmentId = assignmentId, FileId = fileId };
         await rules.CheckAsync(query, cancellationToken);
         var file = await getMyHomeworkFile.Handle(query, cancellationToken);
         return HomeworkFileResult(file);

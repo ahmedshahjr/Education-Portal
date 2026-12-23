@@ -101,6 +101,35 @@ public class ParentFeesTests : TestBase
         fileName.ShouldBe($"{invoice.Number}.pdf");
     }
 
+    [Test]
+    public async Task ShouldNotFindAChildOrInvoiceOfAnotherSchool()
+    {
+        var setUp = await SetUpAsync("Parent Fees Own School", "parent-fees-own-school.localhost");
+        var (_, otherCampus) = await CollectFeePaymentTests.SetUpSchoolAsync("Parent Fees Other School", "parent-fees-other-school.localhost", "SA", "SAR", "Asia/Riyadh");
+        var otherChild = await CollectFeePaymentTests.AdmitAsync("Omar", "Haq", "+15555550801", "Class 1", otherCampus);
+        var otherInvoice = await CollectFeePaymentTests.BillOneInvoiceAsync(otherCampus, "2026-04");
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        // The other school's rows are hidden by the tenant filter, so they read as not found rather than as someone else's data.
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<MyChildFeesDto>(new GetMyChildFeesQuery { StudentId = otherChild }));
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildFeeInvoicePdfQuery { InvoiceId = otherInvoice.Id }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheFeesAndThePdfWhenTheFeesModuleIsOff()
+    {
+        var school = await TestApp.AddSchoolAsync("Parent Fees Module Off", "parent-fees-module-off.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@parent-fees-module-off.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<MyChildFeesDto>(new GetMyChildFeesQuery { StudentId = Guid.NewGuid() }));
+        await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildFeeInvoicePdfQuery { InvoiceId = Guid.NewGuid() }));
+    }
+
     /// <summary>
     /// A school with one admitted child, Ali, linked to a parent with academic and financial notices on, and the parent's account.
     /// The school's own administrator is signed in afterwards as the registrar account, which every later step runs as.

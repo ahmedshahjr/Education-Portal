@@ -43,6 +43,7 @@ describe('FeeInvoicesPage (integration)', () => {
   /** Opens the page with one campus, so the campus is chosen and its invoices are loaded. */
   async function openPage(invoices: unknown[]): Promise<void> {
     fixture.detectChanges();
+    http.expectOne('/api/CountryPacks/current').flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
     await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
     http.expectOne(INVOICES_URL).flush(json(invoices));

@@ -678,12 +678,6 @@
   <data name="PayslipRunNotApproved" xml:space="preserve">
     <value>The payslip is available only after the payroll run is approved.</value>
   </data>
-  <data name="BankFileRunNotApproved" xml:space="preserve">
-    <value>The bank file is available only after the payroll run is approved.</value>
-  </data>
-  <data name="BankFileMissingIban" xml:space="preserve">
-    <value>A staff member in this run has no bank account, so the bank file cannot be made.</value>
-  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>All three departments must clear before the exit is completed.</value>
   </data>
@@ -964,10 +958,7 @@
   <data name="HomeworkNotUploadable" xml:space="preserve">
     <value>This homework is handed in on paper, so no file is uploaded.</value>
   </data>
-  <data name="HostelBuildingNameTaken" xml:space="preserve">
-    <value>A hostel building with this name already exists on the campus.</value>
-  </data>
-  <data name="HostelRoomNumberTaken" xml:space="preserve">
-    <value>A room with this number already exists in the building.</value>
+  <data name="HomeworkFileLimit" xml:space="preserve">
+    <value>A homework takes at most three files. Remove one before you upload another.</value>
   </data>
 </root>
