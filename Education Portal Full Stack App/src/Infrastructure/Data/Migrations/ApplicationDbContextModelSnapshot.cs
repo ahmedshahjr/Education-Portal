@@ -5706,6 +5706,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<bool>("CanExport")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("CanUnmask")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("CanView")
                         .HasColumnType("boolean");
 
@@ -5756,7 +5759,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.ToTable("RolePermissions", "access", t =>
                         {
-                            t.HasCheckConstraint("CK_RolePermissions_NeedView", "\"CanView\" OR NOT (\"CanCreate\" OR \"CanEdit\" OR \"CanDelete\" OR \"CanApprove\" OR \"CanExport\" OR \"CanViewHistory\")");
+                            t.HasCheckConstraint("CK_RolePermissions_NeedView", "\"CanView\" OR NOT (\"CanCreate\" OR \"CanEdit\" OR \"CanDelete\" OR \"CanApprove\" OR \"CanExport\" OR \"CanViewHistory\" OR \"CanUnmask\")");
                         });
                 });
 
@@ -7522,6 +7525,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<string>("IdentityNumberMasked")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
 
@@ -8467,6 +8474,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<string>("IdentityNumberEncrypted")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
+
+                    b.Property<string>("IdentityNumberMasked")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");

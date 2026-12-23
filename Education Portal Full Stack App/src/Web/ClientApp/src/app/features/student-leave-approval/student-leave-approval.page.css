@@ -1,0 +1,20 @@
+.student-leave__filter {
+  max-width: 280px;
+}
+
+.student-leave__remarks {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.student-leave__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.student-leave__table th,
+.student-leave__table td {
+  padding: 8px;
+  text-align: start;
+  border-bottom: 1px solid var(--mm-outline, #ddd);
+}

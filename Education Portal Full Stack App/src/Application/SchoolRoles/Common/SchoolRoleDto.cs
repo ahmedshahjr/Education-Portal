@@ -19,5 +19,6 @@ public record RolePermissionDto(
     bool CanApprove,
     bool CanExport,
     bool CanViewHistory = false,
+    bool CanUnmask = false,
     bool AllCampuses = true,
     IReadOnlyList<Guid>? CampusIds = null);
