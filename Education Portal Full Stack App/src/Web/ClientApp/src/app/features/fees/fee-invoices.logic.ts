@@ -1,4 +1,4 @@
-import { FeeInvoiceStatus } from '../../web-api-client';
+import { FeeInvoiceDto, FeeInvoiceStatus } from '../../web-api-client';
 
 /** Billing period as YYYY-MM, the same rule as the server (BillFeesCommand). The form checks it before any request. */
 export const BILLING_PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -31,4 +31,12 @@ export function invoiceStatusLabel(status: FeeInvoiceStatus): string {
     default:
       return String(status);
   }
+}
+
+/** Longest reason for voiding an invoice, the same limit as the server (FeeInvoice.VoidReasonMaxLength). */
+export const VOID_REASON_MAX_LENGTH = 200;
+
+/** An invoice can be voided when it is not voided yet and holds no payment; the server refuses the rest. */
+export function canVoidInvoice(invoice: FeeInvoiceDto): boolean {
+  return invoice.status !== FeeInvoiceStatus.Voided && invoice.paid === 0;
 }

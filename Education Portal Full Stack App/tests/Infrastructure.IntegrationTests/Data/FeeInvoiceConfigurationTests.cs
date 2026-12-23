@@ -24,6 +24,14 @@ public class FeeInvoiceConfigurationTests
     }
 
     [Test]
+    public void ShouldLimitTheVoidReasonAsTheDomainDoes()
+    {
+        var entity = MapInvoice();
+
+        entity.FindProperty(nameof(FeeInvoice.VoidReason))!.GetMaxLength().ShouldBe(FeeInvoice.VoidReasonMaxLength);
+    }
+
+    [Test]
     public void ShouldKeepInvoiceNumbersUniquePerSchool()
     {
         var entity = MapInvoice();

@@ -8,6 +8,11 @@
   max-width: 16rem;
 }
 
+.fee-invoices__reason {
+  width: 100%;
+  max-width: 28rem;
+}
+
 .fee-invoices__heading {
   margin-block: 1.5rem 0.5rem;
 }
