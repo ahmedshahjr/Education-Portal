@@ -78,7 +78,8 @@ public class GetFeeInvoicesQueryHandler
                 i.LateFine,
                 i.Paid,
                 i.Balance,
-                i.Status))
+                i.Status,
+                p.FirstName + " " + p.LastName))
             .ToListAsync(cancellationToken);
     }
 }

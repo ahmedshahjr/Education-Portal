@@ -84,21 +84,50 @@ export function dueNotBeforePublishedValidator(publishedAt: () => Date | null): 
 /** The status choices of the homework list. */
 export type HomeworkStatusFilter = 'all' | 'open' | 'closed';
 
+/** The fields of a homework row that the list filters on. */
+export interface HomeworkFilterRow {
+  isClosed: boolean;
+  dueAt: Date | string;
+  campusName: string;
+  courseName: string;
+  classLevel: string;
+  sectionNames: string;
+}
+
 export interface HomeworkListFilter {
   status: HomeworkStatusFilter;
   /** A calendar day (yyyy-mm-dd) from which the due date counts, or empty for no lower limit. */
   dueFrom: string;
   /** A calendar day (yyyy-mm-dd) up to which the due date counts, or empty for no upper limit. */
   dueTo: string;
+  /** The campus name to show, or empty for every campus. */
+  campus: string;
+  /** The grade and section label to show (see gradeSectionLabel), or empty for every class. */
+  gradeSection: string;
+  /** The subject (course name) to show, or empty for every subject. */
+  subject: string;
+}
+
+/** The grade and section of a row as one label, for example "Class 5 / A, B". */
+export function gradeSectionLabel(row: Pick<HomeworkFilterRow, 'classLevel' | 'sectionNames'>): string {
+  return row.sectionNames ? `${row.classLevel} / ${row.sectionNames}` : row.classLevel;
+}
+
+/** The distinct, sorted values of one filter column, for the choices of a filter. */
+export function distinctValues<T>(rows: readonly T[], value: (row: T) => string): string[] {
+  return [...new Set(rows.map(value).filter((v) => v !== ''))].sort((a, b) => a.localeCompare(b));
 }
 
 /** The homework rows that match the list filter. Dates are read in the user's time zone, one whole day at a time. */
-export function filterAssignments<T extends { isClosed: boolean; dueAt: Date | string }>(rows: readonly T[], filter: HomeworkListFilter): T[] {
+export function filterAssignments<T extends HomeworkFilterRow>(rows: readonly T[], filter: HomeworkListFilter): T[] {
   const from = filter.dueFrom ? new Date(`${filter.dueFrom}T00:00:00`).getTime() : null;
   const to = filter.dueTo ? new Date(`${filter.dueTo}T23:59:59.999`).getTime() : null;
   return rows.filter((row) => {
     if (filter.status === 'open' && row.isClosed) return false;
     if (filter.status === 'closed' && !row.isClosed) return false;
+    if (filter.campus && row.campusName !== filter.campus) return false;
+    if (filter.gradeSection && gradeSectionLabel(row) !== filter.gradeSection) return false;
+    if (filter.subject && row.courseName !== filter.subject) return false;
     const due = new Date(row.dueAt).getTime();
     if (from !== null && due < from) return false;
     if (to !== null && due > to) return false;
