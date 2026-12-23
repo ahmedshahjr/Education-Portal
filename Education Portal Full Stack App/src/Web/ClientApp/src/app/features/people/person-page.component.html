@@ -68,6 +68,20 @@
         <app-regional-identity-fields [documents]="documents()" [group]="form" />
       </div>
 
+      @if (!adding && person?.identityNumberMasked; as masked) {
+        <div class="mm-person-page__identity">
+          <span class="mm-person-page__identity-label" i18n="@@people.identityNumber">Identity number</span>
+          <span class="mm-person-page__identity-value" dir="ltr">{{ revealedNumber() ?? masked }}</span>
+          <button *appHasRight="[moduleStaff, rightUnmask]" mat-button type="button" [disabled]="revealing()" (click)="toggleIdentityNumber()">
+            @if (revealedNumber() === null) {
+              <ng-container i18n="@@people.identityNumberShow">Show</ng-container>
+            } @else {
+              <ng-container i18n="@@people.identityNumberHide">Hide</ng-container>
+            }
+          </button>
+        </div>
+      }
+
       @if (showAdmissionNote()) {
         <p class="mm-person-page__note" i18n="@@people.studentNote">
           A student's date of birth, father's name and class are entered in Admissions.
