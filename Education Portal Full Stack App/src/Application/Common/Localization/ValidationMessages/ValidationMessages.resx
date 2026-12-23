@@ -774,6 +774,15 @@
   <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
     <value>This receipt has already been reversed.</value>
   </data>
+  <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
+    <value>This invoice has already been voided.</value>
+  </data>
+  <data name="FeeInvoiceHasPayments" xml:space="preserve">
+    <value>This invoice has payments. Reverse them before voiding it.</value>
+  </data>
+  <data name="FeeInvoiceAccountsMissing" xml:space="preserve">
+    <value>The chart of accounts has no receivable or fee income account for this school.</value>
+  </data>
   <data name="BankPayoutReferenceExists" xml:space="preserve">
     <value>A payout with this reference is already recorded for the school.</value>
   </data>

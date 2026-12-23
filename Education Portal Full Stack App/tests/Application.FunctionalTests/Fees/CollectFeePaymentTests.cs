@@ -213,7 +213,7 @@ public class CollectFeePaymentTests : TestBase
             TestApp.SendAsync(new ReverseFeeReceiptCommand { ReceiptId = receipt.ReceiptId, Reason = "Not my campus" }));
     }
 
-    private static async Task GiveApproveWithoutCampusAsync(int schoolId, string userId)
+    internal static async Task GiveApproveWithoutCampusAsync(int schoolId, string userId)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));

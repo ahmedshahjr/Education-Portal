@@ -774,6 +774,15 @@
   <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
     <value>تم عكس هذا الإيصال بالفعل.</value>
   </data>
+  <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
+    <value>تم إلغاء هذه الفاتورة من قبل.</value>
+  </data>
+  <data name="FeeInvoiceHasPayments" xml:space="preserve">
+    <value>لهذه الفاتورة دفعات. ألغِ الدفعات قبل إلغاء الفاتورة.</value>
+  </data>
+  <data name="FeeInvoiceAccountsMissing" xml:space="preserve">
+    <value>لا يحتوي دليل الحسابات على حساب الذمم المدينة أو إيرادات الرسوم لهذه المدرسة.</value>
+  </data>
   <data name="BankPayoutReferenceExists" xml:space="preserve">
     <value>دفعة بهذا المرجع مسجلة بالفعل للمدرسة.</value>
   </data>

@@ -132,4 +132,38 @@ describe('FeeInvoicesPage (integration)', () => {
       .flush(json([]));
     await vi.waitFor(() => expect(fixture.componentInstance.rows()).toEqual([]));
   });
+
+  it('offers only invoices with no payment for voiding', async () => {
+    await openPage([invoice, { ...invoice, id: 'invoice-2', number: 'INV-CAMPUS-202609-0002', paid: 100, balance: 600 }]);
+
+    await vi.waitFor(() => expect(fixture.componentInstance.rows()).not.toBeNull());
+    expect(fixture.componentInstance.voidable().map((i) => i.id)).toEqual(['invoice-1']);
+  });
+
+  it('refuses a void without a reason before any request is sent', async () => {
+    await openPage([invoice]);
+
+    const page = fixture.componentInstance;
+    page.voidForm.controls.invoiceId.setValue('invoice-1');
+    page.voidForm.controls.reason.setValue('   ');
+    page.voidInvoice();
+
+    expect(page.voidForm.controls.reason.invalid).toBe(true);
+    http.expectNone('/api/FeeInvoices/invoice-1/void');
+  });
+
+  it('sends the void with its reason, then reloads the list', async () => {
+    await openPage([invoice]);
+
+    const page = fixture.componentInstance;
+    page.voidForm.controls.invoiceId.setValue('invoice-1');
+    page.voidForm.controls.reason.setValue('Billed to the wrong class');
+    page.voidInvoice();
+
+    const request = http.expectOne('/api/FeeInvoices/invoice-1/void');
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ reason: 'Billed to the wrong class' }));
+    request.flush(null);
+    await vi.waitFor(() => http.expectOne(INVOICES_URL).flush(json([])));
+  });
 });

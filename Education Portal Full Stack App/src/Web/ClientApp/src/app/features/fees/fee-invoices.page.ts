@@ -19,8 +19,16 @@ import {
   FeeInvoiceDto,
   FeeInvoicesClient,
   FeeInvoiceStatus,
+  VoidFeeInvoiceCommand,
 } from '../../web-api-client';
-import { ACADEMIC_YEAR_MAX_LENGTH, BILLING_PERIOD_PATTERN, INVOICE_STATUSES, invoiceStatusLabel } from './fee-invoices.logic';
+import {
+  ACADEMIC_YEAR_MAX_LENGTH,
+  BILLING_PERIOD_PATTERN,
+  canVoidInvoice,
+  INVOICE_STATUSES,
+  invoiceStatusLabel,
+  VOID_REASON_MAX_LENGTH,
+} from './fee-invoices.logic';
 
 /**
  * Fee invoices of a campus (EDP-41): the invoices of one billing period, a form that bills a period, and the action that
@@ -82,6 +90,17 @@ export class FeeInvoicesPage {
 
   protected readonly maxAcademicYear = ACADEMIC_YEAR_MAX_LENGTH;
 
+  /** The void form: the invoice to void and the reason, which the server keeps with it (EDP-41). */
+  readonly voidForm = this.formBuilder.nonNullable.group({
+    invoiceId: ['', Validators.required],
+    reason: ['', [Validators.pattern(/\S/), Validators.maxLength(VOID_REASON_MAX_LENGTH)]],
+  });
+
+  protected readonly maxVoidReason = VOID_REASON_MAX_LENGTH;
+
+  /** The invoices of the list that can still be voided. */
+  readonly voidable = computed(() => (this.rows() ?? []).filter(canVoidInvoice));
+
   constructor() {
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
   }
@@ -129,6 +148,29 @@ export class FeeInvoicesPage {
         this.saving.set(false);
         this.toast.success($localize`:@@fees.billed:The period is billed.`);
         this.billingPeriod.set(value.billingPeriod);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  /** Voids the chosen invoice with its reason. The server keeps the invoice and refuses one with payments. */
+  voidInvoice(): void {
+    if (this.voidForm.invalid) {
+      this.voidForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.voidForm.getRawValue();
+    this.saving.set(true);
+    this.invoices.voidFeeInvoice(value.invoiceId, new VoidFeeInvoiceCommand({ invoiceId: value.invoiceId, reason: value.reason.trim() })).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.success($localize`:@@fees.void.done:The invoice is voided.`);
+        this.voidForm.reset();
         this.load();
       },
       error: (error: unknown) => {

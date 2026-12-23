@@ -47,6 +47,25 @@
         i18n-emptyDescription="@@fees.noInvoicesDescription"
       />
 
+      <h2 class="fee-invoices__heading" i18n="@@fees.void.heading">Void an invoice</h2>
+      <form class="fee-invoices__form" [formGroup]="voidForm" (ngSubmit)="voidInvoice()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.void.invoice">Invoice</mat-label>
+          <mat-select formControlName="invoiceId" required>
+            @for (invoice of voidable(); track invoice.id) {
+              <mat-option [value]="invoice.id">{{ invoice.number }}</mat-option>
+            }
+          </mat-select>
+          <mat-error i18n="@@fees.void.invoiceError">Choose an invoice that has no payment.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="fee-invoices__reason">
+          <mat-label i18n="@@fees.void.reason">Reason</mat-label>
+          <input matInput formControlName="reason" [maxlength]="maxVoidReason" required />
+          <mat-error i18n="@@fees.void.reasonError">Enter a reason, up to 200 characters.</mat-error>
+        </mat-form-field>
+        <button mat-stroked-button type="submit" [disabled]="saving()" i18n="@@fees.void.submit">Void invoice</button>
+      </form>
+
       <h2 class="fee-invoices__heading" i18n="@@fees.billHeading">Bill a period</h2>
       <form class="fee-invoices__form" [formGroup]="billForm" (ngSubmit)="bill()">
         <mat-form-field appearance="outline">

@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Commands.AccrueLateFines;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.SplitFeeInvoice;
+using EducationPortal.Application.Fees.Commands.VoidFeeInvoice;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
@@ -19,7 +20,8 @@ public class FeeInvoicesController(
     BillFeesCommandHandler billFees,
     SplitFeeInvoiceCommandHandler splitInvoice,
     AccrueLateFinesCommandHandler accrueLateFines,
-    GetFeeInvoicePdfQueryHandler getInvoicePdf) : ApiControllerBase
+    GetFeeInvoicePdfQueryHandler getInvoicePdf,
+    VoidFeeInvoiceCommandHandler voidInvoice) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List fee invoices")]
@@ -73,5 +75,18 @@ public class FeeInvoicesController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await accrueLateFines.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/void")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Void a fee invoice")]
+    [EndpointDescription("Voids an invoice with a reason. The invoice is kept, its balance goes to zero, and a reversing ledger entry is posted if it was posted. An invoice with payments is refused until they are reversed. Needs the Fees module with the Approve right on the invoice's campus.")]
+    public async Task<IActionResult> VoidFeeInvoice(Guid id, VoidFeeInvoiceCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { InvoiceId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await voidInvoice.Handle(request, cancellationToken);
+        return NoContent();
     }
 }
