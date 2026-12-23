@@ -49,6 +49,38 @@ public class TransportAllocationTests : TestBase
     }
 
     [Test]
+    public async Task ShouldCapASharedVehicleAcrossEveryRouteThatRunsIt()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Transport, ModuleCode.Students, ModuleCode.AcademicSetup]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+
+        // One bus with one seat runs two routes: the seat is shared, not one per route.
+        var vehicle = await CreateAsync(admin, "/api/Transport/vehicles", new
+        {
+            campusId = campus,
+            plateNumber = "RTE-300",
+            seatCapacity = 1,
+            fitnessExpiry = "2027-06-30",
+            insuranceExpiry = "2027-03-31",
+        });
+        var northRoute = await CreateAsync(admin, "/api/Transport/routes", new { campusId = campus, name = "North loop" });
+        var southRoute = await CreateAsync(admin, "/api/Transport/routes", new { campusId = campus, name = "South loop" });
+        var northStop = await CreateAsync(admin, $"/api/Transport/routes/{northRoute}/stops", new { name = "North gate", pickupTime = "07:30:00", sequence = 1 });
+        var southStop = await CreateAsync(admin, $"/api/Transport/routes/{southRoute}/stops", new { name = "South gate", pickupTime = "07:40:00", sequence = 1 });
+        (await admin.PutAsync($"/api/Transport/routes/{northRoute}/vehicle", new { vehicleId = vehicle })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PutAsync($"/api/Transport/routes/{southRoute}/vehicle", new { vehicleId = vehicle })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var first = await CreateStudentOnCampusAsync(admin, campus, "Omar", "Rafiq");
+        (await CreateAllocationAsync(admin, northRoute, northStop, first)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var second = await CreateStudentOnCampusAsync(admin, campus, "Zara", "Ahmed");
+        (await CreateAllocationAsync(admin, southRoute, southStop, second)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
     public async Task ShouldRefuseAStudentWhoIsNotOnTheRoutesCampus()
     {
         await TestApp.RunAsAdministratorAsync();
