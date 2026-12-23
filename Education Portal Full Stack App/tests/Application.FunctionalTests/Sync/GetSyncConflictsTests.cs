@@ -93,6 +93,8 @@ public class GetSyncConflictsTests : TestBase
     {
         var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Inbox Mine", "inbox-mine.localhost");
         var other = await TestApp.AddSchoolAsync("Inbox Other", "inbox-other.localhost");
+        // The other school has the module, so the request reaches the campus check rather than the module check.
+        await TestApp.SubscribeAsync(other.Id, [ModuleCode.OfflineSync]);
         TestApp.UseTenant(other.Id);
 
         await Should.ThrowAsync<Ardalis.GuardClauses.NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<SyncConflictDto>>(new GetSyncConflictsQuery { CampusId = campus }));
