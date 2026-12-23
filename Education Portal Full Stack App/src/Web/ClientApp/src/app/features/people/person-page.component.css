@@ -44,6 +44,8 @@
 .mm-person-page__identity-value {
   font-family: monospace;
   letter-spacing: 0.04em;
+}
+
 .mm-person-page__verified {
   display: inline-flex;
   align-items: center;
