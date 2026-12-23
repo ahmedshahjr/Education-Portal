@@ -63,3 +63,55 @@
 .vouchers-page__hint {
   color: var(--mm-on-surface-variant, #49454f);
 }
+
+.vouchers-page__listHead {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.vouchers-page__filters {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+
+.vouchers-page__details {
+  border-block-start: 1px solid var(--mm-outline-variant, #cac4d0);
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+}
+
+.vouchers-page__facts {
+  display: grid;
+  gap: 0.25rem 1rem;
+  grid-template-columns: max-content 1fr;
+  margin: 0;
+}
+
+.vouchers-page__facts dt {
+  font-weight: 500;
+}
+
+.vouchers-page__facts dd {
+  margin: 0;
+}
+
+@media print {
+  .vouchers-page > :not(.vouchers-page__list),
+  .vouchers-page__list > :not(.vouchers-page__details),
+  .vouchers-page__print,
+  .vouchers-page__filters,
+  .vouchers-page__reverse {
+    display: none !important;
+  }
+
+  .vouchers-page__details {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+}
+
