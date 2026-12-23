@@ -19,6 +19,8 @@ import {
   FeeConcessionKind,
   FeeConcessionsClient,
   FeeDiscountType,
+  FeeHeadDto,
+  FeeHeadsClient,
   ProposeFeeConcessionCommand,
   StudentDirectoryItemDto,
   StudentsClient,
@@ -27,6 +29,7 @@ import {
   CONCESSION_MAX_PERCENT,
   CONCESSION_REASON_MAX_LENGTH,
   concessionDiscountLabel,
+  concessionHeadsLabel,
   concessionKindLabel,
   concessionStatusLabel,
 } from './fee-concessions.logic';
@@ -57,12 +60,14 @@ export class FeeConcessionsPage {
   private readonly concessions = inject(FeeConcessionsClient);
   private readonly students = inject(StudentsClient);
   private readonly campusesClient = inject(CampusesClient);
+  private readonly feeHeadsClient = inject(FeeHeadsClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
   readonly studentOptions = signal<readonly StudentDirectoryItemDto[]>([]);
+  readonly feeHeads = signal<readonly FeeHeadDto[]>([]);
   readonly rows = signal<readonly FeeConcessionDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
@@ -78,6 +83,7 @@ export class FeeConcessionsPage {
     { key: 'kind', header: $localize`:@@fees.concession.kind:Kind`, valueFn: (c) => concessionKindLabel(c.kind), sortable: true },
     { key: 'discount', header: $localize`:@@fees.concession.discount:Discount`, valueFn: (c) => concessionDiscountLabel(c.discountType, c.value) },
     { key: 'valid', header: $localize`:@@fees.concession.valid:Valid`, valueFn: (c) => `${c.validFrom.toISOString().slice(0, 10)} – ${c.validTo.toISOString().slice(0, 10)}` },
+    { key: 'heads', header: $localize`:@@fees.concession.heads:Applicable heads`, valueFn: (c) => concessionHeadsLabel(c.feeHeadCodes) },
     { key: 'status', header: $localize`:@@fees.concession.statusColumn:Status`, valueFn: (c) => concessionStatusLabel(c.status), sortable: true },
     { key: 'reason', header: $localize`:@@fees.concession.reason:Reason`, valueFn: (c) => c.reason },
   ];
@@ -86,6 +92,7 @@ export class FeeConcessionsPage {
   readonly form = this.formBuilder.nonNullable.group({
     studentId: ['', Validators.required],
     kind: [FeeConcessionKind.Merit as FeeConcessionKind, Validators.required],
+    feeHeadIds: [[] as string[]],
     discountType: [FeeDiscountType.Percent as FeeDiscountType, Validators.required],
     value: [0, [Validators.required, Validators.min(0.01)]],
     validFrom: [null as Date | null, Validators.required],
@@ -105,6 +112,10 @@ export class FeeConcessionsPage {
 
   constructor() {
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+    this.feeHeadsClient.getFeeHeads().subscribe({
+      next: (list) => this.feeHeads.set(list),
+      error: () => this.feeHeads.set([]),
+    });
   }
 
   selectCampus(id: string): void {
@@ -147,6 +158,7 @@ export class FeeConcessionsPage {
           studentId: value.studentId,
           campusId: campus,
           kind: value.kind,
+          feeHeadIds: value.feeHeadIds,
           discountType: value.discountType,
           value: value.value,
           validFrom: value.validFrom!,
@@ -157,7 +169,7 @@ export class FeeConcessionsPage {
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.form.patchValue({ value: 0, reason: '', validFrom: null, validTo: null });
+          this.form.patchValue({ value: 0, reason: '', feeHeadIds: [], validFrom: null, validTo: null });
           this.toast.success($localize`:@@fees.concession.proposed:The concession is proposed and waits for approval.`);
           this.load();
         },

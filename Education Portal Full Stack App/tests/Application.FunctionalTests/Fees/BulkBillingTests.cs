@@ -7,6 +7,7 @@ using EducationPortal.Application.Fees.Commands.DecideFeeConcession;
 using EducationPortal.Application.Fees.Commands.ProposeFeeConcession;
 using EducationPortal.Application.Fees.Commands.SplitFeeInvoice;
 using EducationPortal.Application.Fees.Common;
+using EducationPortal.Application.Fees.Queries.GetFeeHeads;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -105,6 +106,102 @@ public class BulkBillingTests : TestBase
         invoice.Status.ShouldBe(FeeInvoiceStatus.Overdue);
         invoice.LateFine.ShouldBe(50m);
         invoice.Balance.ShouldBe(1050m);
+    }
+
+    [Test]
+    public async Task ShouldApplyAConcessionOnlyToTheFeeHeadsItNames()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Bill Heads", "bill-heads.localhost");
+        var student = await AdmitAsync("Ali", "Khan", "+15555550450", "Class 1", campus);
+        var tuition = await FeeHeadIdAsync("TUITION");
+        var transport = await AddTransportScheduleAsync(campus);
+        var onTuition = await ProposePercentAsync(student, campus, 20m, [tuition]);
+        var onTransport = await ProposeAmountAsync(student, campus, 100m, [transport]);
+        await ApproveAsync(school, "bill-heads.localhost", onTuition, onTransport);
+
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" })).Single();
+        invoice.Gross.ShouldBe(1300m);
+        invoice.Discount.ShouldBe(300m);
+        invoice.Net.ShouldBe(1000m);
+    }
+
+    [Test]
+    public async Task ShouldApplyAConcessionThatNamesNoFeeHeadToEveryFeeHead()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Bill All Heads", "bill-all-heads.localhost");
+        var student = await AdmitAsync("Ali", "Khan", "+15555550460", "Class 1", campus);
+        await AddTransportScheduleAsync(campus);
+        var everything = await ProposePercentAsync(student, campus, 10m, []);
+        await ApproveAsync(school, "bill-all-heads.localhost", everything);
+
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" })).Single();
+        invoice.Gross.ShouldBe(1300m);
+        invoice.Discount.ShouldBe(130m);
+        invoice.Net.ShouldBe(1170m);
+    }
+
+    private static async Task<Guid> FeeHeadIdAsync(string code) =>
+        (await TestApp.SendAsync<IReadOnlyList<FeeHeadDto>>(new GetFeeHeadsQuery())).Single(h => h.Code == code).Id;
+
+    /// <summary>A second fee head, TRANSPORT, with a Class 1 schedule of 300 in the campus for the same year.</summary>
+    private static async Task<Guid> AddTransportScheduleAsync(Guid campus)
+    {
+        var transport = await TestApp.SendAsync<Guid>(new CreateFeeHeadCommand { Code = "TRANSPORT", Name = "Transport", TaxClassification = FeeTaxClassification.ZeroRated });
+        await TestApp.SendAsync<Guid>(new CreateFeeScheduleCommand
+        {
+            CampusId = campus,
+            AcademicYear = "2026-27",
+            Level = ClassLevel.Class1,
+            FeeHeadId = transport,
+            Amount = 300m,
+            DueDay = 5,
+            LateFeePerDay = 2m,
+            LateFeeCap = 50m,
+            SiblingDiscountPercent = 0m,
+        });
+        return transport;
+    }
+
+    private static async Task<Guid> ProposePercentAsync(Guid student, Guid campus, decimal percent, IReadOnlyList<Guid> feeHeads) =>
+        await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Merit,
+            DiscountType = FeeDiscountType.Percent,
+            Value = percent,
+            ValidFrom = new DateOnly(2026, 4, 1),
+            ValidTo = new DateOnly(2026, 6, 30),
+            Reason = "Merit list 2026",
+            FeeHeadIds = feeHeads,
+        });
+
+    private static async Task<Guid> ProposeAmountAsync(Guid student, Guid campus, decimal amount, IReadOnlyList<Guid> feeHeads) =>
+        await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Need,
+            DiscountType = FeeDiscountType.Amount,
+            Value = amount,
+            ValidFrom = new DateOnly(2026, 4, 1),
+            ValidTo = new DateOnly(2026, 4, 30),
+            Reason = "Need assessment",
+            FeeHeadIds = feeHeads,
+        });
+
+    /// <summary>Approves concessions as another account than their proposer (the proposer cannot decide them).</summary>
+    private static async Task ApproveAsync(EntityIds school, string domain, params Guid[] concessions)
+    {
+        await TestApp.RunAsUserAsync(school.Id, $"principal@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        foreach (var concession in concessions)
+        {
+            await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = concession, Decision = FeeConcessionDecision.Approve, Reason = "Approved" });
+        }
     }
 
     [Test]

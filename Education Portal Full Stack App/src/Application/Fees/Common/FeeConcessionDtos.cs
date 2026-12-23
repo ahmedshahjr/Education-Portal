@@ -2,7 +2,10 @@ using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Fees.Common;
 
-/// <summary>A concession of a student (EDP-40). <see cref="StudentId"/> is the student's person public id.</summary>
+/// <summary>
+/// A concession of a student (EDP-40). <see cref="StudentId"/> is the student's person public id. <see cref="FeeHeadIds"/> and
+/// <see cref="FeeHeadCodes"/> list the fee heads it applies to; both are empty when it applies to every fee head.
+/// </summary>
 public record FeeConcessionDto(
     Guid Id,
     Guid StudentId,
@@ -16,7 +19,9 @@ public record FeeConcessionDto(
     string Reason,
     string ProposedBy,
     string? DecisionBy,
-    string? DecisionReason);
+    string? DecisionReason,
+    IReadOnlyList<Guid> FeeHeadIds,
+    IReadOnlyList<string> FeeHeadCodes);
 
 /// <summary>
 /// A student's place among the active students of its household, oldest admission first (EDP-40). A student with no household
