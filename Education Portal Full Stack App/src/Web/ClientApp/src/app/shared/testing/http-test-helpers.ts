@@ -39,7 +39,7 @@ export async function mountWithRights<T>(
   answer: (http: HttpTestingController) => void,
 ): Promise<{ fixture: ComponentFixture<T>; http: HttpTestingController }> {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [{ provide: API_BASE_URL, useValue: '' }, provideHttpClient(), provideHttpClientTesting()],
   });
   TestBed.inject(RightsService).load().subscribe();
   const http = TestBed.inject(HttpTestingController);
