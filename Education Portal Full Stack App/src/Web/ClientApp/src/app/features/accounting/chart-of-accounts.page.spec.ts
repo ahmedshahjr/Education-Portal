@@ -5,6 +5,7 @@ import {
   TestRequest,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChartOfAccountsPage } from './chart-of-accounts.page';
 
@@ -22,6 +23,7 @@ const ACCOUNTS = [
     isSystemControl: false,
     isActive: true,
     isPostingLeaf: false,
+    balance: 0,
   },
   {
     id: 'a-1101',
@@ -33,6 +35,7 @@ const ACCOUNTS = [
     isSystemControl: true,
     isActive: true,
     isPostingLeaf: true,
+    balance: 250,
   },
 ];
 
@@ -66,7 +69,7 @@ describe('ChartOfAccountsPage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -97,20 +100,15 @@ describe('ChartOfAccountsPage', () => {
     (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) =>
       r.flush(json(ACCOUNTS)),
     );
-    await settle(
-      fixture,
-      () =>
-        (fixture.nativeElement as HTMLElement).querySelectorAll('tbody button')
-          .length === 2,
-    );
+    const element = fixture.nativeElement as HTMLElement;
+    await settle(fixture, () => (element.textContent ?? '').includes('Cash'));
 
-    const buttons = Array.from(
-      (
-        fixture.nativeElement as HTMLElement
-      ).querySelectorAll<HTMLButtonElement>('tbody button'),
-    );
-    expect(buttons[1].disabled).toBe(true);
-    expect(buttons[0].disabled).toBe(false);
+    const toggles = Array.from(
+      element.querySelectorAll<HTMLButtonElement>('tbody button'),
+    ).filter((b) => /Deactivate|Activate/.test(b.textContent ?? ''));
+    expect(toggles.length).toBe(2);
+    expect(toggles[1].disabled).toBe(true);
+    expect(toggles[0].disabled).toBe(false);
   });
 
   it('refuses a number that is not 4 to 8 digits before sending the form', async () => {
@@ -159,5 +157,63 @@ describe('ChartOfAccountsPage', () => {
       type: 'Expense',
     });
     post.flush(json('00000000-0000-0000-0000-000000000001'));
+  });
+
+  it('folds a parent so its child accounts are hidden, and opens them again', async () => {
+    const fixture = TestBed.createComponent(ChartOfAccountsPage);
+    fixture.detectChanges();
+    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) =>
+      r.flush(json(ACCOUNTS)),
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    await settle(fixture, () => (element.textContent ?? '').includes('Cash'));
+
+    (element.querySelector('.chart-page__fold') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(element.textContent).not.toContain('Cash');
+
+    (element.querySelector('.chart-page__fold') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Cash');
+  });
+
+  it('filters the accounts by number or name and shows each balance', async () => {
+    const fixture = TestBed.createComponent(ChartOfAccountsPage);
+    fixture.detectChanges();
+    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) =>
+      r.flush(json(ACCOUNTS)),
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    await settle(fixture, () => (element.textContent ?? '').includes('Cash'));
+    expect(element.textContent).toContain('250.00');
+
+    const search = element.querySelector('.chart-page__filters input') as HTMLInputElement;
+    search.value = 'cash';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Cash');
+    expect(element.textContent).not.toContain('Assets');
+  });
+
+  it('opens the details of an account with its parent and child count', async () => {
+    const fixture = TestBed.createComponent(ChartOfAccountsPage);
+    fixture.detectChanges();
+    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) =>
+      r.flush(json(ACCOUNTS)),
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    await settle(fixture, () => (element.textContent ?? '').includes('Cash'));
+
+    // The second row is Cash, whose parent is Assets.
+    const details = Array.from(element.querySelectorAll('button')).filter(
+      (b) => b.textContent?.trim() === 'Details',
+    )[1] as HTMLButtonElement;
+    details.click();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Account details');
+    expect(element.textContent).toContain('1000 Assets');
+    expect(element.textContent).toContain('System control account');
   });
 });
