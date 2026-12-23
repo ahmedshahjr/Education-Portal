@@ -95,6 +95,9 @@ export class AttendanceRegisterPage implements OnInit {
   protected readonly errors = signal<readonly string[]>([]);
   protected readonly busy = signal(false);
 
+  /** The students of the open roll, for the student filter of the correction log (EDP-34). */
+  protected readonly studentOptions = computed(() => this.rows().map((row) => ({ id: row.studentId, name: row.name })));
+
   protected readonly counts = computed(() => countStatuses(this.rows().map((row) => row.status)));
   protected readonly locked = computed(() => this.register()?.locked === true);
   /** True while a principal has locked the saved register (EDP-34). */
@@ -151,6 +154,15 @@ export class AttendanceRegisterPage implements OnInit {
 
   /** The person the correction log is filtered to, or null for everyone (EDP-34). */
   protected readonly correctionChangedById = signal<string | null>(null);
+
+  /** The student whose correction timeline is shown, or null for the whole course (EDP-34). */
+  protected readonly correctionStudentId = signal<string | null>(null);
+
+  /** Shows one student's corrections, oldest to newest with the reasons (EDP-34 timeline). */
+  protected setCorrectionStudent(studentId: string | null): void {
+    this.correctionStudentId.set(studentId);
+    this.loadCorrections();
+  }
 
   /** Filters the correction log to the changes one person made and reloads it (EDP-34). */
   protected setCorrectionChangedBy(personId: string | null): void {
@@ -281,7 +293,7 @@ export class AttendanceRegisterPage implements OnInit {
     const courseId = this.form.getRawValue().courseId ?? '';
     this.corrections.set(null);
     this.api
-      .listCorrections(courseId, this.correctionFrom(), this.correctionTo(), this.correctionCampusId(), this.correctionChangedById())
+      .listCorrections(courseId, this.correctionFrom(), this.correctionTo(), this.correctionCampusId(), this.correctionChangedById(), this.correctionStudentId())
       .subscribe({
       next: (rows) => this.corrections.set(rows),
       error: () => this.corrections.set([]),

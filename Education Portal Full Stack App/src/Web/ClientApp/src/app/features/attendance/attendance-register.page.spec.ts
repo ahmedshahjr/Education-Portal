@@ -131,6 +131,18 @@ describe('AttendanceRegisterPage', () => {
     reloaded.flush([]);
   });
 
+  it('shows one student\'s correction timeline when a student is chosen', async () => {
+    const ctx = await render();
+    await openRegister(ctx);
+    ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections').forEach((c) => c.flush([]));
+
+    (ctx.host as unknown as { setCorrectionStudent(id: string | null): void }).setCorrectionStudent(SARA);
+
+    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
+    expect(reloaded.request.params.get('studentId')).toBe(SARA);
+    reloaded.flush([]);
+  });
+
   it('opens the roll with every student present and the attendance percentage', async () => {
     const ctx = await render();
 

@@ -3102,6 +3102,8 @@
     "inventory.column.assetTag": "Asset tag / serial #",
     "inventory.column.custodian": "Current custodian",
     "inventory.column.warrantyExpiry": "Warranty expiry",
-    "inventory.custody.column.department": "Department"
+    "inventory.custody.column.department": "Department",
+    "attendance.filterStudent": "Student",
+    "attendance.filterAllStudents": "All students"
   }
 }
