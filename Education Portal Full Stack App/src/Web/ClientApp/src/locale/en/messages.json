@@ -2675,6 +2675,22 @@
     "homework.colSubject": "Subject",
     "homework.colGradeSection": "Grade / Section",
     "homework.colTeacher": "Teacher",
-    "homework.colCampus": "Campus"
+    "homework.colCampus": "Campus",
+    "payrollRuns.filter.month": "Billing month",
+    "payrollRuns.filter.status": "Status",
+    "payrollRuns.filter.allStatuses": "All statuses",
+    "payrollRuns.filter.clear": "Clear filters",
+    "payrollRuns.listCaption": "Payroll runs of the selected campus",
+    "payrollRuns.column.month": "Billing month",
+    "payrollRuns.column.campus": "Campus",
+    "payrollRuns.column.employees": "Employee count",
+    "payrollRuns.column.gross": "Total gross",
+    "payrollRuns.column.deductions": "Total deductions",
+    "payrollRuns.column.net": "Total net",
+    "payrollRuns.column.preparedBy": "Prepared by",
+    "payrollRuns.column.approvedBy": "Approved by",
+    "payrollRuns.column.status": "Status",
+    "payrollRuns.column.actions": "Actions",
+    "payrollRuns.notApproved": "Not approved yet"
   }
 }

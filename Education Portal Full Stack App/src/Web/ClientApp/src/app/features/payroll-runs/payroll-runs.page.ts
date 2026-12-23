@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT } from '@angular/common';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -78,6 +79,8 @@ export class PayrollRunsPage {
 
   protected readonly campusOptions = computed(() => this.campuses().map((campus) => ({ id: campus.id, name: campus.name })));
   protected readonly approved = PayrollRunStatus.Approved;
+  /** The states a run can be filtered by. */
+  protected readonly statusOptions: readonly PayrollRunStatus[] = [PayrollRunStatus.Draft, PayrollRunStatus.Approved];
 
   /** Ends a request that failed: the controls come back and the problem is shown. */
   private readonly failed = (error: unknown): void => {
@@ -90,7 +93,14 @@ export class PayrollRunsPage {
     billingMonth: [null as Date | null, Validators.required],
   });
 
+  /** The filters of the list: a billing month (any day of it) and a state. Every change asks the server again. */
+  protected readonly filterForm = this.formBuilder.nonNullable.group({
+    month: [null as Date | null],
+    status: [null as PayrollRunStatus | null],
+  });
+
   constructor() {
+    this.filterForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.load());
     this.campusesClient.getCampuses().subscribe({
       next: (campuses) => {
         this.campuses.set(campuses);
@@ -131,6 +141,10 @@ export class PayrollRunsPage {
     return this.campuses().find((campus) => campus.id === campusId)?.name ?? '';
   }
 
+  protected clearFilters(): void {
+    this.filterForm.reset();
+  }
+
   protected statusLabel(status: PayrollRunStatus): string {
     return status === PayrollRunStatus.Approved
       ? $localize`:@@payrollRuns.status.approved:Approved`
@@ -150,7 +164,10 @@ export class PayrollRunsPage {
       return;
     }
     this.loadError.set(null);
-    this.runsClient.getRuns(campusId, undefined).subscribe({
+    const { month, status } = this.filterForm.getRawValue();
+    // The first day of the chosen month at midnight UTC: the API reads the month from that instant.
+    const billingMonth = month ? new Date(Date.UTC(month.getFullYear(), month.getMonth(), 1)) : undefined;
+    this.runsClient.getRuns(campusId, status ?? undefined, billingMonth).subscribe({
       next: (runs) => this.runs.set(runs),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });

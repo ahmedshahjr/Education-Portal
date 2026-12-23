@@ -2675,6 +2675,22 @@
     "homework.colSubject": "مضمون",
     "homework.colGradeSection": "جماعت / سیکشن",
     "homework.colTeacher": "استاد",
-    "homework.colCampus": "کیمپس"
+    "homework.colCampus": "کیمپس",
+    "payrollRuns.filter.month": "بلنگ ماہ",
+    "payrollRuns.filter.status": "حیثیت",
+    "payrollRuns.filter.allStatuses": "تمام حیثیتیں",
+    "payrollRuns.filter.clear": "فلٹر صاف کریں",
+    "payrollRuns.listCaption": "منتخب کیمپس کے پے رول رنز",
+    "payrollRuns.column.month": "بلنگ ماہ",
+    "payrollRuns.column.campus": "کیمپس",
+    "payrollRuns.column.employees": "ملازمین کی تعداد",
+    "payrollRuns.column.gross": "کل مجموعی تنخواہ",
+    "payrollRuns.column.deductions": "کل کٹوتیاں",
+    "payrollRuns.column.net": "کل خالص تنخواہ",
+    "payrollRuns.column.preparedBy": "تیار کنندہ",
+    "payrollRuns.column.approvedBy": "منظور کنندہ",
+    "payrollRuns.column.status": "حیثیت",
+    "payrollRuns.column.actions": "اقدامات",
+    "payrollRuns.notApproved": "ابھی منظور نہیں ہوا"
   }
 }
