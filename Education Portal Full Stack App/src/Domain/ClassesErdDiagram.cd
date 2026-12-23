@@ -1779,41 +1779,51 @@
       <FileName>ValueObjects\CountryPackTerminology.cs</FileName>
     </TypeIdentifier>
   </Class>
-  <Class Name="EducationPortal.Domain.Entities.EnquiryAssessment" Collapsed="true">
+<<<<<<< HEAD
+  <Class Name="EducationPortal.Domain.Entities.UnpaidLeaveSpell" Collapsed="true">
     <Position X="0.5" Y="139.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\PayrollRun.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+=======
+  <Enum Name="EducationPortal.Domain.Enums.ConflictResolution" Collapsed="true">
+    <Position X="0.5" Y="139.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\ConflictResolution.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+>>>>>>> origin/development
+  <Class Name="EducationPortal.Domain.ValueObjects.EnquiryCode" Collapsed="true">
+    <Position X="0.5" Y="141.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>ValueObjects\EnquiryCode.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.EnquiryAssessment" Collapsed="true">
+    <Position X="0.5" Y="144.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\EnquiryAssessment.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Enum Name="EducationPortal.Domain.Enums.AssessmentKind" Collapsed="true">
-    <Position X="2.75" Y="139.25" Width="1.75" />
+    <Position X="2.75" Y="144.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\AssessmentKind.cs</FileName>
     </TypeIdentifier>
   </Enum>
   <Enum Name="EducationPortal.Domain.Enums.AssessmentStatus" Collapsed="true">
-    <Position X="5" Y="139.25" Width="1.75" />
+    <Position X="5" Y="144.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\AssessmentStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
-  <Enum Name="EducationPortal.Domain.Enums.ConflictResolution" Collapsed="true">
-    <Position X="0.5" Y="141.75" Width="1.75" />
-    <TypeIdentifier>
-      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Enums\ConflictResolution.cs</FileName>
-    </TypeIdentifier>
-  </Enum>
-  <Class Name="EducationPortal.Domain.ValueObjects.EnquiryCode" Collapsed="true">
-    <Position X="0.5" Y="144.25" Width="1.75" />
-    <TypeIdentifier>
-      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>ValueObjects\EnquiryCode.cs</FileName>
-    </TypeIdentifier>
-  </Class>
   <Class Name="EducationPortal.Domain.Entities.HostelBedAllocation" Collapsed="true">
     <Position X="0.5" Y="146.75" Width="1.75" />
     <TypeIdentifier>

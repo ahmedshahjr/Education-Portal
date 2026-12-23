@@ -33,13 +33,26 @@ public class PayslipRendererTests
         Encoding.ASCII.GetString(bytes).ShouldContain(@"(Staff member: Hina \(Staff\) \\ Jr)");
     }
 
-    private static PayslipDto Payslip(string staffName) => new(
+    [Test]
+    public void ShouldPrintTheUnpaidLeaveDeductionAndTheAllowances()
+    {
+        var bytes = new PdfPayslipRenderer().Render(Payslip(staffName: "Hina Staff", unpaidLeave: 33.33m, netPay: 866.67m));
+
+        var text = Encoding.ASCII.GetString(bytes);
+        text.ShouldContain("(Unpaid leave deduction: 33.33)");
+        text.ShouldContain("(Allowances: 0.00)");
+        text.ShouldContain("(Net pay: 866.67)");
+    }
+
+    private static PayslipDto Payslip(string staffName, decimal unpaidLeave = 0m, decimal netPay = 900m) => new(
         SchoolName: "Test School",
         CampusName: "Main Campus",
         StaffName: staffName,
         BillingMonth: new DateOnly(2027, 2, 1),
         Basic: 1000m,
+        Allowances: 0m,
+        UnpaidLeave: unpaidLeave,
         LoanDeductions: 100m,
-        NetPay: 900m,
+        NetPay: netPay,
         ApprovedAt: new DateTimeOffset(2027, 2, 20, 9, 0, 0, TimeSpan.Zero));
 }

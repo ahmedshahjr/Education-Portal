@@ -169,6 +169,28 @@ describe('PayrollRunsPage (integration)', () => {
     expect(buttonWithText(element, 'Payslip')).toBeDefined();
   });
 
+  it('shows the allowances, unpaid leave and loan deductions of each line, and the total deductions of the run', async () => {
+    const draft = run({ totalDeductions: 171.43, totalNet: 1328.57 });
+    const { fixture, element, http } = await render(['View'], [draft]);
+
+    buttonWithText(element, 'View')!.click();
+    http.expectOne(`/api/PayrollRuns/${RUN}`).flush(
+      json({
+        ...draft,
+        lines: [
+          { staffId: 'person-1', staffName: 'Hina Staff', basic: 1000, allowances: 0, unpaidLeave: 71.43, loanDeductions: 100, netPay: 828.57 },
+        ],
+      }),
+    );
+    await settle(fixture);
+
+    expect(element.textContent).toContain('Allowances');
+    expect(element.textContent).toContain('Unpaid leave');
+    expect(element.textContent).toContain('71.43');
+    expect(element.textContent).toContain('828.57');
+    expect(element.textContent).toContain('Total deductions: 171.43');
+  });
+
   it('offers Mark as disbursed for an approved run only, with the Export right', async () => {
     const approved = await render(['View', 'Export'], [run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' })]);
     expect(buttonWithText(approved.element, 'Mark as disbursed')).toBeDefined();

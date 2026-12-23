@@ -2,7 +2,9 @@ using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccoun
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
+using EducationPortal.Application.HrPayroll.Commands.DecideLeave;
 using EducationPortal.Application.HrPayroll.Commands.DecideEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Commands.DisbursePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.PostPayrollPostings;
@@ -137,6 +139,96 @@ public class PayrollRunTests : TestBase
 
         await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, RunMonth));
         (await RunsAsync(campus)).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldDeductApprovedUnpaidLeaveOfTheMonthAtBasicPerCalendarDay()
+    {
+        var school = await SetUpSchoolAsync("Payroll Unpaid", "payroll-unpaid.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await PaidStaffAsync(school, campus, "Bilal", 500m);
+        await ApproveLoanAsync(school, await RequestLoanAsync(school, campus, hina, principal: 300m, installments: 3));
+
+        // Unpaid leave from 30 January to 2 February: only 1 and 2 February fall in the billing month, so 2 days are deducted.
+        var leave = await ApplyLeaveAsync(school, campus, hina, LeaveType.Unpaid, new DateOnly(2027, 1, 30), new DateOnly(2027, 2, 2));
+        await ApproveLeaveAsync(school, leave);
+
+        var run = await PrepareAsync(campus, RunMonth);
+
+        // 1000 x 2 / 28 days of February = 71.428... which rounds to 71.43; the loan adds 100.00 as before.
+        var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+        draft.Lines.Single(l => l.StaffName == "Hina Staff").ShouldSatisfyAllConditions(
+            l => l.Basic.ShouldBe(1000m),
+            l => l.Allowances.ShouldBe(0m, "no allowance model exists yet"),
+            l => l.UnpaidLeave.ShouldBe(71.43m),
+            l => l.LoanDeductions.ShouldBe(100m),
+            l => l.NetPay.ShouldBe(828.57m));
+        draft.TotalDeductions.ShouldBe(171.43m);
+        draft.TotalNet.ShouldBe(1328.57m);
+
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+
+        var payslip = await TestApp.SendAsync<PayslipDto>(new GetPayslipQuery { RunId = run, StaffId = hina });
+        payslip.ShouldSatisfyAllConditions(
+            p => p.UnpaidLeave.ShouldBe(71.43m),
+            p => p.NetPay.ShouldBe(828.57m));
+    }
+
+    [Test]
+    public async Task ShouldNotDeductLeaveThatIsNotApprovedUnpaidOrInTheMonth()
+    {
+        var school = await SetUpSchoolAsync("Payroll Leave Ignored", "payroll-leave-ignored.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+
+        // Unpaid but in January, unpaid and in February but still pending, and approved but not unpaid.
+        var january = await ApplyLeaveAsync(school, campus, hina, LeaveType.Unpaid, new DateOnly(2027, 1, 10), new DateOnly(2027, 1, 12));
+        await ApproveLeaveAsync(school, january);
+        await ApplyLeaveAsync(school, campus, hina, LeaveType.Unpaid, new DateOnly(2027, 2, 22), new DateOnly(2027, 2, 23));
+        var sick = await ApplyLeaveAsync(school, campus, hina, LeaveType.Sick, new DateOnly(2027, 2, 5), new DateOnly(2027, 2, 6));
+        await ApproveLeaveAsync(school, sick);
+
+        var run = await PrepareAsync(campus, RunMonth);
+
+        var line = (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Lines.Single();
+        line.UnpaidLeave.ShouldBe(0m);
+        line.NetPay.ShouldBe(1000m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseARunWhereLoanAndUnpaidLeaveTogetherExceedTheBasicPay()
+    {
+        var school = await SetUpSchoolAsync("Payroll Leave Negative", "payroll-leave-negative.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var rashid = await PaidStaffAsync(school, campus, "Rashid", 500m);
+        await ApproveLoanAsync(school, await RequestLoanAsync(school, campus, rashid, principal: 400m, installments: 1));
+        var leave = await ApplyLeaveAsync(school, campus, rashid, LeaveType.Unpaid, FebruaryFirst, new DateOnly(2027, 2, 10));
+        await ApproveLeaveAsync(school, leave);
+
+        // 500 x 10 / 28 = 178.57 of unpaid leave, and 400 of loan: together more than the 500 basic pay.
+        await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, RunMonth));
+        (await RunsAsync(campus)).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldNotDoubleCountTheUnpaidLeaveWhenThePreparationIsRepeated()
+    {
+        var school = await SetUpSchoolAsync("Payroll Leave Repeat", "payroll-leave-repeat.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await ApproveLeaveAsync(school, await ApplyLeaveAsync(school, campus, hina, LeaveType.Unpaid, new DateOnly(2027, 2, 10), new DateOnly(2027, 2, 11)));
+        var run = await PrepareAsync(campus, RunMonth);
+
+        // A second preparation for the same month is refused, so the draft keeps one deduction of 71.43.
+        await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, RunMonth));
+
+        var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+        draft.Lines.Single().UnpaidLeave.ShouldBe(71.43m);
+        draft.TotalDeductions.ShouldBe(71.43m);
+        (await RunsAsync(campus)).Count.ShouldBe(1);
     }
 
     [Test]
@@ -685,6 +777,29 @@ public class PayrollRunTests : TestBase
     }
 
     private sealed record PayrollSchool(int Id, string AdminId, string ApproverId);
+
+    /// <summary>The administrator records a leave for a paid staff member. Its billable days are counted by the use case.</summary>
+    private static async Task<Guid> ApplyLeaveAsync(PayrollSchool school, Guid campus, Guid staff, LeaveType type, DateOnly start, DateOnly end)
+    {
+        AsAdmin(school);
+        return await TestApp.SendAsync<Guid>(new ApplyLeaveCommand
+        {
+            StaffId = staff,
+            CampusId = campus,
+            Type = type,
+            StartDate = start,
+            EndDate = end,
+            Reason = "Leave for payroll test.",
+        });
+    }
+
+    /// <summary>The Principal (second administrator) approves a leave, so it counts on the payroll.</summary>
+    private static async Task ApproveLeaveAsync(PayrollSchool school, Guid leave)
+    {
+        AsApprover(school);
+        await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = leave, Approve = true });
+        AsAdmin(school);
+    }
 
     private static async Task<Guid> PrepareAsync(Guid campus, DateOnly month) => await PrepareCommandAsync(campus, month);
 
