@@ -44,3 +44,40 @@
 } @else {
   <app-loading-state />
 }
+
+<section class="student-timetable__week" aria-labelledby="week-heading">
+  <h2 id="week-heading" class="student-timetable__heading" i18n="@@studentTimetable.weekHeading">This week</h2>
+  @if (weekError(); as message) {
+    <app-empty-state
+      icon="alert-triangle"
+      title="The week could not be loaded"
+      i18n-title="@@studentTimetable.weekError"
+      [description]="message"
+    />
+  } @else if (week(); as days) {
+    @for (day of days; track day.date.getTime()) {
+      <mat-card class="mm-card mm-elevated student-timetable__day-card">
+        <mat-card-content>
+          <h3 class="student-timetable__day">{{ day.date | date: 'EEEE, d MMM' }}</h3>
+          @if (day.lessons.length === 0) {
+            <p class="student-timetable__none" i18n="@@studentTimetable.weekNone">No lessons</p>
+          } @else {
+            <ul class="student-timetable__list">
+              @for (lesson of day.lessons; track lesson.id) {
+                <li class="student-timetable__lesson">
+                  <span>{{ time(lesson.start) }}–{{ time(lesson.end) }}</span>
+                  <strong>{{ lesson.courseName }}</strong>
+                  @if (lesson.room) {
+                    <span>{{ lesson.room }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  } @else {
+    <app-loading-state />
+  }
+</section>
