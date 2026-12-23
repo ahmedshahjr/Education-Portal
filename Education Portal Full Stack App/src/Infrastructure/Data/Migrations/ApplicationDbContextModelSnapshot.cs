@@ -2004,6 +2004,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("Resolution")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ResolutionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
@@ -2021,6 +2031,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("FeeReceiptId");
 
                     b.HasIndex("JournalEntryId");
+
+                    b.HasIndex("Resolution");
 
                     b.HasIndex("SchoolId", "FeeInvoiceId");
 
@@ -9201,6 +9213,38 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ConflictResolution>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ConflictResolutions", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "KeepCloudVersion"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "KeepCampusVersion"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "MarkResolved"
+                        });
+                });
+
             modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.CurriculumKind>", b =>
                 {
                     b.Property<int>("Id")
@@ -11418,6 +11462,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 80,
                             Name = "FeeInvoiceVoided"
+                        },
+                        new
+                        {
+                            Id = 81,
+                            Name = "SyncConflictResolved"
                         });
                 });
 
@@ -13027,6 +13076,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("JournalEntryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ConflictResolution>", null)
+                        .WithMany()
+                        .HasForeignKey("Resolution")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.School", null)
                         .WithMany()
