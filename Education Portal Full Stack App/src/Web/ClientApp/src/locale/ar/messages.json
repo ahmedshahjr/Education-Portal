@@ -3081,6 +3081,10 @@
     "inventory.column.assetTag": "رقم الأصل / الرقم التسلسلي",
     "inventory.column.custodian": "الحائز الحالي",
     "inventory.column.warrantyExpiry": "انتهاء الضمان",
-    "inventory.custody.column.department": "القسم"
+    "inventory.custody.column.department": "القسم",
+    "fees.schedule.colCampus": "الحرم",
+    "fees.concession.colCampus": "الحرم",
+    "fees.schedule.cloneNextYear": "نسخ إلى العام التالي",
+    "fees.schedule.cloned": "نُسخت جداول الرسوم إلى العام التالي."
   }
 }

@@ -98,7 +98,13 @@ export class FeeConcessionsPage {
     return student ? `${student.firstName} ${student.lastName}` : studentId;
   }
 
+  /** Shows a campus's name in place of the id the concession carries (EDP-40). */
+  protected campusName(campusId: string): string {
+    return this.campuses().find((c) => c.id === campusId)?.name ?? campusId;
+  }
+
   protected readonly columns = computed<DataTableColumn<FeeConcessionDto>[]>(() => [
+    { key: 'campus', header: $localize`:@@fees.concession.colCampus:Campus`, valueFn: (c) => this.campusName(c.campusId), sortable: true },
     { key: 'student', header: $localize`:@@fees.concession.student:Student`, valueFn: (c) => this.studentName(c.studentId), sortable: true },
     { key: 'kind', header: $localize`:@@fees.concession.kind:Kind`, valueFn: (c) => concessionKindLabel(c.kind), sortable: true },
     { key: 'discount', header: $localize`:@@fees.concession.discount:Discount`, valueFn: (c) => concessionDiscountLabel(c.discountType, c.value) },

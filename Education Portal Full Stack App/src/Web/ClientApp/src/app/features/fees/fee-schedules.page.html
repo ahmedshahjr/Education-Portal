@@ -39,6 +39,13 @@
             }
           </mat-select>
         </mat-form-field>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="yearFilter() === null || cloning()"
+          (click)="cloneToNextYear()"
+          i18n="@@fees.schedule.cloneNextYear"
+        >Clone to next year</button>
       </div>
 
       <app-data-table
