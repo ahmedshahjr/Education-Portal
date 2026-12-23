@@ -52,6 +52,7 @@ public class AssignmentsController(
     }
 
     [HttpGet("{assignmentId:guid}/submissions/{studentId:guid}/file")]
+    [Produces("application/octet-stream")] // the file's own type is set on the response; this lets the client generator type it as a file
     [EndpointSummary("Download a student's homework file")]
     [EndpointDescription("Returns the file a student handed in for an assignment, as an attachment. Only the course's teacher or an administrator, for a campus the user is assigned to. Needs the LMS module and the View right.")]
     public async Task<IActionResult> GetSubmissionFile(Guid assignmentId, Guid studentId, CancellationToken cancellationToken)
