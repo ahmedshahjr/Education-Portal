@@ -292,7 +292,7 @@ public class CollectFeePaymentTests : TestBase
         await TestApp.RunAsAdministratorAsync();
         var country = await TestApp.AddCountryAsync(countryCode, name, ["en"], "en", timeZoneId, currencyCode);
         var school = await TestApp.AddSchoolAsync(name, domain, country.Id);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, ModuleCode.UsersRoles, ModuleCode.Accounting]);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, ModuleCode.UsersRoles, ModuleCode.Accounting, ModuleCode.OfflineSync]);
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         var campus = await CampusOfAsync(school.Id);
         var head = await TestApp.SendAsync<Guid>(new CreateFeeHeadCommand { Code = "TUITION", Name = "Tuition", TaxClassification = FeeTaxClassification.ZeroRated });
