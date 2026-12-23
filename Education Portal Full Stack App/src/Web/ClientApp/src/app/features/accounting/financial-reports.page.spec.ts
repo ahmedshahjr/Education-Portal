@@ -124,6 +124,35 @@ describe('FinancialReportsPage', () => {
       expect(page['errors']().length).toBeGreaterThan(0);
     });
   });
+
+  it('downloads the statement as CSV for the chosen period, sent as UTC days', async () => {
+    const page = fixture.componentInstance;
+    page['form'].patchValue({
+      kind: 'TrialBalance' as never,
+      from: new Date(2026, 11, 1),
+      to: new Date(2026, 11, 31),
+    });
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:csv');
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+    page['exportCsv']();
+
+    let exports: TestRequest[] = [];
+    await vi.waitFor(() => {
+      exports = http.match((r) => r.url.startsWith('/api/FinancialStatements/export'));
+      expect(exports.length).toBe(1);
+    });
+    const url = decodeURIComponent(exports[0].request.urlWithParams);
+    expect(url).toContain('kind=TrialBalance');
+    expect(url).toContain('from=2026-12-01T00:00:00.000Z');
+    expect(url).toContain('to=2026-12-31T00:00:00.000Z');
+    exports[0].flush(new Blob(['Code,Name\r\n'], { type: 'text/csv' }));
+
+    await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:csv');
+    createObjectURL.mockRestore();
+    revokeObjectURL.mockRestore();
+  });
 });
 
 describe('FinancialReportsPage opened from a chart account', () => {

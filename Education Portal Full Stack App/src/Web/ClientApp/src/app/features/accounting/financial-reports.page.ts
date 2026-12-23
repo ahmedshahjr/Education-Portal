@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { utcDay } from './financial-reports.logic';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -16,6 +17,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { saveFile } from '../../shared/files/save-file';
 import {
   AccountLedgerDto,
   CampusDto,
@@ -53,6 +55,7 @@ export class FinancialReportsPage {
   private readonly campusesClient = inject(CampusesClient);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
+  private readonly document = inject(DOCUMENT);
   /** The account a chart row asked to see; its ledger opens once the statement loads (EDP-44). */
   private readonly focusAccountId = signal<string | null>(null);
 
@@ -108,8 +111,8 @@ export class FinancialReportsPage {
         undefined,
         value.campusId || undefined,
         value.kind,
-        value.from,
-        value.to,
+        utcDay(value.from),
+        utcDay(value.to),
       )
       .subscribe({
         next: (statement) => {
@@ -125,6 +128,28 @@ export class FinancialReportsPage {
       });
   }
 
+  /** Downloads the statement for the chosen kind and period as CSV (EDP-47). PDF and Excel wait for a package decision. */
+  protected exportCsv(): void {
+    this.errors.set([]);
+    const value = this.form.getRawValue();
+    if (this.form.invalid || !value.from || !value.to) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.statements
+      .exportStatement(
+        undefined,
+        value.campusId || undefined,
+        value.kind,
+        utcDay(value.from),
+        utcDay(value.to),
+      )
+      .subscribe({
+        next: (file) => saveFile(this.document, file.data, `${value.kind}-${value.from.toISOString().slice(0, 10)}.csv`),
+        error: (error: unknown) => this.errors.set(problemMessages(error)),
+      });
+  }
+
   /** Opens the ledger of an account row for the same campus and period as the statement. */
   protected openLedger(row: FinancialStatementRowDto): void {
     const value = this.form.getRawValue();
@@ -136,8 +161,8 @@ export class FinancialReportsPage {
         undefined,
         row.accountId,
         value.campusId || undefined,
-        value.from,
-        value.to,
+        utcDay(value.from),
+        utcDay(value.to),
       )
       .subscribe({
         next: (ledger) => this.ledger.set(ledger),

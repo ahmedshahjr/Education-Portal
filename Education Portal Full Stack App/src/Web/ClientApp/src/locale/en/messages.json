@@ -1839,6 +1839,7 @@
     "reports.opening": "Opening balance",
     "reports.run": "Show report",
     "reports.title": "Financial reports",
+    "reports.exportCsv": "Export CSV",
     "reports.to": "To",
     "reports.totals": "Totals",
     "requestSchool.backToLogin": "Back to sign in",
