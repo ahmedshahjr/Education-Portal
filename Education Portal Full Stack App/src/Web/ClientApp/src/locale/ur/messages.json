@@ -2675,6 +2675,9 @@
     "homework.colSubject": "مضمون",
     "homework.colGradeSection": "جماعت / سیکشن",
     "homework.colTeacher": "استاد",
-    "homework.colCampus": "کیمپس"
+    "homework.colCampus": "کیمپس",
+    "payrollRuns.posting.label": "جنرل لیجر میں درج",
+    "payrollRuns.posting.voucher": "جنرل لیجر کا واؤچر",
+    "payrollRuns.posting.notPosted": "ابھی تک درج نہیں ہوا"
   }
 }

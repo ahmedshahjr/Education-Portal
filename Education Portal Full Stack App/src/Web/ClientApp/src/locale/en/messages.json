@@ -2675,6 +2675,9 @@
     "homework.colSubject": "Subject",
     "homework.colGradeSection": "Grade / Section",
     "homework.colTeacher": "Teacher",
-    "homework.colCampus": "Campus"
+    "homework.colCampus": "Campus",
+    "payrollRuns.posting.label": "Ledger posting",
+    "payrollRuns.posting.voucher": "GL posting voucher",
+    "payrollRuns.posting.notPosted": "Not posted yet"
   }
 }

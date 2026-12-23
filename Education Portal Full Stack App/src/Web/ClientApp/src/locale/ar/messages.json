@@ -2675,6 +2675,9 @@
     "homework.colSubject": "المادة",
     "homework.colGradeSection": "الصف / الشعبة",
     "homework.colTeacher": "المعلم",
-    "homework.colCampus": "الحرم"
+    "homework.colCampus": "الحرم",
+    "payrollRuns.posting.label": "ترحيل دفتر الأستاذ",
+    "payrollRuns.posting.voucher": "قيد الترحيل في دفتر الأستاذ",
+    "payrollRuns.posting.notPosted": "لم يُرحَّل بعد"
   }
 }
