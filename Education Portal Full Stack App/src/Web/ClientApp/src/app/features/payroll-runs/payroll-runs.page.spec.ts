@@ -1,12 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
+import { buttonWithText, json, moduleRights, settle } from '../../shared/testing/http-test-helpers';
 import { API_BASE_URL } from '../../web-api-client';
 import { PayrollRunsPage } from './payroll-runs.page';
 
-const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const CAMPUS = 'campus-1';
 const RUN = 'run-1';
 
@@ -27,21 +27,13 @@ function run(overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
-/** The signed-in user's rights in the HR & Payroll module, on every campus. */
-function rights(...grants: string[]) {
-  return {
-    modules: [{ module: 'HrPayroll', rights: grants.map((right) => ({ right, allCampuses: true, campusIds: [] })) }],
-    isParent: false,
-  };
-}
-
 async function render(grants: string[], runs: unknown[] = [run()]) {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
   });
   TestBed.inject(RightsService).load().subscribe();
   const http = TestBed.inject(HttpTestingController);
-  http.expectOne('/api/Users/me/rights').flush(json(rights(...grants)));
+  http.expectOne('/api/Users/me/rights').flush(json(moduleRights('HrPayroll', ...grants)));
   await new Promise((resolve) => setTimeout(resolve, 20));
   const fixture = TestBed.createComponent(PayrollRunsPage);
   fixture.detectChanges();
@@ -51,17 +43,6 @@ async function render(grants: string[], runs: unknown[] = [run()]) {
   http.expectOne((r) => r.url.startsWith('/api/PayrollRuns')).flush(json(runs));
   await settle(fixture);
   return { fixture, http, element: fixture.nativeElement as HTMLElement };
-}
-
-/** The generated client reads each response asynchronously; let that finish, then draw the screen. */
-async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
-  await fixture.whenStable();
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  fixture.detectChanges();
-}
-
-function buttonWithText(element: HTMLElement, text: string): HTMLButtonElement | undefined {
-  return Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.trim() === text);
 }
 
 describe('PayrollRunsPage (integration)', () => {
