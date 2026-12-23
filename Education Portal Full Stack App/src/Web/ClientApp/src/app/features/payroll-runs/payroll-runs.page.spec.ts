@@ -131,6 +131,40 @@ describe('PayrollRunsPage (integration)', () => {
     expect(element.textContent).toContain('Total deductions: 171.43');
   });
 
+  it('offers Mark as disbursed for an approved run only, with the Export right', async () => {
+    const approved = await render(['View', 'Export'], [run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' })]);
+    expect(buttonWithText(approved.element, 'Mark as disbursed')).toBeDefined();
+    approved.fixture.destroy();
+
+    TestBed.resetTestingModule();
+    const draft = await render(['View', 'Export']);
+    expect(buttonWithText(draft.element, 'Mark as disbursed')).toBeUndefined();
+    draft.fixture.destroy();
+
+    TestBed.resetTestingModule();
+    const withoutExport = await render(['View'], [run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' })]);
+    expect(buttonWithText(withoutExport.element, 'Mark as disbursed')).toBeUndefined();
+  });
+
+  it('shows the Disbursed badge and no Mark as disbursed button once the run is disbursed', async () => {
+    const disbursed = await render(['View', 'Export'], [run({ status: 'Disbursed', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' })]);
+
+    expect(disbursed.element.textContent).toContain('Disbursed');
+    expect(buttonWithText(disbursed.element, 'Mark as disbursed')).toBeUndefined();
+    expect(buttonWithText(disbursed.element, 'Download bank file')).toBeDefined();
+  });
+
+  it('sends the disbursement of an approved run to the server', async () => {
+    const approved = await render(['View', 'Export'], [run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' })]);
+
+    buttonWithText(approved.element, 'Mark as disbursed')!.click();
+
+    const request = approved.http.expectOne(`/api/PayrollRuns/${RUN}/disburse`);
+    expect(request.request.method).toBe('POST');
+    request.flush(null);
+    await settle(approved.fixture);
+  });
+
   it('hides the prepare form from a user without the Create right', async () => {
     const { element } = await render(['View']);
 

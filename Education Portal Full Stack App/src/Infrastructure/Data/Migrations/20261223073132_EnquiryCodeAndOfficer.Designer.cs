@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261223073343_PayrollLineLeaveDeduction")]
-    partial class PayrollLineLeaveDeduction
+    [Migration("20261223073132_EnquiryCodeAndOfficer")]
+    partial class EnquiryCodeAndOfficer
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -240,6 +240,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)");
+
                     b.Property<DateTimeOffset?>("ConsentGivenAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -251,6 +256,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
 
                     b.Property<string>("Email")
                         .HasMaxLength(254)
@@ -316,6 +324,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("Level");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("SchoolId", "Code")
+                        .IsUnique();
 
                     b.HasIndex("TenantId", "SchoolId");
 
@@ -2210,6 +2221,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ScheduledFor")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
@@ -2225,6 +2239,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("SchoolId");
 
                     b.HasIndex("EnquiryId", "OccurredAt");
+
+                    b.HasIndex("EnquiryId", "ScheduledFor");
 
                     b.HasIndex("TenantId", "SchoolId");
 
@@ -4947,10 +4963,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal>("Allowances")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("numeric(18,4)");
-
                     b.Property<decimal>("Basic")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
@@ -4974,10 +4986,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
-
-                    b.Property<decimal>("UnpaidLeave")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("numeric(18,4)");
 
                     b.Property<int>("UserDetailsId")
                         .HasColumnType("integer");

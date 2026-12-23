@@ -18,6 +18,10 @@ const attendanceAli = [
 ];
 
 const feesAli = {
+  currencyCode: 'PKR',
+  totalDue: 600,
+  overdue: 0,
+  paidThisYear: 400,
   invoices: [
     {
       id: 'i-1',
@@ -34,6 +38,22 @@ const feesAli = {
       paid: 400,
       balance: 600,
       status: 'PartiallyPaid',
+    },
+    {
+      id: 'i-2',
+      number: 'INV-2025-0007',
+      studentId: 'c-1',
+      campusId: 'p-1',
+      academicYear: '2025-26',
+      billingPeriod: '2025-04',
+      dueDate: '2025-04-05',
+      gross: 800,
+      discount: 0,
+      net: 800,
+      lateFine: 0,
+      paid: 800,
+      balance: 0,
+      status: 'Paid',
     },
   ],
   receipts: [
@@ -69,6 +89,53 @@ const homeworkAli = [
 /** Requests go out after the previous reply has been read, which is asynchronous, so wait for each one to appear. */
 const expectRequest = (http: HttpTestingController, url: string) =>
   vi.waitFor(() => http.expectOne((request) => request.url.replace(/\?$/, '') === url));
+
+/** Clicks the Fees tab. */
+const openFeesTab = (element: HTMLElement) => {
+  const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent?.includes('Fees'));
+  tab?.click();
+};
+
+/** The text of the invoices list, without the receipts. */
+const invoiceList = (element: HTMLElement) => element.querySelector('[aria-label="Invoices"]')?.textContent ?? '';
+
+/** Loads the children, their attendance, homework and fees, and opens the Fees tab with the invoices listed. */
+const loadFeesTab = async (view: ReturnType<typeof setup>) => {
+  const { fixture, http, element } = view;
+  fixture.detectChanges();
+  (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+
+  await vi.waitFor(async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    openFeesTab(element);
+    fixture.detectChanges();
+    expect(invoiceList(element)).toContain('INV-2026-0001');
+  });
+  return view;
+};
+
+/** Clicks View details on the invoice INV-2026-0001. */
+const viewFirstInvoice = (element: HTMLElement) => {
+  const row = [...element.querySelectorAll<HTMLElement>('[aria-label="Invoices"] li')].find((li) => li.textContent?.includes('INV-2026-0001'));
+  [...row!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('View details'))?.click();
+};
+
+/** Picks an option of the filter whose label contains `label`. Angular Material draws the options in an overlay on the body. */
+const pickFilter = async (fixture: ComponentFixture<unknown>, element: HTMLElement, label: string, option: string) => {
+  const field = [...element.querySelectorAll<HTMLElement>('mat-form-field')].find((f) => f.textContent?.includes(label));
+  field?.querySelector<HTMLElement>('.mat-mdc-select-trigger')?.click();
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect([...document.querySelectorAll('mat-option')].some((o) => o.textContent?.trim() === option)).toBe(true);
+  });
+  [...document.querySelectorAll<HTMLElement>('mat-option')].find((o) => o.textContent?.trim() === option)?.click();
+  await fixture.whenStable();
+  fixture.detectChanges();
+};
 
 /** Types into a form control of the page by its name. */
 const typeInto = (element: HTMLElement, name: string, value: string) => {
@@ -201,6 +268,61 @@ describe('MyChildrenPage', () => {
       expect(text).toContain('Download PDF');
     });
   });
+  it('shows the balance summary in the campus currency and narrows the invoices by status on the client', async () => {
+    const { fixture, element } = await loadFeesTab(setup());
+    const text = element.textContent ?? '';
+    expect(text).toContain('Total due');
+    expect(text).toContain('600.00 PKR');
+    expect(text).toContain('Paid this year');
+    expect(invoiceList(element)).toContain('INV-2025-0007');
+
+    await pickFilter(fixture, element, 'Status', 'Paid');
+    expect(invoiceList(element)).toContain('INV-2025-0007');
+    expect(invoiceList(element)).not.toContain('INV-2026-0001');
+
+    await pickFilter(fixture, element, 'Status', 'Open');
+    expect(invoiceList(element)).toContain('INV-2026-0001');
+    expect(invoiceList(element)).not.toContain('INV-2025-0007');
+  });
+
+  it('opens one invoice with its lines and the payments made against it, read only', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    viewFirstInvoice(element);
+
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees/invoices/i-1')).flush(
+      json({ invoice: feesAli.invoices[0], lines: [{ code: 'TUITION', name: 'Tuition', amount: 1000, discount: 0, net: 1000 }], payments: feesAli.receipts }),
+    );
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text = element.textContent ?? '';
+      expect(text).toContain('Invoice INV-2026-0001');
+      expect(text).toContain('Tuition');
+      expect(text).toContain('Payments against this invoice');
+      expect(text).toContain('RCP-0001');
+      expect(text).toContain('Cash');
+    });
+  });
+
+  it('shows a refusal of the invoice detail as a message and no detail', async () => {
+    const { fixture, http, element } = await loadFeesTab(setup());
+    viewFirstInvoice(element);
+
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees/invoices/i-1')).flush(
+      json({ title: 'Forbidden', status: 403, detail: 'Not allowed' }),
+      { status: 403, statusText: 'Forbidden' },
+    );
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text = element.textContent ?? '';
+      expect(text).toContain('The invoice could not be opened');
+      expect(element.querySelector('#invoice-detail-heading')).toBeNull();
+    });
+  });
+
   it('hides the Fees tab and does not request fees when the Fees module is off', async () => {
     const { fixture, http, element } = setup([ModuleCode.Students]);
     fixture.detectChanges();

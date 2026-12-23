@@ -40,3 +40,12 @@ export const VOID_REASON_MAX_LENGTH = 200;
 export function canVoidInvoice(invoice: FeeInvoiceDto): boolean {
   return invoice.status !== FeeInvoiceStatus.Voided && invoice.paid === 0;
 }
+
+/** Installments an invoice can be split into, the same limits as the server (FeeInstallment.MinCount and MaxCount). */
+export const SPLIT_MIN_COUNT = 2;
+export const SPLIT_MAX_COUNT = 6;
+
+/** Only an issued invoice can be split; the server also refuses one already split. */
+export function canSplitInvoice(invoice: FeeInvoiceDto): boolean {
+  return invoice.status === FeeInvoiceStatus.Issued;
+}

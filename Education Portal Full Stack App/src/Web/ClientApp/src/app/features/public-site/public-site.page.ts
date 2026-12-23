@@ -3,13 +3,18 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
+import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { FormInputComponent } from '../../shared/components/form-input/form-input.component';
 import { LanguageMenuComponent } from '../../shared/components/language-menu/language-menu.component';
 import { emailValidator, EMAIL_MAX_LENGTH } from '../../shared/validation/email-validators';
 import { PHONE_MAX_LENGTH, phoneValidator } from '../../shared/validation/contact-validators';
+import { ageOn } from '../../shared/validation/date-validators';
 import { ClassLevel, PublicSiteClient, SubmitPublicEnquiryCommand } from '../../web-api-client';
 import {
   admissionStatusLabel,
@@ -20,6 +25,20 @@ import {
   genderPolicyLabel,
 } from '../school-page/school-page.labels';
 import { PublicSiteStore } from './public-site.store';
+
+/** The youngest and oldest a child can be when the form is sent (the server's ChildAge rule, AdmissionEnquiry). */
+export const CHILD_MIN_AGE = 3;
+export const CHILD_MAX_AGE = 30;
+
+/** The child must be 3 to 30 years old on the day the form is sent. A blank date is left to `required`. */
+export function childAgeValidator(control: AbstractControl): ValidationErrors | null {
+  const dateOfBirth = control.value as Date | null;
+  if (!dateOfBirth) {
+    return null;
+  }
+  const age = ageOn(dateOfBirth, new Date());
+  return age < CHILD_MIN_AGE || age > CHILD_MAX_AGE ? { childAge: true } : null;
+}
 
 /**
  * The school's public microsite on its own domain, for anonymous visitors. It shows only what the school published and
@@ -33,11 +52,14 @@ import { PublicSiteStore } from './public-site.store';
     MatButtonModule,
     MatCardModule,
     MatCheckboxModule,
+    MatDatepickerModule,
+    MatInputModule,
     MatSelectModule,
     FormInputComponent,
     LanguageMenuComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [provideNativeDateAdapter()],
   templateUrl: './public-site.page.html',
   styleUrl: './public-site.page.scss',
 })
@@ -46,6 +68,7 @@ export class PublicSitePage {
   protected readonly store = inject(PublicSiteStore);
 
   protected readonly levels = CLASS_LEVELS;
+  protected readonly today = new Date();
   protected readonly curriculumLabel = curriculumLabel;
   protected readonly facilityLabel = facilityLabel;
   protected readonly genderPolicyLabel = genderPolicyLabel;
@@ -56,6 +79,7 @@ export class PublicSitePage {
     campusId: ['', [Validators.required]],
     level: [null as ClassLevel | null],
     childName: ['', [Validators.required, Validators.maxLength(100)]],
+    dateOfBirth: [null as Date | null, [Validators.required, childAgeValidator]],
     parentName: ['', [Validators.required, Validators.maxLength(100)]],
     phone: ['', [Validators.required, Validators.maxLength(PHONE_MAX_LENGTH), phoneValidator]],
     email: ['', [Validators.maxLength(EMAIL_MAX_LENGTH), emailValidator]],
@@ -83,6 +107,7 @@ export class PublicSitePage {
       // NSwag types an optional enum in the command as its own class; the value is the same enum name.
       level: (value.level ?? undefined) as unknown as SubmitPublicEnquiryCommand['level'],
       childName: value.childName,
+      dateOfBirth: value.dateOfBirth ?? undefined,
       parentName: value.parentName,
       phone: value.phone,
       email: value.email.trim() || undefined,
