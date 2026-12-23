@@ -6,6 +6,7 @@ using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StudentImport.Common;
+using EducationPortal.Application.Common.Identity;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -103,7 +104,7 @@ public class CommitStudentImportCommandHandler
 
             if (planned.Identity is { } identity)
             {
-                profile.RecordIdentityDocument(identity.Type, await _encryptor.EncryptAsync(identity.Number, cancellationToken));
+                profile.RecordIdentityDocument(identity.Type, await _encryptor.EncryptAsync(identity.Number, cancellationToken), IdentityNumberMask.Mask(identity.Number));
             }
 
             people.Add((planned, person, profile));
