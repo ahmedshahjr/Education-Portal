@@ -48,6 +48,32 @@ describe('AppLayoutComponent (integration)', () => {
     expect(content().classList.contains('mm-shell__content--rail')).toBe(true);
   });
 
+  it('keeps the sidebar beside the page on desktop (side) and overlays it on mobile (over), with no rail room on mobile', () => {
+    layout.setSidebarMode('full');
+    fixture.detectChanges();
+    expect(sidenav().classList.contains('mat-drawer-side')).toBe(true);
+
+    layout.isMobile.set(true);
+    layout.setSidebarMode('mini');
+    fixture.detectChanges();
+
+    expect(sidenav().classList.contains('mat-drawer-over')).toBe(true);
+    expect(sidenav().classList.contains('is-mini')).toBe(false);
+    expect(content().classList.contains('mm-shell__content--rail')).toBe(false);
+  });
+
+  it('moves the page offset with the rail as the sidebar toggles, and clears it on mobile', () => {
+    layout.setSidebarMode('mini');
+    fixture.detectChanges();
+    expect(sidenav().classList.contains('mat-drawer-over')).toBe(true);
+    expect(content().classList.contains('mm-shell__content--rail')).toBe(true);
+
+    layout.toggleSidebar();
+    fixture.detectChanges();
+    expect(content().classList.contains('mm-shell__content--rail')).toBe(false);
+    expect(sidenav().classList.contains('mat-drawer-side')).toBe(true);
+  });
+
   it('removes the room for the rail when the sidebar is expanded again', () => {
     layout.setSidebarMode('mini');
     fixture.detectChanges();
