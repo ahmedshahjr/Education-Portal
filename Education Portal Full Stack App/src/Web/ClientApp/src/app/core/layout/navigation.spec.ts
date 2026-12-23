@@ -41,6 +41,14 @@ describe('navigation visibility', () => {
     expect(routesOf(sections)).not.toContain('/households');
   });
 
+  it('shows events to a school user with the School module and Create right, and hides it without Create', () => {
+    const withCreate = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.school]), () => true);
+    const viewOnly = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.school]), (_m: unknown, right: AccessRight) => right !== AccessRight.Create);
+
+    expect(routesOf(withCreate)).toContain('/events');
+    expect(routesOf(viewOnly)).not.toContain('/events');
+  });
+
   it('hides school items from the master tenant', () => {
     const sections = visibleNavSections(
       APP_NAV_SECTIONS,

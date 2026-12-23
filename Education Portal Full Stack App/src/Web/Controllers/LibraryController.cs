@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Security;
+﻿using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Library.Commands.AddLibraryBook;
 using EducationPortal.Application.Library.Commands.IssueLibraryLoan;
 using EducationPortal.Application.Library.Commands.ReturnLibraryLoan;
@@ -6,6 +6,7 @@ using EducationPortal.Application.Library.Commands.SettleLibraryFine;
 using EducationPortal.Application.Library.Commands.UpdateLibrarySettings;
 using EducationPortal.Application.Library.Queries.GetLibrarySettings;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryCopy;
+using EducationPortal.Application.Library.Commands.WriteOffLibraryLoan;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -24,7 +25,8 @@ public class LibraryController(
     SettleLibraryFineCommandHandler settleFine,
     GetLibrarySettingsQueryHandler getSettings,
     UpdateLibrarySettingsCommandHandler updateSettings,
-    WriteOffLibraryCopyCommandHandler writeOff) : ApiControllerBase
+    WriteOffLibraryCopyCommandHandler writeOff,
+    WriteOffLibraryLoanCommandHandler writeOffLoan) : ApiControllerBase
 {
     [HttpGet("catalog")]
     [EndpointSummary("The library catalogue and open loans")]
@@ -76,6 +78,16 @@ public class LibraryController(
         await rules.CheckAsync(command, cancellationToken);
         await writeOff.Handle(command, cancellationToken);
         return NoContent();
+    }
+
+    [HttpPost("loans/lost")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Close a loan whose copy is lost")]
+    [EndpointDescription("The Principal writes the copy off as lost on its open loan, with a reason, and the book's replacement cost is charged. Returns the charge. Needs the Library module and the Approve right on the campus.")]
+    public async Task<ActionResult<decimal>> WriteOffLoan(WriteOffLibraryLoanCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await writeOffLoan.Handle(command, cancellationToken));
     }
 
     [HttpPost("loans/fine/settle")]

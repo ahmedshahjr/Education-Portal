@@ -2149,6 +2149,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The bank file is available only after the payroll run is approved.
+        /// </summary>
+        internal static string BankFileRunNotApproved {
+            get {
+                return ResourceManager.GetString("BankFileRunNotApproved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A staff member in this run has no bank account, so the bank file cannot be made.
+        /// </summary>
+        internal static string BankFileMissingIban {
+            get {
+                return ResourceManager.GetString("BankFileMissingIban", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to All three departments must clear before the exit is completed.
         /// </summary>
         internal static string ExitDepartmentsNotCleared {
