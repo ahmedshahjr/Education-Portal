@@ -43,7 +43,7 @@ public class GetAssignmentsQueryHandler
         var allowedIds = allowedCampuses?.ToList();
 
         var assignments = await _context.Assignments.AsNoTracking()
-            .Where(a => a.CourseId == courseId && (allowedIds == null || allowedIds.Contains(a.CampusId)))
+            .Where(a => a.CourseId == courseId && a.ArchivedAt == null && (allowedIds == null || allowedIds.Contains(a.CampusId)))
             .OrderByDescending(a => a.PublishedAt)
             .ToListAsync(cancellationToken);
 
@@ -75,7 +75,8 @@ public class GetAssignmentsQueryHandler
                 a.SubmissionMode,
                 a.MaxMarks,
                 submittedCounts.GetValueOrDefault(a.Id),
-                rosterCount))
+                rosterCount,
+                a.IsClosed))
             .ToList();
     }
 }
