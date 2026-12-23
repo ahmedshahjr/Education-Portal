@@ -72,3 +72,11 @@
   text-align: start;
   color: var(--mm-text-secondary, #5f6368);
 }
+
+.mm-payroll__status {
+  font-weight: 600;
+}
+
+.mm-payroll__status--disbursed {
+  color: var(--mm-primary, inherit);
+}

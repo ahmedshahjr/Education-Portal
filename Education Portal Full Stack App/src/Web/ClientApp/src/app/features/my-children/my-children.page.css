@@ -55,3 +55,50 @@
 .mm-my-children__sent {
   color: var(--mm-primary, #1a73e8);
 }
+
+.mm-my-children__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-3);
+  margin-block: var(--mm-space-2);
+}
+
+.mm-my-children__stat {
+  display: grid;
+  gap: 0.125rem;
+  min-inline-size: 9rem;
+  padding: var(--mm-space-2) var(--mm-space-3);
+  border: 1px solid var(--mm-border-color);
+  border-radius: 0.5rem;
+}
+
+.mm-my-children__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-2);
+}
+
+.mm-my-children__badge {
+  align-self: center;
+  padding-inline: 0.5rem;
+  padding-block: 0.125rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--mm-surface-variant, #eee);
+}
+
+.mm-my-children__badge--overdue {
+  color: var(--mm-error, #b3261e);
+}
+
+.mm-my-children__badge--paid {
+  color: var(--mm-primary, #1a73e8);
+}
+
+.mm-my-children__detail {
+  margin-block: var(--mm-space-3);
+  padding: var(--mm-space-3);
+  border: 1px solid var(--mm-border-color);
+  border-radius: 0.5rem;
+}

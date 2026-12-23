@@ -250,6 +250,31 @@ public class AttendanceRegisterTests : TestBase
     }
 
     [Test]
+    public async Task ShouldFilterTheCorrectionLogByCampusAndByThePersonWhoChangedTheMark()
+    {
+        var setUp = await SetUpClassAsync("Register Filter", "register-filter.localhost");
+        await SaveAllPresentAsync(setUp, Today);
+        await TestApp.SendAsync(new SaveDailyRegisterCommand
+        {
+            CourseId = setUp.CourseId,
+            Date = Today,
+            CorrectionReason = "Confirmed by the parent",
+            Marks =
+            [
+                new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+                new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Absent, null),
+                new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+            ],
+        });
+
+        var byCampus = await TestApp.SendAsync<IReadOnlyList<AttendanceCorrectionDto>>(new GetAttendanceCorrectionsQuery { CampusId = await CampusPublicIdAsync(setUp.School.Id) });
+        byCampus.ShouldHaveSingleItem();
+
+        // An unknown person is a 404, the same as every other filter on a public id.
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<AttendanceCorrectionDto>>(new GetAttendanceCorrectionsQuery { ChangedById = Guid.NewGuid() }));
+    }
+
+    [Test]
     public async Task ShouldRefuseAChangedMarkWithoutAReasonAndKeepTheReasonedCorrection()
     {
         var setUp = await SetUpClassAsync("Register Correction", "register-correction.localhost");

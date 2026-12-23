@@ -81,7 +81,8 @@
         <div class="mm-payroll__summary">
           <div>
             <strong>{{ monthOf(run) | calendarDate: 'monthYear' }}</strong>
-            <span class="mm-payroll__meta"> · {{ campusName(run.campusId) }} · {{ statusLabel(run.status) }}</span>
+            <span class="mm-payroll__meta"> · {{ campusName(run.campusId) }} · </span>
+            <span class="mm-payroll__status" [class.mm-payroll__status--disbursed]="run.status === disbursed">{{ statusLabel(run.status) }}</span>
           </div>
           <button mat-stroked-button type="button" (click)="closeRun()" i18n="@@payrollRuns.close">Close</button>
         </div>
@@ -126,10 +127,13 @@
           @if (canApprove(run)) {
             <button mat-flat-button type="button" [disabled]="busy()" (click)="approve(run)" i18n="@@payrollRuns.approve">Approve run</button>
           }
+          @if (canDisburse(run)) {
+            <button mat-flat-button type="button" [disabled]="busy()" (click)="disburse(run)" i18n="@@payrollRuns.disburse">Mark as disbursed</button>
+          }
           @if (canExportBankFile(run)) {
             <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadBankFile(run)" i18n="@@payrollRuns.bankFile">Download bank file</button>
           }
-          @if (run.status !== approved && !run.canApprove) {
+          @if (run.status === draft && !run.canApprove) {
             <span class="mm-payroll__hint" i18n="@@payrollRuns.preparerHint">You prepared this run, so a second person must approve it.</span>
           }
         </div>
@@ -183,12 +187,15 @@
                         <span class="mm-payroll__hint" i18n="@@payrollRuns.notApproved">Not approved yet</span>
                       }
                     </td>
-                    <td>{{ statusLabel(run.status) }}</td>
+                    <td><span [class.mm-payroll__status--disbursed]="run.status === disbursed">{{ statusLabel(run.status) }}</span></td>
                     <td>
                       <div class="mm-payroll__actions">
                         <button mat-stroked-button type="button" [disabled]="busy()" (click)="open(run)" i18n="@@payrollRuns.view">View</button>
                         @if (canApprove(run)) {
                           <button mat-flat-button type="button" [disabled]="busy()" (click)="approve(run)" i18n="@@payrollRuns.approve">Approve run</button>
+                        }
+                        @if (canDisburse(run)) {
+                          <button mat-flat-button type="button" [disabled]="busy()" (click)="disburse(run)" i18n="@@payrollRuns.disburse">Mark as disbursed</button>
                         }
                         @if (canExportBankFile(run)) {
                           <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadBankFile(run)" i18n="@@payrollRuns.bankFile">Download bank file</button>

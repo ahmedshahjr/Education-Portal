@@ -4,6 +4,7 @@ using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.DecideEmployeeLoan;
+using EducationPortal.Application.HrPayroll.Commands.DisbursePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.PostPayrollPostings;
 using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
@@ -419,6 +420,116 @@ public class PayrollRunTests : TestBase
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new ExportPayrollBankFileQuery { RunId = run }));
     }
 
+    [Test]
+    public async Task ShouldDisburseAnApprovedRunAndKeepItsBankFileAndPayslips()
+    {
+        var school = await SetUpSchoolAsync("Disburse Happy", "disburse-happy.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await SetIbanAsync(school, hina, "GB82 WEST 1234 5698 7654 32");
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+
+        await TestApp.SendAsync(new DisbursePayrollRunCommand { RunId = run });
+
+        var disbursed = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+        disbursed.Status.ShouldBe(PayrollRunStatus.Disbursed);
+        disbursed.CanApprove.ShouldBeFalse();
+        var audit = await AuditEventAsync(SecurityAuditEventType.PayrollRunDisbursed, run);
+        audit.Outcome.ShouldBe(SecurityAuditOutcome.Success);
+
+        using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope())
+        {
+            TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var row = await context.PayrollRuns.SingleAsync(r => r.PublicId == run);
+            row.DisbursedBy.ShouldBe(school.AdminId);
+            row.DisbursedAt.ShouldNotBeNull();
+        }
+
+        // A disbursed run keeps its payslip and its bank file, as an approved run does.
+        (await TestApp.SendAsync<PayslipDto>(new GetPayslipQuery { RunId = run, StaffId = hina })).NetPay.ShouldBe(1000m);
+        (await TestApp.SendAsync<PayrollBankFileDto>(new ExportPayrollBankFileQuery { RunId = run })).Csv.ShouldContain("Hina Staff");
+    }
+
+    [Test]
+    public async Task ShouldRefuseToDisburseADraftRun()
+    {
+        var school = await SetUpSchoolAsync("Disburse Draft", "disburse-draft.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Noor", 700m);
+        var run = await PrepareAsync(campus, RunMonth);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new DisbursePayrollRunCommand { RunId = run }));
+        (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Status.ShouldBe(PayrollRunStatus.Draft);
+    }
+
+    [Test]
+    public async Task ShouldRefuseToDisburseARunTwiceAndKeepItImmutable()
+    {
+        var school = await SetUpSchoolAsync("Disburse Twice", "disburse-twice.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Zara", 800m);
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+        await TestApp.SendAsync(new DisbursePayrollRunCommand { RunId = run });
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new DisbursePayrollRunCommand { RunId = run }));
+
+        // A disbursed run is immutable like an approved one: it cannot be approved again.
+        AsApprover(school);
+        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run }));
+        AsAdmin(school);
+        (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Status.ShouldBe(PayrollRunStatus.Disbursed);
+    }
+
+    [Test]
+    public async Task ShouldNotDisburseAnotherSchoolsRun()
+    {
+        var one = await SetUpSchoolAsync("Disburse Isolation One", "disburse-iso-one.localhost");
+        var two = await SetUpSchoolAsync("Disburse Isolation Two", "disburse-iso-two.localhost");
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        await PaidStaffAsync(two, campusOfTwo, "Omar", 900m);
+        var runOfTwo = await PrepareAsync(campusOfTwo, RunMonth);
+        AsApprover(two);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = runOfTwo });
+
+        TestApp.UseTenant(one.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new DisbursePayrollRunCommand { RunId = runOfTwo }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseToDisburseWithoutTheExportRight()
+    {
+        var school = await SetUpSchoolAsync("Disburse Rights", "disburse-rights.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Hamza", 550m);
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+
+        var viewerId = await TestApp.RunAsUserAsync(school.Id, "viewer@disburse-rights.localhost", TestApp.AdministratorPassword, []);
+        await GiveViewWithoutCreateAsync(school.Id, viewerId);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new DisbursePayrollRunCommand { RunId = run }));
+        (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Status.ShouldBe(PayrollRunStatus.Approved);
+    }
+
+    [Test]
+    public async Task ShouldRefuseToDisburseWhenTheHrPayrollModuleIsNotEnabled()
+    {
+        var school = await TestApp.AddSchoolAsync("Disburse Module", "disburse-module.localhost");
+        await TestApp.RunAsUserAsync(school.Id, "admin@disburse-module.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new DisbursePayrollRunCommand { RunId = Guid.NewGuid() }));
+    }
+
     /// <summary>Sets the bank account of a paid staff member as the administrator, through the encrypted-details command.</summary>
     [Test]
     public async Task ShouldShowEachStaffMemberOnlyTheirOwnPayslipsOfApprovedRuns()
@@ -472,6 +583,15 @@ public class PayrollRunTests : TestBase
         var refused = await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MyPayslipDto>>(new GetMyPayslipsQuery()));
 
         refused.ShouldNotBeNull();
+    }
+
+    /// <summary>Reads the security audit row of one event type for one target, as the master tenant.</summary>
+    private static async Task<SecurityAuditEvent> AuditEventAsync(SecurityAuditEventType eventType, Guid target)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.SecurityAuditEvents.SingleAsync(e => e.EventType == eventType && e.TargetId == target.ToString());
     }
 
     /// <summary>Creates the login account of a person of the school, as staff do, and returns its id.</summary>
