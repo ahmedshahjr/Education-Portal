@@ -107,6 +107,18 @@ describe('AttendanceRegisterPage', () => {
     reloaded.flush([]);
   });
 
+  it('filters the correction log to the chosen campus', async () => {
+    const ctx = await render();
+    await openRegister(ctx);
+    ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections').forEach((c) => c.flush([]));
+
+    (ctx.host as unknown as { setCorrectionCampus(id: string | null): void }).setCorrectionCampus(CAMPUS);
+
+    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
+    expect(reloaded.request.params.get('campusId')).toBe(CAMPUS);
+    reloaded.flush([]);
+  });
+
   it('opens the roll with every student present and the attendance percentage', async () => {
     const ctx = await render();
 
