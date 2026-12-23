@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeeSchedulesPage } from './fee-schedules.page';
 import { FEE_SCHEDULE_MAX_DUE_DAY } from './fee-schedules.logic';
+import { buttonByText } from './fee-test-helpers';
 
 /** The campus list is read from a blob, so the schedule request follows a moment later. */
 const waitForSchedules = (http: HttpTestingController) =>
@@ -86,10 +87,10 @@ describe('FeeSchedulesPage (integration)', () => {
 
   it('edits the amounts of a schedule and reloads the campus schedules', async () => {
     const element = await loadSchedules([schedule]);
-    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Edit')!.click();
+    buttonByText(element, 'Edit')!.click();
     fixture.detectChanges();
     fixture.componentInstance.editForm.controls.amount.setValue(1800);
-    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Save changes')!.click();
+    buttonByText(element, 'Save changes')!.click();
 
     const update = http.expectOne('/api/FeeSchedules/schedule-1');
     expect(update.request.method).toBe('PUT');

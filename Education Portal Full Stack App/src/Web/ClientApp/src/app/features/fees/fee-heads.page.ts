@@ -9,6 +9,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { sendFeeChange } from './fee-change';
 import { CreateFeeHeadCommand, FeeHeadDto, FeeHeadsClient, FeeTaxClassification, UpdateFeeHeadCommand } from '../../web-api-client';
 import { FEE_HEAD_CODE_MAX_LENGTH, FEE_HEAD_NAME_MAX_LENGTH, taxClassificationLabel } from './fee-heads.logic';
 
@@ -100,39 +101,30 @@ export class FeeHeadsPage {
     }
 
     const value = this.editForm.getRawValue();
-    this.saving.set(true);
-    this.heads
-      .updateFeeHead(head.id, new UpdateFeeHeadCommand({ feeHeadId: head.id, name: value.name, taxClassification: value.taxClassification, isActive: head.isActive }))
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.editing.set(null);
-          this.toast.success($localize`:@@fees.head.updated:The fee head is saved.`);
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.saving.set(false);
-          this.toast.error(error);
-        },
-      });
+    sendFeeChange(
+      this.heads.updateFeeHead(head.id, new UpdateFeeHeadCommand({ feeHeadId: head.id, name: value.name, taxClassification: value.taxClassification, isActive: head.isActive })),
+      this.saving,
+      this.toast,
+      $localize`:@@fees.head.updated:The fee head is saved.`,
+      () => {
+        this.editing.set(null);
+        this.load();
+      },
+    );
   }
 
   /** Deactivates an active fee head, or activates an inactive one. A fee head is never deleted (EDP-39). */
   protected toggleActive(head: FeeHeadDto): void {
-    this.saving.set(true);
-    this.heads
-      .updateFeeHead(head.id, new UpdateFeeHeadCommand({ feeHeadId: head.id, name: head.name, taxClassification: head.taxClassification, isActive: !head.isActive }))
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.toast.success(head.isActive ? $localize`:@@fees.head.deactivated:The fee head is deactivated.` : $localize`:@@fees.head.activated:The fee head is active again.`);
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.saving.set(false);
-          this.toast.error(error);
-        },
-      });
+    const message = head.isActive
+      ? $localize`:@@fees.head.deactivated:The fee head is deactivated.`
+      : $localize`:@@fees.head.activated:The fee head is active again.`;
+    sendFeeChange(
+      this.heads.updateFeeHead(head.id, new UpdateFeeHeadCommand({ feeHeadId: head.id, name: head.name, taxClassification: head.taxClassification, isActive: !head.isActive })),
+      this.saving,
+      this.toast,
+      message,
+      () => this.load(),
+    );
   }
 
   add(): void {

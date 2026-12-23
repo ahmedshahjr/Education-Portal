@@ -34,6 +34,7 @@ import {
   concessionKindLabel,
   concessionStatusLabel,
 } from './fee-concessions.logic';
+import { sendFeeChange } from './fee-change';
 
 /**
  * Fee concessions of a campus (EDP-40): the concessions proposed for its students, and a form that proposes one. A proposed
@@ -163,25 +164,17 @@ export class FeeConcessionsPage {
       return;
     }
 
-    this.saving.set(true);
-    this.concessions
-      .decideFeeConcession(row.id, new DecideFeeConcessionCommand({ concessionId: row.id, decision, reason: this.decisionReason.value }))
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.decisionReason.reset('');
-          this.toast.success(
-            decision === FeeConcessionDecision.Approve
-              ? $localize`:@@fees.concession.approved:The concession is approved.`
-              : $localize`:@@fees.concession.rejected:The concession is rejected.`,
-          );
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.saving.set(false);
-          this.toast.error(error);
-        },
-      });
+    const message =
+      decision === FeeConcessionDecision.Approve
+        ? $localize`:@@fees.concession.approved:The concession is approved.`
+        : $localize`:@@fees.concession.rejected:The concession is rejected.`;
+    sendFeeChange(
+      this.concessions.decideFeeConcession(row.id, new DecideFeeConcessionCommand({ concessionId: row.id, decision, reason: this.decisionReason.value })),
+      this.saving,
+      this.toast,
+      message,
+      () => this.afterChange(),
+    );
   }
 
   /** Revokes an approved concession from today. Past invoices stay as they are (EDP-40). */
@@ -192,21 +185,19 @@ export class FeeConcessionsPage {
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    this.saving.set(true);
-    this.concessions
-      .revokeFeeConcession(row.id, new RevokeFeeConcessionCommand({ concessionId: row.id, effectiveDate: today, reason: this.decisionReason.value }))
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.decisionReason.reset('');
-          this.toast.success($localize`:@@fees.concession.revokedDone:The concession is revoked from today.`);
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.saving.set(false);
-          this.toast.error(error);
-        },
-      });
+    sendFeeChange(
+      this.concessions.revokeFeeConcession(row.id, new RevokeFeeConcessionCommand({ concessionId: row.id, effectiveDate: today, reason: this.decisionReason.value })),
+      this.saving,
+      this.toast,
+      $localize`:@@fees.concession.revokedDone:The concession is revoked from today.`,
+      () => this.afterChange(),
+    );
+  }
+
+  /** Clears the decision reason and reloads the list after an approval, rejection or revocation. */
+  private afterChange(): void {
+    this.decisionReason.reset('');
+    this.load();
   }
 
   private reasonIsValid(): boolean {

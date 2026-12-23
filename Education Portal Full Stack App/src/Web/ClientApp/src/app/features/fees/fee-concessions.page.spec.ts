@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeeConcessionsPage } from './fee-concessions.page';
 import { CONCESSION_REASON_MAX_LENGTH } from './fee-concessions.logic';
+import { buttonByText } from './fee-test-helpers';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -84,13 +85,10 @@ describe('FeeConcessionsPage (integration)', () => {
     return element;
   }
 
-  const button = (element: HTMLElement, label: string) =>
-    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
-
   it('approves a pending concession only with a reason, and then reloads the list', async () => {
     const element = await loadCampus([concession]);
     fixture.componentInstance.decisionReason.setValue('Verified sibling admission');
-    button(element, 'Approve')!.click();
+    buttonByText(element, 'Approve')!.click();
 
     const decision = http.expectOne('/api/FeeConcessions/concession-1/decision');
     expect(decision.request.method).toBe('POST');
@@ -102,7 +100,7 @@ describe('FeeConcessionsPage (integration)', () => {
 
   it('does not send an approval when the reason is empty', async () => {
     const element = await loadCampus([concession]);
-    button(element, 'Approve')!.click();
+    buttonByText(element, 'Approve')!.click();
 
     expect(fixture.componentInstance.decisionReason.invalid).toBe(true);
     http.expectNone((request) => request.method === 'POST');
@@ -110,11 +108,11 @@ describe('FeeConcessionsPage (integration)', () => {
 
   it('revokes an approved concession and offers no approve or reject button', async () => {
     const element = await loadCampus([{ ...concession, status: 'Approved' }]);
-    expect(button(element, 'Approve')).toBeUndefined();
-    expect(button(element, 'Reject')).toBeUndefined();
+    expect(buttonByText(element, 'Approve')).toBeUndefined();
+    expect(buttonByText(element, 'Reject')).toBeUndefined();
 
     fixture.componentInstance.decisionReason.setValue('Family moved away');
-    button(element, 'Revoke')!.click();
+    buttonByText(element, 'Revoke')!.click();
 
     const revoke = http.expectOne('/api/FeeConcessions/concession-1/revoke');
     expect(JSON.parse(revoke.request.body as string)).toEqual(expect.objectContaining({ reason: 'Family moved away' }));

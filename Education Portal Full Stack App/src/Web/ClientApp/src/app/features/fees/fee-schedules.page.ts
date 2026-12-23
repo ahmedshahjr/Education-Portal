@@ -11,6 +11,7 @@ import { loadCampusOptions } from '../../shared/components/campus-filter/load-ca
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { sendFeeChange } from './fee-change';
 import {
   CampusesClient,
   ClassLevel,
@@ -160,9 +161,8 @@ export class FeeSchedulesPage {
     }
 
     const value = this.editForm.getRawValue();
-    this.saving.set(true);
-    this.schedules
-      .updateFeeSchedule(
+    sendFeeChange(
+      this.schedules.updateFeeSchedule(
         row.id,
         new UpdateFeeScheduleCommand({
           scheduleId: row.id,
@@ -172,19 +172,15 @@ export class FeeSchedulesPage {
           lateFeeCap: value.lateFeeCap,
           siblingDiscountPercent: value.siblingDiscountPercent,
         }),
-      )
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.editing.set(null);
-          this.toast.success($localize`:@@fees.schedule.updated:The fee schedule is saved.`);
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.saving.set(false);
-          this.toast.error(error);
-        },
-      });
+      ),
+      this.saving,
+      this.toast,
+      $localize`:@@fees.schedule.updated:The fee schedule is saved.`,
+      () => {
+        this.editing.set(null);
+        this.load();
+      },
+    );
   }
 
   add(): void {

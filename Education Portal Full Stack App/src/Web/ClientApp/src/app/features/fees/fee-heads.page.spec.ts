@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeeHeadsPage } from './fee-heads.page';
 import { FEE_HEAD_CODE_MAX_LENGTH } from './fee-heads.logic';
+import { buttonByText } from './fee-test-helpers';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -58,7 +59,7 @@ describe('FeeHeadsPage (integration)', () => {
       expect(element.textContent).toContain('TUITION');
     });
 
-    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Deactivate')!.click();
+    buttonByText(element, 'Deactivate')!.click();
 
     const update = http.expectOne('/api/FeeHeads/head-1');
     expect(update.request.method).toBe('PUT');
@@ -76,10 +77,10 @@ describe('FeeHeadsPage (integration)', () => {
       expect(element.textContent).toContain('TUITION');
     });
 
-    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Edit')!.click();
+    buttonByText(element, 'Edit')!.click();
     fixture.detectChanges();
     fixture.componentInstance.editForm.controls.name.setValue('Tuition fee');
-    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Save changes')!.click();
+    buttonByText(element, 'Save changes')!.click();
 
     const update = http.expectOne('/api/FeeHeads/head-1');
     expect(JSON.parse(update.request.body as string)).toEqual(expect.objectContaining({ name: 'Tuition fee', isActive: true }));
