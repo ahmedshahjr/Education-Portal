@@ -618,6 +618,9 @@
   <data name="StudentImportNoRows" xml:space="preserve">
     <value>The file has no student rows.</value>
   </data>
+  <data name="StudentImportFormulaCell" xml:space="preserve">
+    <value>This cell starts with a formula character (=, @, + or -), so the row is refused.</value>
+  </data>
   <data name="StudentImportRequired" xml:space="preserve">
     <value>This cell is required.</value>
   </data>

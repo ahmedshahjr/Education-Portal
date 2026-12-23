@@ -75,6 +75,17 @@ public static class StudentImportPlanner
                 }
             }
 
+            // A cell that a spreadsheet would read as a formula is refused, so an import never carries =HYPERLINK(...) or a
+            // +/- formula into the records (EDP-32). Phone numbers may start with +, so the phone columns are checked for
+            // the other signs only.
+            foreach (var column in StudentImportColumns.All)
+            {
+                if (row.Cell(column) is { } cell && IsFormulaLike(column, cell))
+                {
+                    Report(column, ValidationMessages.StudentImportFormulaCell);
+                }
+            }
+
             var dateOfBirth = ParseDate(row, StudentImportColumns.DateOfBirth, Report);
             var admissionDate = ParseDate(row, StudentImportColumns.AdmissionDate, Report);
             var gender = ParseEnum<Gender>(row, StudentImportColumns.Gender, Report);
@@ -220,4 +231,16 @@ public static class StudentImportPlanner
         nameof(CreateStudentAdmissionCommand.IdentityDocument) => StudentImportColumns.IdentityDocument,
         _ => StudentImportColumns.IdentityNumber,
     };
+
+    private static bool IsFormulaLike(string column, string cell)
+    {
+        var first = cell[0];
+        if (first is '=' or '@')
+        {
+            return true;
+        }
+
+        var isPhone = column is StudentImportColumns.Phone or StudentImportColumns.GuardianPhone;
+        return !isPhone && first is '+' or '-';
+    }
 }
