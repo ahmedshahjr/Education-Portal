@@ -1,7 +1,6 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Domain.Entities;
-using FluentValidation;
 using FluentValidation.Results;
 
 namespace EducationPortal.Application.Hostel.Common;
