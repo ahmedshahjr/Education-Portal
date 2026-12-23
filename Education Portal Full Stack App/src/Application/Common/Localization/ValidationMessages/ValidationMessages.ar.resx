@@ -531,6 +531,9 @@
   <data name="EnquiryClosedCannotEnrol" xml:space="preserve">
     <value>لا يمكن تسجيل استفسار مغلق.</value>
   </data>
+  <data name="EnquiryClosingReasonRequired" xml:space="preserve">
+    <value>اذكر سبب إغلاق الاستفسار.</value>
+  </data>
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>لا يُسجَّل هنا إلا مكالمة هاتفية أو زيارة شخصية.</value>
   </data>

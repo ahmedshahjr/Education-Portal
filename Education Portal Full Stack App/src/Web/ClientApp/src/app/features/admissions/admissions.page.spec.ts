@@ -39,6 +39,14 @@ const setup = () => {
   return { fixture, http: TestBed.inject(HttpTestingController) };
 };
 
+/** Renders the page with one enquiry in its list, for the close-enquiry tests. */
+const setupWithEnquiry = () => {
+  const setupResult = setup();
+  setupResult.fixture.detectChanges();
+  setupResult.http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
+  return setupResult;
+};
+
 describe('AdmissionsPage', () => {
   it('lists the enquiries the server returns for the campus', async () => {
     const { fixture, http } = setup();
@@ -135,6 +143,36 @@ describe('AdmissionsPage', () => {
     post.flush(json('s-1'));
     // The reply is read asynchronously, then the toast shows and the enquiries reload; wait for the reload before the test ends.
     await vi.waitFor(() => http.expectOne('/api/Admissions/enquiries').flush(json([])));
+    http.verify();
+  });
+
+  it('does not send a close request without a reason', () => {
+    const { fixture, http } = setupWithEnquiry();
+
+    fixture.componentInstance['startReject']();
+    fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', reason: '   ' });
+    fixture.componentInstance['reject']();
+
+    http.expectNone((req) => req.method === 'PUT');
+    http.verify();
+  });
+
+  it('closes the enquiry and sends the trimmed reason to the server', () => {
+    const { fixture, http } = setupWithEnquiry();
+
+    fixture.componentInstance['startReject']();
+    fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', reason: '  No place this year  ' });
+    fixture.componentInstance['reject']();
+
+    const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/Admissions/enquiries/e-1/status');
+    expect(JSON.parse(req.request.body as string)).toEqual({
+      enquiryId: 'e-1',
+      status: EnquiryStatus.Closed,
+      closingReason: 'No place this year',
+    });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    // The page reloads the list after a successful close.
+    http.expectOne('/api/Admissions/enquiries').flush(json([]));
     http.verify();
   });
 });

@@ -15,7 +15,7 @@ const RULES_URL = '/api/Library/settings';
 const DEFAULT_RULES = { maxStudentLoans: 2, maxStaffLoans: 5, loanDays: 14, dailyFine: 1, fineCap: 20 };
 
 const catalog = {
-  books: [{ id: 'book-1', campusId: 'campus-1', isbn: null, title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: 'A-1', copies: 2, availableCopies: 1 }],
+  books: [{ id: 'book-1', campusId: 'campus-1', isbn: '978-0441172719', title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: 'A-1', copies: 2, availableCopies: 1 }],
   openLoans: [
     {
       id: 'loan-1',
@@ -28,6 +28,7 @@ const catalog = {
       dueDate: '2026-12-15',
       overdueDays: 2,
       accruedFine: 2,
+      status: 'Overdue',
     },
   ],
 };
@@ -232,6 +233,7 @@ describe('LibraryPage (integration)', () => {
       author: 'Herbert',
       category: 'Fiction',
       shelfLocation: 'A-1',
+      replacementCost: 30,
       copies: [
         { id: 'copy-1', barcode: 'DUNE-1', status: 'Issued', holderName: 'Zain Ali', holderType: 'Student', dueDate: '2026-12-15', writeOffReason: null },
         { id: 'copy-2', barcode: 'DUNE-2', status: 'Available', holderName: null, holderType: null, dueDate: null, writeOffReason: null },
@@ -265,6 +267,27 @@ describe('LibraryPage (integration)', () => {
     fixture.componentInstance.closeBook();
     fixture.detectChanges();
     expect(element.querySelector('.library__detail')).toBeNull();
+  });
+
+  it('shows the ISBN and the issue date of a loan, a status badge, and the replacement cost of a title', async () => {
+    const page = await openCatalogue(catalog);
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('978-0441172719');
+      expect(element.textContent).toContain('2026-12-01');
+      const badge = element.querySelector('.library__status--overdue');
+      expect(badge?.textContent?.trim()).toBe('Overdue');
+    });
+
+    page.openBook(catalog.books[0]);
+    http.expectOne('/api/Library/books/book-1').flush(
+      json({ id: 'book-1', campusId: 'campus-1', isbn: '978-0441172719', title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: 'A-1', replacementCost: 30, copies: [], history: [], historyTruncated: false }),
+    );
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Replacement cost per copy: 30');
+    });
   });
 
   it('shows a message when the title cannot be loaded', async () => {

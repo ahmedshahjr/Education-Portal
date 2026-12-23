@@ -112,6 +112,7 @@ public class AdmissionEnquiryConfiguration : IEntityTypeConfiguration<AdmissionE
         builder.Property(e => e.Phone).IsRequired().HasMaxLength(ContactRules.PhoneMaxLength);
         builder.Property(e => e.Email).HasMaxLength(ContactRules.EmailMaxLength);
         builder.Property(e => e.Message).HasMaxLength(AdmissionEnquiry.MessageMaxLength);
+        builder.Property(e => e.ClosingReason).HasMaxLength(AdmissionEnquiry.ClosingReasonMaxLength);
 
         // Nullable in the database: rows saved before the date of birth was collected are not back-filled (EDP-28).
         // The create use cases require it for every new enquiry.

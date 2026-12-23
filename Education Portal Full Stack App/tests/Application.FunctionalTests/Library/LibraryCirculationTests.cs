@@ -463,6 +463,7 @@ public class LibraryCirculationTests : TestBase
         var detail = await TestApp.SendAsync<LibraryBookDetailDto>(new GetLibraryBookQuery { BookId = bookId });
 
         detail.Title.ShouldBe("Atlas");
+        detail.ReplacementCost.ShouldBe(30m);
         detail.CampusId.ShouldBe(campus);
         var issued = detail.Copies.Single(c => c.Barcode == "DET-1");
         issued.Status.ShouldBe(LibraryCopyStatus.Issued);
@@ -480,6 +481,25 @@ public class LibraryCirculationTests : TestBase
         detail.History[1].ReturnDate.ShouldNotBeNull();
         detail.History[1].BorrowerName.ShouldBe("Dana Rahman");
         detail.HistoryTruncated.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldMarkAnOpenLoanIssuedOrOverdueOnTheCatalogue()
+    {
+        var school = await SetUpSchoolAsync("Library Status", "library-status.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var dana = await TestApp.PersonAsync(school.Id, "Dana", UserType.Student, "Rahman");
+        await AddBookAsync(campus, "STA-1");
+        await AddBookAsync(campus, "STA-2");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "STA-1", BorrowerId = dana, BorrowerType = LibraryBorrowerType.Student });
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "STA-2", BorrowerId = dana, BorrowerType = LibraryBorrowerType.Student });
+        await BackdateDueDateAsync("STA-2", DateTime.UtcNow.AddDays(-2));
+
+        // A loan within its period is Issued; one past its due date is Overdue.
+        var catalog = await CatalogAsync(campus);
+        catalog.OpenLoans.Single(l => l.Barcode == "STA-1").Status.ShouldBe(LibraryLoanStatus.Issued);
+        catalog.OpenLoans.Single(l => l.Barcode == "STA-2").Status.ShouldBe(LibraryLoanStatus.Overdue);
     }
 
     [Test]

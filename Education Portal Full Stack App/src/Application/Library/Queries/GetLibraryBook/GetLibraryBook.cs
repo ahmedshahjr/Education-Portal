@@ -52,6 +52,7 @@ public sealed record LibraryBookDetailDto(
     string Author,
     string Category,
     string? ShelfLocation,
+    decimal ReplacementCost,
     IReadOnlyList<LibraryCopyDto> Copies,
     IReadOnlyList<LibraryCirculationEntryDto> History,
     bool HistoryTruncated);
@@ -86,7 +87,7 @@ public class GetLibraryBookQueryHandler
             from b in _context.LibraryBooks.AsNoTracking()
             join campus in _context.Campuses.AsNoTracking() on b.CampusId equals campus.Id
             where b.Id == bookId
-            select new { b.CampusId, CampusPublicId = campus.PublicId, b.Isbn, b.Title, b.Author, b.Category, b.ShelfLocation }).SingleAsync(cancellationToken);
+            select new { b.CampusId, CampusPublicId = campus.PublicId, b.Isbn, b.Title, b.Author, b.Category, b.ShelfLocation, b.ReplacementCost }).SingleAsync(cancellationToken);
 
         await _campusAccess.EnsureCampusAsync(book.CampusId, ModuleCode.Library, AccessRight.View, cancellationToken);
 
@@ -133,6 +134,7 @@ public class GetLibraryBookQueryHandler
             book.Author,
             book.Category,
             book.ShelfLocation,
+            book.ReplacementCost,
             copies.Select(c =>
             {
                 var holder = holders.GetValueOrDefault(c.Id);

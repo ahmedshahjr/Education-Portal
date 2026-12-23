@@ -283,6 +283,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'sync-conflicts',
+        canActivate: [
+          moduleGuard(MODULE_CODES.offlineSync),
+          rightsGuard(MODULE_CODES.offlineSync, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/sync-conflicts/sync-conflicts.page').then(
+            (m) => m.SyncConflictsPage,
+          ),
+      },
+      {
         path: 'chart-of-accounts',
         canActivate: [
           moduleGuard(MODULE_CODES.accounting),
@@ -385,6 +396,11 @@ export const routes: Routes = [
         path: 'library',
         canActivate: [moduleGuard(MODULE_CODES.library), rightsGuard(MODULE_CODES.library, AccessRight.View)],
         loadComponent: () => import('./features/library/library.page').then((m) => m.LibraryPage),
+      },
+      {
+        path: 'transport',
+        canActivate: [moduleGuard(MODULE_CODES.transport), rightsGuard(MODULE_CODES.transport, AccessRight.View)],
+        loadComponent: () => import('./features/transport/transport.page').then((m) => m.TransportPage),
       },
       {
         path: 'academic-calendar',
