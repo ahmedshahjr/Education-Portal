@@ -1820,6 +1820,7 @@
     "reports.opening": "الرصيد الافتتاحي",
     "reports.run": "عرض التقرير",
     "reports.title": "التقارير المالية",
+    "reports.exportCsv": "تصدير CSV",
     "reports.to": "إلى",
     "reports.totals": "الإجماليات",
     "requestSchool.backToLogin": "العودة إلى تسجيل الدخول",
