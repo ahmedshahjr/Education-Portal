@@ -1077,6 +1077,7 @@
     "fees.split.countError": "2 سے 6 قسطیں چنیں۔",
     "fees.split.submit": "انوائس تقسیم کریں",
     "fees.split.done": "انوائس قسطوں میں تقسیم ہو گئی۔",
+    "fees.column.section": "سیکشن",
     "fees.collect.column": "وصولی",
     "fees.collect.action": "وصولی",
     "fees.status.paid": "ادا شدہ",
