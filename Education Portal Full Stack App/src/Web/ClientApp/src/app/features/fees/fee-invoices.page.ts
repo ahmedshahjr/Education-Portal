@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -21,14 +22,19 @@ import {
   FeeInvoiceDto,
   FeeInvoicesClient,
   FeeInvoiceStatus,
+  SplitFeeInvoiceCommand,
   VoidFeeInvoiceCommand,
 } from '../../web-api-client';
 import {
   ACADEMIC_YEAR_MAX_LENGTH,
   BILLING_PERIOD_PATTERN,
+  canCollectInvoice,
+  canSplitInvoice,
   canVoidInvoice,
   INVOICE_STATUSES,
   invoiceStatusLabel,
+  SPLIT_MAX_COUNT,
+  SPLIT_MIN_COUNT,
   VOID_REASON_MAX_LENGTH,
 } from './fee-invoices.logic';
 
@@ -60,6 +66,8 @@ export class FeeInvoicesPage {
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
   private readonly pdfCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('pdfCell');
+  private readonly collectCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('collectCell');
+  private readonly router = inject(Router);
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -84,6 +92,7 @@ export class FeeInvoicesPage {
     { key: 'balance', header: $localize`:@@fees.column.balance:Balance`, valueFn: (i) => i.balance.toFixed(2), sortable: true },
     { key: 'status', header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
     { key: 'pdf', header: $localize`:@@fees.pdf.column:Invoice PDF`, sortable: false, cell: this.pdfCell() },
+    { key: 'collect', header: $localize`:@@fees.collect.column:Collect`, sortable: false, cell: this.collectCell() },
   ]);
 
   /** The billing form: the academic year and the billing period (YYYY-MM) to bill. */
@@ -101,6 +110,17 @@ export class FeeInvoicesPage {
   });
 
   protected readonly maxVoidReason = VOID_REASON_MAX_LENGTH;
+
+  /** The split form: the invoice and the number of installments, 2 to 6 (EDP-41). */
+  readonly splitForm = this.formBuilder.nonNullable.group({
+    invoiceId: ['', Validators.required],
+    count: [SPLIT_MIN_COUNT, [Validators.required, Validators.min(SPLIT_MIN_COUNT), Validators.max(SPLIT_MAX_COUNT)]],
+  });
+
+  protected readonly installmentCounts = Array.from({ length: SPLIT_MAX_COUNT - SPLIT_MIN_COUNT + 1 }, (_, i) => SPLIT_MIN_COUNT + i);
+
+  /** The issued invoices of the list that can be split into installments. */
+  readonly splittable = computed(() => (this.rows() ?? []).filter(canSplitInvoice));
 
   /** The invoices of the list that can still be voided. */
   readonly voidable = computed(() => (this.rows() ?? []).filter(canVoidInvoice));
@@ -172,6 +192,29 @@ export class FeeInvoicesPage {
     });
   }
 
+  /** Splits the chosen issued invoice into installments. The server refuses one already split. */
+  splitInvoice(): void {
+    if (this.splitForm.controls.invoiceId.value === '' || this.splitForm.invalid) {
+      this.splitForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.splitForm.getRawValue();
+    this.saving.set(true);
+    this.invoices.splitFeeInvoice(value.invoiceId, new SplitFeeInvoiceCommand({ invoiceId: value.invoiceId, count: value.count })).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.success($localize`:@@fees.split.done:The invoice is split into installments.`);
+        this.splitForm.reset({ invoiceId: '', count: SPLIT_MIN_COUNT });
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
   /** Voids the chosen invoice with its reason. The server keeps the invoice and refuses one with payments. */
   voidInvoice(): void {
     if (this.voidForm.invalid) {
@@ -193,6 +236,13 @@ export class FeeInvoicesPage {
         this.toast.error(error);
       },
     });
+  }
+
+  protected readonly canCollect = canCollectInvoice;
+
+  /** Opens the counter with this invoice chosen, so a clerk can take the payment (EDP-41). Only invoices with a balance can be collected. */
+  protected collect(invoice: FeeInvoiceDto): void {
+    void this.router.navigate(['/fees/counter'], { queryParams: { invoice: invoice.id } });
   }
 
   /** Downloads the invoice as a PDF file (EDP-41). The server checks the campus and the View right. */

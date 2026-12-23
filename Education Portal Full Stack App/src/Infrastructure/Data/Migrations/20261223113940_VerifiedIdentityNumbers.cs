@@ -57,8 +57,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 columns: new[] { "Id", "Name" },
                 values: new object[,]
                 {
-                    { 82, "IdentityNumberVerified" },
-                    { 83, "IdentityNumberOverridden" }
+                    { 83, "IdentityNumberVerified" },
+                    { 84, "IdentityNumberOverridden" }
                 });
         }
 
@@ -69,13 +69,13 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 keyColumn: "Id",
-                keyValue: 82);
+                keyValue: 83);
 
             migrationBuilder.DeleteData(
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 keyColumn: "Id",
-                keyValue: 83);
+                keyValue: 84);
 
             migrationBuilder.DropColumn(
                 name: "IdentityVerifiedAt",

@@ -513,6 +513,9 @@
   <data name="HomeworkScoreAboveMax" xml:space="preserve">
     <value>نمبر زیادہ سے زیادہ نمبروں سے زیادہ ہیں۔</value>
   </data>
+  <data name="RollNumberTaken" xml:space="preserve">
+    <value>یہ رول نمبر اس کلاس میں پہلے سے استعمال ہو رہا ہے۔</value>
+  </data>
   <data name="HomeworkDueBeforePublished" xml:space="preserve">
     <value>اسائنمنٹ کی آخری تاریخ اس کی اشاعت سے پہلے نہیں ہو سکتی۔</value>
   </data>
@@ -530,6 +533,24 @@
   </data>
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>یہاں صرف فون کال یا ذاتی ملاقات ریکارڈ کی جاتی ہے۔</value>
+  </data>
+  <data name="EnquiryDuplicateOpen" xml:space="preserve">
+    <value>اسی بچے اور والد/والدہ کے فون نمبر کے ساتھ ایک کھلا استفسار پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="EnquiryDateOfBirthRequired" xml:space="preserve">
+    <value>بچے کی تاریخ پیدائش درج کریں۔</value>
+  </data>
+  <data name="EnquiryChildAgeOutOfRange" xml:space="preserve">
+    <value>استفسار جمع کرتے وقت بچے کی عمر 3 سے 30 سال کے درمیان ہونی چاہیے۔</value>
+  </data>
+  <data name="EnquiryCodesUsedUp" xml:space="preserve">
+    <value>اس اسکول کے استفسار نمبر ختم ہو چکے ہیں۔</value>
+  </data>
+  <data name="EnquiryOfficerNotStaff" xml:space="preserve">
+    <value>افسر کسی عملے کا رکن، استاد یا پرنسپل ہونا چاہیے۔</value>
+  </data>
+  <data name="EnquiryOfficerNotOnCampus" xml:space="preserve">
+    <value>افسر کو استفسار کے کیمپس پر تعینات ہونا چاہیے۔</value>
   </data>
   <data name="PublicEnquiryConsentRequired" xml:space="preserve">
     <value>بھیجنے سے پہلے براہِ کرم رازداری اور ڈیٹا کے نوٹس سے اتفاق کی تصدیق کریں۔</value>
@@ -969,5 +990,11 @@
   </data>
   <data name="IdentityNumberNotSet" xml:space="preserve">
     <value>اس شخص کا کوئی شناختی نمبر نہیں ہے جس کی تصدیق کی جائے۔</value>
+  </data>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>پے رول رن صرف منظور ہونے کے بعد ہی ادا شدہ کے طور پر نشان زد ہو سکتا ہے۔</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>یہ پے رول رن پہلے ہی ادا شدہ ہے۔</value>
   </data>
 </root>

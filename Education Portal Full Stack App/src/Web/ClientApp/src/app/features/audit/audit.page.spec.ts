@@ -10,6 +10,17 @@ const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'applic
 /** The generated client reads each body from a Blob asynchronously, so a test waits for it to settle. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
+/** Re-renders until the text shows, up to about 2 seconds, so a slow response read does not fail the test. */
+async function waitForText(fixture: ComponentFixture<unknown>, text: string): Promise<void> {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    fixture.detectChanges();
+    if ((fixture.nativeElement as HTMLElement).textContent?.includes(text)) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
 const ROW = {
   occurredAt: '2026-12-10T09:30:00Z',
   actorUserId: 'user-1',
@@ -68,9 +79,9 @@ describe('AuditPage (integration)', () => {
 
   it('shows the empty state when no change matches', async () => {
     http.expectOne((r) => r.url.startsWith('/api/ChangeAudit?')).flush(json([]));
-    await settle();
-    fixture.detectChanges();
 
+    // The client reads the body asynchronously, so wait for the rendered state instead of a fixed delay.
+    await waitForText(fixture, 'No changes recorded yet');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No changes recorded yet');
   });
 

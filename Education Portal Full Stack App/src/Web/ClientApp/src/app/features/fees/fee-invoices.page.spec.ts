@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeeInvoiceStatus } from '../../web-api-client';
+import { canCollectInvoice } from './fee-invoices.logic';
 import { FeeInvoicesPage } from './fee-invoices.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -176,5 +177,46 @@ describe('FeeInvoicesPage (integration)', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Ali Khan');
     });
+  });
+
+  it('offers only issued invoices for splitting', async () => {
+    await openPage([invoice, { ...invoice, id: 'invoice-2', number: 'INV-CAMPUS-202609-0002', status: 'Paid' }]);
+
+    await vi.waitFor(() => expect(fixture.componentInstance.rows()).not.toBeNull());
+    expect(fixture.componentInstance.splittable().map((i) => i.id)).toEqual(['invoice-1']);
+  });
+
+  it('refuses a split into 7 installments before any request is sent', async () => {
+    await openPage([invoice]);
+
+    const page = fixture.componentInstance;
+    page.splitForm.controls.invoiceId.setValue('invoice-1');
+    page.splitForm.controls.count.setValue(7);
+    page.splitInvoice();
+
+    expect(page.splitForm.controls.count.invalid).toBe(true);
+    http.expectNone('/api/FeeInvoices/invoice-1/installments');
+  });
+
+  it('sends the split with its count, then reloads the list', async () => {
+    await openPage([invoice]);
+
+    const page = fixture.componentInstance;
+    page.splitForm.controls.invoiceId.setValue('invoice-1');
+    page.splitForm.controls.count.setValue(3);
+    page.splitInvoice();
+
+    const request = http.expectOne('/api/FeeInvoices/invoice-1/installments');
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ count: 3 }));
+    request.flush(null);
+    await vi.waitFor(() => http.expectOne(INVOICES_URL).flush(json([])));
+  });
+
+  it('offers collection only while a balance is owed', async () => {
+    await openPage([invoice]);
+
+    expect(canCollectInvoice(invoice as never)).toBe(true);
+    expect(canCollectInvoice({ ...invoice, balance: 0 } as never)).toBe(false);
   });
 });

@@ -1,15 +1,28 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Enums;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Communication.Queries.GetDeliveryLogs;
 
-/// <summary>The school's newest outbox messages, optionally for one status. Needs the Parent communication module and the View right.</summary>
+/// <summary>
+/// The school's newest outbox messages, optionally for one status, one channel and a date range (EDP-48). The range is by the
+/// day a message was queued, UTC, both ends included. Campus is not filtered: outbox messages do not store a campus.
+/// Needs the Parent communication module and the View right.
+/// </summary>
 [Authorize(Module = ModuleCode.ParentCommunication, Right = AccessRight.View)]
 public record GetDeliveryLogsQuery
 {
     public OutboxStatus? Status { get; init; }
+
+    public OutboxChannel? Channel { get; init; }
+
+    /// <summary>The first day of the range (inclusive), or null for no lower bound.</summary>
+    public DateOnly? From { get; init; }
+
+    /// <summary>The last day of the range (inclusive), or null for no upper bound.</summary>
+    public DateOnly? To { get; init; }
 }
 
 public record DeliveryLogDto(
@@ -23,6 +36,24 @@ public record DeliveryLogDto(
     DateTimeOffset Created,
     DateTimeOffset? SentAt,
     string? LastError);
+
+public class GetDeliveryLogsQueryValidator : AbstractValidator<GetDeliveryLogsQuery>
+{
+    /// <summary>The last day the range may end on, so that the day after it is still a valid date.</summary>
+    public static readonly DateOnly LatestDate = new(9999, 12, 30);
+
+    public GetDeliveryLogsQueryValidator()
+    {
+        RuleFor(q => q.Status).IsInEnum().When(q => q.Status is not null);
+        RuleFor(q => q.Channel).IsInEnum().When(q => q.Channel is not null);
+        RuleFor(q => q.To)
+            .GreaterThanOrEqualTo(q => q.From!.Value)
+            .When(q => q.From is not null && q.To is not null);
+        RuleFor(q => q.To)
+            .LessThanOrEqualTo(LatestDate)
+            .When(q => q.To is not null);
+    }
+}
 
 public class GetDeliveryLogsQueryHandler
 {
@@ -43,6 +74,23 @@ public class GetDeliveryLogsQueryHandler
         if (request.Status is { } status)
         {
             messages = messages.Where(m => m.Status == status);
+        }
+
+        if (request.Channel is { } channel)
+        {
+            messages = messages.Where(m => m.Channel == channel);
+        }
+
+        if (request.From is { } from)
+        {
+            var start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            messages = messages.Where(m => m.Created >= start);
+        }
+
+        if (request.To is { } to)
+        {
+            var endExclusive = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            messages = messages.Where(m => m.Created < endExclusive);
         }
 
         return await messages

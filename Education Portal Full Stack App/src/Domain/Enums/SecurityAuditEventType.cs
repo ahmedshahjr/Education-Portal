@@ -237,9 +237,12 @@ public enum SecurityAuditEventType
 
     /// <summary>A dual-payment sync conflict was resolved (EDP-22). Records the conflict's id and the resolution, never the reason.</summary>
     SyncConflictResolved = 81,
+
+    /// <summary>An approved payroll run was marked as disbursed (EDP-59). Records the run's id, never the amounts or the bank accounts.</summary>
+    PayrollRunDisbursed = 82,
     /// <summary>A person's identity number was verified against the document (EDP-27). Never records the number.</summary>
-    IdentityNumberVerified = 82,
+    IdentityNumberVerified = 83,
 
     /// <summary>A verified identity number was changed or removed by an administrator or the Principal, with a reason (EDP-27). Records the reason and the masked values only, never the number.</summary>
-    IdentityNumberOverridden = 83,
+    IdentityNumberOverridden = 84,
 }

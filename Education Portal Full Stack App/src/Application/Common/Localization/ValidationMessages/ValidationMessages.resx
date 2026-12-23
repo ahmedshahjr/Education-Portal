@@ -513,6 +513,9 @@
   <data name="HomeworkScoreAboveMax" xml:space="preserve">
     <value>The score is above the maximum marks.</value>
   </data>
+  <data name="RollNumberTaken" xml:space="preserve">
+    <value>That roll number is already used in this class.</value>
+  </data>
   <data name="HomeworkDueBeforePublished" xml:space="preserve">
     <value>An assignment is due before it is published.</value>
   </data>
@@ -530,6 +533,24 @@
   </data>
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>Only a phone call or a visit in person is recorded here.</value>
+  </data>
+  <data name="EnquiryDuplicateOpen" xml:space="preserve">
+    <value>An open enquiry already exists for this child and parent phone number.</value>
+  </data>
+  <data name="EnquiryDateOfBirthRequired" xml:space="preserve">
+    <value>Enter the child's date of birth.</value>
+  </data>
+  <data name="EnquiryChildAgeOutOfRange" xml:space="preserve">
+    <value>The child must be between 3 and 30 years old when the enquiry is submitted.</value>
+  </data>
+  <data name="EnquiryCodesUsedUp" xml:space="preserve">
+    <value>This school has no enquiry numbers left.</value>
+  </data>
+  <data name="EnquiryOfficerNotStaff" xml:space="preserve">
+    <value>The officer must be a staff member, a teacher or the principal.</value>
+  </data>
+  <data name="EnquiryOfficerNotOnCampus" xml:space="preserve">
+    <value>The officer must be assigned to the enquiry's campus.</value>
   </data>
   <data name="PublicEnquiryConsentRequired" xml:space="preserve">
     <value>Please confirm that you agree to the privacy and data notice before you send this.</value>
@@ -969,5 +990,11 @@
   </data>
   <data name="IdentityNumberNotSet" xml:space="preserve">
     <value>This person has no identity number to verify.</value>
+  </data>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>Only an approved payroll run can be marked as disbursed.</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>This payroll run has already been disbursed.</value>
   </data>
 </root>

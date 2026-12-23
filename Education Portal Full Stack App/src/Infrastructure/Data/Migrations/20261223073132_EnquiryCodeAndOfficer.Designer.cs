@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261223081544_VerifiedIdentityNumbers")]
-    partial class VerifiedIdentityNumbers
+    [Migration("20261223073132_EnquiryCodeAndOfficer")]
+    partial class EnquiryCodeAndOfficer
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -240,6 +240,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(13)
+                        .HasColumnType("character varying(13)");
+
                     b.Property<DateTimeOffset?>("ConsentGivenAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -251,6 +256,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
 
                     b.Property<string>("Email")
                         .HasMaxLength(254)
@@ -316,6 +324,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("Level");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("SchoolId", "Code")
+                        .IsUnique();
 
                     b.HasIndex("TenantId", "SchoolId");
 
@@ -2007,16 +2018,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
-                    b.Property<int?>("Resolution")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("ResolutionReason")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<DateTimeOffset?>("ResolvedAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
@@ -2034,8 +2035,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("FeeReceiptId");
 
                     b.HasIndex("JournalEntryId");
-
-                    b.HasIndex("Resolution");
 
                     b.HasIndex("SchoolId", "FeeInvoiceId");
 
@@ -2222,6 +2221,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ScheduledFor")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
@@ -2237,6 +2239,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("SchoolId");
 
                     b.HasIndex("EnquiryId", "OccurredAt");
+
+                    b.HasIndex("EnquiryId", "ScheduledFor");
 
                     b.HasIndex("TenantId", "SchoolId");
 
@@ -5716,9 +5720,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<bool>("CanExport")
                         .HasColumnType("boolean");
 
-                    b.Property<bool>("CanUnmask")
-                        .HasColumnType("boolean");
-
                     b.Property<bool>("CanView")
                         .HasColumnType("boolean");
 
@@ -5769,7 +5770,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.ToTable("RolePermissions", "access", t =>
                         {
-                            t.HasCheckConstraint("CK_RolePermissions_NeedView", "\"CanView\" OR NOT (\"CanCreate\" OR \"CanEdit\" OR \"CanDelete\" OR \"CanApprove\" OR \"CanExport\" OR \"CanViewHistory\" OR \"CanUnmask\")");
+                            t.HasCheckConstraint("CK_RolePermissions_NeedView", "\"CanView\" OR NOT (\"CanCreate\" OR \"CanEdit\" OR \"CanDelete\" OR \"CanApprove\" OR \"CanExport\" OR \"CanViewHistory\")");
                         });
                 });
 
@@ -6705,10 +6706,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
 
-                    b.Property<string>("Details")
-                        .HasMaxLength(4096)
-                        .HasColumnType("character varying(4096)");
-
                     b.Property<int>("EventType")
                         .HasColumnType("integer");
 
@@ -7538,17 +7535,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<string>("IdentityNumberEncrypted")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
-
-                    b.Property<string>("IdentityNumberMasked")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<DateTimeOffset?>("IdentityVerifiedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("IdentityVerifiedBy")
-                        .HasMaxLength(450)
-                        .HasColumnType("character varying(450)");
 
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
@@ -8496,17 +8482,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
-                    b.Property<string>("IdentityNumberMasked")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<DateTimeOffset?>("IdentityVerifiedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("IdentityVerifiedBy")
-                        .HasMaxLength(450)
-                        .HasColumnType("character varying(450)");
-
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -9242,38 +9217,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 4,
                             Name = "TeachingPermit"
-                        });
-                });
-
-            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ConflictResolution>", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("ConflictResolutions", "lookups");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "KeepCloudVersion"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "KeepCampusVersion"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Name = "MarkResolved"
                         });
                 });
 
@@ -11494,21 +11437,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 80,
                             Name = "FeeInvoiceVoided"
-                        },
-                        new
-                        {
-                            Id = 81,
-                            Name = "SyncConflictResolved"
-                        },
-                        new
-                        {
-                            Id = 82,
-                            Name = "IdentityNumberVerified"
-                        },
-                        new
-                        {
-                            Id = 83,
-                            Name = "IdentityNumberOverridden"
                         });
                 });
 
@@ -13118,11 +13046,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("JournalEntryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ConflictResolution>", null)
-                        .WithMany()
-                        .HasForeignKey("Resolution")
-                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.School", null)
                         .WithMany()

@@ -10,32 +10,41 @@ namespace EducationPortal.Domain.Entities;
 /// (<see cref="EnquiryFollowUp"/>), may book a <see cref="CampusVisit"/>, and moves it through <see cref="EnquiryStatus"/>.
 /// </summary>
 /// <remarks>
-/// Holds personal data of a parent and a child, so it is collected sparingly (names and a phone number, no date of birth),
-/// an online enquiry records the parent's consent, and it is deleted for real, not soft-deleted, when the school erases it
-/// (student-data-privacy, SEC-PII-06: the retention period is still to be decided).
+/// Holds personal data of a parent and a child, so it is collected sparingly (names, a phone number and the child's date of
+/// birth, which the admission rules need), an online enquiry records the parent's consent, and it is deleted for real, not
+/// soft-deleted, when the school erases it (student-data-privacy, SEC-PII-06: the retention period is still to be decided).
 /// </remarks>
 public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
 {
     public const int NameMaxLength = 100;
     public const int MessageMaxLength = 1000;
 
+    /// <summary>The youngest and the oldest child an enquiry may be for, in whole years on the day it is submitted (EDP-28).</summary>
+    public const int MinChildAgeYears = 3;
+    public const int MaxChildAgeYears = 30;
+
     private AdmissionEnquiry()
     {
         // For EF Core.
+        Code = string.Empty;
         ChildName = string.Empty;
         ParentName = string.Empty;
         Phone = string.Empty;
     }
 
     /// <summary>
-    /// Creates a new enquiry. The child's and parent's names and a phone number are required; the email and message are
-    /// optional. An online enquiry needs the time the parent gave consent to be contacted.
+    /// Creates a new enquiry. The reference code (<c>ENQ-YYYY-NNNN</c>, made by the caller from the school's sequence), the
+    /// child's date of birth, the child's and parent's names and a phone number are required; the email and message are
+    /// optional. An online enquiry needs the time the parent gave consent to be contacted. The child must be
+    /// <see cref="MinChildAgeYears"/> to <see cref="MaxChildAgeYears"/> years old on the day it is submitted.
     /// </summary>
     public static AdmissionEnquiry Create(
         int schoolId,
         int campusId,
+        string code,
         ClassLevel? level,
         EnquiryChannel channel,
+        DateOnly dateOfBirth,
         string childName,
         string parentName,
         string phone,
@@ -47,6 +56,11 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
 
+        if (!EnquiryCode.IsValid(code))
+        {
+            throw new ArgumentException("An enquiry code has the form ENQ-YYYY-NNNN.", nameof(code));
+        }
+
         if (level is { } known && !Enum.IsDefined(known))
         {
             throw new ArgumentOutOfRangeException(nameof(level));
@@ -55,6 +69,11 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
         if (!Enum.IsDefined(channel))
         {
             throw new ArgumentOutOfRangeException(nameof(channel));
+        }
+
+        if (!IsChildAgeInRange(dateOfBirth, DateOnly.FromDateTime(now.UtcDateTime)))
+        {
+            throw new ArgumentOutOfRangeException(nameof(dateOfBirth), "The child must be between 3 and 30 years old when the enquiry is submitted.");
         }
 
         if (channel == EnquiryChannel.Online && consentGivenAt is null)
@@ -84,9 +103,11 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
         {
             SchoolId = schoolId,
             CampusId = campusId,
+            Code = code,
             Level = level,
             Channel = channel,
             Status = EnquiryStatus.New,
+            DateOfBirth = dateOfBirth,
             ChildName = Required(childName, NameMaxLength, nameof(childName)),
             ParentName = Required(parentName, NameMaxLength, nameof(parentName)),
             Phone = trimmedPhone,
@@ -97,7 +118,19 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
         };
     }
 
+    /// <summary>True when the child is <see cref="MinChildAgeYears"/> to <see cref="MaxChildAgeYears"/> whole years old on <paramref name="onDate"/>.</summary>
+    public static bool IsChildAgeInRange(DateOnly dateOfBirth, DateOnly onDate)
+    {
+        // Age 3 is reached on the third anniversary; age 31 on the thirty-first. Leap days follow AddYears.
+        var youngest = onDate.AddYears(-MinChildAgeYears);
+        var oldestAllowedBirth = onDate.AddYears(-(MaxChildAgeYears + 1));
+        return dateOfBirth <= youngest && dateOfBirth > oldestAllowedBirth;
+    }
+
     public int SchoolId { get; private set; }
+
+    /// <summary>The reference the school quotes, <c>ENQ-YYYY-NNNN</c>, unique per school (EDP-28).</summary>
+    public string Code { get; private set; }
 
     /// <summary>The campus the parent asked about, or <c>null</c> when no campus was named.</summary>
     public int CampusId { get; private set; }
@@ -108,6 +141,12 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
     public EnquiryChannel Channel { get; private set; }
 
     public EnquiryStatus Status { get; private set; }
+
+    /// <summary>
+    /// The child's date of birth. Required for every new enquiry; <c>null</c> only on rows saved before it was collected
+    /// (the column is nullable in the database, and nothing is back-filled, EDP-28).
+    /// </summary>
+    public DateOnly? DateOfBirth { get; private set; }
 
     public string ChildName { get; private set; }
 
