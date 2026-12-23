@@ -99,6 +99,8 @@ export class AdmissionsPage implements OnInit {
   protected readonly rejectBusy = signal(false);
   protected readonly rejectErrors = signal<readonly string[]>([]);
   protected readonly enrolling = signal(false);
+  /** The errors of the open panel, whichever it is. */
+  protected readonly panelErrors = computed(() => (this.rejecting() ? this.rejectErrors() : this.enrolErrors()));
   protected readonly enrolBusy = signal(false);
   protected readonly enrolErrors = signal<readonly string[]>([]);
   protected readonly busy = signal(false);
@@ -242,7 +244,6 @@ export class AdmissionsPage implements OnInit {
 
   protected startReject(): void {
     this.errors.set([]);
-    this.enrolErrors.set([]);
     this.rejectErrors.set([]);
     this.rejectForm.reset({ enquiryId: '', reason: '' });
     this.adding.set(false);
@@ -283,14 +284,12 @@ export class AdmissionsPage implements OnInit {
       });
   }
 
-  protected cancelReject(): void {
-    this.rejecting.set(false);
-    this.rejectErrors.set([]);
-  }
-
-  protected cancelEnrol(): void {
+  /** Closes whichever of the two panels (approve and enrol, or close an enquiry) is open. */
+  protected cancelPanel(): void {
     this.enrolling.set(false);
+    this.rejecting.set(false);
     this.enrolErrors.set([]);
+    this.rejectErrors.set([]);
   }
 
   protected cancel(): void {

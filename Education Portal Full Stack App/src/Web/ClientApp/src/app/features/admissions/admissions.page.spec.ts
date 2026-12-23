@@ -39,6 +39,14 @@ const setup = () => {
   return { fixture, http: TestBed.inject(HttpTestingController) };
 };
 
+/** Renders the page with one enquiry in its list, for the close-enquiry tests. */
+const setupWithEnquiry = () => {
+  const setupResult = setup();
+  setupResult.fixture.detectChanges();
+  setupResult.http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
+  return setupResult;
+};
+
 describe('AdmissionsPage', () => {
   it('lists the enquiries the server returns for the campus', async () => {
     const { fixture, http } = setup();
@@ -138,11 +146,8 @@ describe('AdmissionsPage', () => {
     http.verify();
   });
 
-  it('does not send a close request without a reason', async () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
-    await vi.waitFor(() => expect(fixture.componentInstance).toBeTruthy());
+  it('does not send a close request without a reason', () => {
+    const { fixture, http } = setupWithEnquiry();
 
     fixture.componentInstance['startReject']();
     fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', reason: '   ' });
@@ -152,11 +157,8 @@ describe('AdmissionsPage', () => {
     http.verify();
   });
 
-  it('closes the enquiry and sends the trimmed reason to the server', async () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
-    await vi.waitFor(() => expect(fixture.componentInstance).toBeTruthy());
+  it('closes the enquiry and sends the trimmed reason to the server', () => {
+    const { fixture, http } = setupWithEnquiry();
 
     fixture.componentInstance['startReject']();
     fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', reason: '  No place this year  ' });
