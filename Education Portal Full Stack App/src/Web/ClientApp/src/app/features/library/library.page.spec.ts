@@ -93,6 +93,8 @@ describe('LibraryPage (integration)', () => {
     const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Library/books');
     expect(JSON.parse(String(sent.request.body)).replacementCost).toBe(12.5);
     sent.flush(json({ id: 'book-2' }));
+    // The reply is read asynchronously, then the toast shows and the catalogue reloads; wait for that before the test ends.
+    await vi.waitFor(() => http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] })));
   });
   it('marks the fine of a returned copy as paid, and refuses an empty barcode before any request', async () => {
     fixture.detectChanges();
