@@ -64,6 +64,26 @@ public class PeriodLockTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseACutoffAfterTodayInTheCampusCountryTimeZone()
+    {
+        // Karachi is ahead of UTC, so its today is never before UTC today: a cutoff one day after Karachi's today is always refused.
+        var country = await TestApp.AddCountryAsync("PK", "Pakistan", ["en"], "en", "Asia/Karachi", "PKR");
+        var school = await TestApp.AddSchoolAsync("Locks Karachi", "locks-karachi.localhost", country.Id);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.DataLocks]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@locks-karachi.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var karachiToday = DataLockRules.TodayIn(TimeProvider.System, "Asia/Karachi");
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SetPeriodCutoffCommand
+        {
+            CampusId = campus,
+            Section = DataLockSection.FeesCollection,
+            CutoffDate = karachiToday.AddDays(1),
+        }));
+    }
+
+    [Test]
     public async Task ShouldRequireAReasonWhenTheCutoffMovesBackward()
     {
         var school = await SetUpSchoolAsync("Locks Backward", "locks-backward.localhost");

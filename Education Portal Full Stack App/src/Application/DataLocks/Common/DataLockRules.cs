@@ -58,4 +58,18 @@ public static class DataLockRules
 
     /// <summary>Today's date, in UTC. Cutoffs are compared with it; a campus timezone is a later refinement.</summary>
     public static DateOnly Today(TimeProvider clock) => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+
+    /// <summary>
+    /// The date today in an IANA time zone, such as the campus's country zone (EDP-6). Falls back to UTC when the zone is unknown,
+    /// so a cutoff is never refused for a bad zone name.
+    /// </summary>
+    public static DateOnly TodayIn(TimeProvider clock, string? timeZoneId)
+    {
+        if (string.IsNullOrWhiteSpace(timeZoneId) || !TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var zone))
+        {
+            return Today(clock);
+        }
+
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
+    }
 }
