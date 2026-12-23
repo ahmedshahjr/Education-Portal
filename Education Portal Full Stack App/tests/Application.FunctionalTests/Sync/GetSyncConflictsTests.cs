@@ -7,6 +7,7 @@ using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Sync.Commands.ApplySyncBatch;
 using EducationPortal.Application.Sync.Queries.GetSyncConflicts;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Infrastructure.Data;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
