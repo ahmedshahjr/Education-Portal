@@ -10,6 +10,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { RightsService } from '../../core/rights/rights.service';
@@ -49,6 +50,7 @@ import {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    RouterLink,
     CalendarDatePipe,
     DecimalPipe,
     EmptyStateComponent,

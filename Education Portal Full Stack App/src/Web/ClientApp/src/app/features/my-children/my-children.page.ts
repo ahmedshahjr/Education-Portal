@@ -12,11 +12,13 @@ import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { classLevelLabel } from '../school-page/school-page.labels';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import {
   FeeInvoiceDto,
   FeeInvoiceStatus,
+  FeeReceiptDto,
   MyChildFeeInvoiceDto,
   MyChildFeesDto,
   PaymentMethod,
@@ -24,6 +26,8 @@ import {
   MyCourseAttendanceDto,
   MyHomeworkDto,
   MyTermResultDto,
+  ClassLevel,
+  MyChildSummaryDto,
   ApplyStudentLeaveCommand,
   ParentsClient,
   TimetableSlotDto,
@@ -63,6 +67,13 @@ export class MyChildrenPage {
   protected readonly feesEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.fees));
 
   protected readonly children = signal<readonly UserDetailsDto[] | null>(null);
+  /** The household header (EDP-65): each linked child's class level and first campus, from the server. */
+  protected readonly summaries = signal<readonly MyChildSummaryDto[] | null>(null);
+  protected readonly selectedSummary = computed(() => this.summaries()?.find((child) => child.id === this.selectedId()) ?? null);
+  /** The household header's class level. The API sends the enum name (for example Class1) for a nullable enum, which the generated client types as a class, so it is read as the enum here. */
+  protected levelLabel(level: unknown): string {
+    return classLevelLabel(level as ClassLevel);
+  }
   protected readonly loadError = signal<string | null>(null);
 
   protected readonly selectedId = signal<string | null>(null);
@@ -103,6 +114,10 @@ export class MyChildrenPage {
   protected readonly selectedInvoice = signal<MyChildFeeInvoiceDto | null>(null);
   protected readonly invoiceError = signal<string | null>(null);
   protected readonly pdfError = signal<string | null>(null);
+  /** The receipt opened in the read-only detail panel (EDP-66). */
+  protected readonly selectedReceipt = signal<FeeReceiptDto | null>(null);
+  protected readonly receiptError = signal<string | null>(null);
+  protected readonly receiptPdfError = signal<string | null>(null);
   protected readonly leaves = signal<readonly MyChildLeaveRequestDto[] | null>(null);
   protected readonly leavesError = signal<string | null>(null);
   protected readonly leaveSaveError = signal<string | null>(null);
@@ -122,6 +137,10 @@ export class MyChildrenPage {
 
   protected load(): void {
     this.loadError.set(null);
+    this.parents.getMyChildSummaries().subscribe({
+      next: (summaries) => this.summaries.set(summaries),
+      error: () => this.summaries.set([]),
+    });
     this.parents.getMyChildren().subscribe({
       next: (children) => {
         this.children.set(children);
@@ -147,6 +166,9 @@ export class MyChildrenPage {
     this.selectedInvoice.set(null);
     this.invoiceError.set(null);
     this.pdfError.set(null);
+    this.selectedReceipt.set(null);
+    this.receiptError.set(null);
+    this.receiptPdfError.set(null);
     this.results.set(null);
     this.resultsError.set(null);
     this.timetable.set(null);
@@ -311,6 +333,44 @@ export class MyChildrenPage {
       },
       error: (error: unknown) => this.pdfError.set(problemMessages(error)[0]),
     });
+  }
+
+  /** Downloads one receipt of the selected child as a PDF. The server refuses a receipt of a child not linked to the parent. */
+  protected downloadReceipt(receipt: FeeReceiptDto): void {
+    this.receiptPdfError.set(null);
+    this.parents.getMyChildFeeReceiptPdf(receipt.id).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file.data);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${receipt.number}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (error: unknown) => this.receiptPdfError.set(problemMessages(error)[0]),
+    });
+  }
+
+  /** Opens one receipt for the selected child, read only. A late reply for another child is ignored. */
+  protected openReceipt(childId: string, receipt: FeeReceiptDto): void {
+    this.receiptError.set(null);
+    this.selectedReceipt.set(null);
+    this.parents.getMyChildFeeReceipt(childId, receipt.id).subscribe({
+      next: (detail) => this.ifSelected(childId, () => this.selectedReceipt.set(detail)),
+      error: (error: unknown) => this.ifSelected(childId, () => this.receiptError.set(problemMessages(error)[0])),
+    });
+  }
+
+  protected closeReceipt(): void {
+    this.selectedReceipt.set(null);
+    this.receiptError.set(null);
+  }
+
+  /** The receipt status as the parent reads it: a reversed receipt says so (EDP-66). */
+  protected receiptStatusLabel(receipt: FeeReceiptDto): string {
+    return receipt.reversed
+      ? $localize`:@@myChildren.receiptReversed:Reversed`
+      : $localize`:@@myChildren.receiptValid:Valid`;
   }
 
   private ifSelected(childId: string, apply: () => void): void {

@@ -130,6 +130,15 @@
         </table>
         <p class="mm-payroll__meta" i18n="@@payrollRuns.totalDeductions">Total deductions: {{ run.totalDeductions | number: '1.2-2' }}</p>
 
+        <div class="mm-payroll__posting">
+          <span i18n="@@payrollRuns.posting.label">Ledger posting</span>
+          @if (run.glVoucherId) {
+            <a mat-stroked-button routerLink="/journal-vouchers" i18n="@@payrollRuns.posting.voucher">GL posting voucher</a>
+          } @else {
+            <span class="mm-payroll__hint" i18n="@@payrollRuns.posting.notPosted">Not posted yet</span>
+          }
+        </div>
+
         <div class="mm-payroll__actions">
           @if (canApprove(run)) {
             <button mat-flat-button type="button" [disabled]="busy()" (click)="approve(run)" i18n="@@payrollRuns.approve">Approve run</button>

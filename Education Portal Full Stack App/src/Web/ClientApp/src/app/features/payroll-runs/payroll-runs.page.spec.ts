@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { buttonWithText, json, moduleRights, settle } from '../../shared/testing/http-test-helpers';
@@ -31,7 +32,7 @@ function run(overrides: Partial<Record<string, unknown>> = {}) {
 
 async function render(grants: string[], runs: unknown[] = [run()]) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
   });
   TestBed.inject(RightsService).load().subscribe();
   const http = TestBed.inject(HttpTestingController);
@@ -234,5 +235,30 @@ describe('PayrollRunsPage (integration)', () => {
     const { element } = await render(['View', 'Create']);
 
     expect(element.querySelector('form.mm-payroll__form')).not.toBeNull();
+  });
+
+  it('links an opened run to its GL posting voucher once the ledger has posted it', async () => {
+    const approved = run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' });
+    const { fixture, element, http } = await render(['View'], [approved]);
+
+    buttonWithText(element, 'View')!.click();
+    http.expectOne(`/api/PayrollRuns/${RUN}`).flush(json({ ...approved, postingStatus: 'Posted', glVoucherId: 'voucher-1', lines: [] }));
+    await settle(fixture);
+
+    const link = Array.from(element.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'GL posting voucher');
+    expect(link).toBeDefined();
+    expect(link!.getAttribute('href')).toBe('/journal-vouchers');
+    expect(element.textContent).not.toContain('Not posted yet');
+  });
+
+  it('says that a run is not posted yet when it has no GL voucher', async () => {
+    const { fixture, element, http } = await render(['View']);
+
+    buttonWithText(element, 'View')!.click();
+    http.expectOne(`/api/PayrollRuns/${RUN}`).flush(json({ ...run(), postingStatus: null, glVoucherId: null, lines: [] }));
+    await settle(fixture);
+
+    expect(element.textContent).toContain('Not posted yet');
+    expect(Array.from(element.querySelectorAll('a')).some((a) => a.textContent?.trim() === 'GL posting voucher')).toBe(false);
   });
 });
