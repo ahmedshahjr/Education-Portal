@@ -7442,6 +7442,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int?>("MaxWeeklyPeriods")
                         .HasColumnType("integer");
 
+                    b.Property<decimal>("MonthlyAllowance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<decimal?>("MonthlySalary")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");

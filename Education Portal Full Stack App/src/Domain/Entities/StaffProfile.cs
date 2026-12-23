@@ -206,6 +206,17 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
     /// <summary>The current monthly salary, set only by an approved salary change (EDP-52). Null until one is approved.</summary>
     public decimal? MonthlySalary { get; private set; }
 
+    /// <summary>The monthly allowance added to basic pay in each payroll run (EDP-59). Zero when none is set.</summary>
+    public decimal MonthlyAllowance { get; private set; }
+
+    /// <summary>Sets the monthly allowance. Zero removes it; the amount is at most <see cref="StaffSalaryChange.MaxAmount"/>.</summary>
+    public void SetMonthlyAllowance(decimal amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(amount, (decimal)StaffSalaryChange.MaxAmount, nameof(amount));
+        MonthlyAllowance = decimal.Round(amount, 2);
+    }
+
     /// <summary>Sets the monthly salary. Called only when a salary change is approved.</summary>
     public void SetMonthlySalary(decimal amount)
     {
