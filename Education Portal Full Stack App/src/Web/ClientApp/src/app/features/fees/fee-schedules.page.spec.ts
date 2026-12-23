@@ -132,4 +132,18 @@ describe('FeeSchedulesPage (integration)', () => {
     expect(element.textContent).toContain('PKR 1200.00');
     expect(element.textContent).not.toContain('PKR 1500.00');
   });
+
+  it('shows the fee breakdown of a grade with the sibling discount from the second child on', async () => {
+    const element = await loadSchedules([schedule, { ...schedule, id: 'schedule-2', feeHeadId: 'head-2', feeHeadCode: 'LAB', amount: 500, siblingDiscountPercent: 0 }]);
+
+    buttonByText(element, 'Breakdown')!.click();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Fee breakdown for the grade');
+    expect(element.textContent).toContain('1500.00');
+    expect(element.textContent).toContain('150.00');
+    expect(element.textContent).toContain('1350.00');
+    expect(element.textContent).toContain('2000.00');
+    expect(element.textContent).toContain('1850.00');
+  });
 });

@@ -68,6 +68,59 @@
         i18n-emptyDescription="@@fees.concession.noneDescription"
       />
 
+      @if (selected(); as row) {
+        <section class="fee-concessions__details" aria-labelledby="concession-details-heading">
+          <div class="fee-concessions__details-head">
+            <h2 id="concession-details-heading" i18n="@@fees.concession.detailsHeading">Concession details</h2>
+            <button mat-stroked-button type="button" (click)="closeDetails()" i18n="@@fees.concession.closeDetails">Close</button>
+          </div>
+          <dl class="fee-concessions__facts">
+            <dt i18n="@@fees.concession.student">Student</dt>
+            <dd>{{ studentName(row.studentId) }}</dd>
+            <dt i18n="@@fees.concession.colCampus">Campus</dt>
+            <dd>{{ campusName(row.campusId) }}</dd>
+            <dt i18n="@@fees.concession.colYear">Academic year</dt>
+            <dd>{{ row.academicYear }}</dd>
+            <dt i18n="@@fees.concession.kind">Kind</dt>
+            <dd>{{ kindLabel(row.kind) }}</dd>
+            <dt i18n="@@fees.concession.discount">Discount</dt>
+            <dd>{{ discountText(row) }}</dd>
+            <dt i18n="@@fees.concession.heads">Applicable heads</dt>
+            <dd>{{ headsText(row) }}</dd>
+            <dt i18n="@@fees.concession.statusColumn">Status</dt>
+            <dd>{{ statusLabel(row.status) }}</dd>
+          </dl>
+
+          <h3 i18n="@@fees.concession.siblingHeading">Household</h3>
+          @if (siblingRank(); as rank) {
+            <p i18n="@@fees.concession.siblingRank">This student is sibling {{ rank.rank }} of {{ rank.householdSize }} in the household.</p>
+          } @else {
+            <p i18n="@@fees.concession.siblingLoading">Reading the household…</p>
+          }
+
+          <h3 i18n="@@fees.concession.previewHeading">Discount preview</h3>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@fees.concession.previewFee">Fee to preview</mat-label>
+            <input matInput type="number" min="0" [formControl]="sampleFee" />
+          </mat-form-field>
+          <p class="fee-concessions__preview" i18n="@@fees.concession.previewResult">The concession takes {{ previewDiscount() }} off this fee.</p>
+
+          <h3 i18n="@@fees.concession.justificationHeading">Justification</h3>
+          <p>{{ row.reason }}</p>
+
+          <h3 i18n="@@fees.concession.historyHeading">Approval history</h3>
+          <ul class="fee-concessions__history">
+            <li i18n="@@fees.concession.historyProposed">Proposed by {{ row.proposedBy }}</li>
+            @if (row.decisionBy) {
+              <li i18n="@@fees.concession.historyDecided">Latest decision by {{ row.decisionBy }}: {{ row.decisionReason }}</li>
+            } @else {
+              <li i18n="@@fees.concession.historyNoDecision">No decision yet.</li>
+            }
+          </ul>
+          <p class="fee-concessions__note" i18n="@@fees.concession.historyNote">The list keeps the latest decision only.</p>
+        </section>
+      }
+
       <ng-template #statusCell let-row>
         <span [class]="'fee-concessions__status fee-concessions__status--' + row.status.toLowerCase()">
           {{ statusLabel(row.status) }}
@@ -75,6 +128,7 @@
       </ng-template>
 
       <ng-template #actionsCell let-row>
+        <button mat-stroked-button type="button" (click)="open(row)" i18n="@@fees.concession.details">Details</button>
         @if (row.status === pendingStatus) {
           <button mat-stroked-button type="button" (click)="decide(row, approveDecision)" i18n="@@fees.concession.approve">Approve</button>
           <button mat-stroked-button type="button" (click)="decide(row, rejectDecision)" i18n="@@fees.concession.reject">Reject</button>

@@ -24,12 +24,14 @@ import {
   FeeDiscountType,
   FeeHeadDto,
   FeeHeadsClient,
+  SiblingRankDto,
   ProposeFeeConcessionCommand,
   RevokeFeeConcessionCommand,
   StudentDirectoryItemDto,
   StudentsClient,
 } from '../../web-api-client';
 import {
+  concessionDiscountOn,
   CONCESSION_ACADEMIC_YEAR_MAX_LENGTH,
   CONCESSION_MAX_PERCENT,
   CONCESSION_REASON_MAX_LENGTH,
@@ -92,6 +94,39 @@ export class FeeConcessionsPage {
       (c) => (status === null || c.status === status) && (kind === null || c.kind === kind) && (year === null || c.academicYear === year),
     );
   });
+
+  /** The concession whose details are open below the table (EDP-40), and the sibling rank of its student once loaded. */
+  readonly selected = signal<FeeConcessionDto | null>(null);
+  readonly siblingRank = signal<SiblingRankDto | null>(null);
+  /** The fee the preview applies the discount to. The server does not compute it here; it is a sample amount the user types. */
+  readonly sampleFee = new FormControl(1000, { nonNullable: true, validators: [Validators.min(0)] });
+  protected readonly previewDiscount = computed(() => {
+    const row = this.selected();
+    return row ? concessionDiscountOn(row, this.sampleFee.value) : 0;
+  });
+
+  /** Opens the details of a concession and reads its student's place among the siblings (EDP-40). */
+  protected open(row: FeeConcessionDto): void {
+    this.selected.set(row);
+    this.siblingRank.set(null);
+    this.concessions.getSiblingRank(row.studentId).subscribe({
+      next: (rank) => this.siblingRank.set(rank),
+      error: () => this.siblingRank.set(null),
+    });
+  }
+
+  protected discountText(row: FeeConcessionDto): string {
+    return concessionDiscountLabel(row.discountType, row.value);
+  }
+
+  protected headsText(row: FeeConcessionDto): string {
+    return concessionHeadsLabel(row.feeHeadCodes);
+  }
+
+  protected closeDetails(): void {
+    this.selected.set(null);
+    this.siblingRank.set(null);
+  }
 
   /** The reason an approver gives for a decision or a revocation. The server requires it, so the form requires it too. */
   readonly decisionReason = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(CONCESSION_REASON_MAX_LENGTH)] });
