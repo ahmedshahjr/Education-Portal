@@ -2864,8 +2864,6 @@
     "fees.schedule.cancel": "إلغاء",
     "fees.schedule.updated": "تم حفظ جدول الرسوم.",
     "fees.column.section": "الشعبة",
-    "fees.collect.column": "تحصيل",
-    "fees.collect.action": "تحصيل",
     "history.columnBatchId": "معرّف دفعة الاستيراد",
     "history.columnUploadedBy": "رفعه",
     "history.status": "الحالة",

@@ -2880,8 +2880,6 @@
     "fees.schedule.cancel": "Cancel",
     "fees.schedule.updated": "The fee schedule is saved.",
     "fees.column.section": "Section",
-    "fees.collect.column": "Collect",
-    "fees.collect.action": "Collect",
     "history.columnBatchId": "Import batch ID",
     "history.columnUploadedBy": "Uploaded by",
     "history.status": "Status",
