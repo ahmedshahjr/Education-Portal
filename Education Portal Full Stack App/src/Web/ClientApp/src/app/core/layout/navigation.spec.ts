@@ -77,3 +77,53 @@ describe('navigation visibility', () => {
     expect(routesOf(withoutRight)).not.toContain('/exam-terms');
   });
 });
+
+describe('navigation grouping by business area (EDP-7)', () => {
+  const schoolAreas = ['academics', 'people', 'finance', 'operations', 'portal'];
+
+  it('groups the school items under one heading per business area, in that order', () => {
+    const ids = APP_NAV_SECTIONS.map((s) => s.id);
+    const positions = schoolAreas.map((area) => ids.indexOf(area));
+
+    positions.forEach((position) => expect(position).toBeGreaterThanOrEqual(0));
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    for (const area of schoolAreas) {
+      const section = APP_NAV_SECTIONS.find((s) => s.id === area)!;
+      expect(section.title.length).toBeGreaterThan(0);
+      expect(section.items.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps each item in exactly one area', () => {
+    const routes = APP_NAV_SECTIONS.filter((s) => schoolAreas.includes(s.id))
+      .flatMap((s) => s.items.map((i) => i.id));
+    expect(new Set(routes).size).toBe(routes.length);
+  });
+
+  it('shows People to an HR Manager with the Staff View right, and hides Roles without Users & Roles', () => {
+    const hrRight = (module: unknown, right: AccessRight) => module === MODULE_CODES.staff && right === AccessRight.View;
+    const sections = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.staff]), hrRight);
+    const routes = sections.flatMap((s) => s.items.map((i) => i.route ?? i.id));
+
+    expect(routes).toContain('/people');
+    expect(routes).not.toContain('/roles');
+    expect(sections.map((s) => s.id)).toContain('people');
+  });
+
+  it('shows Roles to a user with the Users & Roles View right, and hides People without the Staff right', () => {
+    const rolesRight = (module: unknown, right: AccessRight) => module === MODULE_CODES.usersRoles && right === AccessRight.View;
+    const sections = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.usersRoles]), rolesRight);
+    const routes = sections.flatMap((s) => s.items.map((i) => i.route ?? i.id));
+
+    expect(routes).toContain('/roles');
+    expect(routes).not.toContain('/people');
+  });
+
+  it('hides People and Roles from the master tenant (they are school menus)', () => {
+    const sections = visibleNavSections(APP_NAV_SECTIONS, true, true, new Set([MODULE_CODES.staff, MODULE_CODES.usersRoles]), () => true);
+    const routes = sections.flatMap((s) => s.items.map((i) => i.route ?? i.id));
+
+    expect(routes).not.toContain('/people');
+    expect(routes).not.toContain('/roles');
+  });
+});
