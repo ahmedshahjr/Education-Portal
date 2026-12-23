@@ -39,6 +39,29 @@ public class Enrolment : BaseAuditableEntity, ITenantOwned
     /// <summary>The enrolment this one continues from at a year-end promotion, or <c>null</c> for a first enrolment.</summary>
     public int? PreviousEnrolmentId { get; private set; }
 
+    /// <summary>The longest roll number the school can give a student (letters and digits as the school writes them).</summary>
+    public const int RollNumberMaxLength = 20;
+
+    /// <summary>The student's roll number in this class, or <c>null</c> when none is given. Unique within the class offering.</summary>
+    public string? RollNumber { get; private set; }
+
+    /// <summary>
+    /// Sets or clears the roll number. A blank value clears it. Refused when it is longer than <see cref="RollNumberMaxLength"/>.
+    /// Uniqueness within the class is checked by the use case and by the unique index.
+    /// </summary>
+    public void AssignRollNumber(string? rollNumber)
+    {
+        var trimmed = rollNumber?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            RollNumber = null;
+            return;
+        }
+
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, RollNumberMaxLength, nameof(rollNumber));
+        RollNumber = trimmed;
+    }
+
     /// <summary>
     /// Closes this enrolment as <see cref="EnrolmentStatus.Completed"/> and returns the next-year enrolment in
     /// <paramref name="nextClassOfferingId"/>, chained to this one. Refused unless this enrolment is active.
