@@ -144,7 +144,7 @@ public class ApproveAndEnrolEnquiryTests : TestBase
         var campus = await MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
         var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
-        await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Closed });
+        await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Closed, ClosingReason = "Parent withdrew the application" });
         var offering = await ClassOfferingAsync(campus, seatsAvailable: 1);
 
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(

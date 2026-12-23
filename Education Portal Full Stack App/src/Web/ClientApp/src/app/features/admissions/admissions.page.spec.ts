@@ -137,4 +137,40 @@ describe('AdmissionsPage', () => {
     await vi.waitFor(() => http.expectOne('/api/Admissions/enquiries').flush(json([])));
     http.verify();
   });
+
+  it('does not send a close request without a reason', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
+    await vi.waitFor(() => expect(fixture.componentInstance).toBeTruthy());
+
+    fixture.componentInstance['startReject']();
+    fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', reason: '   ' });
+    fixture.componentInstance['reject']();
+
+    http.expectNone((req) => req.method === 'PUT');
+    http.verify();
+  });
+
+  it('closes the enquiry and sends the trimmed reason to the server', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
+    await vi.waitFor(() => expect(fixture.componentInstance).toBeTruthy());
+
+    fixture.componentInstance['startReject']();
+    fixture.componentInstance['rejectForm'].patchValue({ enquiryId: 'e-1', reason: '  No place this year  ' });
+    fixture.componentInstance['reject']();
+
+    const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/Admissions/enquiries/e-1/status');
+    expect(JSON.parse(req.request.body as string)).toEqual({
+      enquiryId: 'e-1',
+      status: EnquiryStatus.Closed,
+      closingReason: 'No place this year',
+    });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    // The page reloads the list after a successful close.
+    http.expectOne('/api/Admissions/enquiries').flush(json([]));
+    http.verify();
+  });
 });

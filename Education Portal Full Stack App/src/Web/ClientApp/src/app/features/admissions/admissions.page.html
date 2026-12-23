@@ -24,8 +24,9 @@
         @if (!adding() && !enrolling() && campusScope.selectedId()) {
           <button mat-flat-button type="button" (click)="startAdd()" i18n="@@admissions.add">Record enquiry</button>
         }
-        @if (!adding() && !enrolling() && openEnquiries().length) {
+        @if (!adding() && !enrolling() && !rejecting() && openEnquiries().length) {
           <button mat-stroked-button type="button" (click)="startEnrol()" i18n="@@admissions.enrol">Approve and enrol</button>
+          <button mat-stroked-button type="button" (click)="startReject()" i18n="@@admissions.reject">Close enquiry</button>
         }
       </div>
     </app-data-table>
@@ -150,6 +151,46 @@
         <div class="mm-adm__actions">
           <button mat-button type="button" (click)="cancelEnrol()" i18n="@@admissions.cancel">Cancel</button>
           <button mat-flat-button type="submit" [disabled]="enrolBusy()" i18n="@@admissions.enrolSubmit">Enrol student</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (rejecting()) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-adm__heading" i18n="@@admissions.rejectHeading">Close an enquiry</h2>
+
+      @if (rejectErrors().length) {
+        <div class="mm-adm__error" role="alert">
+          @for (message of rejectErrors(); track message) {
+            <p>{{ message }}</p>
+          }
+        </div>
+      }
+
+      <form class="mm-adm__form" [formGroup]="rejectForm" (ngSubmit)="reject()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.rejectEnquiry">Enquiry</mat-label>
+          <mat-select formControlName="enquiryId">
+            @for (enquiry of openEnquiries(); track enquiry.id) {
+              <mat-option [value]="enquiry.id" i18n="@@admissions.enrolEnquiryOption">{{ enquiry.childName }} ({{ enquiry.parentName }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.rejectReason">Reason</mat-label>
+          <textarea matInput formControlName="reason" [maxlength]="rejectMax" rows="3"></textarea>
+          @if (rejectForm.controls.reason.hasError('required')) {
+            <mat-error i18n="@@admissions.rejectReasonRequired">Give a reason for closing the enquiry.</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="mm-adm__actions">
+          <button mat-button type="button" (click)="cancelReject()" i18n="@@admissions.cancel">Cancel</button>
+          <button mat-flat-button type="submit" [disabled]="rejectBusy()" i18n="@@admissions.rejectSubmit">Close enquiry</button>
         </div>
       </form>
     </mat-card-content>

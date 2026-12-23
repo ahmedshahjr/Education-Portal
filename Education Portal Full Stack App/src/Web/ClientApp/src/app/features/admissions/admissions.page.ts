@@ -15,6 +15,7 @@ import {
   AdmissionEnquiryDto,
   AdmissionsClient,
   ApproveAndEnrolEnquiryCommand,
+  ChangeEnquiryStatusCommand,
   ClassOfferingDto,
   ClassOfferingsClient,
   CreateAdmissionEnquiryCommand,
@@ -25,6 +26,9 @@ import {
 /** The limits the server checks (AdmissionEnquiry), repeated here so the form says what is wrong before it is sent. */
 export const ENQUIRY_NAME_MAX_LENGTH = 100;
 export const ENQUIRY_MESSAGE_MAX_LENGTH = 1000;
+
+/** The limit of the reason given when an enquiry is closed (AdmissionEnquiry.ClosingReasonMaxLength). */
+export const ENQUIRY_CLOSING_REASON_MAX_LENGTH = 500;
 
 /** The name limit of a student's person record (UserDetails), repeated here for the enrol form. */
 export const STUDENT_NAME_MAX_LENGTH = 100;
@@ -84,6 +88,16 @@ export class AdmissionsPage implements OnInit {
     this.enquiries().filter((e) => e.status !== EnquiryStatus.Enrolled && e.status !== EnquiryStatus.Closed),
   );
   protected readonly offerings = signal<readonly ClassOfferingDto[]>([]);
+  protected readonly rejectMax = ENQUIRY_CLOSING_REASON_MAX_LENGTH;
+
+  protected readonly rejectForm = inject(FormBuilder).nonNullable.group({
+    enquiryId: ['', Validators.required],
+    reason: ['', [Validators.required, Validators.maxLength(ENQUIRY_CLOSING_REASON_MAX_LENGTH)]],
+  });
+
+  protected readonly rejecting = signal(false);
+  protected readonly rejectBusy = signal(false);
+  protected readonly rejectErrors = signal<readonly string[]>([]);
   protected readonly enrolling = signal(false);
   protected readonly enrolBusy = signal(false);
   protected readonly enrolErrors = signal<readonly string[]>([]);
@@ -224,6 +238,54 @@ export class AdmissionsPage implements OnInit {
           this.enrolErrors.set(problemMessages(err));
         },
       });
+  }
+
+  protected startReject(): void {
+    this.errors.set([]);
+    this.enrolErrors.set([]);
+    this.rejectErrors.set([]);
+    this.rejectForm.reset({ enquiryId: '', reason: '' });
+    this.adding.set(false);
+    this.enrolling.set(false);
+    this.rejecting.set(true);
+  }
+
+  /** Closes the enquiry with the reason the school gave. The server requires the reason, and so does this form. */
+  protected reject(): void {
+    const value = this.rejectForm.getRawValue();
+    if (this.rejectForm.invalid || !value.reason.trim()) {
+      this.rejectForm.markAllAsTouched();
+      return;
+    }
+
+    this.rejectBusy.set(true);
+    this.rejectErrors.set([]);
+    this.client
+      .changeEnquiryStatus(
+        value.enquiryId,
+        new ChangeEnquiryStatusCommand({
+          enquiryId: value.enquiryId,
+          status: EnquiryStatus.Closed,
+          closingReason: value.reason.trim(),
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.rejectBusy.set(false);
+          this.rejecting.set(false);
+          this.toast.success($localize`:@@admissions.rejected:Enquiry closed.`);
+          this.load();
+        },
+        error: (err) => {
+          this.rejectBusy.set(false);
+          this.rejectErrors.set(problemMessages(err));
+        },
+      });
+  }
+
+  protected cancelReject(): void {
+    this.rejecting.set(false);
+    this.rejectErrors.set([]);
   }
 
   protected cancelEnrol(): void {

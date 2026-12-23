@@ -18,6 +18,7 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
 {
     public const int NameMaxLength = 100;
     public const int MessageMaxLength = 1000;
+    public const int ClosingReasonMaxLength = 500;
 
     /// <summary>The youngest and the oldest child an enquiry may be for, in whole years on the day it is submitted (EDP-28).</summary>
     public const int MinChildAgeYears = 3;
@@ -171,6 +172,9 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
     /// <summary>When the enquiry became <see cref="EnquiryStatus.Enrolled"/> or <see cref="EnquiryStatus.Closed"/>.</summary>
     public DateTimeOffset? ClosedAt { get; private set; }
 
+    /// <summary>Why the enquiry was closed. Required whenever it is closed (EDP-29).</summary>
+    public string? ClosingReason { get; private set; }
+
     /// <summary>Counts every change to the row. The save checks it, so two changes at once cannot both win (EDP-29).</summary>
     public int Version { get; private set; }
 
@@ -202,9 +206,10 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
 
     /// <summary>
     /// Moves the enquiry to <paramref name="next"/>. The path is New, Contacted, VisitScheduled, Applied, Enrolled, and a school
-    /// can skip a step; it cannot go back. An open enquiry can be Closed at any point. Enrolled and Closed are final.
+    /// can skip a step; it cannot go back. An open enquiry can be Closed at any point, and closing it needs a reason.
+    /// Enrolled and Closed are final.
     /// </summary>
-    public void ChangeStatus(EnquiryStatus next, DateTimeOffset now)
+    public void ChangeStatus(EnquiryStatus next, DateTimeOffset now, string? closingReason = null)
     {
         if (!Enum.IsDefined(next))
         {
@@ -233,6 +238,11 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
         if (next is EnquiryStatus.Enrolled or EnquiryStatus.Closed)
         {
             ClosedAt = now;
+        }
+
+        if (next == EnquiryStatus.Closed)
+        {
+            ClosingReason = Required(closingReason ?? string.Empty, ClosingReasonMaxLength, nameof(closingReason));
         }
 
         Status = next;
