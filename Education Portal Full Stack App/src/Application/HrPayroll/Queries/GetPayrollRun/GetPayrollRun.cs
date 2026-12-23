@@ -52,6 +52,13 @@ public class GetPayrollRunQueryHandler
             .ToDictionaryAsync(u => u.Id, cancellationToken);
 
         var campusPublicId = await _context.Campuses.Where(c => c.Id == run.CampusId).Select(c => c.PublicId).SingleAsync(cancellationToken);
+
+        // The run's ledger posting, if the ledger job has made one: its status and the public id of the voucher it produced.
+        var posting = await _context.PayrollPostings
+            .AsNoTracking()
+            .Where(p => p.PayrollRunId == run.Id)
+            .Select(p => new { p.Status, VoucherId = (Guid?)p.JournalEntry!.PublicId })
+            .FirstOrDefaultAsync(cancellationToken);
         var lines = run.Lines
             .OrderBy(l => l.Id)
             .Select(l =>
@@ -76,6 +83,8 @@ public class GetPayrollRunQueryHandler
             run.TotalNet,
             CanApprove: run.Status == PayrollRunStatus.Draft && run.PreparedBy != (_user.Id ?? string.Empty),
             run.ApprovedAt,
-            lines);
+            lines,
+            posting?.Status,
+            posting?.VoucherId);
     }
 }

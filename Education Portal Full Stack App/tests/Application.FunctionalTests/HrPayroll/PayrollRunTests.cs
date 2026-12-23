@@ -804,6 +804,71 @@ public class PayrollRunTests : TestBase
         posting.JournalEntryId.ShouldBeNull();
     }
 
+    [Test]
+    public async Task ShouldReturnTheGlVoucherOfAnApprovedRunThatWasPosted()
+    {
+        var school = await SetUpSchoolAsync("Payroll Voucher", "payroll-voucher.localhost", withLedger: true);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await PaidStaffAsync(school, campus, "Yusuf", 800m);
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+        await TestApp.SendAsync<PostPayrollPostingsResult>(new PostPayrollPostingsCommand { Now = LedgerNow });
+
+        var detail = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+
+        var entry = (await ReadPayrollEntriesAsync(school.Id)).Single();
+        detail.PostingStatus.ShouldBe(PayrollPostingStatus.Posted);
+        detail.GlVoucherId.ShouldBe(entry.PublicId);
+    }
+
+    [Test]
+    public async Task ShouldReturnNoGlVoucherForADraftRun()
+    {
+        var school = await SetUpSchoolAsync("Payroll Voucher Draft", "payroll-voucher-draft.localhost", withLedger: true);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Layla", 750m);
+        var run = await PrepareAsync(campus, RunMonth);
+
+        var detail = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+
+        detail.PostingStatus.ShouldBeNull();
+        detail.GlVoucherId.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldNotShowAnotherSchoolsGlVoucher()
+    {
+        var one = await SetUpSchoolAsync("Payroll Voucher Iso One", "payroll-voucher-iso-one.localhost", withLedger: true);
+        var two = await SetUpSchoolAsync("Payroll Voucher Iso Two", "payroll-voucher-iso-two.localhost", withLedger: true);
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await PaidStaffAsync(two, campusOfTwo, "Tariq", 900m);
+        var runOfTwo = await PrepareAsync(campusOfTwo, RunMonth);
+        AsApprover(two);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = runOfTwo });
+        AsAdmin(two);
+        await TestApp.SendAsync<PostPayrollPostingsResult>(new PostPayrollPostingsCommand { Now = LedgerNow });
+
+        TestApp.UseTenant(one.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetPayrollRunQuery { RunId = runOfTwo }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheGlVoucherWithoutTheViewRight()
+    {
+        var school = await SetUpSchoolAsync("Payroll Voucher Rights", "payroll-voucher-rights.localhost", withLedger: true);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Farah", 700m);
+        var run = await PrepareAsync(campus, RunMonth);
+        await TestApp.RunAsUserAsync(school.Id, "outsider@payroll-voucher-rights.localhost", TestApp.AdministratorPassword, []);
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new GetPayrollRunQuery { RunId = run }));
+    }
+
     private static readonly DateTimeOffset LedgerNow = new(2027, 3, 2, 6, 0, 0, TimeSpan.Zero);
 
     private static async Task<List<PayrollPosting>> ReadPayrollPostingsAsync(int schoolId)

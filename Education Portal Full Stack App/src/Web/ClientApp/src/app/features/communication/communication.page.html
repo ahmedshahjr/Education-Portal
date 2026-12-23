@@ -134,16 +134,53 @@
       i18n-emptyTitle="@@communication.empty"
       emptyDescription="Messages you send appear here, with how each one was delivered."
       i18n-emptyDescription="@@communication.emptyDescription"
+      (rowClick)="select($event)"
     ></app-data-table>
   </mat-card-content>
 </mat-card>
 
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@communication.detailHeading">Delivery details</h2>
+    @if (selectedRow(); as row) {
+      <dl class="mm-ac__facts">
+        <dt i18n="@@communication.colCampus">Campus</dt>
+        <dd>{{ row.campus }}</dd>
+        <dt i18n="@@communication.colChannel">Channel</dt>
+        <dd>{{ row.channel }}</dd>
+        <dt i18n="@@communication.colStatus">Status</dt>
+        <dd><app-status-badge [tone]="statusTone(row.status)">{{ row.statusLabel }}</app-status-badge></dd>
+      </dl>
+
+      <ol class="mm-ac__timeline">
+        @for (step of timeline(); track $index) {
+          <li>
+            <strong>{{ step.label }}</strong>
+            @if (step.time) {
+              <span>{{ step.time }}</span>
+            }
+            @if (step.detail) {
+              <span class="mm-ac__muted">{{ step.detail }}</span>
+            }
+          </li>
+        }
+      </ol>
+
+      @if (row.status === failedStatus) {
+        <button mat-stroked-button type="button" [disabled]="retryingId() !== null" (click)="retry(row.id)" i18n="@@communication.retryButton">Retry</button>
+      }
+    } @else {
+      <p class="mm-ac__muted" i18n="@@communication.detailEmpty">Select a message in the delivery log to see its timeline.</p>
+    }
+  </mat-card-content>
+</mat-card>
+
 <ng-template #statusCell let-row>
-  <span class="mm-status-text" [class.mm-status-text--failed]="row.status === failedStatus">{{ row.statusLabel }}</span>
+  <app-status-badge [tone]="statusTone(row.status)">{{ row.statusLabel }}</app-status-badge>
 </ng-template>
 
 <ng-template #retryCell let-row>
   @if (row.status === failedStatus) {
-    <button mat-stroked-button type="button" [disabled]="retryingId() !== null" (click)="$event.stopPropagation(); retry(row)" i18n="@@communication.retryButton">Retry</button>
+    <button mat-stroked-button type="button" [disabled]="retryingId() !== null" (click)="$event.stopPropagation(); retry(row.id)" i18n="@@communication.retryButton">Retry</button>
   }
 </ng-template>

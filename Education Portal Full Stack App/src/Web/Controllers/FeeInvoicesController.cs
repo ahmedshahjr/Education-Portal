@@ -5,6 +5,7 @@ using EducationPortal.Application.Fees.Commands.SplitFeeInvoice;
 using EducationPortal.Application.Fees.Commands.VoidFeeInvoice;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
+using EducationPortal.Application.Fees.Queries.GetFeeInvoiceDetail;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,7 @@ public class FeeInvoicesController(
     SplitFeeInvoiceCommandHandler splitInvoice,
     AccrueLateFinesCommandHandler accrueLateFines,
     GetFeeInvoicePdfQueryHandler getInvoicePdf,
+    GetFeeInvoiceDetailQueryHandler getInvoiceDetail,
     VoidFeeInvoiceCommandHandler voidInvoice) : ApiControllerBase
 {
     [HttpGet]
@@ -30,6 +32,16 @@ public class FeeInvoicesController(
     {
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getInvoices.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("{id:guid}")]
+    [EndpointSummary("Get one fee invoice with its lines and receipts")]
+    [EndpointDescription("Returns the invoice header, its fee head lines and the receipts against it. Needs the Fees module with the View right on the invoice's campus.")]
+    public async Task<ActionResult<FeeInvoiceDetailDto>> GetFeeInvoice(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetFeeInvoiceDetailQuery { InvoiceId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getInvoiceDetail.Handle(query, cancellationToken));
     }
 
     [HttpGet("{id:guid}/pdf")]
