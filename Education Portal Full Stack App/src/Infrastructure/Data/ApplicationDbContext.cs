@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using System.Linq.Expressions;
 using System.Reflection;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Common;
@@ -188,11 +188,17 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();
 
+    public DbSet<HostelBuilding> HostelBuildings => Set<HostelBuilding>();
+
+    public DbSet<HostelRoom> HostelRooms => Set<HostelRoom>();
+
     public DbSet<StudentAchievement> StudentAchievements => Set<StudentAchievement>();
 
     public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
 
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+
+    public DbSet<BankPayout> BankPayouts => Set<BankPayout>();
 
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
 

@@ -1005,6 +1005,18 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to A fee schedule for this fee head, grade and year already exists in the campus.
         /// </summary>
+        /// <summary>
+        ///   Looks up a localized string similar to A payout with this reference is already recorded for the school.
+        /// </summary>
+        internal static string BankPayoutReferenceExists {
+            get {
+                return ResourceManager.GetString("BankPayoutReferenceExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A fee schedule for this fee head, grade and year already exists in the campus.
+        /// </summary>
         internal static string FeeScheduleExists {
             get {
                 return ResourceManager.GetString("FeeScheduleExists", resourceCulture);
@@ -2538,6 +2550,24 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string ClubOnAnotherCampus {
             get {
                 return ResourceManager.GetString("ClubOnAnotherCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A hostel building with this name already exists on the campus.
+        /// </summary>
+        internal static string HostelBuildingNameTaken {
+            get {
+                return ResourceManager.GetString("HostelBuildingNameTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A room with this number already exists in the building.
+        /// </summary>
+        internal static string HostelRoomNumberTaken {
+            get {
+                return ResourceManager.GetString("HostelRoomNumberTaken", resourceCulture);
             }
         }
         
