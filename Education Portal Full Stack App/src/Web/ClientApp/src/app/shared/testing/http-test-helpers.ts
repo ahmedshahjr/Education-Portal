@@ -1,8 +1,8 @@
 import { API_BASE_URL } from '../../web-api-client';
 import { RightsService } from '../../core/rights/rights.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { Type } from '@angular/core';
 
 /** A JSON response body, as the generated client reads it. */
@@ -19,8 +19,29 @@ export function moduleRights(module: string, ...grants: string[]) {
 /** The generated client reads each response asynchronously; let that finish, then draw the screen. */
 export async function settle(fixture: ComponentFixture<unknown>): Promise<void> {
   await fixture.whenStable();
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  // Wait until the screen stops changing, so data that arrives a few ticks late is drawn before the test looks.
+  let last = '';
+  let quiet = 0;
+  for (let tick = 0; tick < 200 && quiet < 5; tick++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    fixture.detectChanges();
+    const now = (fixture.nativeElement.textContent as string) ?? '';
+    quiet = now === last ? quiet + 1 : 0;
+    last = now;
+  }
   fixture.detectChanges();
+}
+
+/** Waits until one request matching `match` has been sent, then returns it (the request is not flushed). */
+export async function expectRequestEventually(http: HttpTestingController, match: (r: HttpRequest<unknown>) => boolean): Promise<TestRequest> {
+  for (let tick = 0; tick < 200; tick++) {
+    try {
+      return http.expectOne(match);
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  }
+  return http.expectOne(match);
 }
 
 /** The button whose text is exactly `text`, or undefined when the screen does not show it. */
