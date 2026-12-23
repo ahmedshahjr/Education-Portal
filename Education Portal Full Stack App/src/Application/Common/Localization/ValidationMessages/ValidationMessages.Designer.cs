@@ -1131,6 +1131,12 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
 
+        internal static string FeeHeadLedgerAccountInactive {
+            get {
+                return ResourceManager.GetString("FeeHeadLedgerAccountInactive", resourceCulture);
+            }
+        }
+
         internal static string FeesNeedCountry {
             get {
                 return ResourceManager.GetString("FeesNeedCountry", resourceCulture);

@@ -3116,6 +3116,8 @@
     "fees.schedule.colCampus": "الحرم",
     "fees.concession.colCampus": "الحرم",
     "fees.schedule.cloneNextYear": "نسخ إلى العام التالي",
-    "fees.schedule.cloned": "نُسخت جداول الرسوم إلى العام التالي."
+    "fees.schedule.cloned": "نُسخت جداول الرسوم إلى العام التالي.",
+    "fees.head.ledger": "حساب الدفتر المرتبط",
+    "fees.head.ledgerNone": "لا يوجد حساب بعد"
   }
 }

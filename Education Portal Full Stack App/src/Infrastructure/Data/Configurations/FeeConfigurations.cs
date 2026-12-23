@@ -9,6 +9,7 @@ public class FeeHeadConfiguration : IEntityTypeConfiguration<FeeHead>
     public void Configure(EntityTypeBuilder<FeeHead> builder)
     {
         builder.HasOne<School>().WithMany().HasForeignKey(f => f.SchoolId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(f => f.LedgerAccount).WithMany().HasForeignKey(f => f.LedgerAccountId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(f => f.Code).IsRequired().HasMaxLength(FeeHead.CodeMaxLength);
         builder.Property(f => f.Name).IsRequired().HasMaxLength(FeeHead.NameMaxLength);
