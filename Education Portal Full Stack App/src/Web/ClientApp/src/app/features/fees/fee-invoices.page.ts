@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -27,6 +28,7 @@ import {
 import {
   ACADEMIC_YEAR_MAX_LENGTH,
   BILLING_PERIOD_PATTERN,
+  canCollectInvoice,
   canSplitInvoice,
   canVoidInvoice,
   INVOICE_STATUSES,
@@ -64,6 +66,8 @@ export class FeeInvoicesPage {
   private readonly toast = inject(ToastService);
   private readonly document = inject(DOCUMENT);
   private readonly pdfCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('pdfCell');
+  private readonly collectCell = viewChild.required<TemplateRef<DataTableCellContext<FeeInvoiceDto>>>('collectCell');
+  private readonly router = inject(Router);
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -88,6 +92,7 @@ export class FeeInvoicesPage {
     { key: 'balance', header: $localize`:@@fees.column.balance:Balance`, valueFn: (i) => i.balance.toFixed(2), sortable: true },
     { key: 'status', header: $localize`:@@fees.column.status:Status`, valueFn: (i) => invoiceStatusLabel(i.status), sortable: true },
     { key: 'pdf', header: $localize`:@@fees.pdf.column:Invoice PDF`, sortable: false, cell: this.pdfCell() },
+    { key: 'collect', header: $localize`:@@fees.collect.column:Collect`, sortable: false, cell: this.collectCell() },
   ]);
 
   /** The billing form: the academic year and the billing period (YYYY-MM) to bill. */
@@ -231,6 +236,13 @@ export class FeeInvoicesPage {
         this.toast.error(error);
       },
     });
+  }
+
+  protected readonly canCollect = canCollectInvoice;
+
+  /** Opens the counter with this invoice chosen, so a clerk can take the payment (EDP-41). Only invoices with a balance can be collected. */
+  protected collect(invoice: FeeInvoiceDto): void {
+    void this.router.navigate(['/fees/counter'], { queryParams: { campus: invoice.campusId, invoice: invoice.id } });
   }
 
   /** Downloads the invoice as a PDF file (EDP-41). The server checks the campus and the View right. */
