@@ -3,11 +3,14 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
 using EducationPortal.Application.HrPayroll.Common;
+using EducationPortal.Application.HrPayroll.Queries.ExportPayrollBankFile;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRun;
 using EducationPortal.Application.HrPayroll.Queries.GetPayslip;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRuns;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
+using System.Globalization;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EducationPortal.Web.Controllers;
@@ -22,7 +25,8 @@ public class PayrollRunsController(
     PreparePayrollRunCommandHandler prepare,
     ApprovePayrollRunCommandHandler approve,
     GetPayslipQueryHandler getPayslip,
-    IPayslipRenderer payslipRenderer) : ApiControllerBase
+    IPayslipRenderer payslipRenderer,
+    ExportPayrollBankFileQueryHandler exportBankFile) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the payroll runs of a campus")]
@@ -76,5 +80,19 @@ public class PayrollRunsController(
         await rules.CheckAsync(query, cancellationToken);
         var payslip = await getPayslip.Handle(query, cancellationToken);
         return File(payslipRenderer.Render(payslip), "application/pdf", "payslip.pdf");
+    }
+
+    [HttpGet("{id:guid}/bank-file")]
+    [Produces("text/csv")]
+    [EndpointSummary("The bank transfer file of an approved run")]
+    [EndpointDescription("The CSV of each staff member's net pay and bank account in an approved payroll run. Every account is audited when it is read. Needs the HR & Payroll module and the Export right on the run's campus.")]
+    public async Task<IActionResult> GetBankFile(Guid id, [FromQuery] PayrollBankFileFormat format, CancellationToken cancellationToken)
+    {
+        var query = new ExportPayrollBankFileQuery { RunId = id, Format = format };
+        await rules.CheckAsync(query, cancellationToken);
+        var file = await exportBankFile.Handle(query, cancellationToken);
+        Response.Headers.CacheControl = "no-store"; // the file holds bank accounts: never cached
+        var month = file.BillingMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        return File(Encoding.UTF8.GetBytes(file.Csv), "text/csv; charset=utf-8", $"payroll-bank-{month}.csv");
     }
 }
