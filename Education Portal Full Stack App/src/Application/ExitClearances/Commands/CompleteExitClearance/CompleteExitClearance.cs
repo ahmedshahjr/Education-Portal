@@ -32,6 +32,8 @@ public class CompleteExitClearanceCommandValidator : AbstractValidator<CompleteE
 
 public class CompleteExitClearanceCommandHandler
 {
+    private const string SubstituteCancelReason = "The substitute left the school (exit completed).";
+
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
     private readonly TimeProvider _timeProvider;
@@ -77,6 +79,15 @@ public class CompleteExitClearanceCommandHandler
 
         // Sessions end before the exit is saved: if the sign-out fails, the exit stays open and nothing is lost.
         await _identityService.RevokeSessionsOfPersonAsync(exit.SchoolId, exit.StaffUserDetailsId);
+
+        // Cover the leaver gave for lessons on or after the exit date is cancelled, so no timetable duty is left with them (EDP-54).
+        var coverings = await _context.SubstituteAssignments
+            .Where(a => a.SubstituteUserDetailsId == exit.StaffUserDetailsId && a.Status == SubstitutionStatus.Covered && a.Date >= exit.ExitDate)
+            .ToListAsync(cancellationToken);
+        foreach (var covering in coverings)
+        {
+            covering.Cancel(SubstituteCancelReason);
+        }
 
         exit.Complete(_timeProvider.GetUtcNow());
         await _context.SaveChangesAsync(cancellationToken);
