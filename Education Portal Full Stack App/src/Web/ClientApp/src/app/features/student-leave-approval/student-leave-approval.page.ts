@@ -1,3 +1,4 @@
+import { finalize } from 'rxjs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -5,7 +6,6 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { finalize } from 'rxjs';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
 import { ToastService } from '../../shared/services/toast.service';
