@@ -1124,6 +1124,8 @@
     "fees.receipts.collectedBy": "Collected by",
     "fees.receipts.print": "Print",
     "fees.receipts.printAction": "Print",
+    "fees.aging.bucketCurrent": "Current, not yet due",
+    "fees.aging.bucket61Plus": "61 days or more overdue",
     "fees.status.paid": "Paid",
     "fees.status.partiallyPaid": "Partly paid",
     "fees.status.voided": "Voided",

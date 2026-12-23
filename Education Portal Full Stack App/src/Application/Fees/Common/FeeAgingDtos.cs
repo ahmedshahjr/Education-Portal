@@ -1,8 +1,8 @@
 namespace EducationPortal.Application.Fees.Common;
 
 /// <summary>
-/// One aging bucket: how many overdue invoices fall in it and their outstanding balance. Bucket is a fixed code:
-/// <c>1-30</c>, <c>31-60</c>, <c>61-90</c> or <c>91+</c> days past due. The screen names them.
+/// One aging bucket: how many invoices fall in it and their outstanding balance. Bucket is a fixed code: <c>current</c> (not yet
+/// due), or <c>1-30</c>, <c>31-60</c> or <c>61+</c> days past due. The screen names them.
 /// </summary>
 public record FeeAgingBucketDto(string Bucket, int Count, decimal Amount);
 
