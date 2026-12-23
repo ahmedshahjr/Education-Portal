@@ -5,6 +5,7 @@ import {
   TestRequest,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FinancialReportsPage } from './financial-reports.page';
 
@@ -63,7 +64,7 @@ describe('FinancialReportsPage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(FinancialReportsPage);
@@ -124,3 +125,67 @@ describe('FinancialReportsPage', () => {
     });
   });
 });
+
+describe('FinancialReportsPage opened from a chart account', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<FinancialReportsPage>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { queryParamMap: convertToParamMap({ account: 'a-5101' }) },
+          },
+        },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(FinancialReportsPage);
+    fixture.detectChanges();
+    http
+      .match((r) => r.url.startsWith('/api/Campuses'))
+      .forEach((r) => r.flush(json([])));
+  });
+
+  afterEach(() => {
+    http.verify();
+  });
+
+  it('runs the statement and opens the ledger of the account the chart asked for', async () => {
+    (await statementRequests(http)).forEach((r) => r.flush(json(TRIAL)));
+
+    let ledger: TestRequest[] = [];
+    await vi.waitFor(() => {
+      ledger = http.match((r) =>
+        r.url.startsWith('/api/FinancialStatements/accounts/a-5101/ledger'),
+      );
+      expect(ledger.length).toBeGreaterThan(0);
+    });
+    ledger.forEach((r) =>
+      r.flush(
+        json({
+          accountId: 'a-5101',
+          code: '5101',
+          name: 'Utilities',
+          type: 'Expense',
+          from: '2026-12-01',
+          to: '2026-12-31',
+          openingBalance: 0,
+          rows: [],
+          closingBalance: 500,
+        }),
+      ),
+    );
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('5101 Utilities');
+    });
+  });
+});
+

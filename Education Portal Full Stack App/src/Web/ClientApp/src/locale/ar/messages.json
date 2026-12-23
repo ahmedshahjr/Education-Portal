@@ -3164,6 +3164,7 @@
     "accounting.details": "التفاصيل",
     "accounting.addChild": "إضافة حساب فرعي",
     "accounting.viewLedger": "عرض دفتر الأستاذ",
+    "accounting.noPostingsForAccount": "لا توجد قيود مرحّلة لهذا الحساب في هذه الفترة.",
     "accounting.closeDetails": "إغلاق",
     "accounting.detailHeading": "تفاصيل الحساب",
     "accounting.detail.parent": "الحساب الرئيسي",

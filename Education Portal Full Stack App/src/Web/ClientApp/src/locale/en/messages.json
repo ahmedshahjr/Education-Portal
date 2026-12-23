@@ -3180,6 +3180,7 @@
     "accounting.details": "Details",
     "accounting.addChild": "Add child",
     "accounting.viewLedger": "View ledger",
+    "accounting.noPostingsForAccount": "This account has no posted vouchers in this period.",
     "accounting.closeDetails": "Close",
     "accounting.detailHeading": "Account details",
     "accounting.detail.parent": "Parent account",
