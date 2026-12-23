@@ -3104,6 +3104,22 @@
     "inventory.column.warrantyExpiry": "Warranty expiry",
     "inventory.custody.column.department": "Department",
     "attendance.filterStudent": "Student",
-    "attendance.filterAllStudents": "All students"
+    "attendance.filterAllStudents": "All students",
+    "dataLocks.colGroup": "Module group",
+    "dataLocks.group.admissions": "Admissions",
+    "dataLocks.group.students": "Students",
+    "dataLocks.group.attendance": "Attendance",
+    "dataLocks.group.exams": "Exams",
+    "dataLocks.group.fees": "Fees",
+    "dataLocks.group.accounting": "Accounting",
+    "dataLocks.group.hr": "HR and payroll",
+    "dataLocks.statusOpenUntil": "Temp unlocked until {$INTERPOLATION}",
+    "dataLocks.filterGroup": "Module group",
+    "dataLocks.filterState": "State",
+    "dataLocks.allGroups": "All groups",
+    "dataLocks.stateAll": "All",
+    "dataLocks.stateLocked": "Locked",
+    "dataLocks.stateUnlocked": "Unlocked",
+    "dataLocks.stateOpen": "Temp unlocked"
   }
 }

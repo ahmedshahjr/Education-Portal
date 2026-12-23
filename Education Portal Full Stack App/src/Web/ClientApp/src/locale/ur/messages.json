@@ -3088,6 +3088,22 @@
     "inventory.column.warrantyExpiry": "وارنٹی کی میعاد",
     "inventory.custody.column.department": "شعبہ",
     "attendance.filterStudent": "طالب علم",
-    "attendance.filterAllStudents": "تمام طلباء"
+    "attendance.filterAllStudents": "تمام طلباء",
+    "dataLocks.colGroup": "ماڈیول گروپ",
+    "dataLocks.group.admissions": "داخلے",
+    "dataLocks.group.students": "طلباء",
+    "dataLocks.group.attendance": "حاضری",
+    "dataLocks.group.exams": "امتحانات",
+    "dataLocks.group.fees": "فیسیں",
+    "dataLocks.group.accounting": "اکاؤنٹنگ",
+    "dataLocks.group.hr": "ایچ آر اور تنخواہ",
+    "dataLocks.statusOpenUntil": "عارضی طور پر کھلا {$INTERPOLATION} تک",
+    "dataLocks.filterGroup": "ماڈیول گروپ",
+    "dataLocks.filterState": "حالت",
+    "dataLocks.allGroups": "تمام گروپس",
+    "dataLocks.stateAll": "تمام",
+    "dataLocks.stateLocked": "بند",
+    "dataLocks.stateUnlocked": "کھلا",
+    "dataLocks.stateOpen": "عارضی طور پر کھلا"
   }
 }

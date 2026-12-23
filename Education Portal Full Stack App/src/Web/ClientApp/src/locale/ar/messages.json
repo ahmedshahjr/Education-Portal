@@ -3088,6 +3088,22 @@
     "inventory.column.warrantyExpiry": "انتهاء الضمان",
     "inventory.custody.column.department": "القسم",
     "attendance.filterStudent": "الطالب",
-    "attendance.filterAllStudents": "كل الطلاب"
+    "attendance.filterAllStudents": "كل الطلاب",
+    "dataLocks.colGroup": "مجموعة الوحدة",
+    "dataLocks.group.admissions": "القبول",
+    "dataLocks.group.students": "الطلاب",
+    "dataLocks.group.attendance": "الحضور",
+    "dataLocks.group.exams": "الامتحانات",
+    "dataLocks.group.fees": "الرسوم",
+    "dataLocks.group.accounting": "المحاسبة",
+    "dataLocks.group.hr": "الموارد البشرية والرواتب",
+    "dataLocks.statusOpenUntil": "فتح مؤقت حتى {$INTERPOLATION}",
+    "dataLocks.filterGroup": "مجموعة الوحدة",
+    "dataLocks.filterState": "الحالة",
+    "dataLocks.allGroups": "كل المجموعات",
+    "dataLocks.stateAll": "الكل",
+    "dataLocks.stateLocked": "مقفل",
+    "dataLocks.stateUnlocked": "غير مقفل",
+    "dataLocks.stateOpen": "مفتوح مؤقتا"
   }
 }

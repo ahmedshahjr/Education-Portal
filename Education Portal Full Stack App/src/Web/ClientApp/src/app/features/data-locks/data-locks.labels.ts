@@ -1,5 +1,6 @@
 import { DataLockSection, PeriodLockChangeKind } from '../../web-api-client';
 
+
 /** The translated name of each lock section (EDP-6). Every section is named here, so a new section is a compile error. */
 export function sectionLabel(section: DataLockSection): string {
   switch (section) {
@@ -55,5 +56,38 @@ export function changeKindLabel(kind: PeriodLockChangeKind): string {
       return $localize`:@@dataLocks.changeUnlock:Temporary unlock granted`;
     case PeriodLockChangeKind.ManuallyRelocked:
       return $localize`:@@dataLocks.changeRelock:Closed again`;
+  }
+}
+
+/** The module group a lock section belongs to, for grouping and the module group filter (EDP-6). */
+export function moduleGroupLabel(section: DataLockSection): string {
+  switch (section) {
+    case DataLockSection.AdmissionsEnquiries:
+    case DataLockSection.AdmissionsDecisions:
+      return $localize`:@@dataLocks.group.admissions:Admissions`;
+    case DataLockSection.StudentsJoining:
+    case DataLockSection.StudentsProfile:
+    case DataLockSection.StudentsEnrolments:
+    case DataLockSection.StudentsWithdrawals:
+      return $localize`:@@dataLocks.group.students:Students`;
+    case DataLockSection.AttendanceStudentDaily:
+    case DataLockSection.AttendanceStudentLeaves:
+      return $localize`:@@dataLocks.group.attendance:Attendance`;
+    case DataLockSection.ExamsMarkSheets:
+    case DataLockSection.ExamsPublishing:
+    case DataLockSection.ExamsPromotions:
+      return $localize`:@@dataLocks.group.exams:Exams`;
+    case DataLockSection.FeesBilling:
+    case DataLockSection.FeesConcessions:
+    case DataLockSection.FeesCollection:
+      return $localize`:@@dataLocks.group.fees:Fees`;
+    case DataLockSection.AccountingVouchers:
+    case DataLockSection.AccountingReconciliation:
+      return $localize`:@@dataLocks.group.accounting:Accounting`;
+    case DataLockSection.HrStaffAttendanceAndLeaves:
+    case DataLockSection.HrPayrollRuns:
+      return $localize`:@@dataLocks.group.hr:HR and payroll`;
+    default:
+      throw new Error(`Unknown lock section ${String(section)}`);
   }
 }
