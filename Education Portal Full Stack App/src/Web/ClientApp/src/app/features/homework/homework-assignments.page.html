@@ -96,6 +96,33 @@
           <mat-label i18n="@@homework.filterDueTo">Due to</mat-label>
           <input matInput type="date" [value]="dueTo()" (input)="dueTo.set($any($event.target).value)" dir="ltr" />
         </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.filterCampus">Campus</mat-label>
+          <mat-select [value]="campusFilter()" (selectionChange)="campusFilter.set($event.value)">
+            <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
+            @for (campus of campusChoices(); track campus) {
+              <mat-option [value]="campus">{{ campus }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.filterGradeSection">Grade / Section</mat-label>
+          <mat-select [value]="gradeSectionFilter()" (selectionChange)="gradeSectionFilter.set($event.value)">
+            <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
+            @for (choice of gradeSectionChoices(); track choice) {
+              <mat-option [value]="choice">{{ choice }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.filterSubject">Subject</mat-label>
+          <mat-select [value]="subjectFilter()" (selectionChange)="subjectFilter.set($event.value)">
+            <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
+            @for (subject of subjectChoices(); track subject) {
+              <mat-option [value]="subject">{{ subject }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
       </div>
 
       <app-data-table
