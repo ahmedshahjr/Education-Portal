@@ -135,6 +135,7 @@ public class PublicSiteTests : TestBase
     {
         campusId,
         level = "Nursery",
+        dateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-4),
         childName = "Ali Khan",
         parentName = "Sara Khan",
         phone = Phone,

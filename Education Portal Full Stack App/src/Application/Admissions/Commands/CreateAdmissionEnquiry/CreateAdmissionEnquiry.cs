@@ -1,3 +1,4 @@
+using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -21,6 +22,9 @@ public record CreateAdmissionEnquiryCommand
 
     public EnquiryChannel Channel { get; init; }
 
+    /// <summary>The child's date of birth. Required; the child must be 3 to 30 years old on the day of submission (EDP-28).</summary>
+    public DateOnly DateOfBirth { get; init; }
+
     public string ChildName { get; init; } = string.Empty;
 
     public string ParentName { get; init; } = string.Empty;
@@ -34,11 +38,18 @@ public record CreateAdmissionEnquiryCommand
 
 public class CreateAdmissionEnquiryCommandValidator : AbstractValidator<CreateAdmissionEnquiryCommand>
 {
-    public CreateAdmissionEnquiryCommandValidator()
+    public CreateAdmissionEnquiryCommandValidator(TimeProvider timeProvider)
     {
         RuleFor(c => c.CampusId).NotEmpty();
         RuleFor(c => c.Channel).Must(c => c is EnquiryChannel.Phone or EnquiryChannel.InPerson)
             .WithMessage(_ => ValidationMessages.EnquiryChannelNotRecordedHere);
+        RuleFor(c => c.DateOfBirth)
+            .NotEqual(default(DateOnly))
+            .WithMessage(_ => ValidationMessages.EnquiryDateOfBirthRequired);
+        RuleFor(c => c.DateOfBirth)
+            .Must(dob => AdmissionEnquiry.IsChildAgeInRange(dob, DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime)))
+            .WithMessage(_ => ValidationMessages.EnquiryChildAgeOutOfRange)
+            .When(c => c.DateOfBirth != default);
         RuleFor(c => c.ChildName).NotEmpty().MaximumLength(AdmissionEnquiry.NameMaxLength);
         RuleFor(c => c.ParentName).NotEmpty().MaximumLength(AdmissionEnquiry.NameMaxLength);
         RuleFor(c => c.Phone).NotEmpty().MaximumLength(ContactRules.PhoneMaxLength);
@@ -66,11 +77,16 @@ public class CreateAdmissionEnquiryCommandHandler
         await _campusAccess.EnsureCampusAsync(campus.Id, ModuleCode.Admissions, AccessRight.Create, cancellationToken);
 
         var now = _timeProvider.GetUtcNow();
+        await EnquiryIntake.EnsureNoOpenDuplicateAsync(_context, campus.SchoolId, request.Phone, request.ChildName, cancellationToken);
+        var code = await EnquiryIntake.NextCodeAsync(_context, campus.SchoolId, now, cancellationToken);
+
         var enquiry = AdmissionEnquiry.Create(
             campus.SchoolId,
             campus.Id,
+            code,
             request.Level,
             request.Channel,
+            request.DateOfBirth,
             request.ChildName,
             request.ParentName,
             request.Phone,
