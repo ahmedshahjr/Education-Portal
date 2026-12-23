@@ -63,15 +63,15 @@ export function voucherDateKey(value: Date | string): string {
 /** True when a voucher passes every filter that is set: number or narration, type, status, source, campus and date range. */
 export function voucherMatches(voucher: JournalVoucherDto, filter: VoucherFilter): boolean {
   const search = filter.search.trim().toLowerCase();
-  const date = voucherDateKey(voucher.entryDate);
+  const day = voucherDateKey(voucher.entryDate);
   return (
     (search === '' || voucher.number.toLowerCase().includes(search) || voucher.narration.toLowerCase().includes(search)) &&
     (filter.type === null || voucher.type === filter.type) &&
     (filter.status === null || voucher.status === filter.status) &&
     (filter.source === null || voucher.source === filter.source) &&
     (filter.campusId === null || voucher.campusId === filter.campusId) &&
-    (filter.from === '' || date >= filter.from) &&
-    (filter.to === '' || date <= filter.to)
+    (filter.from === '' || day >= filter.from) &&
+    (filter.to === '' || day <= filter.to)
   );
 }
 
