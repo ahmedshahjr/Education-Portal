@@ -2210,6 +2210,24 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("PayslipRunNotApproved", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Only an approved payroll run can be marked as disbursed.
+        /// </summary>
+        internal static string PayrollRunNotApprovedForDisbursement {
+            get {
+                return ResourceManager.GetString("PayrollRunNotApprovedForDisbursement", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This payroll run has already been disbursed.
+        /// </summary>
+        internal static string PayrollRunAlreadyDisbursed {
+            get {
+                return ResourceManager.GetString("PayrollRunAlreadyDisbursed", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to The bank file is available only after the payroll run is approved.

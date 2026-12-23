@@ -237,4 +237,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A dual-payment sync conflict was resolved (EDP-22). Records the conflict's id and the resolution, never the reason.</summary>
     SyncConflictResolved = 81,
+
+    /// <summary>An approved payroll run was marked as disbursed (EDP-59). Records the run's id, never the amounts or the bank accounts.</summary>
+    PayrollRunDisbursed = 82,
 }
