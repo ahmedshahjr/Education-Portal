@@ -1954,6 +1954,24 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("DataLockReasonRequired", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Give the reason for changing a verified identity number.
+        /// </summary>
+        internal static string IdentityOverrideReasonRequired {
+            get {
+                return ResourceManager.GetString("IdentityOverrideReasonRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This person has no identity number to verify.
+        /// </summary>
+        internal static string IdentityNumberNotSet {
+            get {
+                return ResourceManager.GetString("IdentityNumberNotSet", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to This person already has this clearance recorded..

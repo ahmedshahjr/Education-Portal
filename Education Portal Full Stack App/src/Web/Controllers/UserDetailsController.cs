@@ -10,6 +10,7 @@ using EducationPortal.Application.Users.Commands.SetAccountRoles;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Application.Users.Commands.UnmaskIdentityNumber;
 using EducationPortal.Application.Users.Commands.UpdateUserDetails;
+using EducationPortal.Application.Users.Commands.VerifyIdentityNumber;
 using EducationPortal.Application.Users.Dtos;
 using EducationPortal.Application.Users.Queries.GetAccountRoles;
 using EducationPortal.Application.Users.Queries.GetPersonCampuses;
@@ -31,6 +32,7 @@ public class UserDetailsController(
     GetUserDetailsQueryHandler getUserDetails,
     CreateUserDetailsCommandHandler createUserDetails,
     UpdateUserDetailsCommandHandler updateUserDetails,
+    VerifyIdentityNumberCommandHandler verifyIdentityNumber,
     DeleteUserDetailsCommandHandler deleteUserDetails,
     GetChildrenQueryHandler getChildren,
     LinkStudentCommandHandler linkStudent,
@@ -74,6 +76,19 @@ public class UserDetailsController(
         var request = command with { Id = id };
         await rules.CheckAsync(request, cancellationToken);
         await updateUserDetails.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/identity-number/verify")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Verify a person's identity number")]
+    [EndpointDescription("Marks the person's identity number as checked against the document. Stores who verified it and when, never the number. A person needs the Edit right in Staff; a student needs the Edit right in Students. Needs the Staff module.")]
+    public async Task<IActionResult> VerifyIdentityNumber(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new VerifyIdentityNumberCommand { Id = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await verifyIdentityNumber.Handle(command, cancellationToken);
         return NoContent();
     }
 

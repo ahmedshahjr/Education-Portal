@@ -964,4 +964,10 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>A homework takes at most three files. Remove one before you upload another.</value>
   </data>
+  <data name="IdentityOverrideReasonRequired" xml:space="preserve">
+    <value>Give the reason for changing a verified identity number.</value>
+  </data>
+  <data name="IdentityNumberNotSet" xml:space="preserve">
+    <value>This person has no identity number to verify.</value>
+  </data>
 </root>
