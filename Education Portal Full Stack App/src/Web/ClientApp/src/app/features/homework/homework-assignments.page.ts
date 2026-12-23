@@ -283,6 +283,7 @@ export class HomeworkAssignmentsPage {
               studentId,
               firstName: row.firstName,
               lastName: row.lastName,
+              rollNumber: row.rollNumber,
               score: saved.score ?? undefined,
               feedback: saved.feedback.trim() || undefined,
               submittedAt: row.submittedAt,

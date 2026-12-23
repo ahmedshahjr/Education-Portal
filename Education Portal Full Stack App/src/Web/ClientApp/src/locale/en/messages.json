@@ -2554,6 +2554,7 @@
     "homework.gradeMaxMarks": "Max marks: {$INTERPOLATION}",
     "homework.notScoredGrade": "This homework is not scored, so it cannot be graded.",
     "homework.noStudents": "No students are enrolled in this class yet.",
+    "homework.colRollNumber": "Roll #",
     "homework.colStudent": "Student",
     "homework.colScore": "Score",
     "homework.colFeedback": "Feedback",

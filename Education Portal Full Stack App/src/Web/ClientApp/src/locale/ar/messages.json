@@ -2554,6 +2554,7 @@
     "homework.gradeMaxMarks": "الدرجة القصوى: {$INTERPOLATION}",
     "homework.notScoredGrade": "هذا الواجب غير مُقيَّم، لذلك لا يمكن تقييمه.",
     "homework.noStudents": "لا يوجد طلاب مسجلون في هذا الصف بعد.",
+    "homework.colRollNumber": "رقم الدرجة",
     "homework.colStudent": "الطالب",
     "homework.colScore": "الدرجة",
     "homework.colFeedback": "الملاحظات",

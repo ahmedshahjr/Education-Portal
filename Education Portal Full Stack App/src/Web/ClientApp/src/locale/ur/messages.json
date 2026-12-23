@@ -2554,6 +2554,7 @@
     "homework.gradeMaxMarks": "زیادہ سے زیادہ نمبر: {$INTERPOLATION}",
     "homework.notScoredGrade": "اس ہوم ورک کے نمبر نہیں ہیں، اس لیے اسے نمبر نہیں دیے جا سکتے۔",
     "homework.noStudents": "اس کلاس میں ابھی کوئی طالب علم داخل نہیں ہے۔",
+    "homework.colRollNumber": "رول نمبر",
     "homework.colStudent": "طالب علم",
     "homework.colScore": "نمبر",
     "homework.colFeedback": "رائے",

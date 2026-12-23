@@ -2257,6 +2257,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("RollNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
@@ -2273,13 +2277,15 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasAlternateKey("PublicId");
 
-                    b.HasIndex("ClassOfferingId");
-
                     b.HasIndex("PreviousEnrolmentId");
 
                     b.HasIndex("Status");
 
                     b.HasIndex("StudentUserDetailsId");
+
+                    b.HasIndex("ClassOfferingId", "RollNumber")
+                        .IsUnique()
+                        .HasFilter("\"RollNumber\" IS NOT NULL");
 
                     b.HasIndex("TenantId", "SchoolId");
 
@@ -10516,6 +10522,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 21,
                             Name = "Clubs"
+                        },
+                        new
+                        {
+                            Id = 22,
+                            Name = "OfflineSync"
                         });
                 });
 

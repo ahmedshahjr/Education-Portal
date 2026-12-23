@@ -188,6 +188,7 @@
           <table class="mm-hw__table">
             <thead>
               <tr>
+                <th i18n="@@homework.colRollNumber">Roll #</th>
                 <th i18n="@@homework.colStudent">Student</th>
                 <th i18n="@@homework.colSubmitted">Handed in</th>
                 <th i18n="@@homework.colFile">File</th>
@@ -199,6 +200,7 @@
             <tbody>
               @for (row of rows; track row.studentId) {
                 <tr>
+                  <td dir="ltr">{{ row.rollNumber ?? '—' }}</td>
                   <td>{{ row.firstName }} {{ row.lastName }}</td>
                   <td>{{ submittedLabel(row) }}</td>
                   <td>

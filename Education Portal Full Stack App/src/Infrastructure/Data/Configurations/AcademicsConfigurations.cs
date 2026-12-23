@@ -52,6 +52,11 @@ public class EnrolmentConfiguration : IEntityTypeConfiguration<Enrolment>
 
         // A student is enrolled in a class once.
         builder.HasIndex(e => new { e.SchoolId, e.StudentUserDetailsId, e.ClassOfferingId }).IsUnique();
+
+        builder.Property(e => e.RollNumber).HasMaxLength(Enrolment.RollNumberMaxLength);
+
+        // A roll number is unique within its class. Students without one do not take part.
+        builder.HasIndex(e => new { e.ClassOfferingId, e.RollNumber }).IsUnique().HasFilter("\"RollNumber\" IS NOT NULL");
     }
 }
 

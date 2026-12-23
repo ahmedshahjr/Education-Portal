@@ -141,8 +141,8 @@ describe('HomeworkAssignmentsPage', () => {
       });
 
     const roster = [
-      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', score: 7, feedback: 'Good', submittedAt: new Date('2026-12-22T10:00:00Z'), files: [{ id: 'f1', fileName: 'ali.pdf', contentType: 'application/pdf', sizeBytes: 10 }] },
-      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', score: undefined, feedback: undefined, submittedAt: undefined, files: [] },
+      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', rollNumber: '12A', score: 7, feedback: 'Good', submittedAt: new Date('2026-12-22T10:00:00Z'), files: [{ id: 'f1', fileName: 'ali.pdf', contentType: 'application/pdf', sizeBytes: 10 }] },
+      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', rollNumber: undefined, score: undefined, feedback: undefined, submittedAt: undefined, files: [] },
     ];
 
     async function openRoster() {
@@ -170,6 +170,13 @@ describe('HomeworkAssignmentsPage', () => {
 
       expect(rowOf(ctx.element, 'Ali Khan').querySelector('input')?.value).toBe('7');
       expect(rowOf(ctx.element, 'Sara Ahmed').querySelector('input')?.value).toBe('');
+    });
+
+    it('shows the roll number of each student, or a dash when none is given', async () => {
+      const ctx = await openRoster();
+
+      expect(rowOf(ctx.element, 'Ali Khan').querySelector('td')?.textContent?.trim()).toBe('12A');
+      expect(rowOf(ctx.element, 'Sara Ahmed').querySelector('td')?.textContent?.trim()).toBe('—');
     });
 
     it('shows when each student handed in and offers the file only where one was uploaded', async () => {
