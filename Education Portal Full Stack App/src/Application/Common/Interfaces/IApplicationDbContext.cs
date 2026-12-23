@@ -112,6 +112,10 @@ public interface IApplicationDbContext
 
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }
 
+    DbSet<HostelBuilding> HostelBuildings { get; }
+
+    DbSet<HostelRoom> HostelRooms { get; }
+
     DbSet<Assignment> Assignments { get; }
 
     DbSet<AssignmentSubmission> AssignmentSubmissions { get; }

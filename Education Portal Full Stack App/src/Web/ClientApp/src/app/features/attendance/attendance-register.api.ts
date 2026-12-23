@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { API_BASE_URL, AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto } from '../../web-api-client';
+import { API_BASE_URL, AttendanceCorrectionDto, AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto } from '../../web-api-client';
 
 /** One student's mark, as the save sends it. */
 export interface AttendanceMarkRequest {
@@ -36,15 +36,6 @@ export class AttendanceRegisterApi {
   /** Locks or unlocks a saved register so teachers cannot change it (EDP-34). An unlock carries its reason. Needs the Approve right. */
   setRegisterLock(registerId: string, locked: boolean, reason?: string): Observable<void> {
     return this.http.put<void>(`${this.baseUrl}/api/AttendanceRegisters/lock`, { registerId, locked, reason }).pipe(map(() => undefined));
-  }
-
-  /** The lock and unlock history of a course, newest first, with the unlock reasons (EDP-34). */
-  listLockHistory(courseId: string | null): Observable<AttendanceLockChangeDto[]> {
-    let params = new HttpParams();
-    if (courseId) params = params.set('courseId', courseId);
-    return this.http
-      .get<unknown[]>(`${this.baseUrl}/api/AttendanceRegisters/lock-history`, { params })
-      .pipe(map((rows) => rows.map((row) => AttendanceLockChangeDto.fromJS(row))));
   }
 
   /** The correction audit log of a course, newest first (EDP-34). */
