@@ -17,6 +17,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import {
   FeeInvoiceDto,
   FeeInvoiceStatus,
+  FeeReceiptDto,
   MyChildFeeInvoiceDto,
   MyChildFeesDto,
   PaymentMethod,
@@ -103,6 +104,10 @@ export class MyChildrenPage {
   protected readonly selectedInvoice = signal<MyChildFeeInvoiceDto | null>(null);
   protected readonly invoiceError = signal<string | null>(null);
   protected readonly pdfError = signal<string | null>(null);
+  /** The receipt opened in the read-only detail panel (EDP-66). */
+  protected readonly selectedReceipt = signal<FeeReceiptDto | null>(null);
+  protected readonly receiptError = signal<string | null>(null);
+  protected readonly receiptPdfError = signal<string | null>(null);
   protected readonly leaves = signal<readonly MyChildLeaveRequestDto[] | null>(null);
   protected readonly leavesError = signal<string | null>(null);
   protected readonly leaveSaveError = signal<string | null>(null);
@@ -147,6 +152,9 @@ export class MyChildrenPage {
     this.selectedInvoice.set(null);
     this.invoiceError.set(null);
     this.pdfError.set(null);
+    this.selectedReceipt.set(null);
+    this.receiptError.set(null);
+    this.receiptPdfError.set(null);
     this.results.set(null);
     this.resultsError.set(null);
     this.timetable.set(null);
@@ -311,6 +319,44 @@ export class MyChildrenPage {
       },
       error: (error: unknown) => this.pdfError.set(problemMessages(error)[0]),
     });
+  }
+
+  /** Downloads one receipt of the selected child as a PDF. The server refuses a receipt of a child not linked to the parent. */
+  protected downloadReceipt(receipt: FeeReceiptDto): void {
+    this.receiptPdfError.set(null);
+    this.parents.getMyChildFeeReceiptPdf(receipt.id).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file.data);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${receipt.number}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (error: unknown) => this.receiptPdfError.set(problemMessages(error)[0]),
+    });
+  }
+
+  /** Opens one receipt for the selected child, read only. A late reply for another child is ignored. */
+  protected openReceipt(childId: string, receipt: FeeReceiptDto): void {
+    this.receiptError.set(null);
+    this.selectedReceipt.set(null);
+    this.parents.getMyChildFeeReceipt(childId, receipt.id).subscribe({
+      next: (detail) => this.ifSelected(childId, () => this.selectedReceipt.set(detail)),
+      error: (error: unknown) => this.ifSelected(childId, () => this.receiptError.set(problemMessages(error)[0])),
+    });
+  }
+
+  protected closeReceipt(): void {
+    this.selectedReceipt.set(null);
+    this.receiptError.set(null);
+  }
+
+  /** The receipt status as the parent reads it: a reversed receipt says so (EDP-66). */
+  protected receiptStatusLabel(receipt: FeeReceiptDto): string {
+    return receipt.reversed
+      ? $localize`:@@myChildren.receiptReversed:Reversed`
+      : $localize`:@@myChildren.receiptValid:Valid`;
   }
 
   private ifSelected(childId: string, apply: () => void): void {
