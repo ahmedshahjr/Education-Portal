@@ -1,0 +1,113 @@
+<section class="posting-queue-page">
+  <header class="posting-queue-page__header">
+    <h1 i18n="@@postingQueue.title">Sub-ledger posting queue</h1>
+    <p i18n="@@postingQueue.intro">Fee postings to the general ledger. A failed posting keeps its reason and is posted again by the next run, or now with the retry.</p>
+  </header>
+
+  @if (errors().length) {
+  <div class="posting-queue-page__errors" role="alert">
+    @for (error of errors(); track error) {
+    <p>{{ error }}</p>
+    }
+  </div>
+  }
+
+  <mat-card appearance="outlined" class="posting-queue-page__card">
+    <div class="posting-queue-page__filters">
+      <mat-form-field>
+        <mat-label i18n="@@postingQueue.filter.campus">Campus</mat-label>
+        <mat-select [value]="campusFilter()" (valueChange)="campusFilter.set($event); load()">
+          <mat-option [value]="null" i18n="@@postingQueue.filter.all">All</mat-option>
+          @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@postingQueue.filter.status">Status</mat-label>
+        <mat-select [value]="statusFilter()" (valueChange)="statusFilter.set($event); load()">
+          <mat-option [value]="null" i18n="@@postingQueue.filter.all">All</mat-option>
+          @for (status of statuses; track status) {
+          <mat-option [value]="status">{{ status }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@postingQueue.filter.from">From</mat-label>
+        <input matInput type="date" [value]="fromDate()" (change)="fromDate.set($any($event.target).value); load()" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@postingQueue.filter.to">To</mat-label>
+        <input matInput type="date" [value]="toDate()" (change)="toDate.set($any($event.target).value); load()" />
+      </mat-form-field>
+      <button mat-stroked-button type="button" [disabled]="retrying()" (click)="retryFailed()" i18n="@@postingQueue.retryFailed">Retry failed</button>
+    </div>
+
+    @if (message()) {
+    <p class="posting-queue-page__message" role="status">{{ message() }}</p>
+    }
+
+    @if (postings().length === 0) {
+    <p class="posting-queue-page__hint" i18n="@@postingQueue.empty">No postings match these filters.</p>
+    } @else {
+    <table class="posting-queue-page__table">
+      <thead>
+        <tr>
+          <th scope="col" i18n="@@postingQueue.col.eventId">Event ID</th>
+          <th scope="col" i18n="@@postingQueue.col.campus">Campus</th>
+          <th scope="col" i18n="@@postingQueue.col.source">Source</th>
+          <th scope="col" i18n="@@postingQueue.col.eventType">Event type</th>
+          <th scope="col" i18n="@@postingQueue.col.queuedAt">Queued at</th>
+          <th scope="col" i18n="@@postingQueue.col.status">Status</th>
+          <th scope="col" i18n="@@postingQueue.col.attempts">Retries</th>
+          <th scope="col" i18n="@@postingQueue.col.voucher">Voucher</th>
+          <th scope="col">
+            <span class="visually-hidden" i18n="@@postingQueue.col.actions">Actions</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (posting of postings(); track posting.id) {
+        <tr>
+          <td>{{ posting.id.slice(0, 8) }}</td>
+          <td>{{ campusName(posting.campusId) }}</td>
+          <td>{{ posting.source }}</td>
+          <td>{{ posting.eventType }}</td>
+          <td>{{ posting.createdAt | localDate: 'short' }}</td>
+          <td>{{ posting.status }}</td>
+          <td>{{ posting.attempts }}</td>
+          <td>{{ posting.voucherNumber ?? '—' }}</td>
+          <td>
+            <button mat-button type="button" (click)="open(posting)" i18n="@@postingQueue.details">Details</button>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    }
+
+    @if (selected(); as posting) {
+    <section class="posting-queue-page__details" aria-labelledby="posting-detail-heading">
+      <div class="posting-queue-page__header-row">
+        <h2 id="posting-detail-heading" i18n="@@postingQueue.detailHeading">Posting {{ posting.id }}</h2>
+        <button mat-button type="button" (click)="closeDetails()" i18n="@@postingQueue.closeDetails">Close</button>
+      </div>
+      <dl class="posting-queue-page__facts">
+        <dt i18n="@@postingQueue.col.source">Source</dt>
+        <dd>{{ posting.source }}</dd>
+        <dt i18n="@@postingQueue.col.eventType">Event type</dt>
+        <dd>{{ posting.eventType }}</dd>
+        <dt i18n="@@postingQueue.col.status">Status</dt>
+        <dd>{{ posting.status }}</dd>
+        <dt i18n="@@postingQueue.col.attempts">Retries</dt>
+        <dd>{{ posting.attempts }}</dd>
+        <dt i18n="@@postingQueue.col.voucher">Voucher</dt>
+        <dd>{{ posting.voucherNumber ?? '—' }}</dd>
+        <dt i18n="@@postingQueue.lastError">Last error</dt>
+        <dd>{{ posting.lastError ?? '—' }}</dd>
+      </dl>
+      <p class="posting-queue-page__hint" i18n="@@postingQueue.noPersonalData">This summary holds no personal data: the student and the invoice are not shown here.</p>
+    </section>
+    }
+  </mat-card>
+</section>
