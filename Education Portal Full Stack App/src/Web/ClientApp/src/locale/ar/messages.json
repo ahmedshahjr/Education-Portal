@@ -650,6 +650,8 @@
     "dashboard.kpi.viewAll": "جميع البطاقات",
     "dashboard.kpi.viewPrincipal": "المدير",
     "dashboard.kpi.viewAccountant": "المحاسب",
+    "dashboard.kpi.pendingLeaves": "طلبات إجازة بانتظار القرار",
+    "dashboard.kpi.viewHrManager": "مدير الموارد البشرية",
     "dashboard.kpi.feesCollected": "الرسوم المحصلة",
     "dashboard.kpi.periodFrom": "من",
     "dashboard.kpi.periodTo": "إلى",

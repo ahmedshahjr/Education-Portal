@@ -666,6 +666,8 @@
     "dashboard.kpi.viewAll": "All cards",
     "dashboard.kpi.viewPrincipal": "Principal",
     "dashboard.kpi.viewAccountant": "Accountant",
+    "dashboard.kpi.pendingLeaves": "Leave requests waiting",
+    "dashboard.kpi.viewHrManager": "HR manager",
     "dashboard.kpi.feesCollected": "Fees collected",
     "dashboard.kpi.periodFrom": "From",
     "dashboard.kpi.periodTo": "To",

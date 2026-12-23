@@ -650,6 +650,8 @@
     "dashboard.kpi.viewAll": "تمام کارڈز",
     "dashboard.kpi.viewPrincipal": "پرنسپل",
     "dashboard.kpi.viewAccountant": "اکاؤنٹنٹ",
+    "dashboard.kpi.pendingLeaves": "چھٹی کی درخواستیں منتظر",
+    "dashboard.kpi.viewHrManager": "ایچ آر مینیجر",
     "dashboard.kpi.feesCollected": "وصول شدہ فیس",
     "dashboard.kpi.periodFrom": "از",
     "dashboard.kpi.periodTo": "تک",

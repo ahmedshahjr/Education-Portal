@@ -144,6 +144,28 @@ describe('DashboardKpisComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.mm-kpi-label')?.textContent).toContain('Fees collected');
   });
 
+  it('asks the server for the HR manager card set and shows the pending leave requests', async () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [studentsCard, staffCard], moneyCards: [] });
+    answerCampuses();
+
+    fixture.componentInstance['chooseView']('HrManager');
+
+    const sent = http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis'));
+    expect(sent.request.params.get('view')).toBe('HrManager');
+    sent.flush({
+      cards: [
+        { key: 'active-staff', module: 'Staff', value: 12, byCampus: [] },
+        { key: 'pending-leaves', module: 'HrPayroll', value: 3, byCampus: [] },
+      ],
+      moneyCards: [],
+    });
+    fixture.detectChanges();
+    const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.mm-kpi-label')).map((el) => el.textContent ?? '');
+    expect(labels.some((text) => text.includes('Leave requests waiting'))).toBe(true);
+  });
+
   it('shows the empty message when the user may see no card', async () => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();
