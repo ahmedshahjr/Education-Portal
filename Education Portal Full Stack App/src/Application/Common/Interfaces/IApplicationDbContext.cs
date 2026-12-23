@@ -1,4 +1,4 @@
-﻿using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Entities;
 
 namespace EducationPortal.Application.Common.Interfaces;
 
@@ -218,6 +218,8 @@ public interface IApplicationDbContext
     DbSet<LedgerAccount> LedgerAccounts { get; }
 
     DbSet<JournalEntry> JournalEntries { get; }
+
+    DbSet<BankPayout> BankPayouts { get; }
 
     DbSet<JournalLine> JournalLines { get; }
 

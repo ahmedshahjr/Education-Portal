@@ -1746,6 +1746,16 @@
       <FileName>Enums\PayrollBankFileFormat.cs</FileName>
     </TypeIdentifier>
   </Enum>
+<<<<<<< HEAD
+  <Class Name="EducationPortal.Domain.Entities.BankPayout" Collapsed="true">
+    <Position X="0.5" Y="129.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\BankPayout.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+=======
+>>>>>>> origin/development
 >>>>>>> origin/development
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

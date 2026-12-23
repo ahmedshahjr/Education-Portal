@@ -1,4 +1,4 @@
-﻿using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data.Lookups;
 using EducationPortal.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -96,6 +96,7 @@ public static class DatabaseSchemas
         [typeof(FeeConcession)] = Fees,
         [typeof(LedgerAccount)] = Accounting,
         [typeof(JournalEntry)] = Accounting,
+        [typeof(BankPayout)] = Accounting,
         [typeof(JournalLine)] = Accounting,
 
         [typeof(FeeHead)] = Fees,
