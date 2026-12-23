@@ -68,7 +68,9 @@ export class YearEndPromotionsPage {
         (this.yearFilter() === null || c.academicYear === this.yearFilter()),
     ),
   );
-  protected readonly academicYears = computed(() => [...new Set(this.classes().map((c) => c.academicYear))].sort());
+  protected readonly academicYears = computed(() =>
+    [...new Set(this.classes().map((c) => c.academicYear))].sort((a, b) => a.localeCompare(b)),
+  );
   protected readonly sourceId = signal<string | null>(null);
   protected readonly promoteToId = signal<string | null>(null);
   protected readonly repeatInId = signal<string | null>(null);
