@@ -2748,6 +2748,15 @@
     "communication.broadcastsHeading": "Past broadcasts",
     "communication.searchBroadcasts": "Search broadcasts...",
     "communication.broadcastsEmpty": "No broadcasts yet",
-    "communication.broadcastsEmptyDescription": "Broadcasts you send appear here, with who they reached and how they were delivered."
+    "communication.broadcastsEmptyDescription": "Broadcasts you send appear here, with who they reached and how they were delivered.",
+    "nav.area.academics": "Academics",
+    "nav.area.people": "People",
+    "nav.area.finance": "Finance",
+    "nav.area.operations": "School operations",
+    "nav.area.portal": "My portal",
+    "accessDenied.pageTitle": "Access not available",
+    "accessDenied.title": "You cannot open this page",
+    "accessDenied.message": "This page is not available for your role or your school. Ask your school administrator if you need access.",
+    "accessDenied.home": "Go to my home"
   }
 }

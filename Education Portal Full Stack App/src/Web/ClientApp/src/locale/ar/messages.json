@@ -2748,6 +2748,15 @@
     "communication.broadcastsHeading": "الرسائل الجماعية السابقة",
     "communication.searchBroadcasts": "ابحث في الرسائل الجماعية...",
     "communication.broadcastsEmpty": "لا توجد رسائل جماعية بعد",
-    "communication.broadcastsEmptyDescription": "تظهر هنا الرسائل الجماعية التي ترسلها، مع من وصلت إليهم وكيف سُلّمت."
+    "communication.broadcastsEmptyDescription": "تظهر هنا الرسائل الجماعية التي ترسلها، مع من وصلت إليهم وكيف سُلّمت.",
+    "nav.area.academics": "الدراسة",
+    "nav.area.people": "الأشخاص",
+    "nav.area.finance": "المالية",
+    "nav.area.operations": "إدارة المدرسة",
+    "nav.area.portal": "بوابتي",
+    "accessDenied.pageTitle": "الوصول غير متاح",
+    "accessDenied.title": "لا يمكنك فتح هذه الصفحة",
+    "accessDenied.message": "هذه الصفحة غير متاحة لدورك أو لمدرستك. اطلب من مدير المدرسة الوصول إذا احتجت إليه.",
+    "accessDenied.home": "الذهاب إلى صفحتي الرئيسية"
   }
 }

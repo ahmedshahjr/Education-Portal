@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BrandingService } from '../../../core/branding/branding.service';
 import { APP_NAV_SECTIONS } from '../../../core/layout/navigation';
-import { API_BASE_URL, BrandingDto } from '../../../web-api-client';
+import { MODULE_CODES } from '../../../core/modules/modules.service';
+import { AccessRight, API_BASE_URL, BrandingDto } from '../../../web-api-client';
 import { SidebarComponent } from './sidebar.component';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -154,5 +155,25 @@ describe('SidebarComponent with the real sign-in, modules and rights (integratio
     expect(hrefs()).not.toContain(routeOf('admissions'));
     expect(hrefs()).not.toContain(routeOf('households'));
     expect(hrefs()).not.toContain(routeOf('chart-of-accounts'));
+  });
+});
+
+describe('SidebarComponent groups the menu by business area (EDP-7, integration)', () => {
+  it('shows one heading per business area the user can use, and no heading for an area with nothing to show', async () => {
+    const { element } = await renderSidebar({
+      administrator: false,
+      master: false,
+      modules: [MODULE_CODES.staff, MODULE_CODES.fees],
+      rights: [
+        { module: MODULE_CODES.staff, rights: [{ right: AccessRight.View }] },
+        { module: MODULE_CODES.fees, rights: [{ right: AccessRight.View }] },
+      ],
+    });
+    const headings = [...element.querySelectorAll('.mm-nav-caption--text')].map((h) => h.textContent?.trim());
+
+    expect(headings).toContain('People');
+    expect(headings).toContain('Finance');
+    expect(headings).not.toContain('Academics');
+    expect(headings).not.toContain('Master portal');
   });
 });

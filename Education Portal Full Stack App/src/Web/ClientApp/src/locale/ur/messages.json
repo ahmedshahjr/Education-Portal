@@ -2748,6 +2748,15 @@
     "communication.broadcastsHeading": "پچھلے عمومی پیغامات",
     "communication.searchBroadcasts": "عمومی پیغامات تلاش کریں...",
     "communication.broadcastsEmpty": "ابھی کوئی عمومی پیغام نہیں",
-    "communication.broadcastsEmptyDescription": "آپ کے بھیجے ہوئے عمومی پیغامات یہاں ظاہر ہوں گے، جن تک وہ پہنچے اور جس طرح پہنچے۔"
+    "communication.broadcastsEmptyDescription": "آپ کے بھیجے ہوئے عمومی پیغامات یہاں ظاہر ہوں گے، جن تک وہ پہنچے اور جس طرح پہنچے۔",
+    "nav.area.academics": "تعلیم",
+    "nav.area.people": "افراد",
+    "nav.area.finance": "مالیات",
+    "nav.area.operations": "اسکول کا انتظام",
+    "nav.area.portal": "میرا پورٹل",
+    "accessDenied.pageTitle": "رسائی دستیاب نہیں",
+    "accessDenied.title": "آپ یہ صفحہ نہیں کھول سکتے",
+    "accessDenied.message": "یہ صفحہ آپ کے کردار یا آپ کے اسکول کے لیے دستیاب نہیں ہے۔ اگر آپ کو رسائی درکار ہے تو اپنے اسکول کے منتظم سے پوچھیں۔",
+    "accessDenied.home": "میرے ہوم پیج پر جائیں"
   }
 }
