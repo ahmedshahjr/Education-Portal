@@ -1723,5 +1723,18 @@
       <FileName>Entities\AttendanceRegisterLockChange.cs</FileName>
     </TypeIdentifier>
   </Class>
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+=======
+  <Enum Name="EducationPortal.Domain.Enums.PayrollBankFileFormat" Collapsed="true">
+    <Position X="0.5" Y="129.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\PayrollBankFileFormat.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+>>>>>>> origin/development
+>>>>>>> origin/development
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

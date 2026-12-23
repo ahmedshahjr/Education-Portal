@@ -65,7 +65,32 @@ public class LibraryLoan : BaseAuditableEntity, ITenantOwned
     /// <summary>The day the overdue fine was paid at the counter, or null while it is unpaid (EDP-20).</summary>
     public DateOnly? FinePaidOn { get; private set; }
 
+    /// <summary>The day the borrower reported the copy lost (EDP-67). Null unless the loan was closed as lost.</summary>
+    public DateOnly? LostOn { get; private set; }
+
     public bool IsOpen => ReturnDate is null;
+
+    /// <summary>
+    /// Closes an open loan as lost. The charge is the copy's replacement cost, held in <see cref="FineAmount"/> and then posted or
+    /// settled like a fine. Refused once closed, before the issue date, or for a negative cost.
+    /// </summary>
+    public void MarkLost(DateOnly lostOn, decimal replacementCost)
+    {
+        if (ReturnDate is not null)
+        {
+            throw new InvalidOperationException("A loan is already returned.");
+        }
+
+        if (lostOn < IssueDate)
+        {
+            throw new ArgumentException("A copy cannot be lost before it was issued.", nameof(lostOn));
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegative(replacementCost);
+        ReturnDate = lostOn;
+        LostOn = lostOn;
+        FineAmount = replacementCost;
+    }
 
     /// <summary>Whether the open loan is past its due date on <paramref name="today"/>.</summary>
     public bool IsOverdueOn(DateOnly today) => IsOpen && today > DueDate;

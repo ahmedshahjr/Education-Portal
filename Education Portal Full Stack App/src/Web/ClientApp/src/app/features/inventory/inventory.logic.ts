@@ -5,6 +5,8 @@ export const SERIAL_NUMBER_MAX_LENGTH = 50;
 export const ASSET_NAME_MAX_LENGTH = 100;
 export const ASSET_CATEGORY_MAX_LENGTH = 50;
 export const CONDITION_MAX_LENGTH = 200;
+/** A write-off reason: the server stores it after a "Written off: " prefix in the same 200 characters (WriteOffIssuedInventoryUnitCommandValidator). */
+export const WRITE_OFF_REASON_MAX_LENGTH = CONDITION_MAX_LENGTH - 'Written off: '.length;
 
 /** The status of an asset as text for the badge, in the page's language. */
 export function statusLabel(status: InventoryStatus): string {

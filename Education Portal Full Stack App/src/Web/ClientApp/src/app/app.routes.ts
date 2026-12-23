@@ -192,6 +192,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'payroll-runs',
+        canActivate: [
+          moduleGuard(MODULE_CODES.hrPayroll),
+          rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/payroll-runs/payroll-runs.page').then(
+            (m) => m.PayrollRunsPage,
+          ),
+      },
+      {
         path: 'people',
         canActivate: [administratorGuard, moduleGuard(MODULE_CODES.staff)],
         loadComponent: () =>
@@ -459,7 +470,7 @@ export const routes: Routes = [
       },
       {
         path: 'student-admissions',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.students)],
+        canActivate: [moduleGuard(MODULE_CODES.students), rightsGuard(MODULE_CODES.students, AccessRight.Create)],
         loadComponent: () =>
           import('./features/academics/student-admission.page').then(
             (m) => m.StudentAdmissionPage,
@@ -610,7 +621,7 @@ export const routes: Routes = [
       },
       {
         path: 'events',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.Create)],
         loadComponent: () =>
           import('./features/school-events/school-events.page').then(
             (m) => m.SchoolEventsPage,
