@@ -21,6 +21,19 @@ export class SidebarComponent {
 
   private readonly expandedGroups = signal<Record<string, boolean>>({});
 
+  /**
+   * Whether a mouse or pen is over the sidebar. The mini rail expands on this, not on CSS :hover, so a touch tap (which
+   * leaves a sticky :hover on touch screens) does not keep the rail open. The overlay in AppLayout uses the same rule.
+   */
+  protected readonly pointerInside = signal(false);
+
+  protected onPointer(event: PointerEvent, inside: boolean): void {
+    if (event.pointerType === 'touch') {
+      return;
+    }
+    this.pointerInside.set(inside);
+  }
+
   protected isExpanded(itemId: string): boolean {
     return !!this.expandedGroups()[itemId];
   }
