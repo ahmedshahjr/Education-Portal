@@ -1,5 +1,5 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
-import { AssignmentSubmissionMode, ClassOfferingDto, CourseDto, PublishAssignmentCommand } from '../../web-api-client';
+import { AssignmentSubmissionMode, ClassOfferingDto, CourseDto, PublishAssignmentCommand, UpdateAssignmentCommand } from '../../web-api-client';
 
 /** The longest title and instructions the server accepts (Assignment.TitleMaxLength, InstructionsMaxLength). */
 export const HOMEWORK_TITLE_MAX_LENGTH = 200;
@@ -65,4 +65,66 @@ export function gradeDraftError(draft: GradeDraft, maxMarks: number): 'scoreRequ
   if (draft.score < 0 || draft.score > maxMarks) return 'scoreRange';
   if (draft.feedback.trim().length > HOMEWORK_FEEDBACK_MAX_LENGTH) return 'feedbackTooLong';
   return null;
+}
+
+/**
+ * The client mirror of the server rule that an assignment is not due before it was published (AGENTS.md section 2, client mirrors
+ * server validation). The publish time is read when the value is checked, so the form stays right after an assignment is chosen.
+ */
+export function dueNotBeforePublishedValidator(publishedAt: () => Date | null): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value as string | null;
+    const published = publishedAt();
+    if (!value || !published) return null;
+    const due = new Date(value);
+    return !Number.isNaN(due.getTime()) && due.getTime() < published.getTime() ? { dueBeforePublished: true } : null;
+  };
+}
+
+/** The status choices of the homework list. */
+export type HomeworkStatusFilter = 'all' | 'open' | 'closed';
+
+export interface HomeworkListFilter {
+  status: HomeworkStatusFilter;
+  /** A calendar day (yyyy-mm-dd) from which the due date counts, or empty for no lower limit. */
+  dueFrom: string;
+  /** A calendar day (yyyy-mm-dd) up to which the due date counts, or empty for no upper limit. */
+  dueTo: string;
+}
+
+/** The homework rows that match the list filter. Dates are read in the user's time zone, one whole day at a time. */
+export function filterAssignments<T extends { isClosed: boolean; dueAt: Date | string }>(rows: readonly T[], filter: HomeworkListFilter): T[] {
+  const from = filter.dueFrom ? new Date(`${filter.dueFrom}T00:00:00`).getTime() : null;
+  const to = filter.dueTo ? new Date(`${filter.dueTo}T23:59:59.999`).getTime() : null;
+  return rows.filter((row) => {
+    if (filter.status === 'open' && row.isClosed) return false;
+    if (filter.status === 'closed' && !row.isClosed) return false;
+    const due = new Date(row.dueAt).getTime();
+    if (from !== null && due < from) return false;
+    if (to !== null && due > to) return false;
+    return true;
+  });
+}
+
+/** An ISO time as the value of a datetime-local field, in the user's time zone. */
+export function toDateTimeLocal(iso: Date | string): string {
+  const date = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export interface EditFormValue {
+  title: string;
+  instructions: string;
+  dueAt: string;
+}
+
+/** The edit command for one assignment. Maximum marks are not edited, so hand-ins already graded are not re-scored. */
+export function buildUpdateCommand(assignmentId: string, value: EditFormValue): UpdateAssignmentCommand {
+  return new UpdateAssignmentCommand({
+    assignmentId,
+    title: value.title.trim(),
+    instructions: value.instructions.trim() || undefined,
+    dueAt: new Date(value.dueAt),
+  });
 }

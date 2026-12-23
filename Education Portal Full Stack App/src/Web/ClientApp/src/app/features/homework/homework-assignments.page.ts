@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -24,8 +24,13 @@ import { AcademicsLookups } from '../academics/academics-lookups.service';
 import {
   buildPublishCommand,
   campusForCourse,
+  buildUpdateCommand,
   dueAfterNowValidator,
+  dueNotBeforePublishedValidator,
+  filterAssignments,
   GradeDraft,
+  HomeworkStatusFilter,
+  toDateTimeLocal,
   gradeDraftError,
   HOMEWORK_FEEDBACK_MAX_LENGTH,
   HOMEWORK_INSTRUCTIONS_MAX_LENGTH,
@@ -73,6 +78,22 @@ export class HomeworkAssignmentsPage {
 
   /** The homework of the chosen course, or null while it is loading. */
   protected readonly list = signal<readonly AssignmentDto[] | null>(null);
+  /** The list filters: status and the due-date range, applied to the loaded list. */
+  protected readonly statusFilter = signal<HomeworkStatusFilter>('all');
+  protected readonly dueFrom = signal('');
+  protected readonly dueTo = signal('');
+  protected readonly visibleRows = computed(() =>
+    filterAssignments(this.list() ?? [], { status: this.statusFilter(), dueFrom: this.dueFrom(), dueTo: this.dueTo() })
+  );
+  /** The assignment being edited, or null while no edit is open. */
+  protected readonly editing = signal<AssignmentDto | null>(null);
+  protected readonly editError = signal<string | null>(null);
+  protected readonly editBusy = signal(false);
+  protected readonly editForm = inject(FormBuilder).group({
+    title: ['', [Validators.required, Validators.maxLength(HOMEWORK_TITLE_MAX_LENGTH)]],
+    instructions: ['', Validators.maxLength(HOMEWORK_INSTRUCTIONS_MAX_LENGTH)],
+    dueAt: ['', [Validators.required, dueNotBeforePublishedValidator(() => this.editing()?.publishedAt ?? null)]],
+  });
   protected readonly listError = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -88,6 +109,7 @@ export class HomeworkAssignmentsPage {
 
   protected readonly columns: DataTableColumn<AssignmentDto>[] = [
     { key: 'title', header: $localize`:@@homework.colTitle:Title`, valueFn: (a) => a.title },
+    { key: 'publishedAt', header: $localize`:@@homework.colPublished:Published`, valueFn: (a) => new Date(a.publishedAt).toLocaleString() },
     { key: 'dueAt', header: $localize`:@@homework.colDue:Due`, valueFn: (a) => new Date(a.dueAt).toLocaleString() },
     { key: 'mode', header: $localize`:@@homework.colMode:Submission`, valueFn: (a) => this.modeLabel(a.submissionMode) },
     { key: 'maxMarks', header: $localize`:@@homework.colMaxMarks:Max marks`, valueFn: (a) => a.maxMarks ?? '' },
@@ -99,6 +121,46 @@ export class HomeworkAssignmentsPage {
     this.lookups.loadCourses();
     this.lookups.loadOfferings();
     this.form.controls.courseId.valueChanges.pipe(takeUntilDestroyed()).subscribe((courseId) => this.loadList(courseId));
+  }
+
+  /** Opens the edit form with the assignment's current title, instructions and due time. */
+  protected openEdit(assignment: AssignmentDto): void {
+    this.editError.set(null);
+    this.editing.set(assignment);
+    this.editForm.reset({
+      title: assignment.title,
+      instructions: assignment.instructions ?? '',
+      dueAt: toDateTimeLocal(assignment.dueAt),
+    });
+  }
+
+  protected cancelEdit(): void {
+    this.editing.set(null);
+    this.editError.set(null);
+  }
+
+  /** Saves the edited title, instructions and due time, then shows the list again. */
+  protected saveEdit(): void {
+    const assignment = this.editing();
+    if (!assignment || this.editBusy()) return;
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      return;
+    }
+    this.editBusy.set(true);
+    this.editError.set(null);
+    this.assignments.updateAssignment(buildUpdateCommand(assignment.id, this.editForm.getRawValue())).subscribe({
+      next: () => {
+        this.editBusy.set(false);
+        this.editing.set(null);
+        this.toast.success($localize`:@@homework.updated:Homework updated.`);
+        this.reloadList();
+      },
+      error: (error: unknown) => {
+        this.editBusy.set(false);
+        this.editError.set(problemMessages(error)[0]);
+      },
+    });
   }
 
   protected modeLabel(mode: AssignmentSubmissionMode): string {

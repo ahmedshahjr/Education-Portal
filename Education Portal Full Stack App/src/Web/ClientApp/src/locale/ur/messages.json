@@ -2593,6 +2593,17 @@
     "attendance.emptyLockHistoryDescription": "لاک یا کھولا گیا رجسٹر کھولنے کی وجہ کے ساتھ یہاں ظاہر ہوگا۔",
     "attendance.colLockState": "حالت",
     "attendance.stateLocked": "لاک",
-    "attendance.stateUnlocked": "کھلا"
+    "attendance.stateUnlocked": "کھلا",
+    "homework.colPublished": "شائع کیا گیا",
+    "homework.filterStatus": "حالت",
+    "homework.filterAll": "سب",
+    "homework.filterDueFrom": "آخری تاریخ از",
+    "homework.filterDueTo": "آخری تاریخ تک",
+    "homework.edit": "ترمیم",
+    "homework.editHeading": "ہوم ورک میں ترمیم کریں",
+    "homework.dueBeforePublished": "آخری تاریخ اس وقت سے پہلے نہیں ہو سکتی جب ہوم ورک شائع ہوا تھا۔",
+    "homework.saveEdit": "تبدیلیاں محفوظ کریں",
+    "homework.cancel": "منسوخ کریں",
+    "homework.updated": "ہوم ورک اپ ڈیٹ ہو گیا۔"
   }
 }

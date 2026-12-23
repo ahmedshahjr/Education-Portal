@@ -2593,6 +2593,17 @@
     "attendance.emptyLockHistoryDescription": "A locked or unlocked register appears here, with the unlock reason.",
     "attendance.colLockState": "State",
     "attendance.stateLocked": "Locked",
-    "attendance.stateUnlocked": "Unlocked"
+    "attendance.stateUnlocked": "Unlocked",
+    "homework.colPublished": "Published",
+    "homework.filterStatus": "Status",
+    "homework.filterAll": "All",
+    "homework.filterDueFrom": "Due from",
+    "homework.filterDueTo": "Due to",
+    "homework.edit": "Edit",
+    "homework.editHeading": "Edit homework",
+    "homework.dueBeforePublished": "The due date cannot be before the time the homework was published.",
+    "homework.saveEdit": "Save changes",
+    "homework.cancel": "Cancel",
+    "homework.updated": "Homework updated."
   }
 }

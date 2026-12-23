@@ -2593,6 +2593,17 @@
     "attendance.emptyLockHistoryDescription": "يظهر هنا كل سجل تم قفله أو فتحه مع سبب الفتح.",
     "attendance.colLockState": "الحالة",
     "attendance.stateLocked": "مقفل",
-    "attendance.stateUnlocked": "مفتوح"
+    "attendance.stateUnlocked": "مفتوح",
+    "homework.colPublished": "تاريخ النشر",
+    "homework.filterStatus": "الحالة",
+    "homework.filterAll": "الكل",
+    "homework.filterDueFrom": "الاستحقاق من",
+    "homework.filterDueTo": "الاستحقاق إلى",
+    "homework.edit": "تعديل",
+    "homework.editHeading": "تعديل الواجب",
+    "homework.dueBeforePublished": "لا يمكن أن يكون موعد التسليم قبل وقت نشر الواجب.",
+    "homework.saveEdit": "حفظ التغييرات",
+    "homework.cancel": "إلغاء",
+    "homework.updated": "تم تحديث الواجب."
   }
 }
