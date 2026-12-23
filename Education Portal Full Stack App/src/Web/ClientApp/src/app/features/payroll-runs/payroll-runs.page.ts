@@ -16,6 +16,7 @@ import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.log
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { saveFile } from '../../shared/files/save-file';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
@@ -77,6 +78,12 @@ export class PayrollRunsPage {
 
   protected readonly campusOptions = computed(() => this.campuses().map((campus) => ({ id: campus.id, name: campus.name })));
   protected readonly approved = PayrollRunStatus.Approved;
+
+  /** Ends a request that failed: the controls come back and the problem is shown. */
+  private readonly failed = (error: unknown): void => {
+    this.busy.set(false);
+    this.toast.error(error);
+  };
 
   protected readonly prepareForm = this.formBuilder.nonNullable.group({
     campusId: ['', Validators.required],
@@ -156,10 +163,7 @@ export class PayrollRunsPage {
         this.busy.set(false);
         this.openRun.set(detail);
       },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.toast.error(error);
-      },
+      error: this.failed,
     });
   }
 
@@ -184,10 +188,7 @@ export class PayrollRunsPage {
           this.toast.success($localize`:@@payrollRuns.prepared:The payroll run is prepared. A second person must approve it.`);
           this.selectCampus(value.campusId);
         },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.toast.error(error);
-        },
+        error: this.failed,
       });
   }
 
@@ -200,10 +201,7 @@ export class PayrollRunsPage {
         this.openRun.set(null);
         this.load();
       },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.toast.error(error);
-      },
+      error: this.failed,
     });
   }
 
@@ -212,12 +210,9 @@ export class PayrollRunsPage {
     this.runsClient.getBankFile(run.id, PayrollBankFileFormat.GlobalDefault).subscribe({
       next: (file) => {
         this.busy.set(false);
-        this.saveFile(file.data, `payroll-bank-${dateKey(this.monthOf(run)).slice(0, 7)}.csv`);
+        saveFile(this.document, file.data, `payroll-bank-${dateKey(this.monthOf(run)).slice(0, 7)}.csv`);
       },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.toast.error(error);
-      },
+      error: this.failed,
     });
   }
 
@@ -226,21 +221,9 @@ export class PayrollRunsPage {
     this.runsClient.getPayslip(run.id, line.staffId).subscribe({
       next: (file) => {
         this.busy.set(false);
-        this.saveFile(file.data, `payslip-${line.staffName.replace(/\s+/g, '-').toLowerCase()}.pdf`);
+        saveFile(this.document, file.data, `payslip-${line.staffName.replace(/\s+/g, '-').toLowerCase()}.pdf`);
       },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.toast.error(error);
-      },
+      error: this.failed,
     });
-  }
-
-  private saveFile(data: Blob, fileName: string): void {
-    const url = URL.createObjectURL(data);
-    const link = this.document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
   }
 }

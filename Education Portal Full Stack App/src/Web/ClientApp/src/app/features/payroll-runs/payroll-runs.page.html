@@ -70,7 +70,7 @@
               <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.basic">Basic pay</th>
               <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.loans">Loan deductions</th>
               <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.net">Net pay</th>
-              <th></th>
+              <th scope="col" i18n="@@payrollRuns.detail.payslip">Payslip</th>
             </tr>
           </thead>
           <tbody>
@@ -90,11 +90,11 @@
           </tbody>
           <tfoot>
             <tr>
-              <th i18n="@@payrollRuns.detail.total">Total</th>
-              <th class="mm-payroll__amount">{{ run.totalBasic | number: '1.2-2' }}</th>
-              <th class="mm-payroll__amount">{{ run.totalDeductions | number: '1.2-2' }}</th>
-              <th class="mm-payroll__amount">{{ run.totalNet | number: '1.2-2' }}</th>
-              <th></th>
+              <th scope="row" i18n="@@payrollRuns.detail.total">Total</th>
+              <td class="mm-payroll__amount">{{ run.totalBasic | number: '1.2-2' }}</td>
+              <td class="mm-payroll__amount">{{ run.totalDeductions | number: '1.2-2' }}</td>
+              <td class="mm-payroll__amount">{{ run.totalNet | number: '1.2-2' }}</td>
+              <td></td>
             </tr>
           </tfoot>
         </table>
