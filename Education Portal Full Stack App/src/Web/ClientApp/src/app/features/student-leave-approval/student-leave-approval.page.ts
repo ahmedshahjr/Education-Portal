@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { finalize } from 'rxjs';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
 import { ToastService } from '../../shared/services/toast.service';
@@ -88,20 +89,17 @@ export class StudentLeaveApprovalPage {
       this.remarks.markAsTouched();
       return;
     }
-    this.busy.set(true);
     const remarks = this.remarks.value.trim();
+    this.busy.set(true);
     this.leave
       .decideStudentLeaveRequest(row.id, new DecideStudentLeaveCommand({ leaveId: row.id, approve, remarks: remarks || undefined }))
+      .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
         next: () => {
-          this.busy.set(false);
           this.remarks.reset('');
           this.load();
         },
-        error: (error: unknown) => {
-          this.busy.set(false);
-          this.toast.error(error);
-        },
+        error: (error: unknown) => this.toast.error(error),
       });
   }
 }
