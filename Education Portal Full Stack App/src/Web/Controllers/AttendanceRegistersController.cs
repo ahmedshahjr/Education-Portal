@@ -67,9 +67,9 @@ public class AttendanceRegistersController(
     [HttpGet("corrections")]
     [EndpointSummary("List the correction audit log")]
     [EndpointDescription("Lists every change of a saved mark with its old and new status, the reason and who changed it, newest first. Optionally for one course, one student and a range of register dates (EDP-34). Needs the Attendance module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<AttendanceCorrectionDto>>> GetCorrections(Guid? courseId, Guid? studentId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<AttendanceCorrectionDto>>> GetCorrections(Guid? campusId, Guid? courseId, Guid? studentId, Guid? changedById, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
     {
-        var query = new GetAttendanceCorrectionsQuery { CourseId = courseId, StudentId = studentId, From = from, To = to };
+        var query = new GetAttendanceCorrectionsQuery { CampusId = campusId, CourseId = courseId, StudentId = studentId, ChangedById = changedById, From = from, To = to };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getCorrections.Handle(query, cancellationToken));
     }
