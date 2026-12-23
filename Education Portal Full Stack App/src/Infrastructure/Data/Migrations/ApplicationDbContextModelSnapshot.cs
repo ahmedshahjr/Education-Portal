@@ -2269,6 +2269,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("RollNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
@@ -2285,13 +2289,15 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasAlternateKey("PublicId");
 
-                    b.HasIndex("ClassOfferingId");
-
                     b.HasIndex("PreviousEnrolmentId");
 
                     b.HasIndex("Status");
 
                     b.HasIndex("StudentUserDetailsId");
+
+                    b.HasIndex("ClassOfferingId", "RollNumber")
+                        .IsUnique()
+                        .HasFilter("\"RollNumber\" IS NOT NULL");
 
                     b.HasIndex("TenantId", "SchoolId");
 
@@ -4727,6 +4733,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("Attempts")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("Audience")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Body")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
@@ -4792,6 +4801,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("Audience");
 
                     b.HasIndex("Channel");
 
@@ -14160,6 +14171,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.OutboxMessage", b =>
                 {
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.EventAudience>", null)
+                        .WithMany()
+                        .HasForeignKey("Audience")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.OutboxChannel>", null)
                         .WithMany()
                         .HasForeignKey("Channel")

@@ -1480,6 +1480,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to That roll number is already used in this class.
+        /// </summary>
+        internal static string RollNumberTaken {
+            get {
+                return ResourceManager.GetString("RollNumberTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to An assignment is due before it is published.
         /// </summary>
         internal static string HomeworkDueBeforePublished {

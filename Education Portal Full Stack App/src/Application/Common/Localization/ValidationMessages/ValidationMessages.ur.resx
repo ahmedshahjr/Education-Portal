@@ -513,6 +513,9 @@
   <data name="HomeworkScoreAboveMax" xml:space="preserve">
     <value>نمبر زیادہ سے زیادہ نمبروں سے زیادہ ہیں۔</value>
   </data>
+  <data name="RollNumberTaken" xml:space="preserve">
+    <value>یہ رول نمبر اس کلاس میں پہلے سے استعمال ہو رہا ہے۔</value>
+  </data>
   <data name="HomeworkDueBeforePublished" xml:space="preserve">
     <value>اسائنمنٹ کی آخری تاریخ اس کی اشاعت سے پہلے نہیں ہو سکتی۔</value>
   </data>
