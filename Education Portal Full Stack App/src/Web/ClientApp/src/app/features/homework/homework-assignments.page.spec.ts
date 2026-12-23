@@ -130,11 +130,13 @@ describe('HomeworkAssignmentsPage', () => {
         dueAt: new Date(Date.now() + 86_400_000),
         submissionMode: AssignmentSubmissionMode.DigitalUpload,
         maxMarks: 10,
+        submittedCount: 1,
+        rosterCount: 2,
       });
 
     const roster = [
-      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', score: 7, feedback: 'Good' },
-      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', score: undefined, feedback: undefined },
+      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', score: 7, feedback: 'Good', submittedAt: new Date('2026-12-22T10:00:00Z'), hasFile: true },
+      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', score: undefined, feedback: undefined, submittedAt: undefined, hasFile: false },
     ];
 
     async function openRoster() {
@@ -157,6 +159,18 @@ describe('HomeworkAssignmentsPage', () => {
 
       expect(rowOf(ctx.element, 'Ali Khan').querySelector('input')?.value).toBe('7');
       expect(rowOf(ctx.element, 'Sara Ahmed').querySelector('input')?.value).toBe('');
+    });
+
+    it('shows when each student handed in and offers the file only where one was uploaded', async () => {
+      const ctx = await openRoster();
+
+      const ali = rowOf(ctx.element, 'Ali Khan');
+      expect(ali.textContent).not.toContain('Not handed in');
+      expect([...ali.querySelectorAll('button')].some((b) => b.textContent?.includes('Download'))).toBe(true);
+      const sara = rowOf(ctx.element, 'Sara Ahmed');
+      expect(sara.textContent).toContain('Not handed in');
+      expect([...sara.querySelectorAll('button')].some((b) => b.textContent?.includes('Download'))).toBe(false);
+      expect(sara.textContent).toContain('No file');
     });
 
     it('saves a score within the maximum marks and sends the grade to the server', async () => {
