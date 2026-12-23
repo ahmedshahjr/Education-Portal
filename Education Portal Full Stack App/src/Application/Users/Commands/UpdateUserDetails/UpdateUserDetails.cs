@@ -71,7 +71,10 @@ public class UpdateUserDetailsCommandHandler
                 _context, schoolId, request.IdentityDocument, request.IdentityNumber, nameof(UpdateUserDetailsCommand.IdentityNumber), cancellationToken);
             if (identity is { } checkedIdentity)
             {
-                person.RecordIdentityDocument(checkedIdentity.Type, await _encryptor.EncryptAsync(checkedIdentity.Number, cancellationToken));
+                person.RecordIdentityDocument(
+                    checkedIdentity.Type,
+                    await _encryptor.EncryptAsync(checkedIdentity.Number, cancellationToken),
+                    IdentityNumberMask.Mask(checkedIdentity.Number));
             }
         }
         await _context.SaveChangesAsync(cancellationToken);

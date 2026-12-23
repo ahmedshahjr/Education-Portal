@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261223073119_PayrollRunDisbursement")]
-    partial class PayrollRunDisbursement
+    [Migration("20261223072950_ResolveSyncConflict")]
+    partial class ResolveSyncConflict
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2007,6 +2007,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("Resolution")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ResolutionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
@@ -2024,6 +2034,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("FeeReceiptId");
 
                     b.HasIndex("JournalEntryId");
+
+                    b.HasIndex("Resolution");
 
                     b.HasIndex("SchoolId", "FeeInvoiceId");
 
@@ -5150,13 +5162,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
-
-                    b.Property<DateTimeOffset?>("DisbursedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("DisbursedBy")
-                        .HasMaxLength(450)
-                        .HasColumnType("character varying(450)");
 
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
@@ -9211,6 +9216,38 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ConflictResolution>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ConflictResolutions", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "KeepCloudVersion"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "KeepCampusVersion"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "MarkResolved"
+                        });
+                });
+
             modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.CurriculumKind>", b =>
                 {
                     b.Property<int>("Id")
@@ -10777,11 +10814,6 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 2,
                             Name = "Approved"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Name = "Disbursed"
                         });
                 });
 
@@ -11437,7 +11469,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         new
                         {
                             Id = 81,
-                            Name = "PayrollRunDisbursed"
+                            Name = "SyncConflictResolved"
                         });
                 });
 
@@ -13047,6 +13079,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("JournalEntryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ConflictResolution>", null)
+                        .WithMany()
+                        .HasForeignKey("Resolution")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.School", null)
                         .WithMany()

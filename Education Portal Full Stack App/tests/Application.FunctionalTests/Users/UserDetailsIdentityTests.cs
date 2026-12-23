@@ -37,6 +37,33 @@ public class UserDetailsIdentityTests : TestBase
     }
 
     [Test]
+    public async Task ShouldStoreTheMaskedNumberBesideTheEncryptedOne()
+    {
+        using var session = await SignInSchoolAsync("PK", "Pakistan");
+
+        using var response = await session.PostAsync("/api/UserDetails", Person(IdentityDocumentType.Cnic, "35202-1234567-1"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var stored = await ReadIdentityAsync(await ReadPersonIdAsync(response));
+        stored.Masked.ShouldBe(new string('*', 11) + "67-1");
+    }
+
+    [Test]
+    public async Task ShouldListAPersonsNumberMaskedAndNeverInFull()
+    {
+        using var session = await SignInSchoolAsync("PK", "Pakistan");
+        using var created = await session.PostAsync("/api/UserDetails", Person(IdentityDocumentType.Cnic, "35202-1234567-1"));
+        created.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        using var response = await session.GetAsync("/api/UserDetails");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var body = await response.Content.ReadAsStringAsync();
+        body.ShouldContain(new string('*', 11) + "67-1");
+        body.ShouldNotContain("35202-1234567-1");
+    }
+
+    [Test]
     public async Task ShouldRefuseAPersonsNumberThatIsNotInTheDocumentsFormat()
     {
         using var session = await SignInSchoolAsync("PK", "Pakistan");
@@ -118,14 +145,14 @@ public class UserDetailsIdentityTests : TestBase
         await response.Content.ReadFromJsonAsync<Guid>();
 
     /// <summary>Reads the stored identity fields of one person in the school's own scope, as the tenant filter requires.</summary>
-    private async Task<(IdentityDocumentType? Document, string? Cipher)> ReadIdentityAsync(Guid personId)
+    private async Task<(IdentityDocumentType? Document, string? Cipher, string? Masked)> ReadIdentityAsync(Guid personId)
     {
         var school = await TestApp.FindSchoolIdAsync(SchoolDomain);
         using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school!.Id));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var person = await context.UserDetails.AsNoTracking().SingleAsync(u => u.PublicId == personId);
-        return (person.IdentityDocument, person.IdentityNumberEncrypted);
+        return (person.IdentityDocument, person.IdentityNumberEncrypted, person.IdentityNumberMasked);
     }
 
     private async Task<string> DecryptAsync(string cipher)

@@ -1062,6 +1062,12 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         
+        internal static string SyncConflictAlreadyResolved {
+            get {
+                return ResourceManager.GetString("SyncConflictAlreadyResolved", resourceCulture);
+            }
+        }
+        
         internal static string SyncIdRequired {
             get {
                 return ResourceManager.GetString("SyncIdRequired", resourceCulture);

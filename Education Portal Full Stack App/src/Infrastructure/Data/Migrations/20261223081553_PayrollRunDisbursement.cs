@@ -36,7 +36,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 columns: new[] { "Id", "Name" },
-                values: new object[] { 81, "PayrollRunDisbursed" });
+                values: new object[] { 82, "PayrollRunDisbursed" });
         }
 
         /// <inheritdoc />
@@ -52,7 +52,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 keyColumn: "Id",
-                keyValue: 81);
+                keyValue: 82);
 
             migrationBuilder.DropColumn(
                 name: "DisbursedAt",
