@@ -6,4 +6,7 @@ namespace EducationPortal.Application.Common.Interfaces;
 public interface IFeeInvoicePdfRenderer
 {
     byte[] Render(FeeInvoicePdfModel invoice);
+
+    /// <summary>One PDF with one page per invoice, in the order given.</summary>
+    byte[] RenderMany(IReadOnlyList<FeeInvoicePdfModel> invoices);
 }

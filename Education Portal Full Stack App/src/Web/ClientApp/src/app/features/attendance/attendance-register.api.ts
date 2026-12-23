@@ -48,10 +48,17 @@ export class AttendanceRegisterApi {
   }
 
   /** The correction audit log of a course in a date range, newest first (EDP-34). */
-  listCorrections(courseId: string | null, from: string | null = null, to: string | null = null, campusId: string | null = null): Observable<AttendanceCorrectionDto[]> {
+  listCorrections(
+    courseId: string | null,
+    from: string | null = null,
+    to: string | null = null,
+    campusId: string | null = null,
+    changedById: string | null = null,
+  ): Observable<AttendanceCorrectionDto[]> {
     let params = new HttpParams();
     if (courseId) params = params.set('courseId', courseId);
     if (campusId) params = params.set('campusId', campusId);
+    if (changedById) params = params.set('changedById', changedById);
     if (from) params = params.set('from', from);
     if (to) params = params.set('to', to);
     return this.http

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261223132232_StudentAdmissionNumber")]
+    [Migration("20261223134625_StudentAdmissionNumber")]
     partial class StudentAdmissionNumber
     {
         /// <inheritdoc />
@@ -1916,6 +1916,52 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("CountryPacks", "schools");
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.CountryPackStatutoryRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("PackCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("RatePercent")
+                        .HasPrecision(6, 4)
+                        .HasColumnType("numeric(6,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("PackCode", "Code")
+                        .IsUnique();
+
+                    b.ToTable("CountryPackStatutoryRates", "schools", t =>
+                        {
+                            t.HasCheckConstraint("CK_CountryPackStatutoryRates_RatePercent", "\"RatePercent\" >= 0 AND \"RatePercent\" <= 100");
+                        });
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.Course", b =>
@@ -5221,6 +5267,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
+
+                    b.Property<decimal>("StatutoryDeductions")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");

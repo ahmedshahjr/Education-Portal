@@ -283,6 +283,20 @@ export class FeeInvoicesPage {
   }
 
   /** Downloads the invoice as a PDF file (EDP-41). The server checks the campus and the View right. */
+  /** Downloads one PDF with a page per invoice of the chosen campus and billing period (EDP-41). */
+  downloadBatchPdf(): void {
+    const campus = this.campusId();
+    const period = this.billForm.controls.billingPeriod.value.trim();
+    if (campus === null || !BILLING_PERIOD_PATTERN.test(period)) {
+      this.billForm.controls.billingPeriod.markAsTouched();
+      return;
+    }
+    this.invoices.getFeeInvoicesPdf(campus, period).subscribe({
+      next: (file) => this.saveFile(file.data, `fee-invoices-${period}.pdf`),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
   protected downloadPdf(invoice: FeeInvoiceDto): void {
     this.invoices.getFeeInvoicePdf(invoice.id).subscribe({
       next: (file) => this.saveFile(file.data, `${invoice.number}.pdf`),

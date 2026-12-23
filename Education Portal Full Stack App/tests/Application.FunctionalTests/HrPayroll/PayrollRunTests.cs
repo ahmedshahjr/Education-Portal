@@ -150,22 +150,22 @@ public class PayrollRunTests : TestBase
         await PaidStaffAsync(school, campus, "Bilal", 500m);
         await ApproveLoanAsync(school, await RequestLoanAsync(school, campus, hina, principal: 300m, installments: 3));
 
-        // Unpaid leave from 30 January to 2 February: only 1 and 2 February fall in the billing month, so 2 days are deducted.
+        // Unpaid leave from 30 January to 2 February: only 1 and 2 February fall in the billing month, both working days (Monday and Tuesday).
         var leave = await ApplyLeaveAsync(school, campus, hina, LeaveType.Unpaid, new DateOnly(2027, 1, 30), new DateOnly(2027, 2, 2));
         await ApproveLeaveAsync(school, leave);
 
         var run = await PrepareAsync(campus, RunMonth);
 
-        // 1000 x 2 / 28 days of February = 71.428... which rounds to 71.43; the loan adds 100.00 as before.
+        // February 2027 has 20 working days (28 days less 8 weekend days): 1000 x 2 / 20 = 100.00 of unpaid leave; the loan adds 100.00.
         var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
         draft.Lines.Single(l => l.StaffName == "Hina Staff").ShouldSatisfyAllConditions(
             l => l.Basic.ShouldBe(1000m),
             l => l.Allowances.ShouldBe(0m, "no allowance model exists yet"),
-            l => l.UnpaidLeave.ShouldBe(71.43m),
+            l => l.UnpaidLeave.ShouldBe(100m),
             l => l.LoanDeductions.ShouldBe(100m),
-            l => l.NetPay.ShouldBe(828.57m));
-        draft.TotalDeductions.ShouldBe(171.43m);
-        draft.TotalNet.ShouldBe(1328.57m);
+            l => l.NetPay.ShouldBe(800m));
+        draft.TotalDeductions.ShouldBe(200m);
+        draft.TotalNet.ShouldBe(1300m);
 
         AsApprover(school);
         await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
@@ -173,8 +173,8 @@ public class PayrollRunTests : TestBase
 
         var payslip = await TestApp.SendAsync<PayslipDto>(new GetPayslipQuery { RunId = run, StaffId = hina });
         payslip.ShouldSatisfyAllConditions(
-            p => p.UnpaidLeave.ShouldBe(71.43m),
-            p => p.NetPay.ShouldBe(828.57m));
+            p => p.UnpaidLeave.ShouldBe(100m),
+            p => p.NetPay.ShouldBe(800m));
     }
 
     [Test]
@@ -208,7 +208,7 @@ public class PayrollRunTests : TestBase
         var leave = await ApplyLeaveAsync(school, campus, rashid, LeaveType.Unpaid, FebruaryFirst, new DateOnly(2027, 2, 10));
         await ApproveLeaveAsync(school, leave);
 
-        // 500 x 10 / 28 = 178.57 of unpaid leave, and 400 of loan: together more than the 500 basic pay.
+        // 1 to 10 February: 8 working days, so 500 x 8 / 20 = 200.00 of unpaid leave, and 400 of loan: together more than the 500 basic pay.
         await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, RunMonth));
         (await RunsAsync(campus)).ShouldBeEmpty();
     }
@@ -222,12 +222,12 @@ public class PayrollRunTests : TestBase
         await ApproveLeaveAsync(school, await ApplyLeaveAsync(school, campus, hina, LeaveType.Unpaid, new DateOnly(2027, 2, 10), new DateOnly(2027, 2, 11)));
         var run = await PrepareAsync(campus, RunMonth);
 
-        // A second preparation for the same month is refused, so the draft keeps one deduction of 71.43.
+        // A second preparation for the same month is refused, so the draft keeps one deduction of 100.00 (2 of 20 working days).
         await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, RunMonth));
 
         var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
-        draft.Lines.Single().UnpaidLeave.ShouldBe(71.43m);
-        draft.TotalDeductions.ShouldBe(71.43m);
+        draft.Lines.Single().UnpaidLeave.ShouldBe(100m);
+        draft.TotalDeductions.ShouldBe(100m);
         (await RunsAsync(campus)).Count.ShouldBe(1);
     }
 
@@ -742,6 +742,89 @@ public class PayrollRunTests : TestBase
     /// Creates a teacher with a salary. The salary change is requested by the administrator and approved by the second
     /// administrator (dual control), so the payroll preparer is never the decider.
     /// </summary>
+    [Test]
+    public async Task ShouldCountUnpaidLeaveInWorkingDaysAndSkipSchoolHolidays()
+    {
+        var school = await SetUpSchoolAsync("Payroll Working Days", "payroll-working-days.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await AddHolidayAsync(school.Id, campus, new DateOnly(2027, 2, 9), new DateOnly(2027, 2, 9));
+
+        // 1 to 12 February: ten working days, less the weekend (6 and 7) and the school holiday on 9 February.
+        await ApproveLeaveAsync(school, await ApplyLeaveAsync(school, campus, hina, LeaveType.Unpaid, FebruaryFirst, new DateOnly(2027, 2, 12)));
+
+        var run = await PrepareAsync(campus, RunMonth);
+
+        // February has 20 working days less the holiday, 19: 1000 x 9 / 19 = 473.68 of unpaid leave.
+        var line = (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Lines.Single();
+        line.UnpaidLeave.ShouldBe(473.68m);
+        line.NetPay.ShouldBe(526.32m);
+    }
+
+    [Test]
+    public async Task ShouldDeductTheActiveStatutoryRatesOfTheSchoolsCountryPack()
+    {
+        var school = await SetUpSchoolAsync("Payroll Statutory", "payroll-statutory.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await BindCountryPackAsync(school.Id, "PAYROLL-TEST", [("EMPLOYEE_PENSION", 5m, true), ("OLD_LEVY", 10m, false)]);
+
+        var run = await PrepareAsync(campus, RunMonth);
+
+        // 5 per cent of 1000 is 50. The deactivated rate is not deducted.
+        var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+        draft.Lines.Single(l => l.StaffName == "Hina Staff").NetPay.ShouldBe(950m);
+        draft.TotalDeductions.ShouldBe(50m);
+        draft.TotalNet.ShouldBe(950m);
+    }
+
+    [Test]
+    public async Task ShouldDeductNothingStatutoryWhenTheCountryPackHasNoRate()
+    {
+        var school = await SetUpSchoolAsync("Payroll No Rate", "payroll-no-rate.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await BindCountryPackAsync(school.Id, "NO-RATES", []);
+
+        var run = await PrepareAsync(campus, RunMonth);
+
+        // Nothing is invented: a pack without a configured rate deducts nothing.
+        (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).TotalDeductions.ShouldBe(0m);
+    }
+
+    /// <summary>Adds a school holiday for the campus that applies to the staff.</summary>
+    private static async Task AddHolidayAsync(int schoolId, Guid campusPublicId, DateOnly start, DateOnly end)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var campusId = await context.Campuses.Where(c => c.SchoolId == schoolId && c.PublicId == campusPublicId).Select(c => c.Id).SingleAsync();
+        context.Holidays.Add(Holiday.Create(schoolId, campusId, "Staff training", start, end, HolidayType.School, HolidayAudience.Staff, isTentative: false));
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>Binds the school to a country pack and gives that pack the statutory rates (code, percent, active).</summary>
+    private static async Task BindCountryPackAsync(int schoolId, string packCode, (string Code, decimal Percent, bool Active)[] rates)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var school = await context.Schools.SingleAsync(s => s.Id == schoolId);
+        school.BindCountryPack(packCode, 1);
+        foreach (var rate in rates)
+        {
+            var created = CountryPackStatutoryRate.Create(packCode, rate.Code, "Test rate", rate.Percent);
+            if (!rate.Active)
+            {
+                created.Deactivate();
+            }
+
+            context.CountryPackStatutoryRates.Add(created);
+        }
+
+        await context.SaveChangesAsync();
+    }
+
     private static async Task<Guid> PaidStaffAsync(PayrollSchool school, Guid campus, string firstName, decimal salary)
     {
         AsAdmin(school);

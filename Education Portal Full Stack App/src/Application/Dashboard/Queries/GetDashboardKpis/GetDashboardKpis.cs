@@ -63,6 +63,7 @@ public class GetDashboardKpisQueryHandler
     public const string ActiveStudentsKey = "active-students";
     public const string ActiveStaffKey = "active-staff";
     public const string FeesCollectedKey = "fees-collected";
+    public const string PendingLeavesKey = "pending-leaves";
 
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -112,6 +113,12 @@ public class GetDashboardKpisQueryHandler
             cards.Add(staff);
         }
 
+        var pendingLeaves = await PendingLeavesCardAsync(schoolId, campusId, cancellationToken);
+        if (pendingLeaves is not null)
+        {
+            cards.Add(pendingLeaves);
+        }
+
         var moneyCards = new List<KpiMoneyCardDto>();
         var fees = await FeesCollectedCardAsync(schoolId, campusId, request.FromDate, request.ToDate, cancellationToken);
         if (fees is not null)
@@ -124,13 +131,51 @@ public class GetDashboardKpisQueryHandler
             moneyCards.Where(c => InView(request.View, c.Key)).ToList());
     }
 
-    /// <summary>Whether a card belongs to a view. The principal's view has students and staff; the accountant's has fees.</summary>
+    /// <summary>
+    /// Whether a card belongs to a view. The principal's view has students and staff; the accountant's has fees; the HR manager's
+    /// has staff and the leave applications waiting for a decision.
+    /// </summary>
     public static bool InView(DashboardView view, string key) => view switch
     {
         DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey,
         DashboardView.Accountant => key == FeesCollectedKey,
+        DashboardView.HrManager => key is ActiveStaffKey or PendingLeavesKey,
         _ => true,
     };
+
+    /// <summary>
+    /// Staff leave applications waiting for the Principal's decision, in the campuses the user may view. Null when the HR and payroll
+    /// module is off for the school or the user has no View right there. A decided application is not counted.
+    /// </summary>
+    private async Task<KpiCardDto?> PendingLeavesCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken)
+    {
+        if (!await _moduleAccess.HasModuleAsync(schoolId, ModuleCode.HrPayroll, campusId, cancellationToken))
+        {
+            return null;
+        }
+
+        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.HrPayroll, AccessRight.View, cancellationToken))?.ToList();
+        if (allowed is { Count: 0 })
+        {
+            return null;
+        }
+
+        var pending = _context.LeaveApplications.AsNoTracking()
+            .Where(l => l.Status == LeaveStatus.Pending)
+            .Where(l => allowed == null || allowed.Contains(l.CampusId))
+            .Where(l => campusId == null || l.CampusId == campusId);
+
+        var total = await pending.CountAsync(cancellationToken);
+
+        var byCampus = await (from l in pending
+                              join c in _context.Campuses.AsNoTracking() on l.CampusId equals c.Id
+                              group c by new { c.PublicId, c.Name } into g
+                              orderby g.Key.Name
+                              select new KpiCampusValueDto(g.Key.PublicId, g.Key.Name, g.Count()))
+            .ToListAsync(cancellationToken);
+
+        return new KpiCardDto(PendingLeavesKey, ModuleCode.HrPayroll, total, byCampus);
+    }
 
     /// <summary>
     /// Fees collected in the period: counter receipts less their reversals, in the school's currency (one total per currency).

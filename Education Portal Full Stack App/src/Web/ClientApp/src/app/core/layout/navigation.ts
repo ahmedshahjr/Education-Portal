@@ -64,6 +64,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'staff-leave', label: $localize`:@@nav.staffLeave:Staff leave`, icon: 'calendar', route: '/staff-leave', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'staff-clearances', label: $localize`:@@nav.staffClearances:Staff clearances`, icon: 'shield-check', route: '/staff-clearances', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'exit-clearances', label: $localize`:@@nav.exitClearances:Staff exits`, icon: 'user-circle', route: '/exit-clearances', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
+      { id: 'transport', label: $localize`:@@nav.transport:Transport`, icon: 'map-pin', route: '/transport', access: 'school-user', module: MODULE_CODES.transport, right: AccessRight.View },
       { id: 'people', label: $localize`:@@nav.people:Users`, icon: 'users', route: '/people', access: 'school-user', module: MODULE_CODES.staff, right: AccessRight.View },
       { id: 'roles', label: $localize`:@@nav.roles:Roles`, icon: 'key-round', route: '/roles', access: 'school-user', module: MODULE_CODES.usersRoles, right: AccessRight.View },
     ],
