@@ -33,8 +33,9 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
     title: $localize`:@@nav.school:School`,
     items: [
       { id: 'subscription', label: $localize`:@@nav.subscription:My subscription`, icon: 'layers', route: '/subscription', access: 'school-administrator' },
-      { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'git-branch', route: '/campuses', access: 'school-administrator', module: MODULE_CODES.campus },
+      { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'git-branch', route: '/campuses', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
       { id: 'exit-clearances', label: $localize`:@@nav.exitClearances:Staff exits`, icon: 'user-circle', route: '/exit-clearances', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
+      { id: 'payroll-runs', label: $localize`:@@nav.payrollRuns:Payroll runs`, icon: 'wallet', route: '/payroll-runs', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'people', label: $localize`:@@nav.people:Users`, icon: 'users', route: '/people', access: 'school-administrator', module: MODULE_CODES.staff },
       { id: 'roles', label: $localize`:@@nav.roles:Roles`, icon: 'key-round', route: '/roles', access: 'school-administrator', module: MODULE_CODES.usersRoles },
       { id: 'library', label: $localize`:@@nav.library:Library`, icon: 'book-open', route: '/library', access: 'school-user', module: MODULE_CODES.library, right: AccessRight.View },

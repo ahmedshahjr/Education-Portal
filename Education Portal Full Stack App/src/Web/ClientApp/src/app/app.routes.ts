@@ -97,7 +97,7 @@ export const routes: Routes = [
       },
       {
         path: 'campuses',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.campus)],
+        canActivate: [moduleGuard(MODULE_CODES.campus), rightsGuard(MODULE_CODES.campus, AccessRight.View)],
         loadComponent: () =>
           import('./features/campuses/campuses.page').then(
             (m) => m.CampusesPage,
@@ -106,7 +106,7 @@ export const routes: Routes = [
       {
         // Adding a campus has its own page (like roles and people, ADR-024); it comes before any campus id route.
         path: 'campuses/new',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.campus)],
+        canActivate: [moduleGuard(MODULE_CODES.campus), rightsGuard(MODULE_CODES.campus, AccessRight.Create)],
         loadComponent: () =>
           import('./features/campuses/campus-page.component').then(
             (m) => m.CampusPageComponent,
@@ -189,6 +189,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/exit-clearances/exit-clearances.page').then(
             (m) => m.ExitClearancesPage,
+          ),
+      },
+      {
+        path: 'payroll-runs',
+        canActivate: [
+          moduleGuard(MODULE_CODES.hrPayroll),
+          rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/payroll-runs/payroll-runs.page').then(
+            (m) => m.PayrollRunsPage,
           ),
       },
       {

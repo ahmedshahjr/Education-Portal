@@ -14,7 +14,7 @@ namespace EducationPortal.Application.Campuses.Commands.UpdateCampusSettings;
 /// prefix is on). The school is the one the request's host resolves to (SEC-AUTHZ-04). Needs the Campuses module.
 /// Audited (SEC-LOG-03).
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.Campus)]
+[Authorize(Module = ModuleCode.Campus, Right = AccessRight.Edit)]
 public record UpdateCampusSettingsCommand
 {
     public bool PrefixEnabled { get; init; }

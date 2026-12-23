@@ -3,6 +3,7 @@ using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Attendance.Commands.SetRegisterLock;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceCorrections;
 using EducationPortal.Application.Attendance.Common;
+using EducationPortal.Application.Attendance.Queries.GetAttendanceLockHistory;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceRegisters;
 using EducationPortal.Application.Attendance.Queries.GetDailyRegister;
 using EducationPortal.Application.Common.Exceptions;
@@ -360,6 +361,21 @@ public class AttendanceRegisterTests : TestBase
         await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = true });
 
         await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false, Reason = "   " }));
+    }
+
+    [Test]
+    public async Task ShouldListTheLockHistoryWithTheUnlockReasonNewestFirst()
+    {
+        var setUp = await SetUpClassAsync("Register Lock List", "register-lock-list.localhost");
+        var registerId = await SaveRegisterAsync(setUp, Today);
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = true });
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false, Reason = "Biometric punch arrived late" });
+
+        var history = await TestApp.SendAsync<IReadOnlyList<AttendanceLockChangeDto>>(new GetAttendanceLockHistoryQuery { CourseId = setUp.CourseId });
+
+        history.Select(h => h.Locked).ShouldBe([false, true]);
+        history[0].Reason.ShouldBe("Biometric punch arrived late");
+        history[1].Reason.ShouldBeNull();
     }
 
     [Test]

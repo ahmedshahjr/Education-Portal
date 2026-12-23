@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
+using EducationPortal.Application.Homework.Queries.GetAssignments;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignmentSubmissions;
 using EducationPortal.Application.FunctionalTests.StudentPortal;
@@ -64,6 +65,22 @@ public class GetAssignmentSubmissionsTests : TestBase
         var sara = rows.Single(r => r.StudentId == setUp.Sara);
         sara.HasFile.ShouldBeFalse();
         sara.SubmittedAt.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldCountHandedInWorkAgainstTheWholeClassInTheList()
+    {
+        var setUp = await SetUpAsync("Roster Counts", "roster-counts.localhost");
+        var aliAccount = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "roster-counts.localhost", "ali", setUp.Ali);
+        TestApp.RunAsExistingUser(setUp.School.Id, aliAccount, [Roles.Administrator]);
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = setUp.AssignmentId });
+
+        await TestApp.RunAsUserAsync(setUp.School.Id, "lister@roster-counts.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var list = await TestApp.SendAsync<IReadOnlyList<AssignmentDto>>(new GetAssignmentsQuery { CourseId = setUp.CourseId });
+
+        var homework = list.Single(a => a.Id == setUp.AssignmentId);
+        homework.SubmittedCount.ShouldBe(1);
+        homework.RosterCount.ShouldBe(2);
     }
 
     [Test]
