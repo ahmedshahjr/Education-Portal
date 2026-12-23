@@ -92,7 +92,7 @@ public class GetSyncConflictsTests : TestBase
     public async Task ShouldNotReachACampusOfAnotherSchool()
     {
         var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Inbox Mine", "inbox-mine.localhost");
-        var (other, _) = await CollectFeePaymentTests.SetUpSchoolAsync("Inbox Other", "inbox-other.localhost");
+        var other = await TestApp.AddSchoolAsync("Inbox Other", "inbox-other.localhost");
         TestApp.UseTenant(other.Id);
 
         await Should.ThrowAsync<Ardalis.GuardClauses.NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<SyncConflictDto>>(new GetSyncConflictsQuery { CampusId = campus }));
