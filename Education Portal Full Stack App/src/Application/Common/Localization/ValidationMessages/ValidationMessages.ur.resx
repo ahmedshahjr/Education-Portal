@@ -952,4 +952,10 @@
   <data name="HomeworkNotUploadable" xml:space="preserve">
     <value>یہ ہوم ورک کاغذ پر جمع ہوتا ہے، اس لیے فائل اپ لوڈ نہیں کی جاتی۔</value>
   </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>اس برانچ میں اس نام کی ہاسٹل عمارت پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>اس عمارت میں اس نمبر کا کمرہ پہلے سے موجود ہے۔</value>
+  </data>
 </root>

@@ -952,4 +952,10 @@
   <data name="HomeworkNotUploadable" xml:space="preserve">
     <value>This homework is handed in on paper, so no file is uploaded.</value>
   </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>A hostel building with this name already exists on the campus.</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>A room with this number already exists in the building.</value>
+  </data>
 </root>
