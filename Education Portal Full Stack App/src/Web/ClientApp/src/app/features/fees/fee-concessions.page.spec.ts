@@ -118,6 +118,7 @@ describe('FeeConcessionsPage (integration)', () => {
   async function loadCampus(concessions: object[]): Promise<HTMLElement> {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    http.expectOne('/api/FeeHeads').flush(json([tuition]));
     (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
     (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json(concessions));
     const element = fixture.nativeElement as HTMLElement;
