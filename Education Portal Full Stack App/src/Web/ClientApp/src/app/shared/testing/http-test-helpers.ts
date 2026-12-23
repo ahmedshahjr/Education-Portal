@@ -1,9 +1,9 @@
-import { Type } from '@angular/core';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
+import { RightsService } from '../../core/rights/rights.service';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { Type } from '@angular/core';
 
 /** A JSON response body, as the generated client reads it. */
 export const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
