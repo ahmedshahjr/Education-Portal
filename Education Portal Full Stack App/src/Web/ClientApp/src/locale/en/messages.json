@@ -3022,6 +3022,8 @@
     "syncConflicts.colInvoice": "Invoice",
     "syncConflicts.colDetected": "Detected",
     "studentLeave.col.remarks": "Remarks",
-    "studentLeave.title": "Student leave"
+    "studentLeave.title": "Student leave",
+    "attendance.filterChangedBy": "Changed by",
+    "attendance.filterAnyone": "Anyone"
   }
 }

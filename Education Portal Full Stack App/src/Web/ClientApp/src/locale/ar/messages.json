@@ -3006,6 +3006,8 @@
     "syncConflicts.colInvoice": "الفاتورة",
     "syncConflicts.colDetected": "رُصد في",
     "studentLeave.col.remarks": "الملاحظات",
-    "studentLeave.title": "إجازات الطلاب"
+    "studentLeave.title": "إجازات الطلاب",
+    "attendance.filterChangedBy": "غيّره",
+    "attendance.filterAnyone": "أي شخص"
   }
 }

@@ -3006,6 +3006,8 @@
     "syncConflicts.colInvoice": "انوائس",
     "syncConflicts.colDetected": "پتہ چلا",
     "studentLeave.col.remarks": "ریمارکس",
-    "studentLeave.title": "طلبہ کی چھٹی"
+    "studentLeave.title": "طلبہ کی چھٹی",
+    "attendance.filterChangedBy": "تبدیل کنندہ",
+    "attendance.filterAnyone": "کوئی بھی"
   }
 }

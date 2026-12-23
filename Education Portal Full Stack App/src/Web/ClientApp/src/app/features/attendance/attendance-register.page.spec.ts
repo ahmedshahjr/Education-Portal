@@ -119,6 +119,18 @@ describe('AttendanceRegisterPage', () => {
     reloaded.flush([]);
   });
 
+  it('filters the correction log to the person who changed the marks', async () => {
+    const ctx = await render();
+    await openRegister(ctx);
+    ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections').forEach((c) => c.flush([]));
+
+    (ctx.host as unknown as { setCorrectionChangedBy(id: string | null): void }).setCorrectionChangedBy(ALI);
+
+    const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');
+    expect(reloaded.request.params.get('changedById')).toBe(ALI);
+    reloaded.flush([]);
+  });
+
   it('opens the roll with every student present and the attendance percentage', async () => {
     const ctx = await render();
 
