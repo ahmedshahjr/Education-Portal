@@ -341,4 +341,20 @@ public class InventoryTests : TestBase
 
         (await ListAsync(campus)).ShouldBeEmpty();
     }
+
+    [Test]
+    public async Task ShouldAcceptThePurchaseCostLimitAndRefuseOneCentMore()
+    {
+        var school = await SetUpSchoolAsync("Inventory Limit", "inventory-limit.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "EXP-MAX", Name = "Server", Category = "IT", PurchaseCost = InventoryUnit.PurchaseCostMax });
+        (await ListAsync(campus)).Single().PurchaseCost.ShouldBe(InventoryUnit.PurchaseCostMax);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand
+        {
+            CampusId = campus, SerialNumber = "EXP-OVER", Name = "Server", Category = "IT", PurchaseCost = InventoryUnit.PurchaseCostMax + 0.01m,
+        }));
+    }
 }

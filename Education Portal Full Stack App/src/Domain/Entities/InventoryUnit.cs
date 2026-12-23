@@ -16,8 +16,8 @@ public class InventoryUnit : BaseAuditableEntity, ITenantOwned
 
     public const int CategoryMaxLength = 50;
 
-    /// <summary>The largest purchase cost that fits the decimal(18,2) column.</summary>
-    public const decimal PurchaseCostMax = 9_999_999_999_999_999.99m;
+    /// <summary>The largest purchase cost accepted: one trillion less a cent. The form mirrors it exactly, so the limit is representable in JavaScript.</summary>
+    public const decimal PurchaseCostMax = 999_999_999_999.99m;
 
     private InventoryUnit()
     {

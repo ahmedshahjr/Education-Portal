@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InventoryPage } from './inventory.page';
-import { SERIAL_NUMBER_MAX_LENGTH, WRITE_OFF_REASON_MAX_LENGTH } from './inventory.logic';
+import { PURCHASE_COST_MAX, SERIAL_NUMBER_MAX_LENGTH, WRITE_OFF_REASON_MAX_LENGTH } from './inventory.logic';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const UNITS_URL = '/api/Inventory/units?campusId=campus-1';
@@ -218,6 +218,23 @@ describe('InventoryPage (integration)', () => {
     const page = fixture.componentInstance;
     page.registerForm.patchValue({ serialNumber: 'LAP-010', name: 'Laptop', category: 'IT', purchaseCost: -5 });
     expect(page.registerForm.controls.purchaseCost.hasError('min')).toBe(true);
+    page.register();
+    http.expectNone((request) => request.method === 'POST');
+  });
+
+  it('accepts a purchase cost at the limit and refuses one cent more, before any request', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/UserDetails').flush(json([]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(UNITS_URL).flush(json([]));
+
+    const page = fixture.componentInstance;
+    page.registerForm.patchValue({ serialNumber: 'LAP-LIM', name: 'Server', category: 'IT', purchaseCost: PURCHASE_COST_MAX });
+    expect(page.registerForm.controls.purchaseCost.valid).toBe(true);
+
+    page.registerForm.controls.purchaseCost.setValue(PURCHASE_COST_MAX + 0.01);
+    expect(page.registerForm.controls.purchaseCost.hasError('max')).toBe(true);
     page.register();
     http.expectNone((request) => request.method === 'POST');
   });
