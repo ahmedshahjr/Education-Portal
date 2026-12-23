@@ -23,6 +23,7 @@ public static class ChartOfAccountsDefaults
         new("2100", "Current liabilities", AccountType.Liability, "2000", false),
         new("2105", "VAT / output tax payable", AccountType.Liability, "2100", true),
         new("2110", "Salaries payable", AccountType.Liability, "2100", true),
+        new("2120", "Statutory deductions payable", AccountType.Liability, "2100", true),
         new("2150", "Advance fee credit", AccountType.Liability, "2100", true),
         new("3000", "Equity", AccountType.Equity, null, false),
         new("4000", "Income", AccountType.Income, null, false),

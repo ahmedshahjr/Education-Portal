@@ -131,6 +131,8 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
 
     public decimal TotalDeductions => _lines.Sum(l => l.UnpaidLeave + l.LoanDeductions + l.StatutoryDeductions);
 
+    public decimal TotalStatutoryDeductions => _lines.Sum(l => l.StatutoryDeductions);
+
     public decimal TotalNet => _lines.Sum(l => l.NetPay);
 
     /// <summary>Approves a draft run. The preparer is refused, and an approved run is never approved again.</summary>
