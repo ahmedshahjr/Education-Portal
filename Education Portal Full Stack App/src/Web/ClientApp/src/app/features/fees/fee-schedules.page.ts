@@ -29,6 +29,23 @@ import {
   FEE_SCHEDULE_MIN_DUE_DAY,
 } from './fee-schedules.logic';
 
+/** The amounts of a schedule, the same fields for a new schedule and an edited one. */
+function scheduleAmounts(value: {
+  amount: number;
+  dueDay: number;
+  lateFeePerDay: number;
+  lateFeeCap: number;
+  siblingDiscountPercent: number;
+}) {
+  return {
+    amount: value.amount,
+    dueDay: value.dueDay,
+    lateFeePerDay: value.lateFeePerDay,
+    lateFeeCap: value.lateFeeCap,
+    siblingDiscountPercent: value.siblingDiscountPercent,
+  };
+}
+
 /**
  * Fee schedules of a campus (EDP-39): the amount of each fee head for each grade and year, and a form that sets one. The
  * server checks every rule again; the form mirrors its limits first.
@@ -160,19 +177,8 @@ export class FeeSchedulesPage {
       return;
     }
 
-    const value = this.editForm.getRawValue();
     sendFeeChange(
-      this.schedules.updateFeeSchedule(
-        row.id,
-        new UpdateFeeScheduleCommand({
-          scheduleId: row.id,
-          amount: value.amount,
-          dueDay: value.dueDay,
-          lateFeePerDay: value.lateFeePerDay,
-          lateFeeCap: value.lateFeeCap,
-          siblingDiscountPercent: value.siblingDiscountPercent,
-        }),
-      ),
+      this.schedules.updateFeeSchedule(row.id, new UpdateFeeScheduleCommand({ scheduleId: row.id, ...scheduleAmounts(this.editForm.getRawValue()) })),
       this.saving,
       this.toast,
       $localize`:@@fees.schedule.updated:The fee schedule is saved.`,
@@ -199,11 +205,7 @@ export class FeeSchedulesPage {
           academicYear: value.academicYear,
           level: value.level,
           feeHeadId: value.feeHeadId,
-          amount: value.amount,
-          dueDay: value.dueDay,
-          lateFeePerDay: value.lateFeePerDay,
-          lateFeeCap: value.lateFeeCap,
-          siblingDiscountPercent: value.siblingDiscountPercent,
+          ...scheduleAmounts(value),
         }),
       )
       .subscribe({

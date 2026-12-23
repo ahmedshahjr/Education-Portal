@@ -101,16 +101,7 @@ export class FeeHeadsPage {
     }
 
     const value = this.editForm.getRawValue();
-    sendFeeChange(
-      this.heads.updateFeeHead(head.id, new UpdateFeeHeadCommand({ feeHeadId: head.id, name: value.name, taxClassification: value.taxClassification, isActive: head.isActive })),
-      this.saving,
-      this.toast,
-      $localize`:@@fees.head.updated:The fee head is saved.`,
-      () => {
-        this.editing.set(null);
-        this.load();
-      },
-    );
+    this.updateHead(head, value.name, value.taxClassification, head.isActive, $localize`:@@fees.head.updated:The fee head is saved.`, () => this.editing.set(null));
   }
 
   /** Deactivates an active fee head, or activates an inactive one. A fee head is never deleted (EDP-39). */
@@ -118,12 +109,27 @@ export class FeeHeadsPage {
     const message = head.isActive
       ? $localize`:@@fees.head.deactivated:The fee head is deactivated.`
       : $localize`:@@fees.head.activated:The fee head is active again.`;
+    this.updateHead(head, head.name, head.taxClassification, !head.isActive, message, () => undefined);
+  }
+
+  /** Sends one change to a fee head and reloads the list after it is saved. */
+  private updateHead(
+    head: FeeHeadDto,
+    name: string,
+    taxClassification: FeeTaxClassification,
+    isActive: boolean,
+    message: string,
+    onSuccess: () => void,
+  ): void {
     sendFeeChange(
-      this.heads.updateFeeHead(head.id, new UpdateFeeHeadCommand({ feeHeadId: head.id, name: head.name, taxClassification: head.taxClassification, isActive: !head.isActive })),
+      this.heads.updateFeeHead(head.id, new UpdateFeeHeadCommand({ feeHeadId: head.id, name, taxClassification, isActive })),
       this.saving,
       this.toast,
       message,
-      () => this.load(),
+      () => {
+        onSuccess();
+        this.load();
+      },
     );
   }
 
