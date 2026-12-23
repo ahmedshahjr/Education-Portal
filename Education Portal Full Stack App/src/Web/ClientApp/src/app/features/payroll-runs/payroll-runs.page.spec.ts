@@ -19,7 +19,7 @@ function run(overrides: Partial<Record<string, unknown>> = {}) {
     billingMonth: '2027-02-01',
     status: 'Draft',
     employeeCount: 2,
-    totalBasic: 1500,
+    totalGross: 1500,
     totalDeductions: 100,
     totalNet: 1400,
     canApprove: true,

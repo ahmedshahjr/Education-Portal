@@ -121,7 +121,7 @@
           <tfoot>
             <tr>
               <th scope="row" i18n="@@payrollRuns.detail.total">Total</th>
-              <td class="mm-payroll__amount">{{ run.totalBasic | number: '1.2-2' }}</td>
+              <td class="mm-payroll__amount">{{ run.totalGross | number: '1.2-2' }}</td>
               <td></td>
               <td></td>
               <td></td>
@@ -194,7 +194,7 @@
                     <td>{{ monthOf(run) | calendarDate: 'monthYear' }}</td>
                     <td>{{ campusName(run.campusId) }}</td>
                     <td class="mm-payroll__amount">{{ run.employeeCount }}</td>
-                    <td class="mm-payroll__amount">{{ run.totalBasic | number: '1.2-2' }}</td>
+                    <td class="mm-payroll__amount">{{ run.totalGross | number: '1.2-2' }}</td>
                     <td class="mm-payroll__amount">{{ run.totalDeductions | number: '1.2-2' }}</td>
                     <td class="mm-payroll__amount">{{ run.totalNet | number: '1.2-2' }}</td>
                     <td>{{ run.preparedBy }}</td>
