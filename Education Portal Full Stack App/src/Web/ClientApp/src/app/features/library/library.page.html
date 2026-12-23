@@ -80,6 +80,7 @@
             />
           } @else if (bookDetail(); as detail) {
             <p class="library__meta" i18n="@@library.detailMeta">{{ detail.title }} by {{ detail.author }}, {{ detail.category }}</p>
+            <p class="library__meta" i18n="@@library.replacementCostPerCopy">Replacement cost per copy: {{ detail.replacementCost }}</p>
 
             <h3 class="library__subheading" i18n="@@library.copiesHeading">Copies</h3>
             <app-data-table
@@ -118,7 +119,7 @@
       <h2 class="library__heading" i18n="@@library.loansHeading">Open loans</h2>
       <app-data-table
         [data]="catalog()?.openLoans ?? []"
-        [columns]="loanColumns"
+        [columns]="loanColumns()"
         [loading]="catalog() === null"
         searchPlaceholder="Search loans..."
         i18n-searchPlaceholder="@@library.searchLoans"
@@ -127,6 +128,10 @@
         emptyDescription="Every copy of this campus is on the shelf."
         i18n-emptyDescription="@@library.noLoansDescription"
       />
+
+      <ng-template #loanStatusCell let-row>
+        <span class="library__status" [class.library__status--overdue]="row.status === overdueStatus">{{ loanStatusLabel(row.status) }}</span>
+      </ng-template>
 
       <h2 class="library__heading" i18n="@@library.addHeading">Add a title</h2>
       <form class="library__form" [formGroup]="addForm" (ngSubmit)="addBook()">

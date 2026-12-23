@@ -23,6 +23,7 @@ export const MODULE_CODES = {
   lms: ModuleCode.Lms,
   hostel: ModuleCode.Hostel,
   dataLocks: ModuleCode.DataLocks,
+  offlineSync: ModuleCode.OfflineSync,
   inventory: ModuleCode.Inventory,
   clubs: ModuleCode.Clubs,
   accounting: ModuleCode.Accounting,

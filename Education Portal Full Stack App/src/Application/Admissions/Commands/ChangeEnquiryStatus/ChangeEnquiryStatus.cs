@@ -1,7 +1,10 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using FluentValidation;
 
 namespace EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 
@@ -15,6 +18,9 @@ public record ChangeEnquiryStatusCommand
     public Guid EnquiryId { get; init; }
 
     public EnquiryStatus Status { get; init; }
+
+    /// <summary>Required when the status is Closed (EDP-29): the reason for the rejection.</summary>
+    public string? ClosingReason { get; init; }
 }
 
 public class ChangeEnquiryStatusCommandValidator : AbstractValidator<ChangeEnquiryStatusCommand>
@@ -23,6 +29,10 @@ public class ChangeEnquiryStatusCommandValidator : AbstractValidator<ChangeEnqui
     {
         RuleFor(c => c.EnquiryId).NotEmpty();
         RuleFor(c => c.Status).IsInEnum();
+        RuleFor(c => c.ClosingReason)
+            .NotEmpty().WithMessage(_ => ValidationMessages.EnquiryClosingReasonRequired)
+            .MaximumLength(AdmissionEnquiry.ClosingReasonMaxLength)
+            .When(c => c.Status == EnquiryStatus.Closed);
     }
 }
 
@@ -46,7 +56,7 @@ public class ChangeEnquiryStatusCommandHandler
         var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
 
-        enquiry.ChangeStatus(request.Status, _timeProvider.GetUtcNow());
+        enquiry.ChangeStatus(request.Status, _timeProvider.GetUtcNow(), request.ClosingReason);
         await _context.SaveChangesAsync(cancellationToken);
     }
 }

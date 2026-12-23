@@ -71,7 +71,7 @@ public class EnquiryCodeOfficerAndDobTests : TestBase
         var campus = await MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
         var first = await TestApp.SendAsync<Guid>(Enquiry(campus, "Hamza Ali", "+15555553001"));
-        await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = first, Status = EnquiryStatus.Closed });
+        await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = first, Status = EnquiryStatus.Closed, ClosingReason = "Parent withdrew the application" });
 
         var again = await TestApp.SendAsync<Guid>(Enquiry(campus, "Hamza Ali", "+15555553001"));
 

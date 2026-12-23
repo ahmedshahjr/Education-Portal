@@ -84,6 +84,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'bank-reconciliation', label: $localize`:@@nav.bankReconciliation:Bank reconciliation`, icon: 'book-open', route: '/bank-reconciliation', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
       { id: 'financial-reports', label: $localize`:@@nav.financialReports:Financial reports`, icon: 'book-open', route: '/financial-reports', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
       { id: 'payroll-runs', label: $localize`:@@nav.payrollRuns:Payroll runs`, icon: 'wallet', route: '/payroll-runs', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
+      { id: 'sync-conflicts', label: $localize`:@@nav.syncConflicts:Sync status & conflicts`, icon: 'refresh-cw', route: '/sync-conflicts', access: 'school-user', module: MODULE_CODES.offlineSync, right: AccessRight.View },
     ],
   },
   {

@@ -47,7 +47,8 @@ public sealed record LibraryLoanDto(
     DateOnly IssueDate,
     DateOnly DueDate,
     int OverdueDays,
-    decimal AccruedFine);
+    decimal AccruedFine,
+    LibraryLoanStatus Status);
 
 /// <summary>The catalogue and the open loans of the school. <see cref="Categories"/> lists every category of the campuses the user may view, unfiltered, for the category filter.</summary>
 public sealed record LibraryCatalogDto(IReadOnlyList<LibraryBookDto> Books, IReadOnlyList<LibraryLoanDto> OpenLoans, IReadOnlyList<string> Categories);
@@ -176,7 +177,8 @@ public class GetLibraryCatalogQueryHandler
             loans.Select(l =>
             {
                 var overdue = Math.Max(0, today.DayNumber - l.DueDate.DayNumber);
-                return new LibraryLoanDto(l.PublicId, l.CampusId, l.Barcode, l.Title, l.FirstName + " " + l.LastName, l.BorrowerType, l.IssueDate, l.DueDate, overdue, LibraryRules.FineFor(l.DueDate, today, rules.DailyFine, rules.FineCap));
+                var status = today > l.DueDate ? LibraryLoanStatus.Overdue : LibraryLoanStatus.Issued;
+                return new LibraryLoanDto(l.PublicId, l.CampusId, l.Barcode, l.Title, l.FirstName + " " + l.LastName, l.BorrowerType, l.IssueDate, l.DueDate, overdue, LibraryRules.FineFor(l.DueDate, today, rules.DailyFine, rules.FineCap), status);
             }).ToList(),
             categories);
     }
