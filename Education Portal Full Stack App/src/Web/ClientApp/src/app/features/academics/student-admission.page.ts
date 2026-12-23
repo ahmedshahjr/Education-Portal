@@ -8,13 +8,15 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { MODULE_CODES } from '../../core/modules/modules.service';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { ToastService } from '../../shared/services/toast.service';
 import { ageOn, dayNumber } from '../../shared/validation/date-validators';
 import { phoneValidator } from '../../shared/validation/contact-validators';
 import { identityNumberValidator } from '../../shared/validation/identity-number-validators';
 import { RegionalIdentityFieldsComponent } from '../../shared/components/regional-identity-fields/regional-identity-fields.component';
-import { CountryPacksClient, CreateStudentAdmissionCommand, Gender, IdentityDocumentType, StudentAdmissionsClient } from '../../web-api-client';
+import { AccessRight, CountryPacksClient, CreateStudentAdmissionCommand, Gender, IdentityDocumentType, StudentAdmissionsClient } from '../../web-api-client';
 
 /** The youngest and oldest a student can be on the admission date (StudentProfile.MinimumAgeYears and MaximumAgeYears). */
 export const MIN_STUDENT_AGE = 3;
@@ -81,6 +83,7 @@ export function genderLabel(gender: Gender): string {
   selector: 'app-student-admission-page',
   imports: [
     ReactiveFormsModule,
+    HasRightDirective,
     MatButtonModule,
     MatCardModule,
     MatDatepickerModule,
@@ -133,6 +136,14 @@ export class StudentAdmissionPage {
   protected readonly errors = signal<readonly string[]>([]);
   /** The masked identity number of the student just admitted, when a number was given (EDP-27). Never the full number. */
   protected readonly identityOnFile = signal<string | null>(null);
+  /** The admitted student's id, for the reveal action (EDP-27). */
+  protected readonly lastAdmittedId = signal<string | null>(null);
+  /** The full number, once revealed on request. Cleared on hide and on the next save. */
+  protected readonly revealedNumber = signal<string | null>(null);
+  protected readonly revealing = signal(false);
+  /** The rights the reveal action needs, for the template's *appHasRight (display only; the server checks again). */
+  protected readonly moduleStudents = MODULE_CODES.students;
+  protected readonly rightUnmask = AccessRight.Unmask;
 
   constructor() {
     this.packs.getCurrentSchoolCountryPack().subscribe({
@@ -170,6 +181,8 @@ export class StudentAdmissionPage {
     this.busy.set(true);
     this.errors.set([]);
     this.identityOnFile.set(null);
+    this.revealedNumber.set(null);
+    this.lastAdmittedId.set(null);
     this.client.createStudentAdmission(command).subscribe({
       next: (id) => {
         this.busy.set(false);
@@ -192,9 +205,33 @@ export class StudentAdmissionPage {
     if (!id) {
       return;
     }
+    this.lastAdmittedId.set(id);
     this.client.getStudentAdmission(id).subscribe({
       next: (admission) => this.identityOnFile.set(admission.identityNumberMasked ?? null),
       error: () => this.identityOnFile.set(null),
+    });
+  }
+
+  /** Shows the full identity number, or hides it again. The server audits every reveal; the number is never logged here. */
+  protected toggleIdentityNumber(): void {
+    if (this.revealedNumber() !== null) {
+      this.revealedNumber.set(null);
+      return;
+    }
+    const id = this.lastAdmittedId();
+    if (id === null || this.revealing()) {
+      return;
+    }
+    this.revealing.set(true);
+    this.client.unmaskStudentIdentityNumber(id).subscribe({
+      next: (number) => {
+        this.revealedNumber.set(number);
+        this.revealing.set(false);
+      },
+      error: (error: unknown) => {
+        this.revealing.set(false);
+        this.errors.set(problemMessages(error));
+      },
     });
   }
 }

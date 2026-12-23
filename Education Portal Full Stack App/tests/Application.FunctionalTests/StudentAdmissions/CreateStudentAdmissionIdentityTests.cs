@@ -26,6 +26,20 @@ public class CreateStudentAdmissionIdentityTests : TestBase
     private const string SchoolAdminEmail = "admin@school1.local";
 
     [Test]
+    public async Task ShouldRevealTheFullCnicToAnAdministratorOnRequest()
+    {
+        using var session = await SignInSchoolAsync("PK", "Pakistan");
+        using var created = await session.PostAsync("/api/StudentAdmissions", Admission(IdentityDocumentType.Cnic, "35202-1234567-1"));
+        created.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var id = await created.Content.ReadFromJsonAsync<Guid>();
+
+        using var revealed = await session.PostAsync($"/api/StudentAdmissions/{id}/identity-number/unmask", new { });
+
+        revealed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await revealed.Content.ReadFromJsonAsync<string>()).ShouldBe("35202-1234567-1");
+    }
+
+    [Test]
     public async Task ShouldShowOnlyTheLastFourCharactersOfTheCnicOnTheAdmissionRead()
     {
         using var session = await SignInSchoolAsync("PK", "Pakistan");

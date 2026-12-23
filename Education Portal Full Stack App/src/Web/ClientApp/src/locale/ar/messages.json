@@ -226,6 +226,8 @@
     "admission.save": "قبول الطالب",
     "admission.saved": "تم قبول الطالب.",
     "admission.identityOnFile": "رقم الهوية المحفوظ: {$INTERPOLATION}",
+    "admission.identityNumberShow": "إظهار",
+    "admission.identityNumberHide": "إخفاء",
     "admission.subtitle": "سجّل طالبًا جديدًا: بيانات الطفل وولي الأمر والفصل المتقدَّم إليه.",
     "admission.title": "قبول طالب",
     "admissions.add": "تسجيل استفسار",
