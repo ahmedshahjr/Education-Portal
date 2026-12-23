@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { expectRequestEventually, settle } from '../../shared/testing/http-test-helpers';
 import { describe, expect, it } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
@@ -29,11 +30,6 @@ function rights(...grants: string[]) {
     modules: [{ module: 'HrPayroll', rights: grants.map((right) => ({ right, allCampuses: true, campusIds: [] })) }],
     isParent: false,
   };
-}
-
-async function settle(fixture: ComponentFixture<StaffLeavePage>): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  fixture.detectChanges();
 }
 
 async function render(grants: string[], rows: unknown[] = [leave]) {
@@ -101,8 +97,7 @@ describe('StaffLeavePage (integration)', () => {
     const create = http.expectOne({ method: 'POST', url: '/api/Leave' });
     expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, type: 'Sick', reason: 'Fever' });
     create.flush(json('leave-2'));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    http.expectOne((r) => r.url.startsWith('/api/Leave')).flush(json([leave]));
+    (await expectRequestEventually(http, (r) => r.url.startsWith('/api/Leave'))).flush(json([leave]));
     http.verify();
   });
 
