@@ -225,6 +225,7 @@
     "admission.required": "هذا الحقل مطلوب.",
     "admission.save": "قبول الطالب",
     "admission.saved": "تم قبول الطالب.",
+    "admission.identityOnFile": "رقم الهوية المحفوظ: {$INTERPOLATION}",
     "admission.subtitle": "سجّل طالبًا جديدًا: بيانات الطفل وولي الأمر والفصل المتقدَّم إليه.",
     "admission.title": "قبول طالب",
     "admissions.add": "تسجيل استفسار",
