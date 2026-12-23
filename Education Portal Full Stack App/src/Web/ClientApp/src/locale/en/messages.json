@@ -2441,6 +2441,7 @@
     "homework.dueInPast": "The due date must be later than now.",
     "homework.colMode": "Submission",
     "homework.colMaxMarks": "Max marks",
+    "homework.colSubmittedCount": "Submitted",
     "homework.colSubmitted": "Handed in",
     "homework.colFile": "File",
     "homework.notHandedIn": "Not handed in",
