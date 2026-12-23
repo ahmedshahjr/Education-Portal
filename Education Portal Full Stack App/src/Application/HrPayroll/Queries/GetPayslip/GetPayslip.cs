@@ -35,6 +35,8 @@ public sealed record PayslipDto(
     string StaffName,
     DateOnly BillingMonth,
     decimal Basic,
+    decimal Allowances,
+    decimal UnpaidLeave,
     decimal LoanDeductions,
     decimal NetPay,
     DateTimeOffset? ApprovedAt);
@@ -96,6 +98,8 @@ public class GetPayslipQueryHandler
             $"{names.FirstName} {names.LastName}",
             run.BillingMonth,
             line.Basic,
+            line.Allowances,
+            line.UnpaidLeave,
             line.LoanDeductions,
             line.NetPay,
             run.ApprovedAt);

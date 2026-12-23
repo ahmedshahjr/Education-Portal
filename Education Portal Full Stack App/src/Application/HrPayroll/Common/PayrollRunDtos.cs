@@ -20,8 +20,8 @@ public record PayrollRunSummaryDto(
     string PreparedBy,
     string? ApprovedBy);
 
-/// <summary>One staff member's pay line of a run (EDP-59).</summary>
-public record PayrollLineDto(Guid StaffId, string StaffName, decimal Basic, decimal LoanDeductions, decimal NetPay);
+/// <summary>One staff member's pay line of a run (EDP-59). Allowances are always 0 until an allowance model exists.</summary>
+public record PayrollLineDto(Guid StaffId, string StaffName, decimal Basic, decimal Allowances, decimal UnpaidLeave, decimal LoanDeductions, decimal NetPay);
 
 /// <summary>
 /// One payroll run with every staff member's pay (EDP-59). <c>PostingStatus</c> and <c>GlVoucherId</c> are null until the ledger

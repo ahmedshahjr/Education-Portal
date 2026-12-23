@@ -2930,6 +2930,9 @@
     "payrollRuns.notApproved": "ابھی منظور نہیں ہوا",
     "payrollRuns.posting.label": "جنرل لیجر میں درج",
     "payrollRuns.posting.voucher": "جنرل لیجر کا واؤچر",
-    "payrollRuns.posting.notPosted": "ابھی تک درج نہیں ہوا"
+    "payrollRuns.posting.notPosted": "ابھی تک درج نہیں ہوا",
+    "payrollRuns.detail.allowances": "الاؤنسز",
+    "payrollRuns.detail.unpaidLeave": "بغیر تنخواہ رخصت",
+    "payrollRuns.totalDeductions": "کل کٹوتیاں: {$INTERPOLATION}"
   }
 }
