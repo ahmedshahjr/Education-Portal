@@ -71,7 +71,8 @@ public class GetPayrollRunQueryHandler
                     l.Allowances,
                     l.UnpaidLeave,
                     l.LoanDeductions,
-                    l.NetPay);
+                    l.NetPay,
+                    l.StatutoryDeductions);
             })
             .ToList();
 

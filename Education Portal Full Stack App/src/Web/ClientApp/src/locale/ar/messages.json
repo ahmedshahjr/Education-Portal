@@ -2700,6 +2700,7 @@
     "payrollRuns.detail.staff": "الموظف",
     "payrollRuns.detail.basic": "الراتب الأساسي",
     "payrollRuns.detail.loans": "خصومات القروض",
+    "payrollRuns.detail.statutory": "الخصومات القانونية",
     "payrollRuns.detail.net": "صافي الراتب",
     "payrollRuns.detail.payslip": "كشف الراتب",
     "payrollRuns.detail.total": "الإجمالي",

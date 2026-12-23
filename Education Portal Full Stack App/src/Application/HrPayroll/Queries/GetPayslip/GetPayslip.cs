@@ -38,6 +38,7 @@ public sealed record PayslipDto(
     decimal Allowances,
     decimal UnpaidLeave,
     decimal LoanDeductions,
+    decimal StatutoryDeductions,
     decimal NetPay,
     DateTimeOffset? ApprovedAt);
 
@@ -101,6 +102,7 @@ public class GetPayslipQueryHandler
             line.Allowances,
             line.UnpaidLeave,
             line.LoanDeductions,
+            line.StatutoryDeductions,
             line.NetPay,
             run.ApprovedAt);
     }

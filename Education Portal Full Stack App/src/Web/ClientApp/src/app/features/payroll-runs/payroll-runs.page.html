@@ -95,6 +95,7 @@
               <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.allowances">Allowances</th>
               <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.unpaidLeave">Unpaid leave</th>
               <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.loans">Loan deductions</th>
+              <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.statutory">Statutory deductions</th>
               <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.net">Net pay</th>
               <th scope="col" i18n="@@payrollRuns.detail.payslip">Payslip</th>
             </tr>
@@ -107,6 +108,7 @@
                 <td class="mm-payroll__amount">{{ line.allowances | number: '1.2-2' }}</td>
                 <td class="mm-payroll__amount">{{ line.unpaidLeave | number: '1.2-2' }}</td>
                 <td class="mm-payroll__amount">{{ line.loanDeductions | number: '1.2-2' }}</td>
+                <td class="mm-payroll__amount">{{ line.statutoryDeductions | number: '1.2-2' }}</td>
                 <td class="mm-payroll__amount">{{ line.netPay | number: '1.2-2' }}</td>
                 <td>
                   @if (canViewPayslips(run)) {
