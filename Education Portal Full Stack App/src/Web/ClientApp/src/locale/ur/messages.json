@@ -667,6 +667,8 @@
     "dashboard.kpi.activeEnrolments": "فعال اندراجات",
     "dashboard.kpi.todaysAbsences": "آج کی غیر حاضری",
     "dashboard.kpi.viewAcademic": "اکیڈمک کوآرڈینیٹر",
+    "dashboard.kpi.openEnquiries": "کھلی استفسارات",
+    "dashboard.kpi.viewAdmissions": "داخلہ",
     "dashboard.kpi.feesCollected": "وصول شدہ فیس",
     "dashboard.kpi.periodFrom": "از",
     "dashboard.kpi.periodTo": "تک",

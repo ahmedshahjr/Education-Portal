@@ -182,6 +182,11 @@ describe('DashboardKpisComponent', () => {
     expect(labels.some((text) => text.includes('Absences today'))).toBe(true);
   });
 
+  it('asks the server for the admissions card set and shows the open enquiries', () => {
+    const labels = showCardSet('Admissions', [{ key: 'open-enquiries', module: 'Admissions', value: 5, byCampus: [] }]);
+    expect(labels.some((text) => text.includes('Open enquiries'))).toBe(true);
+  });
+
   it('shows the empty message when the user may see no card', async () => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();

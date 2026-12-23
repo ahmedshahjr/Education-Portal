@@ -20,4 +20,7 @@ public enum DashboardView
 
     /// <summary>The academic coordinator's cards: active enrolments and today's absences.</summary>
     AcademicCoordinator = 4,
+
+    /// <summary>The admissions officer's cards: enquiries still open (not yet enrolled or closed).</summary>
+    Admissions = 5,
 }

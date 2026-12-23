@@ -667,6 +667,8 @@
     "dashboard.kpi.activeEnrolments": "التسجيلات النشطة",
     "dashboard.kpi.todaysAbsences": "غيابات اليوم",
     "dashboard.kpi.viewAcademic": "منسق الشؤون الأكاديمية",
+    "dashboard.kpi.openEnquiries": "استفسارات مفتوحة",
+    "dashboard.kpi.viewAdmissions": "القبول",
     "dashboard.kpi.feesCollected": "الرسوم المحصلة",
     "dashboard.kpi.periodFrom": "من",
     "dashboard.kpi.periodTo": "إلى",
