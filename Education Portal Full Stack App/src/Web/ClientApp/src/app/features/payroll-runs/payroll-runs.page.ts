@@ -137,6 +137,10 @@ export class PayrollRunsPage {
     return this.isLocked(run) && this.rights.can(ModuleCode.HrPayroll, AccessRight.Export, run.campusId);
   }
 
+  protected canDownloadPayslips(run: PayrollRunSummaryDto | PayrollRunDetailDto): boolean {
+    return this.isLocked(run) && this.rights.can(ModuleCode.HrPayroll, AccessRight.View, run.campusId);
+  }
+
   protected canViewPayslips(run: PayrollRunDetailDto): boolean {
     return this.isLocked(run) && this.rights.can(ModuleCode.HrPayroll, AccessRight.View, run.campusId);
   }
@@ -261,6 +265,18 @@ export class PayrollRunsPage {
       next: (file) => {
         this.busy.set(false);
         saveFile(this.document, file.data, `payroll-bank-${dateKey(this.monthOf(run)).slice(0, 7)}.csv`);
+      },
+      error: this.failed,
+    });
+  }
+
+  /** All payslips of the run as one ZIP (EDP-59). */
+  protected downloadAllPayslips(run: PayrollRunSummaryDto | PayrollRunDetailDto): void {
+    this.busy.set(true);
+    this.runsClient.getPayslips(run.id).subscribe({
+      next: (file) => {
+        this.busy.set(false);
+        saveFile(this.document, file.data, `payslips-${dateKey(this.monthOf(run)).slice(0, 7)}.zip`);
       },
       error: this.failed,
     });

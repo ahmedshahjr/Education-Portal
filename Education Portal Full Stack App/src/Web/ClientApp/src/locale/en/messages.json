@@ -2778,6 +2778,7 @@
     "payrollRuns.detail.basic": "Basic pay",
     "payrollRuns.detail.loans": "Loan deductions",
     "payrollRuns.detail.statutory": "Statutory deductions",
+    "payrollRuns.payslipsZip": "Download all payslips",
     "payrollRuns.detail.net": "Net pay",
     "payrollRuns.detail.payslip": "Payslip",
     "payrollRuns.detail.total": "Total",

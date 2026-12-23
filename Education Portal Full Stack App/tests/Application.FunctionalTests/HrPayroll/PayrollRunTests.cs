@@ -732,6 +732,19 @@ public class PayrollRunTests : TestBase
         await TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = profile, Iban = iban });
     }
 
+    /// <summary>Creates the login account of a staff member, as staff do, with an email, and returns its id.</summary>
+    private static async Task<string> CreatePayrollAccountAsync(int schoolId, Guid person, string email)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var internalId = await context.UserDetails.Where(u => u.PublicId == person).Select(u => u.Id).SingleAsync();
+        var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var (result, userId) = await identity.CreatePersonAccountAsync(schoolId, internalId, email, TestApp.AdministratorPassword);
+        result.Succeeded.ShouldBeTrue();
+        return userId;
+    }
+
     private static async Task<Guid> StaffProfileIdAsync(int schoolId, Guid person)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
@@ -1050,6 +1063,31 @@ public class PayrollRunTests : TestBase
         TestApp.UseTenant(school.Id);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SetStaffAllowanceCommand { Id = profileId, Amount = 50m }));
+    }
+
+    [Test]
+    public async Task ShouldQueueAPayslipNoticeOnlyForStaffWithAnAccountWhenTheRunIsApproved()
+    {
+        var school = await SetUpSchoolAsync("Payslip Notice", "payslip-notice.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await PaidStaffAsync(school, campus, "Bilal", 500m);
+        var account = await CreatePayrollAccountAsync(school.Id, hina, "hina.staff@payslip-notice.localhost");
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+
+        // Hina has an account with an email: one in-app and one email notice. Bilal has no account: no notice.
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school.Id));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var notices = await context.OutboxMessages.AsNoTracking()
+            .Where(m => m.SourceKey.StartsWith("payslip:"))
+            .ToListAsync();
+        notices.Count.ShouldBe(2);
+        notices.ShouldAllBe(m => m.RecipientAccountId == account);
+        notices.Select(m => m.Channel).OrderBy(c => c).ShouldBe([OutboxChannel.Email, OutboxChannel.InApp]);
     }
 
     [Test]
