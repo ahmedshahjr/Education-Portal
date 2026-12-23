@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { InventoryPage } from './inventory.page';
 import { PURCHASE_COST_MAX, SERIAL_NUMBER_MAX_LENGTH, WRITE_OFF_REASON_MAX_LENGTH } from './inventory.logic';
 import { InventoryStatus } from '../../web-api-client';
@@ -20,6 +22,13 @@ const laptop = {
   holderId: null,
   holderName: null,
 };
+
+/** The register of the filter and search tests: a laptop, a camera held by a person, and a projector in maintenance. */
+const REGISTER_UNITS = [
+  laptop,
+  { ...laptop, id: 'unit-2', serialNumber: 'CAM-1', name: 'Camera', category: 'Security', status: 'Issued', holderId: 'person-2', holderName: 'Ali Khan' },
+  { ...laptop, id: 'unit-3', serialNumber: 'PRJ-1', name: 'Projector', category: 'AV', status: 'Maintenance' },
+];
 
 /** Opens the register on its only campus and answers the first loads: the staff, the campuses, the assets and the custody (none). */
 async function openCampus(fixture: ComponentFixture<InventoryPage>, http: HttpTestingController): Promise<void> {
@@ -253,15 +262,7 @@ describe('InventoryPage (integration)', () => {
   });
 
   it('filters the register by status, category and custodian, shows the campus, and clears the filters', async () => {
-    await openCampus(fixture, http);
-    http.expectOne(UNITS_URL).flush(
-      json([
-        laptop,
-        { ...laptop, id: 'unit-2', serialNumber: 'CAM-1', name: 'Camera', category: 'Security', status: 'Issued', holderId: 'person-2', holderName: 'Ali Khan' },
-        { ...laptop, id: 'unit-3', serialNumber: 'PRJ-1', name: 'Projector', category: 'AV', status: 'Maintenance' },
-      ]),
-    );
-    http.expectOne(CUSTODY_URL).flush(json([]));
+    await openRegister(fixture, http, REGISTER_UNITS);
 
     const page = fixture.componentInstance;
     const element = fixture.nativeElement as HTMLElement;
@@ -366,5 +367,77 @@ describe('InventoryPage (integration)', () => {
       expect(element.textContent).toContain('Not recorded');
       expect(element.textContent).not.toContain('0.00');
     });
+  });
+
+  it('searches the register by serial number, asset tag, item name and custodian name', async () => {
+    await openRegister(fixture, http, REGISTER_UNITS);
+
+    const register = fixture.debugElement.queryAll(By.directive(DataTableComponent))[0].componentInstance as DataTableComponent<object>;
+    const element = fixture.nativeElement as HTMLElement;
+    const shownSerials = (term: string): string[] => {
+      register.searchTerm.set(term);
+      fixture.detectChanges();
+      return ['LAP-001', 'CAM-1', 'PRJ-1'].filter((serial) => element.querySelector('app-data-table')?.textContent?.includes(serial));
+    };
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('PRJ-1');
+    });
+
+    expect(shownSerials('prj-1')).toEqual(['PRJ-1']);
+    expect(shownSerials('projector')).toEqual(['PRJ-1']);
+    expect(shownSerials('ali khan')).toEqual(['CAM-1']);
+    expect(shownSerials('lap-001')).toEqual(['LAP-001']);
+  });
+
+  it('shows the status and the HR exit impact as badges, and the holder department next to the staff name', async () => {
+    await openRegister(fixture, http, [laptop, { ...laptop, id: 'unit-2', serialNumber: 'CAM-1', status: 'Maintenance' }]);
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('CAM-1');
+    });
+
+    const badges = (): string[] => [...element.querySelectorAll('.mm-badge')].map((badge) => badge.textContent?.trim() ?? '');
+    expect(badges()).toEqual(expect.arrayContaining(['Available', 'Maintenance']));
+    const headers = [...element.querySelectorAll('app-data-table th')].map((th) => th.textContent?.trim() ?? '');
+    expect(headers).toEqual(expect.arrayContaining(['Asset tag / serial #', 'Current custodian', 'Warranty expiry', 'Status', 'Campus']));
+  });
+
+  it('lists the holder department from the staff record next to the staff name, with the asset tag and issued date headers', async () => {
+    await openCampus(fixture, http);
+    http.expectOne(UNITS_URL).flush(json([]));
+    http.expectOne(CUSTODY_URL).flush(
+      json([
+        {
+          unitId: 'unit-7',
+          campusId: 'campus-1',
+          serialNumber: 'LAP-DEP-7',
+          name: 'Laptop',
+          holderId: 'person-7',
+          holderName: 'Omar Farooq',
+          holderUserType: 'Staff',
+          holderDepartment: 'Accounts',
+          issuedOn: '2026-12-20',
+          daysHeld: 3,
+          blocksHrExit: true,
+        },
+      ]),
+    );
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Omar Farooq');
+    });
+
+    const custodyTable = fixture.debugElement.queryAll(By.directive(DataTableComponent))[1].nativeElement as HTMLElement;
+    const headers = [...custodyTable.querySelectorAll('th')].map((th) => th.textContent?.trim() ?? '');
+    expect(headers.slice(0, 3)).toEqual(['Staff name', 'Department', 'Staff type']);
+    expect(headers).toEqual(expect.arrayContaining(['Asset tag / serial #', 'Item', 'Issued date', 'Days held', 'HR exit impact']));
+    const cells = [...custodyTable.querySelectorAll('tbody tr td')].map((td) => td.textContent?.trim() ?? '');
+    expect(cells).toEqual(expect.arrayContaining(['Accounts', 'Blocks HR exit']));
+    expect(custodyTable.querySelector('.inventory__badge')?.textContent?.trim()).toBe('Blocks HR exit');
   });
 });

@@ -1206,7 +1206,6 @@
     "inventory.chooseCampus": "کیمپس منتخب کریں",
     "inventory.chooseCampusDescription": "اثاثے ہر کیمپس کے لیے رکھے جاتے ہیں۔ رجسٹر دیکھنے کے لیے ایک کیمپس منتخب کریں۔",
     "inventory.column.category": "زمرہ",
-    "inventory.column.holder": "کے پاس",
     "inventory.column.name": "شے",
     "inventory.column.serial": "سیریل نمبر",
     "inventory.column.status": "حالت",
@@ -1271,9 +1270,9 @@
     "inventory.column.campus": "کیمپس",
     "inventory.custody.blocksExit": "ایچ آر اخراج روک رہا ہے",
     "inventory.custody.column.daysHeld": "رکھنے کے دن",
-    "inventory.custody.column.holder": "عملے کا رکن",
+    "inventory.custody.column.holder": "عملے کے رکن کا نام",
     "inventory.custody.column.hrExit": "ایچ آر اخراج پر اثر",
-    "inventory.custody.column.issued": "سپرد کیا گیا",
+    "inventory.custody.column.issued": "جاری کرنے کی تاریخ",
     "inventory.custody.column.userType": "عملے کی قسم",
     "inventory.custody.empty": "کوئی اثاثہ زیرِ استعمال نہیں",
     "inventory.custody.emptyDescription": "اس کیمپس کے تمام اثاثے دستیاب، زیرِ مرمت یا ریٹائر ہیں۔",
@@ -3067,6 +3066,10 @@
     "transport.loadError": "ٹرانسپورٹ لوڈ نہیں ہو سکی",
     "nav.transport": "ٹرانسپورٹ",
     "transport.field.fitness": "فٹنس کی میعاد",
-    "transport.chooseCampus": "کیمپس منتخب کریں"
+    "transport.chooseCampus": "کیمپس منتخب کریں",
+    "inventory.column.assetTag": "اثاثے کا ٹیگ / سیریل نمبر",
+    "inventory.column.custodian": "موجودہ امانت دار",
+    "inventory.column.warrantyExpiry": "وارنٹی کی میعاد",
+    "inventory.custody.column.department": "شعبہ"
   }
 }
