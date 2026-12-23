@@ -84,6 +84,7 @@ export class FeeInvoicesPage {
     { key: 'period', header: $localize`:@@fees.column.period:Period`, valueFn: (i) => i.billingPeriod, sortable: true },
     { key: 'due', header: $localize`:@@fees.column.due:Due date`, valueFn: (i) => i.dueDate.toISOString().slice(0, 10), sortable: true },
     { key: 'student', header: $localize`:@@fees.column.student:Student`, valueFn: (i) => i.studentName ?? '', sortable: true },
+    { key: 'section', header: $localize`:@@fees.column.section:Section`, valueFn: (i) => i.section ?? '', sortable: true },
     { key: 'gross', header: $localize`:@@fees.column.gross:Gross`, valueFn: (i) => i.gross.toFixed(2), sortable: true },
     { key: 'discount', header: $localize`:@@fees.column.discount:Discount`, valueFn: (i) => i.discount.toFixed(2), sortable: true },
     { key: 'net', header: $localize`:@@fees.column.net:Net`, valueFn: (i) => i.net.toFixed(2), sortable: true },

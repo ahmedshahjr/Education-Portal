@@ -92,6 +92,16 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.filterCampus">Campus</mat-label>
+        <mat-select [value]="campusFilter()" (valueChange)="changeCampus($event)">
+          <mat-option [value]="undefined" i18n="@@communication.filterAll">All</mat-option>
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
         <mat-label i18n="@@communication.filterFrom">Queued from</mat-label>
         <input matInput [matDatepicker]="fromPicker" [value]="fromFilter()" (dateChange)="changeFrom($event.value)" autocomplete="off" />
         <mat-datepicker-toggle matIconSuffix [for]="fromPicker"></mat-datepicker-toggle>

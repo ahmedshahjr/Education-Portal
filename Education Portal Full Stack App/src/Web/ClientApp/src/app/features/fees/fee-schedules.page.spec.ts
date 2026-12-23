@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeeSchedulesPage } from './fee-schedules.page';
 import { FEE_SCHEDULE_MAX_DUE_DAY } from './fee-schedules.logic';
+import { buttonByText } from './fee-test-helpers';
 
 /** The campus list is read from a blob, so the schedule request follows a moment later. */
 const waitForSchedules = (http: HttpTestingController) =>
@@ -68,5 +69,42 @@ describe('FeeSchedulesPage (integration)', () => {
 
     expect(page.form.controls.dueDay.invalid).toBe(true);
     http.expectNone((request) => request.method === 'POST');
+  });
+
+  /** Loads one campus with its fee heads and schedules, and waits until the table is drawn. */
+  async function loadSchedules(rows: object[]): Promise<HTMLElement> {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    http.expectOne('/api/FeeHeads').flush(json([tuition]));
+    await waitForSchedules(http).then((request) => request.flush(json(rows)));
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('TUITION');
+    });
+    return element;
+  }
+
+  it('edits the amounts of a schedule and reloads the campus schedules', async () => {
+    const element = await loadSchedules([schedule]);
+    buttonByText(element, 'Edit')!.click();
+    fixture.detectChanges();
+    fixture.componentInstance.form.controls.amount.setValue(1800);
+    buttonByText(element, 'Save changes')!.click();
+
+    const update = http.expectOne('/api/FeeSchedules/schedule-1');
+    expect(update.request.method).toBe('PUT');
+    expect(JSON.parse(update.request.body as string)).toEqual(expect.objectContaining({ scheduleId: 'schedule-1', amount: 1800 }));
+    update.flush(null);
+    (await waitForSchedules(http)).flush(json([]));
+  });
+
+  it('filters the schedules by academic year without a request', async () => {
+    const element = await loadSchedules([schedule, { ...schedule, id: 'schedule-2', academicYear: '2025-26', amount: 1200 }]);
+    fixture.componentInstance.yearFilter.set('2025-26');
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('PKR 1200.00');
+    expect(element.textContent).not.toContain('PKR 1500.00');
   });
 });

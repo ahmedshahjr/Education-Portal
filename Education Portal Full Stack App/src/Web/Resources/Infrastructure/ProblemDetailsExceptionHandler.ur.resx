@@ -9,4 +9,7 @@
   <data name="Unauthorized" xml:space="preserve"><value>غیر مجاز</value></data>
   <data name="The request is not valid." xml:space="preserve"><value>درخواست درست نہیں ہے۔</value></data>
   <data name="Forbidden" xml:space="preserve"><value>اجازت نہیں ہے</value></data>
+  <data name="The identity number is verified and cannot be changed." xml:space="preserve">
+    <value>شناختی نمبر تصدیق شدہ ہے اور تبدیل نہیں ہو سکتا۔</value>
+  </data>
 </root>

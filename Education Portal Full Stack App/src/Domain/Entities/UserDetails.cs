@@ -18,6 +18,9 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
 
     public const int IdentityNumberMaskedMaxLength = 32;
 
+    /// <summary>Room for the id of the user who verified the number (an Identity user id).</summary>
+    public const int IdentityVerifiedByMaxLength = 450;
+
     private UserDetails()
     {
         // For EF Core.
@@ -133,7 +136,16 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
     /// <summary>The number as readers without the Unmask right see it (EDP-27), for example <c>******1234</c>.</summary>
     public string? IdentityNumberMasked { get; private set; }
 
-    /// <summary>Records the identity document, its already encrypted number and its masked form. All three are set together.</summary>
+    /// <summary>When the identity number was checked against the document (UTC). Null when it is not verified (EDP-27).</summary>
+    public DateTimeOffset? IdentityVerifiedAt { get; private set; }
+
+    /// <summary>The id of the user who verified the number. Never the number itself.</summary>
+    public string? IdentityVerifiedBy { get; private set; }
+
+    /// <summary>True once a user has verified the stored number. A verified number is read-only (EDP-27).</summary>
+    public bool IsIdentityNumberVerified => IdentityVerifiedAt is not null;
+
+    /// <summary>Records the identity document, its already encrypted number and its masked form. All three are set together. A new number is not verified.</summary>
     public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber, string maskedNumber)
     {
         if (IsDeleted)
@@ -146,13 +158,39 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
         IdentityDocument = document;
         IdentityNumberEncrypted = encryptedNumber;
         IdentityNumberMasked = maskedNumber;
+        ClearIdentityVerification();
     }
 
-    /// <summary>Removes the identity document of the person.</summary>
+    /// <summary>Marks the stored identity number as verified by the given user, at the given UTC time (EDP-27).</summary>
+    public void VerifyIdentityNumber(string verifiedBy, DateTimeOffset verifiedAt)
+    {
+        if (IsDeleted)
+        {
+            throw new InvalidOperationException("A deleted person cannot be changed.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(verifiedBy);
+        if (IdentityNumberEncrypted is null)
+        {
+            throw new InvalidOperationException("The person has no identity number to verify.");
+        }
+
+        IdentityVerifiedAt = verifiedAt;
+        IdentityVerifiedBy = verifiedBy;
+    }
+
+    /// <summary>Removes the identity document of the person, and its verification with it.</summary>
     public void ClearIdentityDocument()
     {
         IdentityDocument = null;
         IdentityNumberEncrypted = null;
         IdentityNumberMasked = null;
+        ClearIdentityVerification();
+    }
+
+    private void ClearIdentityVerification()
+    {
+        IdentityVerifiedAt = null;
+        IdentityVerifiedBy = null;
     }
 }

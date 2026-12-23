@@ -128,32 +128,32 @@ public class HostelTests : TestBase
         (await admin.PostAsync($"/api/Hostel/buildings/{Guid.NewGuid()}/rooms", Room("X-1", beds: 1))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    private static object Building(string name, Guid campus, SchoolGenderPolicy policy) => new
+    internal static object Building(string name, Guid campus, SchoolGenderPolicy policy) => new
     {
         campusId = campus,
         name,
         genderPolicy = policy.ToString(),
     };
 
-    private static object Room(string number, int beds) => new
+    internal static object Room(string number, int beds) => new
     {
         roomNumber = number,
         bedCapacity = beds,
     };
 
-    private static async Task<Guid> CreateAsync(HttpSession session, string path, object body)
+    internal static async Task<Guid> CreateAsync(HttpSession session, string path, object body)
     {
         using var response = await session.PostAsync(path, body);
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return await response.Content.ReadFromJsonAsync<Guid>();
     }
 
-    private static async Task<Guid> MainCampusAsync(HttpSession admin) =>
+    internal static async Task<Guid> MainCampusAsync(HttpSession admin) =>
         (await ReadJsonAsync(admin, "/api/Campuses")).EnumerateArray()
             .Single(c => c.GetProperty("kind").GetString() == nameof(CampusKind.Main))
             .GetProperty("id").GetGuid();
 
-    private static async Task<Guid> AddCampusAsync(int schoolId, string name, string code)
+    internal static async Task<Guid> AddCampusAsync(int schoolId, string name, string code)
     {
         var campus = Campus.Create(schoolId, name, code);
         await TestApp.AddAsync(campus);
@@ -164,7 +164,7 @@ public class HostelTests : TestBase
     /// A person with a sign-in account, a Hostel role (View and Create) on the main campus, and that campus assigned (AGENTS.md
     /// section 2: a person acts only on the campuses they are assigned to and the role gives rights on).
     /// </summary>
-    private static async Task AddWardenAsync(int schoolId, Guid mainCampus)
+    internal static async Task AddWardenAsync(int schoolId, Guid mainCampus)
     {
         TestApp.UseTenant(schoolId);
         var person = UserDetails.Create(schoolId, "Warden", null, "Khan", UserType.Teacher, null);
@@ -183,7 +183,7 @@ public class HostelTests : TestBase
     }
 
     /// <summary>A school role with View and Create on Hostel, limited to one campus (ADR-022).</summary>
-    private static async Task GiveHostelRightsAsync(int schoolId, string userId, Guid campusPublicId)
+    internal static async Task GiveHostelRightsAsync(int schoolId, string userId, Guid campusPublicId)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
@@ -200,20 +200,20 @@ public class HostelTests : TestBase
         await context.SaveChangesAsync();
     }
 
-    private static async Task<JsonElement> ReadJsonAsync(HttpSession session, string path)
+    internal static async Task<JsonElement> ReadJsonAsync(HttpSession session, string path)
     {
         using var response = await session.GetAsync(path);
         response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
         return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
     }
 
-    private static async Task<HttpSession> SignInToSchoolAsync(int schoolId, string domain, string email)
+    internal static async Task<HttpSession> SignInToSchoolAsync(int schoolId, string domain, string email)
     {
         await TestApp.RunAsUserAsync(schoolId, email, TestApp.AdministratorPassword, [Roles.Administrator]);
         return await SignInAsync(domain, email);
     }
 
-    private static async Task<HttpSession> SignInAsync(string domain, string email)
+    internal static async Task<HttpSession> SignInAsync(string domain, string email)
     {
         var session = TestHttp.CreateDevelopmentSession(domain);
         using var response = await session.SignInAsync(email, TestApp.AdministratorPassword);

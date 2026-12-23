@@ -2017,6 +2017,24 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("DataLockReasonRequired", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Give the reason for changing a verified identity number.
+        /// </summary>
+        internal static string IdentityOverrideReasonRequired {
+            get {
+                return ResourceManager.GetString("IdentityOverrideReasonRequired", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This person has no identity number to verify.
+        /// </summary>
+        internal static string IdentityNumberNotSet {
+            get {
+                return ResourceManager.GetString("IdentityNumberNotSet", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to This person already has this clearance recorded..
@@ -2691,6 +2709,48 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string HostelRoomNumberTaken {
             get {
                 return ResourceManager.GetString("HostelRoomNumberTaken", resourceCulture);
+            }
+        }
+
+        internal static string HostelRoomFull {
+            get {
+                return ResourceManager.GetString("HostelRoomFull", resourceCulture);
+            }
+        }
+
+        internal static string HostelStudentAlreadyBoarding {
+            get {
+                return ResourceManager.GetString("HostelStudentAlreadyBoarding", resourceCulture);
+            }
+        }
+
+        internal static string HostelStudentNotActive {
+            get {
+                return ResourceManager.GetString("HostelStudentNotActive", resourceCulture);
+            }
+        }
+
+        internal static string HostelStudentNotOnCampus {
+            get {
+                return ResourceManager.GetString("HostelStudentNotOnCampus", resourceCulture);
+            }
+        }
+
+        internal static string HostelBedTransferSameRoom {
+            get {
+                return ResourceManager.GetString("HostelBedTransferSameRoom", resourceCulture);
+            }
+        }
+
+        internal static string HostelBedDateBeforeStart {
+            get {
+                return ResourceManager.GetString("HostelBedDateBeforeStart", resourceCulture);
+            }
+        }
+
+        internal static string HostelWardenAlreadyAssigned {
+            get {
+                return ResourceManager.GetString("HostelWardenAlreadyAssigned", resourceCulture);
             }
         }
         
