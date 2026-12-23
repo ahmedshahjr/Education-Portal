@@ -1,5 +1,8 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Web.Filters;
+using EducationPortal.Application.Parents.Commands.ApplyStudentLeave;
 using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
+using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
 using EducationPortal.Application.Parents.Queries.GetMyChildPublishedResults;
 using EducationPortal.Application.Parents.Queries.GetMyChildTimetable;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoicePdf;
@@ -26,7 +29,9 @@ public class ParentsController(
     GetMyChildFeesQueryHandler getMyChildFees,
     GetMyChildFeeInvoicePdfQueryHandler getMyChildFeeInvoicePdf,
     GetMyChildPublishedResultsQueryHandler getMyChildPublishedResults,
-    GetMyChildTimetableQueryHandler getMyChildTimetable) : ApiControllerBase
+    GetMyChildTimetableQueryHandler getMyChildTimetable,
+    ApplyStudentLeaveCommandHandler applyStudentLeave,
+    GetMyChildLeaveRequestsQueryHandler getMyChildLeaveRequests) : ApiControllerBase
 {
     [HttpGet("me/children")]
     [EndpointSummary("List my children")]
@@ -98,5 +103,25 @@ public class ParentsController(
         var query = new GetMyChildTimetableQuery { StudentId = studentId, Date = date };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyChildTimetable.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/children/{studentId:guid}/leave-requests")]
+    [EndpointSummary("My child's leave requests")]
+    [EndpointDescription("Returns the leave requests sent for one linked child, newest first. Refused with 403 unless the parent is linked to the child. Read only. Needs the Parent communication module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyChildLeaveRequestDto>>> GetMyChildLeaveRequests(Guid studentId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildLeaveRequestsQuery { StudentId = studentId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyChildLeaveRequests.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("me/leave-requests")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Send a leave request for my child")]
+    [EndpointDescription("A linked parent sends a leave request for one child: the child's public id, the first and last day, and the reason. The request starts pending and gets the request's id. Refused with 403 unless the parent is linked to the child. Needs the Parent communication module and the Create right.")]
+    public async Task<ActionResult<Guid>> ApplyStudentLeave(ApplyStudentLeaveCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await applyStudentLeave.Handle(command, cancellationToken));
     }
 }

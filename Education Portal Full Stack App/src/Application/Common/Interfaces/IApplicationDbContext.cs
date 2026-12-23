@@ -53,6 +53,8 @@ public interface IApplicationDbContext
 
     DbSet<ParentStudent> ParentStudents { get; }
 
+    DbSet<StudentLeaveRequest> StudentLeaveRequests { get; }
+
     DbSet<Household> Households { get; }
 
     DbSet<StaffClearance> StaffClearances { get; }

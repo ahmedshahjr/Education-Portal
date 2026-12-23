@@ -37,3 +37,21 @@
   padding-inline-start: var(--mm-space-4);
   font-weight: 400;
 }
+
+.mm-my-children__leave {
+  display: grid;
+  gap: 0.25rem;
+  max-inline-size: 36rem;
+}
+
+.mm-my-children__heading {
+  margin: 0 0 0.5rem;
+}
+
+.mm-my-children__error {
+  color: var(--mm-error, #b3261e);
+}
+
+.mm-my-children__sent {
+  color: var(--mm-primary, #1a73e8);
+}
