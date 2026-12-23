@@ -188,7 +188,10 @@ export class StudentAdmissionPage {
    * Reads the admitted student back to show the masked identity number. The read needs the Students View right; a user who
    * only has Create still gets the saved admission, just without the masked number, so a refused read is not an error here.
    */
-  private showMaskedIdentity(id: string): void {
+  private showMaskedIdentity(id: string | null | undefined): void {
+    if (!id) {
+      return;
+    }
     this.client.getStudentAdmission(id).subscribe({
       next: (admission) => this.identityOnFile.set(admission.identityNumberMasked ?? null),
       error: () => this.identityOnFile.set(null),
