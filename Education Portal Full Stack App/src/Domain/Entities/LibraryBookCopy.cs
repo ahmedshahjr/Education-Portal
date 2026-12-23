@@ -89,6 +89,25 @@ public class LibraryBookCopy : BaseAuditableEntity, ITenantOwned
             throw new InvalidOperationException("A copy on loan cannot be written off.");
         }
 
+        SetWriteOff(status, reason);
+    }
+
+    /// <summary>
+    /// Writes a copy off as lost while it is on loan, when the borrower has reported it lost (EDP-67). The open loan is closed with
+    /// <see cref="LibraryLoan.MarkLost"/> in the same save. Refused unless the copy is on loan.
+    /// </summary>
+    public void WriteOffOnLoan(string reason)
+    {
+        if (Status != LibraryCopyStatus.Issued)
+        {
+            throw new InvalidOperationException("Only a copy on loan is written off through its loan.");
+        }
+
+        SetWriteOff(LibraryCopyStatus.Lost, reason);
+    }
+
+    private void SetWriteOff(LibraryCopyStatus status, string reason)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         var clean = reason.Trim();
         ArgumentOutOfRangeException.ThrowIfGreaterThan(clean.Length, ReasonMaxLength, nameof(reason));

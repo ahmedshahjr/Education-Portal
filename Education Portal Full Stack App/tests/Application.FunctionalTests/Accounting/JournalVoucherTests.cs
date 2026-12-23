@@ -6,6 +6,7 @@ using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Accounting.Queries.GetJournalVoucher;
 using EducationPortal.Application.Accounting.Queries.GetJournalVouchers;
 using EducationPortal.Application.Accounting.Queries.GetLedgerAccounts;
+using EducationPortal.Application.Modules.Commands.UpdateModule;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
@@ -186,9 +187,16 @@ public class JournalVoucherTests : TestBase
         (await TestApp.SendAsync<IReadOnlyList<JournalVoucherDto>>(new GetJournalVouchersQuery())).ShouldBeEmpty();
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetJournalVoucherQuery { VoucherId = voucher }));
 
-        var plain = await TestApp.AddSchoolAsync("Journal Plain", "journal-plain.localhost");
-        TestApp.UseTenant(plain.Id);
+        // Accounting is a Core module, so every school has it and no school can switch it off for itself. The master switches the
+        // module off for every school (the catalogue's Active switch), and it is refused everywhere until the master switches it on.
+        TestApp.UseTenant(TestApp.MasterSchoolId, isMaster: true);
+        await TestApp.SendAsync(new UpdateModuleCommand { Code = ModuleCode.Accounting, Name = "Accounting", Description = "Chart of accounts, journal vouchers, the general ledger and financial statements.", IsCore = true, SortOrder = 80, IsDefaultEnabled = true, IsActive = false });
+        TestApp.UseTenant(two.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new GetJournalVouchersQuery()));
+        TestApp.UseTenant(TestApp.MasterSchoolId, isMaster: true);
+        await TestApp.SendAsync(new UpdateModuleCommand { Code = ModuleCode.Accounting, Name = "Accounting", Description = "Chart of accounts, journal vouchers, the general ledger and financial statements.", IsCore = true, SortOrder = 80, IsDefaultEnabled = true, IsActive = true });
+        TestApp.UseTenant(two.Id);
+        await TestApp.SendAsync(new GetJournalVouchersQuery());
     }
 
     [Test]

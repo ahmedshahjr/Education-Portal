@@ -1,9 +1,10 @@
-using EducationPortal.Application.Common.Security;
+﻿using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Inventory.Commands.FinishAssetMaintenance;
 using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
 using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.RetireInventoryUnit;
 using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
+using EducationPortal.Application.Inventory.Commands.WriteOffIssuedInventoryUnit;
 using EducationPortal.Application.Inventory.Queries.GetAssetCustodyHistory;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
 using EducationPortal.Domain.Enums;
@@ -23,7 +24,8 @@ public class InventoryController(
     IssueAssetCustodyCommandHandler issue,
     ReturnAssetCustodyCommandHandler returnAsset,
     FinishAssetMaintenanceCommandHandler finishMaintenance,
-    RetireInventoryUnitCommandHandler retire) : ApiControllerBase
+    RetireInventoryUnitCommandHandler retire,
+    WriteOffIssuedInventoryUnitCommandHandler writeOffIssued) : ApiControllerBase
 {
     [HttpGet("units")]
     [EndpointSummary("List the serialized assets")]
@@ -101,6 +103,18 @@ public class InventoryController(
         var request = new RetireInventoryUnitCommand { UnitId = id };
         await rules.CheckAsync(request, cancellationToken);
         await retire.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("units/{id:guid}/write-off")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Write off an asset that is still held")]
+    [EndpointDescription("Closes the holder's custody with a reason, takes the asset back and retires it, for an asset lost or damaged beyond repair. Clears the holder's Inventory exit gate. Needs the Inventory module and the Approve right on the campus.")]
+    public async Task<IActionResult> WriteOffIssued(Guid id, WriteOffIssuedInventoryUnitCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { UnitId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await writeOffIssued.Handle(request, cancellationToken);
         return NoContent();
     }
 }
