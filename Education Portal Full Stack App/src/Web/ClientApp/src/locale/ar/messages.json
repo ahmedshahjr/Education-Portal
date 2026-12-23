@@ -2536,6 +2536,13 @@
     "myChildren.leavesLabel": "طلبات الإجازة",
     "myChildren.leaveStatusApproved": "موافق عليه",
     "myChildren.leaveStatusRejected": "مرفوض",
-    "myChildren.leaveStatusPending": "في انتظار المدرسة"
+    "myChildren.leaveStatusPending": "في انتظار المدرسة",
+    "attendance.lockHistoryHeading": "سجل القفل",
+    "attendance.searchLockHistory": "ابحث في سجل القفل...",
+    "attendance.emptyLockHistory": "لا توجد تغييرات للقفل بعد",
+    "attendance.emptyLockHistoryDescription": "يظهر هنا كل سجل تم قفله أو فتحه مع سبب الفتح.",
+    "attendance.colLockState": "الحالة",
+    "attendance.stateLocked": "مقفل",
+    "attendance.stateUnlocked": "مفتوح"
   }
 }

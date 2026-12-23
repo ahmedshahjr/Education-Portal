@@ -2536,6 +2536,13 @@
     "myChildren.leavesLabel": "Leave requests",
     "myChildren.leaveStatusApproved": "Approved",
     "myChildren.leaveStatusRejected": "Rejected",
-    "myChildren.leaveStatusPending": "Waiting for the school"
+    "myChildren.leaveStatusPending": "Waiting for the school",
+    "attendance.lockHistoryHeading": "Lock history",
+    "attendance.searchLockHistory": "Search lock history...",
+    "attendance.emptyLockHistory": "No lock changes yet",
+    "attendance.emptyLockHistoryDescription": "A locked or unlocked register appears here, with the unlock reason.",
+    "attendance.colLockState": "State",
+    "attendance.stateLocked": "Locked",
+    "attendance.stateUnlocked": "Unlocked"
   }
 }

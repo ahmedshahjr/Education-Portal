@@ -2536,6 +2536,13 @@
     "myChildren.leavesLabel": "چھٹی کی درخواستیں",
     "myChildren.leaveStatusApproved": "منظور شدہ",
     "myChildren.leaveStatusRejected": "مسترد",
-    "myChildren.leaveStatusPending": "اسکول کے جواب کا انتظار"
+    "myChildren.leaveStatusPending": "اسکول کے جواب کا انتظار",
+    "attendance.lockHistoryHeading": "لاک تاریخ",
+    "attendance.searchLockHistory": "لاک تاریخ تلاش کریں...",
+    "attendance.emptyLockHistory": "ابھی تک لاک میں کوئی تبدیلی نہیں",
+    "attendance.emptyLockHistoryDescription": "لاک یا کھولا گیا رجسٹر کھولنے کی وجہ کے ساتھ یہاں ظاہر ہوگا۔",
+    "attendance.colLockState": "حالت",
+    "attendance.stateLocked": "لاک",
+    "attendance.stateUnlocked": "کھلا"
   }
 }
