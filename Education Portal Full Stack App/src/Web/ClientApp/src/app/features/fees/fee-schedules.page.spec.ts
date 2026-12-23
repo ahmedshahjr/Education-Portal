@@ -71,6 +71,31 @@ describe('FeeSchedulesPage (integration)', () => {
     http.expectNone((request) => request.method === 'POST');
   });
 
+  it('copies the selected year to the next year and reloads the schedules', async () => {
+    const element = await loadSchedules([schedule]);
+    fixture.componentInstance.yearFilter.set('2026-27');
+    fixture.detectChanges();
+
+    buttonByText(element, 'Clone to next year')!.click();
+
+    const clone = http.expectOne('/api/FeeSchedules/clone');
+    expect(JSON.parse(clone.request.body as string)).toEqual({
+      campusId: 'campus-1',
+      fromAcademicYear: '2026-27',
+      toAcademicYear: '2027-28',
+    });
+    clone.flush(json(1));
+    await waitForSchedules(http).then((request) => request.flush(json([schedule])));
+    expect(fixture.componentInstance.yearFilter()).toBe('2027-28');
+  });
+
+  it('keeps the clone button off until one year is selected', async () => {
+    const element = await loadSchedules([schedule]);
+
+    expect(buttonByText(element, 'Clone to next year')!.disabled).toBe(true);
+    http.expectNone((request) => request.url === '/api/FeeSchedules/clone');
+  });
+
   /** Loads one campus with its fee heads and schedules, and waits until the table is drawn. */
   async function loadSchedules(rows: object[]): Promise<HTMLElement> {
     fixture.detectChanges();

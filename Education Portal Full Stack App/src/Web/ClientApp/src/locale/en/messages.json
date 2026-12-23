@@ -3128,6 +3128,10 @@
     "dataLocks.stateAll": "All",
     "dataLocks.stateLocked": "Locked",
     "dataLocks.stateUnlocked": "Unlocked",
-    "dataLocks.stateOpen": "Temp unlocked"
+    "dataLocks.stateOpen": "Temp unlocked",
+    "fees.schedule.colCampus": "Campus",
+    "fees.concession.colCampus": "Campus",
+    "fees.schedule.cloneNextYear": "Clone to next year",
+    "fees.schedule.cloned": "The fee schedules are copied to the next year."
   }
 }

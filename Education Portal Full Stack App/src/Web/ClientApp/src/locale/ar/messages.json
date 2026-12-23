@@ -3112,6 +3112,10 @@
     "dataLocks.stateAll": "الكل",
     "dataLocks.stateLocked": "مقفل",
     "dataLocks.stateUnlocked": "غير مقفل",
-    "dataLocks.stateOpen": "مفتوح مؤقتا"
+    "dataLocks.stateOpen": "مفتوح مؤقتا",
+    "fees.schedule.colCampus": "الحرم",
+    "fees.concession.colCampus": "الحرم",
+    "fees.schedule.cloneNextYear": "نسخ إلى العام التالي",
+    "fees.schedule.cloned": "نُسخت جداول الرسوم إلى العام التالي."
   }
 }

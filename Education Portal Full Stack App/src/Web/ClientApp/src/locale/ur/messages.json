@@ -3112,6 +3112,10 @@
     "dataLocks.stateAll": "تمام",
     "dataLocks.stateLocked": "بند",
     "dataLocks.stateUnlocked": "کھلا",
-    "dataLocks.stateOpen": "عارضی طور پر کھلا"
+    "dataLocks.stateOpen": "عارضی طور پر کھلا",
+    "fees.schedule.colCampus": "کیمپس",
+    "fees.concession.colCampus": "کیمپس",
+    "fees.schedule.cloneNextYear": "اگلے سال میں نقل کریں",
+    "fees.schedule.cloned": "فیس کے شیڈول اگلے سال میں نقل کر دیے گئے ہیں۔"
   }
 }

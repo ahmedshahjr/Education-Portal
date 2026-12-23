@@ -1779,7 +1779,6 @@
       <FileName>ValueObjects\CountryPackTerminology.cs</FileName>
     </TypeIdentifier>
   </Class>
-<<<<<<< HEAD
   <Class Name="EducationPortal.Domain.Entities.UnpaidLeaveSpell" Collapsed="true">
     <Position X="0.5" Y="139.25" Width="1.75" />
     <TypeIdentifier>
@@ -1787,7 +1786,6 @@
       <FileName>Entities\PayrollRun.cs</FileName>
     </TypeIdentifier>
   </Class>
-=======
   <Enum Name="EducationPortal.Domain.Enums.ConflictResolution" Collapsed="true">
     <Position X="0.5" Y="139.25" Width="1.75" />
     <TypeIdentifier>
@@ -1795,7 +1793,6 @@
       <FileName>Enums\ConflictResolution.cs</FileName>
     </TypeIdentifier>
   </Enum>
->>>>>>> origin/development
   <Class Name="EducationPortal.Domain.ValueObjects.EnquiryCode" Collapsed="true">
     <Position X="0.5" Y="141.75" Width="1.75" />
     <TypeIdentifier>
