@@ -2560,6 +2560,8 @@
     "myChildren.attendanceError": "حاضری لوڈ نہیں ہو سکی",
     "myChildren.attendanceLabel": "کورس کے لحاظ سے حاضری",
     "myChildren.childLabel": "بچہ",
+    "myChildren.householdLabel": "گھرانہ",
+    "myChildren.householdCampus": "کیمپس {$INTERPOLATION}",
     "myChildren.homeworkDue": "آخری تاریخ {$INTERPOLATION}",
     "myChildren.homeworkEmpty": "کوئی ہوم ورک شائع نہیں ہوا",
     "myChildren.homeworkError": "ہوم ورک لوڈ نہیں ہو سکا",

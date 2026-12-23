@@ -13,6 +13,10 @@ const children = [
   { id: 'c-2', firstName: 'Zara', middleName: null, lastName: 'Khan', userType: 'Student', phone: null },
 ];
 
+const summaries = [
+  { id: 'c-1', firstName: 'Ali', lastName: 'Khan', classLevel: 'Class1', campusName: 'Main campus' },
+];
+
 const attendanceAli = [
   { courseId: 'k-1', courseName: 'Math', counts: { present: 8, absent: 1, late: 0, excused: 1, halfDay: 0, percentage: 90 } },
 ];
@@ -104,6 +108,7 @@ const loadFeesTab = async (view: ReturnType<typeof setup>) => {
   const { fixture, http, element } = view;
   fixture.detectChanges();
   (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+  (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
   (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
   (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
   (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
@@ -158,6 +163,7 @@ const openLeaveTab = async (fixture: ComponentFixture<MyChildrenPage>, element: 
 /** Answers the first child's page with nothing in it, so a leave test starts from the leave tab. */
 const flushChildPageEmpty = async (http: HttpTestingController) => {
   (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+  (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
   (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
   (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
   (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json([]));
@@ -181,6 +187,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
@@ -196,10 +203,33 @@ describe('MyChildrenPage', () => {
     });
   });
 
+  it('shows the household header with the class and campus of the selected child', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const header = element.querySelector('[aria-label="Household"]')?.textContent ?? '';
+      expect(header).toContain('Ali Khan');
+      expect(header).toContain('Class 1');
+      expect(header).toContain('Main campus');
+    });
+  });
+
   it('loads the other child when the parent switches, and shows only that child data', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
 
@@ -220,6 +250,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     const aliHomework = await expectRequest(http, '/api/Parents/me/children/c-1/homework');
 
@@ -239,6 +270,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json([]));
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -251,6 +283,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
@@ -327,6 +360,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = setup([ModuleCode.Students]);
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
 
@@ -344,6 +378,7 @@ describe('MyChildrenPage', () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
     (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(

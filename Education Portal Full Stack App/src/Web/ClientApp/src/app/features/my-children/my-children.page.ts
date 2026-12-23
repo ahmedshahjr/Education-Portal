@@ -12,6 +12,7 @@ import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { classLevelLabel } from '../school-page/school-page.labels';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import {
@@ -24,6 +25,8 @@ import {
   MyCourseAttendanceDto,
   MyHomeworkDto,
   MyTermResultDto,
+  ClassLevel,
+  MyChildSummaryDto,
   ApplyStudentLeaveCommand,
   ParentsClient,
   TimetableSlotDto,
@@ -63,6 +66,13 @@ export class MyChildrenPage {
   protected readonly feesEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.fees));
 
   protected readonly children = signal<readonly UserDetailsDto[] | null>(null);
+  /** The household header (EDP-65): each linked child's class level and first campus, from the server. */
+  protected readonly summaries = signal<readonly MyChildSummaryDto[] | null>(null);
+  protected readonly selectedSummary = computed(() => this.summaries()?.find((child) => child.id === this.selectedId()) ?? null);
+  /** The household header's class level. The API sends the enum name (for example Class1) for a nullable enum, which the generated client types as a class, so it is read as the enum here. */
+  protected levelLabel(level: unknown): string {
+    return classLevelLabel(level as ClassLevel);
+  }
   protected readonly loadError = signal<string | null>(null);
 
   protected readonly selectedId = signal<string | null>(null);
@@ -122,6 +132,10 @@ export class MyChildrenPage {
 
   protected load(): void {
     this.loadError.set(null);
+    this.parents.getMyChildSummaries().subscribe({
+      next: (summaries) => this.summaries.set(summaries),
+      error: () => this.summaries.set([]),
+    });
     this.parents.getMyChildren().subscribe({
       next: (children) => {
         this.children.set(children);
