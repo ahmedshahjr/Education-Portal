@@ -1095,6 +1095,8 @@
     "fees.split.submit": "Split invoice",
     "fees.split.done": "The invoice is split into installments.",
     "fees.column.section": "Section",
+    "fees.collect.column": "Collect",
+    "fees.collect.action": "Collect",
     "fees.status.paid": "Paid",
     "fees.status.partiallyPaid": "Partly paid",
     "fees.status.voided": "Voided",
