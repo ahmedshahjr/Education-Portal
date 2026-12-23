@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -26,7 +27,7 @@ import {
 /**
  * The teacher's homework screen (EDP-61): publish an assignment to a course and see the homework already published to it.
  * The server checks the course belongs to the signed-in teacher (or an administrator) and the campus, and refuses a due date
- * before the publish time; the form shows the same rules first. Grading is not on this screen yet.
+ * before the publish time; the form shows the same rules first. A teacher grades the class and downloads the files students handed in.
  */
 @Component({
   selector: 'app-homework-assignments-page',
@@ -67,6 +68,7 @@ export class HomeworkAssignmentsPage {
   protected readonly listError = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly busy = signal(false);
+  private readonly document = inject(DOCUMENT);
 
   /** The assignment being graded, its class roster with the saved grades, and the grades typed but not yet saved. */
   protected readonly graded = signal<AssignmentDto | null>(null);
@@ -81,6 +83,7 @@ export class HomeworkAssignmentsPage {
     { key: 'dueAt', header: $localize`:@@homework.colDue:Due`, valueFn: (a) => new Date(a.dueAt).toLocaleString() },
     { key: 'mode', header: $localize`:@@homework.colMode:Submission`, valueFn: (a) => this.modeLabel(a.submissionMode) },
     { key: 'maxMarks', header: $localize`:@@homework.colMaxMarks:Max marks`, valueFn: (a) => a.maxMarks ?? '' },
+    { key: 'submitted', header: $localize`:@@homework.colSubmittedCount:Submitted`, valueFn: (a) => `${a.submittedCount} / ${a.rosterCount}` },
   ];
 
   constructor() {
@@ -108,6 +111,27 @@ export class HomeworkAssignmentsPage {
       },
       error: (error: unknown) => this.rosterError.set(problemMessages(error)[0]),
     });
+  }
+
+  /** Downloads the file a student handed in. The server answers as an attachment, so the browser saves it. */
+  protected downloadSubmission(assignment: AssignmentDto, row: AssignmentSubmissionDto): void {
+    this.assignments.getSubmissionFile(assignment.id, row.studentId).subscribe({
+      next: (file) => {
+        const url = URL.createObjectURL(file.data);
+        const link = this.document.createElement('a');
+        link.href = url;
+        link.download = `${row.firstName}-${row.lastName}-${assignment.title}`.replace(/\s+/g, '-').toLowerCase();
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  protected submittedLabel(row: AssignmentSubmissionDto): string {
+    return row.submittedAt
+      ? new Date(row.submittedAt).toLocaleString()
+      : $localize`:@@homework.notHandedIn:Not handed in`;
   }
 
   protected draftOf(studentId: string): GradeDraft {
@@ -158,7 +182,15 @@ export class HomeworkAssignmentsPage {
     this.roster.update((rows) =>
       (rows ?? []).map((row) =>
         row.studentId === studentId
-          ? new AssignmentSubmissionDto({ studentId, firstName: row.firstName, lastName: row.lastName, score: saved.score ?? undefined, feedback: saved.feedback.trim() || undefined })
+          ? new AssignmentSubmissionDto({
+              studentId,
+              firstName: row.firstName,
+              lastName: row.lastName,
+              score: saved.score ?? undefined,
+              feedback: saved.feedback.trim() || undefined,
+              submittedAt: row.submittedAt,
+              hasFile: row.hasFile,
+            })
           : row
       )
     );

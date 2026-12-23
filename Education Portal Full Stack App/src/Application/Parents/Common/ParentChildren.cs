@@ -41,6 +41,17 @@ internal static class ParentChildren
         CancellationToken cancellationToken) =>
         RequireLinkAsync(context, parentId, studentId, link => link.ReceivesFinancialNotices, cancellationToken);
 
+    /// <summary>
+    /// The link between the parent and the child, for any linked parent (EDP-65), such as sending a leave request. Refused with 403
+    /// when there is no link at all.
+    /// </summary>
+    public static Task<ParentStudent> RequireAnyLinkAsync(
+        IApplicationDbContext context,
+        int parentId,
+        int studentId,
+        CancellationToken cancellationToken) =>
+        RequireLinkAsync(context, parentId, studentId, _ => true, cancellationToken);
+
     private static async Task<ParentStudent> RequireLinkAsync(
         IApplicationDbContext context,
         int parentId,

@@ -4,6 +4,7 @@ using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignments;
 using EducationPortal.Application.Homework.Queries.GetAssignmentSubmissions;
+using EducationPortal.Application.Homework.Queries.GetSubmissionFile;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,7 +18,8 @@ public class AssignmentsController(
     PublishAssignmentCommandHandler publishAssignment,
     GetAssignmentsQueryHandler getAssignments,
     GradeAssignmentCommandHandler gradeAssignment,
-    GetAssignmentSubmissionsQueryHandler getAssignmentSubmissions) : ApiControllerBase
+    GetAssignmentSubmissionsQueryHandler getAssignmentSubmissions,
+    GetSubmissionFileQueryHandler getSubmissionFile) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the assignments of a course")]
@@ -47,6 +49,22 @@ public class AssignmentsController(
         var query = new GetAssignmentSubmissionsQuery { AssignmentId = assignmentId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getAssignmentSubmissions.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("{assignmentId:guid}/submissions/{studentId:guid}/file")]
+    [Produces("application/octet-stream")] // the file's own type is set on the response; this lets the client generator type it as a file
+    [EndpointSummary("Download a student's homework file")]
+    [EndpointDescription("Returns the file a student handed in for an assignment, as an attachment. Only the course's teacher or an administrator, for a campus the user is assigned to. Needs the LMS module and the View right.")]
+    public async Task<IActionResult> GetSubmissionFile(Guid assignmentId, Guid studentId, CancellationToken cancellationToken)
+    {
+        var query = new GetSubmissionFileQuery { AssignmentId = assignmentId, StudentId = studentId };
+        await rules.CheckAsync(query, cancellationToken);
+        var file = await getSubmissionFile.Handle(query, cancellationToken);
+
+        // Always an attachment, never inline: a browser must not render a student's file as a page (EDP-61, SEC-WEB).
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers.CacheControl = "no-store";
+        return File(file.Content, file.ContentType, file.FileName);
     }
 
     [HttpPut("grade")]

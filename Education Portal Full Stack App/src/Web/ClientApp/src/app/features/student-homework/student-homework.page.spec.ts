@@ -1,6 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
 import { configureStudentPortalTesting, expectScreenToShow, jsonBody } from '../student-portal/student-portal.testing';
 import { StudentHomeworkPage } from './student-homework.page';
 
@@ -58,57 +58,140 @@ describe('StudentHomeworkPage', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     const assignmentId = '0190f3a0-0000-7000-8000-000000000003';
-    http.expectOne('/api/StudentPortal/me/homework').flush(
-      jsonBody([
-        {
-          id: assignmentId,
-          courseId: '0190f3a0-0000-7000-8000-000000000004',
-          courseName: 'Math',
-          campusId: '0190f3a0-0000-7000-8000-000000000005',
-          title: 'Fractions worksheet',
-          instructions: null,
-          publishedAt: '2026-12-21T09:00:00Z',
-          dueAt: '2026-12-24T09:00:00Z',
-          submissionMode: 'DigitalUpload',
-          submittedAt: null,
-        },
-      ])
-    );
+    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([digitalHomework(assignmentId)]));
     await expectScreenToShow(fixture, 'Fractions worksheet');
 
-    const button = (fixture.nativeElement as HTMLElement).querySelector('button') as HTMLButtonElement;
+    const button = markAsHandedIn(fixture);
     button.click();
 
     const hand = http.expectOne(`/api/StudentPortal/me/homework/${assignmentId}/submit`);
     expect(hand.request.method).toBe('POST');
-    hand.flush(null, { status: 204, statusText: 'No Content' });
+    hand.flush(null);
   });
 
-  it('shows when the student handed the assignment in', async () => {
+  it('shows the hand-in time and no hand-in button once the work is handed in', async () => {
     configureStudentPortalTesting();
     const fixture = TestBed.createComponent(StudentHomeworkPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
+    const assignmentId = '0190f3a0-0000-7000-8000-000000000003';
     http.expectOne('/api/StudentPortal/me/homework').flush(
-      jsonBody([
-        {
-          id: '0190f3a0-0000-7000-8000-000000000003',
-          courseId: '0190f3a0-0000-7000-8000-000000000004',
-          courseName: 'Math',
-          campusId: '0190f3a0-0000-7000-8000-000000000005',
-          title: 'Fractions worksheet',
-          instructions: null,
-          publishedAt: '2026-12-21T09:00:00Z',
-          dueAt: '2026-12-24T09:00:00Z',
-          submissionMode: 'DigitalUpload',
-          submittedAt: '2026-12-22T10:00:00Z',
-        },
-      ])
+      jsonBody([{ ...digitalHomework(assignmentId), submittedAt: '2026-12-22T10:00:00Z' }])
     );
 
-    await expectScreenToShow(fixture, 'Fractions worksheet');
+    await expectScreenToShow(fixture, 'Handed in on');
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('Handed in on');
-    expect(element.querySelector('button')).toBeNull();
+    expect([...element.querySelectorAll('button')].some((b) => b.textContent?.includes('Mark as handed in'))).toBe(false);
+  });
+
+  it('refuses a file that is too large before sending anything', async () => {
+    configureStudentPortalTesting();
+    const fixture = TestBed.createComponent(StudentHomeworkPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([digitalHomework('0190f3a0-0000-7000-8000-000000000003')]));
+    await expectScreenToShow(fixture, 'Fractions worksheet');
+
+    const big = new File(['%PDF-1.4'], 'big.pdf', { type: 'application/pdf' });
+    Object.defineProperty(big, 'size', { value: 5 * 1024 * 1024 + 1 });
+    await chooseFile(fixture, big);
+
+    await expectScreenToShow(fixture, 'The file is larger than 5 MB.');
+    expect(http.match((request) => request.method === 'POST')).toEqual([]);
+  });
+
+  it('refuses a file that is not a PDF, PNG or JPEG before sending anything', async () => {
+    configureStudentPortalTesting();
+    const fixture = TestBed.createComponent(StudentHomeworkPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([digitalHomework('0190f3a0-0000-7000-8000-000000000003')]));
+    await expectScreenToShow(fixture, 'Fractions worksheet');
+
+    await chooseFile(fixture, new File(['MZ fake program'], 'virus.exe', { type: 'application/octet-stream' }));
+
+    await expectScreenToShow(fixture, 'Upload a PDF, PNG or JPEG file.');
+    expect(http.match((request) => request.method === 'POST')).toEqual([]);
+  });
+
+  it('uploads a PDF as a form to the assignment and reloads the list', async () => {
+    configureStudentPortalTesting();
+    const fixture = TestBed.createComponent(StudentHomeworkPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const assignmentId = '0190f3a0-0000-7000-8000-000000000003';
+    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([digitalHomework(assignmentId)]));
+    await expectScreenToShow(fixture, 'Fractions worksheet');
+
+    await chooseFile(fixture, new File(['%PDF-1.4 homework'], 'work.pdf', { type: 'application/pdf' }));
+
+    const upload = http.expectOne(`/api/StudentPortal/me/homework/${assignmentId}/file`);
+    expect(upload.request.method).toBe('POST');
+    expect((upload.request.body as FormData).get('File')).toBeInstanceOf(File);
+    upload.flush(null);
+    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([digitalHomework(assignmentId)]));
+  });
+
+  it('downloads the student\'s own file for the assignment', async () => {
+    configureStudentPortalTesting();
+    const fixture = TestBed.createComponent(StudentHomeworkPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const assignmentId = '0190f3a0-0000-7000-8000-000000000003';
+    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([digitalHomework(assignmentId)]));
+    await expectScreenToShow(fixture, 'Fractions worksheet');
+    const revokeObjectUrl = vi.fn();
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:homework');
+    URL.revokeObjectURL = revokeObjectUrl;
+    const downloads: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push(this.download);
+    });
+
+    try {
+      const button = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes('Download my file')) as HTMLButtonElement;
+      button.click();
+      http.expectOne(`/api/StudentPortal/me/homework/${assignmentId}/file`).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), {
+        headers: { 'Content-Disposition': 'attachment; filename=work.pdf' },
+      });
+
+      expect(downloads).toEqual(['work.pdf']);
+      expect(revokeObjectUrl).toHaveBeenCalledWith('blob:homework');
+    } finally {
+      click.mockRestore();
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+    }
   });
 });
+
+/** A digital homework as the server lists it, not yet handed in. */
+function digitalHomework(id: string) {
+  return {
+    id,
+    courseId: '0190f3a0-0000-7000-8000-000000000004',
+    courseName: 'Math',
+    campusId: '0190f3a0-0000-7000-8000-000000000005',
+    title: 'Fractions worksheet',
+    instructions: null,
+    publishedAt: '2026-12-21T09:00:00Z',
+    dueAt: '2026-12-24T09:00:00Z',
+    submissionMode: 'DigitalUpload',
+    submittedAt: null,
+  };
+}
+
+function markAsHandedIn(fixture: ComponentFixture<StudentHomeworkPage>): HTMLButtonElement {
+  return [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) => b.textContent?.includes('Mark as handed in')) as HTMLButtonElement;
+}
+
+/** Picks a file in the homework file input, as the browser does when the student chooses one. */
+async function chooseFile(fixture: ComponentFixture<StudentHomeworkPage>, file: File): Promise<void> {
+  const input = (fixture.nativeElement as HTMLElement).querySelector('input[type="file"]') as HTMLInputElement;
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  input.dispatchEvent(new Event('change'));
+  await fixture.whenStable();
+  fixture.detectChanges();
+}

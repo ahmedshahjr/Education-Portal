@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BARCODE_MAX_LENGTH, parseBarcodes } from './library.logic';
+import { BARCODE_MAX_LENGTH, REASON_MAX_LENGTH, parseBarcodes } from './library.logic';
 import { LibraryPage } from './library.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -135,5 +135,44 @@ describe('LibraryPage (integration)', () => {
     expect(body.loanDays).toBe(7);
     expect(body.dailyFine).toBe(2);
     sent.flush(null);
+  });
+
+  it('refuses a lost loan without a reason before any request, and sends the write-off with the reason', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+
+    const page = fixture.componentInstance;
+    page.lostForm.controls.barcode.setValue('DUNE-1');
+    page.lostForm.controls.reason.setValue('   ');
+    expect(page.lostForm.controls.reason.hasError('pattern')).toBe(true);
+    page.closeLostLoan();
+    http.expectNone((request) => request.method === 'POST');
+
+    page.lostForm.controls.reason.setValue('Borrower reported it lost');
+    page.closeLostLoan();
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Library/loans/lost');
+    const body = JSON.parse(String(sent.request.body));
+    expect(body.barcode).toBe('DUNE-1');
+    expect(body.reason).toBe('Borrower reported it lost');
+    sent.flush(json(12));
+    await vi.waitFor(() => http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] })));
+  });
+
+  it('refuses a reason longer than the server limit before any request', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+
+    const page = fixture.componentInstance;
+    page.lostForm.controls.barcode.setValue('DUNE-1');
+    page.lostForm.controls.reason.setValue('x'.repeat(REASON_MAX_LENGTH + 1));
+    expect(page.lostForm.controls.reason.hasError('maxlength')).toBe(true);
+    page.closeLostLoan();
+    http.expectNone((request) => request.method === 'POST');
   });
 });

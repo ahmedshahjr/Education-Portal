@@ -1,0 +1,67 @@
+.mm-payroll__heading {
+  margin: 0 0 var(--mm-space-3, 12px);
+  font-size: 1.125rem;
+}
+
+.mm-payroll__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mm-space-3, 12px);
+}
+
+.mm-payroll__campus {
+  min-width: 16rem;
+}
+
+.mm-payroll + .mm-payroll,
+.mm-payroll__detail {
+  margin-block-start: var(--mm-space-3, 12px);
+}
+
+.mm-payroll__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mm-space-3, 12px);
+}
+
+.mm-payroll__meta {
+  color: var(--mm-text-secondary, #5f6368);
+}
+
+.mm-payroll__status {
+  font-weight: 600;
+}
+
+.mm-payroll__totals {
+  margin-block: var(--mm-space-2, 8px);
+}
+
+.mm-payroll__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mm-space-2, 8px);
+}
+
+.mm-payroll__hint {
+  color: var(--mm-text-secondary, #5f6368);
+}
+
+.mm-payroll__table {
+  width: 100%;
+  margin-block: var(--mm-space-3, 12px);
+  border-collapse: collapse;
+}
+
+.mm-payroll__table th,
+.mm-payroll__table td {
+  padding-block: var(--mm-space-2, 8px);
+  text-align: start;
+}
+
+.mm-payroll__amount {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}

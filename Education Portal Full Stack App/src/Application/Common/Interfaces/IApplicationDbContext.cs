@@ -53,6 +53,8 @@ public interface IApplicationDbContext
 
     DbSet<ParentStudent> ParentStudents { get; }
 
+    DbSet<StudentLeaveRequest> StudentLeaveRequests { get; }
+
     DbSet<Household> Households { get; }
 
     DbSet<StaffClearance> StaffClearances { get; }
@@ -109,6 +111,10 @@ public interface IApplicationDbContext
     DbSet<ClubMembership> ClubMemberships { get; }
 
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }
+
+    DbSet<HostelBuilding> HostelBuildings { get; }
+
+    DbSet<HostelRoom> HostelRooms { get; }
 
     DbSet<Assignment> Assignments { get; }
 
@@ -231,6 +237,9 @@ public interface IApplicationDbContext
     DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts { get; }
 
     DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits { get; }
+
+    /// <summary>The append-only history of register locks and unlocks (EDP-34).</summary>
+    DbSet<AttendanceRegisterLockChange> AttendanceRegisterLockChanges { get; }
 
     /// <summary>The cutoff of each operational section per campus (EDP-6).</summary>
     DbSet<PeriodLock> PeriodLocks { get; }

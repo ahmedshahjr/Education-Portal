@@ -3,6 +3,7 @@ using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Attendance.Commands.SetRegisterLock;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceCorrections;
 using EducationPortal.Application.Attendance.Common;
+using EducationPortal.Application.Attendance.Queries.GetAttendanceLockHistory;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceRegisters;
 using EducationPortal.Application.Attendance.Queries.GetDailyRegister;
 using EducationPortal.Application.Common.Exceptions;
@@ -316,7 +317,7 @@ public class AttendanceRegisterTests : TestBase
             ],
         }));
 
-        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false });
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false, Reason = "Biometric punch arrived late" });
         await TestApp.SendAsync(new SaveDailyRegisterCommand
         {
             CourseId = setUp.CourseId,
@@ -352,6 +353,66 @@ public class AttendanceRegisterTests : TestBase
     }
 
     /// <summary>A school with the Attendance module, a class of three active students enrolled, a teacher's course and an administrator.</summary>
+    [Test]
+    public async Task ShouldRefuseAnUnlockWithoutAReason()
+    {
+        var setUp = await SetUpClassAsync("Register Unlock Reason", "register-unlock-reason.localhost");
+        var registerId = await SaveRegisterAsync(setUp, Today);
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = true });
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false, Reason = "   " }));
+    }
+
+    [Test]
+    public async Task ShouldListTheLockHistoryWithTheUnlockReasonNewestFirst()
+    {
+        var setUp = await SetUpClassAsync("Register Lock List", "register-lock-list.localhost");
+        var registerId = await SaveRegisterAsync(setUp, Today);
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = true });
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false, Reason = "Biometric punch arrived late" });
+
+        var history = await TestApp.SendAsync<IReadOnlyList<AttendanceLockChangeDto>>(new GetAttendanceLockHistoryQuery { CourseId = setUp.CourseId });
+
+        history.Select(h => h.Locked).ShouldBe([false, true]);
+        history[0].Reason.ShouldBe("Biometric punch arrived late");
+        history[1].Reason.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldKeepTheLockHistoryWithTheUnlockReasonAndNoReasonOnALock()
+    {
+        var setUp = await SetUpClassAsync("Register Lock History", "register-lock-history.localhost");
+        var registerId = await SaveRegisterAsync(setUp, Today);
+
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = true });
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false, Reason = "  Biometric punch arrived late  " });
+
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var internalId = await context.AttendanceRegisters.Where(r => r.PublicId == registerId).Select(r => r.Id).SingleAsync();
+        var history = await context.AttendanceRegisterLockChanges
+            .Where(c => c.RegisterId == internalId)
+            .OrderBy(c => c.ChangedAt)
+            .ToListAsync();
+
+        history.Select(c => c.Locked).ShouldBe([true, false]);
+        history[0].Reason.ShouldBeNull();
+        history[1].Reason.ShouldBe("Biometric punch arrived late");
+    }
+
+    private static Task<Guid> SaveRegisterAsync(Class setUp, DateOnly date) => TestApp.SendAsync<Guid>(new SaveDailyRegisterCommand
+    {
+        CourseId = setUp.CourseId,
+        Date = date,
+        Marks =
+        [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+        ],
+    });
+
     private static async Task<Class> SetUpClassAsync(string name, string domain, ModuleCode[]? modules = null, bool withDataLocks = false)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);

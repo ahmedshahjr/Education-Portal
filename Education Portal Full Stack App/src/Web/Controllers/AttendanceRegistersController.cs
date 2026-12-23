@@ -2,6 +2,7 @@ using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Attendance.Commands.SetRegisterLock;
 using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceCorrections;
+using EducationPortal.Application.Attendance.Queries.GetAttendanceLockHistory;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceRegisters;
 using EducationPortal.Application.Attendance.Queries.GetDailyRegister;
 using EducationPortal.Application.Common.Security;
@@ -19,6 +20,7 @@ public class AttendanceRegistersController(
     GetAttendanceRegistersQueryHandler getRegisters,
     SaveDailyRegisterCommandHandler saveDailyRegister,
     GetAttendanceCorrectionsQueryHandler getCorrections,
+    GetAttendanceLockHistoryQueryHandler getLockHistory,
     SetAttendanceRegisterLockCommandHandler setLock) : ApiControllerBase
 {
     [HttpGet("daily")]
@@ -70,5 +72,15 @@ public class AttendanceRegistersController(
         var query = new GetAttendanceCorrectionsQuery { CourseId = courseId, StudentId = studentId, From = from, To = to };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getCorrections.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("lock-history")]
+    [EndpointSummary("List the lock history")]
+    [EndpointDescription("Lists every lock and unlock of a saved register, newest first, with the campus, course, register date, who changed it and, for an unlock, the reason (EDP-34). Optionally for one course. Needs the Attendance module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<AttendanceLockChangeDto>>> GetLockHistory(Guid? courseId, CancellationToken cancellationToken)
+    {
+        var query = new GetAttendanceLockHistoryQuery { CourseId = courseId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getLockHistory.Handle(query, cancellationToken));
     }
 }

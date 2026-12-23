@@ -15,10 +15,10 @@ namespace EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAd
 
 /// <summary>
 /// Admits a student to the current school: the student's name and phone, and the basic fields of a Pakistani school's
-/// admission form. The student's person record and the admission form are saved together. Needs the Students module.
+/// admission form. The student's person record and the admission form are saved together. Needs the Students module and the Create right.
 /// Audited (SEC-LOG-03) with the ids only, never the name or the family's details.
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.Students)]
+[Authorize(Module = ModuleCode.Students, Right = AccessRight.Create)]
 public record CreateStudentAdmissionCommand
 {
     public string FirstName { get; init; } = string.Empty;

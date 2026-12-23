@@ -7,10 +7,12 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { AssignmentSubmissionMode, MyHomeworkDto, StudentPortalClient } from '../../web-api-client';
+import { HOMEWORK_FILE_ACCEPT, homeworkFileProblem, HomeworkFileProblem } from './homework-file.rules';
+import { downloadFileName, HomeworkFileApi, saveDownload } from './homework-file.api';
 
 /**
  * The homework published to the signed-in student's classes (EDP-64). The server returns only the classes the student is enrolled
- * in, soonest due first. Read only; submitting work is not part of this screen yet.
+ * in, soonest due first. A student hands in a marked homework or uploads a PDF, PNG or JPEG file for an online one (EDP-61).
  */
 @Component({
   selector: 'app-student-homework-page',
@@ -21,13 +23,19 @@ import { AssignmentSubmissionMode, MyHomeworkDto, StudentPortalClient } from '..
 })
 export class StudentHomeworkPage {
   private readonly studentPortal = inject(StudentPortalClient);
+  private readonly homeworkFiles = inject(HomeworkFileApi);
 
   protected readonly assignments = signal<readonly MyHomeworkDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly handInError = signal<string | null>(null);
   protected readonly handingIn = signal<string | null>(null);
 
+  protected readonly fileError = signal<string | null>(null);
+  protected readonly uploadingId = signal<string | null>(null);
+  protected readonly downloadingId = signal<string | null>(null);
+
   protected readonly submissionMode = AssignmentSubmissionMode;
+  protected readonly fileAccept = HOMEWORK_FILE_ACCEPT;
 
   constructor() {
     this.load();
@@ -56,4 +64,58 @@ export class StudentHomeworkPage {
       },
     });
   }
+
+  /** Checks the chosen file, then uploads it for the assignment (EDP-61). A wrong file is refused before any request. */
+  protected async chooseFile(item: MyHomeworkDto, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+
+    this.fileError.set(null);
+    const problem = await homeworkFileProblem(file);
+    if (problem) {
+      this.fileError.set(fileProblemMessage(problem));
+      return;
+    }
+
+    this.uploadingId.set(item.id);
+    this.homeworkFiles.upload(item.id, file).subscribe({
+      next: () => {
+        this.uploadingId.set(null);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.uploadingId.set(null);
+        this.fileError.set(problemMessages(error)[0]);
+      },
+    });
+  }
+
+  /** Downloads the student's own file for the assignment (EDP-61). */
+  protected downloadFile(item: MyHomeworkDto): void {
+    this.fileError.set(null);
+    this.downloadingId.set(item.id);
+    this.homeworkFiles.download(item.id).subscribe({
+      next: (response) => {
+        this.downloadingId.set(null);
+        if (response.body) {
+          saveDownload(response.body, downloadFileName(response));
+        }
+      },
+      error: (error: unknown) => {
+        this.downloadingId.set(null);
+        this.fileError.set(problemMessages(error)[0]);
+      },
+    });
+  }
+}
+
+/** The message for a file the browser refused before sending it (EDP-61). */
+function fileProblemMessage(problem: HomeworkFileProblem): string {
+  return problem === 'too-large'
+    ? $localize`:@@studentHomework.fileTooLarge:The file is larger than 5 MB.`
+    : $localize`:@@studentHomework.fileNotAllowed:Upload a PDF, PNG or JPEG file.`;
 }

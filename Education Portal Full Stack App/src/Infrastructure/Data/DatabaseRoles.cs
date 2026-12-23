@@ -34,6 +34,7 @@ public static class DatabaseRoles
         [DatabaseSchemas.Lms] = FullTableRights,
         [DatabaseSchemas.Exams] = FullTableRights,
         [DatabaseSchemas.Transport] = FullTableRights,
+        [DatabaseSchemas.Hostel] = FullTableRights,
         [DatabaseSchemas.Sync] = AppendOnlyRights,
         [DatabaseSchemas.Audit] = AppendOnlyRights,
         [DatabaseSchemas.Lookups] = ReadOnlyRights,
