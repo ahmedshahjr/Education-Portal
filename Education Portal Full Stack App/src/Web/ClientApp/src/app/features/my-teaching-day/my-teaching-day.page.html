@@ -102,6 +102,7 @@
               <li class="mm-my-day__row">
                 <span class="mm-my-day__course">{{ row.sectionName }}</span>
                 <span class="mm-my-day__room">{{ registerLabel(row) }}</span>
+                <a mat-stroked-button [routerLink]="['/attendance']" [queryParams]="{ sectionId: row.sectionId, date: day() }" i18n="@@myTeachingDay.registerMark">Mark attendance</a>
               </li>
             }
           </ul>

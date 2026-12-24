@@ -223,6 +223,7 @@ describe('MyTeachingDayPage', () => {
     const text = element.textContent ?? '';
     expect(text).toContain('Not taken yet');
     expect(text).toContain('Locked');
+    expect(element.querySelector('a[href*="sectionId=c1"]')?.getAttribute('href')).toContain('/attendance?sectionId=c1');
   });
 
   it('lists my homeroom sections with their class, year and section, when the Attendance module is on', async () => {

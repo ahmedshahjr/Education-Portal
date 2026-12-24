@@ -1683,6 +1683,7 @@
     "myTeachingDay.homeroomEmptyDescription": "لست معلم الشعبة الصفية لأي شعبة.",
     "myTeachingDay.homeroomRow": "الصف {$INTERPOLATION}، {$INTERPOLATION_1}، الشعبة {$INTERPOLATION_2}",
     "myTeachingDay.homeroomMark": "تسجيل الحضور",
+    "myTeachingDay.registerMark": "تسجيل الحضور",
     "myTeachingDay.registersLabel": "الحضور اليوم",
     "myTeachingDay.registersLoadError": "تعذّر تحميل سجلات الحضور",
     "myTeachingDay.sheetApproved": "معتمد",

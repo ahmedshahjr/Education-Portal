@@ -1683,6 +1683,7 @@
     "myTeachingDay.homeroomEmptyDescription": "آپ کسی سیکشن کے ہوم روم استاد نہیں ہیں۔",
     "myTeachingDay.homeroomRow": "کلاس {$INTERPOLATION}، {$INTERPOLATION_1}، سیکشن {$INTERPOLATION_2}",
     "myTeachingDay.homeroomMark": "حاضری درج کریں",
+    "myTeachingDay.registerMark": "حاضری درج کریں",
     "myTeachingDay.registersLabel": "آج کی حاضری",
     "myTeachingDay.registersLoadError": "آپ کے حاضری رجسٹر لوڈ نہیں ہو سکے",
     "myTeachingDay.sheetApproved": "منظور شدہ",
