@@ -28,6 +28,9 @@ public record GetFeeAgingReportQuery
 
     /// <summary>Only invoices due on or before this UTC day.</summary>
     public DateTimeOffset? DueTo { get; init; }
+
+    /// <summary>Only students whose latest receipt was paid by this mode. Students with no receipt show only when no mode is picked.</summary>
+    public PaymentMethod? Method { get; init; }
 }
 
 public class GetFeeAgingReportQueryHandler
@@ -54,7 +57,7 @@ public class GetFeeAgingReportQueryHandler
             _context,
             allowed,
             campusId,
-            new FeeAgingFilter(request.Section, request.Bucket, request.DueFrom, request.DueTo),
+            new FeeAgingFilter(request.Section, request.Bucket, request.DueFrom, request.DueTo, request.Method),
             DataLockRules.Today(_clock),
             cancellationToken);
     }

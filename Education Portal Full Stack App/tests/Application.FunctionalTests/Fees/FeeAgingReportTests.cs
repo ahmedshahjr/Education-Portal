@@ -178,4 +178,22 @@ public class FeeAgingReportTests : TestBase
         dueIn2026.Rows.ShouldHaveSingleItem().Overdue61Plus.ShouldBe(1000m);
         dueIn2026.Rows[0].Current.ShouldBe(0m);
     }
+
+    [Test]
+    public async Task ShouldFilterByTheModeOfTheLatestReceiptAndShowItOnEachRow()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Aging Mode", "aging-mode.localhost");
+        var student = await CollectFeePaymentTests.AdmitAsync("Hana", "Yusuf", "+15555550911", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+
+        var all = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery { CampusId = campus });
+        var cash = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery { CampusId = campus, Method = PaymentMethod.Cash });
+        var bank = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery { CampusId = campus, Method = PaymentMethod.BankTransfer });
+
+        all.Rows.ShouldHaveSingleItem().LastPaymentMethod.ShouldBe("Cash");
+        all.Rows[0].StudentId.ShouldBe(student);
+        cash.Rows.ShouldHaveSingleItem().StudentId.ShouldBe(student);
+        bank.Rows.ShouldBeEmpty();
+    }
 }
