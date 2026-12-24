@@ -5,6 +5,7 @@ using EducationPortal.Application.Attendance.Queries.GetAttendanceCorrections;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceLockHistory;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceRegisters;
 using EducationPortal.Application.Attendance.Queries.GetDailyRegister;
+using EducationPortal.Application.Attendance.Queries.GetUnmarkedSections;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +22,8 @@ public class AttendanceRegistersController(
     SaveDailyRegisterCommandHandler saveDailyRegister,
     GetAttendanceCorrectionsQueryHandler getCorrections,
     GetAttendanceLockHistoryQueryHandler getLockHistory,
-    SetAttendanceRegisterLockCommandHandler setLock) : ApiControllerBase
+    SetAttendanceRegisterLockCommandHandler setLock,
+    GetUnmarkedSectionsQueryHandler getUnmarkedSections) : ApiControllerBase
 {
     [HttpGet("daily")]
     [EndpointSummary("Open the daily register")]
@@ -51,6 +53,16 @@ public class AttendanceRegistersController(
         var query = new GetAttendanceRegistersQuery { SectionId = sectionId, From = from, To = to, Locked = locked };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getRegisters.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("unmarked")]
+    [EndpointSummary("List the sections not yet marked on a day")]
+    [EndpointDescription("Lists the sections of the user's campuses (and, for a teacher, their own sections) with no saved register on the day. Needs the Attendance module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<UnmarkedSectionDto>>> GetUnmarkedSections(DateOnly date, CancellationToken cancellationToken)
+    {
+        var query = new GetUnmarkedSectionsQuery { Date = date };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getUnmarkedSections.Handle(query, cancellationToken));
     }
 
     [HttpPut("lock")]

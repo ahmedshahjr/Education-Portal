@@ -46,3 +46,6 @@ public sealed record AttendanceRegisterSummaryDto(
     bool Locked = false,
     string? MarkedBy = null,
     string CampusName = "");
+
+/// <summary>A section with no saved register on the day, for the "Not yet marked" list.</summary>
+public sealed record UnmarkedSectionDto(Guid SectionId, string SectionName, Guid CampusId, string CampusName);

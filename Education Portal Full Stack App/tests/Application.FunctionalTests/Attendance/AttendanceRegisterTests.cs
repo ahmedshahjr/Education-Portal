@@ -8,6 +8,7 @@ using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceLockHistory;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceRegisters;
 using EducationPortal.Application.Attendance.Queries.GetDailyRegister;
+using EducationPortal.Application.Attendance.Queries.GetUnmarkedSections;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -191,6 +192,31 @@ public class AttendanceRegisterTests : TestBase
             .Where(e => e.StudentUserDetailsId == studentId)
             .Select(e => e.PublicId)
             .SingleAsync();
+    }
+
+    [Test]
+    public async Task ShouldListOnlyTheSectionsWithNoRegisterOnTheDay()
+    {
+        var setUp = await SetUpClassAsync("Register Not Yet Marked", "register-not-yet-marked.localhost");
+        var second = await CreateSecondSectionAsync(setUp, "B");
+        await SaveMarksAsync(setUp, Today, [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+        ]);
+
+        var unmarked = await TestApp.SendAsync<IReadOnlyList<UnmarkedSectionDto>>(new GetUnmarkedSectionsQuery { Date = Today });
+
+        unmarked.Select(s => s.SectionId).ShouldBe([second]);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheNotYetMarkedListForAFutureDay()
+    {
+        await SetUpClassAsync("Register Not Yet Marked Future", "register-not-yet-marked-future.localhost");
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<UnmarkedSectionDto>>(
+            new GetUnmarkedSectionsQuery { Date = Today.AddDays(1) }));
     }
 
     /// <summary>Adds a one-day holiday for the class's campus on a day, and an approved leave of one student on the same day.</summary>

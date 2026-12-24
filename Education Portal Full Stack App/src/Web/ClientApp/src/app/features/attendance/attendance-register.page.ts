@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -10,10 +10,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
-import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, CampusesClient, DailyRegisterDto, SectionListItemDto, SectionsClient, UserDetailsClient } from '../../web-api-client';
+import { AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, CampusesClient, DailyRegisterDto, SectionListItemDto, SectionsClient, UnmarkedSectionDto, UserDetailsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
@@ -47,6 +47,9 @@ interface RollRow {
  * the exceptions are changed and the register is saved. A date in the future and a closed period are refused, here as on the
  * server, and the saved registers of the section are listed below.
  */
+/** A row that can be opened: a saved register (with its day) or a section not yet marked (on the form's day). */
+type OpenableRow = { readonly sectionId: string; readonly date?: Date };
+
 @Component({
   selector: 'app-attendance-register-page',
   imports: [
@@ -168,6 +171,18 @@ export class AttendanceRegisterPage implements OnInit {
     this.loadHistory();
   }
 
+  /** The Open button of each list's row, shown in its Action column. */
+  @ViewChild('openSavedAction', { static: true }) private readonly openSavedAction!: TemplateRef<DataTableCellContext<AttendanceRegisterSummaryDto>>;
+  @ViewChild('openUnmarkedAction', { static: true }) private readonly openUnmarkedAction!: TemplateRef<DataTableCellContext<UnmarkedSectionDto>>;
+
+  /** The sections not yet marked on the register's day (EDP-33). Null while it loads. */
+  protected readonly unmarked = signal<readonly UnmarkedSectionDto[] | null>(null);
+
+  protected readonly unmarkedColumns: DataTableColumn<UnmarkedSectionDto>[] = [
+    { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (r) => r.sectionName },
+    { key: 'campus', header: $localize`:@@attendance.colCampus:Campus`, valueFn: (r) => r.campusName },
+  ];
+
   protected readonly historyColumns: DataTableColumn<AttendanceRegisterSummaryDto>[] = [
     { key: 'date', header: $localize`:@@attendance.colDate:Date`, valueFn: (r) => dateKey(fromApiDate(r.date)) },
     { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (r) => r.sectionName },
@@ -182,7 +197,16 @@ export class AttendanceRegisterPage implements OnInit {
     { key: 'percent', header: $localize`:@@attendance.colPercent:Attendance %`, valueFn: (r) => r.counts.percentage ?? '' },
   ];
 
+  /** Opens a row's section on its day in the register form, then the roll. A not-yet-marked row uses the form's day. */
+  protected openListed(row: OpenableRow): void {
+    const date = row.date ? dateKey(fromApiDate(row.date)) : (this.form.getRawValue().date || dateKey(new Date()));
+    this.form.patchValue({ sectionId: row.sectionId, date });
+    this.open();
+  }
+
   ngOnInit(): void {
+    this.historyColumns.push({ key: 'open', header: $localize`:@@attendance.colAction:Action`, sortable: false, cell: this.openSavedAction });
+    this.unmarkedColumns.push({ key: 'open', header: $localize`:@@attendance.colAction:Action`, sortable: false, cell: this.openUnmarkedAction });
     this.sectionsClient.getSections().subscribe({
       next: (list) => this.sections.set(list),
       error: () => this.sections.set([]),
@@ -350,6 +374,11 @@ export class AttendanceRegisterPage implements OnInit {
   /** The saved registers and the correction log of the section, shown under the roll. */
   private loadHistory(): void {
     const sectionId = this.form.getRawValue().sectionId ?? '';
+    const day = this.form.getRawValue().date || dateKey(new Date());
+    this.api.listUnmarked(day).subscribe({
+      next: (rows) => this.unmarked.set(rows),
+      error: () => this.unmarked.set([]),
+    });
     this.api.listRegisters(sectionId, this.historyFrom(), this.historyTo(), this.historyLocked()).subscribe({
       next: (rows) => this.history.set(rows),
       error: () => this.history.set([]),

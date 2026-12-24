@@ -362,6 +362,25 @@ describe('AttendanceRegisterPage', () => {
     expect(rows[1].querySelector('td')?.textContent?.trim()).toBe('');
   });
 
+  it('lists the sections not yet marked and opens one from its Open button', async () => {
+    const ctx = await render();
+    const SECOND = '0190f3a0-0000-7000-8000-000000000002';
+
+    await openRegister(ctx);
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/unmarked' && r.method === 'GET').flush([
+      { sectionId: SECOND, sectionName: 'Grade 6 - B', campusId: CAMPUS, campusName: 'Main Campus' },
+    ]);
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Grade 6 - B');
+    });
+
+    const open = Array.from((ctx.element as HTMLElement).querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'Open');
+    open[open.length - 1].click();
+
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.params.get('sectionId') === SECOND).flush(dailyRegister({ sectionId: SECOND, sectionName: 'Grade 6 - B' }));
+  });
+
   it('shows the lock history with the reason of each unlock', async () => {
     const ctx = await render();
     await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));
