@@ -130,6 +130,14 @@ const waitForText = (fixture: ComponentFixture<MyChildrenPage>, element: HTMLEle
     expect(element.textContent ?? '').toContain(text);
   });
 
+/** Waits until the page has settled, then runs the expectations, retrying until they pass. */
+const waitForPage = (fixture: ComponentFixture<MyChildrenPage>, check: () => Promise<void>) =>
+  vi.waitFor(async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await check();
+  });
+
 /** Waits until the browser has started the file save stubbed by spyOnFileSave. */
 const waitForFileSave = (click: ReturnType<typeof spyOnFileSave>) =>
   vi.waitFor(() => {
@@ -260,9 +268,7 @@ describe('MyChildrenPage', () => {
     fixture.detectChanges();
     await flushFirstChildPage(http);
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       const text = element.textContent ?? '';
       expect(text).toContain('Ali Khan');
       expect(text).toContain('Math');
@@ -303,9 +309,7 @@ describe('MyChildrenPage', () => {
     (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
     (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       const header = element.querySelector('[aria-label="Household"]')?.textContent ?? '';
       expect(header).toContain('Ali Khan');
       expect(header).toContain('Class 1');
@@ -325,9 +329,7 @@ describe('MyChildrenPage', () => {
     (await expectRequest(http, '/api/Parents/me/children/c-2/attendance')).flush(json([]));
     (await expectRequest(http, '/api/Parents/me/children/c-2/homework')).flush(json([]));
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       const text = element.textContent ?? '';
       expect(text).toContain('No attendance recorded yet');
       expect(text).not.toContain('Fractions worksheet');
@@ -347,9 +349,7 @@ describe('MyChildrenPage', () => {
     (await expectRequest(http, '/api/Parents/me/children/c-2/homework')).flush(json([]));
     aliHomework.flush(json(homeworkAli));
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       expect(element.textContent ?? '').not.toContain('Fractions worksheet');
     });
   });
@@ -368,9 +368,7 @@ describe('MyChildrenPage', () => {
     fixture.detectChanges();
     await flushFirstChildPage(http);
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent?.includes('Fees'));
       tab?.click();
       fixture.detectChanges();
@@ -406,9 +404,7 @@ describe('MyChildrenPage', () => {
       json({ invoice: feesAli.invoices[0], lines: [{ code: 'TUITION', name: 'Tuition', amount: 1000, discount: 0, net: 1000 }], payments: feesAli.receipts }),
     );
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       const text = element.textContent ?? '';
       expect(text).toContain('Invoice INV-2026-0001');
       expect(text).toContain('Tuition');
@@ -424,9 +420,7 @@ describe('MyChildrenPage', () => {
 
     await refuseWith403(http, '/api/Parents/me/children/c-1/fees/invoices/i-1');
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       const text = element.textContent ?? '';
       expect(text).toContain('The invoice could not be opened');
       expect(element.querySelector('#invoice-detail-heading')).toBeNull();
@@ -482,9 +476,7 @@ describe('MyChildrenPage receipts', () => {
 
     (await expectRequest(http, '/api/Parents/me/children/c-1/fees/receipts/r-1')).flush(json(receiptDetail));
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       const detail = receiptDetailText(element);
       expect(detail).toContain('Receipt RCP-0001');
       expect(detail).toContain('INV-2026-0001');
@@ -502,9 +494,7 @@ describe('MyChildrenPage receipts', () => {
 
     (await expectRequest(http, '/api/Parents/me/children/c-1/fees/receipts/r-1')).flush(json({ ...receiptDetail, reference: null, reversed: true }));
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       const detail = receiptDetailText(element);
       expect(detail).toContain('Reversed');
       expect(detail).not.toContain('CASH-77');
@@ -517,9 +507,7 @@ describe('MyChildrenPage receipts', () => {
 
     await refuseWith403(http, '/api/Parents/me/children/c-1/fees/receipts/r-1');
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       expect(element.textContent ?? '').toContain('The receipt could not be opened');
       expect(element.querySelector('#receipt-detail-heading')).toBeNull();
     });
@@ -534,9 +522,7 @@ describe('MyChildrenPage receipts', () => {
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       const labels = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].map((t) => t.textContent ?? '');
       expect(labels.some((label) => label.includes('Fees'))).toBe(false);
       expect(labels.some((label) => label.includes('Attendance'))).toBe(true);
@@ -604,9 +590,7 @@ describe('MyChildrenPage receipts', () => {
       fixture.detectChanges();
     };
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       openTab('Report cards');
       await fixture.whenStable();
       fixture.detectChanges();
@@ -615,9 +599,7 @@ describe('MyChildrenPage receipts', () => {
     });
 
     openTab('Timetable');
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       expect(element.textContent ?? '').toContain('Room 2');
       expect(element.textContent ?? '').toContain('09:00 to 10:00');
     });
@@ -643,9 +625,7 @@ describe('MyChildrenPage receipts', () => {
     (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(
       json([{ id: 'l-1', startDate: '2027-01-10', endDate: '2027-01-12', reason: 'Family wedding', status: 'Pending' }]),
     );
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    await waitForPage(fixture, async () => {
       expect(element.textContent ?? '').toContain('Family wedding');
       expect(element.textContent ?? '').toContain('Waiting for the school');
     });

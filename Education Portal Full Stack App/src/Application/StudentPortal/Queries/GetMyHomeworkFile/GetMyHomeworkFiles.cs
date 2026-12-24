@@ -36,11 +36,7 @@ public class GetMyHomeworkFilesQueryHandler
         var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty)
             ?? throw new ForbiddenAccessException();
 
-        var assignmentId = await _context.Assignments.ResolveIdAsync(request.AssignmentId, cancellationToken);
-        var assignment = await _context.Assignments.SingleAsync(a => a.Id == assignmentId, cancellationToken);
-        await _campusAccess.EnsureCampusAsync(assignment.CampusId, ModuleCode.Lms, AccessRight.View, cancellationToken);
-
-        await HomeworkEnrolment.RequireEnrolledAsync(_context, personId, assignmentId, cancellationToken);
+        var assignmentId = await StudentHomeworkAccess.RequireOwnAssignmentAsync(_context, _campusAccess, personId, request.AssignmentId, cancellationToken);
 
         return await SubmittedFiles.ListAsync(_context, personId, assignmentId, cancellationToken);
     }
