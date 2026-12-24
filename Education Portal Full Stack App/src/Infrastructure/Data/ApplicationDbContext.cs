@@ -266,6 +266,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<AssignmentSubmissionFile> AssignmentSubmissionFiles => Set<AssignmentSubmissionFile>();
 
+    public DbSet<AssignmentWorksheet> AssignmentWorksheets => Set<AssignmentWorksheet>();
+
     public DbSet<AttendanceRegister> AttendanceRegisters => Set<AttendanceRegister>();
 
     public DbSet<AttendanceMark> AttendanceMarks => Set<AttendanceMark>();

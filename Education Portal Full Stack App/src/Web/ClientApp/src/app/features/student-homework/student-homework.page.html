@@ -147,6 +147,14 @@
               }
             </dd>
           </dl>
+          <h3 class="student-homework__detail-heading" i18n="@@studentHomework.worksheets">Worksheets</h3>
+          <div class="student-homework__worksheets">
+            @for (sheet of worksheetsOf(detail.id); track sheet.id) {
+              <button mat-stroked-button type="button" (click)="downloadWorksheet(detail, sheet)">{{ sheet.fileName }}</button>
+            } @empty {
+              <span class="student-homework__muted" i18n="@@studentHomework.noWorksheets">No worksheets were attached.</span>
+            }
+          </div>
           <h3 class="student-homework__detail-heading" i18n="@@studentHomework.instructions">Instructions</h3>
           @if (detail.instructions) {
             <p class="student-homework__detail-text">{{ detail.instructions }}</p>
