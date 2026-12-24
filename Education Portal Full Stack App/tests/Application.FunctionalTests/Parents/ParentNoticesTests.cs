@@ -14,22 +14,21 @@ namespace EducationPortal.Application.FunctionalTests.Parents;
 /// </summary>
 public class ParentNoticesTests : TestBase
 {
-    private static readonly ModuleCode[] ModulesWithParentCommunication =
-    [
-        ModuleCode.Lms, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.ParentCommunication,
-    ];
+    /// <summary>Reads the notices as the linked parent of the set-up school.</summary>
+    private static Task<IReadOnlyList<MyNoticeDto>> ReadAsParentAsync(ParentSetup setUp)
+    {
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        return TestApp.SendAsync<IReadOnlyList<MyNoticeDto>>(new GetMyNoticesQuery());
+    }
 
     [Test]
     public async Task ShouldShowTheParentTheSchoolBroadcastSentToTheirAccount()
     {
-        var setUp = await ParentFixtures.SetUpAsync("Parent Notices", "parent-notices.localhost", ModulesWithParentCommunication);
+        var setUp = await ParentFixtures.SetUpAsync("Parent Notices", "parent-notices.localhost", ParentFixtures.ModulesWithParentCommunication);
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
         await TestApp.SendAsync(new SendBroadcastCommand { Title = "Sports day", Body = "Friday at nine", Audience = EventAudience.All });
 
-        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
-        var notices = await TestApp.SendAsync<IReadOnlyList<MyNoticeDto>>(new GetMyNoticesQuery());
-
-        var notice = notices.ShouldHaveSingleItem();
+        var notice = (await ReadAsParentAsync(setUp)).ShouldHaveSingleItem();
         notice.Title.ShouldBe("Sports day");
         notice.Body.ShouldNotBeNull().ShouldContain("Friday at nine");
     }
@@ -37,12 +36,8 @@ public class ParentNoticesTests : TestBase
     [Test]
     public async Task ShouldShowNoNoticesWhenNoBroadcastWasSent()
     {
-        var setUp = await ParentFixtures.SetUpAsync("Parent Notices Empty", "parent-notices-empty.localhost", ModulesWithParentCommunication);
-        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
-
-        var notices = await TestApp.SendAsync<IReadOnlyList<MyNoticeDto>>(new GetMyNoticesQuery());
-
-        notices.ShouldBeEmpty();
+        var setUp = await ParentFixtures.SetUpAsync("Parent Notices Empty", "parent-notices-empty.localhost", ParentFixtures.ModulesWithParentCommunication);
+        (await ReadAsParentAsync(setUp)).ShouldBeEmpty();
     }
 
     [Test]
