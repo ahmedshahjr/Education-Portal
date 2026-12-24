@@ -2620,6 +2620,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A vehicle that is assigned to a route cannot be deleted.
+        /// </summary>
+        internal static string TransportVehicleInUse {
+            get {
+                return ResourceManager.GetString("TransportVehicleInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Assign a vehicle to the route before allocating students.
         /// </summary>
         internal static string TransportRouteHasNoVehicle {
