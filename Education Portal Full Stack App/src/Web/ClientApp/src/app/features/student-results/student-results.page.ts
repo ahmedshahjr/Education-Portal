@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { problemMessages } from '../../core/http/problem-details';
+import { saveDownload } from '../../shared/files/save-file';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -22,6 +23,7 @@ export class StudentResultsPage {
 
   protected readonly terms = signal<readonly MyTermResultDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
+  protected readonly pdfError = signal<string | null>(null);
 
   constructor() {
     this.load();
@@ -33,6 +35,17 @@ export class StudentResultsPage {
       next: (terms) => this.terms.set(terms),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
+  }
+
+  /** Downloads one published term as a report card PDF (EDP-64). */
+  protected downloadResult(term: MyTermResultDto): void {
+    this.pdfError.set(null);
+    saveDownload(
+      document,
+      this.studentPortal.getMyPublishedResultPdf(term.examTermId),
+      `report-card-${term.examTermName}.pdf`,
+      (error: unknown) => this.pdfError.set(problemMessages(error)[0]),
+    );
   }
 
   protected percentage(value: number): string {

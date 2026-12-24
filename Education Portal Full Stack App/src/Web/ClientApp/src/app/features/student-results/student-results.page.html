@@ -55,8 +55,12 @@
             </tbody>
           </table>
           <p class="student-results__total" i18n="@@studentResults.total">Total {{ term.total }} / {{ term.maximum }} ({{ percentage(term.percentage) }})</p>
+          <button mat-stroked-button type="button" (click)="downloadResult(term)" i18n="@@studentResults.downloadResult">Download report card PDF</button>
         </mat-card-content>
       </mat-card>
+    }
+    @if (pdfError(); as message) {
+      <p role="alert">{{ message }}</p>
     }
   }
 } @else {

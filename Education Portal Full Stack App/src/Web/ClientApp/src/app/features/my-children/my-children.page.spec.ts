@@ -173,6 +173,16 @@ const openLeaveTab = async (fixture: ComponentFixture<MyChildrenPage>, element: 
 
 /** Answers the first child's page with nothing in it, so a leave test starts from the leave tab. */
 /** Answers the requests the child page makes on load, with the given published results for the selected child. */
+const midTerm = {
+  examTermId: 't-1',
+  examTermName: 'Mid Term',
+  academicYear: '2026-27',
+  subjects: [{ subject: 'Math', obtained: 80, maximum: 100, passed: true }],
+  total: 80,
+  maximum: 100,
+  percentage: 80,
+};
+
 const flushChildPage = async (http: HttpTestingController, results: unknown[]) => {
   (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
   (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
@@ -488,15 +498,7 @@ describe('MyChildrenPage receipts', () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     await flushChildPage(http, [
-      {
-        examTermId: 't-1',
-        examTermName: 'Mid Term',
-        academicYear: '2026-27',
-        subjects: [{ subject: 'Math', obtained: 80, maximum: 100, passed: true }],
-        total: 80,
-        maximum: 100,
-        percentage: 80,
-      },
+      midTerm,
     ]);
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report');

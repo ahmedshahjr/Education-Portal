@@ -2326,6 +2326,7 @@
     "studentResults.tableCaption": "نتائج المواد",
     "studentResults.title": "نتائجي",
     "studentResults.total": "المجموع {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
+    "studentResults.downloadResult": "تنزيل بطاقة التقرير PDF",
     "studentTimetable.empty": "لا توجد حصص بعد",
     "studentTimetable.emptyDescription": "تظهر الحصص هنا بعد أن تضيفها المدرسة إلى موادك.",
     "studentTimetable.loadError": "تعذر تحميل جدولك الدراسي",

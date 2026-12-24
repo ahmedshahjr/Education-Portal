@@ -10,7 +10,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
-import { saveFile } from '../../shared/files/save-file';
+import { saveDownload } from '../../shared/files/save-file';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { classLevelLabel } from '../school-page/school-page.labels';
@@ -345,10 +345,12 @@ export class MyChildrenPage {
       return;
     }
     this.resultPdfError.set(null);
-    this.parents.getMyChildResultPdf(childId, term.examTermId).subscribe({
-      next: (file) => saveFile(document, file.data, `report-card-${term.examTermName}.pdf`),
-      error: (error: unknown) => this.resultPdfError.set(problemMessages(error)[0]),
-    });
+    saveDownload(
+      document,
+      this.parents.getMyChildResultPdf(childId, term.examTermId),
+      `report-card-${term.examTermName}.pdf`,
+      (error: unknown) => this.resultPdfError.set(problemMessages(error)[0]),
+    );
   }
 
   protected downloadReceipt(receipt: FeeReceiptDto): void {
