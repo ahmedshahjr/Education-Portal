@@ -73,6 +73,7 @@ public class GetDashboardKpisQueryHandler
     public const string OpenEnquiriesKey = "open-enquiries";
     public const string DefaultersKey = "fees-overdue";
     public const string FeesBilledKey = "fees-billed";
+    public const string AttendanceRateKey = "attendance-rate";
 
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -161,6 +162,12 @@ public class GetDashboardKpisQueryHandler
             cards.Add(absences);
         }
 
+        var attendanceRate = await AttendanceRateCardAsync(schoolId, campusId, cancellationToken);
+        if (attendanceRate is not null)
+        {
+            cards.Add(attendanceRate);
+        }
+
         var moneyCards = new List<KpiMoneyCardDto>();
         var fees = await FeesCollectedCardAsync(schoolId, campusId, request.FromDate, request.ToDate, cancellationToken);
         if (fees is not null)
@@ -191,7 +198,7 @@ public class GetDashboardKpisQueryHandler
     /// </summary>
     public static bool InView(DashboardView view, string key) => view switch
     {
-        DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey,
+        DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey or AttendanceRateKey,
         DashboardView.Accountant => key is FeesCollectedKey or DefaultersKey or FeesBilledKey,
         DashboardView.HrManager => key is ActiveStaffKey or TeachingStaffKey or NonTeachingStaffKey or PendingLeavesKey,
         DashboardView.AcademicCoordinator => key is ActiveEnrolmentsKey or TodaysAbsencesKey,
@@ -247,6 +254,57 @@ public class GetDashboardKpisQueryHandler
                        where m.Status == AttendanceStatus.Absent && r.Date == today && (allowed == null || allowed.Contains(r.CampusId))
                        select r.CampusId,
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Today's student attendance rate per campus: the marks Present or Late, as a percentage of all marks on today's registers
+    /// (UTC day). Null when the Attendance module is off, the user has no View right there, or no register is marked today, so
+    /// the card does not show a made-up number.
+    /// </summary>
+    private async Task<KpiCardDto?> AttendanceRateCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken)
+    {
+        if (!await _moduleAccess.HasModuleAsync(schoolId, ModuleCode.Attendance, campusId, cancellationToken))
+        {
+            return null;
+        }
+
+        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Attendance, AccessRight.View, cancellationToken))?.ToList();
+        if (allowed is { Count: 0 })
+        {
+            return null;
+        }
+
+        var today = DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
+        var perCampus = await (from m in _context.AttendanceMarks.AsNoTracking()
+                               join r in _context.AttendanceRegisters.AsNoTracking() on m.RegisterId equals r.Id
+                               join c in _context.Campuses.AsNoTracking() on r.CampusId equals c.Id
+                               where r.Date == today
+                                   && (allowed == null || allowed.Contains(r.CampusId))
+                                   && (campusId == null || r.CampusId == campusId)
+                               group m by new { c.PublicId, c.Name } into g
+                               orderby g.Key.Name
+                               select new
+                               {
+                                   g.Key.PublicId,
+                                   g.Key.Name,
+                                   Total = g.Count(),
+                                   Present = g.Count(m => m.Status == AttendanceStatus.Present || m.Status == AttendanceStatus.Late),
+                               })
+            .ToListAsync(cancellationToken);
+
+        if (perCampus.Count == 0)
+        {
+            return null;
+        }
+
+        var byCampus = perCampus
+            .Select(v => new KpiCampusValueDto(v.PublicId, v.Name, (int)Math.Round(100.0 * v.Present / v.Total, MidpointRounding.AwayFromZero)))
+            .ToList();
+        var total = perCampus.Sum(v => v.Total);
+        var present = perCampus.Sum(v => v.Present);
+        var overall = (int)Math.Round(100.0 * present / total, MidpointRounding.AwayFromZero);
+
+        return new KpiCardDto(AttendanceRateKey, ModuleCode.Attendance, overall, byCampus);
     }
 
     /// <summary>
