@@ -1,10 +1,9 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Parents.Common;
-using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Parents.Queries.GetMyChildHomework;
@@ -32,7 +31,7 @@ public class GetMyChildHomeworkQueryHandler
         _user = user;
     }
 
-    public async Task<IReadOnlyList<MyHomeworkDto>> Handle(GetMyChildHomeworkQuery request, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ChildHomeworkDto>> Handle(GetMyChildHomeworkQuery request, CancellationToken cancellationToken)
     {
         var parentId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty)
             ?? throw new ForbiddenAccessException();
@@ -63,7 +62,7 @@ public class GetMyChildHomeworkQueryHandler
             .ToListAsync(cancellationToken);
 
         return rows
-            .Select(r => new MyHomeworkDto(r.PublicId, r.CourseId, r.Name, r.CampusId, r.Title, r.Instructions, r.PublishedAt, r.DueAt, r.SubmissionMode, null))
+            .Select(r => new ChildHomeworkDto(r.PublicId, r.CourseId, r.Name, r.CampusId, r.Title, r.Instructions, r.PublishedAt, r.DueAt, r.SubmissionMode))
             .ToList();
     }
 }

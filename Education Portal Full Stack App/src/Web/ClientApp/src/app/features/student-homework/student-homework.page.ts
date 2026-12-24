@@ -1,12 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+﻿import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { AssignmentSubmissionMode, HomeworkFileInfoDto, MyHomeworkDto, StudentPortalClient } from '../../web-api-client';
+import { AssignmentSubmissionMode, HomeworkFileInfoDto, HomeworkStatus, MyHomeworkDto, StudentPortalClient } from '../../web-api-client';
 import { HOMEWORK_FILE_ACCEPT, HOMEWORK_FILE_MAX_COUNT, homeworkFileProblem, HomeworkFileProblem } from './homework-file.rules';
 import { downloadFileName, HomeworkFileApi, saveDownload } from './homework-file.api';
 
@@ -16,7 +19,17 @@ import { downloadFileName, HomeworkFileApi, saveDownload } from './homework-file
  */
 @Component({
   selector: 'app-student-homework-page',
-  imports: [LocalDatePipe, MatButtonModule, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent],
+  imports: [
+    DecimalPipe,
+    LocalDatePipe,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    PageHeaderComponent,
+    LoadingStateComponent,
+    EmptyStateComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-homework.page.html',
   styleUrl: './student-homework.page.css',
@@ -26,6 +39,18 @@ export class StudentHomeworkPage {
   private readonly homeworkFiles = inject(HomeworkFileApi);
 
   protected readonly assignments = signal<readonly MyHomeworkDto[] | null>(null);
+  /** The course the list is filtered to; an empty string shows every subject (EDP-64). */
+  protected readonly subject = signal('');
+  /** The homework open in the detail view, by id (EDP-64). */
+  private readonly selectedId = signal<string | null>(null);
+  protected readonly subjects = computed(() =>
+    [...new Set((this.assignments() ?? []).map((item) => item.courseName))].sort((a, b) => a.localeCompare(b)),
+  );
+  protected readonly visibleAssignments = computed(() => {
+    const subject = this.subject();
+    return (this.assignments() ?? []).filter((item) => subject === '' || item.courseName === subject);
+  });
+  protected readonly selected = computed(() => (this.assignments() ?? []).find((item) => item.id === this.selectedId()) ?? null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly handInError = signal<string | null>(null);
   protected readonly handingIn = signal<string | null>(null);
@@ -53,6 +78,27 @@ export class StudentHomeworkPage {
       },
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
+  }
+
+  protected openDetail(item: MyHomeworkDto): void {
+    this.selectedId.set(item.id);
+  }
+
+  protected closeDetail(): void {
+    this.selectedId.set(null);
+  }
+
+  protected statusLabel(status: HomeworkStatus): string {
+    return homeworkStatusLabel(status);
+  }
+
+  protected statusClass(status: HomeworkStatus): string {
+    return `student-homework__badge student-homework__badge--${status.toLowerCase()}`;
+  }
+
+  /** Whether the teacher has marked the student's work (a server null means not marked yet). */
+  protected hasGrade(item: MyHomeworkDto): boolean {
+    return typeof item.score === 'number';
   }
 
   /** The student's files for one homework, shown under the upload control. */
@@ -132,6 +178,20 @@ export class StudentHomeworkPage {
         this.fileError.set(problemMessages(error)[0]);
       },
     });
+  }
+}
+
+/** The label of a homework status badge, shown to the student (EDP-64). */
+function homeworkStatusLabel(status: HomeworkStatus): string {
+  switch (status) {
+    case HomeworkStatus.Pending:
+      return $localize`:@@studentHomework.statusPending:Pending`;
+    case HomeworkStatus.Submitted:
+      return $localize`:@@studentHomework.statusSubmitted:Submitted`;
+    case HomeworkStatus.Graded:
+      return $localize`:@@studentHomework.statusGraded:Graded`;
+    case HomeworkStatus.Overdue:
+      return $localize`:@@studentHomework.statusOverdue:Overdue`;
   }
 }
 
