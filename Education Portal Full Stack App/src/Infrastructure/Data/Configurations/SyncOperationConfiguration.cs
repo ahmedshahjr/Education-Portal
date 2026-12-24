@@ -15,6 +15,7 @@ public class SyncOperationConfiguration : IEntityTypeConfiguration<SyncOperation
         builder.HasOne<DualPaymentConflict>().WithMany().HasForeignKey(o => o.DualPaymentConflictId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(o => o.RejectionCode).HasMaxLength(SyncOperation.RejectionCodeMaxLength);
+        builder.Property(o => o.PayloadHash).HasMaxLength(SyncOperation.PayloadHashLength);
 
         // The idempotency key of the sync: a client operation is applied once per school and campus.
         builder.HasIndex(o => new { o.SchoolId, o.CampusId, o.ClientOperationId }).IsUnique();

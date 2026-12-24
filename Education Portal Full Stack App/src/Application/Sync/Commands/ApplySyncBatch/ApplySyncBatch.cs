@@ -5,6 +5,7 @@ using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
+using EducationPortal.Application.Sync.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -96,6 +97,9 @@ public class ApplySyncBatchCommandHandler
     public const string PeriodLockedCode = "PERIOD_LOCKED";
     public const string ChartMissingCode = "CHART_OF_ACCOUNTS_MISSING";
 
+    /// <summary>The client operation id was used before with another payload. The operation is refused; nothing changes.</summary>
+    public const string ClientOperationReusedCode = "CLIENT_OPERATION_REUSED";
+
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
     private readonly IUser _user;
@@ -144,30 +148,64 @@ public class ApplySyncBatchCommandHandler
             var invoice = invoices[operation.InvoiceId];
             if (decided.TryGetValue((invoice.CampusId, operation.ClientOperationId), out var stored))
             {
-                results.Add(await ReplayAsync(stored, cancellationToken));
+                results.Add(IsReusedWithAnotherPayload(stored, operation)
+                    ? ReusedOperationResult(operation)
+                    : await ReplayAsync(stored, cancellationToken));
                 continue;
             }
 
-            results.Add(await _context.ExecuteInTransactionAsync(
-                ct => ApplyOneAsync(request.BatchId, operation, invoice, ct),
-                cancellationToken));
+            results.Add(await ApplyNewOperationAsync(request.BatchId, operation, invoice, cancellationToken));
         }
 
         return new ApplySyncBatchResult(request.BatchId, results);
     }
 
+    /// <summary>
+    /// Applies an operation the ledger has not decided. Two requests can pass the check at once; the ledger's unique key lets only
+    /// one of them record the operation. The other is refused with 409 and the batch is sent again, so the operation is never applied twice.
+    /// </summary>
+    private async Task<SyncOperationResult> ApplyNewOperationAsync(Guid batchId, SyncFeePaymentOperation operation, FeeInvoice invoice, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _context.ExecuteInTransactionAsync(
+                ct => ApplyOneAsync(batchId, operation, invoice, ct),
+                cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // The failed save was rolled back. If the ledger now holds this operation, another request recorded it first.
+            if (await _context.SyncOperations
+                    .AsNoTracking()
+                    .AnyAsync(o => o.CampusId == invoice.CampusId && o.ClientOperationId == operation.ClientOperationId, cancellationToken))
+            {
+                throw new SyncOperationInProgressException();
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>True when a stored operation was first applied with a different payload than the one now sent.</summary>
+    private static bool IsReusedWithAnotherPayload(SyncOperation stored, SyncFeePaymentOperation operation) =>
+        stored.PayloadHash is { } known && known != SyncPayload.HashOf(operation);
+
+    private static SyncOperationResult ReusedOperationResult(SyncFeePaymentOperation operation) =>
+        new(operation.ClientOperationId, SyncOutcome.Rejected, true, null, null, null, 0m, ClientOperationReusedCode);
+
     private async Task<SyncOperationResult> ApplyOneAsync(Guid batchId, SyncFeePaymentOperation operation, FeeInvoice invoice, CancellationToken cancellationToken)
     {
         var now = _clock.GetUtcNow();
+        var payloadHash = SyncPayload.HashOf(operation);
 
         if (invoice.Status == FeeInvoiceStatus.Voided)
         {
-            return await RejectAsync(batchId, operation, invoice, InvoiceVoidedCode, now, cancellationToken);
+            return await RejectAsync(batchId, operation, invoice, InvoiceVoidedCode, now, payloadHash, cancellationToken);
         }
 
         if (!await DataLockRules.IsOpenAsync(_context, _clock, invoice.CampusId, DataLockSection.FeesCollection, operation.ReceivedOn, cancellationToken))
         {
-            return await RejectAsync(batchId, operation, invoice, PeriodLockedCode, now, cancellationToken);
+            return await RejectAsync(batchId, operation, invoice, PeriodLockedCode, now, payloadHash, cancellationToken);
         }
 
         var applied = Math.Min(operation.Amount, invoice.Balance);
@@ -180,7 +218,7 @@ public class ApplySyncBatchCommandHandler
             .ToListAsync(cancellationToken);
         if (excess > 0 && (accounts.All(a => a.Code != debitCode) || accounts.All(a => a.Code != AdvanceCreditCode)))
         {
-            return await RejectAsync(batchId, operation, invoice, ChartMissingCode, now, cancellationToken);
+            return await RejectAsync(batchId, operation, invoice, ChartMissingCode, now, payloadHash, cancellationToken);
         }
 
         var collectedBy = _user.Id ?? throw new ForbiddenAccessException();
@@ -207,7 +245,7 @@ public class ApplySyncBatchCommandHandler
 
         if (excess == 0)
         {
-            _context.SyncOperations.Add(SyncOperation.Record(invoice.SchoolId, invoice.CampusId, operation.ClientOperationId, batchId, invoice.Id, SyncOutcome.Applied, now, feeReceiptId: receipt.Id));
+            _context.SyncOperations.Add(SyncOperation.Record(invoice.SchoolId, invoice.CampusId, operation.ClientOperationId, batchId, invoice.Id, SyncOutcome.Applied, now, feeReceiptId: receipt.Id, payloadHash: payloadHash));
             await _context.SaveChangesAsync(cancellationToken);
             return new SyncOperationResult(operation.ClientOperationId, SyncOutcome.Applied, false, receipt.PublicId, receipt.Number, null, 0m, null);
         }
@@ -231,15 +269,15 @@ public class ApplySyncBatchCommandHandler
         _context.DualPaymentConflicts.Add(conflict);
         await _context.SaveChangesAsync(cancellationToken);
 
-        _context.SyncOperations.Add(SyncOperation.Record(invoice.SchoolId, invoice.CampusId, operation.ClientOperationId, batchId, invoice.Id, SyncOutcome.Conflict, now, feeReceiptId: receipt.Id, dualPaymentConflictId: conflict.Id));
+        _context.SyncOperations.Add(SyncOperation.Record(invoice.SchoolId, invoice.CampusId, operation.ClientOperationId, batchId, invoice.Id, SyncOutcome.Conflict, now, feeReceiptId: receipt.Id, dualPaymentConflictId: conflict.Id, payloadHash: payloadHash));
         await _context.SaveChangesAsync(cancellationToken);
 
         return new SyncOperationResult(operation.ClientOperationId, SyncOutcome.Conflict, false, receipt.PublicId, receipt.Number, conflict.PublicId, excess, null);
     }
 
-    private async Task<SyncOperationResult> RejectAsync(Guid batchId, SyncFeePaymentOperation operation, FeeInvoice invoice, string code, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<SyncOperationResult> RejectAsync(Guid batchId, SyncFeePaymentOperation operation, FeeInvoice invoice, string code, DateTimeOffset now, string payloadHash, CancellationToken cancellationToken)
     {
-        _context.SyncOperations.Add(SyncOperation.Record(invoice.SchoolId, invoice.CampusId, operation.ClientOperationId, batchId, invoice.Id, SyncOutcome.Rejected, now, rejectionCode: code));
+        _context.SyncOperations.Add(SyncOperation.Record(invoice.SchoolId, invoice.CampusId, operation.ClientOperationId, batchId, invoice.Id, SyncOutcome.Rejected, now, rejectionCode: code, payloadHash: payloadHash));
         await _context.SaveChangesAsync(cancellationToken);
         return new SyncOperationResult(operation.ClientOperationId, SyncOutcome.Rejected, false, null, null, null, 0m, code);
     }

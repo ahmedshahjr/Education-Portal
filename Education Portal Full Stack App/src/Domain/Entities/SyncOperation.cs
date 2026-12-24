@@ -14,6 +14,9 @@ public class SyncOperation : BaseAuditableEntity, ITenantOwned
 {
     public const int RejectionCodeMaxLength = 60;
 
+    /// <summary>A SHA-256 hash in hexadecimal, 64 characters.</summary>
+    public const int PayloadHashLength = 64;
+
     private SyncOperation()
     {
         // For EF Core.
@@ -29,7 +32,8 @@ public class SyncOperation : BaseAuditableEntity, ITenantOwned
         DateTimeOffset appliedAt,
         int? feeReceiptId = null,
         int? dualPaymentConflictId = null,
-        string? rejectionCode = null)
+        string? rejectionCode = null,
+        string? payloadHash = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -49,6 +53,11 @@ public class SyncOperation : BaseAuditableEntity, ITenantOwned
             throw new ArgumentException("Only a rejected operation has a rejection code.", nameof(rejectionCode));
         }
 
+        if (payloadHash is not null && payloadHash.Length != PayloadHashLength)
+        {
+            throw new ArgumentException("A payload hash is 64 hexadecimal characters.", nameof(payloadHash));
+        }
+
         return new SyncOperation
         {
             SchoolId = schoolId,
@@ -61,10 +70,17 @@ public class SyncOperation : BaseAuditableEntity, ITenantOwned
             FeeReceiptId = feeReceiptId,
             DualPaymentConflictId = dualPaymentConflictId,
             RejectionCode = rejectionCode,
+            PayloadHash = payloadHash,
         };
     }
 
     public int SchoolId { get; private set; }
+
+    /// <summary>
+    /// The hash of what the operation said when it was first applied. A replay that says something else is refused. Null for
+    /// rows written before the check existed, which cannot be checked.
+    /// </summary>
+    public string? PayloadHash { get; private set; }
 
     public int CampusId { get; private set; }
 
