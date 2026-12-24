@@ -1,4 +1,4 @@
-import { HttpTestingController } from '@angular/common/http/testing';
+﻿import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { configureStudentPortalTesting, expectScreenToShow, jsonBody } from '../student-portal/student-portal.testing';
@@ -231,6 +231,28 @@ describe('StudentHomeworkPage', () => {
     await pickSubject(fixture, 'All subjects');
     expect(element.textContent).toContain('Fractions worksheet');
     expect(element.textContent).toContain('Forces lab report');
+  });
+
+  it('shows the teacher worksheets in the detail view of the homework', async () => {
+    configureStudentPortalTesting();
+    const fixture = TestBed.createComponent(StudentHomeworkPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const assignmentId = '0190f3a0-0000-7000-8000-000000000041';
+    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([homeworkOf(assignmentId, 'Math', 'Fractions worksheet', { instructions: 'Solve questions 1 to 10.' })]));
+    await expectScreenToShow(fixture, 'Fractions worksheet');
+    const element = fixture.nativeElement as HTMLElement;
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('View details'))?.click();
+    fixture.detectChanges();
+    http
+      .expectOne(`/api/StudentPortal/me/homework/${assignmentId}/worksheets`)
+      .flush(jsonBody([{ id: 'w1', fileName: 'Fractions sheet.pdf', contentType: 'application/pdf', sizeBytes: 10 }]));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.student-homework__detail')?.textContent).toContain('Fractions sheet.pdf');
+    });
   });
 
   it('opens the detail view with the instructions, the grade and the teacher feedback', async () => {
