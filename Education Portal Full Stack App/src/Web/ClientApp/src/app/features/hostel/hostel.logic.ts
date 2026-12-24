@@ -7,6 +7,9 @@ export const HOSTEL_ROOM_NUMBER_MAX_LENGTH = 20;
 /** The bed capacity is at least one (HostelRoom.Create). */
 export const HOSTEL_BED_CAPACITY_MIN = 1;
 
+/** The monthly rate cannot be negative (HostelRoom.Create). Empty means the room is not billed. */
+export const HOSTEL_MONTHLY_RATE_MIN = 0;
+
 /** Text for a gender policy, in the user's language. */
 export function genderPolicyText(policy: SchoolGenderPolicy): string {
   switch (policy) {
