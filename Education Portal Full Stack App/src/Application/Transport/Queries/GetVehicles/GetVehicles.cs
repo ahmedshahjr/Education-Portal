@@ -53,10 +53,14 @@ public class GetVehiclesQueryHandler
             .OrderBy(x => x.Vehicle.PlateNumber)
             .ToListAsync(cancellationToken);
 
-        var driverIds = vehicles.Where(x => x.Vehicle.DriverUserDetailsId is not null).Select(x => x.Vehicle.DriverUserDetailsId!.Value).Distinct().ToList();
+        var staffIds = vehicles
+            .SelectMany(x => new[] { x.Vehicle.DriverUserDetailsId, x.Vehicle.ConductorUserDetailsId })
+            .OfType<int>()
+            .Distinct()
+            .ToList();
         var clearances = await _context.StaffClearances
             .AsNoTracking()
-            .Where(c => c.SchoolId == schoolId && driverIds.Contains(c.UserDetailsId) && c.Status == ClearanceStatus.Verified && c.ExpiryDate != null)
+            .Where(c => c.SchoolId == schoolId && staffIds.Contains(c.UserDetailsId) && c.Status == ClearanceStatus.Verified && c.ExpiryDate != null)
             .Select(c => new { c.UserDetailsId, c.Type, Expiry = c.ExpiryDate!.Value })
             .ToListAsync(cancellationToken);
 
@@ -72,6 +76,10 @@ public class GetVehiclesQueryHandler
                 DriverComplianceRules.Evaluate(
                     x.Vehicle.DriverUserDetailsId is not null,
                     clearances.Where(c => c.UserDetailsId == x.Vehicle.DriverUserDetailsId).Select(c => (c.Type, c.Expiry)),
+                    today),
+                DriverComplianceRules.Evaluate(
+                    x.Vehicle.ConductorUserDetailsId is not null,
+                    clearances.Where(c => c.UserDetailsId == x.Vehicle.ConductorUserDetailsId).Select(c => (c.Type, c.Expiry)),
                     today)))
             .ToList();
     }

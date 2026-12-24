@@ -2131,6 +2131,15 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("ClearanceAlreadyRecorded", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This student already got on or off this vehicle today..
+        /// </summary>
+        internal static string BoardingAlreadyLogged {
+            get {
+                return ResourceManager.GetString("BoardingAlreadyLogged", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to A verified clearance needs an expiry date after today..

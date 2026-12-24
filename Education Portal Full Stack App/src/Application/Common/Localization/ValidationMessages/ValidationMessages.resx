@@ -741,6 +741,9 @@
   <data name="ClearanceAlreadyRecorded" xml:space="preserve">
     <value>This person already has this clearance recorded.</value>
   </data>
+  <data name="BoardingAlreadyLogged" xml:space="preserve">
+    <value>This student already got on or off this vehicle today.</value>
+  </data>
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>A verified clearance needs an expiry date after today.</value>
   </data>
