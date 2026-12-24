@@ -122,6 +122,9 @@ public class ApproveAndEnrolEnquiryCommandHandler
                 _context.Enrolments.Add(Enrolment.Create(schoolId, student.Id, offering.Id));
                 offering.ReserveSeat();
                 enquiry.Enrol(student.Id, now);
+                // An enrolled child leaves every waitlist (EDP-29). The other places keep their positions.
+                var waitingPlaces = await _context.ClassWaitlistEntries.Where(w => w.EnquiryId == enquiry.Id).ToListAsync(ct);
+                _context.ClassWaitlistEntries.RemoveRange(waitingPlaces);
                 await _context.SaveChangesAsync(ct);
 
                 return student.PublicId;

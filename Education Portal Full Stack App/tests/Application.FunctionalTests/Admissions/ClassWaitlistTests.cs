@@ -1,3 +1,4 @@
+using EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry;
 using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Commands.JoinClassWaitlist;
@@ -145,6 +146,35 @@ public class ClassWaitlistTests : TestBase
 
         await Should.ThrowAsync<ModuleNotEnabledException>(() =>
             TestApp.SendAsync<Guid>(new JoinClassWaitlistCommand { EnquiryId = Guid.NewGuid(), ClassOfferingId = Guid.NewGuid() }));
+    }
+
+    [Test]
+    public async Task ShouldRemoveTheChildFromTheWaitlistWhenTheChildIsEnrolled()
+    {
+        var school = await SetUpSchoolAsync("Waitlist Enrolled", "waitlist-enrolled.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus, "+15555550209"));
+        var offering = await OfferingAsync(campus, seatsAvailable: 0);
+        await TestApp.SendAsync<Guid>(new JoinClassWaitlistCommand { EnquiryId = enquiry, ClassOfferingId = offering });
+
+        // A seat frees up in the class, and the waiting child is enrolled.
+        await WithContextAsync(async context =>
+        {
+            var row = await context.ClassOfferings.SingleAsync(o => o.PublicId == offering);
+            row.Change("2026-27", 1000, null, "USD", 2, 1, AdmissionStatus.Open, true);
+            await context.SaveChangesAsync();
+        });
+        await TestApp.SendAsync<Guid>(new ApproveAndEnrolEnquiryCommand
+        {
+            EnquiryId = enquiry,
+            ClassOfferingId = offering,
+            FirstName = "Test",
+            LastName = "Child",
+        });
+
+        await WithContextAsync(async context =>
+            (await context.ClassWaitlistEntries.CountAsync(w => w.Enquiry.PublicId == enquiry)).ShouldBe(0));
     }
 
     private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
