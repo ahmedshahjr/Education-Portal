@@ -90,4 +90,26 @@ describe('StaffAttendancePage (integration)', () => {
     http.expectOne((r) => r.url.startsWith('/api/StaffAttendance')).flush(json([mark]));
     http.verify();
   });
+
+  it('filters the register by status and shows one staff member\'s month with its totals', async () => {
+    const present = { id: 'mark-2', staffId: 'staff-2', staffName: 'Sara Khan', campusId: CAMPUS, date: '2026-12-21', status: 'Present', remarks: null };
+    const { fixture, http } = await render(['View'], [mark, present]);
+    const page = fixture.componentInstance as unknown as {
+      statusFilter: { set(v: string | null): void };
+      viewMonth(row: unknown): void;
+    };
+
+    page.statusFilter.set('Present');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Sara Khan');
+    expect(fixture.nativeElement.textContent).not.toContain('Bus delay');
+
+    page.viewMonth(mark);
+    const month = http.expectOne((r) => r.url.startsWith('/api/StaffAttendance'));
+    expect(month.request.urlWithParams).toContain('from=');
+    month.flush(json([mark, present]));
+    await settle(fixture);
+    expect(fixture.nativeElement.textContent).toContain('Monthly attendance: Ali Khan');
+    expect(fixture.nativeElement.textContent).toContain('Late: 1');
+  });
 });

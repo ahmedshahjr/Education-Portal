@@ -3220,6 +3220,12 @@
     "fees.schedule.breakdownSibling": "بہن بھائی کی رعایت (دوسرے بچے سے)",
     "fees.schedule.breakdownAfterSibling": "بہن بھائی کی رعایت کے بعد رقم",
     "fees.schedule.breakdownTotal": "کل",
-    "fees.schedule.breakdownNote": "ٹیکس کی قسم دکھائی گئی ہے؛ ٹیکس کی رقم یہاں نہیں نکالی جاتی۔ رقمیں ایک سال کے لیے محفوظ شدہ فیس ہیں۔"
+    "fees.schedule.breakdownNote": "ٹیکس کی قسم دکھائی گئی ہے؛ ٹیکس کی رقم یہاں نہیں نکالی جاتی۔ رقمیں ایک سال کے لیے محفوظ شدہ فیس ہیں۔",
+    "staffAttendance.filter.status": "حالت",
+    "staffAttendance.filter.all": "تمام",
+    "staffAttendance.action.viewMonth": "مہینہ دیکھیں",
+    "staffAttendance.col.month": "مہینہ",
+    "staffAttendance.month.title": "ماہانہ حاضری: {$INTERPOLATION}",
+    "staffAttendance.col.date": "تاریخ"
   }
 }
