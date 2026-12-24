@@ -112,4 +112,31 @@ describe('StaffAttendancePage (integration)', () => {
     expect(fixture.nativeElement.textContent).toContain('Monthly attendance: Ali Khan');
     expect(fixture.nativeElement.textContent).toContain('Late: 1');
   });
+
+  it('loads the register from the Date to the To date', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance['view'].patchValue({ date: '2026-12-21', to: '2026-12-23' });
+    const range = http.expectOne((r) => r.url.startsWith('/api/StaffAttendance'));
+    expect(range.request.urlWithParams).toContain('from=');
+    expect(range.request.urlWithParams).toContain('to=');
+    range.flush(json([mark]));
+    await settle(fixture);
+    expect(fixture.nativeElement.textContent).toContain('Ali Khan');
+    http.verify();
+  });
+
+  it.each([
+    ['a To date before the Date', '2026-12-21', '2026-12-20'],
+    ['a range over 62 days', '2026-12-01', '2027-03-01'],
+  ])('refuses %s and sends no request', async (_case, date, to) => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance['view'].patchValue({ date, to });
+    fixture.detectChanges();
+
+    http.expectNone((r) => r.url.startsWith('/api/StaffAttendance'));
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    http.verify();
+  });
 });

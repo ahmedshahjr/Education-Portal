@@ -16,3 +16,8 @@
   text-align: start;
   border-bottom: 1px solid var(--mm-outline, #ddd);
 }
+
+.staff-attendance__error {
+  color: var(--mm-error, #b3261e);
+  margin: 8px 0 0;
+}

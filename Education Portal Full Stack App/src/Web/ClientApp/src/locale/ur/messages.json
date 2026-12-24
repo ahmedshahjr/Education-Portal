@@ -2216,6 +2216,8 @@
     "staffAttendance.title": "عملہ کی حاضری",
     "staffAttendance.view.campus": "کیمپس",
     "staffAttendance.view.date": "تاریخ",
+    "staffAttendance.view.to": "تک",
+    "staffAttendance.range.error": "تاریخ ختم، تاریخ آغاز کے برابر یا اس کے بعد ہو، اور مدت 62 دن سے زیادہ نہ ہو۔",
     "staffClearances.col.expiry": "میعاد",
     "staffClearances.col.staff": "ملازم",
     "staffClearances.col.standing": "موجودہ درجہ",
