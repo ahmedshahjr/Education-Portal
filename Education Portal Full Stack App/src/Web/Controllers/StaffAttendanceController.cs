@@ -1,7 +1,10 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffAttendance;
+using EducationPortal.Application.HrPayroll.Commands.RecordStaffTimes;
+using EducationPortal.Application.HrPayroll.Commands.SetStaffShiftHours;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.GetStaffAttendance;
+using EducationPortal.Application.HrPayroll.Queries.GetStaffShiftHours;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +15,10 @@ namespace EducationPortal.Web.Controllers;
 public class StaffAttendanceController(
     IRequestRules rules,
     GetStaffAttendanceQueryHandler getAttendance,
-    RecordStaffAttendanceCommandHandler recordAttendance) : ApiControllerBase
+    RecordStaffAttendanceCommandHandler recordAttendance,
+    RecordStaffTimesCommandHandler recordTimes,
+    GetStaffShiftHoursQueryHandler getShiftHours,
+    SetStaffShiftHoursCommandHandler setShiftHours) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the staff attendance register of a campus")]
@@ -33,5 +39,39 @@ public class StaffAttendanceController(
         var request = command with { SchoolId = schoolId };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await recordAttendance.Handle(request, cancellationToken));
+    }
+
+    [HttpPost("times")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Record a staff member's check-in and check-out times for a day")]
+    [EndpointDescription("Records the check-in and check-out times of one person and day. A day with no attendance is recorded as Present. Needs the Create right on HR and payroll.")]
+    public async Task<IActionResult> RecordTimes(Guid? schoolId, RecordStaffTimesCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId };
+        await rules.CheckAsync(request, cancellationToken);
+        await recordTimes.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("shift-hours")]
+    [EndpointSummary("List the shift hours of a campus")]
+    [EndpointDescription("Returns the hours the school entered for each shift on the campus. Needs the View right on HR and payroll.")]
+    public async Task<ActionResult<IReadOnlyList<StaffShiftHoursDto>>> GetShiftHours(Guid? schoolId, Guid campusId, CancellationToken cancellationToken)
+    {
+        var query = new GetStaffShiftHoursQuery { SchoolId = schoolId, CampusId = campusId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getShiftHours.Handle(query, cancellationToken));
+    }
+
+    [HttpPut("shift-hours")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Set the hours of a shift on a campus")]
+    [EndpointDescription("Sets the start and end of one shift on the campus, changing them when already set. Needs the Edit right on HR and payroll.")]
+    public async Task<IActionResult> SetShiftHours(Guid? schoolId, SetStaffShiftHoursCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId };
+        await rules.CheckAsync(request, cancellationToken);
+        await setShiftHours.Handle(request, cancellationToken);
+        return NoContent();
     }
 }
