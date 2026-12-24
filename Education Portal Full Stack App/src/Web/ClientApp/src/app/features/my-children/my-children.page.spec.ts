@@ -205,6 +205,15 @@ const flushChildPage = async (http: HttpTestingController, results: unknown[], l
 
 const flushChildPageEmpty = (http: HttpTestingController) => flushChildPage(http, []);
 
+/** Answers the requests a parent's page makes for the first child, with her fees. */
+const flushAliPageWithFees = async (http: HttpTestingController) => {
+  (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+  (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+};
+
 /** Sets the modules the school has on, before the page reads them (the Fees tab and its request depend on the Fees module). */
 const setup = (modules: ModuleCode[] = [ModuleCode.Students, ModuleCode.Fees]) => {
   TestBed.configureTestingModule({
@@ -228,11 +237,7 @@ describe('MyChildrenPage', () => {
   it('shows the first linked child attendance and homework', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    await flushAliPageWithFees(http);
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -324,11 +329,7 @@ describe('MyChildrenPage', () => {
   it('shows the linked child fees with the balance, the receipt and the download button', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    await flushAliPageWithFees(http);
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
