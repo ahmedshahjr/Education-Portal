@@ -32,6 +32,8 @@ import {
   OutboxStatus,
   SchoolRoleDto,
   SchoolRolesClient,
+  SectionListItemDto,
+  SectionsClient,
   SendBroadcastCommand,
 } from '../../web-api-client';
 import {
@@ -94,6 +96,7 @@ export class CommunicationPage implements OnInit {
   private readonly deliveryLogs = inject(DeliveryLogsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly rolesClient = inject(SchoolRolesClient);
+  private readonly sectionsClient = inject(SectionsClient);
   private readonly toast = inject(ToastService);
   private readonly dates = new LocalDatePipe();
   private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<DeliveryRow>>>('statusCell');
@@ -123,6 +126,7 @@ export class CommunicationPage implements OnInit {
   protected readonly classLevels = Object.values(ClassLevel);
   protected readonly classLevelName = classLevelLabel;
   protected readonly roles = signal<readonly SchoolRoleDto[]>([]);
+  protected readonly sections = signal<readonly SectionListItemDto[]>([]);
   protected readonly fromFilter = signal<Date | null>(null);
   protected readonly toFilter = signal<Date | null>(null);
   protected readonly rangeError = computed(() => {
@@ -144,6 +148,7 @@ export class CommunicationPage implements OnInit {
     campusId: [''],
     grade: [null as ClassLevel | null],
     roleId: [''],
+    sectionId: [''],
   });
 
   protected readonly rows = computed<readonly DeliveryRow[]>(() =>
@@ -227,7 +232,7 @@ export class CommunicationPage implements OnInit {
         map(() => this.form.getRawValue()),
         switchMap((value) =>
           this.broadcasts
-            .recipientCount(value.audience, value.campusId || undefined, value.grade, undefined, value.roleId || undefined)
+            .recipientCount(value.audience, value.campusId || undefined, value.grade, value.sectionId || undefined, value.roleId || undefined)
             .pipe(catchError(() => of(null)))
         ),
         takeUntilDestroyed(),
@@ -238,6 +243,7 @@ export class CommunicationPage implements OnInit {
   ngOnInit(): void {
     this.campusesClient.getCampuses().subscribe({ next: (campuses) => this.campuses.set(campuses), error: () => this.campuses.set([]) });
     this.rolesClient.getRoles().subscribe({ next: (roles) => this.roles.set(roles), error: () => this.roles.set([]) });
+    this.sectionsClient.getSections().subscribe({ next: (sections) => this.sections.set(sections), error: () => this.sections.set([]) });
     this.load();
   }
 
@@ -323,12 +329,13 @@ export class CommunicationPage implements OnInit {
           // NSwag types this property as the unrelated Grade class (a name clash); the value is a ClassLevel.
           grade: (value.grade ?? undefined) as unknown as Grade | undefined,
           roleId: value.roleId || undefined,
+          sectionId: value.sectionId || undefined,
         })
       )
       .subscribe({
         next: (queued) => {
           this.sending.set(false);
-          this.form.reset({ title: '', body: '', audience: EventAudience.All, campusId: '', grade: null, roleId: '' });
+          this.form.reset({ title: '', body: '', audience: EventAudience.All, campusId: '', grade: null, sectionId: '', roleId: '' });
           this.toast.success($localize`:@@communication.sent:Queued for ${queued}:count: people.`);
           this.load();
         },

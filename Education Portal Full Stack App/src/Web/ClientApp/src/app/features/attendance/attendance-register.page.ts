@@ -34,6 +34,8 @@ interface RollRow {
   readonly name: string;
   /** True when an approved leave covers the day, so the teacher sees why the student may be away. */
   readonly onApprovedLeave: boolean;
+  /** The student's roll number in this class, or null when none is given. */
+  readonly rollNumber: string | null;
   /** The status as saved (or Present when unsaved); a different status is a correction that needs a reason (EDP-34). */
   readonly savedStatus: AttendanceStatus;
   status: AttendanceStatus;
@@ -245,6 +247,7 @@ export class AttendanceRegisterPage implements OnInit {
             studentId: student.studentId,
             name: student.name,
             onApprovedLeave: student.onApprovedLeave,
+            rollNumber: student.rollNumber ?? null,
             savedStatus: student.status,
             status: student.status,
             remarks: student.remarks ?? '',

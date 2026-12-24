@@ -74,6 +74,7 @@ public static class FeeAgingReportBuilder
             select new
             {
                 StudentId = p.PublicId,
+                StudentInternalId = i.StudentUserDetailsId,
                 StudentNumber = p.AdmissionNumber,
                 // The student's first active section in the invoice's year and campus, by name (no class or teacher detail).
                 Section = (from e in context.Enrolments.AsNoTracking()
@@ -89,6 +90,13 @@ public static class FeeAgingReportBuilder
                 i.Balance,
             })
             .ToListAsync(cancellationToken);
+
+        var lastMethods = await LastPaymentMethodsAsync(context, open.Select(x => x.StudentInternalId).Distinct().ToList(), cancellationToken);
+
+        if (filter.Method is { } method)
+        {
+            open = open.Where(x => lastMethods.TryGetValue(x.StudentInternalId, out var last) && last == method).ToList();
+        }
 
         if (filter.BucketCode is { } bucketCode)
         {
@@ -110,12 +118,37 @@ public static class FeeAgingReportBuilder
                 var d1 = Sum(Bucket1To30);
                 var d31 = Sum(Bucket31To60);
                 var d61 = Sum(Bucket61Plus);
-                return new FeeAgingStudentRowDto(g.Key, first.StudentNumber, first.Section, current, d1, d31, d61, current + d1 + d31 + d61);
+                var last = lastMethods.TryGetValue(first.StudentInternalId, out var method) ? method.ToString() : null;
+                return new FeeAgingStudentRowDto(g.Key, first.StudentNumber, first.Section, current, d1, d31, d61, current + d1 + d31 + d61, last);
             })
             .OrderBy(r => r.StudentNumber, StringComparer.Ordinal)
             .ToList();
 
         return new FeeAgingReportDto(buckets, rows);
+    }
+
+    /// <summary>The payment mode of each student's latest receipt (by received day, then id). Students with no receipt are absent.</summary>
+    private static async Task<Dictionary<int, PaymentMethod>> LastPaymentMethodsAsync(
+        IApplicationDbContext context,
+        IReadOnlyCollection<int> studentIds,
+        CancellationToken cancellationToken)
+    {
+        if (studentIds.Count == 0)
+        {
+            return new Dictionary<int, PaymentMethod>();
+        }
+
+        var receipts = await (
+            from r in context.FeeReceipts.AsNoTracking()
+            join i in context.FeeInvoices.AsNoTracking() on r.FeeInvoiceId equals i.Id
+            where studentIds.Contains(i.StudentUserDetailsId)
+            orderby r.ReceivedOn descending, r.Id descending
+            select new { i.StudentUserDetailsId, r.Method })
+            .ToListAsync(cancellationToken);
+
+        return receipts
+            .GroupBy(r => r.StudentUserDetailsId)
+            .ToDictionary(g => g.Key, g => g.First().Method);
     }
 
     private static string BucketOf(DateOnly dueDate, DateOnly today) =>

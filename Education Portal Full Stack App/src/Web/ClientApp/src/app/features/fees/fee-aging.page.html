@@ -29,6 +29,16 @@
         <mat-datepicker #toPicker></mat-datepicker>
       </mat-form-field>
 
+      <mat-form-field appearance="outline" class="fee-aging__mode">
+        <mat-label i18n="@@fees.aging.paymentMode">Payment mode of last receipt</mat-label>
+        <mat-select [value]="mode()" (selectionChange)="selectMode($event.value)">
+          <mat-option [value]="null" i18n="@@fees.aging.allModes">All modes</mat-option>
+          @for (method of paymentMethods; track method) {
+            <mat-option [value]="method">{{ methodLabel(method) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
       <mat-form-field appearance="outline" class="fee-aging__bucket-filter">
         <mat-label i18n="@@fees.aging.bucket">Bucket</mat-label>
         <mat-select [value]="bucket()" (selectionChange)="selectBucket($event.value)">
@@ -66,6 +76,7 @@
       </div>
 
       <app-data-table
+        (rowClick)="openLedger($event)"
         [data]="report()?.rows ?? []"
         [columns]="columns"
         [loading]="report() === null"
