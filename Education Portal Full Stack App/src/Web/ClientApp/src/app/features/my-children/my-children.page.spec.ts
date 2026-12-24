@@ -205,6 +205,15 @@ const flushChildPage = async (http: HttpTestingController, results: unknown[], l
 
 const flushChildPageEmpty = (http: HttpTestingController) => flushChildPage(http, []);
 
+/** Fills in the leave form with the two days and the reason, and submits it. */
+const submitLeaveForm = (fixture: ComponentFixture<MyChildrenPage>, element: HTMLElement, firstDay: string, lastDay: string, reason: string) => {
+  typeDate(element, 'First day', firstDay);
+  typeDate(element, 'Last day', lastDay);
+  typeInto(element, 'reason', reason);
+  fixture.detectChanges();
+  element.querySelector('form')!.dispatchEvent(new Event('submit'));
+};
+
 /** Answers the requests a parent's page makes for the first child, with her fees. */
 const flushAliPageWithFees = async (http: HttpTestingController) => {
   (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
@@ -606,12 +615,7 @@ describe('MyChildrenPage receipts', () => {
     await flushChildPageEmpty(http);
 
     await openLeaveTab(fixture, element);
-    typeDate(element, 'First day', '2027-01-10');
-    typeDate(element, 'Last day', '2027-01-12');
-    typeInto(element, 'reason', 'Family wedding');
-    fixture.detectChanges();
-
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    submitLeaveForm(fixture, element, '2027-01-10', '2027-01-12', 'Family wedding');
     const post = await expectRequest(http, '/api/Parents/me/leave-requests');
     expect(post.request.method).toBe('POST');
     expect(JSON.parse(post.request.body as string)).toMatchObject({ studentId: 'c-1', reason: 'Family wedding' });
@@ -678,12 +682,7 @@ describe('MyChildrenPage receipts', () => {
     await flushChildPageEmpty(http);
 
     await openLeaveTab(fixture, element);
-    typeDate(element, 'First day', '2027-01-12');
-    typeDate(element, 'Last day', '2027-01-10');
-    typeInto(element, 'reason', 'Family wedding');
-    fixture.detectChanges();
-
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    submitLeaveForm(fixture, element, '2027-01-12', '2027-01-10', 'Family wedding');
     fixture.detectChanges();
     expect(element.textContent ?? '').toContain('The last day cannot be before the first day');
     expect(http.match((request) => request.method === 'POST')).toHaveLength(0);
