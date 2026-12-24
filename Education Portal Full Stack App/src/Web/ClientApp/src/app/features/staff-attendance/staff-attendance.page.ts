@@ -21,6 +21,9 @@ import {
   UserDetailsDto,
 } from '../../web-api-client';
 
+/** The longest register the server returns, in days (GetStaffAttendanceQueryHandler.MaxRangeDays). */
+export const MAX_REGISTER_RANGE_DAYS = 62;
+
 export const ATTENDANCE_STATUSES: readonly StaffAttendanceStatus[] = [
   StaffAttendanceStatus.Present,
   StaffAttendanceStatus.Absent,
@@ -53,6 +56,8 @@ export class StaffAttendancePage {
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly register = signal<readonly StaffAttendanceDto[]>([]);
   protected readonly busy = signal(false);
+  /** True when the Date and To dates do not form a range the server accepts (EDP-56). */
+  protected readonly rangeError = signal(false);
   protected readonly canRecord = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
 
   /** The status the register is filtered to, or null for every status (EDP-56). */
@@ -75,6 +80,7 @@ export class StaffAttendancePage {
   protected readonly view = this.fb.nonNullable.group({
     campusId: ['', [Validators.required]],
     date: [new Date().toISOString().slice(0, 10), [Validators.required]],
+    to: [new Date().toISOString().slice(0, 10), [Validators.required]],
   });
 
   protected readonly form = this.fb.nonNullable.group({
@@ -101,17 +107,30 @@ export class StaffAttendancePage {
     this.load();
   }
 
+  /** Loads the register from the Date to the To date (EDP-56). Recording uses the Date only. */
   protected load(): void {
-    const { campusId, date } = this.view.getRawValue();
-    if (!campusId || !date) {
+    const { campusId, date, to } = this.view.getRawValue();
+    if (!campusId || !date || !to) {
       this.register.set([]);
+      this.rangeError.set(false);
       return;
     }
-    const day = new Date(date);
-    this.attendance.getRegister(undefined, campusId, day, day).subscribe({
+    if (!this.isValidRange(date, to)) {
+      this.register.set([]);
+      this.rangeError.set(true);
+      return;
+    }
+    this.rangeError.set(false);
+    this.attendance.getRegister(undefined, campusId, new Date(date), new Date(to)).subscribe({
       next: (rows) => this.register.set(rows),
       error: (error: unknown) => this.toast.error(error),
     });
+  }
+
+  /** The rule the server applies: To is not before Date, and the range is at most 62 days. */
+  private isValidRange(from: string, to: string): boolean {
+    const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+    return days >= 0 && days <= MAX_REGISTER_RANGE_DAYS;
   }
 
   /** Shows one staff member's marks for the whole month of the chosen date (EDP-56 monthly view). */

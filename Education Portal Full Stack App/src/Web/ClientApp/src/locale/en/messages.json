@@ -2236,6 +2236,8 @@
     "staffAttendance.title": "Staff attendance",
     "staffAttendance.view.campus": "Campus",
     "staffAttendance.view.date": "Date",
+    "staffAttendance.view.to": "To",
+    "staffAttendance.range.error": "The To date must be on or after the Date, and the range at most 62 days.",
     "staffClearances.col.expiry": "Expiry",
     "staffClearances.col.staff": "Staff member",
     "staffClearances.col.standing": "Standing",

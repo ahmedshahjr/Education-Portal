@@ -2216,6 +2216,8 @@
     "staffAttendance.title": "حضور الموظفين",
     "staffAttendance.view.campus": "الحرم",
     "staffAttendance.view.date": "التاريخ",
+    "staffAttendance.view.to": "إلى",
+    "staffAttendance.range.error": "يجب أن يكون تاريخ الانتهاء في تاريخ البداية أو بعده، وألا يتجاوز النطاق 62 يومًا.",
     "staffClearances.col.expiry": "الانتهاء",
     "staffClearances.col.staff": "الموظف",
     "staffClearances.col.standing": "الوضع",

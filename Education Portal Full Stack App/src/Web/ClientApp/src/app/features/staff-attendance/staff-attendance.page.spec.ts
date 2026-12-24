@@ -112,4 +112,39 @@ describe('StaffAttendancePage (integration)', () => {
     expect(fixture.nativeElement.textContent).toContain('Monthly attendance: Ali Khan');
     expect(fixture.nativeElement.textContent).toContain('Late: 1');
   });
+
+  it('loads the register from the Date to the To date', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance['view'].patchValue({ date: '2026-12-21', to: '2026-12-23' });
+    const range = http.expectOne((r) => r.url.startsWith('/api/StaffAttendance'));
+    expect(range.request.urlWithParams).toContain('from=');
+    expect(range.request.urlWithParams).toContain('to=');
+    range.flush(json([mark]));
+    await settle(fixture);
+    expect(fixture.nativeElement.textContent).toContain('Ali Khan');
+    http.verify();
+  });
+
+  it('refuses a To date before the Date and sends no request', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance['view'].patchValue({ date: '2026-12-21', to: '2026-12-20' });
+    fixture.detectChanges();
+
+    http.expectNone((r) => r.url.startsWith('/api/StaffAttendance'));
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    http.verify();
+  });
+
+  it('refuses a range longer than 62 days and sends no request', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance['view'].patchValue({ date: '2026-12-01', to: '2027-03-01' });
+    fixture.detectChanges();
+
+    http.expectNone((r) => r.url.startsWith('/api/StaffAttendance'));
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    http.verify();
+  });
 });
