@@ -45,6 +45,18 @@ public class PayslipRendererTests
         text.ShouldContain("(Statutory deductions: 40.00)");
     }
 
+    [Test]
+    public void ShouldRenderTheSignedInStaffMembersPayslipWithANonLatinName()
+    {
+        // A self-service payslip (EDP-63) goes through the same renderer, so an Urdu or Arabic name must not break it.
+        var bytes = new PdfPayslipRenderer().Render(Payslip(staffName: "حناء خان"));
+
+        var text = Encoding.ASCII.GetString(bytes);
+        text.ShouldStartWith("%PDF-1.4");
+        text.ShouldContain("%%EOF");
+        text.ShouldContain("/Count 1");
+    }
+
     private static PayslipDto Payslip(string staffName, decimal unpaidLeave = 0m, decimal netPay = 900m) => new(
         SchoolName: "Test School",
         CampusName: "Main Campus",

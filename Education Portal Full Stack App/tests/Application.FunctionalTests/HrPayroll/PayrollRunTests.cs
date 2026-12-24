@@ -18,6 +18,7 @@ using EducationPortal.Application.HrPayroll.Queries.GetPayrollRuns;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.HrPayroll.Queries.GetPayslip;
 using EducationPortal.Application.StaffProfiles.Commands.SetStaffAllowance;
+using EducationPortal.Application.TeacherPortal.Queries.GetMyPayslipPdf;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyPayslips;
 using EducationPortal.Application.StaffProfiles.Commands.DecideSalaryChange;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
@@ -701,6 +702,51 @@ public class PayrollRunTests : TestBase
         var refused = await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MyPayslipDto>>(new GetMyPayslipsQuery()));
 
         refused.ShouldNotBeNull();
+    }
+
+    [Test]
+    public async Task ShouldGiveMyOwnPayslipPdfOnlyForAnApprovedRunOfMyOwnLine()
+    {
+        var school = await SetUpSchoolAsync("Payslip Pdf Self", "payslip-pdf-self.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await PaidStaffAsync(school, campus, "Bilal", 500m);
+        var run = await PrepareAsync(campus, RunMonth);
+        var hinaAccount = await CreateAccountForPersonAsync(school.Id, hina, "hina@payslip-pdf-self.localhost");
+
+        // A draft run has no payslip yet, so the endpoint answers as if the run did not exist.
+        TestApp.RunAsExistingUser(school.Id, hinaAccount, [Roles.Administrator]);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetMyPayslipPdfQuery { RunId = run }));
+
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+
+        // Hina gets her own line: the name and pay are hers, and Bilal's line on the same run is never read.
+        TestApp.RunAsExistingUser(school.Id, hinaAccount, [Roles.Administrator]);
+        var mine = await TestApp.SendAsync<PayslipDto>(new GetMyPayslipPdfQuery { RunId = run });
+        mine.ShouldSatisfyAllConditions(
+            p => p.StaffName.ShouldBe("Hina Staff"),
+            p => p.NetPay.ShouldBe(1000m));
+    }
+
+    [Test]
+    public async Task ShouldRefuseMyPayslipPdfToAnAccountWithNoLinkedPersonAndToAnotherSchool()
+    {
+        var one = await SetUpSchoolAsync("Payslip Pdf Admin", "payslip-pdf-admin.localhost");
+        var two = await SetUpSchoolAsync("Payslip Pdf Other", "payslip-pdf-other.localhost");
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        await PaidStaffAsync(two, campusOfTwo, "Omar", 900m);
+        var runOfTwo = await PrepareAsync(campusOfTwo, RunMonth);
+        AsApprover(two);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = runOfTwo });
+
+        // The school administrator has no linked person, so there is no pay to read.
+        AsAdmin(two);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetMyPayslipPdfQuery { RunId = runOfTwo }));
+
+        // Another school never sees this run at all.
+        TestApp.UseTenant(one.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetMyPayslipPdfQuery { RunId = runOfTwo }));
     }
 
     /// <summary>Reads the security audit row of one event type for one target, as the master tenant.</summary>
