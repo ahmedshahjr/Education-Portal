@@ -672,6 +672,9 @@
   <data name="StudentStatusItemsOutstanding" xml:space="preserve">
     <value>A student with a library book or a school asset still out cannot leave. Return them first.</value>
   </data>
+  <data name="StudentStatusFeesOutstanding" xml:space="preserve">
+    <value>A student who still owes fees cannot leave. Settle the fee balance first.</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>This student cannot move to that status.</value>
   </data>

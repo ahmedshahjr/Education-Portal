@@ -1,0 +1,25 @@
+.mm-clearance {
+  display: grid;
+  gap: 8px;
+  margin-block: 12px;
+}
+
+.mm-clearance__heading {
+  margin: 0;
+}
+
+.mm-clearance__list {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.mm-clearance__ok {
+  color: var(--mm-success, #1b7f3b);
+  margin: 0;
+}
+
+.mm-clearance__blocked,
+.mm-clearance__error {
+  color: var(--mm-error, #b3261e);
+  margin: 0;
+}
