@@ -55,6 +55,7 @@ public class AdmissionsController(
         [FromQuery] ClassLevel? level,
         [FromQuery] EnquiryStatus? status,
         [FromQuery] EnquiryChannel? channel,
+        [FromQuery] Guid? officerId,
         [FromQuery] DateOnly? submittedFrom,
         [FromQuery] DateOnly? submittedTo,
         CancellationToken cancellationToken)
@@ -66,6 +67,7 @@ public class AdmissionsController(
             Level = level,
             Status = status,
             Channel = channel,
+            OfficerId = officerId,
             SubmittedFrom = submittedFrom,
             SubmittedTo = submittedTo,
         };

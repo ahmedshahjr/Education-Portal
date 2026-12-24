@@ -187,6 +187,11 @@ public class HostelBedTests : TestBase
 
         await HostelTests.CreateAsync(admin, $"/api/Hostel/buildings/{building}/wardens", new { staffId = staff });
         (await admin.PostAsync($"/api/Hostel/buildings/{building}/wardens", new { staffId = staff })).StatusCode.ShouldNotBe(HttpStatusCode.OK);
+
+        // The warden is listed by name on the building, and nobody else is.
+        var wardens = await HostelTests.ReadJsonAsync(admin, $"/api/Hostel/buildings/{building}/wardens");
+        wardens.GetArrayLength().ShouldBe(1);
+        wardens[0].GetProperty("name").GetString().ShouldBe("Omar Staff");
     }
 
     [Test]

@@ -248,4 +248,7 @@ public enum SecurityAuditEventType
 
     /// <summary>The student directory was exported as CSV (EDP-30). Records the number of rows only, never the names.</summary>
     StudentDirectoryExported = 85,
+
+    /// <summary>A hostel out-pass was refused because the guardian may not collect the boarder (EDP-89). Records the boarder's or the pass's id, never the guardian's name or the reason.</summary>
+    HostelOutPassRefused = 86,
 }

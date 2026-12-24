@@ -1,4 +1,4 @@
-using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
+﻿using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
 using EducationPortal.Application.Admissions.Commands.AssignEnquiryOfficer;
 using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
@@ -201,6 +201,24 @@ public class EnquiryCodeOfficerAndDobTests : TestBase
         TestApp.UseTenant(one.Id);
 
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<EnrolmentPreviewDto>(new GetEnrolmentPreviewQuery { EnquiryId = enquiryOfTwo }));
+    }
+
+    [Test]
+    public async Task ShouldFilterEnquiriesByOfficerAndShowTheOfficersName()
+    {
+        var school = await SetUpSchoolAsync("Officer Filter", "officer-filter.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var first = await TestApp.SendAsync<Guid>(Enquiry(campus, "Hamza Iqbal", "+15555556011"));
+        var second = await TestApp.SendAsync<Guid>(Enquiry(campus, "Maryam Iqbal", "+15555556012"));
+        var officer = await AddStaffAsync(school.Id, UserType.Teacher, await MainCampusIdAsync(school.Id));
+        await TestApp.SendAsync(new AssignEnquiryOfficerCommand { EnquiryId = first, OfficerId = officer.PublicId });
+
+        var mine = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { OfficerId = officer.PublicId });
+
+        mine.Select(e => e.Id).ShouldBe([first]);
+        mine.Single().AssignedOfficerName.ShouldNotBeNullOrWhiteSpace();
+        (await ListedAsync(second)).AssignedOfficerName.ShouldBeNull();
     }
 
     [Test]
