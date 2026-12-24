@@ -1,8 +1,11 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.HrPayroll.Commands.DecideLeave;
@@ -40,13 +43,17 @@ public class DecideLeaveCommandHandler
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
     private readonly ISecurityAuditLog _auditLog;
+    private readonly TimeProvider _clock;
+    private readonly IUser _user;
 
-    public DecideLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, ISecurityAuditLog auditLog)
+    public DecideLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, ISecurityAuditLog auditLog, TimeProvider clock, IUser user)
     {
         _auditLog = auditLog;
         _campusAccess = campusAccess;
+        _clock = clock;
         _context = context;
         _tenant = tenant;
+        _user = user;
     }
 
     public async Task Handle(DecideLeaveCommand request, CancellationToken cancellationToken)
@@ -56,13 +63,22 @@ public class DecideLeaveCommandHandler
         var leave = await _context.LeaveApplications.FirstAsync(l => l.Id == leaveId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(leave.CampusId, ModuleCode.HrPayroll, AccessRight.Approve, cancellationToken);
 
+        // A decided leave is final: refuse it with a message the form can show, not a server error.
+        if (leave.Status != LeaveStatus.Pending)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(LeaveApplication.Status), ValidationMessages.LeaveRequestNotPending)]);
+        }
+
+        var decidedBy = _user.Id ?? string.Empty;
+        var decidedAt = _clock.GetUtcNow();
         if (request.Approve)
         {
-            leave.Approve(request.Remarks);
+            var unpaidDays = await LeaveUnpaidDays.CountAsync(_context, leave, cancellationToken);
+            leave.Approve(request.Remarks, unpaidDays, decidedBy, decidedAt);
         }
         else
         {
-            leave.Reject(request.Remarks);
+            leave.Reject(request.Remarks, decidedBy, decidedAt);
         }
 
         await _context.SaveChangesAsync(cancellationToken);

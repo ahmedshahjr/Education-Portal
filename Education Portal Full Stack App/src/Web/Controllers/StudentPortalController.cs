@@ -5,6 +5,7 @@ using EducationPortal.Application.StudentPortal.Commands.UploadMyHomeworkFile;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkFile;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Domain.Entities;
+using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceMonth;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAchievements;
 using EducationPortal.Application.StudentPortal.Queries.GetMyClubs;
@@ -27,6 +28,7 @@ public class StudentPortalController(
     GetMyPublishedResultPdfQueryHandler getMyPublishedResultPdf,
     GetMyStudentDayQueryHandler getMyStudentDay,
     GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary,
+    GetMyAttendanceMonthQueryHandler getMyAttendanceMonth,
     GetMyHomeworkQueryHandler getMyHomework,
     GetMyClubsQueryHandler getMyClubs,
     GetMyAchievementsQueryHandler getMyAchievements,
@@ -37,10 +39,13 @@ public class StudentPortalController(
 {
     [HttpGet("me/results")]
     [EndpointSummary("List my published results")]
-    [EndpointDescription("Returns the signed-in student's approved marks in published exam terms, per term with total and percentage. Needs the Exams module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<MyTermResultDto>>> GetMyPublishedResults(CancellationToken cancellationToken)
+    [EndpointDescription("Returns the signed-in student's approved marks in published exam terms, per term with total, percentage and the publish date. Optional filters: subject and exam term. Needs the Exams module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyTermResultDto>>> GetMyPublishedResults(
+        [FromQuery] string? subject,
+        [FromQuery] Guid? examTermId,
+        CancellationToken cancellationToken)
     {
-        var query = new GetMyPublishedResultsQuery();
+        var query = new GetMyPublishedResultsQuery { Subject = subject, ExamTermId = examTermId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyPublishedResults.Handle(query, cancellationToken));
     }
@@ -75,6 +80,16 @@ public class StudentPortalController(
         var query = new GetMyAttendanceSummaryQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyAttendanceSummary.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/attendance/month")]
+    [EndpointSummary("My attendance for a month")]
+    [EndpointDescription("Returns the signed-in student's attendance for one calendar month: one row per day and course from the saved daily registers, and the month's percentage. Read only. Needs the Attendance module and the View right.")]
+    public async Task<ActionResult<MyAttendanceMonthDto>> GetMyAttendanceMonth(int year, int month, CancellationToken cancellationToken)
+    {
+        var query = new GetMyAttendanceMonthQuery { Year = year, Month = month };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyAttendanceMonth.Handle(query, cancellationToken));
     }
 
     [HttpGet("me/homework")]

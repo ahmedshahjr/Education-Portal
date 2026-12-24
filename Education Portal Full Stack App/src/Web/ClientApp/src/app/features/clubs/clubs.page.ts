@@ -159,7 +159,7 @@ export class ClubsPage {
       next: (detail) => this.detail.set(detail),
       error: (error: unknown) => this.toast.error(problemMessages(error)[0]),
     });
-    this.studentsClient.getDirectory(undefined, club.campusId).subscribe((students) => this.students.set(students));
+    this.studentsClient.getDirectory(undefined, club.campusId, undefined, undefined, undefined).subscribe((students) => this.students.set(students));
   }
 
   protected startAdd(): void {

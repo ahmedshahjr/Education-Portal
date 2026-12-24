@@ -175,11 +175,14 @@ export class ChartOfAccountsPage {
   protected add(): void {
     const value = this.form.getRawValue();
     this.errors.set([]);
-    if (this.form.invalid || !isValidAccountName(value.name)) {
+    if (this.form.invalid) {
+      // The fields show their own messages; the banner is only for a name the form cannot show by itself.
       this.form.markAllAsTouched();
-      this.errors.set([
-        $localize`:@@accounting.nameRequired:Enter a name of up to 100 characters.`,
-      ]);
+      if (!isValidAccountName(value.name)) {
+        this.errors.set([
+          $localize`:@@accounting.nameRequired:Enter a name of up to 100 characters.`,
+        ]);
+      }
       return;
     }
 

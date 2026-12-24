@@ -21,10 +21,12 @@ export class MyTeachingDayApi {
       .pipe(map((rows) => rows.map((row) => TimetableSlotDto.fromJS(row))));
   }
 
-  /** The mark sheets of the courses the signed-in teacher teaches (the Exams module). */
-  listMarkSheets(): Observable<MarkSheetSummaryDto[]> {
+  /** The mark sheets of the courses the signed-in teacher teaches (the Exams module), of one exam term when given. */
+  listMarkSheets(examTermId: string | null): Observable<MarkSheetSummaryDto[]> {
+    let params = new HttpParams();
+    if (examTermId) params = params.set('examTermId', examTermId);
     return this.http
-      .get<unknown[]>(`${this.baseUrl}/api/TeacherPortal/my-mark-sheets`)
+      .get<unknown[]>(`${this.baseUrl}/api/TeacherPortal/my-mark-sheets`, { params })
       .pipe(map((rows) => rows.map((row) => MarkSheetSummaryDto.fromJS(row))));
   }
 

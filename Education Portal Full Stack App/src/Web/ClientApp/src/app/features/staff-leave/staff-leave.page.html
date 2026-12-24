@@ -215,10 +215,24 @@
       <dd>{{ d.sandwichedDays }}</dd>
       <dt i18n="@@staffLeave.detail.billable">Billable days</dt>
       <dd>{{ d.leave.billableDays }}</dd>
+      <dt i18n="@@staffLeave.detail.unpaid">Unpaid days</dt>
+      <dd>{{ d.leave.unpaidDays }}</dd>
       <dt i18n="@@staffLeave.detail.decision">Decision remarks</dt>
       <dd>{{ d.leave.decisionRemarks ?? '' }}</dd>
+      <dt i18n="@@staffLeave.detail.decidedBy">Decided by</dt>
+      <dd>
+        @if (d.decidedAt) {
+          {{ d.decidedByName ?? decidedByNoStaffRecord }}, {{ d.decidedAt | localDate }}
+        }
+      </dd>
       <dt i18n="@@staffLeave.detail.cancelled">Cancellation reason</dt>
       <dd>{{ d.cancellationReason ?? '' }}</dd>
+      <dt i18n="@@staffLeave.detail.cancelledBy">Cancelled by</dt>
+      <dd>
+        @if (d.cancelledAt) {
+          {{ d.cancelledByName ?? decidedByNoStaffRecord }}, {{ d.cancelledAt | localDate }}
+        }
+      </dd>
     </dl>
     @if (canDecide() && d.leave.status === 'Approved') {
       <mat-form-field>

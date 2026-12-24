@@ -40,6 +40,6 @@ public class GetMyChildPublishedResultsQueryHandler
         var studentId = await _context.UserDetails.ResolveIdAsync(request.StudentId, cancellationToken);
         await ParentChildren.RequireAcademicLinkAsync(_context, parentId, studentId, cancellationToken);
 
-        return await PublishedResultsReader.ReadAsync(_context, studentId, allowedCampusIds: null, cancellationToken);
+        return await PublishedResultsReader.ReadAsync(_context, studentId, allowedCampusIds: null, subject: null, examTermId: null, cancellationToken);
     }
 }

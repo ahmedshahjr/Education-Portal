@@ -747,6 +747,12 @@
   <data name="BoardingAlreadyLogged" xml:space="preserve">
     <value>This student already got on or off this vehicle today.</value>
   </data>
+  <data name="RollCallMarkedOnce" xml:space="preserve">
+    <value>Each boarder can be marked once.</value>
+  </data>
+  <data name="RollCallAlreadyRecorded" xml:space="preserve">
+    <value>The roll call for this room is already recorded today.</value>
+  </data>
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>A verified clearance needs an expiry date after today.</value>
   </data>
@@ -1104,5 +1110,8 @@
   </data>
   <data name="LeaveRequestNotPending" xml:space="preserve">
     <value>Only a pending leave request can be cancelled.</value>
+  </data>
+  <data name="LeaveNotApproved" xml:space="preserve">
+    <value>Only an approved leave can be cancelled.</value>
   </data>
 </root>

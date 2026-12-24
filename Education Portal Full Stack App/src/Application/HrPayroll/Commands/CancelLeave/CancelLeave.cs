@@ -1,9 +1,11 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.HrPayroll.Commands.CancelLeave;
@@ -30,7 +32,7 @@ public class CancelLeaveCommandValidator : AbstractValidator<CancelLeaveCommand>
     public CancelLeaveCommandValidator()
     {
         RuleFor(c => c.LeaveId).NotEmpty();
-        RuleFor(c => c.Reason).NotEmpty().MaximumLength(LeaveApplication.DecisionRemarksMaxLength);
+        RuleFor(c => c.Reason).NotEmpty().Must(reason => !string.IsNullOrWhiteSpace(reason)).WithMessage(_ => ValidationMessages.TextMustNotBeBlank).MaximumLength(LeaveApplication.DecisionRemarksMaxLength);
     }
 }
 
@@ -41,14 +43,16 @@ public class CancelLeaveCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly TimeProvider _clock;
     private readonly ISecurityAuditLog _auditLog;
+    private readonly IUser _user;
 
-    public CancelLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider clock, ISecurityAuditLog auditLog)
+    public CancelLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider clock, ISecurityAuditLog auditLog, IUser user)
     {
         _auditLog = auditLog;
         _campusAccess = campusAccess;
         _clock = clock;
         _context = context;
         _tenant = tenant;
+        _user = user;
     }
 
     public async Task Handle(CancelLeaveCommand request, CancellationToken cancellationToken)
@@ -57,10 +61,15 @@ public class CancelLeaveCommandHandler
         var leaveId = await _context.LeaveApplications.Where(l => l.SchoolId == schoolId).ResolveIdAsync(request.LeaveId, cancellationToken);
         var leave = await _context.LeaveApplications.FirstAsync(l => l.Id == leaveId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(leave.CampusId, ModuleCode.HrPayroll, AccessRight.Approve, cancellationToken);
-        await DataLockRules.EnsureOpenAsync(_context, _clock, leave.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, leave.StartDate, cancellationToken);
-        await DataLockRules.EnsureOpenAsync(_context, _clock, leave.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, leave.EndDate, cancellationToken);
 
-        leave.Cancel(request.Reason);
+        // Only an approved leave can be cancelled; refuse anything else with a message the form can show.
+        if (leave.Status != LeaveStatus.Approved)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(LeaveApplication.Status), ValidationMessages.LeaveNotApproved)]);
+        }
+        await DataLockRules.EnsureOpenRangeAsync(_context, _clock, leave.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, leave.StartDate, leave.EndDate, cancellationToken);
+
+        leave.Cancel(request.Reason, _user.Id ?? string.Empty, _clock.GetUtcNow());
         await _context.SaveChangesAsync(cancellationToken);
         await _auditLog.WriteAsync(
             SecurityAuditEventType.LeaveDecided,

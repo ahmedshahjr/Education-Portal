@@ -16,7 +16,8 @@ public sealed record MyTermResultDto(
     IReadOnlyList<MyResultSubjectDto> Subjects,
     decimal Total,
     decimal Maximum,
-    decimal Percentage);
+    decimal Percentage,
+    DateTimeOffset? PublishedAt);
 
 /// <summary>
 /// The signed-in student's own published results (EDP-64). Only the student's own enrolments are read, only approved mark sheets of
@@ -24,7 +25,24 @@ public sealed record MyTermResultDto(
 /// shown. An account that is not a student's sees no results. Needs the Exams module and the View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Exams, Right = AccessRight.View)]
-public record GetMyPublishedResultsQuery;
+public record GetMyPublishedResultsQuery
+{
+    public const int SubjectMaxLength = 200;
+
+    /// <summary>The subject to show, by the name it is listed under. Null shows every subject.</summary>
+    public string? Subject { get; init; }
+
+    /// <summary>The exam term to show, by its public id. Null shows every published term.</summary>
+    public Guid? ExamTermId { get; init; }
+}
+
+public class GetMyPublishedResultsQueryValidator : AbstractValidator<GetMyPublishedResultsQuery>
+{
+    public GetMyPublishedResultsQueryValidator()
+    {
+        RuleFor(q => q.Subject).MaximumLength(GetMyPublishedResultsQuery.SubjectMaxLength).When(q => q.Subject is not null);
+    }
+}
 
 public class GetMyPublishedResultsQueryHandler
 {
@@ -61,6 +79,7 @@ public class GetMyPublishedResultsQueryHandler
 
         var allowedCampusIds = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Exams, AccessRight.View, cancellationToken);
 
-        return await PublishedResultsReader.ReadAsync(_context, personId.Value, allowedCampusIds, cancellationToken);
+        return await PublishedResultsReader.ReadAsync(
+            _context, personId.Value, allowedCampusIds, request.Subject, request.ExamTermId, cancellationToken);
     }
 }

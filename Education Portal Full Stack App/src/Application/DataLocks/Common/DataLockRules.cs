@@ -29,6 +29,37 @@ public static class DataLockRules
     }
 
     /// <summary>
+    /// Throws when any day from <paramref name="start"/> to <paramref name="end"/> (both inclusive) falls inside a closed period
+    /// of the campus. The lock row is read once and every day is tested with the same rule as <see cref="EnsureOpenAsync"/>.
+    /// </summary>
+    public static async Task EnsureOpenRangeAsync(
+        IApplicationDbContext context,
+        TimeProvider clock,
+        int campusId,
+        DataLockSection section,
+        DateOnly start,
+        DateOnly end,
+        CancellationToken cancellationToken)
+    {
+        var periodLock = await context.PeriodLocks
+            .AsNoTracking()
+            .SingleOrDefaultAsync(l => l.CampusId == campusId && l.Section == section, cancellationToken);
+        if (periodLock is null)
+        {
+            return;
+        }
+
+        var now = clock.GetUtcNow();
+        for (var day = start; day <= end; day = day.AddDays(1))
+        {
+            if (periodLock.Blocks(day, now))
+            {
+                throw new DataLockViolationException(section, periodLock.CutoffDate!.Value);
+            }
+        }
+    }
+
+    /// <summary>
     /// The same test as <see cref="EnsureOpenAsync"/> without the exception, for a caller that records the refusal instead
     /// (the campus sync, EDP-69).
     /// </summary>

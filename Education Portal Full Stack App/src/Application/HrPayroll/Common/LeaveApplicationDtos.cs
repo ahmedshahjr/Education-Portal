@@ -25,4 +25,8 @@ public record LeaveApplicationDetailDto(
     int WeekendDays,
     int HolidayDays,
     int SandwichedDays,
-    string? CancellationReason);
+    string? CancellationReason,
+    string? DecidedByName,
+    DateTimeOffset? DecidedAt,
+    string? CancelledByName,
+    DateTimeOffset? CancelledAt);

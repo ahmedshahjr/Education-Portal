@@ -747,6 +747,12 @@
   <data name="BoardingAlreadyLogged" xml:space="preserve">
     <value>سجّل هذا الطالب الصعود أو النزول من هذه المركبة اليوم بالفعل.</value>
   </data>
+  <data name="RollCallMarkedOnce" xml:space="preserve">
+    <value>يمكن تسجيل كل نزيل مرة واحدة فقط.</value>
+  </data>
+  <data name="RollCallAlreadyRecorded" xml:space="preserve">
+    <value>تم تسجيل النداء لهذه الغرفة اليوم بالفعل.</value>
+  </data>
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>تحتاج الرخصة المعتمدة إلى تاريخ انتهاء بعد اليوم.</value>
   </data>
@@ -1104,5 +1110,8 @@
   </data>
   <data name="LeaveRequestNotPending" xml:space="preserve">
     <value>يمكن إلغاء طلب الإجازة المعلّق فقط.</value>
+  </data>
+  <data name="LeaveNotApproved" xml:space="preserve">
+    <value>يمكن إلغاء الإجازة المعتمدة فقط.</value>
   </data>
 </root>

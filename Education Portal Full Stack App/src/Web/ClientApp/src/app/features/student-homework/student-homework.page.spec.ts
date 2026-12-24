@@ -22,6 +22,11 @@ describe('StudentHomeworkPage', () => {
           publishedAt: '2026-12-21T09:00:00Z',
           dueAt: '2026-12-24T09:00:00Z',
           submissionMode: 'DigitalUpload',
+          submittedAt: null,
+          status: 'Pending',
+          score: null,
+          maxMarks: null,
+          feedback: null,
         },
       ])
     );
@@ -180,7 +185,101 @@ describe('StudentHomeworkPage', () => {
       URL.revokeObjectURL = originalRevoke;
     }
   });
+  it('shows each status badge, with the grade the student received or that it is not marked yet', async () => {
+    configureStudentPortalTesting();
+    const fixture = TestBed.createComponent(StudentHomeworkPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/StudentPortal/me/homework').flush(
+      jsonBody([
+        homeworkOf('0190f3a0-0000-7000-8000-000000000011', 'Math', 'Fractions worksheet', { status: 'Graded', submittedAt: '2026-12-22T10:00:00Z', score: 8, maxMarks: 10, feedback: 'Good work' }),
+        homeworkOf('0190f3a0-0000-7000-8000-000000000012', 'Math', 'Decimals worksheet', { status: 'Overdue' }),
+        homeworkOf('0190f3a0-0000-7000-8000-000000000013', 'Math', 'Ratios worksheet', { status: 'Submitted', submittedAt: '2026-12-22T10:00:00Z' }),
+        homeworkOf('0190f3a0-0000-7000-8000-000000000014', 'Math', 'Percent worksheet', { status: 'Pending' }),
+      ])
+    );
+
+    await expectScreenToShow(fixture, 'Fractions worksheet');
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.student-homework__badge--graded')?.textContent).toContain('Graded');
+    expect(element.querySelector('.student-homework__badge--overdue')?.textContent).toContain('Overdue');
+    expect(element.querySelector('.student-homework__badge--submitted')?.textContent).toContain('Submitted');
+    expect(element.querySelector('.student-homework__badge--pending')?.textContent).toContain('Pending');
+    expect(element.textContent).toContain('8 / 10');
+    expect(element.textContent).toContain('Not marked yet');
+    expect(element.textContent).not.toContain('Good work');
+  });
+
+  it('filters the list to one subject and shows every subject again for All subjects', async () => {
+    configureStudentPortalTesting();
+    const fixture = TestBed.createComponent(StudentHomeworkPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/StudentPortal/me/homework').flush(
+      jsonBody([
+        homeworkOf('0190f3a0-0000-7000-8000-000000000021', 'Math', 'Fractions worksheet'),
+        homeworkOf('0190f3a0-0000-7000-8000-000000000022', 'Physics', 'Forces lab report'),
+      ])
+    );
+    await expectScreenToShow(fixture, 'Fractions worksheet');
+    const element = fixture.nativeElement as HTMLElement;
+
+    await pickSubject(fixture, 'Physics');
+    expect(element.textContent).toContain('Forces lab report');
+    expect(element.textContent).not.toContain('Fractions worksheet');
+
+    await pickSubject(fixture, 'All subjects');
+    expect(element.textContent).toContain('Fractions worksheet');
+    expect(element.textContent).toContain('Forces lab report');
+  });
+
+  it('opens the detail view with the instructions, the grade and the teacher feedback', async () => {
+    configureStudentPortalTesting();
+    const fixture = TestBed.createComponent(StudentHomeworkPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/StudentPortal/me/homework').flush(
+      jsonBody([
+        homeworkOf('0190f3a0-0000-7000-8000-000000000031', 'Math', 'Fractions worksheet', {
+          instructions: 'Solve questions 1 to 10.',
+          status: 'Graded',
+          submittedAt: '2026-12-22T10:00:00Z',
+          score: 8,
+          maxMarks: 10,
+          feedback: 'Good work',
+        }),
+      ])
+    );
+    await expectScreenToShow(fixture, 'Fractions worksheet');
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.student-homework__detail')).toBeNull();
+
+    const details = [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('View details')) as HTMLButtonElement;
+    details.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const detail = element.querySelector('.student-homework__detail') as HTMLElement;
+    expect(detail.textContent).toContain('Solve questions 1 to 10.');
+    expect(detail.textContent).toContain('8 / 10');
+    expect(detail.textContent).toContain('Good work');
+  });
 });
+
+/** Opens the subject filter and picks one option, as the student does. */
+async function pickSubject(fixture: ComponentFixture<StudentHomeworkPage>, label: string): Promise<void> {
+  const select = (fixture.nativeElement as HTMLElement).querySelector('mat-select') as HTMLElement;
+  select.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const option = [...document.querySelectorAll<HTMLElement>('mat-option')].find((o) => o.textContent?.trim() === label);
+  expect(option).toBeDefined();
+  option?.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+}
 
 /** A digital homework as the server lists it, not yet handed in. */
 /** Opens the page with one digital-upload assignment shown, and returns its id. */
@@ -214,7 +313,16 @@ function digitalHomework(id: string) {
     dueAt: '2026-12-24T09:00:00Z',
     submissionMode: 'DigitalUpload',
     submittedAt: null,
+    status: 'Pending',
+    score: null,
+    maxMarks: null,
+    feedback: null,
   };
+}
+
+/** A homework of one course, as the server sends it to the student, with the given fields changed. */
+function homeworkOf(id: string, courseName: string, title: string, changes: Record<string, unknown> = {}) {
+  return { ...digitalHomework(id), courseName, title, ...changes };
 }
 
 function markAsHandedIn(fixture: ComponentFixture<StudentHomeworkPage>): HTMLButtonElement {

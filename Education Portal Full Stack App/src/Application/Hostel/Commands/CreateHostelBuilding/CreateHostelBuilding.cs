@@ -21,6 +21,9 @@ public record CreateHostelBuildingCommand
 
     /// <summary>Stored only. Nothing matches it against students until the minor-data privacy review is done.</summary>
     public SchoolGenderPolicy GenderPolicy { get; init; }
+
+    /// <summary>What each boarder pays per month for meals. Null means meals are not billed.</summary>
+    public decimal? MonthlyMessRate { get; init; }
 }
 
 public class CreateHostelBuildingCommandValidator : AbstractValidator<CreateHostelBuildingCommand>
@@ -29,7 +32,7 @@ public class CreateHostelBuildingCommandValidator : AbstractValidator<CreateHost
     {
         RuleFor(b => b.CampusId).NotEmpty();
         RuleFor(b => b.GenderPolicy).IsInEnum().OverridePropertyName("GenderPolicy");
-        HostelRules.BuildingFields(this, b => b.Name);
+        HostelRules.BuildingFields(this, b => b.Name, b => b.MonthlyMessRate);
     }
 }
 
@@ -54,7 +57,7 @@ public class CreateHostelBuildingCommandHandler
 
         await HostelRules.EnsureBuildingNameFreeAsync(_context, campusId, request.Name, cancellationToken);
 
-        var building = HostelBuilding.Create(schoolId, campusId, request.Name, request.GenderPolicy);
+        var building = HostelBuilding.Create(schoolId, campusId, request.Name, request.GenderPolicy, request.MonthlyMessRate);
         _context.HostelBuildings.Add(building);
         await _context.SaveChangesAsync(cancellationToken);
 

@@ -1,6 +1,9 @@
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using FluentValidation.Results;
 
 namespace EducationPortal.Application.StudentLeaves.Common;
 
@@ -20,6 +23,12 @@ public static class StudentLeaveDecisionWriter
         string? remarks,
         CancellationToken cancellationToken)
     {
+        // A decided request is final: refuse it with a message the form can show, not a server error.
+        if (leave.Status != LeaveStatus.Pending)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(StudentLeaveRequest.Status), ValidationMessages.LeaveRequestNotPending)]);
+        }
+
         var decidedAt = clock.GetUtcNow();
         if (approve)
         {
