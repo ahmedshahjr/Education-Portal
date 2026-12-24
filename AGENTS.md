@@ -119,6 +119,7 @@ Effective access for a school user = **modules enabled for their school** ∩ **
 
 ### Rules for code
 
+- **Single responsibility (ENG-DESIGN-01, decided 2026-12-24):** every class has one reason to change. One request type is one use case, served by one `...Handler` class with one `Handle` method, and one validator. Split a class whose name needs "And", "Manager" or "Helper" to describe it, or that changes for two unrelated reasons. A review checks this with the question in section 7, rule 9 (REVIEW-06).
 - **Client mirrors server validation (strict, decided 2026-11-21):** every validation the server applies is also applied in
   Angular, with the same limits, so a wrong value is shown in the field before any request is sent. The server still
   checks everything. Example: the campus phone rule (`ContactRules.IsValidPhone`) is mirrored in
