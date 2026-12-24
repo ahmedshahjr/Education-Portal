@@ -5,6 +5,7 @@ import {
   TestRequest,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FinancialReportsPage } from './financial-reports.page';
 
@@ -63,7 +64,7 @@ describe('FinancialReportsPage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(FinancialReportsPage);
@@ -123,4 +124,97 @@ describe('FinancialReportsPage', () => {
       expect(page['errors']().length).toBeGreaterThan(0);
     });
   });
+
+  it('downloads the statement as CSV for the chosen period, sent as UTC days', async () => {
+    const page = fixture.componentInstance;
+    page['form'].patchValue({
+      kind: 'TrialBalance' as never,
+      from: new Date(2026, 11, 1),
+      to: new Date(2026, 11, 31),
+    });
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:csv');
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+    page['exportCsv']();
+
+    let exports: TestRequest[] = [];
+    await vi.waitFor(() => {
+      exports = http.match((r) => r.url.startsWith('/api/FinancialStatements/export'));
+      expect(exports.length).toBe(1);
+    });
+    const url = decodeURIComponent(exports[0].request.urlWithParams);
+    expect(url).toContain('kind=TrialBalance');
+    expect(url).toContain('from=2026-12-01T00:00:00.000Z');
+    expect(url).toContain('to=2026-12-31T00:00:00.000Z');
+    exports[0].flush(new Blob(['Code,Name\r\n'], { type: 'text/csv' }));
+
+    await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:csv');
+    createObjectURL.mockRestore();
+    revokeObjectURL.mockRestore();
+  });
 });
+
+describe('FinancialReportsPage opened from a chart account', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<FinancialReportsPage>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { queryParamMap: convertToParamMap({ account: 'a-5101' }) },
+          },
+        },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(FinancialReportsPage);
+    fixture.detectChanges();
+    http
+      .match((r) => r.url.startsWith('/api/Campuses'))
+      .forEach((r) => r.flush(json([])));
+  });
+
+  afterEach(() => {
+    http.verify();
+  });
+
+  it('runs the statement and opens the ledger of the account the chart asked for', async () => {
+    (await statementRequests(http)).forEach((r) => r.flush(json(TRIAL)));
+
+    let ledger: TestRequest[] = [];
+    await vi.waitFor(() => {
+      ledger = http.match((r) =>
+        r.url.startsWith('/api/FinancialStatements/accounts/a-5101/ledger'),
+      );
+      expect(ledger.length).toBeGreaterThan(0);
+    });
+    ledger.forEach((r) =>
+      r.flush(
+        json({
+          accountId: 'a-5101',
+          code: '5101',
+          name: 'Utilities',
+          type: 'Expense',
+          from: '2026-12-01',
+          to: '2026-12-31',
+          openingBalance: 0,
+          rows: [],
+          closingBalance: 500,
+        }),
+      ),
+    );
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('5101 Utilities');
+    });
+  });
+});
+

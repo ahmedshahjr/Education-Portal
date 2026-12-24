@@ -19,6 +19,9 @@ public record PostFeeReceiptPostingsCommand
 
     /// <summary>The most postings handled in one run.</summary>
     public int Limit { get; init; } = 200;
+
+    /// <summary>Only these postings, when the caller retries known ones (EDP-46); every unposted one when left out.</summary>
+    public IReadOnlyCollection<int>? PostingIds { get; init; }
 }
 
 public record PostFeeReceiptPostingsResult(int Posted, int Failed);
@@ -42,6 +45,7 @@ public class PostFeeReceiptPostingsCommandHandler
         var due = await _context.FeeReceiptPostings
             .Include(p => p.Receipt)
             .Where(p => p.Status != FeePostingStatus.Posted)
+            .Where(p => request.PostingIds == null || request.PostingIds.Contains(p.Id))
             .OrderBy(p => p.Id)
             .Take(request.Limit)
             .ToListAsync(cancellationToken);

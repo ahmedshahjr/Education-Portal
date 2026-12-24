@@ -21,6 +21,7 @@ const concession = {
   id: 'concession-1',
   studentId: 'student-1',
   campusId: 'campus-1',
+  academicYear: '2026-27',
   kind: 'Sibling',
   status: 'Pending',
   discountType: 'Percent',
@@ -85,6 +86,7 @@ describe('FeeConcessionsPage (integration)', () => {
       studentId: 'student-1',
       value: 10,
       reason: 'Second child',
+      academicYear: '2026-27',
       validFrom: new Date(2026, 3, 1),
       validTo: new Date(2027, 2, 31),
       feeHeadIds: ['head-1'],
@@ -92,12 +94,35 @@ describe('FeeConcessionsPage (integration)', () => {
     page.propose();
 
     const post = http.expectOne((request) => request.method === 'POST' && request.url === '/api/FeeConcessions');
-    expect(JSON.parse(post.request.body as string).feeHeadIds).toEqual(['head-1']);
+    expect(JSON.parse(post.request.body as string)).toEqual(expect.objectContaining({ feeHeadIds: ['head-1'], academicYear: '2026-27' }));
     post.flush(json('concession-3'));
 
     // The page reloads the students and the concessions of the campus after a proposal.
     (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
     (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([]));
+  });
+
+  it('refuses an academic year longer than the server limit before any request is sent', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/FeeHeads').flush(json([]));
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    (await waitFor(http, '/api/Students?campusId=campus-1')).flush(json([]));
+    (await waitFor(http, '/api/FeeConcessions?CampusId=campus-1')).flush(json([]));
+
+    const page = fixture.componentInstance;
+    page.form.patchValue({ studentId: 'student-1', value: 10, reason: 'Merit', academicYear: '2026-2027X' });
+    expect(page.form.controls.academicYear.invalid).toBe(true);
+    page.propose();
+
+    expect(http.match((request) => request.method === 'POST').length).toBe(0);
+  });
+
+  it('filters the concessions by academic year', async () => {
+    const element = await loadCampus([concession, { ...concession, id: 'concession-2', academicYear: '2025-26', reason: 'Last year' }]);
+    fixture.componentInstance.yearFilter.set('2025-26');
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Last year');
+    expect(element.textContent).not.toContain('Second child');
   });
 
   it('refuses a reason longer than the server limit before any request is sent', async () => {
@@ -170,5 +195,20 @@ describe('FeeConcessionsPage (integration)', () => {
 
     expect(element.textContent).toContain('Scholarship');
     expect(element.textContent).not.toContain('Second child');
+  });
+
+  it('opens the details with the sibling rank and a discount preview of the sample fee', async () => {
+    const element = await loadCampus([concession]);
+
+    buttonByText(element, 'Details')!.click();
+    fixture.detectChanges();
+    (await waitFor(http, '/api/FeeConcessions/siblings/student-1')).flush(json({ studentId: 'student-1', rank: 2, householdSize: 3 }));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Concession details');
+      expect(element.textContent).toContain('sibling 2 of 3');
+      expect(element.textContent).toContain('takes 100 off this fee');
+    });
   });
 });

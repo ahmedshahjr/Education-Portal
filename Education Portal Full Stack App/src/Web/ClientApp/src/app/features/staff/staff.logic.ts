@@ -220,3 +220,27 @@ export function regionalStaffIdValidator(): ValidatorFn {
     return value.length <= STAFF_REGIONAL_ID_MAX_LENGTH && /^[A-Za-z0-9-]+$/.test(value) ? null : { regionalStaffId: true };
   };
 }
+
+/**
+ * Mirrors the server's allowance rule (EDP-59): zero or more, at most the salary limit, with at most two decimals.
+ * The server checks it again.
+ */
+export function allowanceValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value;
+    if (value === null || value === undefined || value === '') {
+      return null;
+    }
+
+    const amount = Number(value);
+    if (!Number.isFinite(amount) || amount < 0) {
+      return { allowanceMin: true };
+    }
+
+    if (amount > STAFF_SALARY_MAX) {
+      return { allowanceMax: true };
+    }
+
+    return Math.round(amount * 100) === amount * 100 ? null : { allowancePrecision: true };
+  };
+}

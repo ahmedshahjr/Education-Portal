@@ -1,3 +1,4 @@
+using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -39,9 +40,11 @@ public class ApprovePayrollRunCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly IUser _user;
     private readonly TimeProvider _clock;
+    private readonly IIdentityService _identity;
 
-    public ApprovePayrollRunCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user, TimeProvider clock)
+    public ApprovePayrollRunCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IUser user, TimeProvider clock, IIdentityService identity)
     {
+        _identity = identity;
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
@@ -87,6 +90,7 @@ public class ApprovePayrollRunCommandHandler
 
         // The ledger entry is queued in the same save as the approval (EDP-59); the ledger job posts it later.
         _context.PayrollPostings.Add(PayrollPosting.Queue(run));
+        await PayslipNotifications.QueueAsync(_context, _identity, run, _clock.GetUtcNow(), cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
     }
 }

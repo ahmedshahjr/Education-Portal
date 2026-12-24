@@ -39,6 +39,13 @@
             }
           </mat-select>
         </mat-form-field>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="yearFilter() === null || cloning()"
+          (click)="cloneToNextYear()"
+          i18n="@@fees.schedule.cloneNextYear"
+        >Clone to next year</button>
       </div>
 
       <app-data-table
@@ -53,7 +60,53 @@
         i18n-emptyDescription="@@fees.schedule.noneDescription"
       />
 
+      @if (breakdown(); as grade) {
+        <section class="fee-schedules__breakdown" aria-labelledby="grade-breakdown-heading">
+          <div class="fee-schedules__breakdown-head">
+            <h2 id="grade-breakdown-heading" i18n="@@fees.schedule.breakdownHeading">Fee breakdown for the grade</h2>
+            <button mat-stroked-button type="button" (click)="closeGrade()" i18n="@@fees.schedule.closeBreakdown">Close</button>
+          </div>
+          @if (grade.lines.length === 0) {
+            <p i18n="@@fees.schedule.breakdownEmpty">No fee heads are set for this grade yet.</p>
+          } @else {
+            <table class="fee-schedules__table">
+              <thead>
+                <tr>
+                  <th scope="col" i18n="@@fees.schedule.colHead">Fee head</th>
+                  <th scope="col" i18n="@@fees.schedule.breakdownTax">Tax class</th>
+                  <th scope="col" i18n="@@fees.schedule.colAmount">Amount</th>
+                  <th scope="col" i18n="@@fees.schedule.breakdownSibling">Sibling discount (2nd child on)</th>
+                  <th scope="col" i18n="@@fees.schedule.breakdownAfterSibling">Amount after sibling discount</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of grade.lines; track line.feeHeadCode) {
+                  <tr>
+                    <td>{{ line.feeHeadCode }}</td>
+                    <td>{{ line.taxClassification ? taxLabel(line.taxClassification) : '' }}</td>
+                    <td>{{ line.amount.toFixed(2) }}</td>
+                    <td>{{ line.siblingDiscount.toFixed(2) }}</td>
+                    <td>{{ line.afterSibling.toFixed(2) }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" i18n="@@fees.schedule.breakdownTotal">Total</th>
+                  <td></td>
+                  <td>{{ grade.total.toFixed(2) }}</td>
+                  <td>{{ grade.siblingDiscountTotal.toFixed(2) }}</td>
+                  <td>{{ grade.totalAfterSibling.toFixed(2) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          }
+          <p class="fee-schedules__note" i18n="@@fees.schedule.breakdownNote">The tax class is shown; the tax amount is not worked out here. Amounts are the stored fee for one year.</p>
+        </section>
+      }
+
       <ng-template #actionsCell let-row>
+        <button mat-stroked-button type="button" (click)="openGrade(row)" i18n="@@fees.schedule.breakdown">Breakdown</button>
         <button mat-stroked-button type="button" (click)="startEdit(row)" i18n="@@fees.schedule.edit">Edit</button>
       </ng-template>
 

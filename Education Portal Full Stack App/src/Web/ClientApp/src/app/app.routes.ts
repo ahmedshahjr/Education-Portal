@@ -338,6 +338,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'posting-queue',
+        canActivate: [
+          moduleGuard(MODULE_CODES.accounting),
+          rightsGuard(MODULE_CODES.accounting, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/accounting/posting-queue.page').then(
+            (m) => m.PostingQueuePage,
+          ),
+      },
+      {
         path: 'fees/heads',
         canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
         loadComponent: () => import('./features/fees/fee-heads.page').then((m) => m.FeeHeadsPage),

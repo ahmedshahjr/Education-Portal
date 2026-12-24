@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation.Results;
@@ -18,6 +19,9 @@ public record CreateFeeHeadCommand
     public string Name { get; init; } = string.Empty;
 
     public FeeTaxClassification TaxClassification { get; init; }
+
+    /// <summary>The ledger account the fees post to, or null for none yet.</summary>
+    public Guid? LedgerAccountId { get; init; }
 }
 
 public class CreateFeeHeadCommandValidator : AbstractValidator<CreateFeeHeadCommand>
@@ -44,6 +48,7 @@ public class CreateFeeHeadCommandHandler
     public async Task<Guid> Handle(CreateFeeHeadCommand request, CancellationToken cancellationToken)
     {
         var feeHead = FeeHead.Create(_tenant.SchoolId, request.Code, request.Name, request.TaxClassification);
+        feeHead.LinkLedgerAccount(await FeeHeadLedgerAccount.ResolveAsync(_context, request.LedgerAccountId, cancellationToken));
 
         var taken = await _context.FeeHeads.AnyAsync(f => f.Code == feeHead.Code, cancellationToken);
         if (taken)

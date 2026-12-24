@@ -3,8 +3,24 @@ import { FeeConcessionKind, FeeConcessionStatus, FeeDiscountType } from '../../w
 /** Limit of the reason of a concession, the same as the server's (FeeConcession). The form checks it before any request. */
 export const CONCESSION_REASON_MAX_LENGTH = 500;
 
+/** Limit of the academic year of a concession, the same as the server's (FeeConcession.AcademicYearMaxLength). */
+export const CONCESSION_ACADEMIC_YEAR_MAX_LENGTH = 9;
+
 /** A percentage discount cannot be more than the whole fee, the same as the server's rule. */
 export const CONCESSION_MAX_PERCENT = 100;
+
+/**
+ * The amount a concession takes off a fee of this size (EDP-40 preview). A percentage is taken from the fee; an amount is
+ * taken as it is. The discount never goes above the fee itself, and a fee of zero or less gives nothing.
+ */
+export function concessionDiscountOn(concession: { discountType: FeeDiscountType; value: number }, fee: number): number {
+  if (!Number.isFinite(fee) || fee <= 0) {
+    return 0;
+  }
+
+  const raw = concession.discountType === FeeDiscountType.Percent ? (fee * concession.value) / 100 : concession.value;
+  return Math.round(Math.min(fee, raw) * 100) / 100;
+}
 
 /** The kind of concession as text for the table, in the page's language. */
 export function concessionKindLabel(value: FeeConcessionKind): string {

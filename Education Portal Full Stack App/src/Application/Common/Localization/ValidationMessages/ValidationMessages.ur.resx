@@ -822,6 +822,9 @@
   <data name="FeeConcessionHeadsRepeated" xml:space="preserve">
     <value>ہر فیس ہیڈ صرف ایک بار شامل کیا جا سکتا ہے۔</value>
   </data>
+  <data name="FeeHeadLedgerAccountInactive" xml:space="preserve">
+    <value>یہ لیجر اکاؤنٹ غیر فعال ہے۔ کوئی فعال اکاؤنٹ منتخب کریں۔</value>
+  </data>
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>فیس مقرر کرنے سے پہلے اسکول کا ملک منتخب کرنا ضروری ہے۔</value>
   </data>

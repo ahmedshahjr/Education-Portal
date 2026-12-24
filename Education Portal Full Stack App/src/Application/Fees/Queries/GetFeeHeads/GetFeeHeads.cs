@@ -24,7 +24,14 @@ public class GetFeeHeadsQueryHandler
         return await _context.FeeHeads
             .AsNoTracking()
             .OrderBy(f => f.Code)
-            .Select(f => new FeeHeadDto(f.PublicId, f.Code, f.Name, f.TaxClassification, f.IsActive))
+            .Select(f => new FeeHeadDto(
+                f.PublicId,
+                f.Code,
+                f.Name,
+                f.TaxClassification,
+                f.IsActive,
+                f.LedgerAccount != null ? f.LedgerAccount.PublicId : null,
+                f.LedgerAccount != null ? f.LedgerAccount.Code : null))
             .ToListAsync(cancellationToken);
     }
 }

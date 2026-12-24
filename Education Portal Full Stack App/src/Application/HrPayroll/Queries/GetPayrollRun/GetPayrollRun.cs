@@ -81,7 +81,7 @@ public class GetPayrollRunQueryHandler
             campusPublicId,
             run.BillingMonth,
             run.Status,
-            run.TotalBasic,
+            run.TotalGross,
             run.TotalDeductions,
             run.TotalNet,
             CanApprove: run.Status == PayrollRunStatus.Draft && run.PreparedBy != (_user.Id ?? string.Empty),
