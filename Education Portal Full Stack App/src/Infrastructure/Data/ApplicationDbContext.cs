@@ -153,6 +153,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<SchoolDocument> SchoolDocuments => Set<SchoolDocument>();
 
+    public DbSet<EnquiryDocument> EnquiryDocuments => Set<EnquiryDocument>();
+
     public DbSet<CampusVisit> CampusVisits => Set<CampusVisit>();
 
     public DbSet<EnquiryAssessment> EnquiryAssessments => Set<EnquiryAssessment>();
