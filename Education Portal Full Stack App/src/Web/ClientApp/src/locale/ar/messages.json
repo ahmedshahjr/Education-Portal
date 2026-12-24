@@ -696,6 +696,7 @@
     "dashboard.kpi.openEnquiries": "استفسارات مفتوحة",
     "dashboard.kpi.viewAdmissions": "القبول",
     "dashboard.kpi.feesCollected": "الرسوم المحصلة",
+    "dashboard.kpi.defaulters61Plus": "رسوم متأخرة لأكثر من 60 يومًا",
     "dashboard.kpi.periodFrom": "من",
     "dashboard.kpi.periodTo": "إلى",
     "dashboard.kpi.periodClear": "مسح الفترة",
