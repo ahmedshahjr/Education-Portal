@@ -91,5 +91,5 @@ export class StudentResultsPage {
 }
 
 function distinctSubjects(terms: readonly MyTermResultDto[]): string[] {
-  return [...new Set(terms.flatMap((term) => term.subjects.map((subject) => subject.subject)))].sort();
+  return [...new Set(terms.flatMap((term) => term.subjects.map((subject) => subject.subject)))].sort((a, b) => a.localeCompare(b));
 }
