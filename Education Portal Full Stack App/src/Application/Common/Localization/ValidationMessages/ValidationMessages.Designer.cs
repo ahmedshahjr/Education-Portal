@@ -139,6 +139,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Only a pending leave request can be cancelled..
+        /// </summary>
+        internal static string LeaveRequestNotPending {
+            get {
+                return ResourceManager.GetString("LeaveRequestNotPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to When the campus code prefix is on, give the prefix..
         /// </summary>
         internal static string CampusPrefixRequired {
