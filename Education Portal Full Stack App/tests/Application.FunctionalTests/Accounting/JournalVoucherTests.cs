@@ -150,7 +150,13 @@ public class JournalVoucherTests : TestBase
         detail.Voucher.ReversesId.ShouldBe(original);
         detail.Lines.Single(l => l.AccountCode == "5101").Credit.ShouldBe(300m);
         detail.Lines.Single(l => l.AccountCode == "1101").Debit.ShouldBe(300m);
-        (await TestApp.SendAsync<JournalVoucherDetailDto>(new GetJournalVoucherQuery { VoucherId = original })).Voucher.Status.ShouldBe(JournalStatus.Reversed);
+        detail.Audit.ReversalReason.ShouldBe("Typing error");
+        detail.Audit.PostedAt.ShouldBeGreaterThan(DateTimeOffset.MinValue);
+        var originalDetail = await TestApp.SendAsync<JournalVoucherDetailDto>(new GetJournalVoucherQuery { VoucherId = original });
+        originalDetail.Voucher.Status.ShouldBe(JournalStatus.Reversed);
+        originalDetail.Audit.ReversedByVoucherId.ShouldBe(reversal);
+        originalDetail.Audit.ReversedByNumber.ShouldBe(detail.Voucher.Number);
+        originalDetail.Audit.ReversalReason.ShouldBeNull();
 
         // A posted voucher is reversed once only.
         (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new ReverseJournalVoucherCommand
