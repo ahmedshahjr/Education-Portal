@@ -3728,6 +3728,15 @@
     "clearance.clear": "Nothing blocks this student from leaving.",
     "clearance.fees": "Fees owed: {$INTERPOLATION}",
     "clearance.heading": "Clearance before leaving",
-    "students.leavingBlocked": "This student cannot leave yet. Clear the library books, school assets and fees first."
+    "students.leavingBlocked": "This student cannot leave yet. Clear the library books, school assets and fees first.",
+    "homeroomLeave.heading": "Leave requests of my homeroom students",
+    "homeroomLeave.empty": "No leave requests for your homeroom students.",
+    "homeroomLeave.pending": "Pending",
+    "homeroomLeave.approved": "Approved",
+    "homeroomLeave.rejected": "Rejected",
+    "homeroomLeave.approve": "Approve",
+    "homeroomLeave.reject": "Reject",
+    "homeroomLeave.approvedToast": "Leave approved.",
+    "homeroomLeave.rejectedToast": "Leave rejected."
   }
 }

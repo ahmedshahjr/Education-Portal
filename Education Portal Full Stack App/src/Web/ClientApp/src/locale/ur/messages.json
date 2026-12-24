@@ -3712,6 +3712,15 @@
     "clearance.clear": "کوئی چیز اس طالب علم کے جانے میں رکاوٹ نہیں۔",
     "clearance.fees": "باقی فیس: {$INTERPOLATION}",
     "clearance.heading": "جانے سے پہلے کلیئرنس",
-    "students.leavingBlocked": "یہ طالب علم ابھی نہیں جا سکتا۔ پہلے لائبریری کی کتابیں، اسکول کی اشیا اور فیس کلیئر کریں۔"
+    "students.leavingBlocked": "یہ طالب علم ابھی نہیں جا سکتا۔ پہلے لائبریری کی کتابیں، اسکول کی اشیا اور فیس کلیئر کریں۔",
+    "homeroomLeave.heading": "میرے ہوم روم طلباء کی چھٹی کی درخواستیں",
+    "homeroomLeave.empty": "آپ کے ہوم روم طلباء کے لیے کوئی چھٹی کی درخواست نہیں۔",
+    "homeroomLeave.pending": "زیر التواء",
+    "homeroomLeave.approved": "منظور",
+    "homeroomLeave.rejected": "مسترد",
+    "homeroomLeave.approve": "منظور کریں",
+    "homeroomLeave.reject": "مسترد کریں",
+    "homeroomLeave.approvedToast": "چھٹی منظور ہو گئی۔",
+    "homeroomLeave.rejectedToast": "چھٹی مسترد ہو گئی۔"
   }
 }

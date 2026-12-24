@@ -3712,6 +3712,15 @@
     "clearance.clear": "لا يوجد ما يمنع هذا الطالب من المغادرة.",
     "clearance.fees": "الرسوم المستحقة: {$INTERPOLATION}",
     "clearance.heading": "الإخلاء قبل المغادرة",
-    "students.leavingBlocked": "لا يمكن أن يغادر الطالب بعد. أعد كتب المكتبة والأجهزة المدرسية وسدِّد الرسوم أولاً."
+    "students.leavingBlocked": "لا يمكن أن يغادر الطالب بعد. أعد كتب المكتبة والأجهزة المدرسية وسدِّد الرسوم أولاً.",
+    "homeroomLeave.heading": "طلبات الإجازة لطلاب فصلي",
+    "homeroomLeave.empty": "لا توجد طلبات إجازة لطلاب فصلك.",
+    "homeroomLeave.pending": "قيد الانتظار",
+    "homeroomLeave.approved": "مقبولة",
+    "homeroomLeave.rejected": "مرفوضة",
+    "homeroomLeave.approve": "قبول",
+    "homeroomLeave.reject": "رفض",
+    "homeroomLeave.approvedToast": "تم قبول الإجازة.",
+    "homeroomLeave.rejectedToast": "تم رفض الإجازة."
   }
 }
