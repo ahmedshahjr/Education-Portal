@@ -75,6 +75,15 @@ public class StaffAttendance : BaseAuditableEntity, ITenantOwned
     /// <summary>The time the person checked out on the day, or null when they did not check out (EDP-56).</summary>
     public TimeOnly? CheckOutTime { get; private set; }
 
+    /// <summary>Marks a present day as late, after a check-in past the shift start (EDP-56). Other statuses are left as they are.</summary>
+    public void MarkLateFromCheckIn()
+    {
+        if (Status == StaffAttendanceStatus.Present)
+        {
+            Status = StaffAttendanceStatus.Late;
+        }
+    }
+
     /// <summary>Records the check-in time of the day. A check-out already recorded must not come before it.</summary>
     public void RecordCheckIn(TimeOnly time)
     {

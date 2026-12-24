@@ -235,6 +235,30 @@ public class HostelBedTests : TestBase
         (await admin.DeleteAsync($"/api/Hostel/buildings/{building}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [Test]
+    public async Task ShouldMatchTheStudentsGenderToASingleGenderBuilding()
+    {
+        var school = await SetUpSchoolAsync("Beds Gender", SchoolDomain);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var offering = await ClassOfferingAsync(campus);
+        var boys = await TestApp.SendAsync<Guid>(new CreateHostelBuildingCommand { CampusId = campus, Name = "Boys Wing", GenderPolicy = SchoolGenderPolicy.BoysOnly });
+        var girls = await TestApp.SendAsync<Guid>(new CreateHostelBuildingCommand { CampusId = campus, Name = "Girls Wing", GenderPolicy = SchoolGenderPolicy.GirlsOnly });
+        var boysRoom = await CreateRoomAsync(boys, "BW-1", bedCapacity: 2);
+        var girlsRoom = await CreateRoomAsync(girls, "GW-1", bedCapacity: 2);
+        var boy = await AdmitAndEnrolAsync(offering, "Umar", "Farooq", Gender.Male);
+        var girl = await AdmitAndEnrolAsync(offering, "Ayesha", "Noor", Gender.Female);
+
+        var wrongWing = await Should.ThrowAsync<ValidationException>(() => Allocate(boysRoom, girl));
+        wrongWing.Errors.ShouldContainKey("StudentId");
+        var wrongRoom = await Should.ThrowAsync<ValidationException>(() => Allocate(girlsRoom, boy));
+        wrongRoom.Errors.ShouldContainKey("StudentId");
+
+        await Allocate(boysRoom, boy);
+        await Allocate(girlsRoom, girl);
+        var transfer = await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new TransferHostelBedCommand { StudentId = boy, ToRoomId = girlsRoom, TransferDate = Admitted.AddDays(1) }));
+        transfer.Errors.ShouldContainKey("StudentId");
+    }
+
     internal static async Task Allocate(Guid room, Guid student, DateOnly? startDate = null) =>
         await TestApp.SendAsync<Guid>(new AllocateHostelBedCommand { RoomId = room, StudentId = student, StartDate = startDate ?? Admitted });
 
@@ -244,13 +268,13 @@ public class HostelBedTests : TestBase
     internal static async Task<Guid> CreateRoomAsync(Guid building, string number, int bedCapacity) =>
         await TestApp.SendAsync<Guid>(new CreateHostelRoomCommand { BuildingId = building, RoomNumber = number, BedCapacity = bedCapacity });
 
-    internal static async Task<Guid> AdmitOnlyAsync(string firstName, string lastName) =>
+    internal static async Task<Guid> AdmitOnlyAsync(string firstName, string lastName, Gender gender = Gender.Male) =>
         await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
         {
             FirstName = firstName,
             LastName = lastName,
             DateOfBirth = new DateOnly(2015, 4, 1),
-            Gender = Gender.Male,
+            Gender = gender,
             FatherName = "Test Father",
             Nationality = "Pakistani",
             Address = "1 Test Road",
@@ -260,9 +284,9 @@ public class HostelBedTests : TestBase
             AdmissionDate = Admitted,
         });
 
-    internal static async Task<Guid> AdmitAndEnrolAsync(Guid offering, string firstName, string lastName)
+    internal static async Task<Guid> AdmitAndEnrolAsync(Guid offering, string firstName, string lastName, Gender gender = Gender.Male)
     {
-        var student = await AdmitOnlyAsync(firstName, lastName);
+        var student = await AdmitOnlyAsync(firstName, lastName, gender);
         await TestApp.SendAsync<Guid>(new EnrolStudentCommand { StudentId = student, ClassOfferingId = offering });
         return student;
     }

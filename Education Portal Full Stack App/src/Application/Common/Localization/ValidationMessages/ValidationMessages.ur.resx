@@ -672,6 +672,9 @@
   <data name="StudentStatusItemsOutstanding" xml:space="preserve">
     <value>جس طالب علم کے پاس لائبریری کی کتاب یا اسکول کا اثاثہ ابھی موجود ہے وہ منتقل یا خارج نہیں ہو سکتا۔ پہلے واپس کروائیں۔</value>
   </data>
+  <data name="StudentStatusFeesOutstanding" xml:space="preserve">
+    <value>جس طالب علم کی فیس باقی ہے وہ اسکول نہیں چھوڑ سکتا۔ پہلے فیس کا بقایا ادا کریں۔</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>طالب علم کو اس حیثیت میں منتقل نہیں کیا جا سکتا۔</value>
   </data>
@@ -1044,6 +1047,9 @@
   </data>
   <data name="HostelCapacityBelowOccupied" xml:space="preserve">
     <value>بستروں کی گنجائش استعمال میں بستروں سے کم نہیں ہو سکتی۔</value>
+  </data>
+  <data name="HostelGenderNotAllowed" xml:space="preserve">
+    <value>طالب علم کی جنس عمارت کی صنفی پالیسی سے مطابقت نہیں رکھتی۔</value>
   </data>
   <data name="HostelRoomFull" xml:space="preserve">
     <value>کمرے میں کوئی خالی بستر نہیں ہے۔</value>

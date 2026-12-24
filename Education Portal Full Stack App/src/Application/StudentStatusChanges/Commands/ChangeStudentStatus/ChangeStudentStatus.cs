@@ -3,7 +3,9 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Hostel.Common;
+using EducationPortal.Application.StudentStatusChanges.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -105,14 +107,30 @@ public class ChangeStudentStatusCommandHandler
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.EffectiveDate), ValidationMessages.StudentStatusDateBeforeAdmission)]);
         }
 
-        // A student who still holds a library book or a school asset cannot leave (EDP-20).
+        // A student who still holds a library book or a school asset, or still owes fees, cannot leave (EDP-20, EDP-30).
         if (leaving)
         {
-            var hasOpenLoan = await _context.LibraryLoans.AnyAsync(l => l.BorrowerUserDetailsId == profile.UserDetailsId && l.ReturnDate == null, cancellationToken);
-            var holdsAsset = await _context.AssetCustodyLogs.AnyAsync(l => l.UserDetailsId == profile.UserDetailsId && l.ReturnedOn == null, cancellationToken);
-            if (hasOpenLoan || holdsAsset)
+            var blockers = await StudentLeavingBlockers.ReadAsync(_context, profile.UserDetailsId, cancellationToken);
+            if (!blockers.CanLeave)
             {
-                throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.Status), ValidationMessages.StudentStatusItemsOutstanding)]);
+                var failures = new List<ValidationFailure>();
+                if (blockers.OpenLibraryLoans > 0 || blockers.HeldAssets > 0)
+                {
+                    failures.Add(new ValidationFailure(nameof(request.Status), ValidationMessages.StudentStatusItemsOutstanding));
+                }
+
+                if (blockers.FeesOutstanding > 0m)
+                {
+                    failures.Add(new ValidationFailure(nameof(request.Status), ValidationMessages.StudentStatusFeesOutstanding));
+                }
+
+                throw new EducationPortal.Application.Common.Exceptions.ValidationException(failures);
+            }
+
+            // Withdrawals are closed on each campus of the student during a closed period (period data locks).
+            foreach (var campusId in campusIds)
+            {
+                await DataLockRules.EnsureOpenAsync(_context, _timeProvider, campusId, DataLockSection.StudentsWithdrawals, request.EffectiveDate, cancellationToken);
             }
         }
 

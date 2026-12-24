@@ -2452,6 +2452,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A student who still owes fees cannot leave. Settle the fee balance first.
+        /// </summary>
+        internal static string StudentStatusFeesOutstanding {
+            get {
+                return ResourceManager.GetString("StudentStatusFeesOutstanding", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A student with a library book or a school asset still out cannot leave. Return them first.
         /// </summary>
         internal static string StudentStatusItemsOutstanding {
@@ -2859,6 +2868,12 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string HostelCapacityBelowOccupied {
             get {
                 return ResourceManager.GetString("HostelCapacityBelowOccupied", resourceCulture);
+            }
+        }
+
+        internal static string HostelGenderNotAllowed {
+            get {
+                return ResourceManager.GetString("HostelGenderNotAllowed", resourceCulture);
             }
         }
 
