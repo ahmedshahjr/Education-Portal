@@ -22,7 +22,7 @@
 }
 
 .error {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .summary {

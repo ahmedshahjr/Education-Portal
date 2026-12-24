@@ -9,7 +9,7 @@
 }
 
 .import__error {
-  color: var(--mat-sys-error, #b3261e);
+  color: var(--mat-sys-error);
 }
 
 .import__errors {
@@ -22,5 +22,5 @@
 .import__errors td {
   padding-block: 0.25rem;
   padding-inline: 0.5rem;
-  border-block-end: 1px solid var(--mm-border, #ddd);
+  border-block-end: 1px solid var(--mm-border);
 }

@@ -1306,6 +1306,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This student is not an active student of this section's class.
+        /// </summary>
+        internal static string SectionStudentNotEnrolled {
+            get {
+                return ResourceManager.GetString("SectionStudentNotEnrolled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The chosen person is not a teacher.
         /// </summary>
         internal static string PersonIsNotTeacher {
@@ -2616,6 +2625,15 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string TransportStopOrderTaken {
             get {
                 return ResourceManager.GetString("TransportStopOrderTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A vehicle that is assigned to a route cannot be deleted.
+        /// </summary>
+        internal static string TransportVehicleInUse {
+            get {
+                return ResourceManager.GetString("TransportVehicleInUse", resourceCulture);
             }
         }
         

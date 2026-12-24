@@ -40,13 +40,13 @@
 }
 
 .reconcile-page__ok {
-  color: var(--mm-success, #2e7d32);
+  color: var(--mm-success);
 }
 
 .reconcile-page__warning {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .reconcile-page__errors {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }

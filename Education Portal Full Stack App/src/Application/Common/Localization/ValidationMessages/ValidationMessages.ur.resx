@@ -462,6 +462,9 @@
   <data name="EmailInvalid" xml:space="preserve">
     <value>ای میل پتہ درست نہیں ہے۔</value>
   </data>
+  <data name="SectionStudentNotEnrolled" xml:space="preserve">
+    <value>یہ طالب علم اس سیکشن کی کلاس میں فعال طالب علم نہیں ہے۔</value>
+  </data>
   <data name="PersonIsNotTeacher" xml:space="preserve">
     <value>منتخب شخص استاد نہیں ہے۔</value>
   </data>
@@ -942,6 +945,9 @@
   </data>
   <data name="TransportStopOrderTaken" xml:space="preserve">
     <value>اس روٹ پر اس ترتیب کا اسٹاپ پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="TransportVehicleInUse" xml:space="preserve">
+    <value>جو گاڑی کسی روٹ کو تفویض ہو اسے حذف نہیں کیا جا سکتا۔</value>
   </data>
   <data name="TransportRouteHasNoVehicle" xml:space="preserve">
     <value>طلباء کو مختص کرنے سے پہلے روٹ کو گاڑی تفویض کریں۔</value>

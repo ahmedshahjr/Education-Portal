@@ -14,7 +14,7 @@
 }
 
 .mm-students__facts dt {
-  color: var(--mm-on-surface-variant, #49454f);
+  color: var(--mm-on-surface-variant);
 }
 
 .mm-students__facts dd {
@@ -22,11 +22,11 @@
 }
 
 .mm-students__error {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .mm-students__hint {
-  color: var(--mm-on-surface-variant, #49454f);
+  color: var(--mm-on-surface-variant);
 }
 
 .mm-students__form {

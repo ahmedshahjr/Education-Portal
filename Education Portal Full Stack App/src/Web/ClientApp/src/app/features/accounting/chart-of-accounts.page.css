@@ -22,13 +22,13 @@
 
 .chart-page__table th,
 .chart-page__table td {
-  border-block-end: 1px solid var(--mm-outline-variant, #cac4d0);
+  border-block-end: 1px solid var(--mm-outline-variant);
   padding: 0.5rem;
   text-align: start;
 }
 
 .chart-page__badge {
-  background: var(--mm-secondary-container, #e8def8);
+  background: var(--mm-secondary-container);
   border-radius: 0.5rem;
   font-size: 0.75rem;
   margin-inline-start: 0.5rem;
@@ -43,11 +43,11 @@
 }
 
 .chart-page__errors {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .chart-page__hint {
-  color: var(--mm-on-surface-variant, #49454f);
+  color: var(--mm-on-surface-variant);
 }
 
 .visually-hidden {

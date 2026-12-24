@@ -29,7 +29,7 @@
   align-items: center;
   gap: 1rem;
   padding: 0.5rem 0;
-  border-bottom: 1px solid var(--mm-outline-variant, #cac4d0);
+  border-bottom: 1px solid var(--mm-outline-variant);
 }
 
 .mm-clubs__table {
@@ -41,11 +41,11 @@
 .mm-clubs__table th,
 .mm-clubs__table td {
   padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--mm-outline-variant, #cac4d0);
+  border-bottom: 1px solid var(--mm-outline-variant);
   vertical-align: middle;
 }
 
 .mm-clubs__error {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
   grid-column: 1 / -1;
 }

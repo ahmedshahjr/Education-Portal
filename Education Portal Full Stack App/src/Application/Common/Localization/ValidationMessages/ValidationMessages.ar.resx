@@ -462,6 +462,9 @@
   <data name="EmailInvalid" xml:space="preserve">
     <value>عنوان البريد الإلكتروني غير صالح.</value>
   </data>
+  <data name="SectionStudentNotEnrolled" xml:space="preserve">
+    <value>هذا الطالب ليس طالباً نشطاً في صف هذا القسم.</value>
+  </data>
   <data name="PersonIsNotTeacher" xml:space="preserve">
     <value>الشخص المختار ليس معلماً.</value>
   </data>
@@ -942,6 +945,9 @@
   </data>
   <data name="TransportStopOrderTaken" xml:space="preserve">
     <value>لدى المسار محطة بهذا الترتيب بالفعل.</value>
+  </data>
+  <data name="TransportVehicleInUse" xml:space="preserve">
+    <value>لا يمكن حذف مركبة مُعيّنة لمسار.</value>
   </data>
   <data name="TransportRouteHasNoVehicle" xml:space="preserve">
     <value>عيّن مركبة للمسار قبل تخصيص الطلاب.</value>

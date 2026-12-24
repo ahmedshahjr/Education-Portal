@@ -33,7 +33,7 @@
 
 .reports-page__table th,
 .reports-page__table td {
-  border-block-end: 1px solid var(--mm-outline-variant, #cac4d0);
+  border-block-end: 1px solid var(--mm-outline-variant);
   padding: 0.5rem;
   text-align: start;
 }
@@ -43,10 +43,10 @@
 }
 
 .reports-page__summary--bad {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .reports-page__errors {
-  border-inline-start: 4px solid var(--mm-error, #b3261e);
+  border-inline-start: 4px solid var(--mm-error);
   padding: 0.75rem 1rem;
 }

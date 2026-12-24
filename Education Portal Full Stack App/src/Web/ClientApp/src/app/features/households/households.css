@@ -1,5 +1,5 @@
 .mm-households__error {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .mm-households__filter {

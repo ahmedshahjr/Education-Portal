@@ -49,11 +49,11 @@
 }
 
 .mm-my-children__error {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .mm-my-children__sent {
-  color: var(--mm-primary, #1a73e8);
+  color: var(--mm-primary);
 }
 
 .mm-my-children__summary {
@@ -85,15 +85,15 @@
   border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 600;
-  background: var(--mm-surface-variant, #eee);
+  background: var(--mm-surface-variant);
 }
 
 .mm-my-children__badge--overdue {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .mm-my-children__badge--paid {
-  color: var(--mm-primary, #1a73e8);
+  color: var(--mm-primary);
 }
 
 .mm-my-children__detail {

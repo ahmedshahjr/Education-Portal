@@ -8,7 +8,7 @@
 .student-homework__table td {
   padding-block: var(--mm-space-2, 8px);
   padding-inline: var(--mm-space-2, 8px);
-  border-block-end: 1px solid var(--mm-border, #e0e0e0);
+  border-block-end: 1px solid var(--mm-border);
   vertical-align: top;
 }
 
@@ -26,11 +26,11 @@
 .student-homework__instructions {
   display: block;
   margin-block-start: var(--mm-space-1, 4px);
-  color: var(--mm-text-secondary, #5f6368);
+  color: var(--mm-text-secondary);
 }
 
 .student-homework__error {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
   margin-block-end: var(--mm-space-2, 8px);
 }
 
@@ -43,5 +43,5 @@
 }
 
 .student-homework__uploading {
-  color: var(--mm-text-secondary, #5f6368);
+  color: var(--mm-text-secondary);
 }

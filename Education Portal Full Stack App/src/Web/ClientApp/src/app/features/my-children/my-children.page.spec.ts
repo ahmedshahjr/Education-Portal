@@ -172,15 +172,18 @@ const openLeaveTab = async (fixture: ComponentFixture<MyChildrenPage>, element: 
 };
 
 /** Answers the first child's page with nothing in it, so a leave test starts from the leave tab. */
-const flushChildPageEmpty = async (http: HttpTestingController) => {
+/** Answers the requests the child page makes on load, with the given published results for the selected child. */
+const flushChildPage = async (http: HttpTestingController, results: unknown[]) => {
   (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
   (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
   (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
   (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
-  (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json([]));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json(results));
   (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
   (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
 };
+
+const flushChildPageEmpty = (http: HttpTestingController) => flushChildPage(http, []);
 
 /** Sets the modules the school has on, before the page reads them (the Fees tab and its request depend on the Fees module). */
 const setup = (modules: ModuleCode[] = [ModuleCode.Students, ModuleCode.Fees]) => {
@@ -479,6 +482,41 @@ describe('MyChildrenPage receipts', () => {
       expect(labels.some((label) => label.includes('Attendance'))).toBe(true);
     });
     expect(http.match((request) => request.url.endsWith('/fees'))).toHaveLength(0);
+  });
+
+  it('downloads one published term as a report card PDF', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    await flushChildPage(http, [
+      {
+        examTermId: 't-1',
+        examTermName: 'Mid Term',
+        academicYear: '2026-27',
+        subjects: [{ subject: 'Math', obtained: 80, maximum: 100, passed: true }],
+        total: 80,
+        maximum: 100,
+        percentage: 80,
+      },
+    ]);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+    [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Report cards'))?.click();
+    fixture.detectChanges();
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('Mid Term');
+    });
+
+    [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Download report card PDF'))?.click();
+    (await expectRequest(http, '/api/Parents/me/children/c-1/results/t-1/pdf')).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+
+    await vi.waitFor(() => {
+      expect(click).toHaveBeenCalled();
+    });
+    click.mockRestore();
   });
 
   it('shows the report card and the timetable of the selected child', async () => {

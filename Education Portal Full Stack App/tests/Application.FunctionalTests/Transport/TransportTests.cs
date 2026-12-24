@@ -143,6 +143,35 @@ public class TransportTests : TestBase
         (await ReadJsonAsync(adminOne, $"/api/Transport/routes/{north}")).GetProperty("name").GetString().ShouldBe("Airport loop");
     }
 
+    [Test]
+    public async Task ShouldDeleteAnUnassignedVehicleAndRefuseOneAssignedToARoute()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var one = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        var two = await TestApp.AddSchoolAsync("School Two", OtherSchoolDomain);
+        await TestApp.SubscribeAsync(one.Id, [ModuleCode.Transport]);
+        await TestApp.SubscribeAsync(two.Id, [ModuleCode.Transport]);
+        using var adminOne = await SignInToSchoolAsync(one.Id, SchoolDomain, AdminEmail);
+        using var adminTwo = await SignInToSchoolAsync(two.Id, OtherSchoolDomain, OtherAdminEmail);
+        var campus = await MainCampusAsync(adminOne);
+
+        var spare = await CreateAsync(adminOne, "/api/Transport/vehicles", Vehicle("SPR-0001", campus, seats: 20));
+        var assigned = await CreateAsync(adminOne, "/api/Transport/vehicles", Vehicle("ASG-0002", campus, seats: 30));
+        var route = await CreateAsync(adminOne, "/api/Transport/routes", new { campusId = campus, name = "East loop" });
+        (await adminOne.PutAsync($"/api/Transport/routes/{route}/vehicle", new { vehicleId = assigned })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // Another school cannot delete it.
+        (await adminTwo.DeleteAsync($"/api/Transport/vehicles/{spare}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // A vehicle assigned to a route is refused and stays.
+        (await adminOne.DeleteAsync($"/api/Transport/vehicles/{assigned}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ReadJsonAsync(adminOne, $"/api/Transport/vehicles?campusId={campus}")).EnumerateArray().Count().ShouldBe(2);
+
+        // An unassigned vehicle is deleted.
+        (await adminOne.DeleteAsync($"/api/Transport/vehicles/{spare}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await ReadJsonAsync(adminOne, $"/api/Transport/vehicles?campusId={campus}")).EnumerateArray().Select(v => v.GetProperty("plateNumber").GetString()).ShouldBe(["ASG-0002"]);
+    }
+
     private static object Vehicle(string plate, Guid campus, int seats) => new
     {
         campusId = campus,
