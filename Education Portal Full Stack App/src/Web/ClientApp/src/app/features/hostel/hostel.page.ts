@@ -11,10 +11,11 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/componen
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { CampusesClient, HostelBedAllocationDto, HostelBuildingDto, HostelClient, HostelRoomDto, StudentsClient } from '../../web-api-client';
+import { CampusesClient, HostelBedAllocationDto, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, StudentsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { HostelBedData, HostelBedDialog, HostelStudentOption } from './hostel-bed.dialog';
 import { HostelFormData, HostelFormDialog } from './hostel-form.dialog';
+import { HostelWardenData, HostelWardenDialog } from './hostel-warden.dialog';
 import { genderPolicyText } from './hostel.logic';
 
 /** A room row with the number of beds in use, counted from its open allocations. */
@@ -22,6 +23,7 @@ export interface HostelRoomRow {
   readonly id: string;
   readonly roomNumber: string;
   readonly bedCapacity: number;
+  readonly monthlyRate: number | null;
   readonly occupied: number;
 }
 
@@ -59,6 +61,7 @@ export class HostelPage implements OnInit {
   readonly loading = signal(false);
   readonly roomId = signal<string | null>(null);
   readonly beds = signal<readonly HostelBedRow[]>([]);
+  readonly wardens = signal<readonly HostelWardenDto[]>([]);
   readonly studentOptions = signal<readonly HostelStudentOption[]>([]);
   readonly loadError = signal<string | null>(null);
 
@@ -72,6 +75,9 @@ export class HostelPage implements OnInit {
   buildingColumns: DataTableColumn<HostelBuildingDto>[] = [];
   roomColumns: DataTableColumn<HostelRoomRow>[] = [];
   bedColumns: DataTableColumn<HostelBedRow>[] = [];
+  wardenColumns: DataTableColumn<HostelWardenDto>[] = [
+    { key: 'warden', header: $localize`:@@hostel.column.warden:Warden`, valueFn: (w) => w.name, sortable: true },
+  ];
   private readonly bedActions = viewChild.required<TemplateRef<DataTableCellContext<HostelBedRow>>>('bedActions');
 
   ngOnInit(): void {
@@ -84,6 +90,7 @@ export class HostelPage implements OnInit {
       { key: 'room', header: $localize`:@@hostel.column.room:Room`, valueFn: (r) => r.roomNumber, sortable: true },
       { key: 'capacity', header: $localize`:@@hostel.column.capacity:Beds`, valueFn: (r) => r.bedCapacity, align: 'right' },
       { key: 'occupancy', header: $localize`:@@hostel.column.occupancy:Occupancy`, valueFn: (r) => `${r.occupied} / ${r.bedCapacity}` },
+      { key: 'rate', header: $localize`:@@hostel.column.monthlyRate:Monthly rate`, valueFn: (r) => (r.monthlyRate === null ? '' : r.monthlyRate.toFixed(2)), align: 'right' },
       { key: 'actions', header: '', cell: this.roomActions() },
     ];
     this.bedColumns = [
@@ -139,6 +146,37 @@ export class HostelPage implements OnInit {
   selectBuilding(id: string | null): void {
     this.buildingId.set(id);
     this.loadRooms();
+    this.loadWardens();
+  }
+
+  /** Opens the form that names a warden of the picked building; the list reloads when one is named. */
+  openWardenDialog(): void {
+    const campusId = this.campusId();
+    const buildingId = this.buildingId();
+    if (campusId === null || buildingId === null) {
+      return;
+    }
+    const data: HostelWardenData = { buildingId, campusId };
+    this.dialog
+      .open(HostelWardenDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .afterClosed()
+      .subscribe((saved: boolean | undefined) => {
+        if (saved) {
+          this.loadWardens();
+        }
+      });
+  }
+
+  private loadWardens(): void {
+    const buildingId = this.buildingId();
+    if (buildingId === null) {
+      this.wardens.set([]);
+      return;
+    }
+    this.hostel.getWardens(undefined, buildingId).subscribe({
+      next: (wardens) => this.wardens.set(wardens),
+      error: (error: unknown) => this.toast.error(error),
+    });
   }
 
   openBuildingForm(building: HostelBuildingDto | null): void {
@@ -267,6 +305,7 @@ export class HostelPage implements OnInit {
             id: room.id,
             roomNumber: room.roomNumber,
             bedCapacity: room.bedCapacity,
+            monthlyRate: room.monthlyRate ?? null,
             occupied: (allocationsByRoom[index] ?? []).filter((allocation) => !allocation.endedOn).length,
           }));
           this.rooms.set(rows);

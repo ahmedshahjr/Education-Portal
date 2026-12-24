@@ -49,6 +49,15 @@
           <mat-error i18n="@@hostel.form.bedCapacityMin">A room has at least one bed.</mat-error>
         }
       </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@hostel.form.monthlyRate">Monthly rate per boarder</mat-label>
+        <input matInput type="number" formControlName="monthlyRate" [min]="rateMin" step="0.01" />
+        <mat-hint i18n="@@hostel.form.monthlyRateHint">Billed to each boarder every month through Fees. Leave empty to not bill this room.</mat-hint>
+        @if (form.controls.monthlyRate.hasError('min') && form.controls.monthlyRate.touched) {
+          <mat-error i18n="@@hostel.form.monthlyRateMin">The monthly rate cannot be negative.</mat-error>
+        }
+      </mat-form-field>
     }
   </mat-dialog-content>
 

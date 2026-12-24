@@ -1081,6 +1081,9 @@
   <data name="ProvisionalDeadlineInPast" xml:space="preserve">
     <value>The provisional deadline must be a future date.</value>
   </data>
+  <data name="StaffAttendanceRangeTooLong" xml:space="preserve">
+    <value>The range is at most 62 days.</value>
+  </data>
   <data name="HostelStudentNotBoarding" xml:space="preserve">
     <value>Only a boarder can have an out-pass.</value>
   </data>

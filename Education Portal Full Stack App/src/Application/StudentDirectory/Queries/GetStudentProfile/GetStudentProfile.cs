@@ -1,6 +1,7 @@
 ﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentDirectory.Common;
 using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -22,11 +23,21 @@ public class GetStudentProfileQueryHandler
     private readonly ICurrentTenant _tenant;
     private readonly ICampusAccess _campusAccess;
 
-    public GetStudentProfileQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    private readonly IIdentityService _identityService;
+    private readonly IUser _user;
+
+    public GetStudentProfileQueryHandler(
+        IApplicationDbContext context,
+        ICurrentTenant tenant,
+        ICampusAccess campusAccess,
+        IIdentityService identityService,
+        IUser user)
     {
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
+        _identityService = identityService;
+        _user = user;
     }
 
     public async Task<StudentProfileDto> Handle(GetStudentProfileQuery request, CancellationToken cancellationToken)
@@ -62,20 +73,39 @@ public class GetStudentProfileQueryHandler
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
 
-        var enrolments = await _context.Enrolments
-            .AsNoTracking()
-            .Where(e => e.SchoolId == schoolId && e.StudentUserDetailsId == row.UserDetailsId)
-            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { o.Id, o.CampusId, o.Level, o.AcademicYear, o.PublicId })
-            .Join(_context.Campuses, x => x.CampusId, c => c.Id, (x, c) => new { x.Id, x.PublicId, x.Level, x.AcademicYear, CampusPublicId = c.PublicId, x.CampusId })
-            .Where(x => allowed == null || allowed.Contains(x.CampusId))
-            .OrderByDescending(x => x.AcademicYear)
-            .Select(x => new StudentEnrolmentDto(x.PublicId, x.CampusPublicId, x.Level, x.AcademicYear))
-            .ToListAsync(cancellationToken);
-
-        if (enrolments.Count == 0 && allowed != null)
+        // A teacher may open only the students on the rosters of their own sections; others are a 404, as for another school.
+        var teacherStudentIds = await StudentDirectoryAccess.TeacherRosterStudentIdsAsync(_context, _identityService, _user, cancellationToken);
+        if (teacherStudentIds is not null && !teacherStudentIds.Contains(row.UserDetailsId))
         {
             throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
         }
+
+        // Every enrolment of the student, so a promotion can name the class it came from. Only the rows on campuses the
+        // user may view are returned, and a previous class on another campus is left out.
+        var all = await _context.Enrolments
+            .AsNoTracking()
+            .Where(e => e.SchoolId == schoolId && e.StudentUserDetailsId == row.UserDetailsId)
+            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { EnrolmentId = e.Id, e.PreviousEnrolmentId, e.Status, o.CampusId, o.Level, o.AcademicYear, o.PublicId })
+            .Join(_context.Campuses, x => x.CampusId, c => c.Id, (x, c) => new { x.EnrolmentId, x.PreviousEnrolmentId, x.Status, x.CampusId, x.Level, x.AcademicYear, x.PublicId, CampusPublicId = c.PublicId })
+            .ToListAsync(cancellationToken);
+
+        var visible = all.Where(x => allowed == null || allowed.Contains(x.CampusId)).ToList();
+        if (visible.Count == 0 && allowed != null)
+        {
+            throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
+        }
+
+        var byId = all.ToDictionary(x => x.EnrolmentId);
+        var enrolments = visible
+            .OrderByDescending(x => x.AcademicYear)
+            .Select(x =>
+            {
+                var previous = x.PreviousEnrolmentId is { } previousId && byId.TryGetValue(previousId, out var earlier) && (allowed == null || allowed.Contains(earlier.CampusId))
+                    ? earlier
+                    : null;
+                return new StudentEnrolmentDto(x.PublicId, x.CampusPublicId, x.Level, x.AcademicYear, x.Status, previous?.Level, previous?.AcademicYear);
+            })
+            .ToList();
 
         var householdCode = row.HouseholdId is { } householdId
             ? await _context.Households.AsNoTracking().Where(h => h.Id == householdId).Select(h => h.Code).FirstOrDefaultAsync(cancellationToken)

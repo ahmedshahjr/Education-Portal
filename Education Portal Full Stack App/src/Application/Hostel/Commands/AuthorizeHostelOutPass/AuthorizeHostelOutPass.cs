@@ -49,6 +49,7 @@ public class AuthorizeHostelOutPassCommandHandler
     private readonly IIdentityService _identity;
     private readonly ITenantLocaleSettings _locale;
     private readonly TimeProvider _time;
+    private readonly ISecurityAuditLog _auditLog;
 
     public AuthorizeHostelOutPassCommandHandler(
         IApplicationDbContext context,
@@ -57,8 +58,10 @@ public class AuthorizeHostelOutPassCommandHandler
         IUser user,
         IIdentityService identity,
         ITenantLocaleSettings locale,
-        TimeProvider time)
+        TimeProvider time,
+        ISecurityAuditLog auditLog)
     {
+        _auditLog = auditLog;
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
@@ -80,7 +83,8 @@ public class AuthorizeHostelOutPassCommandHandler
             throw HostelRules.Invalid("OutPassId", ValidationMessages.HostelOutPassNotRequested);
         }
 
-        await HostelOutPassGuards.EnsureGuardianMayCollectAsync(_context, schoolId, pass.StudentUserDetailsId, pass.GuardianUserDetailsId, cancellationToken);
+        await HostelOutPassGuards.EnsureGuardianMayCollectAsync(
+            _context, _auditLog, schoolId, pass.StudentUserDetailsId, pass.GuardianUserDetailsId, nameof(HostelOutPass), pass.PublicId, cancellationToken);
 
         var recordedBy = _user.Id ?? throw new ForbiddenAccessException();
         var now = _time.GetUtcNow();

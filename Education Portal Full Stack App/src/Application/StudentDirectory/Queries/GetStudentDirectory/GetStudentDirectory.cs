@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentDirectory.Common;
 using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -39,12 +40,21 @@ public class GetStudentDirectoryQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
     private readonly ICampusAccess _campusAccess;
+    private readonly IIdentityService _identityService;
+    private readonly IUser _user;
 
-    public GetStudentDirectoryQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public GetStudentDirectoryQueryHandler(
+        IApplicationDbContext context,
+        ICurrentTenant tenant,
+        ICampusAccess campusAccess,
+        IIdentityService identityService,
+        IUser user)
     {
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
+        _identityService = identityService;
+        _user = user;
     }
 
     public async Task<IReadOnlyList<StudentDirectoryItemDto>> Handle(GetStudentDirectoryQuery request, CancellationToken cancellationToken)
@@ -69,6 +79,13 @@ public class GetStudentDirectoryQueryHandler
             .Where(x => allowed == null || allowed.Contains(x.CampusId))
             .Where(x => requestedCampusId == null || x.CampusId == requestedCampusId)
             .Select(x => x.StudentUserDetailsId);
+
+        // A teacher sees only the students on the rosters of their own sections.
+        var teacherStudentIds = await StudentDirectoryAccess.TeacherRosterStudentIdsAsync(_context, _identityService, _user, cancellationToken);
+        if (teacherStudentIds is not null)
+        {
+            enrolledStudentIds = enrolledStudentIds.Where(id => teacherStudentIds.Contains(id));
+        }
 
         return await _context.StudentProfiles
             .AsNoTracking()

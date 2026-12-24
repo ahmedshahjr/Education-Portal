@@ -245,4 +245,10 @@ public enum SecurityAuditEventType
 
     /// <summary>A verified identity number was changed or removed by an administrator or the Principal, with a reason (EDP-27). Records the reason and the masked values only, never the number.</summary>
     IdentityNumberOverridden = 84,
+
+    /// <summary>The student directory was exported as CSV (EDP-30). Records the number of rows only, never the names.</summary>
+    StudentDirectoryExported = 85,
+
+    /// <summary>A hostel out-pass was refused because the guardian may not collect the boarder (EDP-89). Records the boarder's or the pass's id, never the guardian's name or the reason.</summary>
+    HostelOutPassRefused = 86,
 }

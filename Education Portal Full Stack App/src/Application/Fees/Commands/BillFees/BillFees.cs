@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -6,6 +6,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Communication.Common;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Fees.Common;
+using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Application.Transport.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -16,7 +17,7 @@ namespace EducationPortal.Application.Fees.Commands.BillFees;
 
 /// <summary>
 /// Bulk billing for one campus and one billing period (EDP-41). Each active student of the campus gets one invoice per period
-/// with one line per fee schedule of its grade. The sibling discount (rank 2 and later in the household) and the approved concessions
+/// with one line per fee schedule of its grade, the transport seat (EDP-71) and the hostel boarding charge of its room. The sibling discount (rank 2 and later in the household) and the approved concessions
 /// valid in the period (EDP-40) are applied. A concession applies only to the fee heads it names, or to every head when it names none. Idempotent: a student who already has an invoice for the
 /// period and year is skipped. Needs the Fees module with the Create right on the campus and an open FeesBilling period.
 /// </summary>
@@ -79,7 +80,8 @@ public class BillFeesCommandHandler
             select new { s.Id, s.FeeHeadId, s.Level, s.Amount, s.DueDay, s.SiblingDiscountPercent, s.LateFeePerDay, s.LateFeeCap })
             .ToListAsync(cancellationToken);
         var seatCharges = await TransportSeatCharges.ForPeriodAsync(_context, campusId, periodStart, periodStart.AddMonths(1).AddDays(-1), cancellationToken);
-        if (schedules.Count == 0 && seatCharges.Count == 0)
+        var boardingCharges = await HostelBoardingCharges.ForPeriodAsync(_context, campusId, periodStart, periodStart.AddMonths(1).AddDays(-1), cancellationToken);
+        if (schedules.Count == 0 && seatCharges.Count == 0 && boardingCharges.Count == 0)
         {
             return new BillFeesResult(0, 0);
         }
@@ -118,6 +120,7 @@ public class BillFeesCommandHandler
         var issued = new List<FeeInvoice>();
         var dueDay = schedules.Count > 0 ? schedules.Min(s => s.DueDay) : TransportSeatCharges.DefaultDueDay;
         var transportFeeHeadId = seatCharges.Count > 0 ? await TransportSeatCharges.EnsureFeeHeadAsync(_context, schoolId, cancellationToken) : 0;
+        var hostelFeeHeadId = boardingCharges.Count > 0 ? await HostelBoardingCharges.EnsureFeeHeadAsync(_context, schoolId, cancellationToken) : 0;
         var dueDate = new DateOnly(periodStart.Year, periodStart.Month, dueDay);
         var decimals = currency.CurrencyDecimals;
 
@@ -131,7 +134,8 @@ public class BillFeesCommandHandler
 
             var mine = schedules.Where(s => ClassLevelMatch.Matches(student.ClassApplied, s.Level)).ToList();
             seatCharges.TryGetValue(student.UserDetailsId, out var seatFee);
-            if (mine.Count == 0 && seatFee <= 0m)
+            boardingCharges.TryGetValue(student.UserDetailsId, out var boardingFee);
+            if (mine.Count == 0 && seatFee <= 0m && boardingFee <= 0m)
             {
                 continue;
             }
@@ -164,6 +168,12 @@ public class BillFeesCommandHandler
             if (seatFee > 0m)
             {
                 lines.Add(FeeInvoiceLine.Create(schoolId, 0, transportFeeHeadId, seatFee, 0m, 0m, 0m));
+            }
+
+            // The student's hostel bed, billed at its room's monthly rate (EDP-72).
+            if (boardingFee > 0m)
+            {
+                lines.Add(FeeInvoiceLine.Create(schoolId, 0, hostelFeeHeadId, boardingFee, 0m, 0m, 0m));
             }
 
             var number = $"INV-{Guid.NewGuid():N}"[..FeeInvoice.NumberMaxLength].ToUpperInvariant();
