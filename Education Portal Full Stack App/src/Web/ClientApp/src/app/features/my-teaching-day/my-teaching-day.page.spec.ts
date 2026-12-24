@@ -47,6 +47,12 @@ function answerCampuses(http: HttpTestingController, campuses: { id: string; nam
     .forEach((request) => request.flush(new Blob([JSON.stringify(campuses)], { type: 'application/json' })));
 }
 
+/** Picks an exam term in the filter, as the teacher does, and fires its change event (an empty value is All terms). */
+function pickExamTerm(select: HTMLSelectElement, value: string) {
+  select.value = value;
+  select.dispatchEvent(new Event('change'));
+}
+
 /** Answers the exam terms the page asks for when the Exams module is on (EDP-63). */
 function answerExamTerms(http: HttpTestingController, terms: { id: string; name: string }[]) {
   http
@@ -175,14 +181,12 @@ describe('MyTeachingDayPage', () => {
     });
 
     const select = element.querySelector('select') as HTMLSelectElement;
-    select.value = 'term-1';
-    select.dispatchEvent(new Event('change'));
+    pickExamTerm(select, 'term-1');
     http
       .expectOne((r) => r.url === '/api/TeacherPortal/my-mark-sheets' && r.params.get('examTermId') === 'term-1')
       .flush(json([]));
 
-    select.value = '';
-    select.dispatchEvent(new Event('change'));
+    pickExamTerm(select, '');
     http.expectOne((r) => r.url === '/api/TeacherPortal/my-mark-sheets' && !r.params.has('examTermId')).flush(json([]));
   });
 
