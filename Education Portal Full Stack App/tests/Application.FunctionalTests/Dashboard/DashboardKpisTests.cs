@@ -1,4 +1,6 @@
+using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
+using EducationPortal.Application.FunctionalTests.Attendance;
 using EducationPortal.Application.FunctionalTests.Fees;
 using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -336,6 +338,36 @@ public class DashboardKpisTests : TestBase
 
         var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
         principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.ActiveEnrolmentsKey);
+    }
+
+    [Test]
+    public async Task ShouldShowTodaysAttendanceRateToThePrincipalCountingPresentAndLateMarks()
+    {
+        var setUp = await AttendanceRegisterTests.SetUpClassAsync("Attendance Rate", "attendance-rate.localhost");
+        await AttendanceRegisterTests.SaveMarksAsync(setUp, DateOnly.FromDateTime(DateTime.UtcNow), [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Absent, "Unwell"),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Late, null),
+        ]);
+
+        TestApp.UseTenant(setUp.School.Id);
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+
+        var card = principal.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.AttendanceRateKey);
+        card.Module.ShouldBe(ModuleCode.Attendance);
+        card.Value.ShouldBe(67);
+        card.ByCampus.Single().Value.ShouldBe(67);
+    }
+
+    [Test]
+    public async Task ShouldLeaveTheAttendanceRateOutWhenNoRegisterIsMarkedToday()
+    {
+        var setUp = await AttendanceRegisterTests.SetUpClassAsync("Attendance Empty", "attendance-empty.localhost");
+        TestApp.UseTenant(setUp.School.Id);
+
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+
+        principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.AttendanceRateKey);
     }
 
     private static CreateStudentAdmissionCommand AdmissionFor(string firstName) => new()

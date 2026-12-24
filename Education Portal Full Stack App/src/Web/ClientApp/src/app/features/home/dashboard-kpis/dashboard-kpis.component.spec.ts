@@ -168,6 +168,24 @@ describe('DashboardKpisComponent', () => {
     expect(fixture.componentInstance['drillDown']({ key: 'fees-billed' })).toBe('/fees/invoices');
   });
 
+  it('shows today\'s attendance rate as a percentage and drills into attendance', () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [], moneyCards: [] });
+    answerCampuses();
+
+    fixture.componentInstance['chooseView']('Principal');
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({
+      cards: [{ key: 'attendance-rate', module: 'Attendance', value: 67, byCampus: [] }],
+      moneyCards: [],
+    });
+    fixture.detectChanges();
+
+    const label = (fixture.nativeElement as HTMLElement).querySelector('.mm-kpi-label')?.textContent ?? '';
+    expect(label).toContain('Attendance today (%)');
+    expect(fixture.componentInstance['drillDown']({ key: 'attendance-rate' })).toBe('/attendance');
+  });
+
   it('asks the server for the chosen card set and shows only that set', async () => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();
