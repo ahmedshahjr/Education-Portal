@@ -2,7 +2,6 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
-using EducationPortal.Application.Parents.Queries.GetMyChildResultPdf;
 using EducationPortal.Application.StudentPortal.Common;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -58,11 +57,6 @@ public class GetMyPublishedResultPdfQueryHandler
             .SingleOrDefault(t => t.ExamTermId == request.ExamTermId)
             ?? throw new NotFoundException(request.ExamTermId.ToString(), "PublishedResult");
 
-        var studentName = await _context.UserDetails.AsNoTracking()
-            .Where(u => u.Id == personId)
-            .Select(u => u.FirstName + " " + u.LastName)
-            .SingleAsync(cancellationToken);
-
-        return (_renderer.Render(new PublishedResultPdfModel(studentName.Trim(), term)), $"report-card-{term.ExamTermName}.pdf");
+        return await PublishedResultPdf.RenderAsync(_context, _renderer, personId, term, cancellationToken);
     }
 }

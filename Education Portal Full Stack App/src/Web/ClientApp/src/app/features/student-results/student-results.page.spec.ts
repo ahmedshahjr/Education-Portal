@@ -5,6 +5,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { StudentResultsPage } from './student-results.page';
 
+const midTerm = {
+  examTermId: '0190f3a0-0000-7000-8000-000000000001',
+  examTermName: 'Mid Term',
+  academicYear: '2026-27',
+  subjects: [{ subject: 'Math', obtained: 80, maximum: 100, passed: true }],
+  total: 80,
+  maximum: 100,
+  percentage: 80,
+};
+
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
 function configure() {
@@ -21,15 +31,7 @@ describe('StudentResultsPage', () => {
     fixture.detectChanges();
     http.expectOne('/api/StudentPortal/me/results').flush(
       blob([
-        {
-          examTermId: '0190f3a0-0000-7000-8000-000000000001',
-          examTermName: 'Mid Term',
-          academicYear: '2026-27',
-          subjects: [{ subject: 'Math', obtained: 80, maximum: 100, passed: true }],
-          total: 80,
-          maximum: 100,
-          percentage: 80,
-        },
+        midTerm,
       ])
     );
 
@@ -51,15 +53,7 @@ describe('StudentResultsPage', () => {
     fixture.detectChanges();
     http.expectOne('/api/StudentPortal/me/results').flush(
       blob([
-        {
-          examTermId: '0190f3a0-0000-7000-8000-000000000001',
-          examTermName: 'Mid Term',
-          academicYear: '2026-27',
-          subjects: [{ subject: 'Math', obtained: 80, maximum: 100, passed: true }],
-          total: 80,
-          maximum: 100,
-          percentage: 80,
-        },
+        midTerm,
       ])
     );
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);

@@ -57,11 +57,6 @@ public class GetMyChildResultPdfQueryHandler
             .SingleOrDefault(t => t.ExamTermId == request.ExamTermId)
             ?? throw new NotFoundException(request.ExamTermId.ToString(), "PublishedResult");
 
-        var studentName = await _context.UserDetails.AsNoTracking()
-            .Where(u => u.Id == studentId)
-            .Select(u => u.FirstName + " " + u.LastName)
-            .SingleAsync(cancellationToken);
-
-        return (_renderer.Render(new PublishedResultPdfModel(studentName.Trim(), term)), $"report-card-{term.ExamTermName}.pdf");
+        return await PublishedResultPdf.RenderAsync(_context, _renderer, studentId, term, cancellationToken);
     }
 }

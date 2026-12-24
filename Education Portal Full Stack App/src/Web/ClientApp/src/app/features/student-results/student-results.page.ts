@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { problemMessages } from '../../core/http/problem-details';
-import { saveFile } from '../../shared/files/save-file';
+import { saveDownload } from '../../shared/files/save-file';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -40,10 +40,12 @@ export class StudentResultsPage {
   /** Downloads one published term as a report card PDF (EDP-64). */
   protected downloadResult(term: MyTermResultDto): void {
     this.pdfError.set(null);
-    this.studentPortal.getMyPublishedResultPdf(term.examTermId).subscribe({
-      next: (file) => saveFile(document, file.data, `report-card-${term.examTermName}.pdf`),
-      error: (error: unknown) => this.pdfError.set(problemMessages(error)[0]),
-    });
+    saveDownload(
+      document,
+      this.studentPortal.getMyPublishedResultPdf(term.examTermId),
+      `report-card-${term.examTermName}.pdf`,
+      (error: unknown) => this.pdfError.set(problemMessages(error)[0]),
+    );
   }
 
   protected percentage(value: number): string {

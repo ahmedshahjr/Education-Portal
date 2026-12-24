@@ -40,15 +40,7 @@ public class GetMyPublishedResultsTests : TestBase
     public async Task ShouldShowAStudentOnlyTheirOwnApprovedMarksInAPublishedTerm()
     {
         var setUp = await SetUpAsync("Student Results", "student-results.localhost");
-        var termId = await CreateTermAsync(setUp);
-        var paperId = await CreatePaperAsync(setUp, termId);
-        var assessmentId = (await TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = paperId })).AssessmentId;
-        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 80m });
-        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Sara, Value = 35m });
-        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
-        AsPrincipal(setUp);
-        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
-        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        await PublishTermAsync(setUp, aliScore: 80m, saraScore: 35m);
 
         AsStudent(setUp, setUp.Ali);
         var mine = await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery());
@@ -92,14 +84,7 @@ public class GetMyPublishedResultsTests : TestBase
     public async Task ShouldDrawTheStudentsOwnPublishedTermAsAReportCardPdf()
     {
         var setUp = await SetUpAsync("Student Report Card", "student-report-card.localhost");
-        var termId = await CreateTermAsync(setUp);
-        var paperId = await CreatePaperAsync(setUp, termId);
-        var assessmentId = (await TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = paperId })).AssessmentId;
-        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 80m });
-        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
-        AsPrincipal(setUp);
-        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
-        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        var termId = await PublishTermAsync(setUp, aliScore: 80m);
 
         AsStudent(setUp, setUp.Ali);
         var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyPublishedResultPdfQuery { ExamTermId = termId });
@@ -125,6 +110,25 @@ public class GetMyPublishedResultsTests : TestBase
         AsPrincipal(setUp);
         await Should.ThrowAsync<NotFoundException>(() =>
             TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyPublishedResultPdfQuery { ExamTermId = termId }));
+    }
+
+    /// <summary>Creates a term with one paper, records the scores, submits, approves and publishes it. Returns the term's id.</summary>
+    private static async Task<Guid> PublishTermAsync(Setup setUp, decimal aliScore, decimal? saraScore = null)
+    {
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId);
+        var assessmentId = (await TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = paperId })).AssessmentId;
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = aliScore });
+        if (saraScore is { } sara)
+        {
+            await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Sara, Value = sara });
+        }
+
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        return termId;
     }
 
     private static void AsPrincipal(Setup setUp) => TestApp.RunAsExistingUser(setUp.School.Id, setUp.PrincipalId, [Roles.Administrator]);
