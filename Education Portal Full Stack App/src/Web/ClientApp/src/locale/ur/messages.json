@@ -3357,6 +3357,12 @@
     "transport.driver.cleared": "منظور شدہ",
     "transport.driver.expiringSoon": "جلد ختم ہونے والا",
     "transport.driver.expired": "اجازت نامے کی میعاد ختم: بلاک",
-    "transport.column.driver": "ڈرائیور کا اجازت نامہ"
+    "transport.column.driver": "ڈرائیور کا اجازت نامہ",
+    "communication.anyGrade": "کوئی بھی کلاس کی سطح",
+    "communication.fieldGrade": "کلاس کی سطح",
+    "communication.anyRole": "کوئی بھی کردار",
+    "communication.fieldCampus": "کیمپس",
+    "communication.allCampuses": "تمام کیمپس",
+    "communication.fieldRole": "کردار"
   }
 }

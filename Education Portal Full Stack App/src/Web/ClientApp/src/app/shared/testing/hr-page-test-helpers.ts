@@ -1,9 +1,10 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
+import { vi } from 'vitest';
 import { settle } from './http-test-helpers';
 
 /** A JSON response body for HttpTestingController.flush. */
@@ -28,13 +29,25 @@ export async function renderHrPage<T>(page: Type<T>, grants: string[], listUrlPr
   TestBed.inject(RightsService).load().subscribe();
   const http = TestBed.inject(HttpTestingController);
   http.expectOne('/api/Users/me/rights').flush(json(hrRights(...grants)));
-  await new Promise((resolve) => setTimeout(resolve, 20));
   const fixture: ComponentFixture<T> = TestBed.createComponent(page);
   fixture.detectChanges();
-  http.expectOne('/api/Campuses').flush(json([{ id: campusId, name: 'Main campus' }]));
-  http.expectOne((r) => r.url.startsWith('/api/UserDetails')).flush(json([{ id: 'staff-1', firstName: 'Ali', lastName: 'Khan' }]));
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  http.expectOne((r) => r.url.startsWith(listUrlPrefix)).flush(json(rows));
+  await answerWhenRequested(http, (r) => r.url === '/api/Campuses', json([{ id: campusId, name: 'Main campus' }]));
+  await answerWhenRequested(http, (r) => r.url.startsWith('/api/UserDetails'), json([{ id: 'staff-1', firstName: 'Ali', lastName: 'Khan' }]));
+  await answerWhenRequested(http, (r) => r.url.startsWith(listUrlPrefix), json(rows));
   await settle(fixture);
   return { fixture, http };
+}
+
+/**
+ * Answers the request the page makes once it has run its start-up code. A fixed wait is not enough under a loaded test run,
+ * so this waits until the request exists, then flushes it with the body.
+ */
+async function answerWhenRequested(http: HttpTestingController, match: (req: HttpRequest<unknown>) => boolean, body: unknown): Promise<void> {
+  await vi.waitFor(() => {
+    const requests = http.match(match);
+    if (requests.length === 0) {
+      throw new Error('request not made yet');
+    }
+    requests.forEach((request) => request.flush(body));
+  });
 }

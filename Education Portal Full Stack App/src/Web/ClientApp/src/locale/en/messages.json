@@ -3373,6 +3373,12 @@
     "transport.driver.cleared": "Cleared",
     "transport.driver.expiringSoon": "Expiring soon",
     "transport.driver.expired": "Clearance expired: blocked",
-    "transport.column.driver": "Driver clearance"
+    "transport.column.driver": "Driver clearance",
+    "communication.anyGrade": "Any class level",
+    "communication.fieldGrade": "Class level",
+    "communication.anyRole": "Any role",
+    "communication.fieldCampus": "Campus",
+    "communication.allCampuses": "All campuses",
+    "communication.fieldRole": "Role"
   }
 }
