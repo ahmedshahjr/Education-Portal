@@ -1264,6 +1264,7 @@
     "import.check": "تحقق من الملف",
     "import.column": "العمود",
     "import.done": "تم استيراد {$INTERPOLATION} طالبًا.",
+    "import.doneDetail": "ربط {$INTERPOLATION} بأسرة شقيق، وأُنشئ {$INTERPOLATION_1} تسجيلًا.",
     "import.err.admissionBeforeBirth": "لا يمكن أن يسبق تاريخ القبول تاريخ الميلاد.",
     "import.err.admissionTooFar": "تاريخ القبول بعيد جدًا في المستقبل.",
     "import.err.age": "يجب أن يكون عمر الطالب من {$INTERPOLATION} إلى {$INTERPOLATION_1} سنة في تاريخ القبول.",

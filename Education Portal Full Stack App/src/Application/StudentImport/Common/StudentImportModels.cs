@@ -7,4 +7,6 @@ public sealed record StudentImportRowError(int RowNumber, string Column, string 
 public sealed record StudentImportPreviewDto(int TotalRows, int ValidRows, IReadOnlyList<StudentImportRowError> Errors);
 
 /// <summary>The result of a commit: how many students were created and the batch id the audit log refers to.</summary>
-public sealed record StudentImportCommitDto(Guid BatchId, int ImportedCount);
+/// <summary>The result of a committed import: how many students were created, how many were linked to an existing
+/// household of a sibling, and how many initial enrolments were made (EDP-32, step 3).</summary>
+public sealed record StudentImportCommitDto(Guid BatchId, int ImportedCount, int HouseholdsLinked, int EnrolmentsCreated);

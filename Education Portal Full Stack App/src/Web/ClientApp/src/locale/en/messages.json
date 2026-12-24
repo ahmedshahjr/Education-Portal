@@ -1283,6 +1283,7 @@
     "import.check": "Check the file",
     "import.column": "Column",
     "import.done": "Imported {$INTERPOLATION} students.",
+    "import.doneDetail": "{$INTERPOLATION} linked to a sibling's household, {$INTERPOLATION_1} enrolments created.",
     "import.err.admissionBeforeBirth": "The admission date cannot be before the birth date.",
     "import.err.admissionTooFar": "The admission date is too far ahead.",
     "import.err.age": "The student must be {$INTERPOLATION} to {$INTERPOLATION_1} years old on the admission date.",
