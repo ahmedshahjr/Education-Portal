@@ -68,6 +68,8 @@ const enrolCardWith = async (offerings: unknown[], documents: unknown[] = []) =>
   await vi.waitFor(() => expect(page['openEnquiries']().map((e: { id: string }) => e.id)).toEqual(['e-1']));
   page['startEnrol']();
   page['pickEnquiry']('e-1');
+  // The admission form (EDP-29): the rest of the child's form, which the enquiry does not hold.
+  page['enrolForm'].patchValue({ gender: 'Female', dateOfBirth: '2015-04-01', fatherName: 'Imran Khan', nationality: 'Pakistani', address: '1 Test Road', city: 'Lahore', guardianPhone: '+923001234567' });
   http.expectOne('/api/Admissions/enquiries/e-1/documents').flush(json(documents));
   http.expectOne((req) => req.url.startsWith('/api/ClassOfferings')).flush(json(offerings));
   await vi.waitFor(() => expect(page['offerings']().length + page['fullOfferings']().length).toBeGreaterThan(0));
