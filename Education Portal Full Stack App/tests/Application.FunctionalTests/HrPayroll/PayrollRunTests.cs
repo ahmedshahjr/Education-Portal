@@ -78,6 +78,7 @@ public class PayrollRunTests : TestBase
         // The loan is still open until a second person approves the run.
         var loanBefore = (await LoansAsync(campus)).ShouldHaveSingleItem();
         loanBefore.Installments.Single(i => i.Number == 1).IsRecovered.ShouldBeFalse();
+        loanBefore.Installments.Single(i => i.Number == 1).PayrollMonth.ShouldBe(FebruaryFirst);
 
         AsApprover(school);
         await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
@@ -88,6 +89,8 @@ public class PayrollRunTests : TestBase
         approved.ApprovedAt.ShouldNotBeNull();
         var loanAfter = (await LoansAsync(campus)).ShouldHaveSingleItem();
         loanAfter.Installments.Single(i => i.Number == 1).IsRecovered.ShouldBeTrue();
+        loanAfter.Installments.Single(i => i.Number == 1).PayrollMonth.ShouldBe(FebruaryFirst);
+        loanAfter.Installments.Single(i => i.Number == 2).PayrollMonth.ShouldBeNull();
         loanAfter.RemainingBalance.ShouldBe(200m);
 
         // An approved run is final: it cannot be approved again.

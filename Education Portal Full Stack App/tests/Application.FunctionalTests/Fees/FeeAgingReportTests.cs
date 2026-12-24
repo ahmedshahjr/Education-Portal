@@ -15,19 +15,21 @@ namespace EducationPortal.Application.FunctionalTests.Fees;
 public class FeeAgingReportTests : TestBase
 {
     [Test]
-    public async Task ShouldReportOverdueBalancesInTheBucketsAndLeaveOutPaidOnes()
+    public async Task ShouldReportOneRowPerStudentWithTheBalanceInItsBucketAndLeaveOutPaidOnes()
     {
         var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Aging Buckets", "aging-buckets.localhost");
-        await CollectFeePaymentTests.AdmitAsync("Ali", "Khan", "+15555550701", "Class 1", campus);
+        var student = await CollectFeePaymentTests.AdmitAsync("Ali", "Khan", "+15555550701", "Class 1", campus);
         var overdue = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
 
         var report = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery());
 
         report.Rows.Count.ShouldBe(1);
-        report.Rows[0].InvoiceId.ShouldBe(overdue.Id);
-        report.Rows[0].Balance.ShouldBe(1000m);
-        report.Rows[0].Bucket.ShouldBe(FeeAgingReportBuilder.Bucket61Plus);
-        report.Rows[0].DaysPastDue.ShouldBeGreaterThan(90);
+        report.Rows[0].StudentId.ShouldBe(student);
+        report.Rows[0].Overdue61Plus.ShouldBe(1000m);
+        report.Rows[0].Current.ShouldBe(0m);
+        report.Rows[0].Overdue1To30.ShouldBe(0m);
+        report.Rows[0].Overdue31To60.ShouldBe(0m);
+        report.Rows[0].Total.ShouldBe(1000m);
         report.Buckets.Count.ShouldBe(4);
         var oldest = report.Buckets.Single(b => b.Bucket == FeeAgingReportBuilder.Bucket61Plus);
         oldest.Count.ShouldBe(1);
@@ -62,13 +64,12 @@ public class FeeAgingReportTests : TestBase
     {
         var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Aging Export", "aging-export.localhost");
         await CollectFeePaymentTests.AdmitAsync("Sami", "Rafi", "+15555550703", "Class 1", campus);
-        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
 
         var csv = await TestApp.SendAsync<string>(new ExportFeeAgingReportQuery());
 
-        csv.ShouldStartWith("Invoice,Campus,Due date,Days past due,Bucket,Balance\r\n");
-        csv.ShouldContain(invoice.Number);
-        csv.ShouldContain(",61+,1000.00");
+        csv.ShouldStartWith("Student number,Section,Current,1-30,31-60,61+,Total\r\n");
+        csv.ShouldContain(",0.00,0.00,0.00,1000.00,1000.00");
     }
 
     [Test]
@@ -94,15 +95,20 @@ public class FeeAgingReportTests : TestBase
     }
 
     [Test]
-    public async Task ShouldSumBalancesNotYetDueInTheCurrentBucketWithoutListingThem()
+    public async Task ShouldPutBalancesNotYetDueInTheCurrentBucketAndAddOneStudentsBalancesTogether()
     {
         var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Aging Current", "aging-current.localhost");
-        await CollectFeePaymentTests.AdmitAsync("Noor", "Saad", "+15555550702", "Class 1", campus);
+        var student = await CollectFeePaymentTests.AdmitAsync("Noor", "Saad", "+15555550702", "Class 1", campus);
+        await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
         await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2027-06");
 
         var report = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery());
 
-        report.Rows.ShouldBeEmpty();
+        report.Rows.Count.ShouldBe(1);
+        report.Rows[0].StudentId.ShouldBe(student);
+        report.Rows[0].Current.ShouldBe(1000m);
+        report.Rows[0].Overdue61Plus.ShouldBe(1000m);
+        report.Rows[0].Total.ShouldBe(2000m);
         var current = report.Buckets.Single(b => b.Bucket == FeeAgingReportBuilder.BucketCurrent);
         current.Count.ShouldBe(1);
         current.Amount.ShouldBe(1000m);

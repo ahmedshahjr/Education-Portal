@@ -105,6 +105,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<ExitClearance> ExitClearances => Set<ExitClearance>();
 
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+    public DbSet<PayrollLoanRecovery> PayrollLoanRecoveries => Set<PayrollLoanRecovery>();
     public DbSet<PayrollLine> PayrollLines => Set<PayrollLine>();
 
     public DbSet<PayrollPosting> PayrollPostings => Set<PayrollPosting>();
