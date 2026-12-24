@@ -67,6 +67,21 @@ public class ParentChildLeaveRequestTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseCancellingALeaveRequestFromAnAccountThatIsNotItsRequester()
+    {
+        var setUp = await ParentFixtures.SetUpAsync("Parent Leave Stranger", "parent-leave-stranger.localhost", ParentFixtures.ModulesWithParentCommunication);
+        var leaveId = await ParentFixtures.ApplyLeaveForAliAsync(setUp);
+
+        // A signed-in account with no parent or staff record of its own cannot withdraw another person's request.
+        await TestApp.RunAsUserAsync(setUp.School.Id, "stranger@parent-leave-stranger.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new CancelStudentLeaveCommand { LeaveRequestId = leaveId }));
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var request = (await TestApp.SendAsync<IReadOnlyList<MyChildLeaveRequestDto>>(new GetMyChildLeaveRequestsQuery { StudentId = setUp.AliId })).ShouldHaveSingleItem();
+        request.Status.ShouldBe(LeaveStatus.Pending);
+    }
+
+    [Test]
     public async Task ShouldRefuseCancellingALeaveRequestThatTheStaffAlreadyDecided()
     {
         var setUp = await ParentFixtures.SetUpAsync("Parent Leave Decided", "parent-leave-decided.localhost", ParentFixtures.ModulesWithParentCommunication);

@@ -45,7 +45,8 @@ public class CreateLedgerAccountCommandValidator : AbstractValidator<CreateLedge
             .WithMessage(_ => ValidationMessages.AccountCodeFormat);
         RuleFor(c => c.Name)
             .NotEmpty()
-            .MaximumLength(LedgerAccount.NameMaxLength);
+            .MaximumLength(LedgerAccount.NameMaxLength)
+            .Must(name => !string.IsNullOrWhiteSpace(name)).WithMessage(_ => ValidationMessages.TextMustNotBeBlank);
         RuleFor(c => c.Type).IsInEnum();
     }
 }

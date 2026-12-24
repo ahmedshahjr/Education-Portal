@@ -57,7 +57,7 @@ public class GetHostelBedAllocationsQueryHandler
             .Join(_context.UserDetails, x => x.Allocation.StudentUserDetailsId, u => u.Id, (x, u) => new { x.Allocation, x.RoomPublicId, StudentPublicId = u.PublicId })
             .OrderBy(x => x.Allocation.EndedOn == null ? 0 : 1)
             .ThenByDescending(x => x.Allocation.StartedOn)
-            .Select(x => new HostelBedAllocationDto(x.Allocation.PublicId, x.RoomPublicId, x.StudentPublicId, x.Allocation.StartedOn, x.Allocation.EndedOn))
+            .Select(x => new HostelBedAllocationDto(x.Allocation.PublicId, x.RoomPublicId, x.StudentPublicId, x.Allocation.StartedOn, x.Allocation.EndedOn, x.Allocation.EndReason))
             .ToListAsync(cancellationToken);
     }
 }

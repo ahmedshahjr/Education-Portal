@@ -11,11 +11,12 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/componen
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { CampusesClient, HostelBedAllocationDto, HostelBuildingDto, HostelClient, HostelRoomDto, StudentsClient } from '../../web-api-client';
+import { CampusesClient, HostelBedAllocationDto, HostelBedEndReason, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, SchoolGenderPolicy, StudentsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { HostelBedData, HostelBedDialog, HostelStudentOption } from './hostel-bed.dialog';
 import { HostelFormData, HostelFormDialog } from './hostel-form.dialog';
-import { genderPolicyText } from './hostel.logic';
+import { HostelWardenData, HostelWardenDialog } from './hostel-warden.dialog';
+import { GENDER_POLICIES, genderPolicyText } from './hostel.logic';
 
 /** A room row with the number of beds in use, counted from its open allocations. */
 export interface HostelRoomRow {
@@ -26,12 +27,31 @@ export interface HostelRoomRow {
   readonly occupied: number;
 }
 
+/** The status of a bed in the boarders list: active, transferred, checked out, or ended before the reason was recorded. */
+export function bedStatusText(bed: Pick<HostelBedRow, 'endedOn' | 'endReason'>): string {
+  if (bed.endedOn === null) {
+    return $localize`:@@hostel.status.active:Active`;
+  }
+  switch (bed.endReason) {
+    case HostelBedEndReason.Transferred:
+      return $localize`:@@hostel.status.transferred:Transferred`;
+    case HostelBedEndReason.CheckedOut:
+      return $localize`:@@hostel.status.checkedOut:Checked out`;
+    default:
+      return $localize`:@@hostel.status.ended:Ended`;
+  }
+}
+
 /** An open bed of the picked room, with the student's name. */
 export interface HostelBedRow {
   readonly id: string;
   readonly studentId: string;
   readonly studentName: string;
   readonly startedOn: string;
+  /** Null while the bed is open; the day it ended otherwise. */
+  readonly endedOn: string | null;
+  /** Why the bed ended. Null while open, and for beds that ended before the reason was recorded. */
+  readonly endReason: string | null;
 }
 
 /**
@@ -60,10 +80,34 @@ export class HostelPage implements OnInit {
   readonly loading = signal(false);
   readonly roomId = signal<string | null>(null);
   readonly beds = signal<readonly HostelBedRow[]>([]);
+  readonly wardens = signal<readonly HostelWardenDto[]>([]);
+  /** The names of each building's wardens, keyed by building id, for the buildings list. */
+  readonly wardenNames = signal<Readonly<Record<string, string>>>({});
+  /** The gender policy the buildings list shows, or 'all'. */
+  readonly policyFilter = signal<SchoolGenderPolicy | 'all'>('all');
+  /** The occupancy the rooms list shows. */
+  readonly occupancyFilter = signal<'all' | 'free' | 'full'>('all');
+  readonly policyOptions = GENDER_POLICIES;
+  readonly policyText = genderPolicyText;
   readonly studentOptions = signal<readonly HostelStudentOption[]>([]);
   readonly loadError = signal<string | null>(null);
 
   /** The building the room list shows, or null when none is picked. */
+  /** The buildings after the gender policy filter. */
+  readonly visibleBuildings = computed(() => {
+    const policy = this.policyFilter();
+    return policy === 'all' ? this.buildings() : this.buildings().filter((building) => building.genderPolicy === policy);
+  });
+
+  /** The rooms after the occupancy filter: rooms with a free bed, or full ones. */
+  readonly visibleRooms = computed(() => {
+    const filter = this.occupancyFilter();
+    if (filter === 'all') {
+      return this.rooms();
+    }
+    return this.rooms().filter((room) => (filter === 'free' ? room.occupied < room.bedCapacity : room.occupied >= room.bedCapacity));
+  });
+
   readonly selectedBuilding = computed(() => this.buildings().find((building) => building.id === this.buildingId()) ?? null);
 
   private readonly buildingActions = viewChild.required<TemplateRef<DataTableCellContext<HostelBuildingDto>>>('buildingActions');
@@ -73,12 +117,16 @@ export class HostelPage implements OnInit {
   buildingColumns: DataTableColumn<HostelBuildingDto>[] = [];
   roomColumns: DataTableColumn<HostelRoomRow>[] = [];
   bedColumns: DataTableColumn<HostelBedRow>[] = [];
+  wardenColumns: DataTableColumn<HostelWardenDto>[] = [
+    { key: 'warden', header: $localize`:@@hostel.column.warden:Warden`, valueFn: (w) => w.name, sortable: true },
+  ];
   private readonly bedActions = viewChild.required<TemplateRef<DataTableCellContext<HostelBedRow>>>('bedActions');
 
   ngOnInit(): void {
     this.buildingColumns = [
       { key: 'name', header: $localize`:@@hostel.column.building:Building`, valueFn: (b) => b.name, sortable: true },
       { key: 'policy', header: $localize`:@@hostel.column.genderPolicy:Gender policy`, valueFn: (b) => genderPolicyText(b.genderPolicy) },
+      { key: 'wardens', header: $localize`:@@hostel.column.wardens:Wardens`, valueFn: (b) => this.wardenNames()[b.id] ?? '' },
       { key: 'actions', header: '', cell: this.buildingActions() },
     ];
     this.roomColumns = [
@@ -91,6 +139,8 @@ export class HostelPage implements OnInit {
     this.bedColumns = [
       { key: 'student', header: $localize`:@@hostel.column.student:Student`, valueFn: (b) => b.studentName, sortable: true },
       { key: 'since', header: $localize`:@@hostel.column.since:Since`, valueFn: (b) => b.startedOn },
+      { key: 'until', header: $localize`:@@hostel.column.endedOn:Ended on`, valueFn: (b) => b.endedOn ?? '' },
+      { key: 'status', header: $localize`:@@hostel.column.status:Status`, valueFn: (b) => bedStatusText(b) },
       { key: 'actions', header: '', cell: this.bedActions() },
     ];
   }
@@ -141,6 +191,58 @@ export class HostelPage implements OnInit {
   selectBuilding(id: string | null): void {
     this.buildingId.set(id);
     this.loadRooms();
+    this.loadWardens();
+  }
+
+  /** Opens the form that names a warden of the picked building; the list reloads when one is named. */
+  openWardenDialog(): void {
+    const campusId = this.campusId();
+    const buildingId = this.buildingId();
+    if (campusId === null || buildingId === null) {
+      return;
+    }
+    const data: HostelWardenData = { buildingId, campusId };
+    this.dialog
+      .open(HostelWardenDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .afterClosed()
+      .subscribe((saved: boolean | undefined) => {
+        if (saved) {
+          this.loadWardens();
+        }
+      });
+  }
+
+  /** Fills the warden names of every listed building, so the buildings list shows them. */
+  private loadWardenNames(buildingIds: readonly string[]): void {
+    if (buildingIds.length === 0) {
+      this.wardenNames.set({});
+      return;
+    }
+    forkJoin(buildingIds.map((id) => this.hostel.getWardens(undefined, id))).subscribe({
+      next: (lists) => {
+        const names: Record<string, string> = {};
+        buildingIds.forEach((id, index) => {
+          names[id] = lists[index].map((warden) => warden.name).join(', ');
+        });
+        this.wardenNames.set(names);
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  private loadWardens(): void {
+    const buildingId = this.buildingId();
+    if (buildingId === null) {
+      this.wardens.set([]);
+      return;
+    }
+    this.hostel.getWardens(undefined, buildingId).subscribe({
+      next: (wardens) => {
+        this.wardens.set(wardens);
+        this.wardenNames.update((names) => ({ ...names, [buildingId]: wardens.map((warden) => warden.name).join(', ') }));
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
   }
 
   openBuildingForm(building: HostelBuildingDto | null): void {
@@ -219,12 +321,14 @@ export class HostelPage implements OnInit {
       next: (allocations: HostelBedAllocationDto[]) => {
         this.beds.set(
           allocations
-            .filter((allocation) => !allocation.endedOn)
             .map((allocation) => ({
               id: allocation.id,
               studentId: allocation.studentId,
               studentName: this.studentOptions().find((option) => option.id === allocation.studentId)?.name ?? '',
               startedOn: dateKey(fromApiDate(allocation.startedOn)),
+              endedOn: allocation.endedOn ? dateKey(fromApiDate(allocation.endedOn)) : null,
+              // The client types the nullable enum as a wrapper class, but the JSON value is the enum name (a string).
+              endReason: (allocation.endReason as unknown as string | null | undefined) ?? null,
             })),
         );
       },
@@ -243,6 +347,7 @@ export class HostelPage implements OnInit {
       next: (buildings) => {
         this.buildings.set(buildings);
         this.loading.set(false);
+        this.loadWardenNames(buildings.map((building) => building.id));
       },
       error: (error: unknown) => {
         this.loading.set(false);

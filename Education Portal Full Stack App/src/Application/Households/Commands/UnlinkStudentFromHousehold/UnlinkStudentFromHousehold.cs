@@ -37,10 +37,12 @@ public class UnlinkStudentFromHouseholdCommandValidator : AbstractValidator<Unli
 public class UnlinkStudentFromHouseholdCommandHandler
 {
     private readonly IApplicationDbContext _context;
+    private readonly ISecurityAuditLog _auditLog;
 
-    public UnlinkStudentFromHouseholdCommandHandler(IApplicationDbContext context)
+    public UnlinkStudentFromHouseholdCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog)
     {
         _context = context;
+        _auditLog = auditLog;
     }
 
     public async Task Handle(UnlinkStudentFromHouseholdCommand request, CancellationToken cancellationToken)
@@ -59,5 +61,10 @@ public class UnlinkStudentFromHouseholdCommandHandler
 
         profile.RemoveFromHousehold(request.Reason);
         await _context.SaveChangesAsync(cancellationToken);
+        await _auditLog.WriteAsync(
+            SecurityAuditEventType.HouseholdStudentUnlinked,
+            SecurityAuditOutcome.Success,
+            targetType: nameof(StudentProfile),
+            details: $"household={request.HouseholdId:D} student={request.StudentId:D}");
     }
 }

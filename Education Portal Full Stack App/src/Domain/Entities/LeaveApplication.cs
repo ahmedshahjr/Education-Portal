@@ -92,11 +92,33 @@ public class LeaveApplication : BaseAuditableEntity, ITenantOwned
 
     public string? DecisionRemarks { get; private set; }
 
+    /// <summary>Why an approved leave was cancelled (EDP-57). Null until it is cancelled.</summary>
+    public string? CancellationReason { get; private set; }
+
     /// <summary>Approves a pending request. A decided request cannot be decided again.</summary>
     public void Approve(string? remarks) => Decide(LeaveStatus.Approved, remarks);
 
     /// <summary>Rejects a pending request. A decided request cannot be decided again.</summary>
     public void Reject(string? remarks) => Decide(LeaveStatus.Rejected, remarks);
+
+    /// <summary>Cancels an approved leave with a reason (EDP-57). The record and its days stay; nothing is deleted.</summary>
+    public void Cancel(string reason)
+    {
+        if (Status != LeaveStatus.Approved)
+        {
+            throw new InvalidOperationException("Only an approved leave can be cancelled.");
+        }
+
+        var trimmed = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (trimmed is null)
+        {
+            throw new ArgumentException("A reason is needed to cancel a leave.", nameof(reason));
+        }
+
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, DecisionRemarksMaxLength, nameof(reason));
+        Status = LeaveStatus.Cancelled;
+        CancellationReason = trimmed;
+    }
 
     private void Decide(LeaveStatus status, string? remarks)
     {

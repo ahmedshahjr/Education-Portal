@@ -23,4 +23,5 @@ public record AdmissionEnquiryDto(
     DateTimeOffset? ContactedAt,
     DateTimeOffset? ClosedAt,
     Guid? AssignedOfficerId,
+    string? AssignedOfficerName,
     DateTimeOffset? NextFollowUpAt);

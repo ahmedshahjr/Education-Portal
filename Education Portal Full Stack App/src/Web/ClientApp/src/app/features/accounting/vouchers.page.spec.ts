@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
@@ -60,7 +61,7 @@ describe('VouchersPage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(VouchersPage);
@@ -109,6 +110,17 @@ describe('VouchersPage', () => {
     fixture.detectChanges();
 
     expect(page['errors']()[0]).toContain('must be equal');
+    http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('refuses a narration that is only spaces before any request is sent', async () => {
+    await answerInitialLoad(http, []);
+
+    const page = fixture.componentInstance;
+    page['form'].patchValue({ narration: '   ' });
+
+    expect(page['form'].controls.narration.hasError('pattern')).toBe(true);
+    expect(page['form'].controls.narration.valid).toBe(false);
     http.expectNone((r) => r.method === 'POST');
   });
 
