@@ -59,9 +59,7 @@ public class CancelLeaveCommandHandler
         var leaveId = await _context.LeaveApplications.Where(l => l.SchoolId == schoolId).ResolveIdAsync(request.LeaveId, cancellationToken);
         var leave = await _context.LeaveApplications.FirstAsync(l => l.Id == leaveId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(leave.CampusId, ModuleCode.HrPayroll, AccessRight.Approve, cancellationToken);
-        // A closed period always starts on the first day of the campus and runs up to its cutoff, so the start day decides for
-        // every day of the leave: if it is open, every later day is open too.
-        await DataLockRules.EnsureOpenAsync(_context, _clock, leave.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, leave.StartDate, cancellationToken);
+        await DataLockRules.EnsureOpenRangeAsync(_context, _clock, leave.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, leave.StartDate, leave.EndDate, cancellationToken);
 
         leave.Cancel(request.Reason, _user.Id ?? string.Empty, _clock.GetUtcNow());
         await _context.SaveChangesAsync(cancellationToken);

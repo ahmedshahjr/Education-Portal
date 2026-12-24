@@ -202,6 +202,23 @@ public class LeaveApplicationTests : TestBase
     }
 
     [Test]
+    public async Task ShouldAllowCancelWhenEveryDayOfTheLeaveIsAfterTheCutoff()
+    {
+        var school = await SetUpSchoolAsync("Leave Cancel Open", "leave-cancel-open.localhost", ModuleCode.DataLocks);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Maha", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var leave = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Annual, StartDate = Today.AddDays(-6), EndDate = Today.AddDays(-5), Reason = "Trip." });
+        await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = leave, Approve = true });
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.HrStaffAttendanceAndLeaves, CutoffDate = Today.AddDays(-10) });
+
+        await TestApp.SendAsync(new CancelLeaveCommand { LeaveId = leave, Reason = "Changed plans." });
+        var row = (await TestApp.SendAsync<IReadOnlyList<LeaveApplicationDto>>(new GetLeaveApplicationsQuery { CampusId = campus })).ShouldHaveSingleItem();
+        row.Status.ShouldBe(LeaveStatus.Cancelled);
+    }
+
+    [Test]
     public async Task ShouldRefuseCancelWhileTheLeaveDaysAreInAClosedPeriod()
     {
         var school = await SetUpSchoolAsync("Leave Cancel Lock", "leave-cancel-lock.localhost", ModuleCode.DataLocks);
