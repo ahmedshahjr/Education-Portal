@@ -22,7 +22,7 @@ const detail = {
 };
 
 /** Renders the route page for one route id and answers its detail request with `body`, or with `status` when it is refused. */
-async function render(body: unknown = detail, status = 200) {
+async function render(body: unknown = detail, status = 200, seats: unknown[] = []) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -39,6 +39,12 @@ async function render(body: unknown = detail, status = 200) {
   const request = http.expectOne(`/api/Transport/routes/${ROUTE}`);
   if (status === 200) {
     request.flush(blob(body));
+    // The body is read asynchronously, so the seat request is made a little later.
+    await vi.waitFor(() => http.expectOne(`/api/Transport/routes/${ROUTE}/allocations`).flush(blob(seats)));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.componentInstance.seats().length).toBe(seats.length);
+    });
   } else {
     request.flush(blob({ title: 'Not found' }), { status, statusText: 'Not Found' });
   }
@@ -61,6 +67,16 @@ describe('TransportRoutePage (integration)', () => {
     expect(rows[0]).toContain('07:10');
     expect(rows[1]).toContain('South gate');
     expect(rows[1]).toContain('07:40');
+  });
+
+  it('lists the students with a seat on the route, in stop order', async () => {
+    const { element } = await render(detail, 200, [
+      { id: '0190f3a0-0000-7000-8000-000000000050', studentId: '0190f3a0-0000-7000-8000-000000000051', studentName: 'Amna Nadeem', stopId: '0190f3a0-0000-7000-8000-000000000041', stopName: 'North gate', startedOn: '2026-12-01' },
+    ]);
+
+    expect(element.querySelector('#transport-route-passengers')?.textContent).toContain('Passengers');
+    expect(element.textContent).toContain('Amna Nadeem');
+    expect(element.textContent).toContain('North gate');
   });
 
   it('says the route could not be found when the server refuses it', async () => {
