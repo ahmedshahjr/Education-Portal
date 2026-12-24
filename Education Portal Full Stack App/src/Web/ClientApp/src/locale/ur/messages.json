@@ -708,6 +708,8 @@
     "dashboard.kpi.feesCollected": "وصول شدہ فیس",
     "dashboard.kpi.defaulters61Plus": "60 دن سے زائد تاخیر والی فیس",
     "dashboard.kpi.feesBilled": "بل شدہ فیس",
+    "dashboard.kpi.cashBankPosition": "نقد اور بینک میں رقم",
+    "dashboard.kpi.profitAndLoss": "مدت کا منافع",
     "dashboard.kpi.attendanceRate": "آج کی حاضری (%)",
     "dashboard.kpi.periodFrom": "از",
     "dashboard.kpi.periodTo": "تک",

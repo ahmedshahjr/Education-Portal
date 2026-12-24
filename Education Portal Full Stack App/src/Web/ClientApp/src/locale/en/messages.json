@@ -724,6 +724,8 @@
     "dashboard.kpi.feesCollected": "Fees collected",
     "dashboard.kpi.defaulters61Plus": "Fees over 60 days overdue",
     "dashboard.kpi.feesBilled": "Fees billed",
+    "dashboard.kpi.cashBankPosition": "Cash and bank position",
+    "dashboard.kpi.profitAndLoss": "Profit for the period",
     "dashboard.kpi.attendanceRate": "Attendance today (%)",
     "dashboard.kpi.periodFrom": "From",
     "dashboard.kpi.periodTo": "To",
