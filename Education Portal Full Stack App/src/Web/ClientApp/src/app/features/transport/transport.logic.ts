@@ -41,6 +41,11 @@ export function calendarDateText(value: Date | null | undefined): string {
 }
 
 /** The driver clearance state of a vehicle, in words for the vehicle list (EDP-71). The server works it out from HR's clearances. */
+/** The conductor's compliance in words: the same clearances as a driver, with its own "no conductor" text (EDP-71). */
+export function conductorStatusText(status: DriverCompliance): string {
+  return status === DriverCompliance.NoDriver ? $localize`:@@transport.conductor.none:No conductor set` : driverStatusText(status);
+}
+
 export function driverStatusText(status: DriverCompliance): string {
   switch (status) {
     case DriverCompliance.NoDriver:
