@@ -5,6 +5,7 @@ using EducationPortal.Application.Transport.Commands.AssignVehicleDriver;
 using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
 using EducationPortal.Application.Transport.Commands.ReportRouteDelay;
+using EducationPortal.Application.Transport.Commands.UpdateTransportRoute;
 using EducationPortal.Application.Transport.Common;
 using EducationPortal.Application.Transport.Queries.GetTransportRouteDetail;
 using EducationPortal.Application.Transport.Queries.GetTransportRoutes;
@@ -29,6 +30,7 @@ public class TransportController(
     AssignRouteVehicleCommandHandler assignRouteVehicle,
     AllocateStudentToStopCommandHandler allocateStudent,
     AssignVehicleDriverCommandHandler assignDriver,
+    UpdateTransportRouteCommandHandler updateRoute,
     ReportRouteDelayCommandHandler reportDelay) : ApiControllerBase
 {
     [HttpGet("vehicles")]
@@ -92,6 +94,18 @@ public class TransportController(
         var request = command with { SchoolId = schoolId, RouteId = id };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await addRouteStop.Handle(request, cancellationToken));
+    }
+
+    [HttpPut("routes/{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Rename a route")]
+    [EndpointDescription("Renames a route of the school. Names stay unique per campus. Needs the Transport module and the Edit right.")]
+    public async Task<IActionResult> RenameRoute(Guid? schoolId, Guid id, UpdateTransportRouteCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, RouteId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await updateRoute.Handle(request, cancellationToken);
+        return NoContent();
     }
 
     [HttpPut("routes/{id:guid}/vehicle")]

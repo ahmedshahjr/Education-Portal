@@ -47,6 +47,19 @@ public class TransportRoute : BaseAuditableEntity, ITenantOwned
     /// <summary>The vehicle that runs the route. Its seat count caps the route's allocations; <c>null</c> until one is assigned.</summary>
     public int? VehicleId { get; private set; }
 
+    /// <summary>Changes the route's name, with the same rules as a new route. The caller checks that the name is free on the campus.</summary>
+    public void Rename(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("A route needs a name.", nameof(name));
+        }
+
+        var trimmedName = name.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmedName.Length, NameMaxLength, nameof(name));
+        Name = trimmedName;
+    }
+
     public void AssignVehicle(int vehicleId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(vehicleId);
