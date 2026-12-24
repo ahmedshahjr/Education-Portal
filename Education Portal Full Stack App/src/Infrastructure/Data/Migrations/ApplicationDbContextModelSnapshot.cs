@@ -4808,10 +4808,22 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CancelledBy")
+                        .HasColumnType("text");
+
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DecidedBy")
                         .HasColumnType("text");
 
                     b.Property<string>("DecisionRemarks")
@@ -4848,6 +4860,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UnpaidDays")
                         .HasColumnType("integer");
 
                     b.Property<int>("UserDetailsId")

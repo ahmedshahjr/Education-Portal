@@ -67,24 +67,8 @@ public class ApplyLeaveCommandHandler
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.Create, cancellationToken);
         var staffId = await _context.UserDetails.Where(u => u.SchoolId == schoolId).ResolveIdAsync(request.StaffId, cancellationToken);
 
-        var overlaps = await _context.LeaveApplications.AnyAsync(
-            l => l.UserDetailsId == staffId
-                && l.Status != LeaveStatus.Rejected
-                && l.StartDate <= request.EndDate
-                && l.EndDate >= request.StartDate,
-            cancellationToken);
-        if (overlaps)
-        {
-            throw new InvalidOperationException("This staff member already has leave that overlaps these days.");
-        }
-
-        var weekendDays = await LeaveCalendar.WeekendDaysAsync(_context, schoolId, cancellationToken);
-        var holidays = await LeaveCalendar.HolidayDaysAsync(_context, campusId, request.StartDate, request.EndDate, cancellationToken);
-        var billableDays = LeaveDayCounter.Count(request.StartDate, request.EndDate, weekendDays, holidays);
-        if (billableDays == 0)
-        {
-            throw new ArgumentException("The leave covers no working day, so there is nothing to apply for.");
-        }
+        await LeaveRequestRules.EnsureNoOverlapAsync(_context, staffId, request.StartDate, request.EndDate, cancellationToken);
+        var billableDays = await LeaveRequestRules.CountBillableDaysAsync(_context, schoolId, campusId, request.StartDate, request.EndDate, cancellationToken);
 
         var leave = LeaveApplication.Apply(schoolId, campusId, staffId, request.Type, request.StartDate, request.EndDate, billableDays, request.Reason);
         _context.LeaveApplications.Add(leave);
