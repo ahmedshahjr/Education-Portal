@@ -5,6 +5,7 @@ using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Commands.SetLeaveAllowance;
 using EducationPortal.Application.HrPayroll.Queries.GetLeaveApplications;
 using EducationPortal.Application.HrPayroll.Queries.GetLeaveBalance;
+using EducationPortal.Application.HrPayroll.Queries.GetMyLeaveBalance;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -18,6 +19,7 @@ public class LeaveController(
     ApplyLeaveCommandHandler applyLeave,
     DecideLeaveCommandHandler decideLeave,
     GetLeaveBalanceQueryHandler getBalance,
+    GetMyLeaveBalanceQueryHandler getMyBalance,
     SetLeaveAllowanceCommandHandler setAllowance) : ApiControllerBase
 {
     [HttpGet]
@@ -72,5 +74,15 @@ public class LeaveController(
         var request = command with { SchoolId = schoolId };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await setAllowance.Handle(request, cancellationToken));
+    }
+
+    [HttpGet("my-balance")]
+    [EndpointSummary("Read my own leave balance")]
+    [EndpointDescription("Returns the signed-in person's leave balance for each leave type in a year. The staff member is the person on the signed-in account, so no one can read another person's balance. Needs the HR and payroll module.")]
+    public async Task<ActionResult<IReadOnlyList<LeaveBalanceDto>>> GetMyBalance(int year, CancellationToken cancellationToken)
+    {
+        var query = new GetMyLeaveBalanceQuery { Year = year };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyBalance.Handle(query, cancellationToken));
     }
 }

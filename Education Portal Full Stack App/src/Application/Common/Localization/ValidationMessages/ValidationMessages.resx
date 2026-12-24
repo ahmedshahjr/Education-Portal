@@ -672,6 +672,9 @@
   <data name="StudentStatusItemsOutstanding" xml:space="preserve">
     <value>A student with a library book or a school asset still out cannot leave. Return them first.</value>
   </data>
+  <data name="StudentStatusFeesOutstanding" xml:space="preserve">
+    <value>A student who still owes fees cannot leave. Settle the fee balance first.</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>This student cannot move to that status.</value>
   </data>
@@ -1041,6 +1044,9 @@
   </data>
   <data name="HostelCapacityBelowOccupied" xml:space="preserve">
     <value>The bed capacity cannot be less than the beds in use.</value>
+  </data>
+  <data name="HostelGenderNotAllowed" xml:space="preserve">
+    <value>The student’s gender does not match the building’s gender policy.</value>
   </data>
   <data name="HostelRoomFull" xml:space="preserve">
     <value>The room has no free bed.</value>

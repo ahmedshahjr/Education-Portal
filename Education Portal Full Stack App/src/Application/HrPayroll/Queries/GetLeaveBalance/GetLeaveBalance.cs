@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -59,32 +60,6 @@ public class GetLeaveBalanceQueryHandler
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.View, cancellationToken);
         var staffId = await _context.UserDetails.Where(u => u.SchoolId == schoolId).ResolveIdAsync(request.StaffId, cancellationToken);
 
-        var yearStart = new DateOnly(request.Year, 1, 1);
-        var yearEnd = new DateOnly(request.Year, 12, 31);
-
-        var allowances = await _context.LeaveAllowances
-            .AsNoTracking()
-            .Where(a => a.UserDetailsId == staffId && a.Year == request.Year)
-            .Select(a => new { a.Type, a.Days })
-            .ToDictionaryAsync(a => a.Type, a => a.Days, cancellationToken);
-
-        var used = await _context.LeaveApplications
-            .AsNoTracking()
-            .Where(l => l.UserDetailsId == staffId
-                && l.Status == LeaveStatus.Approved
-                && l.StartDate >= yearStart
-                && l.StartDate <= yearEnd)
-            .GroupBy(l => l.Type)
-            .Select(g => new { Type = g.Key, Days = g.Sum(l => l.BillableDays) })
-            .ToDictionaryAsync(g => g.Type, g => g.Days, cancellationToken);
-
-        return Enum.GetValues<LeaveType>()
-            .Select(type =>
-            {
-                var usedDays = used.GetValueOrDefault(type);
-                var allowance = allowances.TryGetValue(type, out var days) ? (int?)days : null;
-                return new LeaveBalanceDto(type, allowance, usedDays, allowance - usedDays);
-            })
-            .ToList();
+        return await LeaveBalanceReader.ReadAsync(_context, staffId, request.Year, cancellationToken);
     }
 }
