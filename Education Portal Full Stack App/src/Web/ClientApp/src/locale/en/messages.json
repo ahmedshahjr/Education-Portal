@@ -3949,7 +3949,9 @@
     "studentDashboard.toDo": "To do",
     "studentDashboard.attendanceHeading": "Attendance by section",
     "studentDashboard.attendanceEmpty": "No attendance recorded yet.",
-    "studentDashboard.resultsHeading": "Published results"
+    "studentDashboard.resultsHeading": "Published results",
+    "studentTimetable.gridHeading": "Week timetable",
+    "studentTimetable.gridTime": "Time"
   },
   "mySelfService.attendance.heading": "My attendance, last 30 days",
   "mySelfService.attendance.empty": "No attendance is recorded for you in the last 30 days.",

@@ -3933,7 +3933,9 @@
     "studentDashboard.toDo": "لم يُسلَّم",
     "studentDashboard.attendanceHeading": "الحضور حسب الشعبة",
     "studentDashboard.attendanceEmpty": "لم يُسجَّل حضور بعد.",
-    "studentDashboard.resultsHeading": "النتائج المنشورة"
+    "studentDashboard.resultsHeading": "النتائج المنشورة",
+    "studentTimetable.gridHeading": "جدول الأسبوع",
+    "studentTimetable.gridTime": "الوقت"
   },
   "mySelfService.attendance.heading": "حضوري، آخر 30 يومًا",
   "mySelfService.attendance.empty": "لا يوجد سجل حضور لك خلال آخر 30 يومًا.",
