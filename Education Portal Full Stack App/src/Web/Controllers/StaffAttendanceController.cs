@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffAttendance;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.GetStaffAttendance;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,9 +17,9 @@ public class StaffAttendanceController(
     [HttpGet]
     [EndpointSummary("List the staff attendance register of a campus")]
     [EndpointDescription("Returns each day's attendance for a date range of at most 62 days, newest first. Needs the HR and payroll module.")]
-    public async Task<ActionResult<IReadOnlyList<StaffAttendanceDto>>> GetRegister(Guid? schoolId, Guid campusId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<StaffAttendanceDto>>> GetRegister(Guid? schoolId, Guid campusId, DateOnly from, DateOnly to, StaffTrack? track, NonTeachingDepartment? department, CancellationToken cancellationToken)
     {
-        var query = new GetStaffAttendanceQuery { SchoolId = schoolId, CampusId = campusId, From = from, To = to };
+        var query = new GetStaffAttendanceQuery { SchoolId = schoolId, CampusId = campusId, From = from, To = to, Track = track, Department = department };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getAttendance.Handle(query, cancellationToken));
     }

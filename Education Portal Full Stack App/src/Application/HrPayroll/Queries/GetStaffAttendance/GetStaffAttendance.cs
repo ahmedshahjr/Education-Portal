@@ -24,6 +24,12 @@ public record GetStaffAttendanceQuery
     public DateOnly From { get; init; }
 
     public DateOnly To { get; init; }
+
+    /// <summary>Only the staff on this track (EDP-56). Null means every track.</summary>
+    public StaffTrack? Track { get; init; }
+
+    /// <summary>Only the non-teaching staff in this department (EDP-56). Null means every department.</summary>
+    public NonTeachingDepartment? Department { get; init; }
 }
 
 public class GetStaffAttendanceQueryHandler
@@ -65,10 +71,22 @@ public class GetStaffAttendanceQueryHandler
             .Select(u => new { u.Id, u.PublicId, u.FirstName, u.LastName })
             .ToDictionaryAsync(u => u.Id, cancellationToken);
 
+        var profiles = await _context.StaffProfiles
+            .AsNoTracking()
+            .Where(p => p.CampusId == campusId && staffIds.Contains(p.UserDetailsId))
+            .Select(p => new { p.UserDetailsId, p.Track, p.Department })
+            .ToDictionaryAsync(p => p.UserDetailsId, cancellationToken);
+
+        rows = rows
+            .Where(r => request.Track is null || profiles.GetValueOrDefault(r.UserDetailsId)?.Track == request.Track)
+            .Where(r => request.Department is null || profiles.GetValueOrDefault(r.UserDetailsId)?.Department == request.Department)
+            .ToList();
+
         return rows
             .Select(r =>
             {
                 var person = staff.GetValueOrDefault(r.UserDetailsId);
+                var profile = profiles.GetValueOrDefault(r.UserDetailsId);
                 return new StaffAttendanceDto(
                     r.PublicId,
                     person?.PublicId ?? Guid.Empty,
@@ -76,7 +94,9 @@ public class GetStaffAttendanceQueryHandler
                     request.CampusId,
                     r.Date,
                     r.Status,
-                    r.Remarks);
+                    r.Remarks,
+                    profile?.Track,
+                    profile?.Department);
             })
             .OrderByDescending(d => d.Date)
             .ThenBy(d => d.StaffName, StringComparer.CurrentCultureIgnoreCase)
