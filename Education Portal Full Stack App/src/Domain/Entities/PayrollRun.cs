@@ -83,7 +83,7 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
                 throw new InvalidOperationException("The deductions of a staff member are more than their basic pay.");
             }
 
-            run._lines.Add(PayrollLine.Create(schoolId, person.UserDetailsId, person.Basic, unpaid, deducted, statutory));
+            run._lines.Add(PayrollLine.Create(schoolId, person.UserDetailsId, person.Basic, person.Allowances, unpaid, deducted, statutory));
             foreach (var due in dues)
             {
                 run._loanRecoveries.Add(PayrollLoanRecovery.Create(schoolId, due.UserDetailsId, due.InstallmentId, due.Amount));
@@ -129,6 +129,9 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
 
     public decimal TotalBasic => _lines.Sum(l => l.Basic);
 
+    /// <summary>Basic pay plus allowances: the gross the ledger debits.</summary>
+    public decimal TotalGross => _lines.Sum(l => l.Basic + l.Allowances);
+
     public decimal TotalDeductions => _lines.Sum(l => l.UnpaidLeave + l.LoanDeductions + l.StatutoryDeductions);
 
     public decimal TotalStatutoryDeductions => _lines.Sum(l => l.StatutoryDeductions);
@@ -169,7 +172,7 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
     }
 
     /// <summary>A staff member's basic pay for the month.</summary>
-    public readonly record struct StaffPay(int UserDetailsId, decimal Basic);
+    public readonly record struct StaffPay(int UserDetailsId, decimal Basic, decimal Allowances = 0m);
 
     /// <summary>A loan instalment due in the month, with the staff member who repays it.</summary>
     public readonly record struct LoanDue(int UserDetailsId, int InstallmentId, decimal Amount);

@@ -42,6 +42,7 @@ public class PayslipRendererTests
         text.ShouldContain("(Unpaid leave deduction: 33.33)");
         text.ShouldContain("(Allowances: 0.00)");
         text.ShouldContain("(Net pay: 866.67)");
+        text.ShouldContain("(Statutory deductions: 40.00)");
     }
 
     private static PayslipDto Payslip(string staffName, decimal unpaidLeave = 0m, decimal netPay = 900m) => new(
@@ -53,6 +54,7 @@ public class PayslipRendererTests
         Allowances: 0m,
         UnpaidLeave: unpaidLeave,
         LoanDeductions: 100m,
+        StatutoryDeductions: 40m,
         NetPay: netPay,
         ApprovedAt: new DateTimeOffset(2027, 2, 20, 9, 0, 0, TimeSpan.Zero));
 }

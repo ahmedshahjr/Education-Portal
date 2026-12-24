@@ -32,7 +32,7 @@ public class PayrollPosting : BaseAuditableEntity, ITenantOwned
             SchoolId = run.SchoolId,
             CampusId = run.CampusId,
             Run = run,
-            Gross = run.TotalBasic,
+            Gross = run.TotalGross,
             Deductions = run.TotalDeductions,
             StatutoryDeductions = run.TotalStatutoryDeductions,
             Net = run.TotalNet,

@@ -19,7 +19,7 @@ function run(overrides: Partial<Record<string, unknown>> = {}) {
     billingMonth: '2027-02-01',
     status: 'Draft',
     employeeCount: 2,
-    totalBasic: 1500,
+    totalGross: 1500,
     totalDeductions: 100,
     totalNet: 1400,
     canApprove: true,
@@ -151,6 +151,20 @@ describe('PayrollRunsPage (integration)', () => {
     expect(request.request.urlWithParams).toContain('format=GlobalDefault');
   });
 
+  it('offers one ZIP of all payslips for an approved run with the View right, and asks the server for it', async () => {
+    const draft = await render(['View']);
+    expect(buttonWithText(draft.element, 'Download all payslips')).toBeUndefined();
+    draft.fixture.destroy();
+
+    TestBed.resetTestingModule();
+    const { element, http } = await render(['View'], [run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' })]);
+    buttonWithText(element, 'Download all payslips')!.click();
+
+    const request = http.expectOne(`/api/PayrollRuns/${RUN}/payslips`);
+    expect(request.request.method).toBe('GET');
+    request.flush(new Blob(['zip'], { type: 'application/zip' }));
+  });
+
   it('shows the payroll lines of an opened run and a payslip button for each person once it is approved', async () => {
     const approved = run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' });
     const { fixture, element, http } = await render(['View'], [approved]);
@@ -178,7 +192,7 @@ describe('PayrollRunsPage (integration)', () => {
       json({
         ...draft,
         lines: [
-          { staffId: 'person-1', staffName: 'Hina Staff', basic: 1000, allowances: 0, unpaidLeave: 71.43, loanDeductions: 100, netPay: 828.57 },
+          { staffId: 'person-1', staffName: 'Hina Staff', basic: 1000, allowances: 0, unpaidLeave: 71.43, loanDeductions: 100, statutoryDeductions: 50, netPay: 778.57 },
         ],
       }),
     );
@@ -187,7 +201,9 @@ describe('PayrollRunsPage (integration)', () => {
     expect(element.textContent).toContain('Allowances');
     expect(element.textContent).toContain('Unpaid leave');
     expect(element.textContent).toContain('71.43');
-    expect(element.textContent).toContain('828.57');
+    expect(element.textContent).toContain('Statutory deductions');
+    expect(element.textContent).toContain('50.00');
+    expect(element.textContent).toContain('778.57');
     expect(element.textContent).toContain('Total deductions: 171.43');
   });
 

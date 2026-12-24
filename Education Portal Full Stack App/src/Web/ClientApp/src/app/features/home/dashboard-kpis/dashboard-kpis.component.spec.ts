@@ -164,8 +164,12 @@ describe('DashboardKpisComponent', () => {
   it('asks the server for the HR manager card set and shows the pending leave requests', () => {
     const labels = showCardSet('HrManager', [
       { key: 'active-staff', module: 'Staff', value: 12, byCampus: [] },
+      { key: 'teaching-staff', module: 'Staff', value: 8, byCampus: [] },
+      { key: 'non-teaching-staff', module: 'Staff', value: 4, byCampus: [] },
       { key: 'pending-leaves', module: 'HrPayroll', value: 3, byCampus: [] },
     ]);
+    expect(labels.some((text) => text.includes('Teaching staff'))).toBe(true);
+    expect(labels.some((text) => text.includes('Non-teaching staff'))).toBe(true);
     expect(labels.some((text) => text.includes('Leave requests waiting'))).toBe(true);
   });
 
@@ -176,6 +180,11 @@ describe('DashboardKpisComponent', () => {
     ]);
     expect(labels.some((text) => text.includes('Active enrolments'))).toBe(true);
     expect(labels.some((text) => text.includes('Absences today'))).toBe(true);
+  });
+
+  it('asks the server for the admissions card set and shows the open enquiries', () => {
+    const labels = showCardSet('Admissions', [{ key: 'open-enquiries', module: 'Admissions', value: 5, byCampus: [] }]);
+    expect(labels.some((text) => text.includes('Open enquiries'))).toBe(true);
   });
 
   it('shows the empty message when the user may see no card', async () => {

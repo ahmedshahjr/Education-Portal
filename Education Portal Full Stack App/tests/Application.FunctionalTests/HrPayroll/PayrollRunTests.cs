@@ -17,6 +17,7 @@ using EducationPortal.Application.HrPayroll.Queries.ExportPayrollBankFile;
 using EducationPortal.Application.HrPayroll.Queries.GetPayrollRuns;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.HrPayroll.Queries.GetPayslip;
+using EducationPortal.Application.StaffProfiles.Commands.SetStaffAllowance;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyPayslips;
 using EducationPortal.Application.StaffProfiles.Commands.DecideSalaryChange;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
@@ -68,7 +69,7 @@ public class PayrollRunTests : TestBase
             l => l.Basic.ShouldBe(1000m),
             l => l.LoanDeductions.ShouldBe(100m),
             l => l.NetPay.ShouldBe(900m));
-        draft.TotalBasic.ShouldBe(1500m);
+        draft.TotalGross.ShouldBe(1500m);
         draft.TotalDeductions.ShouldBe(100m);
         draft.TotalNet.ShouldBe(1400m);
         draft.CanApprove.ShouldBeFalse("the preparer cannot approve the run");
@@ -160,7 +161,7 @@ public class PayrollRunTests : TestBase
         var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
         draft.Lines.Single(l => l.StaffName == "Hina Staff").ShouldSatisfyAllConditions(
             l => l.Basic.ShouldBe(1000m),
-            l => l.Allowances.ShouldBe(0m, "no allowance model exists yet"),
+            l => l.Allowances.ShouldBe(0m, "no allowance is set for this staff member"),
             l => l.UnpaidLeave.ShouldBe(100m),
             l => l.LoanDeductions.ShouldBe(100m),
             l => l.NetPay.ShouldBe(800m));
@@ -306,7 +307,7 @@ public class PayrollRunTests : TestBase
         var listed = (await RunsAsync(campus)).ShouldHaveSingleItem();
         listed.Id.ShouldBe(run);
         listed.EmployeeCount.ShouldBe(2);
-        listed.TotalBasic.ShouldBe(1500m);
+        listed.TotalGross.ShouldBe(1500m);
         listed.TotalDeductions.ShouldBe(100m);
         listed.TotalNet.ShouldBe(1400m);
         listed.Status.ShouldBe(PayrollRunStatus.Approved);
@@ -731,6 +732,19 @@ public class PayrollRunTests : TestBase
         await TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = profile, Iban = iban });
     }
 
+    /// <summary>Creates the login account of a staff member, as staff do, with an email, and returns its id.</summary>
+    private static async Task<string> CreatePayrollAccountAsync(int schoolId, Guid person, string email)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var internalId = await context.UserDetails.Where(u => u.PublicId == person).Select(u => u.Id).SingleAsync();
+        var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var (result, userId) = await identity.CreatePersonAccountAsync(schoolId, internalId, email, TestApp.AdministratorPassword);
+        result.Succeeded.ShouldBeTrue();
+        return userId;
+    }
+
     private static async Task<Guid> StaffProfileIdAsync(int schoolId, Guid person)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
@@ -798,6 +812,7 @@ public class PayrollRunTests : TestBase
 
         // 5 per cent of 1000 is 50. The deactivated rate is not deducted.
         var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+        draft.Lines.Single(l => l.StaffName == "Hina Staff").StatutoryDeductions.ShouldBe(50m);
         draft.Lines.Single(l => l.StaffName == "Hina Staff").NetPay.ShouldBe(950m);
         draft.TotalDeductions.ShouldBe(50m);
         draft.TotalNet.ShouldBe(950m);
@@ -1004,6 +1019,75 @@ public class PayrollRunTests : TestBase
         entries.Single().Lines.Count.ShouldBe(3);
         entries.Single().Lines.Sum(l => l.Debit).ShouldBe(1500m);
         entries.Single().Lines.Sum(l => l.Credit).ShouldBe(1500m);
+    }
+
+    [Test]
+    public async Task ShouldPayTheMonthlyAllowanceOnTopOfBasicPayAndDebitItToTheLedger()
+    {
+        var school = await SetUpSchoolAsync("Payroll Allowance", "payroll-allowance.localhost", withLedger: true);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        AsAdmin(school);
+        await TestApp.SendAsync(new SetStaffAllowanceCommand { Id = await StaffProfileIdAsync(school.Id, hina), Amount = 150m });
+
+        var run = await PrepareAsync(campus, RunMonth);
+
+        var line = (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Lines.Single();
+        line.Allowances.ShouldBe(150m);
+        line.NetPay.ShouldBe(1150m);
+        (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).TotalGross.ShouldBe(1150m);
+        AsApprover(school);
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+        AsAdmin(school);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+
+        await TestApp.SendAsync<PostPayrollPostingsResult>(new PostPayrollPostingsCommand { Now = LedgerNow });
+
+        // Basic 1000 and allowance 150 are debited; net pay 1150 is credited. The ledger stays balanced.
+        var entry = (await ReadPayrollEntriesAsync(school.Id)).Single();
+        entry.Lines.Sum(l => l.Debit).ShouldBe(1150m);
+        entry.Lines.Sum(l => l.Credit).ShouldBe(1150m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnAllowanceChangeWithoutTheEditRight()
+    {
+        var school = await SetUpSchoolAsync("Allowance Rights", "allowance-rights.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        var profileId = await StaffProfileIdAsync(school.Id, hina);
+
+        var viewerId = await TestApp.RunAsUserAsync(school.Id, "viewer@allowance-rights.localhost", TestApp.AdministratorPassword, []);
+        await GiveHrPayrollAccessAsync(school.Id, viewerId, canView: true);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SetStaffAllowanceCommand { Id = profileId, Amount = 50m }));
+    }
+
+    [Test]
+    public async Task ShouldQueueAPayslipNoticeOnlyForStaffWithAnAccountWhenTheRunIsApproved()
+    {
+        var school = await SetUpSchoolAsync("Payslip Notice", "payslip-notice.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await PaidStaffAsync(school, campus, "Bilal", 500m);
+        var account = await CreatePayrollAccountAsync(school.Id, hina, "hina.staff@payslip-notice.localhost");
+        var run = await PrepareAsync(campus, RunMonth);
+        AsApprover(school);
+
+        await TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run });
+
+        // Hina has an account with an email: one in-app and one email notice. Bilal has no account: no notice.
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school.Id));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var notices = await context.OutboxMessages.AsNoTracking()
+            .Where(m => m.SourceKey.StartsWith("payslip:"))
+            .ToListAsync();
+        notices.Count.ShouldBe(2);
+        notices.ShouldAllBe(m => m.RecipientAccountId == account);
+        notices.Select(m => m.Channel).OrderBy(c => c).ShouldBe([OutboxChannel.Email, OutboxChannel.InApp]);
     }
 
     [Test]

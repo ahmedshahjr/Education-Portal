@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Fees.Commands.CloneFeeSchedules;
 using EducationPortal.Application.Fees.Commands.CreateFeeSchedule;
 using EducationPortal.Application.Fees.Commands.UpdateFeeSchedule;
 using EducationPortal.Application.Fees.Common;
@@ -15,7 +16,8 @@ public class FeeSchedulesController(
     IRequestRules rules,
     GetFeeSchedulesQueryHandler getSchedules,
     CreateFeeScheduleCommandHandler createSchedule,
-    UpdateFeeScheduleCommandHandler updateSchedule) : ApiControllerBase
+    UpdateFeeScheduleCommandHandler updateSchedule,
+    CloneFeeSchedulesCommandHandler cloneSchedules) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the fee schedules")]
@@ -34,6 +36,16 @@ public class FeeSchedulesController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await createSchedule.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("clone")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Clone fee schedules to the next year")]
+    [EndpointDescription("Copies the fee schedules of one campus from one academic year to another. Existing schedules in the new year are kept. Needs the Fees module with the Create right on the campus.")]
+    public async Task<ActionResult<int>> CloneFeeSchedules(CloneFeeSchedulesCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await cloneSchedules.Handle(command, cancellationToken));
     }
 
     [HttpPut("{id:guid}")]

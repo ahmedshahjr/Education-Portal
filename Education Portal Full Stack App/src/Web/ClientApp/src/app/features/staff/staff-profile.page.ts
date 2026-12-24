@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
+import { DecimalPipe } from '@angular/common';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -26,6 +27,7 @@ import {
   StaffClearancesClient,
   NonTeachingDepartment,
   RequestSalaryChangeCommand,
+  SetStaffAllowanceCommand,
   SetStaffSecureDetailsCommand,
   SalaryChangeDto,
   SalaryChangeStatus,
@@ -44,6 +46,7 @@ import {
   salaryStatusLabel,
   shiftLabel,
   STAFF_SALARY_MAX,
+  allowanceValidator,
   trackLabel,
 } from './staff.logic';
 
@@ -55,6 +58,7 @@ import {
   selector: 'app-staff-profile-page',
   imports: [
     CalendarDatePipe,
+    DecimalPipe,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,
@@ -98,6 +102,9 @@ export class StaffProfilePage implements OnInit {
   protected readonly canRequestSalary = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit);
   protected readonly canDecideSalary = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve);
   protected readonly canEditSecure = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit);
+  protected readonly allowanceError = signal<string | null>(null);
+  protected readonly allowanceControl = new FormControl<number | null>(null, [Validators.required, allowanceValidator()]);
+  protected readonly allowanceMax = STAFF_SALARY_MAX;
   protected readonly canViewCompensation = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.View);
   protected readonly teachingTabLabel = $localize`:@@staff.tabTeaching:Teaching profile`;
   protected readonly nonTeachingTabLabel = $localize`:@@staff.tabNonTeaching:Non-teaching profile`;
@@ -200,6 +207,25 @@ export class StaffProfilePage implements OnInit {
         },
         error: (err: unknown) => this.secureError.set(problemMessages(err)[0] ?? ''),
       });
+  }
+
+  /** Sets the monthly allowance (zero removes it). The server checks the limits again and audits the change. */
+  protected saveAllowance(): void {
+    const amount = this.allowanceControl.value;
+    if (this.allowanceControl.invalid || amount === null) {
+      this.allowanceControl.markAsTouched();
+      return;
+    }
+    const id = this.route.snapshot.paramMap.get('id') ?? '';
+    this.client.setAllowance(id, new SetStaffAllowanceCommand({ id, amount })).subscribe({
+      next: () => {
+        this.allowanceControl.reset(null);
+        this.allowanceError.set(null);
+        this.toast.success($localize`:@@staff.allowanceSaved:Monthly allowance saved.`);
+        this.loadProfile();
+      },
+      error: (err: unknown) => this.allowanceError.set(problemMessages(err)[0] ?? ''),
+    });
   }
 
   protected loadSalaryChanges(): void {

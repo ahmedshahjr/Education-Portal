@@ -66,6 +66,9 @@ public class GetDashboardKpisQueryHandler
     public const string PendingLeavesKey = "pending-leaves";
     public const string ActiveEnrolmentsKey = "active-enrolments";
     public const string TodaysAbsencesKey = "todays-absences";
+    public const string TeachingStaffKey = "teaching-staff";
+    public const string NonTeachingStaffKey = "non-teaching-staff";
+    public const string OpenEnquiriesKey = "open-enquiries";
 
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -118,6 +121,24 @@ public class GetDashboardKpisQueryHandler
             cards.Add(staff);
         }
 
+        var teaching = await StaffTrackCardAsync(TeachingStaffKey, StaffTrack.Teaching, schoolId, campusId, cancellationToken);
+        if (teaching is not null)
+        {
+            cards.Add(teaching);
+        }
+
+        var nonTeaching = await StaffTrackCardAsync(NonTeachingStaffKey, StaffTrack.NonTeaching, schoolId, campusId, cancellationToken);
+        if (nonTeaching is not null)
+        {
+            cards.Add(nonTeaching);
+        }
+
+        var openEnquiries = await OpenEnquiriesCardAsync(schoolId, campusId, cancellationToken);
+        if (openEnquiries is not null)
+        {
+            cards.Add(openEnquiries);
+        }
+
         var pendingLeaves = await PendingLeavesCardAsync(schoolId, campusId, cancellationToken);
         if (pendingLeaves is not null)
         {
@@ -156,8 +177,9 @@ public class GetDashboardKpisQueryHandler
     {
         DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey,
         DashboardView.Accountant => key == FeesCollectedKey,
-        DashboardView.HrManager => key is ActiveStaffKey or PendingLeavesKey,
+        DashboardView.HrManager => key is ActiveStaffKey or TeachingStaffKey or NonTeachingStaffKey or PendingLeavesKey,
         DashboardView.AcademicCoordinator => key is ActiveEnrolmentsKey or TodaysAbsencesKey,
+        DashboardView.Admissions => key == OpenEnquiriesKey,
         _ => true,
     };
 
@@ -178,6 +200,21 @@ public class GetDashboardKpisQueryHandler
             cancellationToken);
 
     /// <summary>
+    /// Staff profiles on one track (teaching or non-teaching), in the campuses the user may view. Null when the Staff module is off
+    /// or the user has no View right there.
+    /// </summary>
+    private Task<KpiCardDto?> StaffTrackCardAsync(string key, StaffTrack track, int schoolId, int? campusId, CancellationToken cancellationToken) =>
+        CampusCountCardAsync(
+            key,
+            ModuleCode.Staff,
+            schoolId,
+            campusId,
+            allowed => from p in _context.StaffProfiles.AsNoTracking()
+                       where p.Track == track && (allowed == null || allowed.Contains(p.CampusId))
+                       select p.CampusId,
+            cancellationToken);
+
+    /// <summary>
     /// Absent marks on today's attendance registers (UTC day, as the other day views use), in the campuses the user may view. Null
     /// when the Attendance module is off or the user has no View right there.
     /// </summary>
@@ -195,6 +232,21 @@ public class GetDashboardKpisQueryHandler
                        select r.CampusId,
             cancellationToken);
     }
+
+    /// <summary>
+    /// Admission enquiries still open (not yet enrolled or closed), in the campuses the user may view. Null when the Admissions module
+    /// is off for the school or the user has no View right there.
+    /// </summary>
+    private Task<KpiCardDto?> OpenEnquiriesCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken) =>
+        CampusCountCardAsync(
+            OpenEnquiriesKey,
+            ModuleCode.Admissions,
+            schoolId,
+            campusId,
+            allowed => from e in _context.AdmissionEnquiries.AsNoTracking()
+                       where e.Status != EnquiryStatus.Enrolled && e.Status != EnquiryStatus.Closed && (allowed == null || allowed.Contains(e.CampusId))
+                       select e.CampusId,
+            cancellationToken);
 
     /// <summary>
     /// Staff leave applications waiting for the Principal's decision, in the campuses the user may view. Null when the HR and payroll

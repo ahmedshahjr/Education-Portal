@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,9 @@ public record UpdateFeeHeadCommand
     public FeeTaxClassification TaxClassification { get; init; }
 
     public bool IsActive { get; init; } = true;
+
+    /// <summary>The ledger account the fees post to, or null to clear the link.</summary>
+    public Guid? LedgerAccountId { get; init; }
 }
 
 public class UpdateFeeHeadCommandValidator : AbstractValidator<UpdateFeeHeadCommand>
@@ -46,9 +50,11 @@ public class UpdateFeeHeadCommandHandler
     {
         var id = await _context.FeeHeads.ResolveIdAsync(request.FeeHeadId, cancellationToken);
         var feeHead = await _context.FeeHeads.SingleAsync(f => f.Id == id, cancellationToken);
+        var ledgerAccountId = await FeeHeadLedgerAccount.ResolveAsync(_context, request.LedgerAccountId, cancellationToken);
 
         feeHead.Change(request.Name, request.TaxClassification);
         feeHead.SetActive(request.IsActive);
+        feeHead.LinkLedgerAccount(ledgerAccountId);
         await _context.SaveChangesAsync(cancellationToken);
     }
 }

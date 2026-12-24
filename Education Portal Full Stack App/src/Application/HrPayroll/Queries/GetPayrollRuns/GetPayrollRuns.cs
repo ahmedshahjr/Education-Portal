@@ -67,7 +67,7 @@ public class GetPayrollRunsQueryHandler
             run.BillingMonth,
             run.Status,
             run.Lines.Count,
-            run.TotalBasic,
+            run.TotalGross,
             run.TotalDeductions,
             run.TotalNet,
             CanApprove: run.Status == PayrollRunStatus.Draft && run.PreparedBy != me,

@@ -210,4 +210,51 @@ describe('StaffProfilePage', () => {
     });
     request.flush(null);
   });
+  it('sets the monthly allowance: refuses an amount above the limit before any request, then saves it', async () => {
+    const { fixture, http, element } = setup('staff-3');
+    fixture.detectChanges();
+    const profile = {
+      id: 'staff-3',
+      employeeCode: 'EMP-0002-0003',
+      firstName: 'Sara',
+      lastName: 'Noor',
+      campusName: 'North Campus',
+      track: 'Teaching',
+      contractType: 'Permanent',
+      highestQualification: 'BSc',
+      maxWeeklyPeriods: 20,
+      substituteEligible: false,
+      joiningDate: '2026-08-01',
+      monthlyAllowance: 150,
+    };
+    http.expectOne((r) => r.url === '/api/StaffProfiles/staff-3').flush(json(profile));
+    http.expectOne((r) => r.url === '/api/StaffProfiles/staff-3/salary-changes').flush(json([]));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      openTab(fixture, element, 2);
+      expect(element.textContent).toContain('Current allowance: 150.00');
+    });
+
+    const control = fixture.componentInstance['allowanceControl'];
+    control.setValue(10_000_001);
+    control.markAsTouched();
+    fixture.detectChanges();
+    expect(control.invalid).toBe(true);
+    http.expectNone((r) => r.url === '/api/StaffProfiles/staff-3/allowance' && r.method === 'PUT');
+
+    control.setValue(150.555);
+    fixture.detectChanges();
+    expect(control.invalid).toBe(true);
+
+    control.setValue(0);
+    expect(control.valid).toBe(true);
+
+    control.setValue(175.5);
+    fixture.componentInstance['saveAllowance']();
+    const request = http.expectOne((r) => r.url === '/api/StaffProfiles/staff-3/allowance');
+    expect(request.request.method).toBe('PUT');
+    expect(JSON.parse(request.request.body as string)).toEqual({ id: 'staff-3', amount: 175.5 });
+    request.flush(null);
+  });
 });

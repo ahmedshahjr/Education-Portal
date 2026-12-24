@@ -20,6 +20,29 @@
         </mat-select>
       </mat-form-field>
 
+      @if (campusId() !== null) {
+        <div class="data-locks__filters">
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@dataLocks.filterGroup">Module group</mat-label>
+            <mat-select [value]="groupFilter()" (selectionChange)="groupFilter.set($event.value)">
+              <mat-option [value]="null" i18n="@@dataLocks.allGroups">All groups</mat-option>
+              @for (group of groupOptions(); track group) {
+                <mat-option [value]="group">{{ group }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@dataLocks.filterState">State</mat-label>
+            <mat-select [value]="stateFilter()" (selectionChange)="stateFilter.set($event.value)">
+              <mat-option value="all" i18n="@@dataLocks.stateAll">All</mat-option>
+              <mat-option value="locked" i18n="@@dataLocks.stateLocked">Locked</mat-option>
+              <mat-option value="unlocked" i18n="@@dataLocks.stateUnlocked">Unlocked</mat-option>
+              <mat-option value="open" i18n="@@dataLocks.stateOpen">Temp unlocked</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      }
+
       @if (campusId() === null) {
         <app-empty-state
           icon="lock"

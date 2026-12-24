@@ -1131,6 +1131,12 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
 
+        internal static string FeeHeadLedgerAccountInactive {
+            get {
+                return ResourceManager.GetString("FeeHeadLedgerAccountInactive", resourceCulture);
+            }
+        }
+
         internal static string FeesNeedCountry {
             get {
                 return ResourceManager.GetString("FeesNeedCountry", resourceCulture);
@@ -1584,6 +1590,15 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string EnquiryChildAgeOutOfRange {
             get {
                 return ResourceManager.GetString("EnquiryChildAgeOutOfRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This campus has no admission numbers left this year.
+        /// </summary>
+        internal static string AdmissionNumbersUsedUp {
+            get {
+                return ResourceManager.GetString("AdmissionNumbersUsedUp", resourceCulture);
             }
         }
         

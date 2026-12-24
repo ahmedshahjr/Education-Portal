@@ -15,6 +15,7 @@ import { sendFeeChange } from './fee-change';
 import {
   CampusesClient,
   ClassLevel,
+  CloneFeeSchedulesCommand,
   CreateFeeScheduleCommand,
   FeeHeadDto,
   FeeHeadsClient,
@@ -27,7 +28,10 @@ import {
   FEE_SCHEDULE_MAX_DUE_DAY,
   FEE_SCHEDULE_MAX_PERCENT,
   FEE_SCHEDULE_MIN_DUE_DAY,
+  gradeBreakdown,
+  nextAcademicYear,
 } from './fee-schedules.logic';
+import { taxClassificationLabel } from './fee-heads.logic';
 
 /** The amounts of a schedule, the same fields for a new schedule and an edited one. */
 function scheduleAmounts(value: {
@@ -70,6 +74,29 @@ export class FeeSchedulesPage {
   readonly rows = signal<readonly FeeScheduleDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
+  protected readonly cloning = signal(false);
+
+  /** The grade whose breakdown is open below the table (EDP-39): one campus, one year, one grade. */
+  readonly selectedGrade = signal<{ campusId: string; academicYear: string; level: ClassLevel } | null>(null);
+  protected readonly breakdown = computed(() => {
+    const grade = this.selectedGrade();
+    if (grade === null) {
+      return null;
+    }
+
+    const schedules = (this.rows() ?? []).filter((s) => s.campusId === grade.campusId && s.academicYear === grade.academicYear && s.level === grade.level);
+    return gradeBreakdown(schedules, this.heads());
+  });
+  protected readonly taxLabel = taxClassificationLabel;
+
+  /** Opens the breakdown of the grade a schedule belongs to (EDP-39). */
+  protected openGrade(row: FeeScheduleDto): void {
+    this.selectedGrade.set({ campusId: row.campusId, academicYear: row.academicYear, level: row.level });
+  }
+
+  protected closeGrade(): void {
+    this.selectedGrade.set(null);
+  }
 
   /** The filters above the table (EDP-39): null means all. Applied to the schedules already loaded for the campus. */
   readonly yearFilter = signal<string | null>(null);
@@ -89,7 +116,13 @@ export class FeeSchedulesPage {
 
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<FeeScheduleDto>>>('actionsCell');
 
+  /** Shows a campus's name in place of the id the schedule carries (EDP-39). */
+  protected campusName(campusId: string): string {
+    return this.campuses().find((c) => c.id === campusId)?.name ?? campusId;
+  }
+
   protected readonly columns = computed<DataTableColumn<FeeScheduleDto>[]>(() => [
+    { key: 'campus', header: $localize`:@@fees.schedule.colCampus:Campus`, valueFn: (s) => this.campusName(s.campusId), sortable: true },
     { key: 'year', header: $localize`:@@fees.schedule.colYear:Year`, valueFn: (s) => s.academicYear, sortable: true },
     { key: 'grade', header: $localize`:@@fees.schedule.colGrade:Grade`, valueFn: (s) => s.level, sortable: true },
     { key: 'head', header: $localize`:@@fees.schedule.colHead:Fee head`, valueFn: (s) => s.feeHeadCode, sortable: true },
@@ -165,6 +198,27 @@ export class FeeSchedulesPage {
     this.editing.set(null);
     this.setIdentityEnabled(true);
     this.form.reset({ academicYear: '', level: ClassLevel.Class1, feeHeadId: '' });
+  }
+
+  /** Copies this campus's schedules of the selected year to the next year. Schedules already there are kept (EDP-39). */
+  protected cloneToNextYear(): void {
+    const campus = this.campusId();
+    const from = this.yearFilter();
+    const to = from === null ? null : nextAcademicYear(from);
+    if (campus === null || from === null || to === null) {
+      return;
+    }
+
+    sendFeeChange(
+      this.schedules.cloneFeeSchedules(new CloneFeeSchedulesCommand({ campusId: campus, fromAcademicYear: from, toAcademicYear: to })),
+      this.cloning,
+      this.toast,
+      $localize`:@@fees.schedule.cloned:The fee schedules are copied to the next year.`,
+      () => {
+        this.yearFilter.set(to);
+        this.load();
+      },
+    );
   }
 
   /** Saves the amounts of the schedule being edited. It affects future billing runs only (EDP-39). */

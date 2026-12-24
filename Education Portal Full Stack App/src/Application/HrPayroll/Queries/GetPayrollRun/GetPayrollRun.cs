@@ -71,7 +71,8 @@ public class GetPayrollRunQueryHandler
                     l.Allowances,
                     l.UnpaidLeave,
                     l.LoanDeductions,
-                    l.NetPay);
+                    l.NetPay,
+                    l.StatutoryDeductions);
             })
             .ToList();
 
@@ -80,7 +81,7 @@ public class GetPayrollRunQueryHandler
             campusPublicId,
             run.BillingMonth,
             run.Status,
-            run.TotalBasic,
+            run.TotalGross,
             run.TotalDeductions,
             run.TotalNet,
             CanApprove: run.Status == PayrollRunStatus.Draft && run.PreparedBy != (_user.Id ?? string.Empty),

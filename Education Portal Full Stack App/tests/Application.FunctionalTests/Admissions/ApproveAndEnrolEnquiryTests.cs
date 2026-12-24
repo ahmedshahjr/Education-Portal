@@ -86,6 +86,36 @@ public class ApproveAndEnrolEnquiryTests : TestBase
     }
 
     [Test]
+    public async Task ShouldGiveEachAdmittedStudentTheNextAdmissionNumberOfTheCampusAndYear()
+    {
+        var school = await SetUpSchoolAsync("Enrol Numbers", "enrol-numbers.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var first = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var second = await TestApp.SendAsync<Guid>(new CreateAdmissionEnquiryCommand
+        {
+            CampusId = campus,
+            Level = ClassLevel.Class1,
+            Channel = EnquiryChannel.Phone,
+            DateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-8),
+            ChildName = "Second Child",
+            ParentName = "Second Parent",
+            Phone = "+15555550199",
+        });
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+
+        var firstStudent = await TestApp.SendAsync<Guid>(ApproveCommand(first, offering));
+        var secondStudent = await TestApp.SendAsync<Guid>(ApproveCommand(second, offering));
+
+        var year = DateTime.UtcNow.Year;
+        await WithContextAsync(async context =>
+        {
+            (await context.UserDetails.SingleAsync(u => u.PublicId == firstStudent)).AdmissionNumber.ShouldBe($"ADM-0001-{year}-0001");
+            (await context.UserDetails.SingleAsync(u => u.PublicId == secondStudent)).AdmissionNumber.ShouldBe($"ADM-0001-{year}-0002");
+        });
+    }
+
+    [Test]
     public async Task ShouldReturnTheSameStudentAndTakeNoSecondSeatWhenApprovedAgain()
     {
         var school = await SetUpSchoolAsync("Enrol Repeat", "enrol-repeat.localhost");

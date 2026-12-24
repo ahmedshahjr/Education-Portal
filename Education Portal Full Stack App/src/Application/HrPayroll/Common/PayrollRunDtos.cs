@@ -12,7 +12,7 @@ public record PayrollRunSummaryDto(
     DateOnly BillingMonth,
     PayrollRunStatus Status,
     int EmployeeCount,
-    decimal TotalBasic,
+    decimal TotalGross,
     decimal TotalDeductions,
     decimal TotalNet,
     bool CanApprove,
@@ -21,7 +21,7 @@ public record PayrollRunSummaryDto(
     string? ApprovedBy);
 
 /// <summary>One staff member's pay line of a run (EDP-59). Allowances are always 0 until an allowance model exists.</summary>
-public record PayrollLineDto(Guid StaffId, string StaffName, decimal Basic, decimal Allowances, decimal UnpaidLeave, decimal LoanDeductions, decimal NetPay);
+public record PayrollLineDto(Guid StaffId, string StaffName, decimal Basic, decimal Allowances, decimal UnpaidLeave, decimal LoanDeductions, decimal NetPay, decimal StatutoryDeductions);
 
 /// <summary>
 /// One payroll run with every staff member's pay (EDP-59). <c>PostingStatus</c> and <c>GlVoucherId</c> are null until the ledger
@@ -32,7 +32,7 @@ public record PayrollRunDetailDto(
     Guid CampusId,
     DateOnly BillingMonth,
     PayrollRunStatus Status,
-    decimal TotalBasic,
+    decimal TotalGross,
     decimal TotalDeductions,
     decimal TotalNet,
     bool CanApprove,

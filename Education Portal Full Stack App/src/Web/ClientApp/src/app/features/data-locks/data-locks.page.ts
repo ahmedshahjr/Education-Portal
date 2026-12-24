@@ -31,11 +31,12 @@ import {
   REASON_MAX_LENGTH,
   toDateKey,
 } from './data-locks.logic';
-import { changeKindLabel, sectionLabel } from './data-locks.labels';
+import { changeKindLabel, moduleGroupLabel, sectionLabel } from './data-locks.labels';
 
 /** A section as the table shows it: its lock state and the forms it can open. */
 interface SectionRow extends IPeriodLockDto {
   readonly label: string;
+  readonly group: string;
 }
 
 /**
@@ -79,14 +80,40 @@ export class DataLocksPage {
   protected readonly maxReason = REASON_MAX_LENGTH;
   protected readonly maxHours = MAX_UNLOCK_HOURS;
 
+  /** The module group the list is filtered to, or null for all groups (EDP-6). */
+  protected readonly groupFilter = signal<string | null>(null);
+
+  /** The state the list is filtered to: all, locked, unlocked or temporarily open (EDP-6). */
+  protected readonly stateFilter = signal<'all' | 'locked' | 'unlocked' | 'open'>('all');
+
+  /** The module groups present in the campus's sections, for the group filter. */
+  protected readonly groupOptions = computed(() => [...new Set((this.sections() ?? []).map((s) => moduleGroupLabel(s.section)))]);
+
   readonly rows = computed<readonly SectionRow[]>(() =>
-    (this.sections() ?? []).map((section) => ({ ...section, label: sectionLabel(section.section) }))
+    (this.sections() ?? [])
+      .map((section) => ({ ...section, label: sectionLabel(section.section), group: moduleGroupLabel(section.section) }))
+      .filter((row) => this.groupFilter() === null || row.group === this.groupFilter())
+      .filter((row) => this.matchesState(row))
   );
+
+  private matchesState(row: IPeriodLockDto): boolean {
+    switch (this.stateFilter()) {
+      case 'locked':
+        return !!row.cutoffDate && !row.isUnlocked;
+      case 'unlocked':
+        return !row.cutoffDate && !row.isUnlocked;
+      case 'open':
+        return row.isUnlocked;
+      default:
+        return true;
+    }
+  }
 
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<SectionRow>>>('actionsCell');
 
   protected readonly columns = computed<DataTableColumn<SectionRow>[]>(() => [
     { key: 'section', header: $localize`:@@dataLocks.colSection:Section`, valueFn: (row) => row.label },
+    { key: 'group', header: $localize`:@@dataLocks.colGroup:Module group`, valueFn: (row) => row.group },
     { key: 'cutoff', header: $localize`:@@dataLocks.colCutoff:Cutoff date`, valueFn: (row) => this.dateText(row.cutoffDate) },
     { key: 'status', header: $localize`:@@dataLocks.colStatus:Status`, valueFn: (row) => this.statusText(row) },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
@@ -232,7 +259,10 @@ export class DataLocksPage {
 
   protected statusText(row: IPeriodLockDto): string {
     if (row.isUnlocked) {
-      return $localize`:@@dataLocks.statusOpen:Open for a time`;
+      const until = row.unlockedUntil ? new Date(row.unlockedUntil).toLocaleString() : '';
+      return until
+        ? $localize`:@@dataLocks.statusOpenUntil:Temp unlocked until ${until}:until:`
+        : $localize`:@@dataLocks.statusOpen:Open for a time`;
     }
     return row.cutoffDate ? $localize`:@@dataLocks.statusClosed:Closed` : $localize`:@@dataLocks.statusNone:Not locked`;
   }

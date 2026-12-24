@@ -115,37 +115,99 @@
     </form>
   </mat-card>
 
-  <mat-card appearance="outlined" class="vouchers-page__card">
-    <h2 i18n="@@vouchers.listTitle">Vouchers</h2>
+  <mat-card appearance="outlined" class="vouchers-page__card vouchers-page__list">
+    <div class="vouchers-page__listHead">
+      <h2 i18n="@@vouchers.listTitle">Vouchers</h2>
+      <button mat-button type="button" class="vouchers-page__print" (click)="print()" i18n="@@vouchers.print">Print</button>
+    </div>
+
+    <div class="vouchers-page__filters">
+      <mat-form-field>
+        <mat-label i18n="@@vouchers.filter.search">Search number or narration</mat-label>
+        <input matInput [value]="search()" (input)="search.set($any($event.target).value)" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@vouchers.filter.type">Type</mat-label>
+        <mat-select [value]="typeFilter()" (valueChange)="typeFilter.set($event)">
+          <mat-option [value]="null" i18n="@@vouchers.filter.all">All</mat-option>
+          @for (type of voucherTypes; track type) {
+          <mat-option [value]="type">{{ type }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@vouchers.filter.status">Status</mat-label>
+        <mat-select [value]="statusFilter()" (valueChange)="statusFilter.set($event)">
+          <mat-option [value]="null" i18n="@@vouchers.filter.all">All</mat-option>
+          @for (status of statuses; track status) {
+          <mat-option [value]="status">{{ status }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@vouchers.filter.source">Source</mat-label>
+        <mat-select [value]="sourceFilter()" (valueChange)="sourceFilter.set($event)">
+          <mat-option [value]="null" i18n="@@vouchers.filter.all">All</mat-option>
+          @for (source of sources; track source) {
+          <mat-option [value]="source">{{ source }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@vouchers.filter.campus">Campus</mat-label>
+        <mat-select [value]="campusFilter()" (valueChange)="campusFilter.set($event)">
+          <mat-option [value]="null" i18n="@@vouchers.filter.all">All</mat-option>
+          @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@vouchers.filter.from">From</mat-label>
+        <input matInput type="date" [value]="fromDate()" (input)="fromDate.set($any($event.target).value)" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@vouchers.filter.to">To</mat-label>
+        <input matInput type="date" [value]="toDate()" (input)="toDate.set($any($event.target).value)" />
+      </mat-form-field>
+    </div>
+
     @if (vouchers().length === 0) {
     <p class="vouchers-page__hint" i18n="@@vouchers.empty">No vouchers yet.</p>
+    } @else if (shownVouchers().length === 0) {
+    <p class="vouchers-page__hint" i18n="@@vouchers.noMatch">No vouchers match these filters.</p>
     } @else {
     <table class="vouchers-page__table">
       <thead>
         <tr>
           <th scope="col" i18n="@@vouchers.col.number">Number</th>
+          <th scope="col" i18n="@@vouchers.col.date">Date</th>
           <th scope="col" i18n="@@vouchers.col.type">Type</th>
+          <th scope="col" i18n="@@vouchers.col.source">Source</th>
+          <th scope="col" i18n="@@vouchers.col.campus">Campus</th>
           <th scope="col" i18n="@@vouchers.col.narration">Narration</th>
           <th scope="col" i18n="@@vouchers.col.amount">Amount</th>
           <th scope="col" i18n="@@vouchers.col.status">Status</th>
           <th scope="col">
-            <span class="visually-hidden" i18n="@@vouchers.col.actions"
-              >Actions</span
-            >
+            <span class="visually-hidden" i18n="@@vouchers.col.actions">Actions</span>
           </th>
         </tr>
       </thead>
       <tbody>
-        @for (voucher of vouchers(); track voucher.id) {
+        @for (voucher of shownVouchers(); track voucher.id) {
         <tr>
           <td>{{ voucher.number }}</td>
+          <td>{{ dateText(voucher.entryDate) }}</td>
           <td>{{ voucher.type }}</td>
+          <td>{{ voucher.source }}</td>
+          <td>{{ campusName(voucher.campusId) }}</td>
           <td>{{ voucher.narration }}</td>
           <td>{{ voucher.amount | number: '1.2-2' }}</td>
           <td>{{ voucher.status }}</td>
           <td>
-            @if (voucher.status === posted) {
             <div class="vouchers-page__reverse">
+              <button mat-button type="button" (click)="open(voucher)" i18n="@@vouchers.details">Details</button>
+              @if (voucher.status === posted) {
               <input
                 matInput
                 class="vouchers-page__reason"
@@ -163,13 +225,62 @@
               >
                 Reverse
               </button>
+              }
             </div>
-            }
           </td>
         </tr>
         }
       </tbody>
     </table>
+    }
+
+    @if (detail(); as d) {
+    <section class="vouchers-page__details" aria-labelledby="voucher-detail-heading">
+      <div class="vouchers-page__listHead">
+        <h3 id="voucher-detail-heading" i18n="@@vouchers.detailHeading">Voucher {{ d.voucher.number }}</h3>
+        <button mat-button type="button" (click)="closeDetails()" i18n="@@vouchers.closeDetails">Close</button>
+      </div>
+      <dl class="vouchers-page__facts">
+        <dt i18n="@@vouchers.col.date">Date</dt>
+        <dd>{{ dateText(d.voucher.entryDate) }}</dd>
+        <dt i18n="@@vouchers.col.type">Type</dt>
+        <dd>{{ d.voucher.type }}</dd>
+        <dt i18n="@@vouchers.col.source">Source</dt>
+        <dd>{{ d.voucher.source }}</dd>
+        <dt i18n="@@vouchers.col.campus">Campus</dt>
+        <dd>{{ campusName(d.voucher.campusId) }}</dd>
+        <dt i18n="@@vouchers.col.status">Status</dt>
+        <dd>{{ d.voucher.status }}</dd>
+        @if (reversedNumber(d.voucher.reversesId); as undone) {
+        <dt i18n="@@vouchers.reverses">Reverses</dt>
+        <dd>{{ undone }}</dd>
+        }
+      </dl>
+      <table class="vouchers-page__table">
+        <thead>
+          <tr>
+            <th scope="col" i18n="@@vouchers.col.account">Account</th>
+            <th scope="col" i18n="@@vouchers.col.debit">Debit</th>
+            <th scope="col" i18n="@@vouchers.col.credit">Credit</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of d.lines; track $index) {
+          <tr>
+            <td>{{ line.accountCode }} {{ line.accountName }}</td>
+            <td>{{ line.debit | number: '1.2-2' }}</td>
+            <td>{{ line.credit | number: '1.2-2' }}</td>
+          </tr>
+          }
+          <tr>
+            <th scope="row" i18n="@@vouchers.totals">Totals</th>
+            <td>{{ totalDebit(d) | number: '1.2-2' }}</td>
+            <td>{{ totalCredit(d) | number: '1.2-2' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="vouchers-page__hint" i18n="@@vouchers.attachmentNote">Attachments are not stored with vouchers yet.</p>
+    </section>
     }
   </mat-card>
 </section>

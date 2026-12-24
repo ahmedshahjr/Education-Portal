@@ -15,4 +15,5 @@ public sealed record LedgerAccountDto(
     AccountType Type,
     bool IsSystemControl,
     bool IsActive,
-    bool IsPostingLeaf);
+    bool IsPostingLeaf,
+    decimal Balance);

@@ -549,6 +549,9 @@
   <data name="EnquiryCodesUsedUp" xml:space="preserve">
     <value>This school has no enquiry numbers left.</value>
   </data>
+  <data name="AdmissionNumbersUsedUp" xml:space="preserve">
+    <value>This campus has no admission numbers left this year.</value>
+  </data>
   <data name="EnquiryOfficerNotStaff" xml:space="preserve">
     <value>The officer must be a staff member, a teacher or the principal.</value>
   </data>
@@ -818,6 +821,9 @@
   </data>
   <data name="FeeConcessionHeadsRepeated" xml:space="preserve">
     <value>Each fee head can be named only once.</value>
+  </data>
+  <data name="FeeHeadLedgerAccountInactive" xml:space="preserve">
+    <value>This ledger account is inactive. Choose an active account.</value>
   </data>
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>The school needs a country before it can set fees.</value>
