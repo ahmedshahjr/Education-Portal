@@ -83,6 +83,7 @@ public static class DependencyInjection
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddMemoryCache();
         builder.Services.AddSingleton<IModuleEntitlementStore, ModuleEntitlementStore>();
+        builder.Services.AddSingleton<ISchoolCountryPackStore, SchoolCountryPackStore>();
 
         AddIdentity(builder.Services);
         ConfigureSessions(builder.Services);
