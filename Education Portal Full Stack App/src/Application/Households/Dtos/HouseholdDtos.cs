@@ -33,6 +33,7 @@ public sealed record HouseholdSiblingDto(
     string LastName,
     string ClassApplied,
     ClassLevel? CurrentLevel,
+    string? Section,
     StudentStatus Status,
     IReadOnlyList<string> Campuses);
 
