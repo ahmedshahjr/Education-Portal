@@ -305,6 +305,7 @@
     "attendance.colMarkedBy": "درج کرنے والا",
     "attendance.filterAllRegisters": "تمام رجسٹر",
     "attendance.stateOpen": "کھلا",
+    "attendance.colCampus": "کیمپس",
     "attendance.percentage": " · حاضری {$INTERPOLATION}%",
     "attendance.reasonHint": "محفوظ شدہ حالت بدلنے پر درکار ہے۔ یہ تصحیحات کے ریکارڈ میں محفوظ ہوگی۔",
     "attendance.reasonLabel": "تبدیلی کی وجہ",

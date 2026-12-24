@@ -305,6 +305,7 @@
     "attendance.colMarkedBy": "سجّله",
     "attendance.filterAllRegisters": "كل السجلات",
     "attendance.stateOpen": "مفتوح",
+    "attendance.colCampus": "الفرع",
     "attendance.percentage": " · نسبة الحضور {$INTERPOLATION}%",
     "attendance.reasonHint": "مطلوب عند تغيير حالة محفوظة. يُحفظ في سجل التصحيحات.",
     "attendance.reasonLabel": "سبب التغيير",
