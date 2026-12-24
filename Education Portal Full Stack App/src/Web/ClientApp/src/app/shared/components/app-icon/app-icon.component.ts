@@ -148,24 +148,8 @@ const ICON_REGISTRY: Record<AppIconName, LucideIcon> = {
   selector: 'app-icon',
   imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <svg
-      [lucideIcon]="iconComponent()"
-      [size]="size()"
-      [strokeWidth]="strokeWidth()"
-      [class]="iconClass()"
-      aria-hidden="true"
-    ></svg>
-  `,
-  styles: `
-    :host {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-  `,
+  templateUrl: './app-icon.component.html',
+  styleUrl: './app-icon.component.css',
 })
 export class AppIconComponent {
   readonly name = input.required<AppIconName>();

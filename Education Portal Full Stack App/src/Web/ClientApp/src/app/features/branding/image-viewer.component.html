@@ -1,0 +1,7 @@
+    <h2 mat-dialog-title>{{ data.title }}</h2>
+    <mat-dialog-content class="mm-image-viewer">
+      <img class="mm-image-viewer__image" [src]="data.src" [alt]="data.title" />
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button mat-dialog-close i18n="@@branding.closeImage">Close</button>
+    </mat-dialog-actions>
