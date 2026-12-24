@@ -195,6 +195,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<RouteDelay> RouteDelays => Set<RouteDelay>();
 
+    public DbSet<StudentBoardingEvent> StudentBoardingEvents => Set<StudentBoardingEvent>();
+
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
 
     public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();
