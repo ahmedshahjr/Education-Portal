@@ -1,3 +1,4 @@
+using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
@@ -66,7 +67,38 @@ public class RecordEnquiryDocumentCommandHandler
 
         var record = EnquiryDocument.Create(enquiry, document, _timeProvider.GetUtcNow());
         _context.EnquiryDocuments.Add(record);
+
+        // Once every checklist document is in, the child is no longer provisional, so the list and the reminders drop them.
+        if (enquiry.EnrolledUserDetailsId is { } studentId)
+        {
+            await EndProvisionalWhenCompleteAsync(enquiry.Id, studentId, record, cancellationToken);
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
         return record.PublicId;
+    }
+
+    private async Task EndProvisionalWhenCompleteAsync(int enquiryId, int studentId, EnquiryDocument record, CancellationToken cancellationToken)
+    {
+        var checklist = await _context.SchoolDocuments.AsNoTracking().ToListAsync(cancellationToken);
+        var received = (await _context.EnquiryDocuments.AsNoTracking()
+            .Where(r => r.EnquiryId == enquiryId)
+            .Select(r => r.SchoolDocumentId)
+            .ToListAsync(cancellationToken))
+            .ToHashSet();
+        received.Add(record.SchoolDocumentId);
+
+        if (AdmissionDocumentRules.MissingFrom(checklist, received).Count > 0)
+        {
+            return;
+        }
+
+        var provisional = await _context.Enrolments
+            .Where(e => e.StudentUserDetailsId == studentId && e.ProvisionalUntil != null)
+            .ToListAsync(cancellationToken);
+        foreach (var enrolment in provisional)
+        {
+            enrolment.ClearProvisional();
+        }
     }
 }
