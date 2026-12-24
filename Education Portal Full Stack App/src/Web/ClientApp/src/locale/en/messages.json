@@ -3359,6 +3359,11 @@
     "transport.seat.stopRequired": "Choose a stop.",
     "transport.saved.seat": "The student has a seat on the route.",
     "transport.assignDriver": "Assign a driver",
-    "employeeLoans.schedule.payroll": "Payroll month"
+    "employeeLoans.schedule.payroll": "Payroll month",
+    "transport.driver.none": "No driver set",
+    "transport.driver.cleared": "Cleared",
+    "transport.driver.expiringSoon": "Expiring soon",
+    "transport.driver.expired": "Clearance expired: blocked",
+    "transport.column.driver": "Driver clearance"
   }
 }

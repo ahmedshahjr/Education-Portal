@@ -1,4 +1,5 @@
 import { fitsDialog, FormSize } from '../../shared/components/entity-form/form-size';
+import { DriverCompliance } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 
 /** Field limits of the transport screens, the same as the server's (Vehicle, TransportRoute, RouteStop, RouteDelay). The forms check them first. */
@@ -35,4 +36,20 @@ export function isDialogForm(kind: TransportFormKind): boolean {
 /** A calendar date (`DateOnly`, sent as midnight UTC) as `yyyy-MM-dd` for the list, or an empty text when there is none. */
 export function calendarDateText(value: Date | null | undefined): string {
   return value ? dateKey(fromApiDate(value)) : '';
+}
+
+/** The driver clearance state of a vehicle, in words for the vehicle list (EDP-71). The server works it out from HR's clearances. */
+export function driverStatusText(status: DriverCompliance): string {
+  switch (status) {
+    case DriverCompliance.NoDriver:
+      return $localize`:@@transport.driver.none:No driver set`;
+    case DriverCompliance.Cleared:
+      return $localize`:@@transport.driver.cleared:Cleared`;
+    case DriverCompliance.ExpiringSoon:
+      return $localize`:@@transport.driver.expiringSoon:Expiring soon`;
+    case DriverCompliance.Expired:
+      return $localize`:@@transport.driver.expired:Clearance expired: blocked`;
+    default:
+      return '';
+  }
 }

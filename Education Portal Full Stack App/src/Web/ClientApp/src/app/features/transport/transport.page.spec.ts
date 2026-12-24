@@ -19,6 +19,7 @@ const vehicle = {
   seatCapacity: 40,
   fitnessExpiry: '2027-03-01',
   insuranceExpiry: '2027-06-30',
+  driverStatus: 'NoDriver',
 };
 const route = { id: ROUTE, campusId: CAMPUS, name: 'North loop' };
 
@@ -84,6 +85,14 @@ describe('TransportPage', () => {
     expect(rows[0].textContent).toContain('40');
     expect(rows[0].textContent).toContain('2027-03-01');
     expect(rows[0].textContent).toContain('2027-06-30');
+    expect(rows[0].textContent).toContain('No driver set');
+  });
+
+  it('shows the driver compliance of each vehicle in words', async () => {
+    const { element } = await render([{ ...vehicle, driverStatus: 'Expired' }]);
+
+    const rows = [...element.querySelectorAll('table')[0].querySelectorAll('tbody tr')];
+    expect(rows[0].textContent).toContain('Clearance expired: blocked');
   });
 
   it('shows the empty messages when the campus has no vehicles or routes', async () => {

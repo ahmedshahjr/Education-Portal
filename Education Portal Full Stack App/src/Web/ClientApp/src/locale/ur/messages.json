@@ -3343,6 +3343,11 @@
     "transport.seat.stopRequired": "اسٹاپ منتخب کریں۔",
     "transport.saved.seat": "طالب علم کو روٹ پر سیٹ مل گئی ہے۔",
     "transport.assignDriver": "ڈرائیور تفویض کریں",
-    "employeeLoans.schedule.payroll": "پے رول کا مہینہ"
+    "employeeLoans.schedule.payroll": "پے رول کا مہینہ",
+    "transport.driver.none": "کوئی ڈرائیور مقرر نہیں",
+    "transport.driver.cleared": "منظور شدہ",
+    "transport.driver.expiringSoon": "جلد ختم ہونے والا",
+    "transport.driver.expired": "اجازت نامے کی میعاد ختم: بلاک",
+    "transport.column.driver": "ڈرائیور کا اجازت نامہ"
   }
 }
