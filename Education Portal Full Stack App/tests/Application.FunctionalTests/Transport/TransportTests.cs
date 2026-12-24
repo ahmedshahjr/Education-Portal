@@ -115,6 +115,34 @@ public class TransportTests : TestBase
         (await adminOne.GetAsync($"/api/Transport/routes/{Guid.NewGuid()}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    [Test]
+    public async Task ShouldRenameARouteWithinItsCampusAndKeepNamesUnique()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var one = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        var two = await TestApp.AddSchoolAsync("School Two", OtherSchoolDomain);
+        await TestApp.SubscribeAsync(one.Id, [ModuleCode.Transport]);
+        await TestApp.SubscribeAsync(two.Id, [ModuleCode.Transport]);
+        using var adminOne = await SignInToSchoolAsync(one.Id, SchoolDomain, AdminEmail);
+        using var adminTwo = await SignInToSchoolAsync(two.Id, OtherSchoolDomain, OtherAdminEmail);
+        var campus = await MainCampusAsync(adminOne);
+
+        var north = await CreateAsync(adminOne, "/api/Transport/routes", new { campusId = campus, name = "North loop" });
+        await CreateAsync(adminOne, "/api/Transport/routes", new { campusId = campus, name = "South loop" });
+
+        (await adminOne.PutAsync($"/api/Transport/routes/{north}", new { name = "  Airport loop  " })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var renamed = await ReadJsonAsync(adminOne, $"/api/Transport/routes/{north}");
+        renamed.GetProperty("name").GetString().ShouldBe("Airport loop");
+
+        // A name another route on the campus already has is refused; keeping the route's own name is allowed.
+        (await adminOne.PutAsync($"/api/Transport/routes/{north}", new { name = "South loop" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await adminOne.PutAsync($"/api/Transport/routes/{north}", new { name = "Airport loop" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // Another school cannot rename it, and it is a 404 there, not a 403.
+        (await adminTwo.PutAsync($"/api/Transport/routes/{north}", new { name = "Stolen" })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await ReadJsonAsync(adminOne, $"/api/Transport/routes/{north}")).GetProperty("name").GetString().ShouldBe("Airport loop");
+    }
+
     private static object Vehicle(string plate, Guid campus, int seats) => new
     {
         campusId = campus,
