@@ -45,12 +45,22 @@
             <h2 id="hostel-rooms" i18n="@@hostel.roomsHeading">Rooms of {{ building.name }}</h2>
             <button mat-flat-button type="button" (click)="openRoomForm(null)" i18n="@@hostel.addRoom">Add room</button>
           </div>
-          <app-data-table [data]="rooms()" [columns]="roomColumns" />
+          <app-data-table [data]="rooms()" [columns]="roomColumns" (rowClick)="selectRoom($event.id)" />
         </section>
       }
     }
   </mat-card-content>
 </mat-card>
+
+@if (roomId(); as picked) {
+  <section class="hostel__section" aria-labelledby="hostel-beds">
+    <div class="hostel__heading">
+      <h2 id="hostel-beds" i18n="@@hostel.bedsHeading">Boarders of the room</h2>
+      <button mat-flat-button type="button" (click)="openBedDialog('allocate', null)" i18n="@@hostel.bed.giveBed">Give a bed</button>
+    </div>
+    <app-data-table [data]="beds()" [columns]="bedColumns" />
+  </section>
+}
 
 <!-- Action cells of the tables above. They sit outside the @if blocks so the page can read them at start-up. -->
 <ng-template #buildingActions let-building>
@@ -60,4 +70,7 @@
 <ng-template #roomActions let-room>
   <button mat-button type="button" (click)="openRoomForm(room)" i18n="@@hostel.editRoom">Edit</button>
   <button mat-button type="button" (click)="deleteRoom(room)" i18n="@@hostel.deleteRoomAction">Delete</button>
+</ng-template>
+<ng-template #bedActions let-bed>
+  <button mat-button type="button" (click)="openBedDialog('transfer', bed.studentId)" i18n="@@hostel.bed.transferAction">Transfer</button>
 </ng-template>
