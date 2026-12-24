@@ -75,6 +75,34 @@ describe('HostelPage', () => {
     expect(roomRow.textContent).toContain('1 / 2');
   });
 
+  it('lists the boarders of a picked room with the student names from the directory', async () => {
+    const { fixture, http, element } = await render();
+    const students = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/Students?campusId=')));
+    students.flush(blob([{ id: STUDENT, firstName: 'Ali', lastName: 'Khan', classApplied: 'Class 1', guardianPhone: '+15555550100' }]));
+
+    (element.querySelectorAll('table')[0].querySelector('tbody tr') as HTMLElement).querySelector('td')!.click();
+    http.expectOne((r) => r.url.startsWith('/api/Hostel/rooms')).flush(blob([room]));
+    // The room list counts the open beds of each room first: answer that request with no boarders.
+    const counts = await vi.waitFor(() => {
+      const found = http.match((r) => r.url.startsWith('/api/Hostel/allocations'));
+      expect(found.length).toBeGreaterThan(0);
+      return found;
+    });
+    counts.forEach((request) => request.flush(blob([])));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('B-101');
+    });
+    [...element.querySelectorAll('table')[1].querySelectorAll('tbody tr')][0].querySelector('td')!.click();
+    http.expectOne((r) => r.url.startsWith('/api/Hostel/allocations')).flush(
+      blob([{ id: '0190f3a0-0000-7000-8000-000000000030', roomId: ROOM, studentId: STUDENT, startedOn: '2026-04-01', endedOn: null }]),
+    );
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Ali Khan');
+    });
+  });
+
   it('adds a building to the campus and refuses a blank name before any request', async () => {
     const { element, http, fixture } = await render([]);
 
