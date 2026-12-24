@@ -3361,6 +3361,7 @@
     "transport.route.column.student": "الطالب",
     "transport.route.column.seatStop": "المحطة",
     "transport.route.column.since": "المقعد منذ",
+    "transport.route.downloadRoster": "تنزيل كشف الركاب",
     "transport.route.endSeat": "إنهاء المقعد",
     "transport.route.column.seatAction": "المقعد",
     "transport.route.seatEnded": "انتهى المقعد.",

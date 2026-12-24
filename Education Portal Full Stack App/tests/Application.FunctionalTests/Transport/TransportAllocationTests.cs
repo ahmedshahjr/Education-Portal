@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EducationPortal.Domain.Constants;
@@ -143,6 +143,42 @@ public class TransportAllocationTests : TestBase
         seats[0].GetProperty("studentName").GetString().ShouldBe("Amna Nadeem");
 
         (await adminTwo.GetAsync($"/api/Transport/routes/{route}/allocations")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task ShouldDownloadARoutesRosterAsAPdfAndHideItFromAnotherSchool()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var one = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        var two = await TestApp.AddSchoolAsync("School Two", OtherSchoolDomain);
+        await TestApp.SubscribeAsync(one.Id, [ModuleCode.Transport, ModuleCode.Students, ModuleCode.AcademicSetup]);
+        await TestApp.SubscribeAsync(two.Id, [ModuleCode.Transport, ModuleCode.Students, ModuleCode.AcademicSetup]);
+        using var adminOne = await SignInToSchoolAsync(one.Id, SchoolDomain, AdminEmail);
+        using var adminTwo = await SignInToSchoolAsync(two.Id, OtherSchoolDomain, OtherAdminEmail);
+        var campus = await MainCampusAsync(adminOne);
+
+        var vehicle = await CreateAsync(adminOne, "/api/Transport/vehicles", new
+        {
+            campusId = campus,
+            plateNumber = "PDF-100",
+            seatCapacity = 2,
+            fitnessExpiry = "2027-06-30",
+            insuranceExpiry = "2027-03-31",
+        });
+        var route = await CreateAsync(adminOne, "/api/Transport/routes", new { campusId = campus, name = "Roster pdf loop" });
+        var stop = await CreateAsync(adminOne, $"/api/Transport/routes/{route}/stops", new { name = "Gate", pickupTime = "07:10:00", sequence = 1 });
+        (await adminOne.PutAsync($"/api/Transport/routes/{route}/vehicle", new { vehicleId = vehicle })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var student = await CreateStudentOnCampusAsync(adminOne, campus, "Hina", "Qureshi");
+        (await CreateAllocationAsync(adminOne, route, stop, student)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        using var response = await adminOne.GetAsync($"/api/Transport/routes/{route}/roster.pdf");
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/pdf");
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        System.Text.Encoding.ASCII.GetString(bytes, 0, 5).ShouldBe("%PDF-");
+
+        using var other = await adminTwo.GetAsync($"/api/Transport/routes/{route}/roster.pdf");
+        other.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     private static Task<HttpResponseMessage> CreateAllocationAsync(HttpSession admin, Guid route, Guid stop, Guid student) =>

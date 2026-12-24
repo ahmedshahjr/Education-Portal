@@ -110,6 +110,13 @@ describe('TransportRoutePage (integration)', () => {
     expect(element.textContent).toContain('This route could not be found.');
   });
 
+  it('links to the roster PDF of the route', async () => {
+    const { element } = await render();
+
+    const link = Array.from(element.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'Download roster');
+    expect(link?.getAttribute('href')).toBe(`/api/Transport/routes/${ROUTE}/roster.pdf`);
+  });
+
   it('trims the server seconds from a pickup time', () => {
     expect(pickupTimeText('07:10:00')).toBe('07:10');
   });

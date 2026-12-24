@@ -25,7 +25,10 @@
       <section class="transport-route__section" aria-labelledby="transport-route-passengers">
         <div class="transport-route__heading">
           <h3 id="transport-route-passengers" i18n="@@transport.route.passengersHeading">Passengers</h3>
-          <button mat-stroked-button type="button" (click)="openSeatDialog()" i18n="@@transport.route.seatStudent">Seat a student</button>
+          <div class="transport-route__actions">
+            <a mat-stroked-button [href]="rosterUrl" target="_blank" rel="noopener" i18n="@@transport.route.downloadRoster">Download roster</a>
+            <button mat-stroked-button type="button" (click)="openSeatDialog()" i18n="@@transport.route.seatStudent">Seat a student</button>
+          </div>
         </div>
         <app-data-table
           [data]="seats()"
