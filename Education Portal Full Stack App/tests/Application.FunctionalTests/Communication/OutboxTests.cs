@@ -152,8 +152,10 @@ public class OutboxTests : TestBase
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
         var now = DateTimeOffset.UtcNow;
 
-        // A monthly period that ends in 7 days, so the lifecycle job queues the 7-day reminder.
-        var subscription = await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.ParentCommunication], now.AddMonths(-1).AddDays(7));
+        // A monthly period that ends in 7 days, so the lifecycle job queues the 7-day reminder. The period starts a calendar month
+        // before its end, counted back from the end: counted forward from today, a month of different length can end 8 days out.
+        var periodEnd = now.AddDays(7);
+        var subscription = await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.ParentCommunication], periodEnd.AddMonths(-1));
         using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
 
         await SubscriptionLifecycleJob.RunAsMasterAsync(FunctionalTestSetup.SetupScopeFactory, now, CancellationToken.None);
