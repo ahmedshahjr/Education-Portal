@@ -2308,7 +2308,7 @@
     "studentHomework.chooseFileLabel": "اس کام کے لیے فائل منتخب کریں",
     "studentHomework.uploading": "اپ لوڈ ہو رہی ہے…",
     "studentHomework.fileTooLarge": "فائل 10 MB سے بڑی ہے۔",
-    "studentHomework.fileNotAllowed": "PDF، PNG، JPEG یا WebP فائل اپ لوڈ کریں۔",
+    "studentHomework.fileNotAllowed": "PDF، Word (docx)، PNG، JPEG یا WebP فائل اپ لوڈ کریں۔",
     "studentHomework.fileLimit": "ہوم ورک میں زیادہ سے زیادہ تین فائلیں ہو سکتی ہیں۔ دوسری فائل اپ لوڈ کرنے سے پہلے ایک فائل ہٹائیں۔",
     "studentHomework.noFileYet": "ابھی تک کوئی فائل اپ لوڈ نہیں ہوئی۔",
     "studentHomework.subtitle": "آپ کی جماعتوں کا ہوم ورک۔",

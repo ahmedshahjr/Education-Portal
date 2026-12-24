@@ -2328,7 +2328,7 @@
     "studentHomework.chooseFileLabel": "Choose a file to upload for this homework",
     "studentHomework.uploading": "Uploading…",
     "studentHomework.fileTooLarge": "The file is larger than 10 MB.",
-    "studentHomework.fileNotAllowed": "Upload a PDF, PNG, JPEG or WebP file.",
+    "studentHomework.fileNotAllowed": "Upload a PDF, Word (.docx), PNG, JPEG or WebP file.",
     "studentHomework.fileLimit": "A homework takes at most three files. Remove one before you upload another.",
     "studentHomework.noFileYet": "No file uploaded yet.",
     "studentHomework.subtitle": "Assignments for your classes.",

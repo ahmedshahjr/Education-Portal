@@ -995,10 +995,10 @@
     <value>النادي يتبع فرعًا آخر.</value>
   </data>
   <data name="HomeworkFileTooLarge" xml:space="preserve">
-    <value>حجم الملف أكبر من 5 ميغابايت.</value>
+    <value>حجم الملف أكبر من 10 ميغابايت.</value>
   </data>
   <data name="HomeworkFileType" xml:space="preserve">
-    <value>يجب أن يكون الملف PDF أو PNG أو JPEG.</value>
+    <value>يجب أن يكون الملف PDF أو Word (docx) أو PNG أو JPEG أو WebP.</value>
   </data>
   <data name="HomeworkFileInfected" xml:space="preserve">
     <value>لم يجتز الملف فحص البرامج الضارة، ولم يُحفظ.</value>
