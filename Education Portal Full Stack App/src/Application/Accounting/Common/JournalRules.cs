@@ -1,4 +1,4 @@
-using EducationPortal.Application.AcademicCalendar.Common;
+﻿using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Domain.Entities;
@@ -95,5 +95,45 @@ public static class JournalRules
         var prefix = $"{PrefixOf(type)}-{year.ToString(System.Globalization.CultureInfo.InvariantCulture)}-";
         var count = await context.JournalEntries.CountAsync(e => e.SchoolId == schoolId && e.Number.StartsWith(prefix), cancellationToken);
         return prefix + (count + 1).ToString("0000", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>How many numbers a posting tries before it gives up on a clash (two postings took the same number at once).</summary>
+    public const int MaxNumberAttempts = 3;
+
+    /// <summary>
+    /// Saves a new entry with the next free number of its type and year (EDP-68 race fix). When another posting takes the same
+    /// number between the count and the save, the rejected row is dropped and the next number is tried, up to
+    /// <see cref="MaxNumberAttempts"/>. Any other save failure is rethrown for the caller to judge.
+    /// </summary>
+    public static async Task<JournalEntry> SaveWithFreshNumberAsync(
+        IApplicationDbContext context,
+        int schoolId,
+        VoucherType type,
+        int year,
+        Func<string, JournalEntry> build,
+        CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var number = await NextNumberAsync(context, schoolId, type, year, cancellationToken);
+            var entry = build(number);
+            context.JournalEntries.Add(entry);
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+                return entry;
+            }
+            catch (DbUpdateException)
+            {
+                var taken = attempt < MaxNumberAttempts
+                    && await context.JournalEntries.AnyAsync(e => e.SchoolId == schoolId && e.Number == number, cancellationToken);
+                if (!taken)
+                {
+                    throw;
+                }
+
+                context.JournalEntries.Remove(entry);
+            }
+        }
     }
 }
