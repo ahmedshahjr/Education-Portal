@@ -3,6 +3,7 @@ using EducationPortal.Application.Admissions.Commands.AssignEnquiryOfficer;
 using EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry;
 using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 using EducationPortal.Application.Admissions.Commands.JoinClassWaitlist;
+using EducationPortal.Application.Admissions.Queries.GetClassWaitlist;
 using EducationPortal.Application.Admissions.Commands.RecordEnquiryAssessmentResult;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Commands.RequestCampusVisit;
@@ -27,6 +28,7 @@ public class AdmissionsController(
     GetAdmissionEnquiriesQueryHandler getEnquiries,
     GetEnquiryFollowUpsQueryHandler getFollowUps,
     GetEnquiryVisitsQueryHandler getVisits,
+    GetClassWaitlistQueryHandler getWaitlist,
     CreateAdmissionEnquiryCommandHandler createEnquiry,
     ChangeEnquiryStatusCommandHandler changeStatus,
     JoinClassWaitlistCommandHandler joinWaitlist,
@@ -196,6 +198,16 @@ public class AdmissionsController(
         var query = new GetEnquiryFollowUpsQuery { EnquiryId = id };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getFollowUps.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("classes/{id:guid}/waitlist")]
+    [EndpointSummary("List the children waiting for a seat in a class")]
+    [EndpointDescription("Lists the waitlist of a class in line order. Needs the Admissions module and the View right on the class's campus.")]
+    public async Task<ActionResult<IReadOnlyList<ClassWaitlistEntryDto>>> ListWaitlist(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetClassWaitlistQuery { ClassOfferingId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getWaitlist.Handle(query, cancellationToken));
     }
 
     [HttpGet("enquiries/{id:guid}/visits")]
