@@ -8,6 +8,7 @@ using EducationPortal.Domain.Entities;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyClubs;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
+using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResultPdf;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using EducationPortal.Application.StudentPortal.Queries.GetMyStudentDay;
 using EducationPortal.Application.Timetable.Common;
@@ -22,6 +23,7 @@ namespace EducationPortal.Web.Controllers;
 public class StudentPortalController(
     IRequestRules rules,
     GetMyPublishedResultsQueryHandler getMyPublishedResults,
+    GetMyPublishedResultPdfQueryHandler getMyPublishedResultPdf,
     GetMyStudentDayQueryHandler getMyStudentDay,
     GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary,
     GetMyHomeworkQueryHandler getMyHomework,
@@ -39,6 +41,18 @@ public class StudentPortalController(
         var query = new GetMyPublishedResultsQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyPublishedResults.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/results/{examTermId:guid}/pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("Download my report card as PDF")]
+    [EndpointDescription("Returns one of the signed-in student's approved, published exam terms as a report card PDF. A term that is not published, or an account that is not a student's, is not found. Needs the Exams module and the View right.")]
+    public async Task<IActionResult> GetMyPublishedResultPdf(Guid examTermId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyPublishedResultPdfQuery { ExamTermId = examTermId };
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getMyPublishedResultPdf.Handle(query, cancellationToken);
+        return File(content, "application/pdf", fileName);
     }
 
     [HttpGet("my-day")]

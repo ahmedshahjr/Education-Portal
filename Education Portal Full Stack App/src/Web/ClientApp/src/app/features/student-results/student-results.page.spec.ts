@@ -44,6 +44,46 @@ describe('StudentResultsPage', () => {
     expect(element.textContent).toContain('80%');
   });
 
+  it('downloads one published term as a report card PDF', async () => {
+    configure();
+    const fixture = TestBed.createComponent(StudentResultsPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/StudentPortal/me/results').flush(
+      blob([
+        {
+          examTermId: '0190f3a0-0000-7000-8000-000000000001',
+          examTermName: 'Mid Term',
+          academicYear: '2026-27',
+          subjects: [{ subject: 'Math', obtained: 80, maximum: 100, passed: true }],
+          total: 80,
+          maximum: 100,
+          percentage: 80,
+        },
+      ])
+    );
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Mid Term');
+    });
+
+    [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Download report card PDF'))?.click();
+    http
+      .expectOne('/api/StudentPortal/me/results/0190f3a0-0000-7000-8000-000000000001/pdf')
+      .flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+
+    await vi.waitFor(() => {
+      expect(click).toHaveBeenCalled();
+    });
+    click.mockRestore();
+  });
+
   it('shows the empty state when no term is published', async () => {
     configure();
     const fixture = TestBed.createComponent(StudentResultsPage);

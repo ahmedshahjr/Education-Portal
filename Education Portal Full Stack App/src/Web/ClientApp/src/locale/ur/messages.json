@@ -2324,6 +2324,7 @@
     "studentResults.tableCaption": "مضامین کے نتائج",
     "studentResults.title": "میرے نتائج",
     "studentResults.total": "کل {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
+    "studentResults.downloadResult": "رپورٹ کارڈ PDF ڈاؤن لوڈ کریں",
     "studentTimetable.empty": "ابھی کوئی پیریڈ نہیں",
     "studentTimetable.emptyDescription": "پیریڈ یہاں اس وقت دکھائی دیں گے جب اسکول انہیں آپ کے مضامین میں شامل کرے گا۔",
     "studentTimetable.loadError": "آپ کا ٹائم ٹیبل لوڈ نہیں ہو سکا",

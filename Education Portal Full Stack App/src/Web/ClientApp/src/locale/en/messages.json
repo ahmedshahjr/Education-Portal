@@ -2344,6 +2344,7 @@
     "studentResults.tableCaption": "Subject results",
     "studentResults.title": "My results",
     "studentResults.total": "Total {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
+    "studentResults.downloadResult": "Download report card PDF",
     "studentTimetable.empty": "No lessons today",
     "studentTimetable.emptyDescription": "Lessons for today appear here once the school adds them to your courses.",
     "studentTimetable.loadError": "Your timetable could not be loaded",
