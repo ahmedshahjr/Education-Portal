@@ -103,6 +103,14 @@ const openFeesTab = (element: HTMLElement) => {
 /** The text of the invoices list, without the receipts. */
 const invoiceList = (element: HTMLElement) => element.querySelector('[aria-label="Invoices"]')?.textContent ?? '';
 
+/** Stubs the browser's file save, and returns the spy on the link click that starts it. */
+const spyOnFileSave = () => {
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  return click;
+};
+
 /** Loads the children, their attendance, homework and fees, and opens the Fees tab with the invoices listed. */
 const loadFeesTab = async (view: ReturnType<typeof setup>) => {
   const { fixture, http, element } = view;
@@ -245,9 +253,7 @@ describe('MyChildrenPage', () => {
     (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
     (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:homework');
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = spyOnFileSave();
 
     [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Homework'))?.click();
     fixture.detectChanges();
@@ -542,9 +548,7 @@ describe('MyChildrenPage receipts', () => {
     await flushChildPage(http, [
       midTerm,
     ]);
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report');
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = spyOnFileSave();
 
     [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Report cards'))?.click();
     fixture.detectChanges();

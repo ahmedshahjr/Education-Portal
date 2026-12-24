@@ -1,4 +1,3 @@
-using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Homework.Common;
@@ -17,29 +16,14 @@ public record GetMyChildHomeworkFilesQuery
 }
 
 /// <summary>Lists a linked child's homework files, oldest first. Refused with 403 unless the parent is linked to the child with academic notices on.</summary>
-public class GetMyChildHomeworkFilesQueryHandler
+public class GetMyChildHomeworkFilesQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user)
 {
-    private readonly IApplicationDbContext _context;
-    private readonly IIdentityService _identityService;
-    private readonly IUser _user;
-
-    public GetMyChildHomeworkFilesQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user)
-    {
-        _context = context;
-        _identityService = identityService;
-        _user = user;
-    }
-
     public async Task<IReadOnlyList<HomeworkFileInfoDto>> Handle(GetMyChildHomeworkFilesQuery request, CancellationToken cancellationToken)
     {
-        var parentId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty)
-            ?? throw new ForbiddenAccessException();
         var (studentId, assignmentId) = await ParentChildHomeworkAccess.RequireChildHomeworkAsync(
-            _context, parentId, request.StudentId, request.AssignmentId, cancellationToken);
+            context, identityService, user, request.StudentId, request.AssignmentId, cancellationToken);
 
-        return await _context.AssignmentSubmissionFiles.AsNoTracking()
-            .Where(f => _context.AssignmentSubmissions.Any(
-                s => s.Id == f.SubmissionId && s.AssignmentId == assignmentId && s.StudentUserDetailsId == studentId))
+        return await ParentChildHomeworkAccess.FilesOf(context, studentId, assignmentId)
             .OrderBy(f => f.Created)
             .Select(f => new HomeworkFileInfoDto(f.PublicId, f.FileName, f.ContentType, f.SizeBytes))
             .ToListAsync(cancellationToken);

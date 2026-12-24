@@ -1,6 +1,5 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
-using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Parents.Common;
@@ -21,30 +20,15 @@ public record GetMyChildHomeworkFileQuery
 }
 
 /// <summary>Returns one homework file of a linked child. Another child's file, or an unknown one, is not found.</summary>
-public class GetMyChildHomeworkFileQueryHandler
+public class GetMyChildHomeworkFileQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user)
 {
-    private readonly IApplicationDbContext _context;
-    private readonly IIdentityService _identityService;
-    private readonly IUser _user;
-
-    public GetMyChildHomeworkFileQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user)
-    {
-        _context = context;
-        _identityService = identityService;
-        _user = user;
-    }
-
     public async Task<HomeworkFileDto> Handle(GetMyChildHomeworkFileQuery request, CancellationToken cancellationToken)
     {
-        var parentId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty)
-            ?? throw new ForbiddenAccessException();
         var (studentId, assignmentId) = await ParentChildHomeworkAccess.RequireChildHomeworkAsync(
-            _context, parentId, request.StudentId, request.AssignmentId, cancellationToken);
+            context, identityService, user, request.StudentId, request.AssignmentId, cancellationToken);
 
-        var file = await _context.AssignmentSubmissionFiles.AsNoTracking()
-            .Where(f => f.PublicId == request.FileId && _context.AssignmentSubmissions.Any(
-                s => s.Id == f.SubmissionId && s.AssignmentId == assignmentId && s.StudentUserDetailsId == studentId))
-            .SingleOrDefaultAsync(cancellationToken)
+        var file = await ParentChildHomeworkAccess.FilesOf(context, studentId, assignmentId)
+            .SingleOrDefaultAsync(f => f.PublicId == request.FileId, cancellationToken)
             ?? throw new NotFoundException(request.FileId.ToString(), nameof(AssignmentSubmissionFile));
 
         return new HomeworkFileDto(file.FileName, file.ContentType, file.Content);
