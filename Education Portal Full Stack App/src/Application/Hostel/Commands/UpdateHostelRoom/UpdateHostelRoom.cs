@@ -26,6 +26,9 @@ public record UpdateHostelRoomCommand
     public string RoomNumber { get; init; } = string.Empty;
 
     public int BedCapacity { get; init; }
+
+    /// <summary>What each boarder in the room is billed per month. Null means the room is not billed.</summary>
+    public decimal? MonthlyRate { get; init; }
 }
 
 public class UpdateHostelRoomCommandValidator : AbstractValidator<UpdateHostelRoomCommand>
@@ -33,7 +36,7 @@ public class UpdateHostelRoomCommandValidator : AbstractValidator<UpdateHostelRo
     public UpdateHostelRoomCommandValidator()
     {
         RuleFor(r => r.RoomId).NotEmpty();
-        HostelRules.RoomFields(this, r => r.RoomNumber, r => r.BedCapacity);
+        HostelRules.RoomFields(this, r => r.RoomNumber, r => r.BedCapacity, r => r.MonthlyRate);
     }
 }
 
@@ -69,7 +72,7 @@ public class UpdateHostelRoomCommandHandler
             throw HostelRules.Invalid("BedCapacity", ValidationMessages.HostelCapacityBelowOccupied);
         }
 
-        room.Update(request.RoomNumber, request.BedCapacity);
+        room.Update(request.RoomNumber, request.BedCapacity, request.MonthlyRate);
         await _context.SaveChangesAsync(cancellationToken);
         return room.PublicId;
     }

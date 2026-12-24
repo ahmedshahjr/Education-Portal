@@ -670,6 +670,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The range is at most 62 days..
+        /// </summary>
+        internal static string StaffAttendanceRangeTooLong {
+            get {
+                return ResourceManager.GetString("StaffAttendanceRangeTooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The tax rate is a percentage from 0 to 100 with at most two decimals..
         /// </summary>
         internal static string TaxRateRange {
