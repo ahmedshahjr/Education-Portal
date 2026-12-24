@@ -103,6 +103,15 @@ const openFeesTab = (element: HTMLElement) => {
 /** The text of the invoices list, without the receipts. */
 const invoiceList = (element: HTMLElement) => element.querySelector('[aria-label="Invoices"]')?.textContent ?? '';
 
+/** Answers the requests of the first child's page: the children, the summaries, attendance, homework and fees. */
+const flushFirstChildPage = async (http: HttpTestingController) => {
+  (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+  (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+};
+
 /** Stubs the browser's file save, and returns the spy on the link click that starts it. */
 const spyOnFileSave = () => {
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
@@ -228,11 +237,7 @@ describe('MyChildrenPage', () => {
   it('shows the first linked child attendance and homework', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    await flushFirstChildPage(http);
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -248,11 +253,7 @@ describe('MyChildrenPage', () => {
   it('downloads the newest homework file of the selected child from the homework row', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    await flushFirstChildPage(http);
     const click = spyOnFileSave();
 
     [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Homework'))?.click();
@@ -354,11 +355,7 @@ describe('MyChildrenPage', () => {
   it('shows the linked child fees with the balance, the receipt and the download button', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    await flushFirstChildPage(http);
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
