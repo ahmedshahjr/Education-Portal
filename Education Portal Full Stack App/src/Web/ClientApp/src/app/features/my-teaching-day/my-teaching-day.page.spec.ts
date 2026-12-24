@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
@@ -47,6 +47,36 @@ function answerCampuses(http: HttpTestingController, campuses: { id: string; nam
     .forEach((request) => request.flush(new Blob([JSON.stringify(campuses)], { type: 'application/json' })));
 }
 
+/** Waits until the exam term filter is on the page, and returns its select. */
+async function termSelect(fixture: ComponentFixture<MyTeachingDayPage>): Promise<HTMLSelectElement> {
+  return vi.waitFor(() => {
+    fixture.detectChanges();
+    const select = fixture.nativeElement.querySelector('select');
+    if (!select) throw new Error('the exam term filter is not shown yet');
+    return select as HTMLSelectElement;
+  });
+}
+
+/** Answers the mark sheets request for one exam term, or for every term when none is given (null). */
+function expectMarkSheets(http: HttpTestingController, termId: string | null) {
+  http
+    .expectOne((r) => r.url === '/api/TeacherPortal/my-mark-sheets' && (r.params.get('examTermId') ?? null) === termId)
+    .flush(json([]));
+}
+
+/** Picks an exam term in the filter, as the teacher does, and fires its change event (an empty value is All terms). */
+function pickExamTerm(select: HTMLSelectElement, value: string) {
+  select.value = value;
+  select.dispatchEvent(new Event('change'));
+}
+
+/** Answers the exam terms the page asks for when the Exams module is on (EDP-63). */
+function answerExamTerms(http: HttpTestingController, terms: { id: string; name: string }[]) {
+  http
+    .match((r) => r.url === '/api/ExamTerms')
+    .forEach((request) => request.flush(new Blob([JSON.stringify(terms)], { type: 'application/json' })));
+}
+
 function render() {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
@@ -59,6 +89,18 @@ function render() {
 }
 
 describe('MyTeachingDayPage', () => {
+  it('asks for the mark sheets of the exam term I choose, and lists every term when I clear it', async () => {
+    const { fixture, http } = await renderWithModules(['Exams']);
+    answerLessons(http, []);
+    answerExamTerms(http, [{ id: 'term-1', name: 'Midterm' }]);
+    expectMarkSheets(http, null);
+    const select = await termSelect(fixture);
+    pickExamTerm(select, 'term-1');
+    expectMarkSheets(http, 'term-1');
+    pickExamTerm(select, '');
+    expectMarkSheets(http, null);
+  });
+
   it('asks the server for the signed-in teacher’s day on today’s local date, and filters by campus when one is chosen', () => {
     const { http } = render();
 
@@ -137,6 +179,7 @@ describe('MyTeachingDayPage', () => {
     const fixture = TestBed.createComponent(MyTeachingDayPage);
     fixture.detectChanges();
     http.expectOne((r) => r.url.startsWith('/api/TeacherPortal/my-day')).flush(json([]));
+    answerExamTerms(http, []);
     http.expectOne('/api/TeacherPortal/my-mark-sheets').flush(
       json([
         { paperId: 'p1', assessmentId: 'a1', courseName: 'Physics 9A', paperDate: '2027-01-10', maximumMarks: 100, passingMarks: 40, status: 'ReturnedForCorrection', returnRemarks: 'Recheck Sara' },

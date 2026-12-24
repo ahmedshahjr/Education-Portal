@@ -29,7 +29,7 @@ import {
   MyChildLeaveRequestDto,
   MyNoticeDto,
   MySectionAttendanceDto,
-  MyHomeworkDto,
+  ChildHomeworkDto,
   MyTermResultDto,
   ClassLevel,
   MyChildSummaryDto,
@@ -86,7 +86,7 @@ export class MyChildrenPage {
   protected readonly selectedId = signal<string | null>(null);
   protected readonly attendance = signal<readonly MySectionAttendanceDto[] | null>(null);
   protected readonly attendanceError = signal<string | null>(null);
-  protected readonly homework = signal<readonly MyHomeworkDto[] | null>(null);
+  protected readonly homework = signal<readonly ChildHomeworkDto[] | null>(null);
   protected readonly homeworkError = signal<string | null>(null);
   protected readonly results = signal<readonly MyTermResultDto[] | null>(null);
   protected readonly resultsError = signal<string | null>(null);
@@ -393,7 +393,7 @@ export class MyChildrenPage {
   }
 
   /** Downloads the newest file the selected child uploaded for a homework (EDP-64). The server refuses a child not linked to the parent. */
-  protected downloadHomeworkFile(item: MyHomeworkDto): void {
+  protected downloadHomeworkFile(item: ChildHomeworkDto): void {
     const childId = this.selectedId();
     if (!childId) {
       return;

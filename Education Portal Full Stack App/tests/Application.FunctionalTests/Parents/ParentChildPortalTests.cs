@@ -36,7 +36,7 @@ public class ParentChildPortalTests : TestBase
         await TestApp.SendAsync<Guid>(Publish(setUp.MathCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
-        var homework = await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId });
+        var homework = await TestApp.SendAsync<IReadOnlyList<ChildHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId });
 
         homework.ShouldHaveSingleItem().Title.ShouldBe("Fractions worksheet");
     }
@@ -48,7 +48,7 @@ public class ParentChildPortalTests : TestBase
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
-            TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.ZaraId }));
+            TestApp.SendAsync<IReadOnlyList<ChildHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.ZaraId }));
     }
 
     [Test]
@@ -68,7 +68,7 @@ public class ParentChildPortalTests : TestBase
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
-            TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId }));
+            TestApp.SendAsync<IReadOnlyList<ChildHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId }));
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
             TestApp.SendAsync<IReadOnlyList<MySectionAttendanceDto>>(new GetMyChildAttendanceQuery { StudentId = setUp.AliId }));
     }
@@ -91,7 +91,7 @@ public class ParentChildPortalTests : TestBase
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
         var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() =>
-            TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId }));
+            TestApp.SendAsync<IReadOnlyList<ChildHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId }));
         refused.ModuleCode.ShouldBe(ModuleCode.Lms);
     }
 

@@ -1,4 +1,4 @@
-using EducationPortal.Application.Academics.Commands.EnrolStudent;
+﻿using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.RecordScore;
 using EducationPortal.Application.Exams.Commands.CreateExamPaper;
 using EducationPortal.Application.Exams.Commands.CreateExamTerm;
@@ -53,6 +53,33 @@ public class GetMyPublishedResultsTests : TestBase
         AsStudent(setUp, setUp.Sara);
         var saras = await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery());
         saras.ShouldHaveSingleItem().Subjects.Single().Obtained.ShouldBe(35m);
+    }
+
+    [Test]
+    public async Task ShouldFilterMyResultsBySubjectAndExamTermAndShowWhenTheTermWasPublished()
+    {
+        var setUp = await SetUpAsync("Results Filter", "results-filter.localhost");
+        await PublishTermAsync(setUp, aliScore: 80m, saraScore: 35m);
+        AsStudent(setUp, setUp.Ali);
+
+        var term = (await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery())).ShouldHaveSingleItem();
+        term.PublishedAt.ShouldNotBeNull();
+        var subject = term.Subjects.Single().Subject;
+
+        (await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery { Subject = subject })).ShouldHaveSingleItem();
+        (await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery { Subject = "Not a subject" })).ShouldBeEmpty();
+        (await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery { ExamTermId = term.ExamTermId })).ShouldHaveSingleItem();
+        (await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery { ExamTermId = Guid.NewGuid() })).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseASubjectFilterThatIsTooLong()
+    {
+        var setUp = await SetUpAsync("Results Long", "results-long.localhost");
+        AsStudent(setUp, setUp.Ali);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(
+            new GetMyPublishedResultsQuery { Subject = new string('x', GetMyPublishedResultsQuery.SubjectMaxLength + 1) }));
     }
 
     [Test]

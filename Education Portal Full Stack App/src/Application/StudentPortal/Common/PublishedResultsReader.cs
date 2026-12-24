@@ -14,6 +14,8 @@ internal static class PublishedResultsReader
         IApplicationDbContext context,
         int studentPersonId,
         IReadOnlyCollection<int>? allowedCampusIds,
+        string? subject,
+        Guid? examTermId,
         CancellationToken cancellationToken)
     {
         var rows = await (
@@ -37,12 +39,23 @@ internal static class PublishedResultsReader
                 AssessmentId = assessment.Id,
                 assessment.MaximumScore,
                 paper.PassingMarks,
+                term.PublishedAt,
             })
             .ToListAsync(cancellationToken);
 
         rows = allowedCampusIds is null
             ? rows
             : rows.Where(r => allowedCampusIds.Contains(r.CampusId)).ToList();
+
+        if (subject is not null)
+        {
+            rows = rows.Where(r => r.Subject == subject).ToList();
+        }
+
+        if (examTermId is not null)
+        {
+            rows = rows.Where(r => r.TermId == examTermId).ToList();
+        }
 
         if (rows.Count == 0)
         {
@@ -57,7 +70,7 @@ internal static class PublishedResultsReader
             .ToListAsync(cancellationToken);
 
         return rows
-            .GroupBy(r => new { r.TermId, r.Name, r.AcademicYear })
+            .GroupBy(r => new { r.TermId, r.Name, r.AcademicYear, r.PublishedAt })
             .OrderBy(g => g.Key.Name)
             .Select(g =>
             {
@@ -71,7 +84,7 @@ internal static class PublishedResultsReader
                 var total = subjects.Sum(s => s.Obtained);
                 var maximum = subjects.Sum(s => s.Maximum);
                 var percentage = maximum == 0 ? 0m : Math.Round(total * 100m / maximum, 1);
-                return new MyTermResultDto(g.Key.TermId, g.Key.Name, g.Key.AcademicYear, subjects, total, maximum, percentage);
+                return new MyTermResultDto(g.Key.TermId, g.Key.Name, g.Key.AcademicYear, subjects, total, maximum, percentage, g.Key.PublishedAt);
             })
             .ToList();
     }

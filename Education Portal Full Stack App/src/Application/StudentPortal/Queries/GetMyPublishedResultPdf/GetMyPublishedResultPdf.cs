@@ -53,7 +53,7 @@ public class GetMyPublishedResultPdfQueryHandler
         }
 
         var allowedCampusIds = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Exams, AccessRight.View, cancellationToken);
-        var term = (await PublishedResultsReader.ReadAsync(_context, personId, allowedCampusIds, cancellationToken))
+        var term = (await PublishedResultsReader.ReadAsync(_context, personId, allowedCampusIds, subject: null, examTermId: null, cancellationToken))
             .SingleOrDefault(t => t.ExamTermId == request.ExamTermId)
             ?? throw new NotFoundException(request.ExamTermId.ToString(), "PublishedResult");
 

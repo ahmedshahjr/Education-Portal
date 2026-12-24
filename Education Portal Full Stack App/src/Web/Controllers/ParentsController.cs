@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Security;
+﻿using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Web.Filters;
 using EducationPortal.Application.Homework.Common;
@@ -86,7 +86,7 @@ public class ParentsController(
     [HttpGet("me/children/{studentId:guid}/homework")]
     [EndpointSummary("My child's homework")]
     [EndpointDescription("Returns the homework of one linked child's classes, soonest due first. Refused with 403 unless the parent is linked to the child with academic notices on. Read only. Needs the LMS module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<MyHomeworkDto>>> GetMyChildHomework(Guid studentId, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<ChildHomeworkDto>>> GetMyChildHomework(Guid studentId, CancellationToken cancellationToken)
     {
         var query = new GetMyChildHomeworkQuery { StudentId = studentId };
         await rules.CheckAsync(query, cancellationToken);
