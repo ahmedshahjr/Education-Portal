@@ -173,6 +173,8 @@ export class AttendanceRegisterPage implements OnInit {
 
   /** The Open button of each list's row, shown in its Action column. */
   @ViewChild('openSavedAction', { static: true }) private readonly openSavedAction!: TemplateRef<DataTableCellContext<AttendanceRegisterSummaryDto>>;
+  @ViewChild('auditSavedAction', { static: true }) private readonly auditSavedAction!: TemplateRef<DataTableCellContext<AttendanceRegisterSummaryDto>>;
+  @ViewChild('lockSavedAction', { static: true }) private readonly lockSavedAction!: TemplateRef<DataTableCellContext<AttendanceRegisterSummaryDto>>;
   @ViewChild('openUnmarkedAction', { static: true }) private readonly openUnmarkedAction!: TemplateRef<DataTableCellContext<UnmarkedSectionDto>>;
 
   /** The sections not yet marked on the register's day (EDP-33). Null while it loads. */
@@ -204,7 +206,29 @@ export class AttendanceRegisterPage implements OnInit {
     this.open();
   }
 
+  /** Locks a saved register from its row (EDP-33, Lock). The principal's Approve right is checked on the server. */
+  protected lockRow(row: AttendanceRegisterSummaryDto): void {
+    this.api.setRegisterLock(row.registerId, true).subscribe({
+      next: () => {
+        this.toast.success($localize`:@@attendance.lockedToast:Register locked.`);
+        this.loadHistory();
+      },
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
+    });
+  }
+
+  /** Shows the correction log of one saved register: its section and its day (EDP-33, View audit). */
+  protected viewAudit(row: OpenableRow): void {
+    const date = row.date ? dateKey(fromApiDate(row.date)) : (this.form.getRawValue().date || dateKey(new Date()));
+    this.form.patchValue({ sectionId: row.sectionId, date });
+    this.correctionFrom.set(date);
+    this.correctionTo.set(date);
+    this.loadCorrections();
+  }
+
   ngOnInit(): void {
+    this.historyColumns.push({ key: 'audit', header: $localize`:@@attendance.colAudit:Audit`, sortable: false, cell: this.auditSavedAction });
+    this.historyColumns.push({ key: 'lock', header: $localize`:@@attendance.colLock:Lock`, sortable: false, cell: this.lockSavedAction });
     this.historyColumns.push({ key: 'open', header: $localize`:@@attendance.colAction:Action`, sortable: false, cell: this.openSavedAction });
     this.unmarkedColumns.push({ key: 'open', header: $localize`:@@attendance.colAction:Action`, sortable: false, cell: this.openUnmarkedAction });
     this.sectionsClient.getSections().subscribe({
