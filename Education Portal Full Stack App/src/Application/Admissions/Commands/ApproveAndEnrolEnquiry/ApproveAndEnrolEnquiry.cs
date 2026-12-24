@@ -6,6 +6,7 @@ using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
+using EducationPortal.Application.Households.Common;
 using EducationPortal.Domain.ValueObjects;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -94,19 +95,22 @@ public class ApproveAndEnrolEnquiryCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly ISecurityAuditLog _auditLog;
     private readonly TimeProvider _timeProvider;
+    private readonly SiblingHouseholdFinder _siblings;
 
     public ApproveAndEnrolEnquiryCommandHandler(
         IApplicationDbContext context,
         ICampusAccess campusAccess,
         ICurrentTenant tenant,
         ISecurityAuditLog auditLog,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        SiblingHouseholdFinder siblings)
     {
         _context = context;
         _campusAccess = campusAccess;
         _tenant = tenant;
         _auditLog = auditLog;
         _timeProvider = timeProvider;
+        _siblings = siblings;
     }
 
     public async Task<Guid> Handle(ApproveAndEnrolEnquiryCommand request, CancellationToken cancellationToken)
@@ -197,6 +201,14 @@ public class ApproveAndEnrolEnquiryCommandHandler
                         request.GuardianPhone,
                         today),
                     today);
+                // A sibling in one household with the same guardian phone brings the child into it (EDP-31), as on a direct admission.
+                var siblingHouseholds = await _siblings.MatchingHouseholdIdsAsync(request.GuardianPhone, excludeProfileId: null, ct);
+                if (siblingHouseholds is [var householdId])
+                {
+                    var household = await _context.Households.FirstAsync(h => h.Id == householdId, ct);
+                    profile.AssignToHousehold(household, SiblingHouseholdFinder.AutoLinkReason);
+                }
+
                 _context.StudentProfiles.Add(profile);
 
                 var enrolment = Enrolment.Create(schoolId, student.Id, offering.Id);
