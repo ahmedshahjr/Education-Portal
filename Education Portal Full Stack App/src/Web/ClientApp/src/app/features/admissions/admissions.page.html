@@ -180,6 +180,21 @@
             }
           }
 
+          @if (provisionalRequired()) {
+            <p class="mm-adm__hint" i18n="@@admissions.stillMissing">Still missing: {{ missingOptional().join(', ') }}</p>
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@admissions.provisionalUntil">Documents due by</mat-label>
+              <input matInput type="date" formControlName="provisionalUntil" [min]="minDeadline" />
+              <mat-hint i18n="@@admissions.provisionalHint">The child is enrolled as provisional until this date.</mat-hint>
+              @if (enrolForm.controls.provisionalUntil.hasError('required')) {
+                <mat-error i18n="@@admissions.provisionalRequired">Set the date by which the missing documents must arrive.</mat-error>
+              }
+              @if (enrolForm.controls.provisionalUntil.hasError('past')) {
+                <mat-error i18n="@@admissions.provisionalPast">The date must be after today.</mat-error>
+              }
+            </mat-form-field>
+          }
+
           <mat-form-field appearance="outline">
             <mat-label i18n="@@admissions.enrolFirst">First name</mat-label>
             <input matInput formControlName="firstName" [maxlength]="nameMax" autocomplete="off" />

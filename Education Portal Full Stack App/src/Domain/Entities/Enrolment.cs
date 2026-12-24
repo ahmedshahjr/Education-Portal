@@ -39,6 +39,18 @@ public class Enrolment : BaseAuditableEntity, ITenantOwned
     /// <summary>The enrolment this one continues from at a year-end promotion, or <c>null</c> for a first enrolment.</summary>
     public int? PreviousEnrolmentId { get; private set; }
 
+    /// <summary>
+    /// The date by which the student's missing non-critical admission documents must arrive, or <c>null</c> when the student is
+    /// not provisional (EDP-29).
+    /// </summary>
+    public DateOnly? ProvisionalUntil { get; private set; }
+
+    /// <summary>Marks the enrolment provisional until the given date: a critical document is in, a non-critical one is still missing.</summary>
+    public void MarkProvisional(DateOnly until)
+    {
+        ProvisionalUntil = until;
+    }
+
     /// <summary>The longest roll number the school can give a student (letters and digits as the school writes them).</summary>
     public const int RollNumberMaxLength = 20;
 
