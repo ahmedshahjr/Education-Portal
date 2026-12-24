@@ -1,7 +1,7 @@
 <app-page-header
   title="Attendance register"
   i18n-title="@@attendance.title"
-  subtitle="Open the roll of a course for a day. Every student starts as present; mark the exceptions and save."
+  subtitle="Open the roll of a section for a day. Every student starts as present; mark the exceptions and save."
   i18n-subtitle="@@attendance.subtitle"
 ></app-page-header>
 
@@ -9,13 +9,13 @@
   <mat-card-content>
     <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="open()" novalidate>
       <mat-form-field appearance="outline">
-        <mat-label i18n="@@attendance.colCourse">Course</mat-label>
-        <mat-select formControlName="courseId">
-          @for (course of lookups.courses(); track course.id) {
-            <mat-option [value]="course.id">{{ course.name }}</mat-option>
+        <mat-label i18n="@@attendance.colSection">Section</mat-label>
+        <mat-select formControlName="sectionId">
+          @for (section of sections(); track section.sectionId) {
+            <mat-option [value]="section.sectionId">{{ section.name }}</mat-option>
           }
         </mat-select>
-        @if (form.controls.courseId.hasError('required')) {
+        @if (form.controls.sectionId.hasError('required')) {
           <mat-error i18n="@@attendance.required">This field is required.</mat-error>
         }
       </mat-form-field>
@@ -41,7 +41,7 @@
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
       <h2 class="mm-ac__heading">
-        {{ current.courseName }}
+        {{ current.sectionName }}
         @if (current.saved) {
           <span i18n="@@attendance.statusSaved">(saved)</span>
         } @else {

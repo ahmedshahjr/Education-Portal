@@ -1,7 +1,8 @@
-using EducationPortal.Application.Academics.Commands.AssignTeacherToSection;
+﻿using EducationPortal.Application.Academics.Commands.AssignTeacherToSection;
 using EducationPortal.Application.Academics.Commands.CreateSection;
 using EducationPortal.Application.Academics.Commands.SetSectionRoster;
 using EducationPortal.Application.Academics.Queries.GetSectionRoster;
+using EducationPortal.Application.Academics.Queries.GetSections;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -16,8 +17,19 @@ public class SectionsController(
     CreateSectionCommandHandler createSection,
     AssignTeacherToSectionCommandHandler assignTeacher,
     SetSectionRosterCommandHandler setRoster,
-    GetSectionRosterQueryHandler getRoster) : ApiControllerBase
+    GetSectionRosterQueryHandler getRoster,
+    GetSectionsQueryHandler getSections) : ApiControllerBase
 {
+    [HttpGet]
+    [EndpointSummary("List the sections for the registers")]
+    [EndpointDescription("Lists the sections the signed-in user may take a register for, by campus then name. A teacher sees only their assigned sections. Needs the Attendance module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<SectionListItemDto>>> GetSections(CancellationToken cancellationToken)
+    {
+        var query = new GetSectionsQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getSections.Handle(query, cancellationToken));
+    }
+
     [HttpPost]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Add a section")]

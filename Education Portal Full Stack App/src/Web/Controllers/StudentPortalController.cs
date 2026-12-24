@@ -68,7 +68,7 @@ public class StudentPortalController(
     [HttpGet("me/attendance")]
     [EndpointSummary("My attendance per course")]
     [EndpointDescription("Returns the signed-in student's attendance counts and percentage for each course, from the saved daily registers. Read only. Needs the Attendance module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<MyCourseAttendanceDto>>> GetMyAttendance(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<MySectionAttendanceDto>>> GetMyAttendance(CancellationToken cancellationToken)
     {
         var query = new GetMyAttendanceSummaryQuery();
         await rules.CheckAsync(query, cancellationToken);

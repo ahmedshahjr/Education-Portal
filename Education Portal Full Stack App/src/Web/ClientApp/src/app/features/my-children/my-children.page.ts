@@ -24,7 +24,7 @@ import {
   MyChildFeesDto,
   PaymentMethod,
   MyChildLeaveRequestDto,
-  MyCourseAttendanceDto,
+  MySectionAttendanceDto,
   MyHomeworkDto,
   MyTermResultDto,
   ClassLevel,
@@ -78,7 +78,7 @@ export class MyChildrenPage {
   protected readonly loadError = signal<string | null>(null);
 
   protected readonly selectedId = signal<string | null>(null);
-  protected readonly attendance = signal<readonly MyCourseAttendanceDto[] | null>(null);
+  protected readonly attendance = signal<readonly MySectionAttendanceDto[] | null>(null);
   protected readonly attendanceError = signal<string | null>(null);
   protected readonly homework = signal<readonly MyHomeworkDto[] | null>(null);
   protected readonly homeworkError = signal<string | null>(null);

@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyDailyRegisters;
@@ -14,8 +14,8 @@ using Shouldly;
 namespace EducationPortal.Application.FunctionalTests.TeacherPortal;
 
 /// <summary>
-/// My attendance registers (EDP-63): for each of the teacher's courses, whether the day's register is saved and locked. Another
-/// teacher's course never shows, an account with no linked person sees none, and the Attendance module must be on.
+/// My attendance registers (EDP-63): for each of the teacher's sections, whether the day's register is saved and locked. Another
+/// teacher's section never shows, an account with no linked person sees none, and the Attendance module must be on.
 /// </summary>
 public class MyDailyRegistersTests : TestBase
 {
@@ -24,7 +24,7 @@ public class MyDailyRegistersTests : TestBase
     private static readonly DateOnly Day = new(2027, 1, 4);
 
     [Test]
-    public async Task ShouldListTheSavedAndLockedStateOfEachOwnCourseOnly()
+    public async Task ShouldListTheSavedAndLockedStateOfEachOwnSectionOnly()
     {
         var school = await TestApp.AddSchoolAsync("My Registers School", Domain);
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.Attendance, ModuleCode.AcademicSetup, ModuleCode.Students]);
@@ -36,12 +36,15 @@ public class MyDailyRegistersTests : TestBase
         await TestApp.AddAsync(omar);
         var offering = ClassOffering.Create(school.Id, campusId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
         await TestApp.AddAsync(offering);
-        var math = Course.Create(school.Id, offering.Id, "Math", sara.Id, campusId);
-        var art = Course.Create(school.Id, offering.Id, "Art", sara.Id, campusId);
-        var science = Course.Create(school.Id, offering.Id, "Science", omar.Id, campusId);
+        var math = Section.Create(school.Id, campusId, offering.Id, "Math");
+        var art = Section.Create(school.Id, campusId, offering.Id, "Art");
+        var science = Section.Create(school.Id, campusId, offering.Id, "Science");
         await TestApp.AddAsync(math);
         await TestApp.AddAsync(art);
         await TestApp.AddAsync(science);
+        await TestApp.AddAsync(TeacherSectionAssignment.Create(school.Id, math.Id, sara.Id));
+        await TestApp.AddAsync(TeacherSectionAssignment.Create(school.Id, art.Id, sara.Id));
+        await TestApp.AddAsync(TeacherSectionAssignment.Create(school.Id, science.Id, omar.Id));
 
         var mathRegister = AttendanceRegister.Create(school.Id, campusId, math.Id, Day, null);
         mathRegister.Lock(null, DateTimeOffset.UtcNow);
@@ -53,7 +56,7 @@ public class MyDailyRegistersTests : TestBase
 
         var registers = await TestApp.SendAsync<IReadOnlyList<MyDailyRegisterDto>>(new GetMyDailyRegistersQuery { Date = Day });
 
-        registers.Select(r => (r.CourseName, r.Saved, r.Locked)).ShouldBe([("Art", false, false), ("Math", true, true)]);
+        registers.Select(r => (r.SectionName, r.Saved, r.Locked)).ShouldBe([("Art", false, false), ("Math", true, true)]);
     }
 
     [Test]

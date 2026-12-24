@@ -1,7 +1,7 @@
 <app-page-header
   title="My attendance"
   i18n-title="@@studentAttendance.title"
-  subtitle="Your attendance in each course."
+  subtitle="Your attendance in each section."
   i18n-subtitle="@@studentAttendance.subtitle"
 />
 
@@ -28,10 +28,10 @@
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
         <table class="student-attendance__table">
-          <caption class="student-attendance__caption" i18n="@@studentAttendance.tableCaption">Attendance by course</caption>
+          <caption class="student-attendance__caption" i18n="@@studentAttendance.tableCaption">Attendance by section</caption>
           <thead>
             <tr>
-              <th scope="col" i18n="@@studentAttendance.course">Course</th>
+              <th scope="col" i18n="@@studentAttendance.colSection">Section</th>
               <th scope="col" i18n="@@studentAttendance.present">Present</th>
               <th scope="col" i18n="@@studentAttendance.absent">Absent</th>
               <th scope="col" i18n="@@studentAttendance.late">Late</th>
@@ -41,9 +41,9 @@
             </tr>
           </thead>
           <tbody>
-            @for (course of items; track course.courseId) {
+            @for (course of items; track course.sectionId) {
               <tr>
-                <td>{{ course.courseName }}</td>
+                <td>{{ course.sectionName }}</td>
                 <td>{{ course.counts.present }}</td>
                 <td>{{ course.counts.absent }}</td>
                 <td>{{ course.counts.late }}</td>

@@ -72,7 +72,7 @@ export class MyTeachingDayPage {
     });
   }
 
-  /** The state of a course's register for today, as the teacher reads it. */
+  /** The state of a section's register for today, as the teacher reads it. */
   protected registerLabel(row: MyDailyRegisterRow): string {
     if (row.locked) {
       return $localize`:@@myTeachingDay.registerLocked:Locked`;

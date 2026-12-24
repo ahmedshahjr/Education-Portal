@@ -6,7 +6,7 @@ using EducationPortal.Domain.Enums;
 namespace EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 
 /// <summary>A student's attendance in one course: how many days each status was recorded, and the percentage.</summary>
-public sealed record MyCourseAttendanceDto(Guid CourseId, string CourseName, AttendanceCountsDto Counts);
+public sealed record MySectionAttendanceDto(Guid SectionId, string SectionName, AttendanceCountsDto Counts);
 
 /// <summary>
 /// The signed-in student's own attendance per course (EDP-64). Only the marks of the student's own person record are read, only on
@@ -35,7 +35,7 @@ public class GetMyAttendanceSummaryQueryHandler
         _user = user;
     }
 
-    public async Task<IReadOnlyList<MyCourseAttendanceDto>> Handle(GetMyAttendanceSummaryQuery request, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<MySectionAttendanceDto>> Handle(GetMyAttendanceSummaryQuery request, CancellationToken cancellationToken)
     {
         var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty);
         if (personId is null)
@@ -48,16 +48,16 @@ public class GetMyAttendanceSummaryQueryHandler
         var rows = await (
             from mark in _context.AttendanceMarks.AsNoTracking()
             join register in _context.AttendanceRegisters.AsNoTracking() on mark.RegisterId equals register.Id
-            join course in _context.Courses.AsNoTracking() on register.CourseId equals course.Id
+            join section in _context.Sections.AsNoTracking() on register.SectionId equals section.Id
             where mark.StudentUserDetailsId == personId.Value
                 && (allowedCampuses == null || allowedCampuses.Contains(register.CampusId))
-            select new { CourseId = course.PublicId, course.Name, mark.Status })
+            select new { SectionId = section.PublicId, section.Name, mark.Status })
             .ToListAsync(cancellationToken);
 
         return rows
-            .GroupBy(r => new { r.CourseId, r.Name })
-            .Select(g => new MyCourseAttendanceDto(g.Key.CourseId, g.Key.Name, AttendanceCountsDto.From(g.Select(r => r.Status))))
-            .OrderBy(c => c.CourseName, StringComparer.CurrentCultureIgnoreCase)
+            .GroupBy(r => new { r.SectionId, r.Name })
+            .Select(g => new MySectionAttendanceDto(g.Key.SectionId, g.Key.Name, AttendanceCountsDto.From(g.Select(r => r.Status))))
+            .OrderBy(c => c.SectionName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
 }

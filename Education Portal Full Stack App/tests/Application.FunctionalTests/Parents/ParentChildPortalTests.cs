@@ -1,4 +1,4 @@
-using EducationPortal.Application.Attendance.Common;
+﻿using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.FunctionalTests.StudentPortal;
@@ -66,7 +66,7 @@ public class ParentChildPortalTests : TestBase
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
             TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId }));
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
-            TestApp.SendAsync<IReadOnlyList<MyCourseAttendanceDto>>(new GetMyChildAttendanceQuery { StudentId = setUp.AliId }));
+            TestApp.SendAsync<IReadOnlyList<MySectionAttendanceDto>>(new GetMyChildAttendanceQuery { StudentId = setUp.AliId }));
     }
 
     [Test]
@@ -75,7 +75,7 @@ public class ParentChildPortalTests : TestBase
         var setUp = await ParentFixtures.SetUpAsync("Parent Attendance", "parent-attendance.localhost");
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
-        var attendance = await TestApp.SendAsync<IReadOnlyList<MyCourseAttendanceDto>>(new GetMyChildAttendanceQuery { StudentId = setUp.AliId });
+        var attendance = await TestApp.SendAsync<IReadOnlyList<MySectionAttendanceDto>>(new GetMyChildAttendanceQuery { StudentId = setUp.AliId });
 
         attendance.ShouldBeEmpty();
     }
