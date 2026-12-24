@@ -118,6 +118,7 @@ public static class DatabaseSchemas
         [typeof(FeeReceiptPosting)] = Fees,
         [typeof(ReceiptSequence)] = Fees,
         [typeof(SyncOperation)] = Sync,
+        [typeof(SyncBatchLog)] = Sync,
         [typeof(DualPaymentConflict)] = Sync,
 
         [typeof(AcademicYear)] = Academics,
