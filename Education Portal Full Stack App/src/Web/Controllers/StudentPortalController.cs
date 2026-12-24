@@ -6,6 +6,7 @@ using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkFile;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
+using EducationPortal.Application.StudentPortal.Queries.GetMyAchievements;
 using EducationPortal.Application.StudentPortal.Queries.GetMyClubs;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResultPdf;
@@ -28,6 +29,7 @@ public class StudentPortalController(
     GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary,
     GetMyHomeworkQueryHandler getMyHomework,
     GetMyClubsQueryHandler getMyClubs,
+    GetMyAchievementsQueryHandler getMyAchievements,
     SubmitMyHomeworkCommandHandler submitMyHomework,
     UploadMyHomeworkFileCommandHandler uploadMyHomeworkFile,
     GetMyHomeworkFileQueryHandler getMyHomeworkFile,
@@ -93,6 +95,16 @@ public class StudentPortalController(
         var query = new GetMyClubsQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyClubs.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/achievements")]
+    [EndpointSummary("My achievements")]
+    [EndpointDescription("Returns the achievements the signed-in student has been awarded, most recent first. Read only. Needs the Clubs module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyAchievementDto>>> GetMyAchievements(CancellationToken cancellationToken)
+    {
+        var query = new GetMyAchievementsQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyAchievements.Handle(query, cancellationToken));
     }
 
     [HttpPost("me/homework/{assignmentId:guid}/submit")]
