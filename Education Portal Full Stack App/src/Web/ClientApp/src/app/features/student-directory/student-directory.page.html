@@ -108,6 +108,24 @@
         i18n-emptyDescription="@@students.noEnrolmentsDescription"
       />
 
+      <h3 class="mm-students__subheading" i18n="@@students.timelineHeading">Enrolment history</h3>
+      @if (timeline().length) {
+        <ol class="mm-students__timeline">
+          @for (e of timeline(); track e.classOfferingId) {
+            <li>
+              <strong>{{ e.academicYear }}</strong>
+              <span>{{ e.level }}</span>
+              <span>{{ enrolmentStatusLabel(e.status) }}</span>
+              @if (e.previousLevel && e.previousAcademicYear) {
+                <span i18n="@@students.timelineContinued">Continued from {{ e.previousLevel }} ({{ e.previousAcademicYear }})</span>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p i18n="@@students.noTimeline">No enrolment history yet.</p>
+      }
+
       <h3 class="mm-students__subheading" i18n="@@students.householdHeading">Household and guardians</h3>
       <app-data-table
         [data]="p.guardians"
