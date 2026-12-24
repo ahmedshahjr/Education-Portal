@@ -3376,6 +3376,7 @@
     "transport.route.column.student": "Student",
     "transport.route.column.seatStop": "Stop",
     "transport.route.column.since": "Seat since",
+    "transport.route.downloadRoster": "Download roster",
     "transport.route.endSeat": "End seat",
     "transport.route.column.seatAction": "Seat",
     "transport.route.seatEnded": "The seat has ended.",

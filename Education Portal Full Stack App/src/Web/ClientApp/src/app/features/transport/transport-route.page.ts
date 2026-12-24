@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { RouteAllocationDto, RouteStopDto, TransportClient, TransportRouteDetailDto } from '../../web-api-client';
+import { API_BASE_URL, RouteAllocationDto, RouteStopDto, TransportClient, TransportRouteDetailDto } from '../../web-api-client';
 import { TransportSeatData, TransportSeatDialog } from './transport-seat.dialog';
 import { calendarDateText } from './transport.logic';
 
@@ -30,9 +30,15 @@ export class TransportRoutePage implements OnInit {
   private readonly transport = inject(TransportClient);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
+  private readonly apiBase = inject(API_BASE_URL);
 
   /** The route's public id, from the URL (`/transport/routes/:routeId`). */
   readonly routeId = input.required<string>();
+
+  /** The roster PDF of this route; the server checks the right on every download (EDP-71). */
+  get rosterUrl(): string {
+    return `${this.apiBase}/api/Transport/routes/${this.routeId()}/roster.pdf`;
+  }
 
   readonly route = signal<TransportRouteDetailDto | null>(null);
   readonly loadError = signal<string | null>(null);

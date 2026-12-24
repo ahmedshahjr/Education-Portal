@@ -16,3 +16,9 @@
   justify-content: space-between;
   gap: 1rem;
 }
+
+.transport-route__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
