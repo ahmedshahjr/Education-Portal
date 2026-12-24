@@ -89,8 +89,8 @@ export class MyChildrenPage {
   protected readonly homeworkError = signal<string | null>(null);
   protected readonly results = signal<readonly MyTermResultDto[] | null>(null);
   protected readonly resultsError = signal<string | null>(null);
-  protected readonly resultPdfError = signal<string | null>(null);
-  protected readonly homeworkFileError = signal<string | null>(null);
+  /** The last download of a report card or a homework file that failed or had nothing to save. */
+  protected readonly downloadError = signal<string | null>(null);
   protected readonly timetable = signal<readonly TimetableSlotDto[] | null>(null);
   protected readonly timetableError = signal<string | null>(null);
   protected readonly fees = signal<MyChildFeesDto | null>(null);
@@ -354,12 +354,12 @@ export class MyChildrenPage {
     if (!childId) {
       return;
     }
-    this.resultPdfError.set(null);
+    this.downloadError.set(null);
     saveDownload(
       document,
       this.parents.getMyChildResultPdf(childId, term.examTermId),
       `report-card-${term.examTermName}.pdf`,
-      (error: unknown) => this.resultPdfError.set(problemMessages(error)[0]),
+      (error: unknown) => this.downloadError.set(problemMessages(error)[0]),
     );
   }
 
@@ -369,22 +369,22 @@ export class MyChildrenPage {
     if (!childId) {
       return;
     }
-    this.homeworkFileError.set(null);
+    this.downloadError.set(null);
     this.parents.getMyChildHomeworkFiles(childId, item.id).subscribe({
       next: (files) => {
         const newest = files[files.length - 1];
         if (!newest) {
-          this.homeworkFileError.set($localize`:@@myChildren.homeworkFileEmpty:No file has been uploaded for this homework.`);
+          this.downloadError.set($localize`:@@myChildren.homeworkFileEmpty:No file has been uploaded for this homework.`);
           return;
         }
         saveDownload(
           document,
           this.parents.getMyChildHomeworkFile(childId, item.id, newest.id),
           newest.fileName,
-          (error: unknown) => this.homeworkFileError.set(problemMessages(error)[0]),
+          (error: unknown) => this.downloadError.set(problemMessages(error)[0]),
         );
       },
-      error: (error: unknown) => this.homeworkFileError.set(problemMessages(error)[0]),
+      error: (error: unknown) => this.downloadError.set(problemMessages(error)[0]),
     });
   }
 

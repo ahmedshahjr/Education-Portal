@@ -47,6 +47,9 @@
           </mat-select>
         </mat-form-field>
 
+        @if (downloadError(); as message) {
+          <p role="alert" class="mm-my-children__meta">{{ message }}</p>
+        }
         <mat-tab-group animationDuration="0ms">
           <mat-tab label="Attendance" i18n-label="@@myChildren.tabAttendance">
             <ng-template matTabContent>
@@ -117,9 +120,6 @@
                         }
                       }
                     </ul>
-                    @if (resultPdfError(); as message) {
-                      <p role="alert" class="mm-my-children__meta">{{ message }}</p>
-                    }
                   }
                 } @else {
                   <app-loading-state />
@@ -191,9 +191,6 @@
                         </li>
                       }
                     </ul>
-                    @if (homeworkFileError(); as message) {
-                      <p role="alert" class="mm-my-children__meta">{{ message }}</p>
-                    }
                   }
                 } @else {
                   <app-loading-state />

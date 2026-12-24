@@ -103,14 +103,38 @@ const openFeesTab = (element: HTMLElement) => {
 /** The text of the invoices list, without the receipts. */
 const invoiceList = (element: HTMLElement) => element.querySelector('[aria-label="Invoices"]')?.textContent ?? '';
 
-/** Answers the requests of the first child's page: the children, the summaries, attendance, homework and fees. */
-const flushFirstChildPage = async (http: HttpTestingController) => {
+/** Answers the children list and the household summaries, which every page of the parent portal reads first. */
+const flushChildrenAndSummaries = async (http: HttpTestingController) => {
   (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
   (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
-  (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
-  (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+};
+
+/** Answers the first child's attendance and homework, after the children list and the summaries. */
+const flushChildAttendanceAndHomework = async (http: HttpTestingController, attendance: unknown, homework: unknown) => {
+  await flushChildrenAndSummaries(http);
+  (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendance));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homework));
+};
+
+/** Answers the requests of the first child's page: the children, the summaries, attendance, homework and fees. */
+const flushFirstChildPage = async (http: HttpTestingController) => {
+  await flushChildAttendanceAndHomework(http, attendanceAli, homeworkAli);
   (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
 };
+
+/** Waits until the page shows the text. */
+const waitForText = (fixture: ComponentFixture<MyChildrenPage>, element: HTMLElement, text: string) =>
+  vi.waitFor(async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(element.textContent ?? '').toContain(text);
+  });
+
+/** Waits until the browser has started the file save stubbed by spyOnFileSave. */
+const waitForFileSave = (click: ReturnType<typeof spyOnFileSave>) =>
+  vi.waitFor(() => {
+    expect(click).toHaveBeenCalled();
+  });
 
 /** Stubs the browser's file save, and returns the spy on the link click that starts it. */
 const spyOnFileSave = () => {
@@ -211,10 +235,7 @@ const midTerm = {
 };
 
 const flushChildPage = async (http: HttpTestingController, results: unknown[]) => {
-  (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-  (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
-  (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
-  (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
+  await flushChildAttendanceAndHomework(http, [], []);
   (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json(results));
   (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
   (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
@@ -258,11 +279,7 @@ describe('MyChildrenPage', () => {
 
     [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Homework'))?.click();
     fixture.detectChanges();
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(element.textContent ?? '').toContain('Fractions worksheet');
-    });
+    await waitForText(fixture, element, 'Fractions worksheet');
     [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Download homework file'))?.click();
 
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework/h-1/files')).flush(json([
@@ -270,9 +287,7 @@ describe('MyChildrenPage', () => {
     ]));
     (await expectRequest(http, '/api/Parents/me/children/c-1/homework/h-1/files/f-1')).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
 
-    await vi.waitFor(() => {
-      expect(click).toHaveBeenCalled();
-    });
+    await waitForFileSave(click);
     click.mockRestore();
   });
 
@@ -345,11 +360,7 @@ describe('MyChildrenPage', () => {
     (await expectRequest(http, '/api/Parents/me/children')).flush(json([]));
     (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json([]));
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(element.textContent ?? '').toContain('No students linked yet');
-    });
+    await waitForText(fixture, element, 'No students linked yet');
   });
 
   it('shows the linked child fees with the balance, the receipt and the download button', async () => {
@@ -451,9 +462,7 @@ describe('MyChildrenPage receipts', () => {
     clickReceiptButton(element, 'Download receipt PDF');
     (await expectRequest(http, '/api/Parents/me/fee-receipts/r-1/pdf')).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
 
-    await vi.waitFor(() => {
-      expect(click).toHaveBeenCalled();
-    });
+    await waitForFileSave(click);
     fixture.detectChanges();
     expect(element.querySelector('[aria-label="Receipts"]')?.textContent ?? '').toContain('RCP-0001');
     click.mockRestore();
@@ -464,11 +473,7 @@ describe('MyChildrenPage receipts', () => {
     clickReceiptButton(element, 'Download receipt PDF');
     await refuseWith403(http, '/api/Parents/me/fee-receipts/r-1/pdf');
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(element.textContent ?? '').toContain('The receipt could not be downloaded');
-    });
+    await waitForText(fixture, element, 'The receipt could not be downloaded');
   });
 
   it('opens one receipt read only with its number, invoice, amount, date, method and reference', async () => {
@@ -549,18 +554,12 @@ describe('MyChildrenPage receipts', () => {
 
     [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Report cards'))?.click();
     fixture.detectChanges();
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(element.textContent ?? '').toContain('Mid Term');
-    });
+    await waitForText(fixture, element, 'Mid Term');
 
     [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Download report card PDF'))?.click();
     (await expectRequest(http, '/api/Parents/me/children/c-1/results/t-1/pdf')).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
 
-    await vi.waitFor(() => {
-      expect(click).toHaveBeenCalled();
-    });
+    await waitForFileSave(click);
     click.mockRestore();
   });
 
