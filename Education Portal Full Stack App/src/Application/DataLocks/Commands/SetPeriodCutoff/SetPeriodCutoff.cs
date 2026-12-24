@@ -75,16 +75,7 @@ public class SetPeriodCutoffCommandHandler
         var campusId = await _context.Campuses.Where(c => c.SchoolId == schoolId).ResolveIdAsync(request.CampusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.DataLocks, AccessRight.Edit, cancellationToken);
 
-        // The cutoff is a day of the campus's own calendar, so "today" is taken in its country's time zone (EDP-6).
-        var timeZoneId = await _context.Schools.AsNoTracking()
-            .Where(s => s.Id == schoolId)
-            .Join(_context.Countries.AsNoTracking(), s => s.CountryId, c => c.Id, (s, c) => c.TimeZoneId)
-            .SingleOrDefaultAsync(cancellationToken);
-        var today = DataLockRules.TodayIn(_clock, timeZoneId);
-        if (request.CutoffDate > today)
-        {
-            throw CalendarRules.Invalid("CutoffDate", ValidationMessages.DataLockCutoffInFuture);
-        }
+        var today = await PeriodCutoffRules.EnsureNotInFutureAsync(_context, _clock, schoolId, request.CutoffDate, cancellationToken);
 
         var periodLock = await PeriodLockStore.GetOrStartAsync(_context, schoolId, campusId, request.Section, cancellationToken);
         var previous = periodLock.CutoffDate;
