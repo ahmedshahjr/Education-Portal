@@ -128,7 +128,7 @@ describe('StudentDirectoryPage', () => {
       ],
     };
 
-    fixture.componentInstance['open']({ id: 'stu-1', name: 'Ali Khan', classApplied: 'Class 1', admissionDate: '2026-12-17', guardianPhone: '+923001234567' });
+    fixture.componentInstance['open']({ id: 'stu-1', admissionNumber: '', name: 'Ali Khan', campusName: '', classApplied: 'Class 1', rollNumber: '', admissionDate: '2026-12-17', guardianPhone: '+923001234567', status: StudentStatus.Active });
     http.expectOne('/api/Students/stu-1').flush(json(withDocuments));
 
     await vi.waitFor(async () => {
