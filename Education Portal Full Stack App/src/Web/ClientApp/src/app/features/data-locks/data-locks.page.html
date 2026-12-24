@@ -65,6 +65,8 @@
         />
       }
 
+      <ng-template #updatedAtCell let-row>{{ row.lastUpdatedAt | localDate: 'dateTime' }}</ng-template>
+
       <ng-template #actionsCell let-row>
         <button mat-button type="button" (click)="startCutoff(row)" i18n="@@dataLocks.setCutoff">Set cutoff</button>
         <button mat-button type="button" (click)="startUnlock(row)" i18n="@@dataLocks.openForTime">Open for a time</button>

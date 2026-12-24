@@ -49,6 +49,36 @@ public class PeriodLockTests : TestBase
     }
 
     [Test]
+    public async Task ShouldShowWhoChangedASectionLastAndWhen()
+    {
+        var school = await SetUpSchoolAsync("Locks Last Change", "locks-last-change.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+
+        TestApp.UseTenant(school.Id);
+        var before = await TestApp.SendAsync<IReadOnlyList<PeriodLockDto>>(new GetPeriodLocksQuery { CampusId = campus });
+        before.Single(l => l.Section == DataLockSection.FeesCollection).LastUpdatedAt.ShouldBeNull();
+
+        await TestApp.SendAsync(new SetPeriodCutoffCommand
+        {
+            CampusId = campus,
+            Section = DataLockSection.FeesCollection,
+            CutoffDate = Today.AddDays(-30),
+        });
+
+        var locks = await TestApp.SendAsync<IReadOnlyList<PeriodLockDto>>(new GetPeriodLocksQuery { CampusId = campus });
+        var history = await TestApp.SendAsync<IReadOnlyList<PeriodLockChangeDto>>(new GetPeriodLockHistoryQuery
+        {
+            CampusId = campus,
+            Section = DataLockSection.FeesCollection,
+        });
+        var newest = history.OrderByDescending(h => h.At).First();
+        var fees = locks.Single(l => l.Section == DataLockSection.FeesCollection);
+        fees.LastUpdatedBy.ShouldBe(newest.ActorId);
+        fees.LastUpdatedAt.ShouldBe(newest.At);
+        locks.Single(l => l.Section == DataLockSection.HrPayrollRuns).LastUpdatedAt.ShouldBeNull();
+    }
+
+    [Test]
     public async Task ShouldRefuseACutoffInTheFuture()
     {
         var school = await SetUpSchoolAsync("Locks Future", "locks-future.localhost");
