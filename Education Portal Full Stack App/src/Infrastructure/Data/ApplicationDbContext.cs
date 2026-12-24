@@ -135,6 +135,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<SyncOperation> SyncOperations => Set<SyncOperation>();
 
+    public DbSet<SyncBatchLog> SyncBatchLogs => Set<SyncBatchLog>();
+
     public DbSet<DualPaymentConflict> DualPaymentConflicts => Set<DualPaymentConflict>();
 
     public DbSet<ReceiptSequence> ReceiptSequences => Set<ReceiptSequence>();

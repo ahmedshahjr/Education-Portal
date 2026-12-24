@@ -186,6 +186,8 @@ public interface IApplicationDbContext
 
     DbSet<SyncOperation> SyncOperations { get; }
 
+    DbSet<SyncBatchLog> SyncBatchLogs { get; }
+
     DbSet<DualPaymentConflict> DualPaymentConflicts { get; }
     DbSet<FeeReceiptReversal> FeeReceiptReversals { get; }
 
