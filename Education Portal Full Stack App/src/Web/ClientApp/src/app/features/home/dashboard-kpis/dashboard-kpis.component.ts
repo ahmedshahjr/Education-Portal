@@ -142,12 +142,18 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.nonTeachingStaff:Non-teaching staff`;
       case 'pending-leaves':
         return $localize`:@@dashboard.kpi.pendingLeaves:Leave requests waiting`;
+      case 'pending-mark-sheets':
+        return $localize`:@@dashboard.kpi.pendingMarkSheets:Mark sheets to approve`;
+      case 'pending-concessions':
+        return $localize`:@@dashboard.kpi.pendingConcessions:Fee concessions to decide`;
       case 'active-enrolments':
         return $localize`:@@dashboard.kpi.activeEnrolments:Active enrolments`;
       case 'todays-absences':
         return $localize`:@@dashboard.kpi.todaysAbsences:Absences today`;
       case 'attendance-rate':
         return $localize`:@@dashboard.kpi.attendanceRate:Attendance today (%)`;
+      case 'staff-attendance-rate':
+        return $localize`:@@dashboard.kpi.staffAttendanceRate:Staff attendance today (%)`;
       default:
         return '';
     }
@@ -197,11 +203,17 @@ export class DashboardKpisComponent {
         return '/financial-reports';
       case 'pending-leaves':
         return '/staff-leave';
+      case 'pending-mark-sheets':
+        return '/exams';
+      case 'pending-concessions':
+        return '/fees/concessions';
       case 'active-enrolments':
         return '/class-offerings';
       case 'todays-absences':
       case 'attendance-rate':
         return '/attendance';
+      case 'staff-attendance-rate':
+        return '/staff-attendance';
       case 'open-enquiries':
         return '/admissions';
       default:

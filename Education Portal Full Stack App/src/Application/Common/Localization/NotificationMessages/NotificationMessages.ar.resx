@@ -23,4 +23,10 @@
   <data name="TransportDelayBody" xml:space="preserve"><value>مسار {0} متأخر نحو {1} دقيقة. راجع قسم النقل في البوابة لمعرفة آخر المستجدات.</value><comment>{0} is the route name and {1} the delay in minutes.</comment></data>
   <data name="ProvisionalDeadlineSubject" xml:space="preserve"><value>اقترب موعد مستند قبول مشروط</value></data>
   <data name="ProvisionalDeadlineBody" xml:space="preserve"><value>قُبل {0} بشكل مشروط. موعد تقديم المستند الناقص هو {1}. اطلب المستند من الأسرة قبل ذلك.</value><comment>{0} اسم الطفل. {1} الموعد، بتنسيق ثقافة المدرسة والمنطقة الزمنية.</comment></data>
+  <data name="OutPassAuthorizedSubject" xml:space="preserve">
+    <value>تمت الموافقة على إذن خروج لطالب</value>
+  </data>
+  <data name="OutPassAuthorizedBody" xml:space="preserve">
+    <value>تمت الموافقة على إذن خروج لابنك. يرجى استلامه من السكن في الوقت المتفق عليه.</value>
+  </data>
 </root>

@@ -1,8 +1,14 @@
-using EducationPortal.Application.Academics.Commands.EnrolStudent;
+﻿using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.Households.Commands.CreateHousehold;
+using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
+using EducationPortal.Application.Parents.Commands.LinkStudent;
+using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
+using EducationPortal.Application.StudentStatusChanges.Commands.ChangeStudentStatus;
+using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
@@ -187,6 +193,35 @@ public class StudentDirectoryTests : TestBase
         var module = await context.Modules.SingleAsync(m => m.Code == code);
         if (active) module.Activate(); else module.Deactivate();
         await context.SaveChangesAsync();
+    }
+
+    [Test]
+    public async Task ShouldShowTheHouseholdGuardiansAndStatusHistoryInTheOverview()
+    {
+        var school = await SetUpSchoolAsync("Directory Three Sixty", "directory-three-sixty.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await AdmitAsync("Ali", "Khan");
+        await EnrolAsync(student, await ClassOfferingAsync(campus));
+        var parent = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Hina", LastName = "Khan", UserType = UserType.Parent, Phone = "+15555550111" });
+        await TestApp.SendAsync(new LinkStudentCommand { ParentId = parent, StudentId = student });
+        await TestApp.SendAsync(new SetGuardianAuthorityCommand { ParentId = parent, StudentId = student, HasLegalCustody = true, ReceivesFinancialNotices = true });
+        var family = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-360" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = family, StudentId = student, Reason = "Registration" });
+        await TestApp.SendAsync(new ChangeStudentStatusCommand { StudentId = student, Status = StudentStatus.Suspended, Reason = "Fee dispute", EffectiveDate = DateOnly.FromDateTime(DateTime.UtcNow) });
+
+        var profile = await TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(student));
+
+        profile.HouseholdCode.ShouldBe("HH-360");
+        var guardian = profile.Guardians.ShouldHaveSingleItem();
+        guardian.Name.ShouldBe("Hina Khan");
+        guardian.HasLegalCustody.ShouldBeTrue();
+        guardian.ReceivesFinancialNotices.ShouldBeTrue();
+        guardian.CanCollectStudent.ShouldBeFalse();
+        var change = profile.StatusHistory.ShouldHaveSingleItem();
+        change.From.ShouldBe(StudentStatus.Active);
+        change.To.ShouldBe(StudentStatus.Suspended);
+        change.Reason.ShouldBe("Fee dispute");
     }
 
     private static async Task<Guid> AdmitAsync(string firstName, string lastName) =>

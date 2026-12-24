@@ -11,9 +11,10 @@ namespace EducationPortal.Application.HrPayroll.Commands.RecordStaffAttendance;
 
 /// <summary>
 /// Records a staff member's attendance for one day (EDP-56). One row per person and day in the school: recording the same
-/// day again corrects the status. Needs the Create right on HR and payroll and the campus. Future dates are refused.
+/// day again corrects the status. A new mark needs the Create right on HR and payroll for the campus; a correction needs the
+/// Edit right for the campus of the recorded mark. Future dates are refused.
 /// </summary>
-[Authorize(Module = ModuleCode.HrPayroll, Right = AccessRight.Create)]
+[Authorize(Module = ModuleCode.HrPayroll)]
 public record RecordStaffAttendanceCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
@@ -62,7 +63,6 @@ public class RecordStaffAttendanceCommandHandler
     {
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
         var campusId = await _context.Campuses.Where(c => c.SchoolId == schoolId).ResolveIdAsync(request.CampusId, cancellationToken);
-        await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.Create, cancellationToken);
         await DataLockRules.EnsureOpenAsync(_context, _clock, campusId, DataLockSection.HrStaffAttendanceAndLeaves, request.Date, cancellationToken);
         var staffId = await _context.UserDetails.Where(u => u.SchoolId == schoolId).ResolveIdAsync(request.StaffId, cancellationToken);
         var today = DateOnly.FromDateTime(_clock.GetUtcNow().UtcDateTime);
@@ -71,11 +71,13 @@ public class RecordStaffAttendanceCommandHandler
             .FirstOrDefaultAsync(a => a.UserDetailsId == staffId && a.Date == request.Date, cancellationToken);
         if (existing is not null)
         {
+            await _campusAccess.EnsureCampusAsync(existing.CampusId, ModuleCode.HrPayroll, AccessRight.Edit, cancellationToken);
             existing.ChangeStatus(request.Status, request.Remarks);
             await _context.SaveChangesAsync(cancellationToken);
             return existing.PublicId;
         }
 
+        await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.Create, cancellationToken);
         var attendance = StaffAttendance.Record(schoolId, campusId, staffId, request.Date, request.Status, today, request.Remarks);
         _context.StaffAttendances.Add(attendance);
         await _context.SaveChangesAsync(cancellationToken);

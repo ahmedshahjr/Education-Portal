@@ -23,4 +23,10 @@
   <data name="TransportDelayBody" xml:space="preserve"><value>{0} کا راستہ تقریباً {1} منٹ تاخیر سے چل رہا ہے۔ تازہ ترین معلومات کے لیے پورٹل کا ٹرانسپورٹ سیکشن دیکھیں۔</value><comment>{0} is the route name and {1} the delay in minutes.</comment></data>
   <data name="ProvisionalDeadlineSubject" xml:space="preserve"><value>مشروط داخلے کی دستاویز کی آخری تاریخ قریب ہے</value></data>
   <data name="ProvisionalDeadlineBody" xml:space="preserve"><value>{0} کا داخلہ مشروط طور پر ہوا ہے۔ باقی دستاویز کی آخری تاریخ {1} ہے۔ اس سے پہلے خاندان سے دستاویز منگوائیں۔</value><comment>{0} بچے کا نام ہے۔ {1} آخری تاریخ ہے، جو اسکول کی ثقافت اور ٹائم زون کے مطابق دکھائی گئی ہے۔</comment></data>
+  <data name="OutPassAuthorizedSubject" xml:space="preserve">
+    <value>بورڈنگ طالب علم کے باہر جانے کا اجازت نامہ منظور ہوا</value>
+  </data>
+  <data name="OutPassAuthorizedBody" xml:space="preserve">
+    <value>آپ کے بچے کے لیے باہر جانے کا اجازت نامہ منظور ہو گیا ہے۔ طے شدہ وقت پر بچے کو ہاسٹل سے لے جائیں۔</value>
+  </data>
 </root>

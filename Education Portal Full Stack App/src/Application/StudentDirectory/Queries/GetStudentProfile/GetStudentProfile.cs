@@ -57,6 +57,7 @@ public class GetStudentProfileQueryHandler
                 s.GuardianPhone,
                 s.AdmissionDate,
                 s.Status,
+                s.HouseholdId,
             })
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
@@ -76,6 +77,33 @@ public class GetStudentProfileQueryHandler
             throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
         }
 
+        var householdCode = row.HouseholdId is { } householdId
+            ? await _context.Households.AsNoTracking().Where(h => h.Id == householdId).Select(h => h.Code).FirstOrDefaultAsync(cancellationToken)
+            : null;
+
+        var guardians = await (
+            from link in _context.ParentStudents.AsNoTracking()
+            where link.StudentUserDetailsId == row.UserDetailsId
+            join guardian in _context.UserDetails.AsNoTracking() on link.ParentUserDetailsId equals guardian.Id
+            orderby guardian.FirstName, guardian.LastName
+            select new StudentGuardianDto(
+                guardian.PublicId,
+                guardian.FirstName + " " + guardian.LastName,
+                guardian.Phone,
+                link.HasLegalCustody,
+                link.CanCollectStudent,
+                link.ReceivesAcademicNotices,
+                link.ReceivesFinancialNotices))
+            .ToListAsync(cancellationToken);
+
+        var statusHistory = await _context.StudentStatusChanges
+            .AsNoTracking()
+            .Where(c => c.SchoolId == schoolId && c.StudentUserDetailsId == row.UserDetailsId)
+            .OrderByDescending(c => c.EffectiveDate)
+            .ThenByDescending(c => c.Id)
+            .Select(c => new StudentStatusHistoryDto(c.From, c.To, c.Reason, c.EffectiveDate))
+            .ToListAsync(cancellationToken);
+
         return new StudentProfileDto(
             row.Id,
             row.FirstName,
@@ -93,6 +121,9 @@ public class GetStudentProfileQueryHandler
             row.GuardianPhone,
             row.AdmissionDate,
             enrolments,
-            row.Status);
+            row.Status,
+            householdCode,
+            guardians,
+            statusHistory);
     }
 }
