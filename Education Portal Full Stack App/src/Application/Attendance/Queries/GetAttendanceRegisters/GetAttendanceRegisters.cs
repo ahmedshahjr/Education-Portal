@@ -81,6 +81,7 @@ public class GetAttendanceRegistersQueryHandler
                 SectionId = section.PublicId,
                 section.Name,
                 CampusId = campus.PublicId,
+                CampusName = campus.Name,
                 register.Date,
                 register.IsLocked,
                 MarkedBy = marker == null ? null : marker.FirstName + " " + marker.LastName,
@@ -105,7 +106,8 @@ public class GetAttendanceRegistersQueryHandler
                 r.Date,
                 AttendanceCountsDto.From(statusesByRegister.GetValueOrDefault(r.Id) ?? []),
                 r.IsLocked,
-                r.MarkedBy))
+                r.MarkedBy,
+                r.CampusName))
             .ToList();
     }
 }

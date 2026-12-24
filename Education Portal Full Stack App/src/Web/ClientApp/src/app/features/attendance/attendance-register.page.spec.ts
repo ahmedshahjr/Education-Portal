@@ -331,6 +331,7 @@ describe('AttendanceRegisterPage', () => {
         counts: { present: 2, absent: 0, late: 0, excused: 0, halfDay: 0, percentage: 100 },
         locked: true,
         markedBy: 'Hina Khan',
+        campusName: 'Main Campus',
       },
     ]);
 
@@ -338,6 +339,7 @@ describe('AttendanceRegisterPage', () => {
       ctx.fixture.detectChanges();
       expect(ctx.element.textContent).toContain('Hina Khan');
     });
+    expect(ctx.element.textContent).toContain('Main Campus');
     expect(ctx.element.textContent).toContain('Marked by');
     expect(ctx.element.textContent).toContain('Locked');
   });
