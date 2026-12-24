@@ -1,3 +1,5 @@
+using EducationPortal.Application.Academics.Commands.CreateSection;
+using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Fees.Commands.CollectFeePayment;
@@ -5,6 +7,8 @@ using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Fees.Queries.ExportFeeAgingReport;
 using EducationPortal.Application.Fees.Queries.GetFeeAgingReport;
 using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Fees.Commands.BillFees;
+using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
 using Shouldly;
@@ -112,5 +116,40 @@ public class FeeAgingReportTests : TestBase
         var current = report.Buckets.Single(b => b.Bucket == FeeAgingReportBuilder.BucketCurrent);
         current.Count.ShouldBe(1);
         current.Amount.ShouldBe(1000m);
+    }
+
+    [Test]
+    public async Task ShouldFilterByDateSectionAndBucketOfOneStudentOnly()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Aging Filters", "aging-filters.localhost");
+        var student = await CollectFeePaymentTests.AdmitAsync("Ali", "Khan", "+15555550801", "Class 1", campus);
+        var offering = await TestApp.SendAsync<Guid>(new CreateClassOfferingCommand
+        {
+            CampusId = campus,
+            Level = ClassLevel.Class1,
+            AcademicYear = "2026-27",
+            MonthlyFee = 1000,
+            CurrencyCode = "USD",
+            SeatsTotal = 30,
+            SeatsAvailable = 30,
+            Status = AdmissionStatus.Open,
+            ShowFee = true,
+        });
+        await TestApp.SendAsync(new CreateSectionCommand { ClassOfferingId = offering, Name = "A" });
+        await TestApp.SendAsync<Guid>(new EnrolStudentCommand { StudentId = student, ClassOfferingId = offering });
+        await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2027-06");
+
+        var inSectionA = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery { CampusId = campus, Section = "A" });
+        var inSectionB = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery { CampusId = campus, Section = "B" });
+        var oldest = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery { CampusId = campus, Bucket = FeeAgingReportBuilder.Bucket61Plus });
+        var current = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery { CampusId = campus, Bucket = FeeAgingReportBuilder.BucketCurrent });
+
+        inSectionA.Rows.ShouldHaveSingleItem().Section.ShouldBe("A");
+        inSectionB.Rows.ShouldBeEmpty();
+        oldest.Rows.ShouldHaveSingleItem().Total.ShouldBe(1000m);
+        oldest.Rows[0].Current.ShouldBe(0m);
+        current.Rows.ShouldHaveSingleItem().Current.ShouldBe(1000m);
+        current.Rows[0].Overdue61Plus.ShouldBe(0m);
     }
 }

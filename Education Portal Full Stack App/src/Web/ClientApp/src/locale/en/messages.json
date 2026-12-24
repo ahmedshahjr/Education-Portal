@@ -2636,6 +2636,7 @@
     "fees.aging.col31To60": "31 to 60 days",
     "fees.aging.col61Plus": "61 days or more",
     "fees.aging.total": "Total outstanding",
+    "fees.aging.allBuckets": "All buckets",
     "countryPackDetail.back": "Back to country packs",
     "countryPackDetail.gatewaySection": "Enabled payment gateways",
     "countryPackDetail.identitySection": "Identity and document schemas",

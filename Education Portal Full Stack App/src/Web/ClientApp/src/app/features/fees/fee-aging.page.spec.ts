@@ -60,6 +60,24 @@ describe('FeeAgingPage (integration)', () => {
     });
   });
 
+  it('sends the bucket and section filters to the server and to the export link', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    const first = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeAgingReport')));
+    first.flush(json(report));
+
+    fixture.componentInstance.selectBucket('61+');
+    const byBucket = http.expectOne((r) => r.url.startsWith('/api/FeeAgingReport') && r.urlWithParams.includes('Bucket=61%2B'));
+    byBucket.flush(json(report));
+
+    fixture.componentInstance.selectSection(' A ');
+    const bySection = http.expectOne((r) => r.urlWithParams.includes('Section=A') && r.urlWithParams.includes('Bucket=61%2B'));
+    bySection.flush(json(report));
+    fixture.detectChanges();
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a[download]') as HTMLAnchorElement | null;
+    expect(link?.getAttribute('href')).toBe('/api/FeeAgingReport/export?campusId=campus-1&section=A&bucket=61%2B');
+  });
+
   it('does not call the report until a campus is chosen', () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([]));

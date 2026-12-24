@@ -2616,6 +2616,7 @@
     "fees.aging.col31To60": "من 31 إلى 60 يومًا",
     "fees.aging.col61Plus": "61 يومًا أو أكثر",
     "fees.aging.total": "إجمالي المستحق",
+    "fees.aging.allBuckets": "كل الشرائح",
     "countryPackDetail.back": "العودة إلى حزم الدول",
     "countryPackDetail.gatewaySection": "بوابات الدفع المفعلة",
     "countryPackDetail.identitySection": "مخططات الهوية والوثائق",
