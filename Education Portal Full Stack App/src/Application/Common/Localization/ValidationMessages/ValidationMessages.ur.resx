@@ -1051,4 +1051,13 @@
   <data name="SchoolDocumentNameTaken" xml:space="preserve">
     <value>اس نام کی دستاویز پہلے سے فہرست میں ہے۔</value>
   </data>
+  <data name="CriticalDocumentMissing" xml:space="preserve">
+    <value>ایک ضروری دستاویز موجود نہیں ہے۔ دستاویز ملنے تک بچے کا داخلہ نہیں ہو سکتا۔</value>
+  </data>
+  <data name="ProvisionalDeadlineRequired" xml:space="preserve">
+    <value>وہ تاریخ مقرر کریں جس تک غائب دستاویزات پہنچنی ہوں۔</value>
+  </data>
+  <data name="ProvisionalDeadlineInPast" xml:space="preserve">
+    <value>عارضی آخری تاریخ مستقبل کی تاریخ ہونی چاہیے۔</value>
+  </data>
 </root>

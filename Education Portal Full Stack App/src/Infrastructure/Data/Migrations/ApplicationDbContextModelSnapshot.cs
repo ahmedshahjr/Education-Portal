@@ -2552,6 +2552,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int?>("PreviousEnrolmentId")
                         .HasColumnType("integer");
 
+                    b.Property<DateOnly?>("ProvisionalUntil")
+                        .HasColumnType("date");
+
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
