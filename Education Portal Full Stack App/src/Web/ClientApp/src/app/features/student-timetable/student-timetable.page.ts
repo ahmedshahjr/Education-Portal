@@ -50,7 +50,7 @@ export class StudentTimetablePage {
   protected readonly grid = computed<readonly WeekGridRow[] | null>(() => {
     const days = this.week();
     if (!days) return null;
-    const starts = [...new Set(days.flatMap((day) => day.lessons.map((lesson) => lesson.start)))].sort();
+    const starts = [...new Set(days.flatMap((day) => day.lessons.map((lesson) => lesson.start)))].sort((a, b) => a.localeCompare(b));
     return starts.map((start) => ({
       start,
       cells: days.map((day) => day.lessons.filter((lesson) => lesson.start === start)),
