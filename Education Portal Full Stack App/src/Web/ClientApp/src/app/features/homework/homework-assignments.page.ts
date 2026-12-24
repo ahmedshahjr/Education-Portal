@@ -12,6 +12,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { HOMEWORK_FILE_ACCEPT, HOMEWORK_FILE_MAX_COUNT, homeworkFileProblem, HomeworkFileProblem } from '../student-homework/homework-file.rules';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -26,6 +27,7 @@ import {
   HomeworkFileInfoDto,
 } from '../../web-api-client';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
+import { WorksheetApi } from './worksheet.api';
 import {
   buildPublishCommand,
   campusForCourse,
@@ -126,6 +128,13 @@ export class HomeworkAssignmentsPage {
 
   /** The assignment being graded, its class roster with the saved grades, and the grades typed but not yet saved. */
   protected readonly graded = signal<AssignmentDto | null>(null);
+  /** The worksheets attached to the homework being graded, and the state of the attach control (EDP-64). */
+  protected readonly worksheets = signal<readonly HomeworkFileInfoDto[]>([]);
+  protected readonly worksheetError = signal<string | null>(null);
+  protected readonly attachingWorksheet = signal(false);
+  protected readonly worksheetAccept = HOMEWORK_FILE_ACCEPT;
+  protected readonly maxWorksheets = HOMEWORK_FILE_MAX_COUNT;
+  private readonly worksheetFiles = inject(WorksheetApi);
   protected readonly roster = signal<readonly AssignmentSubmissionDto[] | null>(null);
   protected readonly rosterError = signal<string | null>(null);
   protected readonly drafts = signal<Readonly<Record<string, GradeDraft>>>({});
@@ -209,6 +218,7 @@ export class HomeworkAssignmentsPage {
     this.rosterError.set(null);
     this.drafts.set({});
     this.gradeErrors.set({});
+    this.loadWorksheets(assignment.id);
     this.assignments.getAssignmentSubmissions(assignment.id).subscribe({
       next: (rows) => {
         this.roster.set(rows);
@@ -360,4 +370,54 @@ export class HomeworkAssignmentsPage {
       },
     });
   }
+
+  /** Lists the worksheets the homework already has, for the grading panel. */
+  private loadWorksheets(assignmentId: string): void {
+    this.worksheetError.set(null);
+    this.assignments.getWorksheets(assignmentId).subscribe({
+      next: (list) => this.worksheets.set(list),
+      error: (error: unknown) => this.worksheetError.set(problemMessages(error)[0]),
+    });
+  }
+
+  /** Checks the chosen worksheet, then attaches it to the homework (EDP-64). A wrong file is refused before any request. */
+  protected async chooseWorksheet(assignment: AssignmentDto, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+
+    this.worksheetError.set(null);
+    if (this.worksheets().length >= HOMEWORK_FILE_MAX_COUNT) {
+      this.worksheetError.set($localize`:@@homework.worksheetLimit:A homework takes at most three worksheets.`);
+      return;
+    }
+    const problem = await homeworkFileProblem(file);
+    if (problem) {
+      this.worksheetError.set(worksheetProblemMessage(problem));
+      return;
+    }
+
+    this.attachingWorksheet.set(true);
+    this.worksheetFiles.upload(assignment.id, file).subscribe({
+      next: () => {
+        this.attachingWorksheet.set(false);
+        this.loadWorksheets(assignment.id);
+      },
+      error: (error: unknown) => {
+        this.attachingWorksheet.set(false);
+        this.worksheetError.set(problemMessages(error)[0]);
+      },
+    });
+  }
+
+}
+
+/** The message for a worksheet the browser refused before sending it (EDP-64). */
+function worksheetProblemMessage(problem: HomeworkFileProblem): string {
+  return problem === 'too-large'
+    ? $localize`:@@homework.worksheetTooLarge:The file is larger than 10 MB.`
+    : $localize`:@@homework.worksheetType:Attach a PDF, Word (.docx), PNG, JPEG or WebP file.`;
 }

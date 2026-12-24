@@ -143,6 +143,8 @@ public interface IApplicationDbContext
 
     DbSet<AssignmentSubmissionFile> AssignmentSubmissionFiles { get; }
 
+    DbSet<AssignmentWorksheet> AssignmentWorksheets { get; }
+
     DbSet<GradingScale> GradingScales { get; }
 
     DbSet<GradingBand> GradingBands { get; }

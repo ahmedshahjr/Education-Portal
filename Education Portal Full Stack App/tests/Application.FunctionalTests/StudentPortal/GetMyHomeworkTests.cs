@@ -3,6 +3,10 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
+using EducationPortal.Application.Homework.Commands.UploadWorksheet;
+using EducationPortal.Application.Homework.Queries.GetAssignmentWorksheets;
+using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkWorksheet;
+using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkWorksheets;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetSubmissionFile;
@@ -136,6 +140,77 @@ public class GetMyHomeworkTests : TestBase
         ali.Status.ShouldNotBe(HomeworkStatus.Graded);
         ali.Score.ShouldBeNull();
         ali.Feedback.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldLetTheClassStudentDownloadTheWorksheetTheTeacherAttached()
+    {
+        var setUp = await SetUpAsync("Worksheet Download", "worksheet-download.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        await TestApp.SendAsync(new UploadWorksheetCommand { AssignmentId = assignmentId, FileName = "sheet.pdf", Content = PdfBytes });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+        var listed = (await TestApp.SendAsync<IReadOnlyList<HomeworkFileInfoDto>>(new GetMyHomeworkWorksheetsQuery { AssignmentId = assignmentId })).ShouldHaveSingleItem();
+        listed.FileName.ShouldBe("sheet.pdf");
+        listed.ContentType.ShouldBe("application/pdf");
+
+        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkWorksheetQuery { AssignmentId = assignmentId, WorksheetId = listed.Id });
+        file.Content.ShouldBe(PdfBytes);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheWorksheetsOfAnotherClass()
+    {
+        var setUp = await SetUpAsync("Worksheet Other Class", "worksheet-other-class.localhost");
+        var otherAssignment = await TestApp.SendAsync<Guid>(Publish(setUp.OtherCourseId, setUp.CampusId, "Other class essay", Published.AddDays(1)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        await TestApp.SendAsync(new UploadWorksheetCommand { AssignmentId = otherAssignment, FileName = "essay.pdf", Content = PdfBytes });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<IReadOnlyList<HomeworkFileInfoDto>>(new GetMyHomeworkWorksheetsQuery { AssignmentId = otherAssignment }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnInfectedWorksheetAndStoreNothing()
+    {
+        var setUp = await SetUpAsync("Worksheet Infected", "worksheet-infected.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        byte[] infected = [.. PdfBytes, .. System.Text.Encoding.ASCII.GetBytes(HomeworkFileScannerFake.EicarTestString)];
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync(new UploadWorksheetCommand { AssignmentId = assignmentId, FileName = "virus.pdf", Content = infected }));
+        var stored = await TestApp.SendAsync<IReadOnlyList<HomeworkFileInfoDto>>(new GetAssignmentWorksheetsQuery { AssignmentId = assignmentId });
+        stored.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldKeepThreeWorksheetsAndRefuseAFourth()
+    {
+        var setUp = await SetUpAsync("Worksheet Limit", "worksheet-limit.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        for (var i = 1; i <= 3; i++)
+        {
+            await TestApp.SendAsync(new UploadWorksheetCommand { AssignmentId = assignmentId, FileName = $"sheet {i}.pdf", Content = PdfBytes });
+        }
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync(new UploadWorksheetCommand { AssignmentId = assignmentId, FileName = "sheet 4.pdf", Content = PdfBytes }));
+        (await TestApp.SendAsync<IReadOnlyList<HomeworkFileInfoDto>>(new GetAssignmentWorksheetsQuery { AssignmentId = assignmentId })).Count.ShouldBe(3);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheWorksheetsWhenTheLmsModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Worksheet No Module", "worksheet-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<IReadOnlyList<HomeworkFileInfoDto>>(new GetMyHomeworkWorksheetsQuery { AssignmentId = Guid.NewGuid() }));
+        refused.ModuleCode.ShouldBe(ModuleCode.Lms);
     }
 
     [Test]
