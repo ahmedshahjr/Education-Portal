@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, OnChanges, OnInit, signal, SimpleChanges } from '@angular/core';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -13,15 +13,24 @@ import { TimetableSlotDto } from '../../web-api-client';
   templateUrl: './day-lessons.component.html',
   styleUrl: './day-lessons.component.css',
 })
-export class DayLessonsComponent implements OnInit {
+export class DayLessonsComponent implements OnInit, OnChanges {
   /** Loads the day's lessons. Called on start and again on Try again. */
   readonly source = input.required<() => Observable<TimetableSlotDto[]>>();
+
+  /** Changing this key (the day or the campus filter) loads the lessons again. */
+  readonly reloadKey = input<string>('');
 
   protected readonly lessons = signal<readonly TimetableSlotDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
 
   ngOnInit(): void {
     this.load();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['reloadKey'] && !changes['reloadKey'].firstChange) {
+      this.load();
+    }
   }
 
   protected load(): void {
