@@ -66,8 +66,9 @@
             </button>
           </div>
         }
-        @if (committed(); as count) {
-          <p role="status" i18n="@@import.done">Imported {{ count }} students.</p>
+        @if (committed(); as result) {
+          <p role="status" i18n="@@import.done">Imported {{ result.importedCount }} students.</p>
+          <p role="status" i18n="@@import.doneDetail">{{ result.householdsLinked }} linked to a sibling's household, {{ result.enrolmentsCreated }} enrolments created.</p>
         }
       </li>
     </ol>

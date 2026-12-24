@@ -90,4 +90,42 @@ describe('StudentImportPage', () => {
       expect(fixture.nativeElement.textContent).toContain('1 of 1 rows are valid.');
     });
   });
+
+  it('shows the commit summary with the students imported, households linked and enrolments created', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'c1', name: 'Main campus' }]));
+    const page = fixture.componentInstance;
+    page.campusId.set('c1');
+    page.chooseFile({ target: { files: [workbookFile(GOOD_WORKBOOK)] } } as unknown as Event);
+
+    page.check();
+    await vi.waitFor(() => {
+      http.expectOne('/api/ClassOfferings').flush(json([{ id: 'o1', campusId: 'c1', level: 'Class1' }]));
+      http.expectOne('/api/CountryPacks/current').flush(json({ identityDocuments: [] }));
+    });
+    await vi.waitFor(() => {
+      http.expectOne('/api/StudentImports/preview').flush({ totalRows: 1, validRows: 1, errors: [] });
+    });
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const button = [...fixture.nativeElement.querySelectorAll('button')].find((b) => b.textContent?.includes('Import all')) as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
+      button.click();
+    });
+    http.expectOne((request) => request.url === '/api/StudentImports' && request.method === 'POST').flush({
+      batchId: 'b1',
+      importedCount: 1,
+      householdsLinked: 1,
+      enrolmentsCreated: 1,
+    });
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('Imported 1 students.');
+      expect(text).toContain("1 linked to a sibling's household, 1 enrolments created.");
+    });
+  });
 });

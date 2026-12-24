@@ -8,6 +8,8 @@ import { ImportPreview } from './student-import.logic';
 export interface ImportCommitResult {
   batchId: string;
   importedCount: number;
+  householdsLinked: number;
+  enrolmentsCreated: number;
 }
 
 /** Sends the import file to the student import endpoints (api/StudentImports). The campus is named in the form. */

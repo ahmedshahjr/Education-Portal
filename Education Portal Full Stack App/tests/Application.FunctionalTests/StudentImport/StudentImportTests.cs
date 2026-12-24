@@ -308,12 +308,14 @@ public class StudentImportTests : TestBase
         var household = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-IMP1" });
         await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = household, StudentId = ali, Reason = "Siblings" });
 
-        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand
+        var result = await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand
         {
             CampusId = campus,
             Content = TestWorkbook.Create(TestWorkbook.ValidRow("Sara", "Khan")),
         });
 
+        result.HouseholdsLinked.ShouldBe(1);
+        result.EnrolmentsCreated.ShouldBe(1);
         var sara = await PublicIdOfAsync("Sara");
         var linked = await HouseholdLinkOfAsync(school.Id, sara);
         linked.HouseholdId.ShouldNotBeNull();

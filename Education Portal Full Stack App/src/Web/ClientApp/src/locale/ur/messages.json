@@ -1264,6 +1264,7 @@
     "import.check": "فائل چیک کریں",
     "import.column": "کالم",
     "import.done": "{$INTERPOLATION} طلباء درآمد ہو گئے۔",
+    "import.doneDetail": "{$INTERPOLATION} کو بہن بھائی کے خاندان سے جوڑا گیا، {$INTERPOLATION_1} اندراج بنائے گئے۔",
     "import.err.admissionBeforeBirth": "داخلے کی تاریخ تاریخ پیدائش سے پہلے نہیں ہو سکتی۔",
     "import.err.admissionTooFar": "داخلے کی تاریخ بہت دور مستقبل کی ہے۔",
     "import.err.age": "داخلے کی تاریخ پر طالب علم کی عمر {$INTERPOLATION} سے {$INTERPOLATION_1} سال ہونی چاہیے۔",

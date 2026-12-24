@@ -99,6 +99,7 @@ public class CommitStudentImportCommandHandler
 
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
         var people = new List<(PlannedStudent Planned, UserDetails Person, StudentProfile Profile)>();
+        var householdsLinked = 0;
         foreach (var planned in plan.Students)
         {
             var a = planned.Admission;
@@ -115,6 +116,7 @@ public class CommitStudentImportCommandHandler
             {
                 var household = await _context.Households.FirstAsync(h => h.Id == householdId, cancellationToken);
                 profile.AssignToHousehold(household, SiblingHouseholdFinder.AutoLinkReason);
+                householdsLinked++;
             }
 
             if (planned.Identity is { } identity)
@@ -148,7 +150,7 @@ public class CommitStudentImportCommandHandler
                 targetType: "StudentImport",
                 targetId: batch.PublicId.ToString("D", CultureInfo.InvariantCulture));
 
-            return new StudentImportCommitDto(batch.PublicId, people.Count);
+            return new StudentImportCommitDto(batch.PublicId, people.Count, householdsLinked, people.Count);
         }, cancellationToken);
     }
 }
