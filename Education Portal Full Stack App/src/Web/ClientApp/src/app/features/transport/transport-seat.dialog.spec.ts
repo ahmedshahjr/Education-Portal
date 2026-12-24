@@ -17,7 +17,7 @@ const STUDENT = '0190f3a0-0000-7000-8000-000000000051';
 const data: TransportSeatData = {
   routeId: ROUTE,
   campusId: CAMPUS,
-  stops: [new RouteStopDto({ id: STOP, name: 'North gate', pickupTime: '07:10:00', sequence: 1 })],
+  stops: [new RouteStopDto({ id: STOP, name: 'North gate', pickupTime: '07:10:00', sequence: 1, monthlyFee: 0 })],
 };
 
 /** Renders the dialog with its student list answered by the server, and returns what it closes with. */
