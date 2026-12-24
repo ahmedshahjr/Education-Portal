@@ -51,6 +51,12 @@ public class Enrolment : BaseAuditableEntity, ITenantOwned
         ProvisionalUntil = until;
     }
 
+    /// <summary>Ends the provisional admission: every document the school asks for has arrived (EDP-29).</summary>
+    public void ClearProvisional()
+    {
+        ProvisionalUntil = null;
+    }
+
     /// <summary>The longest roll number the school can give a student (letters and digits as the school writes them).</summary>
     public const int RollNumberMaxLength = 20;
 
