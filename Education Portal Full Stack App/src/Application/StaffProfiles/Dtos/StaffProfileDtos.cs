@@ -61,6 +61,9 @@ public record StaffProfileDto
     /// <summary>The grade levels a teacher may be assigned to (teaching profiles only).</summary>
     public IReadOnlyList<ClassLevel> EligibleGradeLevels { get; init; } = [];
 
+    /// <summary>The subjects a teacher specialises in (teaching profiles only), from the fixed catalogue.</summary>
+    public IReadOnlyList<TeachingSubject> SubjectSpecialisations { get; init; } = [];
+
     public NonTeachingDepartment? Department { get; init; }
 
     public string? Designation { get; init; }

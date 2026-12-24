@@ -156,4 +156,20 @@ public class StaffAttendanceTests : TestBase
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
     }
+
+    private static async Task<int> MainCampusIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.Id).SingleAsync();
+    }
+
+    private static async Task<int> UserIdAsync(int schoolId, Guid publicId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.UserDetails.Where(u => u.SchoolId == schoolId && u.PublicId == publicId).Select(u => u.Id).SingleAsync();
+    }
 }

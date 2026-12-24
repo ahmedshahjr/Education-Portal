@@ -11,10 +11,10 @@ import { loadCampusOptions } from '../../shared/components/campus-filter/load-ca
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { CampusesClient, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
+import { AllocationState, CampusesClient, DriverCompliance, TransportAllocationDto, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
 import { TransportDriverData, TransportDriverDialog } from './transport-driver.dialog';
 import { TransportFormData, TransportFormDialog } from './transport-form.dialog';
-import { calendarDateText, driverStatusText, TransportFormKind } from './transport.logic';
+import { calendarDateText, conductorStatusText, driverStatusText, seatStateText, TransportFormKind } from './transport.logic';
 
 /**
  * The transport screen (EDP-71): the vehicles and the routes of a campus, with the forms the server supports. A route is chosen in
@@ -42,6 +42,30 @@ export class TransportPage {
   readonly loadError = signal<string | null>(null);
   readonly loading = signal(false);
 
+  /** The compliance filter of the vehicle list; null shows every vehicle (EDP-71). */
+  readonly complianceFilter = signal<DriverCompliance | null>(null);
+  readonly complianceOptions: readonly { value: DriverCompliance; label: string }[] = [
+    { value: DriverCompliance.NoDriver, label: $localize`:@@transport.compliance.noDriver:No driver set` },
+    { value: DriverCompliance.Cleared, label: $localize`:@@transport.compliance.cleared:Cleared` },
+    { value: DriverCompliance.ExpiringSoon, label: $localize`:@@transport.compliance.expiringSoon:Expiring soon` },
+    { value: DriverCompliance.Expired, label: $localize`:@@transport.compliance.expired:Clearance expired` },
+  ];
+  readonly filteredVehicles = computed(() => {
+    const status = this.complianceFilter();
+    return status === null ? this.vehicles() : this.vehicles().filter((vehicle) => vehicle.driverStatus === status);
+  });
+
+  /** The student seats list and its filters: route, vehicle and state (EDP-71). */
+  readonly seats = signal<readonly TransportAllocationDto[]>([]);
+  readonly seatRouteFilter = signal<string | null>(null);
+  readonly seatVehicleFilter = signal<string | null>(null);
+  readonly seatState = signal<AllocationState>(AllocationState.All);
+  readonly seatStateOptions: readonly { value: AllocationState; label: string }[] = [
+    { value: AllocationState.All, label: $localize`:@@transport.seat.all:All seats` },
+    { value: AllocationState.Active, label: $localize`:@@transport.seat.activeOption:Active seats` },
+    { value: AllocationState.Ended, label: $localize`:@@transport.seat.endedOption:Ended seats` },
+  ];
+
   /** The route the stop, vehicle and delay forms act on, or null when none is chosen. */
   readonly selectedRoute = computed(() => this.routes().find((route) => route.id === this.routeId()) ?? null);
 
@@ -51,6 +75,16 @@ export class TransportPage {
     { key: 'fitness', header: $localize`:@@transport.column.fitness:Fitness expiry`, valueFn: (v) => calendarDateText(v.fitnessExpiry) },
     { key: 'insurance', header: $localize`:@@transport.column.insurance:Insurance expiry`, valueFn: (v) => calendarDateText(v.insuranceExpiry) },
     { key: 'driver', header: $localize`:@@transport.column.driver:Driver clearance`, valueFn: (v) => driverStatusText(v.driverStatus) },
+    { key: 'conductor', header: $localize`:@@transport.column.conductor:Conductor clearance`, valueFn: (v) => conductorStatusText(v.conductorStatus) },
+  ];
+
+  readonly seatColumns: DataTableColumn<TransportAllocationDto>[] = [
+    { key: 'student', header: $localize`:@@transport.column.student:Student`, valueFn: (s) => s.studentName, sortable: true },
+    { key: 'seatRoute', header: $localize`:@@transport.column.seatRoute:Route`, valueFn: (s) => s.routeName },
+    { key: 'seatStop', header: $localize`:@@transport.column.stop:Stop`, valueFn: (s) => s.stopName },
+    { key: 'fee', header: $localize`:@@transport.column.monthlyFee:Monthly fee`, valueFn: (s) => s.monthlyFee.toFixed(2), align: 'right' },
+    { key: 'seatStatus', header: $localize`:@@transport.column.seatStatus:Status`, valueFn: (s) => seatStateText(s.isActive) },
+    { key: 'started', header: $localize`:@@transport.column.started:Started`, valueFn: (s) => calendarDateText(s.startedOn) },
   ];
 
   readonly routeColumns: DataTableColumn<TransportRouteDto>[] = [
@@ -113,6 +147,40 @@ export class TransportPage {
       });
   }
 
+  /** Changes the compliance filter of the vehicle list. */
+  selectCompliance(status: DriverCompliance | null): void {
+    this.complianceFilter.set(status);
+  }
+
+  selectSeatRoute(routeId: string | null): void {
+    this.seatRouteFilter.set(routeId);
+    this.loadSeats();
+  }
+
+  selectSeatVehicle(vehicleId: string | null): void {
+    this.seatVehicleFilter.set(vehicleId);
+    this.loadSeats();
+  }
+
+  selectSeatState(state: AllocationState): void {
+    this.seatState.set(state);
+    this.loadSeats();
+  }
+
+  /** Loads the student seats of the campus with the current filters (EDP-71). */
+  private loadSeats(): void {
+    const campusId = this.campusId();
+    if (campusId === null) {
+      return;
+    }
+    this.transport
+      .getAllocations2(undefined, campusId, this.seatRouteFilter() ?? undefined, this.seatVehicleFilter() ?? undefined, this.seatState())
+      .subscribe({
+        next: (seats) => this.seats.set(seats),
+        error: (error: unknown) => this.toast.error(error),
+      });
+  }
+
   private load(): void {
     const campusId = this.campusId();
     if (campusId === null) {
@@ -128,6 +196,7 @@ export class TransportPage {
         this.vehicles.set(vehicles);
         this.routes.set(routes);
         this.loading.set(false);
+        this.loadSeats();
       },
       error: (error: unknown) => {
         this.loading.set(false);

@@ -45,6 +45,25 @@ public class HostelBuilding : BaseAuditableEntity, ITenantOwned
         return new HostelBuilding(schoolId, campusId, trimmedName, genderPolicy);
     }
 
+    /// <summary>Renames the building and sets its gender policy. The name stays unique per campus (checked by the caller).</summary>
+    public void Update(string name, SchoolGenderPolicy genderPolicy)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("A hostel building needs a name.", nameof(name));
+        }
+
+        var trimmedName = name.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmedName.Length, NameMaxLength, nameof(name));
+        if (!Enum.IsDefined(genderPolicy))
+        {
+            throw new ArgumentOutOfRangeException(nameof(genderPolicy), "Unknown gender policy.");
+        }
+
+        Name = trimmedName;
+        GenderPolicy = genderPolicy;
+    }
+
     public int SchoolId { get; private set; }
 
     public int CampusId { get; private set; }

@@ -7,8 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.Hostel.Common;
 
 /// <summary>
-/// Bed rules shared by the hostel commands (EDP-72). The gender match between a student and a building is deliberately not
-/// here: it waits for the Pre-Dev Privacy Review (EDP-89).
+/// Bed rules shared by the hostel commands (EDP-72): eligibility, the gender policy of a building, and the free-bed lock.
 /// </summary>
 public static class HostelBeds
 {
@@ -46,6 +45,24 @@ public static class HostelBeds
         if (!enrolledHere)
         {
             throw HostelRules.Invalid("StudentId", ValidationMessages.HostelStudentNotOnCampus);
+        }
+    }
+
+    /// <summary>
+    /// A boys-only or girls-only building takes only students of that gender. A co-educational building takes any student.
+    /// Other genders are refused by the single-gender buildings (the policy is the rule, the gender is data about the child).
+    /// </summary>
+    public static void EnsureGenderAllowed(StudentProfile profile, SchoolGenderPolicy policy)
+    {
+        var allowed = policy switch
+        {
+            SchoolGenderPolicy.BoysOnly => profile.Gender == Gender.Male,
+            SchoolGenderPolicy.GirlsOnly => profile.Gender == Gender.Female,
+            _ => true,
+        };
+        if (!allowed)
+        {
+            throw HostelRules.Invalid("StudentId", ValidationMessages.HostelGenderNotAllowed);
         }
     }
 

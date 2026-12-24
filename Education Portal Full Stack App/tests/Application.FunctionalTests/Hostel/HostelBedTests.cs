@@ -189,6 +189,76 @@ public class HostelBedTests : TestBase
         (await admin.PostAsync($"/api/Hostel/buildings/{building}/wardens", new { staffId = staff })).StatusCode.ShouldNotBe(HttpStatusCode.OK);
     }
 
+    [Test]
+    public async Task ShouldEditARoomButNeverLowerItsCapacityBelowTheBedsInUse()
+    {
+        var school = await SetUpSchoolAsync("Beds Edit", SchoolDomain);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var offering = await ClassOfferingAsync(campus);
+        var building = await CreateBuildingAsync(campus, "Edit House");
+        var room = await CreateRoomAsync(building, "E-1", bedCapacity: 3);
+        await Allocate(room, await AdmitAndEnrolAsync(offering, "Omar", "Ali"));
+        await Allocate(room, await AdmitAndEnrolAsync(offering, "Hina", "Tariq"));
+
+        using var admin = await HostelTests.SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var below = await admin.PutAsync($"/api/Hostel/rooms/{room}", new { roomNumber = "E-1", bedCapacity = 1 });
+        below.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var renamed = await admin.PutAsync($"/api/Hostel/rooms/{room}", new { roomNumber = " e-2 ", bedCapacity = 2 });
+        renamed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var listed = (await HostelTests.ReadJsonAsync(admin, $"/api/Hostel/rooms?buildingId={building}")).EnumerateArray().Single();
+        listed.GetProperty("roomNumber").GetString().ShouldBe("E-2");
+        listed.GetProperty("bedCapacity").GetInt32().ShouldBe(2);
+
+        var renamedBuilding = await admin.PutAsync($"/api/Hostel/buildings/{building}", new { name = "Edit Hall", genderPolicy = nameof(SchoolGenderPolicy.GirlsOnly) });
+        renamedBuilding.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var buildings = (await HostelTests.ReadJsonAsync(admin, $"/api/Hostel/buildings?campusId={campus}")).EnumerateArray().Single();
+        buildings.GetProperty("name").GetString().ShouldBe("Edit Hall");
+        buildings.GetProperty("genderPolicy").GetString().ShouldBe(nameof(SchoolGenderPolicy.GirlsOnly));
+    }
+
+    [Test]
+    public async Task ShouldDeleteOnlyRoomsAndBuildingsThatHaveNeverHadABoarder()
+    {
+        var school = await SetUpSchoolAsync("Beds Delete", SchoolDomain);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var offering = await ClassOfferingAsync(campus);
+        var building = await CreateBuildingAsync(campus, "Delete House");
+        var empty = await CreateRoomAsync(building, "D-1", bedCapacity: 1);
+        var used = await CreateRoomAsync(building, "D-2", bedCapacity: 1);
+        var student = await AdmitAndEnrolAsync(offering, "Zara", "Malik");
+        await Allocate(used, student);
+
+        using var admin = await HostelTests.SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        (await admin.DeleteAsync($"/api/Hostel/rooms/{empty}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.DeleteAsync($"/api/Hostel/rooms/{used}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.DeleteAsync($"/api/Hostel/buildings/{building}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task ShouldMatchTheStudentsGenderToASingleGenderBuilding()
+    {
+        var school = await SetUpSchoolAsync("Beds Gender", SchoolDomain);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var offering = await ClassOfferingAsync(campus);
+        var boys = await TestApp.SendAsync<Guid>(new CreateHostelBuildingCommand { CampusId = campus, Name = "Boys Wing", GenderPolicy = SchoolGenderPolicy.BoysOnly });
+        var girls = await TestApp.SendAsync<Guid>(new CreateHostelBuildingCommand { CampusId = campus, Name = "Girls Wing", GenderPolicy = SchoolGenderPolicy.GirlsOnly });
+        var boysRoom = await CreateRoomAsync(boys, "BW-1", bedCapacity: 2);
+        var girlsRoom = await CreateRoomAsync(girls, "GW-1", bedCapacity: 2);
+        var boy = await AdmitAndEnrolAsync(offering, "Umar", "Farooq", Gender.Male);
+        var girl = await AdmitAndEnrolAsync(offering, "Ayesha", "Noor", Gender.Female);
+
+        var wrongWing = await Should.ThrowAsync<ValidationException>(() => Allocate(boysRoom, girl));
+        wrongWing.Errors.ShouldContainKey("StudentId");
+        var wrongRoom = await Should.ThrowAsync<ValidationException>(() => Allocate(girlsRoom, boy));
+        wrongRoom.Errors.ShouldContainKey("StudentId");
+
+        await Allocate(boysRoom, boy);
+        await Allocate(girlsRoom, girl);
+        var transfer = await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new TransferHostelBedCommand { StudentId = boy, ToRoomId = girlsRoom, TransferDate = Admitted.AddDays(1) }));
+        transfer.Errors.ShouldContainKey("StudentId");
+    }
+
     private static async Task Allocate(Guid room, Guid student, DateOnly? startDate = null) =>
         await TestApp.SendAsync<Guid>(new AllocateHostelBedCommand { RoomId = room, StudentId = student, StartDate = startDate ?? Admitted });
 
@@ -198,13 +268,13 @@ public class HostelBedTests : TestBase
     private static async Task<Guid> CreateRoomAsync(Guid building, string number, int bedCapacity) =>
         await TestApp.SendAsync<Guid>(new CreateHostelRoomCommand { BuildingId = building, RoomNumber = number, BedCapacity = bedCapacity });
 
-    private static async Task<Guid> AdmitOnlyAsync(string firstName, string lastName) =>
+    private static async Task<Guid> AdmitOnlyAsync(string firstName, string lastName, Gender gender = Gender.Male) =>
         await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
         {
             FirstName = firstName,
             LastName = lastName,
             DateOfBirth = new DateOnly(2015, 4, 1),
-            Gender = Gender.Male,
+            Gender = gender,
             FatherName = "Test Father",
             Nationality = "Pakistani",
             Address = "1 Test Road",
@@ -214,9 +284,9 @@ public class HostelBedTests : TestBase
             AdmissionDate = Admitted,
         });
 
-    private static async Task<Guid> AdmitAndEnrolAsync(Guid offering, string firstName, string lastName)
+    private static async Task<Guid> AdmitAndEnrolAsync(Guid offering, string firstName, string lastName, Gender gender = Gender.Male)
     {
-        var student = await AdmitOnlyAsync(firstName, lastName);
+        var student = await AdmitOnlyAsync(firstName, lastName, gender);
         await TestApp.SendAsync<Guid>(new EnrolStudentCommand { StudentId = student, ClassOfferingId = offering });
         return student;
     }

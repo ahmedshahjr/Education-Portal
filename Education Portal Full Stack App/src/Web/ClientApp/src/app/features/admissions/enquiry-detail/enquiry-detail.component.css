@@ -1,0 +1,33 @@
+.mm-enq-detail__heading {
+  margin-block: 0 4px;
+}
+
+.mm-enq-detail__meta {
+  color: var(--mm-on-surface-variant, inherit);
+}
+
+.mm-enq-detail__list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+
+.mm-enq-detail__list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-block: 6px;
+  border-block-end: 1px solid var(--mm-outline-variant, #ddd);
+}
+
+.mm-enq-detail__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-block: 12px;
+}
+
+.mm-enq-detail__error {
+  color: var(--mm-error, #b3261e);
+}

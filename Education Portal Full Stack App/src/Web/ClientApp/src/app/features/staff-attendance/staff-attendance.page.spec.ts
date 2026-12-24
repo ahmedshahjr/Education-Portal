@@ -55,7 +55,8 @@ async function render(grants: string[], marks: unknown[] = [mark]) {
   fixture.detectChanges();
   (await expectRequest(http, '/api/Campuses')).flush(json([{ id: CAMPUS, name: 'Main campus' }]));
   (await expectRequest(http, (r) => r.url.startsWith('/api/UserDetails'))).flush(json([{ id: STAFF, firstName: 'Ali', lastName: 'Khan' }]));
-  (await expectRequest(http, (r) => r.url.startsWith('/api/StaffAttendance'))).flush(json(marks));
+  (await expectRequest(http, (r) => r.url.split('?')[0] === '/api/StaffAttendance')).flush(json(marks));
+  http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
   await settle(fixture, 'Ali Khan');
   return { fixture, http };
 }
@@ -96,7 +97,8 @@ describe('StaffAttendancePage (integration)', () => {
     const create = http.expectOne({ method: 'POST', url: '/api/StaffAttendance' });
     expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, status: 'Present' });
     create.flush(json('mark-2'));
-    (await expectRequest(http, (r) => r.url.startsWith('/api/StaffAttendance'))).flush(json([mark]));
+    (await expectRequest(http, (r) => r.url.split('?')[0] === '/api/StaffAttendance')).flush(json([mark]));
+    http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
     await settle(fixture, 'Ali Khan');
     http.verify();
   });
@@ -115,7 +117,7 @@ describe('StaffAttendancePage (integration)', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Bus delay');
 
     page.viewMonth(mark);
-    const month = http.expectOne((r) => r.url.startsWith('/api/StaffAttendance'));
+    const month = http.expectOne((r) => r.url.split('?')[0] === '/api/StaffAttendance');
     expect(month.request.urlWithParams).toContain('from=');
     month.flush(json([mark, present]));
     await settle(fixture, 'Late: 1');
@@ -123,14 +125,87 @@ describe('StaffAttendancePage (integration)', () => {
     expect(fixture.nativeElement.textContent).toContain('Late: 1');
   });
 
+  it('shows the track, department, campus and shift, and filters by track and department', async () => {
+    const teacher = { ...mark, status: 'Present', track: 'Teaching', department: null, shift: 'Afternoon', campusName: 'Main campus' };
+    const clerk = { id: 'mark-2', staffId: 'staff-2', staffName: 'Sara Khan', campusId: CAMPUS, campusName: 'Main campus', date: '2026-12-21', status: 'Present', remarks: null, track: 'NonTeaching', department: 'Accounts', shift: 'Morning' };
+    const { fixture } = await render(['View'], [teacher, clerk]);
+    const page = fixture.componentInstance as unknown as {
+      trackFilter: { set(v: string | null): void };
+      departmentFilter: { set(v: string | null): void };
+    };
+    const text = (): string => fixture.nativeElement.textContent;
+
+    expect(text()).toContain('Accounts');
+    expect(text()).toContain('Morning');
+    expect(text()).toContain('Main campus');
+
+    page.trackFilter.set('NonTeaching');
+    fixture.detectChanges();
+    expect(text()).toContain('Sara Khan');
+    expect(text()).not.toContain('Bus delay');
+
+    page.trackFilter.set(null);
+    page.departmentFilter.set('Accounts');
+    fixture.detectChanges();
+    expect(text()).toContain('Sara Khan');
+    expect(text()).not.toContain('Bus delay');
+  });
+
+  it('shows the chosen staff member\'s month as a calendar with each day\'s status', async () => {
+    const { fixture, http } = await render(['View']);
+    const page = fixture.componentInstance as unknown as { viewMonth(row: unknown): void };
+
+    page.viewMonth(mark);
+    http.expectOne((r) => r.url.split('?')[0] === '/api/StaffAttendance').flush(json([mark]));
+    await settle(fixture, 'Late: 1');
+    const cells = fixture.nativeElement.querySelectorAll('.staff-attendance__cell:not(.staff-attendance__cell--blank)');
+    expect(cells.length).toBe(31);
+    expect(cells[20].textContent).toContain('21');
+    expect(cells[20].textContent).toContain('Late');
+    expect(cells[0].textContent).not.toContain('Late');
+  });
+
+  it('refuses a shift that starts and ends at the same time, and a check-out before the check-in, before sending them', async () => {
+    const { fixture, http } = await render(['View', 'Create', 'Edit']);
+    const page = fixture.componentInstance as unknown as {
+      shiftForm: { setValue(v: { shift: string; start: string; end: string }): void };
+      timesForm: { patchValue(v: { staffId: string; checkIn: string; checkOut: string }): void };
+      setShiftHours(): void;
+      recordTimes(): void;
+    };
+
+    page.shiftForm.setValue({ shift: 'Morning', start: '08:00', end: '08:00' });
+    page.setShiftHours();
+    expect(fixture.componentInstance['shiftForm'].controls.end.hasError('sameTime')).toBe(true);
+    http.expectNone({ method: 'PUT', url: '/api/StaffAttendance/shift-hours' });
+
+    page.timesForm.patchValue({ staffId: STAFF, checkIn: '09:00', checkOut: '08:00' });
+    page.recordTimes();
+    expect(fixture.componentInstance['timesForm'].controls.checkOut.hasError('beforeCheckIn')).toBe(true);
+    http.expectNone({ method: 'POST', url: '/api/StaffAttendance/times' });
+    http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
+  });
+
+  it('shows the register of every campus when All campuses is chosen', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance['view'].patchValue({ campusId: '' });
+    const all = http.expectOne((r) => r.url.split('?')[0] === '/api/StaffAttendance');
+    expect(all.request.urlWithParams).not.toContain('campusId=');
+    all.flush(json([mark]));
+    http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
+    await settle(fixture, 'Ali Khan');
+  });
+
   it('loads the register from the Date to the To date', async () => {
     const { fixture, http } = await render(['View']);
 
     fixture.componentInstance['view'].patchValue({ date: '2026-12-21', to: '2026-12-23' });
-    const range = http.expectOne((r) => r.url.startsWith('/api/StaffAttendance'));
+    const range = http.expectOne((r) => r.url.split('?')[0] === '/api/StaffAttendance');
     expect(range.request.urlWithParams).toContain('from=');
     expect(range.request.urlWithParams).toContain('to=');
     range.flush(json([mark]));
+    http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
     await settle(fixture, 'Ali Khan');
     expect(fixture.nativeElement.textContent).toContain('Ali Khan');
     http.verify();
@@ -145,7 +220,7 @@ describe('StaffAttendancePage (integration)', () => {
     fixture.componentInstance['view'].patchValue({ date, to });
     fixture.detectChanges();
 
-    http.expectNone((r) => r.url.startsWith('/api/StaffAttendance'));
+    http.expectNone((r) => r.url.split('?')[0] === '/api/StaffAttendance');
     expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
     http.verify();
   });

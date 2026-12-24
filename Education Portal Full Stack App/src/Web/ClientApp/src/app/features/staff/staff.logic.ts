@@ -9,6 +9,7 @@ import {
   ShiftRoster2,
   StaffContractType,
   StaffTrack,
+  TeachingSubject,
 } from '../../web-api-client';
 import { ageOn } from '../../shared/validation/date-validators';
 
@@ -243,4 +244,45 @@ export function allowanceValidator(): ValidatorFn {
 
     return Math.round(amount * 100) === amount * 100 ? null : { allowancePrecision: true };
   };
+}
+
+
+/** The name of a subject in the fixed catalogue (EDP-52). */
+export function subjectLabel(subject: TeachingSubject): string {
+  switch (subject) {
+    case TeachingSubject.Mathematics:
+      return $localize`:@@staff.subjectMathematics:Mathematics`;
+    case TeachingSubject.English:
+      return $localize`:@@staff.subjectEnglish:English`;
+    case TeachingSubject.Urdu:
+      return $localize`:@@staff.subjectUrdu:Urdu`;
+    case TeachingSubject.Arabic:
+      return $localize`:@@staff.subjectArabic:Arabic`;
+    case TeachingSubject.IslamicStudies:
+      return $localize`:@@staff.subjectIslamicStudies:Islamic studies`;
+    case TeachingSubject.Science:
+      return $localize`:@@staff.subjectScience:Science`;
+    case TeachingSubject.Physics:
+      return $localize`:@@staff.subjectPhysics:Physics`;
+    case TeachingSubject.Chemistry:
+      return $localize`:@@staff.subjectChemistry:Chemistry`;
+    case TeachingSubject.Biology:
+      return $localize`:@@staff.subjectBiology:Biology`;
+    case TeachingSubject.ComputerScience:
+      return $localize`:@@staff.subjectComputerScience:Computer science`;
+    case TeachingSubject.SocialStudies:
+      return $localize`:@@staff.subjectSocialStudies:Social studies`;
+    case TeachingSubject.Geography:
+      return $localize`:@@staff.subjectGeography:Geography`;
+    case TeachingSubject.History:
+      return $localize`:@@staff.subjectHistory:History`;
+    case TeachingSubject.Art:
+      return $localize`:@@staff.subjectArt:Art`;
+    case TeachingSubject.Music:
+      return $localize`:@@staff.subjectMusic:Music`;
+    case TeachingSubject.PhysicalEducation:
+      return $localize`:@@staff.subjectPhysicalEducation:Physical education`;
+    default:
+      return '';
+  }
 }

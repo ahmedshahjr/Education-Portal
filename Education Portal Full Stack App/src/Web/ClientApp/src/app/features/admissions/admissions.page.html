@@ -22,6 +22,48 @@
       i18n-emptyDescription="@@admissions.provisionalEmptyDescription"
     />
 
+    <form class="mm-adm__filters" [formGroup]="filterForm" (ngSubmit)="loadEnquiries()" aria-label="Filter enquiries" i18n-aria-label="@@admissions.filtersLabel">
+      <mat-form-field>
+        <mat-label i18n="@@admissions.filterGrade">Grade</mat-label>
+        <mat-select formControlName="level" (selectionChange)="loadEnquiries()">
+          <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
+          @for (level of levels; track level) {
+            <mat-option [value]="level">{{ level }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@admissions.filterStatus">Status</mat-label>
+        <mat-select formControlName="status" (selectionChange)="loadEnquiries()">
+          <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
+          @for (status of statuses; track status) {
+            <mat-option [value]="status">{{ status }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@admissions.filterChannel">Channel</mat-label>
+        <mat-select formControlName="channel" (selectionChange)="loadEnquiries()">
+          <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
+          @for (channel of channels; track channel) {
+            <mat-option [value]="channel">{{ channel }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@admissions.filterFrom">Submitted from</mat-label>
+        <input matInput type="date" formControlName="from" (change)="loadEnquiries()" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@admissions.filterTo">Submitted to</mat-label>
+        <input matInput type="date" formControlName="to" (change)="loadEnquiries()" />
+        @if (rangeInvalid()) {
+          <mat-error i18n="@@admissions.rangeInvalid">The end date must be on or after the start date.</mat-error>
+        }
+      </mat-form-field>
+      <button mat-stroked-button type="button" (click)="clearFilters()" i18n="@@admissions.clearFilters">Clear filters</button>
+    </form>
+
     <app-data-table
       [data]="rows()"
       [columns]="columns()"
@@ -42,6 +84,20 @@
         }
       </div>
     </app-data-table>
+
+    <ng-template #nextCell let-row>
+      @if (row.nextFollowUpAt) {
+        {{ row.nextFollowUpAt | localDate: 'dateTime' }}
+      }
+    </ng-template>
+
+    <ng-template #detailCell let-row>
+      <button mat-stroked-button type="button" (click)="openDetail(row)" i18n="@@admissions.openDetail">Details</button>
+    </ng-template>
+
+    @for (enquiry of selectedList(); track enquiry.id) {
+      <app-enquiry-detail [enquiry]="enquiry" />
+    }
 
     <ng-template #offerCell let-row>
       @if (isEnrolled(row)) {

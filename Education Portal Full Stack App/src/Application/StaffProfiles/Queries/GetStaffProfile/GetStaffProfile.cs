@@ -54,6 +54,7 @@ public class GetStaffProfileQueryHandler
             MaxWeeklyPeriods = staff.MaxWeeklyPeriods,
             SubstituteEligible = staff.SubstituteEligible,
             EligibleGradeLevels = staff.EligibleGradeLevels.ToList(),
+            SubjectSpecialisations = staff.SubjectSpecialisations.ToList(),
             Department = staff.Department,
             Designation = staff.Designation,
             ShiftRoster = staff.ShiftRoster,

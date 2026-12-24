@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Domain.Enums;
@@ -26,7 +27,7 @@ public class GetMyStaffAttendanceQueryValidator : AbstractValidator<GetMyStaffAt
     {
         RuleFor(q => q.To).GreaterThanOrEqualTo(q => q.From);
         RuleFor(q => q.To).Must((q, to) => to.DayNumber - q.From.DayNumber <= GetMyStaffAttendanceQuery.MaxRangeDays)
-            .WithMessage("The range is at most 62 days.");
+            .WithMessage(_ => ValidationMessages.StaffAttendanceRangeTooLong);
     }
 }
 

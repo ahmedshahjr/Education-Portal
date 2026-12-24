@@ -92,6 +92,15 @@
             }
           </mat-select>
         </mat-form-field>
+
+        <mat-form-field>
+          <mat-label i18n="@@staff.subjects">Subject specialisations</mat-label>
+          <mat-select formControlName="subjectSpecialisations" multiple>
+            @for (subject of subjects; track subject) {
+              <mat-option [value]="subject">{{ subjectName(subject) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
       }
 
       @if (form.controls.track.value === nonTeachingTrack) {

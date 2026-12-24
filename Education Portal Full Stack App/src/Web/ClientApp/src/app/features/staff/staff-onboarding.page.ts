@@ -27,6 +27,7 @@ import {
   UserDetailsDto,
   UserType,
   ClassLevel,
+  TeachingSubject,
 } from '../../web-api-client';
 import {
   adultOnValidator,
@@ -38,6 +39,7 @@ import {
   shiftLabel,
   STAFF_DESIGNATION_MAX_LENGTH,
   STAFF_QUALIFICATION_MAX_LENGTH,
+  subjectLabel,
   trackLabel,
   weeklyPeriodsValidator,
 } from './staff.logic';
@@ -79,6 +81,8 @@ export class StaffOnboardingPage implements OnInit {
   protected readonly departments = Object.values(NonTeachingDepartment);
   protected readonly shifts = Object.values(ShiftRoster);
   protected readonly gradeLevels = Object.values(ClassLevel);
+  protected readonly subjects = Object.values(TeachingSubject);
+  protected readonly subjectName = subjectLabel;
   protected readonly gradeLevelName = classLevelLabel;
   protected readonly trackLabel = trackLabel;
   protected readonly contractLabel = contractLabel;
@@ -98,6 +102,7 @@ export class StaffOnboardingPage implements OnInit {
     maxWeeklyPeriods: [null as number | null, [weeklyPeriodsValidator()]],
     substituteEligible: [false],
     eligibleGradeLevels: [[] as ClassLevel[]],
+    subjectSpecialisations: [[] as TeachingSubject[]],
     department: [null as NonTeachingDepartment | null, [requiredOnTrack(StaffTrack.NonTeaching)]],
     designation: ['', [requiredOnTrack(StaffTrack.NonTeaching), Validators.maxLength(STAFF_DESIGNATION_MAX_LENGTH)]],
     shiftRoster: [null as ShiftRoster | null, [requiredOnTrack(StaffTrack.NonTeaching)]],
@@ -138,7 +143,7 @@ export class StaffOnboardingPage implements OnInit {
     if (track === StaffTrack.Teaching) {
       this.form.patchValue({ department: null, designation: '', shiftRoster: null }, { emitEvent: false });
     } else {
-      this.form.patchValue({ highestQualification: '', maxWeeklyPeriods: null, substituteEligible: false, eligibleGradeLevels: [] }, { emitEvent: false });
+      this.form.patchValue({ highestQualification: '', maxWeeklyPeriods: null, substituteEligible: false, eligibleGradeLevels: [], subjectSpecialisations: [] }, { emitEvent: false });
     }
   }
 
@@ -161,6 +166,7 @@ export class StaffOnboardingPage implements OnInit {
       maxWeeklyPeriods: teaching ? (value.maxWeeklyPeriods ?? undefined) : undefined,
       substituteEligible: teaching ? value.substituteEligible : undefined,
       eligibleGradeLevels: teaching ? value.eligibleGradeLevels : undefined,
+      subjectSpecialisations: teaching ? value.subjectSpecialisations : undefined,
       department: teaching ? undefined : departmentForApi(value.department),
       designation: teaching ? undefined : value.designation?.trim(),
       shiftRoster: teaching ? undefined : shiftForApi(value.shiftRoster),

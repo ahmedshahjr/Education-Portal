@@ -62,6 +62,7 @@ export type AppIconName =
   | 'eye'
   | 'eye-off'
   | 'map-pin'
+  | 'bed-double'
   | 'check'
   | 'x'
   | 'chevron-down'
