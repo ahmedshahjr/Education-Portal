@@ -3870,7 +3870,14 @@
     "admissions.householdOne": "The child joins household {$INTERPOLATION}, which already has {$INTERPOLATION_1} child(ren) in it.",
     "admissions.householdMany": "{$INTERPOLATION} households match this guardian phone. The child is not linked automatically; link it by hand afterwards.",
     "hostel.status.transferred": "Transferred",
-    "hostel.status.checkedOut": "Checked out"
+    "hostel.status.checkedOut": "Checked out",
+    "studentDashboard.homeworkHeading": "Upcoming homework",
+    "studentDashboard.homeworkEmpty": "No homework due soon.",
+    "studentDashboard.handedIn": "Handed in",
+    "studentDashboard.toDo": "To do",
+    "studentDashboard.attendanceHeading": "Attendance by section",
+    "studentDashboard.attendanceEmpty": "No attendance recorded yet.",
+    "studentDashboard.resultsHeading": "Published results"
   },
   "mySelfService.attendance.heading": "My attendance, last 30 days",
   "mySelfService.attendance.empty": "No attendance is recorded for you in the last 30 days.",

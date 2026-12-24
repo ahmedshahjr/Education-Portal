@@ -3854,7 +3854,14 @@
     "admissions.householdOne": "سينضم الطالب إلى الأسرة {$INTERPOLATION}، وفيها {$INTERPOLATION_1} طالب(ة) بالفعل.",
     "admissions.householdMany": "{$INTERPOLATION} أسرًا تطابق هاتف الوالد هذا. لا يُربط الطالب تلقائيًا؛ اربطه يدويًا لاحقًا.",
     "hostel.status.transferred": "منقول",
-    "hostel.status.checkedOut": "غادر"
+    "hostel.status.checkedOut": "غادر",
+    "studentDashboard.homeworkHeading": "الواجبات القادمة",
+    "studentDashboard.homeworkEmpty": "لا توجد واجبات مستحقة قريبا.",
+    "studentDashboard.handedIn": "تم التسليم",
+    "studentDashboard.toDo": "لم يُسلَّم",
+    "studentDashboard.attendanceHeading": "الحضور حسب الشعبة",
+    "studentDashboard.attendanceEmpty": "لم يُسجَّل حضور بعد.",
+    "studentDashboard.resultsHeading": "النتائج المنشورة"
   },
   "mySelfService.attendance.heading": "حضوري، آخر 30 يومًا",
   "mySelfService.attendance.empty": "لا يوجد سجل حضور لك خلال آخر 30 يومًا.",

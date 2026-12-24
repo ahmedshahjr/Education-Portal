@@ -3854,7 +3854,14 @@
     "admissions.householdOne": "بچہ خاندان {$INTERPOLATION} میں شامل ہوگا، جس میں پہلے ہی {$INTERPOLATION_1} بچے ہیں۔",
     "admissions.householdMany": "اس سرپرست کے فون نمبر سے {$INTERPOLATION} خاندان ملتے ہیں۔ بچہ خودکار طور پر منسلک نہیں ہوگا؛ بعد میں دستی طور پر منسلک کریں۔",
     "hostel.status.transferred": "منتقل",
-    "hostel.status.checkedOut": "رخصت ہوا"
+    "hostel.status.checkedOut": "رخصت ہوا",
+    "studentDashboard.homeworkHeading": "آنے والا ہوم ورک",
+    "studentDashboard.homeworkEmpty": "جلد کوئی ہوم ورک نہیں۔",
+    "studentDashboard.handedIn": "جمع کرایا گیا",
+    "studentDashboard.toDo": "باقی ہے",
+    "studentDashboard.attendanceHeading": "سیکشن کے مطابق حاضری",
+    "studentDashboard.attendanceEmpty": "ابھی تک حاضری درج نہیں ہوئی۔",
+    "studentDashboard.resultsHeading": "شائع شدہ نتائج"
   },
   "mySelfService.attendance.heading": "میری حاضری، گزشتہ 30 دن",
   "mySelfService.attendance.empty": "گزشتہ 30 دنوں میں آپ کی کوئی حاضری درج نہیں ہے۔",
