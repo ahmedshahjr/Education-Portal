@@ -79,6 +79,30 @@ describe('TransportRoutePage (integration)', () => {
     expect(element.textContent).toContain('North gate');
   });
 
+  it('ends a seat from its row and reloads the passengers', async () => {
+    const seat = {
+      id: '0190f3a0-0000-7000-8000-000000000050',
+      studentId: '0190f3a0-0000-7000-8000-000000000051',
+      studentName: 'Amna Nadeem',
+      stopId: '0190f3a0-0000-7000-8000-000000000041',
+      stopName: 'North gate',
+      startedOn: '2026-12-01',
+    };
+    const { fixture, element } = await render(detail, 200, [seat]);
+    const http = TestBed.inject(HttpTestingController);
+
+    const button = Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'End seat');
+    expect(button).toBeDefined();
+    button?.click();
+
+    http.expectOne(`/api/Transport/routes/${ROUTE}/allocations/${seat.id}`).flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne(`/api/Transport/routes/${ROUTE}/allocations`).flush(blob([])));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.componentInstance.seats()).toHaveLength(0);
+    });
+  });
+
   it('says the route could not be found when the server refuses it', async () => {
     const { element } = await render(undefined, 404);
 
