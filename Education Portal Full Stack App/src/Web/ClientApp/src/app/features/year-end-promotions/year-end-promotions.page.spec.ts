@@ -110,4 +110,33 @@ describe('YearEndPromotionsPage', () => {
     });
     expect(fixture.componentInstance['sourceClasses']().map((c: { id: string }) => c.id)).toEqual(['a']);
   });
+
+  it('shows each student\'s final result and status, and sends the choice to read only the source year', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), offering('b', '2027-28')]));
+
+    fixture.componentInstance['chooseSource']('a');
+    http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).flush(json([
+      { studentId: 's1', firstName: 'Ali', lastName: 'Khan', status: 'Active', finalResult: 'Pass' },
+      { studentId: 's2', firstName: 'Sara', lastName: 'Ahmed', status: 'Active', finalResult: 'Fail' },
+    ]));
+    fixture.componentInstance['promoteToId'].set('b');
+    fixture.componentInstance['closeSourceYear'].set(true);
+    fixture.detectChanges();
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('Pass');
+      expect(text).toContain('Fail');
+      expect(text).toContain('Active');
+    });
+
+    fixture.componentInstance['submit']();
+    const post = http.expectOne('/api/Enrolments/promotions');
+    expect(JSON.parse(post.request.body as string).closeSourceYear).toBe(true);
+    post.flush(json({ promoted: 2, repeated: 0, graduated: 0, skipped: 0 }));
+    http.match(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).forEach(r => r.flush(json([])));
+  });
 });
