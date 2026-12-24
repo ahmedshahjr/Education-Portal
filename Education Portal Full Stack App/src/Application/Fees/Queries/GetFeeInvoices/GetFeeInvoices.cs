@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.Fees.Queries.GetFeeInvoices;
 
 /// <summary>
-/// The fee invoices of the campuses the user may see, newest first (EDP-41). Filter by campus, billing period and status. Needs
-/// the Fees module with the View right.
+/// The fee invoices of the campuses the user may see, newest first (EDP-41). Filter by campus, billing period, status and
+/// overdue only. Needs the Fees module with the View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Fees, Right = AccessRight.View)]
 public record GetFeeInvoicesQuery
@@ -19,6 +19,9 @@ public record GetFeeInvoicesQuery
     public string? BillingPeriod { get; init; }
 
     public FeeInvoiceStatus? Status { get; init; }
+
+    /// <summary>When true, only the invoices past their due date that are still overdue.</summary>
+    public bool OverdueOnly { get; init; }
 }
 
 public class GetFeeInvoicesQueryHandler
@@ -57,6 +60,11 @@ public class GetFeeInvoicesQueryHandler
         if (request.Status is { } status)
         {
             query = query.Where(i => i.Status == status);
+        }
+
+        if (request.OverdueOnly)
+        {
+            query = query.Where(i => i.Status == FeeInvoiceStatus.Overdue);
         }
 
         return await (

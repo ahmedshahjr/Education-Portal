@@ -1135,6 +1135,8 @@
     "myPayslips.column.net": "صافي الراتب",
     "myPayslips.column.download": "تنزيل",
     "myPayslips.download.action": "تنزيل PDF",
+    "fees.filter.period": "فترة الفوترة",
+    "fees.filter.overdue": "المتأخرة فقط",
     "fees.status.paid": "مدفوعة",
     "fees.status.partiallyPaid": "مدفوعة جزئيا",
     "fees.status.voided": "ملغاة",

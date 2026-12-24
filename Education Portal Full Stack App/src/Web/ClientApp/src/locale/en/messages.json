@@ -1152,6 +1152,8 @@
     "myPayslips.column.net": "Net pay",
     "myPayslips.column.download": "Download",
     "myPayslips.download.action": "Download PDF",
+    "fees.filter.period": "Billing period",
+    "fees.filter.overdue": "Overdue only",
     "fees.status.paid": "Paid",
     "fees.status.partiallyPaid": "Partly paid",
     "fees.status.voided": "Voided",
