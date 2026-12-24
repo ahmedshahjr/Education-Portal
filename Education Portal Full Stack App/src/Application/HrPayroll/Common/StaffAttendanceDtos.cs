@@ -12,4 +12,6 @@ public record StaffAttendanceDto(
     StaffAttendanceStatus Status,
     string? Remarks,
     StaffTrack? Track = null,
-    NonTeachingDepartment? Department = null);
+    NonTeachingDepartment? Department = null,
+    string CampusName = "",
+    ShiftRoster? Shift = null);

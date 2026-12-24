@@ -9,8 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.HrPayroll.Queries.GetStaffAttendance;
 
 /// <summary>
-/// The staff attendance register of one campus for a date range, newest day first (EDP-56). Needs the View right on HR and
-/// payroll and the campus. The range is at most 62 days, so a register stays a page of data.
+/// The staff attendance register for a date range, newest day first (EDP-56). Without a campus it covers every campus the
+/// user can see. Needs the View right on HR and payroll. The range is at most 62 days, so a register stays a page of data.
 /// </summary>
 [Authorize(Module = ModuleCode.HrPayroll, Right = AccessRight.View)]
 public record GetStaffAttendanceQuery
@@ -18,8 +18,8 @@ public record GetStaffAttendanceQuery
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
     public Guid? SchoolId { get; init; }
 
-    /// <summary>The campus's public id. Required: attendance is recorded per campus.</summary>
-    public Guid CampusId { get; init; }
+    /// <summary>The campus's public id. Null covers every campus the user can see.</summary>
+    public Guid? CampusId { get; init; }
 
     public DateOnly From { get; init; }
 
@@ -55,13 +55,13 @@ public class GetStaffAttendanceQueryHandler
         }
 
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
-        var campusId = await _context.Campuses.Where(c => c.SchoolId == schoolId).ResolveIdAsync(request.CampusId, cancellationToken);
-        await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.View, cancellationToken);
+        var campuses = await CampusesInScopeAsync(request, schoolId, cancellationToken);
+        var campusIds = campuses.Keys.ToList();
 
         var rows = await _context.StaffAttendances
             .AsNoTracking()
-            .Where(a => a.CampusId == campusId && a.Date >= request.From && a.Date <= request.To)
-            .Select(a => new { a.PublicId, a.UserDetailsId, a.Date, a.Status, a.Remarks })
+            .Where(a => campusIds.Contains(a.CampusId) && a.Date >= request.From && a.Date <= request.To)
+            .Select(a => new { a.PublicId, a.CampusId, a.UserDetailsId, a.Date, a.Status, a.Remarks })
             .ToListAsync(cancellationToken);
 
         var staffIds = rows.Select(r => r.UserDetailsId).Distinct().ToList();
@@ -73,33 +73,62 @@ public class GetStaffAttendanceQueryHandler
 
         var profiles = await _context.StaffProfiles
             .AsNoTracking()
-            .Where(p => p.CampusId == campusId && staffIds.Contains(p.UserDetailsId))
-            .Select(p => new { p.UserDetailsId, p.Track, p.Department })
-            .ToDictionaryAsync(p => p.UserDetailsId, cancellationToken);
-
-        rows = rows
-            .Where(r => request.Track is null || profiles.GetValueOrDefault(r.UserDetailsId)?.Track == request.Track)
-            .Where(r => request.Department is null || profiles.GetValueOrDefault(r.UserDetailsId)?.Department == request.Department)
-            .ToList();
+            .Where(p => campusIds.Contains(p.CampusId) && staffIds.Contains(p.UserDetailsId))
+            .Select(p => new { p.UserDetailsId, p.CampusId, p.Track, p.Department, p.ShiftRoster })
+            .ToDictionaryAsync(p => (p.UserDetailsId, p.CampusId), cancellationToken);
 
         return rows
             .Select(r =>
             {
                 var person = staff.GetValueOrDefault(r.UserDetailsId);
-                var profile = profiles.GetValueOrDefault(r.UserDetailsId);
-                return new StaffAttendanceDto(
-                    r.PublicId,
-                    person?.PublicId ?? Guid.Empty,
-                    person is null ? string.Empty : $"{person.FirstName} {person.LastName}",
-                    request.CampusId,
-                    r.Date,
-                    r.Status,
-                    r.Remarks,
-                    profile?.Track,
-                    profile?.Department);
+                var profile = profiles.GetValueOrDefault((r.UserDetailsId, r.CampusId));
+                return new
+                {
+                    Row = new StaffAttendanceDto(
+                        r.PublicId,
+                        person?.PublicId ?? Guid.Empty,
+                        person is null ? string.Empty : $"{person.FirstName} {person.LastName}",
+                        campuses[r.CampusId].PublicId,
+                        r.Date,
+                        r.Status,
+                        r.Remarks,
+                        profile?.Track,
+                        profile?.Department,
+                        campuses[r.CampusId].Name,
+                        profile?.ShiftRoster),
+                    Track = profile?.Track,
+                    Department = profile?.Department,
+                };
             })
+            .Where(x => request.Track is null || x.Track == request.Track)
+            .Where(x => request.Department is null || x.Department == request.Department)
+            .Select(x => x.Row)
             .OrderByDescending(d => d.Date)
             .ThenBy(d => d.StaffName, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(d => d.CampusName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+    }
+
+    private async Task<Dictionary<int, (Guid PublicId, string Name)>> CampusesInScopeAsync(GetStaffAttendanceQuery request, int schoolId, CancellationToken cancellationToken)
+    {
+        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.HrPayroll, AccessRight.View, cancellationToken);
+        var campuses = _context.Campuses.Where(c => c.SchoolId == schoolId);
+
+        if (request.CampusId is { } publicId)
+        {
+            var campusId = await campuses.ResolveIdAsync(publicId, cancellationToken);
+            await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.View, cancellationToken);
+            campuses = campuses.Where(c => c.Id == campusId);
+        }
+        else if (allowed is not null)
+        {
+            var ids = allowed.ToList();
+            campuses = campuses.Where(c => ids.Contains(c.Id));
+        }
+
+        return await campuses
+            .AsNoTracking()
+            .Select(c => new { c.Id, c.PublicId, c.Name })
+            .ToDictionaryAsync(c => c.Id, c => (c.PublicId, c.Name), cancellationToken);
     }
 }
