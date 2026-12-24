@@ -96,13 +96,13 @@ export class TransportPage {
       });
   }
 
-  /** Opens the driver dialog for the campus's vehicles (EDP-71). */
-  openDriverDialog(): void {
+  /** Opens the driver or conductor dialog for the campus's vehicles (EDP-71). */
+  openDriverDialog(role: 'driver' | 'conductor' = 'driver'): void {
     const campusId = this.campusId();
     if (campusId === null) {
       return;
     }
-    const data: TransportDriverData = { campusId, vehicles: this.vehicles() };
+    const data: TransportDriverData = { campusId, vehicles: this.vehicles(), role };
     this.dialog
       .open(TransportDriverDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
       .afterClosed()
