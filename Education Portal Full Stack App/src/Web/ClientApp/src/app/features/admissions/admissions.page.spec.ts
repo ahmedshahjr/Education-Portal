@@ -47,6 +47,19 @@ const setupWithEnquiry = () => {
   return setupResult;
 };
 
+/** Opens the enrol card for the one enquiry, with the class list answered by the given offerings. */
+const enrolCardWith = async (offerings: unknown[]) => {
+  const { fixture, http } = setupWithEnquiry();
+  const page = fixture.componentInstance;
+  // The generated client reads the response as a blob, so the lists arrive after a few ticks.
+  await vi.waitFor(() => expect(page['openEnquiries']().map((e: { id: string }) => e.id)).toEqual(['e-1']));
+  page['startEnrol']();
+  page['pickEnquiry']('e-1');
+  http.expectOne((req) => req.url.startsWith('/api/ClassOfferings')).flush(json(offerings));
+  await vi.waitFor(() => expect(page['offerings']().length + page['fullOfferings']().length).toBeGreaterThan(0));
+  return { page, http };
+};
+
 describe('AdmissionsPage', () => {
   it('lists the enquiries the server returns for the campus', async () => {
     const { fixture, http } = setup();
@@ -107,66 +120,34 @@ describe('AdmissionsPage', () => {
   });
 
   it('enrols the child in a class with a free seat on the same campus', async () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
-
-    const page = fixture.componentInstance;
-    // The generated client reads the response as a blob, so the enquiry list arrives after a few ticks.
-    await vi.waitFor(() => expect(page['openEnquiries']().map((e: { id: string }) => e.id)).toEqual(['e-1']));
-
-    page['startEnrol']();
-    page['pickEnquiry']('e-1');
-    http
-      .expectOne((req) => req.url.startsWith('/api/ClassOfferings'))
-      .flush(
-        json([
-          { id: 'o-1', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 2 },
-          { id: 'o-2', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 0 },
-          { id: 'o-3', campusId: 'campus-2', academicYear: '2026-27', seatsAvailable: 5 },
-        ]),
-      );
+    const { page, http } = await enrolCardWith([
+      { id: 'o-1', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 2 },
+      { id: 'o-2', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 0 },
+      { id: 'o-3', campusId: 'campus-2', academicYear: '2026-27', seatsAvailable: 5 },
+    ]);
 
     // Only the campus's classes that still have a seat are offered.
-    await vi.waitFor(() => expect(page['offerings']().map((o: { id: string }) => o.id)).toEqual(['o-1']));
+    expect(page['offerings']().map((o: { id: string }) => o.id)).toEqual(['o-1']);
     expect(page['enrolForm'].getRawValue()).toMatchObject({ firstName: 'Ali', lastName: 'Khan' });
 
     page['enrolForm'].patchValue({ classOfferingId: 'o-1' });
     page['enrol']();
 
     const post = http.expectOne({ method: 'POST', url: '/api/Admissions/enquiries/e-1/enrol' });
-    expect(JSON.parse(post.request.body as string)).toMatchObject({
-      classOfferingId: 'o-1',
-      firstName: 'Ali',
-      lastName: 'Khan',
-    });
+    expect(JSON.parse(post.request.body as string)).toMatchObject({ classOfferingId: 'o-1', firstName: 'Ali', lastName: 'Khan' });
     post.flush(json('s-1'));
-    // The reply is read asynchronously, then the toast shows and the enquiries reload; wait for the reload before the test ends.
     await vi.waitFor(() => http.expectOne('/api/Admissions/enquiries').flush(json([])));
     http.verify();
   });
 
   it('puts the child on the waitlist of a full class on the same campus', async () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
-
-    const page = fixture.componentInstance;
-    await vi.waitFor(() => expect(page['openEnquiries']().map((e: { id: string }) => e.id)).toEqual(['e-1']));
-
-    page['startEnrol']();
-    page['pickEnquiry']('e-1');
-    http
-      .expectOne((req) => req.url.startsWith('/api/ClassOfferings'))
-      .flush(
-        json([
-          { id: 'o-2', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 0 },
-          { id: 'o-3', campusId: 'campus-2', academicYear: '2026-27', seatsAvailable: 0 },
-        ]),
-      );
+    const { page, http } = await enrolCardWith([
+      { id: 'o-2', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 0 },
+      { id: 'o-3', campusId: 'campus-2', academicYear: '2026-27', seatsAvailable: 0 },
+    ]);
 
     // Only the enquiry's campus is offered, and only classes with no seat left.
-    await vi.waitFor(() => expect(page['fullOfferings']().map((o: { id: string }) => o.id)).toEqual(['o-2']));
+    expect(page['fullOfferings']().map((o: { id: string }) => o.id)).toEqual(['o-2']);
 
     page['enrolForm'].patchValue({ waitlistClassId: 'o-2' });
     page['joinWaitlist']();
