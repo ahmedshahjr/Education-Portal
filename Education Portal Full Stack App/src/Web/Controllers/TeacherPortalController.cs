@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Exams.Common;
+using EducationPortal.Application.TeacherPortal.Queries.GetMyCampuses;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyDailyRegisters;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyMarkSheets;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyPayslipPdf;
@@ -21,7 +22,8 @@ public class TeacherPortalController(
     GetMyDailyRegistersQueryHandler getMyDailyRegisters,
     GetMyPayslipsQueryHandler getMyPayslips,
     GetMyPayslipPdfQueryHandler getMyPayslipPdf,
-    IPayslipRenderer payslipRenderer) : ApiControllerBase
+    IPayslipRenderer payslipRenderer,
+    GetMyCampusesQueryHandler getMyCampuses) : ApiControllerBase
 {
     [HttpGet("my-day")]
     [EndpointSummary("My teaching day")]
@@ -31,6 +33,16 @@ public class TeacherPortalController(
         var query = new GetMyTeachingDayQuery { Date = date };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyTeachingDay.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("my-campuses")]
+    [EndpointSummary("My campuses")]
+    [EndpointDescription("Returns the campuses the signed-in person is assigned to, with their names, for the campus filter on My Teaching Day. Needs the Timetable module only.")]
+    public async Task<ActionResult<IReadOnlyList<MyCampusDto>>> GetMyCampuses(CancellationToken cancellationToken)
+    {
+        var query = new GetMyCampusesQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyCampuses.Handle(query, cancellationToken));
     }
 
     [HttpGet("my-mark-sheets")]

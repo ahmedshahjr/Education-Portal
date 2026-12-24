@@ -7,7 +7,14 @@
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <app-day-lessons [source]="loadLessons" />
+    <div class="day-filters">
+      <label class="day-filters__day">
+        <span i18n="@@myDay.filter.day">Day</span>
+        <input type="date" [value]="day()" (change)="day.set($any($event.target).value)" />
+      </label>
+      <app-campus-filter [campuses]="campusOptions()" (selected)="campusId.set($event)" />
+    </div>
+    <app-day-lessons [source]="loadLessons" [reloadKey]="lessonsKey()" />
   </mat-card-content>
 </mat-card>
 
@@ -164,4 +171,8 @@
       }
     </mat-card-content>
   </mat-card>
+  <app-my-self-service />
+}
+@if (lmsOn) {
+  <app-my-homework-queue />
 }

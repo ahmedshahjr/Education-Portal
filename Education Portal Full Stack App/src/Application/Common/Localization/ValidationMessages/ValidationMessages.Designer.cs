@@ -121,6 +121,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Give a date..
+        /// </summary>
+        internal static string DateRequired {
+            get {
+                return ResourceManager.GetString("DateRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter some text, not only spaces..
+        /// </summary>
+        internal static string TextMustNotBeBlank {
+            get {
+                return ResourceManager.GetString("TextMustNotBeBlank", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to When the campus code prefix is on, give the prefix..
         /// </summary>
         internal static string CampusPrefixRequired {
@@ -666,6 +684,15 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string SubscriptionNeedsPlanOrModule {
             get {
                 return ResourceManager.GetString("SubscriptionNeedsPlanOrModule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The range is at most 62 days..
+        /// </summary>
+        internal static string StaffAttendanceRangeTooLong {
+            get {
+                return ResourceManager.GetString("StaffAttendanceRangeTooLong", resourceCulture);
             }
         }
         

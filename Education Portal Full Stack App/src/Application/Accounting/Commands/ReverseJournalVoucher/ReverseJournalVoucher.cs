@@ -33,7 +33,8 @@ public class ReverseJournalVoucherCommandValidator : AbstractValidator<ReverseJo
     public ReverseJournalVoucherCommandValidator()
     {
         RuleFor(c => c.VoucherId).NotEmpty();
-        RuleFor(c => c.Reason).NotEmpty().MaximumLength(JournalEntry.ReasonMaxLength);
+        RuleFor(c => c.Reason).NotEmpty().MaximumLength(JournalEntry.ReasonMaxLength)
+            .Must(reason => !string.IsNullOrWhiteSpace(reason)).WithMessage(_ => ValidationMessages.TextMustNotBeBlank);
     }
 }
 

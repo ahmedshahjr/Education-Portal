@@ -7,6 +7,40 @@
   }
 
   <mat-tab-group>
+    <mat-tab label="Overview" i18n-label="@@enquiryDetail.tabOverview">
+      <dl class="mm-enq-detail__facts">
+        <dt i18n="@@enquiryDetail.factStatus">Status</dt>
+        <dd>{{ enquiry().status }}</dd>
+        <dt i18n="@@enquiryDetail.factChannel">Channel</dt>
+        <dd>{{ enquiry().channel }}</dd>
+        <dt i18n="@@enquiryDetail.factSubmitted">Submitted</dt>
+        <dd>{{ enquiry().submittedAt | localDate: 'dateTime' }}</dd>
+        <dt i18n="@@enquiryDetail.factOfficer">Officer</dt>
+        <dd>
+          @if (enquiry().assignedOfficerName; as officer) {
+            {{ officer }}
+          } @else {
+            <span class="mm-enq-detail__meta" i18n="@@enquiryDetail.officerNotAssigned">Not assigned</span>
+          }
+        </dd>
+      </dl>
+      <form class="mm-enq-detail__form" [formGroup]="officerForm" (ngSubmit)="assignOfficer()">
+        <mat-form-field>
+          <mat-label i18n="@@enquiryDetail.officerLabel">Assigned officer</mat-label>
+          <mat-select formControlName="officerId">
+            @for (member of staff(); track member.id) {
+              <mat-option [value]="member.id">{{ member.firstName }} {{ member.lastName }}</mat-option>
+            }
+          </mat-select>
+          <mat-error i18n="@@enquiryDetail.officerRequired">Choose a staff member.</mat-error>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="busy() || staff().length === 0" i18n="@@enquiryDetail.saveOfficer">Save officer</button>
+      </form>
+      @if (staff().length === 0) {
+        <p class="mm-enq-detail__meta" i18n="@@enquiryDetail.noStaff">No staff to choose from. You need the Staff right to see them.</p>
+      }
+    </mat-tab>
+
     <mat-tab label="Follow-ups" i18n-label="@@enquiryDetail.tabFollowUps">
       <ul class="mm-enq-detail__list" aria-label="Follow-up timeline" i18n-aria-label="@@enquiryDetail.followUpsLabel">
         @for (item of followUps(); track $index) {

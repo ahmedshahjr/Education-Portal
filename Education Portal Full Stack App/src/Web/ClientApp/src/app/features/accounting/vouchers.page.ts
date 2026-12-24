@@ -20,6 +20,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { ActivatedRoute } from '@angular/router';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
@@ -140,7 +141,12 @@ export class VouchersPage {
 
   /** Opens a voucher's lines below the list (EDP-45). */
   protected open(voucher: JournalVoucherDto): void {
-    this.vouchersClient.getVoucher(undefined, voucher.id).subscribe({
+    this.openById(voucher.id);
+  }
+
+  /** Opens a voucher by its id, also when the list does not show it (EDP-59). */
+  protected openById(id: string): void {
+    this.vouchersClient.getVoucher(undefined, id).subscribe({
       next: (detail) => this.detail.set(detail),
       error: (error: unknown) => this.errors.set(problemMessages(error)),
     });
@@ -160,12 +166,17 @@ export class VouchersPage {
     type: [VoucherType.Journal as VoucherType, Validators.required],
     campusId: ['', Validators.required],
     entryDate: [null as Date | null, Validators.required],
-    narration: ['', [Validators.required, Validators.maxLength(250)]],
+    narration: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(250)]],
     lines: this.fb.array([this.lineGroup(), this.lineGroup()]),
   });
 
   constructor() {
     this.load();
+    // A link from another screen (payroll's GL posting) names the voucher to open (EDP-59).
+    const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('voucher');
+    if (requested) {
+      this.openById(requested);
+    }
   }
 
   protected get lines(): FormArray {

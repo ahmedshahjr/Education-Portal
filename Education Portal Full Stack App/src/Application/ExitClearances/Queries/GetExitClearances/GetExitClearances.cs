@@ -29,6 +29,7 @@ public sealed record ExitClearanceDto(
     Guid Id,
     Guid StaffId,
     string StaffName,
+    string EmployeeCode,
     Guid CampusId,
     ExitType Type,
     DateOnly ExitDate,
@@ -74,6 +75,8 @@ public class GetExitClearancesQueryHandler
             from exit in _context.ExitClearances.AsNoTracking()
             join staff in _context.UserDetails.AsNoTracking() on exit.StaffUserDetailsId equals staff.Id
             join campus in _context.Campuses.AsNoTracking() on exit.CampusId equals campus.Id
+            join profile in _context.StaffProfiles.AsNoTracking() on staff.Id equals profile.UserDetailsId into profiles
+            from profile in profiles.DefaultIfEmpty()
             where allowed == null || allowed.Contains(exit.CampusId)
             where requestedCampusId == null || exit.CampusId == requestedCampusId
             orderby exit.ExitDate descending
@@ -83,6 +86,7 @@ public class GetExitClearancesQueryHandler
                 StaffId = staff.PublicId,
                 staff.FirstName,
                 staff.LastName,
+                EmployeeCode = profile == null ? string.Empty : profile.EmployeeCode,
                 CampusId = campus.PublicId,
             }).ToListAsync(cancellationToken);
 
@@ -90,6 +94,7 @@ public class GetExitClearancesQueryHandler
                 r.exit.PublicId,
                 r.StaffId,
                 $"{r.FirstName} {r.LastName}",
+                r.EmployeeCode,
                 r.CampusId,
                 r.exit.Type,
                 r.exit.ExitDate,

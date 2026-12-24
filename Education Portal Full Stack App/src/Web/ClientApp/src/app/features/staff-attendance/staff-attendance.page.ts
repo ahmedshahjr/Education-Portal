@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
+import { staffTrackLabel } from '../hr-shared/hr-labels';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -29,6 +30,7 @@ import {
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
+import { staffAttendanceLabel } from '../../shared/labels/hr-labels';
 
 /** The longest register the server returns, in days (GetStaffAttendanceQueryHandler.MaxRangeDays). */
 export const MAX_REGISTER_RANGE_DAYS = 62;
@@ -308,31 +310,12 @@ export class StaffAttendancePage {
   }
 
   protected statusLabel(status: StaffAttendanceStatus): string {
-    switch (status) {
-      case StaffAttendanceStatus.Present:
-        return $localize`:@@staffAttendance.status.present:Present`;
-      case StaffAttendanceStatus.Absent:
-        return $localize`:@@staffAttendance.status.absent:Absent`;
-      case StaffAttendanceStatus.Late:
-        return $localize`:@@staffAttendance.status.late:Late`;
-      case StaffAttendanceStatus.HalfDay:
-        return $localize`:@@staffAttendance.status.halfDay:Half day`;
-      case StaffAttendanceStatus.OnLeave:
-        return $localize`:@@staffAttendance.status.onLeave:On leave`;
-    }
+    return staffAttendanceLabel(status);
   }
 
-  /** The translated name of a track; the enum name is kept for a value the page does not know. */
+  /** The translated name of a track (shared with the leave page). */
   protected trackLabel(value: unknown): string {
-    const track = asText(value);
-    switch (track) {
-      case StaffTrack.Teaching:
-        return $localize`:@@staffAttendance.track.teaching:Teaching`;
-      case StaffTrack.NonTeaching:
-        return $localize`:@@staffAttendance.track.nonTeaching:Non-teaching`;
-      default:
-        return track ?? '';
-    }
+    return staffTrackLabel(value);
   }
 
   /** The translated name of a non-teaching department. */
