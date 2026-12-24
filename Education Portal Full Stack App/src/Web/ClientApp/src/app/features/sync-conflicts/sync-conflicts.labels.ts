@@ -1,4 +1,4 @@
-import { ConflictResolution } from '../../web-api-client';
+import { ConflictResolution, SyncDirection } from '../../web-api-client';
 
 /** The resolution the accountant chose, as the page shows it. */
 export function resolutionLabel(resolution: ConflictResolution | undefined): string {
@@ -19,4 +19,11 @@ export function statusLabel(resolved: boolean): string {
   return resolved
     ? $localize`:@@syncConflicts.statusResolved:Resolved`
     : $localize`:@@syncConflicts.statusOpen:Open`;
+}
+
+/** The direction of a logged sync call, as the status table shows it. */
+export function directionLabel(direction: SyncDirection): string {
+  return direction === SyncDirection.Push
+    ? $localize`:@@syncConflicts.directionPush:Campus to cloud`
+    : $localize`:@@syncConflicts.directionPull:Cloud to campus`;
 }

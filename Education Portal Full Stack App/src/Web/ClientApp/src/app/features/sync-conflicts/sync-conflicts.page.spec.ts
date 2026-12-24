@@ -10,6 +10,7 @@ import { SyncConflictsPage } from './sync-conflicts.page';
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const campuses = [{ id: 'campus-1', name: 'North' }];
 const CONFLICTS_URL = '/api/Sync/conflicts?CampusId=campus-1';
+const STATUS_URL = '/api/Sync/status?CampusId=campus-1';
 const RIGHTS_URL = '/api/Users/me/rights';
 const RESOLVE_URL = '/api/Sync/conflicts/c-1/resolution';
 
@@ -70,6 +71,7 @@ async function render(rights: string[] = ['View', 'Approve'], conflicts: unknown
   if (rights.includes('View')) {
     await vi.waitFor(() => http.expectOne(CONFLICTS_URL).flush(json(conflicts)));
     await vi.waitFor(() => expect(fixture.componentInstance.conflicts()).not.toBeNull());
+    await vi.waitFor(() => http.expectOne(STATUS_URL).flush(json({ lastPushAt: null, lastPullAt: null, recentBatches: [] })));
   }
   fixture.detectChanges();
   await fixture.whenStable();
@@ -251,5 +253,23 @@ describe('SyncConflictsPage', () => {
     expect(element.textContent).toContain('Sync status and conflicts');
     expect(element.textContent).toContain('INV-2026-0001');
     expect(document.documentElement.dir).toBe('rtl');
+  });
+
+  it('shows the last push and the recent sync batches', async () => {
+    const { fixture, element } = await render();
+
+    fixture.componentInstance.status.set({
+      lastPushAt: new Date('2026-01-10T08:00:00Z'),
+      lastPullAt: null,
+      recentBatches: [
+        { at: new Date('2026-01-10T08:00:00Z'), direction: 'Push', operationCount: 3, appliedCount: 2, conflictCount: 1, rejectedCount: 0 },
+      ],
+    } as never);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Campus to cloud');
+    expect(element.textContent).toContain('Never');
   });
 });

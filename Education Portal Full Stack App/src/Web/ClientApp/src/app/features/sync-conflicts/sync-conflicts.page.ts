@@ -22,9 +22,22 @@ import {
   ResolveSyncConflictCommand,
   SyncClient,
   SyncConflictDto,
+  SyncDirection,
+  SyncStatusDto,
+  SyncBatchSummaryDto,
 } from '../../web-api-client';
 import { ConflictStatusFilter, isResolved, RESOLUTION_NOTE_MAX_LENGTH, resolutionNoteValidator, resolutionOf } from './sync-conflicts.logic';
-import { resolutionLabel, statusLabel } from './sync-conflicts.labels';
+import { directionLabel, resolutionLabel, statusLabel } from './sync-conflicts.labels';
+
+/** One logged sync call as the status table shows it. */
+type BatchRow = {
+  readonly at: Date;
+  readonly direction: string;
+  readonly operationCount: number;
+  readonly appliedCount: number;
+  readonly conflictCount: number;
+  readonly rejectedCount: number;
+};
 
 /** A conflict as the table shows it: its status text. */
 type ConflictRow = Pick<SyncConflictDto, 'conflictId' | 'invoiceNumber' | 'receiptNumber' | 'excessAmount' | 'detectedAt'> & {
@@ -67,6 +80,9 @@ export class SyncConflictsPage {
   /** The campus whose inbox is shown. The inbox is campus-scoped, so one is always chosen. */
   readonly campusId = signal<string | null>(null);
   readonly conflicts = signal<readonly SyncConflictDto[] | null>(null);
+  /** The campus's sync status from the batch log; null until it loads. */
+  readonly status = signal<SyncStatusDto | null>(null);
+  readonly statusError = signal<string | null>(null);
   readonly loadError = signal<string | null>(null);
   readonly statusFilter = signal<ConflictStatusFilter>('open');
   readonly selectedId = signal<string | null>(null);
@@ -103,6 +119,34 @@ export class SyncConflictsPage {
     const campus = this.campusId();
     return campus !== null && this.rights.can(MODULE_CODES.offlineSync, AccessRight.Approve, campus);
   });
+
+  /** The recent batches, newest first. */
+  readonly batchRows = computed<readonly BatchRow[]>(() =>
+    (this.status()?.recentBatches ?? []).map((batch: SyncBatchSummaryDto) => ({
+      at: batch.at,
+      direction: directionLabel(batch.direction),
+      operationCount: batch.operationCount,
+      appliedCount: batch.appliedCount,
+      conflictCount: batch.conflictCount,
+      rejectedCount: batch.rejectedCount,
+    }))
+  );
+
+  private readonly batchAtCell = viewChild.required<TemplateRef<DataTableCellContext<BatchRow>>>('batchAtCell');
+
+  protected readonly batchColumns = computed<DataTableColumn<BatchRow>[]>(() => [
+    {
+      key: 'at',
+      header: $localize`:@@syncConflicts.colBatchAt:When`,
+      valueFn: (row) => row.at.toISOString(),
+      cell: this.batchAtCell(),
+    },
+    { key: 'direction', header: $localize`:@@syncConflicts.colBatchDirection:Direction`, valueFn: (row) => row.direction },
+    { key: 'operations', header: $localize`:@@syncConflicts.colBatchOperations:Operations`, align: 'right', valueFn: (row) => String(row.operationCount) },
+    { key: 'applied', header: $localize`:@@syncConflicts.colBatchApplied:Applied`, align: 'right', valueFn: (row) => String(row.appliedCount) },
+    { key: 'conflicts', header: $localize`:@@syncConflicts.colBatchConflicts:Conflicts`, align: 'right', valueFn: (row) => String(row.conflictCount) },
+    { key: 'rejected', header: $localize`:@@syncConflicts.colBatchRejected:Refused`, align: 'right', valueFn: (row) => String(row.rejectedCount) },
+  ]);
 
   private readonly detectedCell = viewChild.required<TemplateRef<DataTableCellContext<ConflictRow>>>('detectedCell');
   private readonly excessCell = viewChild.required<TemplateRef<DataTableCellContext<ConflictRow>>>('excessCell');
@@ -163,6 +207,16 @@ export class SyncConflictsPage {
     this.sync.getSyncConflicts(campus).subscribe({
       next: (conflicts) => this.conflicts.set(conflicts),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+    });
+    this.sync.getSyncStatus(campus).subscribe({
+      next: (status) => {
+        this.statusError.set(null);
+        this.status.set(status);
+      },
+      error: (error: unknown) => {
+        this.status.set(null);
+        this.statusError.set(problemMessages(error)[0]);
+      },
     });
   }
 

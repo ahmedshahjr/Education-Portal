@@ -3176,7 +3176,6 @@
     "syncConflicts.noteLabel": "حل کا نوٹ (ضروری)",
     "syncConflicts.inboxHeading": "تنازعات کا ان باکس",
     "syncConflicts.chooseCampusDescription": "سنک کی حالت اور تنازعات ہر کیمپس کے لیے رکھے جاتے ہیں۔ اس کا ان باکس دیکھنے کے لیے ایک منتخب کریں۔",
-    "syncConflicts.statusNote": "سرور ابھی کیمپس کے کنکشن، آخری سنک کے وقت یا زیر التوا ریکارڈز کی تعداد کی اطلاع نہیں دیتا، اس لیے یہ یہاں نہیں دکھائے جاتے۔",
     "syncConflicts.resolutionMarkResolved": "حل شدہ نشان زد کیا گیا",
     "syncConflicts.detailCampusReceipt": "کیمپس کی رسید",
     "syncConflicts.campus": "کیمپس",
@@ -3203,7 +3202,6 @@
     "syncConflicts.colExcess": "جمع شدہ زائد رقم",
     "syncConflicts.open": "کھولیں",
     "syncConflicts.detailDetected": "پتہ چلا",
-    "syncConflicts.batchesUnavailable": "سرور ابھی کسی کیمپس کے سنک بیچز کی فہرست نہیں دیتا۔",
     "studentLeave.col.dates": "تاریخیں",
     "syncConflicts.noConflicts": "کوئی تنازعہ نہیں",
     "syncConflicts.colInvoice": "انوائس",
@@ -3475,6 +3473,20 @@
     "employeeLoans.col.number": "قرض نمبر",
     "communication.fieldSection": "سیکشن",
     "communication.anySection": "کوئی بھی سیکشن",
-    "staff.gradeLevels": "اہل کلاس کی سطحیں"
+    "staff.gradeLevels": "اہل کلاس کی سطحیں",
+    "syncConflicts.colBatchApplied": "لاگو ہوا",
+    "syncConflicts.colBatchAt": "وقت",
+    "syncConflicts.colBatchConflicts": "تنازعات",
+    "syncConflicts.colBatchDirection": "سمت",
+    "syncConflicts.colBatchOperations": "کارروائیاں",
+    "syncConflicts.colBatchRejected": "مسترد",
+    "syncConflicts.directionPull": "کلاؤڈ سے کیمپس",
+    "syncConflicts.directionPush": "کیمپس سے کلاؤڈ",
+    "syncConflicts.lastPull": "کیمپس کی آخری پُل",
+    "syncConflicts.lastPush": "کیمپس کا آخری پُش",
+    "syncConflicts.neverSynced": "کبھی نہیں",
+    "syncConflicts.noBatches": "کوئی مطابقت پذیری بیچ نہیں",
+    "syncConflicts.noBatchesDescription": "کیمپس نے ابھی تک مطابقت پذیری نہیں کی۔",
+    "syncConflicts.searchBatches": "مطابقت پذیری بیچ تلاش کریں..."
   }
 }

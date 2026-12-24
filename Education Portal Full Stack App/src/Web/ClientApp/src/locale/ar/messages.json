@@ -3176,7 +3176,6 @@
     "syncConflicts.noteLabel": "ملاحظة الحل (مطلوبة)",
     "syncConflicts.inboxHeading": "صندوق التعارضات",
     "syncConflicts.chooseCampusDescription": "تُحفظ حالة المزامنة والتعارضات لكل حرم. اختر حرمًا لعرض صندوق تعارضاته.",
-    "syncConflicts.statusNote": "لا يُبلغ الخادم عن اتصال الحرم أو وقت آخر مزامنة أو عدد السجلات المعلقة بعد، لذلك لا تظهر هنا.",
     "syncConflicts.resolutionMarkResolved": "تم وضع علامة محلول",
     "syncConflicts.detailCampusReceipt": "إيصال الحرم",
     "syncConflicts.campus": "الحرم",
@@ -3203,7 +3202,6 @@
     "syncConflicts.colExcess": "المبلغ الزائد المُضاف",
     "syncConflicts.open": "فتح",
     "syncConflicts.detailDetected": "رُصد في",
-    "syncConflicts.batchesUnavailable": "لا يعرض الخادم دفعات المزامنة لأي حرم بعد.",
     "studentLeave.col.dates": "التواريخ",
     "syncConflicts.noConflicts": "لا توجد تعارضات",
     "syncConflicts.colInvoice": "الفاتورة",
@@ -3475,6 +3473,20 @@
     "employeeLoans.col.number": "رقم القرض",
     "communication.fieldSection": "الشعبة",
     "communication.anySection": "أي شعبة",
-    "staff.gradeLevels": "المستويات الدراسية المؤهل لها"
+    "staff.gradeLevels": "المستويات الدراسية المؤهل لها",
+    "syncConflicts.colBatchApplied": "مطبّق",
+    "syncConflicts.colBatchAt": "الوقت",
+    "syncConflicts.colBatchConflicts": "تعارضات",
+    "syncConflicts.colBatchDirection": "الاتجاه",
+    "syncConflicts.colBatchOperations": "العمليات",
+    "syncConflicts.colBatchRejected": "مرفوض",
+    "syncConflicts.directionPull": "من السحابة إلى الفرع",
+    "syncConflicts.directionPush": "من الفرع إلى السحابة",
+    "syncConflicts.lastPull": "آخر سحب إلى الفرع",
+    "syncConflicts.lastPush": "آخر دفع من الفرع",
+    "syncConflicts.neverSynced": "لم تتم المزامنة مطلقاً",
+    "syncConflicts.noBatches": "لا توجد دفعات مزامنة",
+    "syncConflicts.noBatchesDescription": "لم يُزامن الفرع بعد.",
+    "syncConflicts.searchBatches": "ابحث في دفعات المزامنة..."
   }
 }

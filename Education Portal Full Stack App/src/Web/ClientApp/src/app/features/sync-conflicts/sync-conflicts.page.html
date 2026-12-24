@@ -31,9 +31,6 @@
           i18n-description="@@syncConflicts.chooseCampusDescription"
         />
       } @else {
-        <p class="sync-conflicts__note" i18n="@@syncConflicts.statusNote">
-          The server does not report the campus connection, the last sync time or the number of pending records yet, so they are not shown here.
-        </p>
       }
     </mat-card-content>
   </mat-card>
@@ -41,8 +38,43 @@
   @if (campusId() !== null) {
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
-        <h2 class="sync-conflicts__heading" i18n="@@syncConflicts.batchesHeading">Sync batches</h2>
-        <p i18n="@@syncConflicts.batchesUnavailable">The server does not list the sync batches of a campus yet.</p>
+        <h2 class="sync-conflicts__heading" i18n="@@syncConflicts.batchesHeading">Sync status</h2>
+
+        @if (statusError(); as message) {
+          <p class="sync-conflicts__error" role="alert">{{ message }}</p>
+        } @else {
+          <dl class="sync-conflicts__details">
+            <dt i18n="@@syncConflicts.lastPush">Last push from the campus</dt>
+            <dd>
+              @if (status()?.lastPushAt; as at) {
+                {{ at | localDate: 'dateTime' }}
+              } @else {
+                <span i18n="@@syncConflicts.neverSynced">Never</span>
+              }
+            </dd>
+
+            <dt i18n="@@syncConflicts.lastPull">Last pull to the campus</dt>
+            <dd>
+              @if (status()?.lastPullAt; as at) {
+                {{ at | localDate: 'dateTime' }}
+              } @else {
+                <span i18n="@@syncConflicts.neverSynced">Never</span>
+              }
+            </dd>
+          </dl>
+
+          <app-data-table
+            [data]="batchRows()"
+            [columns]="batchColumns()"
+            [loading]="status() === null"
+            searchPlaceholder="Search sync batches..."
+            i18n-searchPlaceholder="@@syncConflicts.searchBatches"
+            emptyTitle="No sync batches"
+            i18n-emptyTitle="@@syncConflicts.noBatches"
+            emptyDescription="The campus has not synced yet."
+            i18n-emptyDescription="@@syncConflicts.noBatchesDescription"
+          />
+        }
       </mat-card-content>
     </mat-card>
 
@@ -142,6 +174,7 @@
   }
 
   <ng-template #detectedCell let-row>{{ row.detectedAt | localDate: 'dateTime' }}</ng-template>
+  <ng-template #batchAtCell let-row>{{ row.at | localDate: 'dateTime' }}</ng-template>
   <ng-template #excessCell let-row>{{ row.excessAmount | number: '1.2-2' }}</ng-template>
   <ng-template #detailsCell let-row>
     <button mat-button type="button" (click)="select(row)" i18n="@@syncConflicts.open">Open</button>

@@ -3192,7 +3192,6 @@
     "syncConflicts.noteLabel": "Resolution note (required)",
     "syncConflicts.inboxHeading": "Conflict inbox",
     "syncConflicts.chooseCampusDescription": "Sync status and conflicts are kept per campus. Choose one to see its inbox.",
-    "syncConflicts.statusNote": " The server does not report the campus connection, the last sync time or the number of pending records yet, so they are not shown here. ",
     "syncConflicts.resolutionMarkResolved": "Marked resolved",
     "syncConflicts.detailCampusReceipt": "Campus receipt",
     "syncConflicts.campus": "Campus",
@@ -3219,7 +3218,6 @@
     "syncConflicts.colExcess": "Excess credited",
     "syncConflicts.open": "Open",
     "syncConflicts.detailDetected": "Detected",
-    "syncConflicts.batchesUnavailable": "The server does not list the sync batches of a campus yet.",
     "studentLeave.col.dates": "Dates",
     "syncConflicts.noConflicts": "No conflicts",
     "syncConflicts.colInvoice": "Invoice",
@@ -3491,6 +3489,20 @@
     "employeeLoans.col.number": "Loan #",
     "communication.fieldSection": "Section",
     "communication.anySection": "Any section",
-    "staff.gradeLevels": "Eligible grade levels"
+    "staff.gradeLevels": "Eligible grade levels",
+    "syncConflicts.directionPush": "Campus to cloud",
+    "syncConflicts.directionPull": "Cloud to campus",
+    "syncConflicts.lastPush": "Last push from the campus",
+    "syncConflicts.neverSynced": "Never",
+    "syncConflicts.lastPull": "Last pull to the campus",
+    "syncConflicts.searchBatches": "Search sync batches...",
+    "syncConflicts.noBatches": "No sync batches",
+    "syncConflicts.noBatchesDescription": "The campus has not synced yet.",
+    "syncConflicts.colBatchAt": "When",
+    "syncConflicts.colBatchDirection": "Direction",
+    "syncConflicts.colBatchOperations": "Operations",
+    "syncConflicts.colBatchApplied": "Applied",
+    "syncConflicts.colBatchConflicts": "Conflicts",
+    "syncConflicts.colBatchRejected": "Refused"
   }
 }

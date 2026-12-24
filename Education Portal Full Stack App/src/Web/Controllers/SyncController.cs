@@ -3,6 +3,7 @@ using EducationPortal.Application.Sync.Commands.ApplyProfileSync;
 using EducationPortal.Application.Sync.Commands.ApplySyncBatch;
 using EducationPortal.Application.Sync.Commands.ResolveSyncConflict;
 using EducationPortal.Application.Sync.Queries.GetSyncChanges;
+using EducationPortal.Application.Sync.Queries.GetSyncStatus;
 using EducationPortal.Application.Sync.Queries.GetSyncConflicts;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,7 @@ namespace EducationPortal.Web.Controllers;
 /// <summary>Campus-to-cloud sync of offline work (Fees module, EDP-69) and the conflict inbox of a campus (OfflineSync module, EDP-22).</summary>
 [Route("api/Sync")]
 [Microsoft.AspNetCore.Authorization.Authorize]
-public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler applySyncBatch, GetSyncConflictsQueryHandler getSyncConflicts, ResolveSyncConflictCommandHandler resolveSyncConflict, GetSyncChangesQueryHandler getSyncChanges, ApplyProfileSyncCommandHandler applyProfileSync) : ApiControllerBase
+public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler applySyncBatch, GetSyncConflictsQueryHandler getSyncConflicts, ResolveSyncConflictCommandHandler resolveSyncConflict, GetSyncChangesQueryHandler getSyncChanges, ApplyProfileSyncCommandHandler applyProfileSync, GetSyncStatusQueryHandler getSyncStatus) : ApiControllerBase
 {
     [HttpPost("batches")]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
@@ -32,6 +33,15 @@ public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler ap
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await applyProfileSync.Handle(command, cancellationToken));
+    }
+
+    [HttpGet("status")]
+    [EndpointSummary("Read the sync status of a campus")]
+    [EndpointDescription("Returns when the campus last pushed and last pulled, and its recent sync batches, newest first, from the batch log. Counts only. Needs the OfflineSync module with the View right on the campus.")]
+    public async Task<ActionResult<SyncStatusDto>> GetSyncStatus([FromQuery] GetSyncStatusQuery query, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getSyncStatus.Handle(query, cancellationToken));
     }
 
     [HttpGet("changes")]
