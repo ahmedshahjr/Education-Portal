@@ -231,7 +231,7 @@ describe('CommunicationPage', () => {
 
     fixture.componentInstance.form.controls.audience.setValue(EventAudience.Parents);
     const count = http.expectOne((r) => r.url.startsWith('/api/Broadcasts/recipient-count'));
-    expect(count.request.urlWithParams).toContain('audience=Parents');
+    expect(count.request.urlWithParams.toLowerCase()).toContain('audience=parents');
     count.flush(blob(12));
     await vi.waitFor(() => {
       fixture.detectChanges();

@@ -212,7 +212,7 @@ export class CommunicationPage implements OnInit {
     this.form.controls.audience.valueChanges
       .pipe(
         startWith(this.form.controls.audience.value),
-        switchMap((audience) => this.broadcasts.recipientCount(audience).pipe(catchError(() => of(null)))),
+        switchMap((audience) => this.broadcasts.recipientCount(audience, undefined, null, undefined, undefined).pipe(catchError(() => of(null)))),
         takeUntilDestroyed(),
       )
       .subscribe((count) => this.recipients.set(count));
