@@ -45,7 +45,7 @@ export class StudentDashboardComponent {
       next: (items) => this.attendance.set(items),
       error: () => this.attendance.set(null),
     });
-    this.studentPortal.getMyPublishedResults().subscribe({
+    this.studentPortal.getMyPublishedResults(undefined, undefined).subscribe({
       next: (items) => this.results.set(items),
       error: () => this.results.set(null),
     });
