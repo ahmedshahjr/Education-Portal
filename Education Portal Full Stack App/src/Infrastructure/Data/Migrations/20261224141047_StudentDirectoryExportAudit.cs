@@ -5,7 +5,7 @@
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class AddStudentDirectoryExportAudit : Migration
+    public partial class StudentDirectoryExportAudit : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

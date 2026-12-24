@@ -29,6 +29,29 @@
   }
 </mat-card>
 
+@if (correction(); as mark) {
+  <mat-card>
+    <h2 i18n="@@staffAttendance.correct.title">Correct a recorded mark</h2>
+    <p>{{ mark.staffName }}, {{ mark.date | calendarDate }}</p>
+    <form class="staff-attendance__form" [formGroup]="correctForm" (ngSubmit)="saveCorrection()">
+      <mat-form-field>
+        <mat-label i18n="@@staffAttendance.form.status">Status</mat-label>
+        <mat-select formControlName="status">
+          @for (s of statuses; track s) {
+            <mat-option [value]="s">{{ statusLabel(s) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@staffAttendance.form.remarks">Remarks</mat-label>
+        <input matInput formControlName="remarks" />
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffAttendance.correct.save">Save correction</button>
+      <button mat-button type="button" (click)="cancelCorrection()" i18n="@@staffAttendance.correct.cancel">Cancel</button>
+    </form>
+  </mat-card>
+}
+
 @if (canRecord()) {
   <mat-card>
     <form class="staff-attendance__form" [formGroup]="form" (ngSubmit)="record()">
@@ -173,6 +196,9 @@
           <td>{{ shiftLabel(row.shift) }}</td>
           <td>
             <button mat-button type="button" (click)="viewMonth(row)" i18n="@@staffAttendance.action.viewMonth">View month</button>
+            @if (canCorrect()) {
+              <button mat-button type="button" (click)="startCorrection(row)" i18n="@@staffAttendance.action.correct">Correct</button>
+            }
           </td>
         </tr>
       }

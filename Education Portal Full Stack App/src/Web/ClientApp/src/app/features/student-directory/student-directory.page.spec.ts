@@ -42,6 +42,9 @@ const profile = {
   guardianPhone: '+923001234567',
   admissionDate: '2026-12-17',
   enrolments: [{ classOfferingId: 'co-1', campusId: 'campus-1', level: 'Class1', academicYear: '2026-27' }],
+  householdCode: null,
+  guardians: [],
+  statusHistory: [],
 };
 
 /** Answers the clearance and certificate requests that opening a student sends, with nothing blocking and no certificate. */
@@ -207,6 +210,56 @@ describe('StudentDirectoryPage', () => {
       answerLeaving(http);
       http.verify();
     });
+  });
+
+  it('shows the household, the guardians with their flags and the status history', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+
+    fixture.componentInstance['open']({
+      id: 'stu-1',
+      admissionNumber: '',
+      name: 'Ali Khan',
+      campusName: '',
+      classApplied: 'Class 1',
+      rollNumber: '',
+      admissionDate: '2026-12-17',
+      guardianPhone: '+923001234567',
+      status: StudentStatus.Active,
+    });
+    http.expectOne('/api/Students/stu-1').flush(
+      json({
+        ...profile,
+        householdCode: 'HH-360',
+        guardians: [
+          {
+            guardianId: 'par-1',
+            name: 'Hina Khan',
+            phone: '+15555550111',
+            hasLegalCustody: true,
+            canCollectStudent: false,
+            receivesAcademicNotices: true,
+            receivesFinancialNotices: true,
+          },
+        ],
+        statusHistory: [{ from: 'Active', to: 'Suspended', reason: 'Fee dispute', effectiveDate: '2026-12-20' }],
+      }),
+    );
+
+    http.match((r) => r.url.endsWith('/leaving-clearance')).forEach((r) => r.flush(json({ openLibraryLoans: 0, heldAssets: 0, feesOutstanding: 0, canLeave: true })));
+    http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text: string = fixture.nativeElement.textContent;
+      expect(text).toContain('HH-360');
+      expect(text).toContain('Hina Khan');
+      expect(text).toContain('Fee dispute');
+    });
+    http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+    http.verify();
   });
 
   it('selects the campus that the dashboard drill-down names', () => {

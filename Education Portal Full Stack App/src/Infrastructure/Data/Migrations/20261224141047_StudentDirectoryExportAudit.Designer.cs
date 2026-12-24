@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261224141906_AddStudentDirectoryExportAudit")]
-    partial class AddStudentDirectoryExportAudit
+    [Migration("20261224141047_StudentDirectoryExportAudit")]
+    partial class StudentDirectoryExportAudit
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

@@ -1,4 +1,5 @@
 import { DepartmentClearanceDto, ExitClearanceDto, ExitClearanceStatus, ExitDepartment, ExitType, UserDetailsDto, UserType } from '../../web-api-client';
+import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 
 /** The label of an exit type, in the user's language. */
 export function exitTypeLabel(type: ExitType): string {
@@ -57,7 +58,23 @@ export function isStaffMember(person: UserDetailsDto): boolean {
   return person.userType !== UserType.Student && person.userType !== UserType.Parent;
 }
 
-/** The exits to show: all of them, or only those of the chosen campus. The server already sends them newest first. */
-export function latestExits(exits: readonly ExitClearanceDto[], campusId: string | null): readonly ExitClearanceDto[] {
-  return campusId === null ? exits : exits.filter((exit) => exit.campusId === campusId);
+/** The filters of the exits list. A null value means no filter on that field. */
+export interface ExitFilter {
+  campusId: string | null;
+  status: ExitClearanceStatus | null;
+  from: Date | null;
+  to: Date | null;
+}
+
+/** The exits that match every filter. The server already sends them newest first, and the order is kept. */
+export function filterExits(exits: readonly ExitClearanceDto[], filter: ExitFilter): readonly ExitClearanceDto[] {
+  const from = filter.from ? dateKey(filter.from) : null;
+  const to = filter.to ? dateKey(filter.to) : null;
+  return exits.filter((exit) => {
+    const day = dateKey(fromApiDate(exit.exitDate));
+    return (filter.campusId === null || exit.campusId === filter.campusId)
+      && (filter.status === null || exit.status === filter.status)
+      && (from === null || day >= from)
+      && (to === null || day <= to);
+  });
 }

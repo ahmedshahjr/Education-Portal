@@ -1,116 +1,80 @@
-using System.Globalization;
-using System.Text;
-using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
-using EducationPortal.Application.Common.Localization;
-using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentDirectory.Common;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.StudentDirectory.Queries.ExportStudentDirectory;
 
 /// <summary>
-/// The student directory of one campus as CSV (EDP-30), with the same filters as the directory. One campus at a time, because the
-/// Export right is checked per campus. The export holds personal data, so it is audited (SEC-LOG-03). Identity numbers are never
-/// in it. Needs the Students module with the Export right.
+/// Exports the student directory as CSV (EDP-30): the same rows, filters and teacher limits as the list. Every export is written
+/// to the security audit log with the number of rows, never the names. Needs the Students module with the View right.
 /// </summary>
-[Authorize(Module = ModuleCode.Students, Right = AccessRight.Export)]
-public record ExportStudentDirectoryQuery(GetStudentDirectoryQuery Filter);
+[Authorize(Module = ModuleCode.Students, Right = AccessRight.View)]
+public record ExportStudentDirectoryQuery
+{
+    /// <summary>Matches part of the first, middle or last name. Optional.</summary>
+    public string? Search { get; init; }
 
-public sealed record StudentDirectoryExportDto(string FileName, string Csv);
+    /// <summary>Only students enrolled on this campus. Optional.</summary>
+    public Guid? CampusId { get; init; }
+
+    /// <summary>Only students with this status. Optional.</summary>
+    public StudentStatus? Status { get; init; }
+
+    /// <summary>Only students of this gender. Optional.</summary>
+    public Gender? Gender { get; init; }
+
+    /// <summary>Only students enrolled in a class of this academic year. Optional.</summary>
+    public string? AcademicYear { get; init; }
+}
 
 public class ExportStudentDirectoryQueryValidator : AbstractValidator<ExportStudentDirectoryQuery>
 {
     public ExportStudentDirectoryQueryValidator()
     {
-        RuleFor(q => q.Filter).SetValidator(new GetStudentDirectoryQueryValidator());
-        RuleFor(q => q.Filter.CampusId)
-            .NotNull()
-            .WithMessage(_ => ValidationMessages.StudentDirectoryExportNeedsCampus);
+        RuleFor(q => q.Search).MaximumLength(UserDetails.NameMaxLength);
+        RuleFor(q => q.CampusId).NotEqual(Guid.Empty).When(q => q.CampusId is not null);
+        RuleFor(q => q.Status).IsInEnum().When(q => q.Status is not null);
+        RuleFor(q => q.Gender).IsInEnum().When(q => q.Gender is not null);
+        RuleFor(q => q.AcademicYear).MaximumLength(ClassOffering.AcademicYearMaxLength).When(q => !string.IsNullOrWhiteSpace(q.AcademicYear));
     }
 }
 
+public sealed record StudentDirectoryExportDto(string Csv, int Rows);
+
 public class ExportStudentDirectoryQueryHandler
 {
-    private static readonly string[] Header =
-    [
-        "Admission number", "First name", "Middle name", "Last name", "Gender", "Status", "Class applied", "Admission date",
-        "Campus", "Academic year", "Roll number", "Guardian phone",
-    ];
-
-    private readonly IApplicationDbContext _context;
     private readonly GetStudentDirectoryQueryHandler _directory;
-    private readonly ICampusAccess _campusAccess;
     private readonly ISecurityAuditLog _auditLog;
 
-    public ExportStudentDirectoryQueryHandler(
-        IApplicationDbContext context,
-        GetStudentDirectoryQueryHandler directory,
-        ICampusAccess campusAccess,
-        ISecurityAuditLog auditLog)
+    public ExportStudentDirectoryQueryHandler(GetStudentDirectoryQueryHandler directory, ISecurityAuditLog auditLog)
     {
-        _context = context;
         _directory = directory;
-        _campusAccess = campusAccess;
         _auditLog = auditLog;
     }
 
     public async Task<StudentDirectoryExportDto> Handle(ExportStudentDirectoryQuery request, CancellationToken cancellationToken)
     {
-        // The validator has already refused a missing campus, so it is set here.
-        var campusPublicId = request.Filter.CampusId!.Value;
-        var campusId = await _context.Campuses.ResolveIdAsync(campusPublicId, cancellationToken);
-        await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Students, AccessRight.Export, cancellationToken);
-
-        var rows = await _directory.Handle(request.Filter, cancellationToken);
-
-        var csv = new StringBuilder();
-        csv.AppendLine(string.Join(',', Header.Select(Cell)));
-        foreach (var row in rows)
-        {
-            csv.AppendLine(string.Join(',', new[]
+        var rows = await _directory.Handle(
+            new GetStudentDirectoryQuery
             {
-                row.AdmissionNumber,
-                row.FirstName,
-                row.MiddleName,
-                row.LastName,
-                row.Gender.ToString(),
-                row.Status.ToString(),
-                row.ClassApplied,
-                row.AdmissionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                row.CampusName,
-                row.AcademicYear,
-                row.RollNumber,
-                row.GuardianPhone,
-            }.Select(Cell)));
-        }
+                Search = request.Search,
+                CampusId = request.CampusId,
+                Status = request.Status,
+                Gender = request.Gender,
+                AcademicYear = request.AcademicYear,
+            },
+            cancellationToken);
 
         await _auditLog.WriteAsync(
             SecurityAuditEventType.StudentDirectoryExported,
             SecurityAuditOutcome.Success,
-            targetType: nameof(Campus),
-            targetId: campusId.ToString(CultureInfo.InvariantCulture),
+            targetType: nameof(StudentProfile),
             details: $"rows={rows.Count}");
 
-        return new StudentDirectoryExportDto($"students-{DateOnly.FromDateTime(DateTime.UtcNow):yyyy-MM-dd}.csv", csv.ToString());
-    }
-
-    /// <summary>
-    /// One CSV cell. A value that starts with a formula character is prefixed with an apostrophe so a spreadsheet does not run it
-    /// (CSV injection), and a value with a comma, a quote or a line break is quoted.
-    /// </summary>
-    public static string Cell(string? value)
-    {
-        var text = value ?? string.Empty;
-        if (text.Length > 0 && "=+-@\t\r".Contains(text[0], StringComparison.Ordinal))
-        {
-            text = "'" + text;
-        }
-
-        return text.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : text;
+        return new StudentDirectoryExportDto(StudentDirectoryCsv.Build(rows), rows.Count);
     }
 }

@@ -2443,15 +2443,6 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Choose one campus to export the student directory..
-        /// </summary>
-        internal static string StudentDirectoryExportNeedsCampus {
-            get {
-                return ResourceManager.GetString("StudentDirectoryExportNeedsCampus", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to A student who still owes fees cannot leave. Settle the fee balance first.
         /// </summary>
         internal static string StudentStatusFeesOutstanding {
@@ -2886,6 +2877,30 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string HostelStudentAlreadyBoarding {
             get {
                 return ResourceManager.GetString("HostelStudentAlreadyBoarding", resourceCulture);
+            }
+        }
+
+        internal static string HostelStudentNotBoarding {
+            get {
+                return ResourceManager.GetString("HostelStudentNotBoarding", resourceCulture);
+            }
+        }
+
+        internal static string HostelOutPassConsentRequired {
+            get {
+                return ResourceManager.GetString("HostelOutPassConsentRequired", resourceCulture);
+            }
+        }
+
+        internal static string HostelOutPassNotRequested {
+            get {
+                return ResourceManager.GetString("HostelOutPassNotRequested", resourceCulture);
+            }
+        }
+
+        internal static string HostelOutPassNotAuthorized {
+            get {
+                return ResourceManager.GetString("HostelOutPassNotAuthorized", resourceCulture);
             }
         }
 

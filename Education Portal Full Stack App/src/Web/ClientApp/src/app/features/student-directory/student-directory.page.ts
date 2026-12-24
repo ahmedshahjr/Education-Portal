@@ -24,9 +24,9 @@ import { saveDownload } from '../../shared/files/save-file';
 import {
   ChangeStudentStatusCommand,
   Gender,
-  StudentDirectoryExportClient,
   StudentDirectoryItemDto,
   StudentEnrolmentDto,
+  StudentGuardianDto,
   StudentLeavingBlockersDto,
   StudentLeavingClient,
   StudentProfileDto,
@@ -83,7 +83,6 @@ export class StudentDirectoryPage {
   private readonly client = inject(StudentsClient);
   private readonly toast = inject(ToastService);
   private readonly leaving = inject(StudentLeavingClient);
-  private readonly exporter = inject(StudentDirectoryExportClient);
   private readonly document = inject(DOCUMENT);
   protected readonly campusScope = inject(CampusScopeService);
 
@@ -186,6 +185,15 @@ export class StudentDirectoryPage {
     { key: 'level', header: $localize`:@@students.colLevel:Level`, valueFn: (e) => e.level },
   ];
 
+  protected readonly guardianColumns: DataTableColumn<StudentGuardianDto>[] = [
+    { key: 'name', header: $localize`:@@students.colGuardian:Guardian`, valueFn: (g) => g.name },
+    { key: 'phone', header: $localize`:@@students.colPhone:Phone`, valueFn: (g) => g.phone },
+    { key: 'custody', header: $localize`:@@students.colCustody:Legal custody`, valueFn: (g) => this.yesNo(g.hasLegalCustody) },
+    { key: 'collect', header: $localize`:@@students.colCollect:Can collect`, valueFn: (g) => this.yesNo(g.canCollectStudent) },
+    { key: 'academic', header: $localize`:@@students.colAcademicNotices:Academic notices`, valueFn: (g) => this.yesNo(g.receivesAcademicNotices) },
+    { key: 'financial', header: $localize`:@@students.colFinancialNotices:Financial notices`, valueFn: (g) => this.yesNo(g.receivesFinancialNotices) },
+  ];
+
   constructor() {
     // A dashboard drill-down names the campus to show; the server still checks it on every request.
     const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('campusId');
@@ -246,9 +254,9 @@ export class StudentDirectoryPage {
     const f = this.filters.getRawValue();
     saveDownload(
       this.document,
-      this.exporter.export(
-        campusId,
+      this.client.exportDirectory(
         f.search.trim() || undefined,
+        campusId,
         (f.status as StudentStatus) || undefined,
         (f.gender as Gender) || undefined,
         f.academicYear.trim() || undefined,
@@ -271,6 +279,10 @@ export class StudentDirectoryPage {
   }
 
   /** The status name shown in a select, translated (the enum names are sent by the API). */
+  protected yesNo(value: boolean): string {
+    return value ? $localize`:@@students.flagYes:Yes` : $localize`:@@students.flagNo:No`;
+  }
+
   protected statusLabel(status: StudentStatus): string {
     switch (status) {
       case StudentStatus.Active:

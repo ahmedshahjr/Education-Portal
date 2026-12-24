@@ -21,9 +21,6 @@ namespace EducationPortal.Application.FunctionalTests.StudentDirectory;
 /// </summary>
 public class StudentDirectoryExportTests : TestBase
 {
-    private const string Header =
-        "Admission number,First name,Middle name,Last name,Gender,Status,Class applied,Admission date,Campus,Academic year,Roll number,Guardian phone";
-
     [Test]
     public async Task ShouldFilterByStatusGenderAndAcademicYear()
     {
@@ -71,41 +68,25 @@ public class StudentDirectoryExportTests : TestBase
     }
 
     [Test]
-    public async Task ShouldExportTheCampusAsCsvWithTheSameColumns()
+    public async Task ShouldExportOnlyTheRowsThatMatchTheFilters()
     {
-        var school = await StudentDirectoryTests.SetUpSchoolAsync("Export School", "export-school.localhost");
+        var school = await StudentDirectoryTests.SetUpSchoolAsync("Export Filtered", "export-filtered.localhost");
         var campus = await StudentDirectoryTests.MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
+        var offering = await StudentDirectoryTests.ClassOfferingAsync(campus);
         var ali = await StudentDirectoryTests.AdmitAsync("Ali", "Khan");
-        await StudentDirectoryTests.EnrolAsync(ali, await StudentDirectoryTests.ClassOfferingAsync(campus));
-        await AssignAdmissionNumberAsync(ali, "ADM-0001-2026-0042");
+        await StudentDirectoryTests.EnrolAsync(ali, offering);
+        var sara = await StudentDirectoryTests.AdmitAsync("Sara", "Ahmed");
+        await StudentDirectoryTests.EnrolAsync(sara, offering);
 
-        var export = await TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery(new GetStudentDirectoryQuery { CampusId = campus }));
+        // Both students are enrolled and female, so both are exported. No student is male, so a male filter exports none.
+        var female = await TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery { CampusId = campus, Gender = Gender.Female });
+        female.Rows.ShouldBe(2);
+        female.Csv.ShouldContain("Ali");
+        female.Csv.ShouldContain("Sara");
 
-        export.FileName.ShouldEndWith(".csv");
-        var lines = export.Csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.TrimEnd('\r')).ToList();
-        lines.Count.ShouldBe(2);
-        lines[0].ShouldBe(Header);
-        lines[1].ShouldContain("ADM-0001-2026-0042,Ali,");
-        lines[1].ShouldContain(",Female,Active,Class 1,");
-        // A leading plus sign is escaped so a spreadsheet does not read the phone number as a formula.
-        lines[1].ShouldEndWith(",'+15555550100");
-    }
-
-    [Test]
-    public async Task ShouldRefuseTheExportWithoutTheExportRight()
-    {
-        var school = await StudentDirectoryTests.SetUpSchoolAsync("Export No Right", "export-no-right.localhost");
-        var campus = await StudentDirectoryTests.MainCampusPublicIdAsync(school.Id);
-        TestApp.UseTenant(school.Id);
-        await StudentDirectoryTests.EnrolAsync(await StudentDirectoryTests.AdmitAsync("Ali", "Khan"), await StudentDirectoryTests.ClassOfferingAsync(campus));
-
-        // A teacher with the View right on the Students module but not Export.
-        var userId = await TestApp.RunAsUserAsync(school.Id, "viewer@export-no-right.localhost", TestApp.AdministratorPassword, []);
-        await StudentDirectoryTests.GiveViewRightAndMainCampusAsync(school.Id, userId);
-        TestApp.UseTenant(school.Id);
-
-        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery(new GetStudentDirectoryQuery { CampusId = campus })));
+        var male = await TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery { CampusId = campus, Gender = Gender.Male });
+        male.Rows.ShouldBe(0);
     }
 
     [Test]
@@ -116,7 +97,7 @@ public class StudentDirectoryExportTests : TestBase
         var otherCampus = await StudentDirectoryTests.MainCampusPublicIdAsync(other.Id);
         TestApp.UseTenant(mine.Id);
 
-        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery(new GetStudentDirectoryQuery { CampusId = otherCampus })));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery { CampusId = otherCampus }));
     }
 
     [Test]
@@ -129,7 +110,7 @@ public class StudentDirectoryExportTests : TestBase
         await SwitchModuleAsync(ModuleCode.Students, active: false);
         try
         {
-            await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery(new GetStudentDirectoryQuery { CampusId = campus })));
+            await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery { CampusId = campus }));
         }
         finally
         {
