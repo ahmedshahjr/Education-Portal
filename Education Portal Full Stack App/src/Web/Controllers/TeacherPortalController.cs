@@ -1,13 +1,13 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Exams.Common;
+using EducationPortal.Application.TeacherPortal.Common;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyCampuses;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyDailyRegisters;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyMarkSheets;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyPayslipPdf;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyPayslips;
 using EducationPortal.Application.TeacherPortal.Queries.GetMyTeachingDay;
-using EducationPortal.Application.Timetable.Common;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EducationPortal.Web.Controllers;
@@ -27,8 +27,8 @@ public class TeacherPortalController(
 {
     [HttpGet("my-day")]
     [EndpointSummary("My teaching day")]
-    [EndpointDescription("Returns the signed-in teacher's lessons for one day, defaulting to today. Only the teacher's own courses are shown. Needs the Timetable module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<TimetableSlotDto>>> GetMyTeachingDay(DateOnly? date, CancellationToken cancellationToken)
+    [EndpointDescription("Returns the signed-in teacher's lessons for one day, defaulting to today: the teacher's own courses, plus the lessons they cover that day as a substitute (flagged). Needs the Timetable module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<TeachingDayLessonDto>>> GetMyTeachingDay(DateOnly? date, CancellationToken cancellationToken)
     {
         var query = new GetMyTeachingDayQuery { Date = date };
         await rules.CheckAsync(query, cancellationToken);

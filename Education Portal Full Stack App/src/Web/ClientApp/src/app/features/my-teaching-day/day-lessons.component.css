@@ -25,3 +25,15 @@
 .mm-my-day__room {
   color: var(--mm-on-surface-variant);
 }
+
+.mm-my-day__class {
+  color: var(--mm-on-surface-variant);
+}
+
+.mm-my-day__cover {
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: var(--mm-secondary-container);
+  color: var(--mm-text-primary);
+  font-size: 0.875rem;
+}

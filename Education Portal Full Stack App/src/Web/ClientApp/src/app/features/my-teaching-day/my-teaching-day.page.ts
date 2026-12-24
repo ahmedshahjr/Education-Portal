@@ -8,7 +8,8 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
-import { ExamTermDto, ExamTermsClient, HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto, TeacherPortalClient } from '../../web-api-client';
+import { AccessRight, ExamTermDto, ExamTermsClient, HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto, TeacherPortalClient } from '../../web-api-client';
+import { RightsService } from '../../core/rights/rights.service';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { DayLessonsComponent } from './day-lessons.component';
 import { HomeroomLeaveComponent } from './homeroom-leave/homeroom-leave.component';
@@ -53,6 +54,9 @@ export class MyTeachingDayPage {
   private readonly modules = inject(ModulesService);
   /** Whether the school has the Exams module, so the mark sheets section is shown. */
   protected readonly examsOn = this.modules.isEnabled(MODULE_CODES.exams);
+
+  /** Whether a mark sheet row can open its entry grid: the Exams module is on and the teacher may view exams. */
+  protected readonly canOpenSheets = this.examsOn && inject(RightsService).can(MODULE_CODES.exams, AccessRight.View);
   protected readonly sheets = signal<readonly MarkSheetSummaryDto[] | null>(null);
   protected readonly sheetsError = signal<string | null>(null);
   /** The exam term the mark sheets are filtered by; null lists every term (EDP-63). */
