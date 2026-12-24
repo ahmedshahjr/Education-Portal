@@ -7856,6 +7856,13 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasColumnName("EligibleGradeLevels")
                         .HasDefaultValueSql("'{}'::integer[]");
 
+                    b.Property<int[]>("_subjectSpecialisations")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("SubjectSpecialisations")
+                        .HasDefaultValueSql("'{}'::integer[]");
+
                     b.HasKey("Id");
 
                     b.HasAlternateKey("PublicId");
@@ -12997,6 +13004,103 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 3,
                             Name = "Rejected"
+                        });
+                });
+
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.TeachingSubject>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TeachingSubjects", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Mathematics"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "English"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Urdu"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Arabic"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "IslamicStudies"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "Science"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Name = "Physics"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Name = "Chemistry"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Name = "Biology"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Name = "ComputerScience"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Name = "SocialStudies"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Name = "Geography"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Name = "History"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Name = "Art"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Name = "Music"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Name = "PhysicalEducation"
                         });
                 });
 
