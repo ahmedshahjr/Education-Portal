@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { forkJoin } from 'rxjs';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
@@ -14,6 +14,12 @@ import { StudentTimetableApi } from './student-timetable.api';
 export interface WeekDay {
   readonly date: Date;
   readonly lessons: readonly StudentLessonDto[];
+}
+
+/** One row of the week grid: a start time, and for each day of the week the lessons that start then (EDP-64). */
+export interface WeekGridRow {
+  readonly start: string;
+  readonly cells: readonly (readonly StudentLessonDto[])[];
 }
 
 /**
@@ -36,6 +42,20 @@ export class StudentTimetablePage {
   /** The Monday to Sunday week that holds today, each day with its lessons (EDP-64). */
   protected readonly week = signal<readonly WeekDay[] | null>(null);
   protected readonly weekError = signal<string | null>(null);
+
+  /**
+   * The week as a grid: the distinct start times down the side, the seven days across, and the lessons in each cell. Periods
+   * are not numbered (the timetable has no period model yet), so a row is a start time.
+   */
+  protected readonly grid = computed<readonly WeekGridRow[] | null>(() => {
+    const days = this.week();
+    if (!days) return null;
+    const starts = [...new Set(days.flatMap((day) => day.lessons.map((lesson) => lesson.start)))].sort();
+    return starts.map((start) => ({
+      start,
+      cells: days.map((day) => day.lessons.filter((lesson) => lesson.start === start)),
+    }));
+  });
 
   constructor() {
     this.load();

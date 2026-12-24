@@ -46,7 +46,47 @@
   <app-loading-state />
 }
 
-<section class="student-timetable__week" aria-labelledby="week-heading">
+@if (week(); as days) {
+  @if (grid(); as rows) {
+    @if (rows.length > 0) {
+      <section class="student-timetable__grid-section" aria-labelledby="grid-heading">
+        <h2 id="grid-heading" class="student-timetable__heading" i18n="@@studentTimetable.gridHeading">Week timetable</h2>
+        <table class="student-timetable__grid">
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@studentTimetable.gridTime">Time</th>
+              @for (day of days; track day.date.getTime()) {
+                <th scope="col">{{ day.date | localDate }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.start) {
+              <tr>
+                <th scope="row">{{ time(row.start) }}</th>
+                @for (cell of row.cells; track $index) {
+                  <td>
+                    @for (lesson of cell; track lesson.id) {
+                      <div class="student-timetable__cell">
+                        <strong>{{ lesson.courseName }}</strong>
+                        <span>{{ lesson.teacherName }}</span>
+                        @if (lesson.room) {
+                          <span>{{ lesson.room }}</span>
+                        }
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+  }
+}
+
+<section class="student-timetable__week student-timetable__week--list" aria-labelledby="week-heading">
   <h2 id="week-heading" class="student-timetable__heading" i18n="@@studentTimetable.weekHeading">This week</h2>
   @if (weekError(); as message) {
     <app-empty-state

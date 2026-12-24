@@ -90,7 +90,10 @@ describe('StudentTimetablePage', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('This week');
       expect(element.querySelectorAll('.student-timetable__day-card')).toHaveLength(7);
-      expect(element.textContent?.split('Science').length).toBe(8);
+      // The day list and the grid each show the lesson once per day.
+      expect(element.textContent?.split('Science').length).toBe(15);
+      expect(element.querySelectorAll('.student-timetable__grid tbody tr')).toHaveLength(1);
+      expect(element.querySelectorAll('.student-timetable__grid .student-timetable__cell')).toHaveLength(7);
     });
   });
 
