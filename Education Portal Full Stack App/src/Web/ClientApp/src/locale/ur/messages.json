@@ -1137,6 +1137,8 @@
     "myPayslips.download.action": "PDF ڈاؤن لوڈ کریں",
     "fees.filter.period": "بلنگ کی مدت",
     "fees.filter.overdue": "صرف واجب الادا",
+    "fees.filter.section": "سیکشن",
+    "fees.filter.sectionError": "پچاس حروف تک لکھیں۔",
     "fees.status.paid": "ادا شدہ",
     "fees.status.partiallyPaid": "جزوی ادا شدہ",
     "fees.status.voided": "منسوخ شدہ",

@@ -33,6 +33,7 @@ import {
 } from '../../web-api-client';
 import {
   ACADEMIC_YEAR_MAX_LENGTH,
+  SECTION_MAX_LENGTH,
   BILLING_PERIOD_PATTERN,
   canCollectInvoice,
   canSplitInvoice,
@@ -87,6 +88,9 @@ export class FeeInvoicesPage {
   protected readonly overdueOnly = signal(false);
   /** The billing period filter, YYYY-MM. Empty lists every period. The form mirrors the server's pattern. */
   readonly periodFilter = this.formBuilder.nonNullable.control('', Validators.pattern(BILLING_PERIOD_PATTERN));
+  /** The section filter, such as A: the invoices of students in that section for their year. Empty lists every section. */
+  readonly sectionFilter = this.formBuilder.nonNullable.control('', Validators.maxLength(SECTION_MAX_LENGTH));
+  protected readonly sectionName = signal<string | null>(null);
   readonly rows = signal<readonly FeeInvoiceDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
@@ -165,6 +169,17 @@ export class FeeInvoicesPage {
     this.load();
   }
 
+  /** Filters the list by section once the typed name is within the limit (empty shows every section). */
+  selectSection(): void {
+    if (this.sectionFilter.invalid) {
+      this.sectionFilter.markAsTouched();
+      return;
+    }
+    const value = this.sectionFilter.value.trim();
+    this.sectionName.set(value === '' ? null : value);
+    this.load();
+  }
+
   /** Lists only the overdue invoices when on. The server applies the filter, so the list reloads. */
   selectOverdueOnly(checked: boolean): void {
     this.overdueOnly.set(checked);
@@ -194,7 +209,7 @@ export class FeeInvoicesPage {
     }
 
     this.loadError.set(null);
-    this.invoices.getFeeInvoices(campus, this.billingPeriod() ?? undefined, this.statusFilter() ?? undefined, this.overdueOnly() || undefined).subscribe({
+    this.invoices.getFeeInvoices(campus, this.billingPeriod() ?? undefined, this.statusFilter() ?? undefined, this.overdueOnly() || undefined, this.sectionName() ?? undefined).subscribe({
       next: (list) => this.rows.set(list),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });

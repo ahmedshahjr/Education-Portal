@@ -1137,6 +1137,8 @@
     "myPayslips.download.action": "تنزيل PDF",
     "fees.filter.period": "فترة الفوترة",
     "fees.filter.overdue": "المتأخرة فقط",
+    "fees.filter.section": "الشعبة",
+    "fees.filter.sectionError": "استخدم 50 حرفا كحد أقصى.",
     "fees.status.paid": "مدفوعة",
     "fees.status.partiallyPaid": "مدفوعة جزئيا",
     "fees.status.voided": "ملغاة",
