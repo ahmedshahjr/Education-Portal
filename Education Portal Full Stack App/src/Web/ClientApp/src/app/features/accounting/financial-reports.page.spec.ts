@@ -98,31 +98,17 @@ describe('FinancialReportsPage', () => {
     });
   });
 
-  it('shows the server message when the period is refused', async () => {
+  it('refuses a period that ends before it starts without sending it', async () => {
     const page = fixture.componentInstance;
     page['form'].patchValue({
       from: new Date(2026, 11, 31),
       to: new Date(2026, 11, 1),
     });
     page['run']();
+    fixture.detectChanges();
 
-    const pending = await statementRequests(http);
-    pending.forEach((r) =>
-      r.flush(
-        json({
-          title: 'Validation failed',
-          errors: {
-            To: ['The end date must be on or after the start date.'],
-          },
-        }),
-        { status: 400, statusText: 'Bad Request' },
-      ),
-    );
-
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(page['errors']().length).toBeGreaterThan(0);
-    });
+    expect(page['errors']()).toEqual(['The end date must be on or after the start date.']);
+    http.expectNone((r) => r.url.includes('/api/FinancialStatements'));
   });
 
   it('downloads the statement as CSV for the chosen period, sent as UTC days', async () => {

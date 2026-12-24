@@ -3483,6 +3483,7 @@
     "postingQueue.lastError": "آخر خطأ",
     "postingQueue.noPersonalData": "هذا الملخص لا يحتوي على بيانات شخصية: لا يظهر الطالب ولا الفاتورة هنا.",
     "postingQueue.retryResult": "تم ترحيل {$INTERPOLATION} وفشل {$INTERPOLATION_1}.",
+    "accounting.periodOrder": "يجب أن يكون تاريخ الانتهاء في نفس تاريخ البداية أو بعده.",
     "accounting.noPostingsForAccount": "لا توجد قيود مرحّلة لهذا الحساب في هذه الفترة.",
     "accounting.closeDetails": "إغلاق",
     "accounting.detailHeading": "تفاصيل الحساب",

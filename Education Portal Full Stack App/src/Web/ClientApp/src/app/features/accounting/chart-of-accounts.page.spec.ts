@@ -126,6 +126,26 @@ describe('ChartOfAccountsPage', () => {
     fixture.detectChanges();
 
     expect(component['form'].controls.code.hasError('pattern')).toBe(true);
+    // The number's own field message shows; the name banner does not, because the name is fine.
+    expect(component['errors']()).toEqual([]);
+    http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('shows the name message when the name is blank', async () => {
+    const fixture = TestBed.createComponent(ChartOfAccountsPage);
+    fixture.detectChanges();
+    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) =>
+      r.flush(json([])),
+    );
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    component['form'].controls.code.setValue('1000');
+    component['form'].controls.name.setValue('   ');
+    component['add']();
+    fixture.detectChanges();
+
+    expect(component['errors']().length).toBe(1);
     http.expectNone((r) => r.method === 'POST');
   });
 
