@@ -86,6 +86,7 @@ public static class DependencyInjection
         builder.Services.AddMemoryCache();
         builder.Services.AddSingleton<IModuleEntitlementStore, ModuleEntitlementStore>();
         builder.Services.AddSingleton<ISchoolCountryPackStore, SchoolCountryPackStore>();
+        builder.Services.AddScoped<IReceiptNumberSequence, ReceiptNumberSequence>();
 
         AddIdentity(builder.Services);
         ConfigureSessions(builder.Services);

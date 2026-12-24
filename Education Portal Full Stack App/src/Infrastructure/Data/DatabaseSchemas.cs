@@ -114,6 +114,7 @@ public static class DatabaseSchemas
         [typeof(FeeReceipt)] = Fees,
         [typeof(FeeReceiptReversal)] = Fees,
         [typeof(FeeReceiptPosting)] = Fees,
+        [typeof(ReceiptSequence)] = Fees,
         [typeof(SyncOperation)] = Sync,
         [typeof(DualPaymentConflict)] = Sync,
 
