@@ -943,6 +943,9 @@
   <data name="TransportStopOrderTaken" xml:space="preserve">
     <value>لدى المسار محطة بهذا الترتيب بالفعل.</value>
   </data>
+  <data name="TransportRouteInUse" xml:space="preserve">
+    <value>لا يمكن حذف مسار فيه طلاب أو سجلات تأخير.</value>
+  </data>
   <data name="TransportRouteHasNoVehicle" xml:space="preserve">
     <value>عيّن مركبة للمسار قبل تخصيص الطلاب.</value>
   </data>

@@ -943,6 +943,9 @@
   <data name="TransportStopOrderTaken" xml:space="preserve">
     <value>اس روٹ پر اس ترتیب کا اسٹاپ پہلے سے موجود ہے۔</value>
   </data>
+  <data name="TransportRouteInUse" xml:space="preserve">
+    <value>جس روٹ پر طلبہ یا تاخیر کے ریکارڈ ہوں اسے حذف نہیں کیا جا سکتا۔</value>
+  </data>
   <data name="TransportRouteHasNoVehicle" xml:space="preserve">
     <value>طلباء کو مختص کرنے سے پہلے روٹ کو گاڑی تفویض کریں۔</value>
   </data>

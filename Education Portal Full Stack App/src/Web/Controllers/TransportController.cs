@@ -4,6 +4,7 @@ using EducationPortal.Application.Transport.Commands.AssignRouteVehicle;
 using EducationPortal.Application.Transport.Commands.AssignVehicleDriver;
 using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
+using EducationPortal.Application.Transport.Commands.DeleteTransportRoute;
 using EducationPortal.Application.Transport.Commands.ReportRouteDelay;
 using EducationPortal.Application.Transport.Commands.UpdateTransportRoute;
 using EducationPortal.Application.Transport.Common;
@@ -31,6 +32,7 @@ public class TransportController(
     AllocateStudentToStopCommandHandler allocateStudent,
     AssignVehicleDriverCommandHandler assignDriver,
     UpdateTransportRouteCommandHandler updateRoute,
+    DeleteTransportRouteCommandHandler deleteRoute,
     ReportRouteDelayCommandHandler reportDelay) : ApiControllerBase
 {
     [HttpGet("vehicles")]
@@ -105,6 +107,18 @@ public class TransportController(
         var request = command with { SchoolId = schoolId, RouteId = id };
         await rules.CheckAsync(request, cancellationToken);
         await updateRoute.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("routes/{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Delete a route")]
+    [EndpointDescription("Deletes an unused route with its stops. A route with student allocations or delay records is refused. Needs the Transport module and the Delete right.")]
+    public async Task<IActionResult> DeleteRoute(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var request = new DeleteTransportRouteCommand { SchoolId = schoolId, RouteId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await deleteRoute.Handle(request, cancellationToken);
         return NoContent();
     }
 

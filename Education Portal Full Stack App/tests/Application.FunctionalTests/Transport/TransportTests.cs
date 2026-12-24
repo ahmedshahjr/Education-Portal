@@ -143,6 +143,36 @@ public class TransportTests : TestBase
         (await ReadJsonAsync(adminOne, $"/api/Transport/routes/{north}")).GetProperty("name").GetString().ShouldBe("Airport loop");
     }
 
+    [Test]
+    public async Task ShouldDeleteAnUnusedRouteWithItsStopsAndRefuseOneThatIsInUse()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var one = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        var two = await TestApp.AddSchoolAsync("School Two", OtherSchoolDomain);
+        await TestApp.SubscribeAsync(one.Id, [ModuleCode.Transport]);
+        await TestApp.SubscribeAsync(two.Id, [ModuleCode.Transport]);
+        using var adminOne = await SignInToSchoolAsync(one.Id, SchoolDomain, AdminEmail);
+        using var adminTwo = await SignInToSchoolAsync(two.Id, OtherSchoolDomain, OtherAdminEmail);
+        var campus = await MainCampusAsync(adminOne);
+
+        var unused = await CreateAsync(adminOne, "/api/Transport/routes", new { campusId = campus, name = "Old loop" });
+        await CreateAsync(adminOne, $"/api/Transport/routes/{unused}/stops", new { name = "Mall", pickupTime = "07:20:00", sequence = 1 });
+        var busy = await CreateAsync(adminOne, "/api/Transport/routes", new { campusId = campus, name = "Busy loop" });
+        await CreateAsync(adminOne, $"/api/Transport/routes/{busy}/delays", new { delayMinutes = 15, reason = "Road works" });
+
+        // Another school cannot delete it, and it is a 404 there.
+        (await adminTwo.DeleteAsync($"/api/Transport/routes/{unused}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // A route with a delay record is refused and stays.
+        (await adminOne.DeleteAsync($"/api/Transport/routes/{busy}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await adminOne.GetAsync($"/api/Transport/routes/{busy}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // An unused route is deleted with its stops.
+        (await adminOne.DeleteAsync($"/api/Transport/routes/{unused}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await adminOne.GetAsync($"/api/Transport/routes/{unused}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await ReadJsonAsync(adminOne, "/api/Transport/routes")).EnumerateArray().Select(r => r.GetProperty("name").GetString()).ShouldBe(["Busy loop"]);
+    }
+
     private static object Vehicle(string plate, Guid campus, int seats) => new
     {
         campusId = campus,

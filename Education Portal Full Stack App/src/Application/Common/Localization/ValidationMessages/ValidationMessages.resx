@@ -943,6 +943,9 @@
   <data name="TransportStopOrderTaken" xml:space="preserve">
     <value>The route already has a stop with this order.</value>
   </data>
+  <data name="TransportRouteInUse" xml:space="preserve">
+    <value>A route with students or delay records cannot be deleted.</value>
+  </data>
   <data name="TransportRouteHasNoVehicle" xml:space="preserve">
     <value>Assign a vehicle to the route before allocating students.</value>
   </data>
