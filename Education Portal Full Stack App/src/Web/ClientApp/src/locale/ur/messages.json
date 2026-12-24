@@ -3304,6 +3304,7 @@
     "employeeLoans.schedule.recovered": "وصول شدہ",
     "employeeLoans.schedule.pending": "زیر التوار",
     "employeeLoans.view.employee": "ملازم",
-    "employeeLoans.view.allEmployees": "سب"
+    "employeeLoans.view.allEmployees": "سب",
+    "employeeLoans.schedule.payroll": "پے رول کا مہینہ"
   }
 }

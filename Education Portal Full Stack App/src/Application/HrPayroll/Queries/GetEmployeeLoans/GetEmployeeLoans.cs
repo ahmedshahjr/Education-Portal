@@ -47,6 +47,13 @@ public class GetEmployeeLoansQueryHandler
             .OrderByDescending(l => l.Id)
             .ToListAsync(cancellationToken);
 
+        var installmentIds = loans.SelectMany(l => l.Installments).Select(i => i.Id).ToList();
+        var recoveredIn = await _context.PayrollLoanRecoveries
+            .AsNoTracking()
+            .Where(r => installmentIds.Contains(r.EmployeeLoanInstallmentId))
+            .Join(_context.PayrollRuns.AsNoTracking(), r => r.PayrollRunId, run => run.Id, (r, run) => new { r.EmployeeLoanInstallmentId, run.BillingMonth })
+            .ToDictionaryAsync(r => r.EmployeeLoanInstallmentId, r => r.BillingMonth, cancellationToken);
+
         var staffIds = loans.Select(l => l.UserDetailsId).Distinct().ToList();
         var staff = await _context.UserDetails
             .AsNoTracking()
@@ -59,7 +66,7 @@ public class GetEmployeeLoansQueryHandler
             var person = staff.GetValueOrDefault(loan.UserDetailsId);
             var schedule = loan.Installments
                 .OrderBy(i => i.Number)
-                .Select(i => new EmployeeLoanInstallmentDto(i.Number, i.DueMonth, i.Amount, i.IsRecovered))
+                .Select(i => new EmployeeLoanInstallmentDto(i.Number, i.DueMonth, i.Amount, i.IsRecovered, recoveredIn.TryGetValue(i.Id, out var month) ? month : null))
                 .ToList();
             return new EmployeeLoanDto(
                 loan.PublicId,

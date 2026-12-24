@@ -3304,6 +3304,7 @@
     "employeeLoans.schedule.recovered": "مسترد",
     "employeeLoans.schedule.pending": "قيد الانتظار",
     "employeeLoans.view.employee": "الموظف",
-    "employeeLoans.view.allEmployees": "الكل"
+    "employeeLoans.view.allEmployees": "الكل",
+    "employeeLoans.schedule.payroll": "شهر الرواتب"
   }
 }

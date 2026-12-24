@@ -113,6 +113,7 @@
                     <th i18n="@@employeeLoans.schedule.month">Due month</th>
                     <th i18n="@@employeeLoans.schedule.amount">Amount</th>
                     <th i18n="@@employeeLoans.schedule.state">State</th>
+                    <th i18n="@@employeeLoans.schedule.payroll">Payroll month</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -128,6 +129,7 @@
                           <span i18n="@@employeeLoans.schedule.pending">Pending</span>
                         }
                       </td>
+                      <td>{{ i.payrollMonth ? (i.payrollMonth | calendarDate) : '' }}</td>
                     </tr>
                   }
                 </tbody>

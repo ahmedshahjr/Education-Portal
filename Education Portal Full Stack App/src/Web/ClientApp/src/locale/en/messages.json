@@ -3320,6 +3320,7 @@
     "employeeLoans.schedule.recovered": "Recovered",
     "employeeLoans.schedule.pending": "Pending",
     "employeeLoans.view.employee": "Employee",
-    "employeeLoans.view.allEmployees": "All"
+    "employeeLoans.view.allEmployees": "All",
+    "employeeLoans.schedule.payroll": "Payroll month"
   }
 }
