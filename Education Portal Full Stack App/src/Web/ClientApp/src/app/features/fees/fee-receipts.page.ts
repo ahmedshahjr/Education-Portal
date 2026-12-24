@@ -3,6 +3,8 @@ import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -18,9 +20,10 @@ import {
   CampusesClient,
   FeeReceiptDto,
   FeeReceiptsClient,
+  PaymentMethod,
   ReverseFeeReceiptCommand,
 } from '../../web-api-client';
-import { REVERSAL_REASON_MAX_LENGTH } from './fee-receipts.logic';
+import { RECEIPT_SECTION_MAX_LENGTH, REVERSAL_REASON_MAX_LENGTH, utcDayStart } from './fee-receipts.logic';
 import { paymentMethodLabel } from './fee-counter.logic';
 
 /**
@@ -29,8 +32,19 @@ import { paymentMethodLabel } from './fee-counter.logic';
  */
 @Component({
   selector: 'app-fee-receipts-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, EmptyStateComponent],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatCardModule,
+    MatDatepickerModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    DataTableComponent,
+    EmptyStateComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [provideNativeDateAdapter()],
   templateUrl: './fee-receipts.page.html',
   styleUrl: './fee-receipts.page.css',
 })
@@ -78,6 +92,41 @@ export class FeeReceiptsPage {
 
   protected readonly maxReason = REVERSAL_REASON_MAX_LENGTH;
 
+  /** The filters: the days received, the payment mode and the section. The server applies them, so the list reloads. */
+  readonly fromDate = this.formBuilder.control<Date | null>(null);
+  readonly toDate = this.formBuilder.control<Date | null>(null);
+  protected readonly methodFilter = signal<PaymentMethod | null>(null);
+  protected readonly paymentMethods = Object.values(PaymentMethod);
+  readonly sectionFilter = this.formBuilder.nonNullable.control('', Validators.maxLength(RECEIPT_SECTION_MAX_LENGTH));
+  protected readonly sectionName = signal<string | null>(null);
+  protected readonly maxSectionFilter = RECEIPT_SECTION_MAX_LENGTH;
+
+  protected methodLabel(method: PaymentMethod): string {
+    return paymentMethodLabel(method);
+  }
+
+  /** Filters by payment mode. */
+  selectMethod(method: PaymentMethod | null): void {
+    this.methodFilter.set(method);
+    this.load();
+  }
+
+  /** Applies the chosen days, from and to, inclusive. */
+  selectDates(): void {
+    this.load();
+  }
+
+  /** Filters by section once the typed name is within the limit (empty shows every section). */
+  selectSection(): void {
+    if (this.sectionFilter.invalid) {
+      this.sectionFilter.markAsTouched();
+      return;
+    }
+    const value = this.sectionFilter.value.trim();
+    this.sectionName.set(value === '' ? null : value);
+    this.load();
+  }
+
   /** Receipts that can still be reversed. */
   readonly reversible = () => (this.rows() ?? []).filter((r) => !r.reversed);
 
@@ -103,7 +152,17 @@ export class FeeReceiptsPage {
     }
 
     this.loadError.set(null);
-    this.receiptsClient.getFeeReceipts(campus).subscribe({
+    const from = this.fromDate.value;
+    const to = this.toDate.value;
+    this.receiptsClient
+      .getFeeReceipts(
+        campus,
+        from ? utcDayStart(from) : undefined,
+        to ? utcDayStart(to) : undefined,
+        this.methodFilter() ?? undefined,
+        this.sectionName() ?? undefined,
+      )
+      .subscribe({
       next: (list) => this.rows.set(list),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
