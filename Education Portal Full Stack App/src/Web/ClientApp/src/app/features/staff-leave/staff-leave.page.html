@@ -34,11 +34,15 @@
       </mat-form-field>
       <mat-form-field>
         <mat-label i18n="@@staffLeave.form.start">First day</mat-label>
-        <input matInput type="date" formControlName="startDate" />
+        <input matInput [matDatepicker]="startPicker" [formControl]="pickerControl(form.controls.startDate)" [errorStateMatcher]="pickerErrorState(form.controls.startDate)" />
+        <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+        <mat-datepicker #startPicker />
       </mat-form-field>
       <mat-form-field>
         <mat-label i18n="@@staffLeave.form.end">Last day</mat-label>
-        <input matInput type="date" formControlName="endDate" />
+        <input matInput [matDatepicker]="endPicker" [formControl]="pickerControl(form.controls.endDate)" [errorStateMatcher]="pickerErrorState(form.controls.endDate)" />
+        <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+        <mat-datepicker #endPicker />
         @if (form.hasError('endsBeforeStart')) {
           <mat-error i18n="@@staffLeave.form.endBeforeStart">The last day cannot be before the first day.</mat-error>
         }

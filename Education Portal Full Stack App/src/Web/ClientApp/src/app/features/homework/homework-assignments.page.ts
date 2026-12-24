@@ -1,9 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -51,12 +54,14 @@ import {
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     DataTableComponent,
     PageHeaderComponent,
   ],
+  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './homework-assignments.page.html',
   styleUrls: ['../academics/academics.css', './homework-assignments.page.css'],
@@ -85,6 +90,8 @@ export class HomeworkAssignmentsPage {
   protected readonly statusFilter = signal<HomeworkStatusFilter>('all');
   protected readonly dueFrom = signal('');
   protected readonly dueTo = signal('');
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
   protected readonly campusFilter = signal('');
   protected readonly gradeSectionFilter = signal('');
   protected readonly subjectFilter = signal('');

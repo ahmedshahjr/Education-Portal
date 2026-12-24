@@ -164,11 +164,15 @@
       </mat-form-field>
       <mat-form-field>
         <mat-label i18n="@@vouchers.filter.from">From</mat-label>
-        <input matInput type="date" [value]="fromDate()" (input)="fromDate.set($any($event.target).value)" />
+        <input matInput [matDatepicker]="fromPicker" [value]="toPickerDate(fromDate())" (dateChange)="fromDate.set(fromPickerDate($event.value))" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+        <mat-datepicker #fromPicker />
       </mat-form-field>
       <mat-form-field>
         <mat-label i18n="@@vouchers.filter.to">To</mat-label>
-        <input matInput type="date" [value]="toDate()" (input)="toDate.set($any($event.target).value)" />
+        <input matInput [matDatepicker]="toPicker" [value]="toPickerDate(toDate())" (dateChange)="toDate.set(fromPickerDate($event.value))" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+        <mat-datepicker #toPicker />
       </mat-form-field>
     </div>
 

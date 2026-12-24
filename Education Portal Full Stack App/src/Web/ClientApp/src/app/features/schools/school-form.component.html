@@ -1,0 +1,80 @@
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <form [formGroup]="form" (ngSubmit)="submit()" class="mm-school-form" novalidate>
+          <h2 class="mm-school-form__title" i18n="@@schoolForm.title">Add a school</h2>
+
+          <h3 class="mm-school-form__section" i18n="@@schoolForm.schoolSection">School</h3>
+          <div class="mm-grid mm-school-form__grid">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-col-6 mm-col-md-12">
+              <mat-label i18n="@@schoolForm.name">School name</mat-label>
+              <input matInput formControlName="name" [maxlength]="nameMaxLength" autocomplete="off" />
+              @if (form.controls.name.invalid) {
+                <mat-error i18n="@@schoolForm.nameError">Enter the school's name.</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-col-6 mm-col-md-12">
+              <mat-label i18n="@@schoolForm.domain">Domain</mat-label>
+              <input matInput formControlName="domain" maxlength="253" autocomplete="off" dir="ltr" spellcheck="false" />
+              <mat-hint i18n="@@schoolForm.domainHint">The web address of the school, for example school1.com. Locally use a name ending in .localhost.</mat-hint>
+              @if (form.controls.domain.invalid) {
+                <mat-error i18n="@@schoolForm.domainError">Enter a host name such as school1.com, without http:// or a path.</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-col-6 mm-col-md-12">
+              <mat-label i18n="@@schoolForm.country">Country</mat-label>
+              <mat-select formControlName="countryId">
+                <mat-option [value]="null" i18n="@@schools.noCountry">None (English only, UTC)</mat-option>
+                @for (country of countries(); track country.id) {
+                  <mat-option [value]="country.id">{{ country.name }}</mat-option>
+                }
+              </mat-select>
+              <mat-hint i18n="@@schoolForm.countryHint">Sets the school's languages, time zone, currency and price book.</mat-hint>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-col-6 mm-col-md-12">
+              <mat-label i18n="@@schoolForm.dataRegion">Data region</mat-label>
+              <mat-select formControlName="dataRegion">
+                <mat-option [value]="null" i18n="@@schoolForm.noDataRegion">Not decided yet</mat-option>
+                <mat-option [value]="regions.SouthAsia" i18n="@@schoolForm.regionSouthAsia">South Asia</mat-option>
+                <mat-option [value]="regions.MiddleEast" i18n="@@schoolForm.regionMiddleEast">Middle East</mat-option>
+                <mat-option [value]="regions.NorthAmerica" i18n="@@schoolForm.regionNorthAmerica">North America</mat-option>
+              </mat-select>
+              <mat-hint i18n="@@schoolForm.dataRegionHint">Where the school's data is kept.</mat-hint>
+            </mat-form-field>
+          </div>
+
+          <h3 class="mm-school-form__section" i18n="@@schoolForm.adminSection">First administrator</h3>
+          <div class="mm-grid mm-school-form__grid">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-col-6 mm-col-md-12">
+              <mat-label i18n="@@schoolForm.adminEmail">Administrator email</mat-label>
+              <input matInput type="email" formControlName="administratorEmail" maxlength="256" autocomplete="off" dir="ltr" />
+              <mat-hint i18n="@@schoolForm.adminEmailHint">They sign in with this email on the school's domain.</mat-hint>
+              @if (form.controls.administratorEmail.invalid) {
+                <mat-error i18n="@@schoolForm.adminEmailError">Enter a valid email address.</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mm-col-6 mm-col-md-12">
+              <mat-label i18n="@@schoolForm.oneTimePassword">One-time password</mat-label>
+              <input matInput formControlName="administratorPassword" [maxlength]="passwordMaxLength" autocomplete="new-password" dir="ltr" spellcheck="false" />
+              <button mat-button matSuffix type="button" (click)="generatePassword()" i18n="@@schoolForm.generate">Generate</button>
+              <mat-hint i18n="@@schoolForm.oneTimePasswordHint">At least 15 characters. Pass it on privately; they must change it when they first sign in.</mat-hint>
+              @if (form.controls.administratorPassword.invalid) {
+                <mat-error i18n="@@schoolForm.oneTimePasswordError">Use 15 to 128 characters.</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          @for (message of errors(); track message) {
+            <p class="mm-school-form__error" role="alert">{{ message }}</p>
+          }
+
+          <div class="mm-school-form__actions">
+            <button mat-button type="button" (click)="cancel.emit()" i18n="@@common.cancel">Cancel</button>
+            <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@schoolForm.save">Add school</button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>

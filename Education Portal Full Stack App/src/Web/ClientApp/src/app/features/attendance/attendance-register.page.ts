@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } 
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -13,6 +15,8 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { ToastService } from '../../shared/services/toast.service';
 import { AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, CampusesClient, DailyRegisterDto, SectionListItemDto, SectionsClient, UserDetailsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
+import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
+import { AcademicsLookups } from '../academics/academics-lookups.service';
 import { AttendanceMarkRequest, AttendanceRegisterApi } from './attendance-register.api';
 import {
   ATTENDANCE_STATUSES,
@@ -45,6 +49,7 @@ interface RollRow {
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -52,6 +57,7 @@ interface RollRow {
     DataTableComponent,
     PageHeaderComponent,
   ],
+  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './attendance-register.page.html',
   styleUrl: '../academics/academics.css',
@@ -68,6 +74,11 @@ export class AttendanceRegisterPage implements OnInit {
   protected readonly remarksMax = REMARKS_MAX_LENGTH;
   protected readonly correctionMax = AttendanceCorrectionReasonMaxLength;
   protected readonly today = todayKey();
+  protected readonly maxDate = toPickerDate(this.today);
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
+  protected readonly pickerErrorState = pickerErrorState;
+  protected readonly pickerControl = pickerControl;
 
   protected readonly form = inject(FormBuilder).group({
     sectionId: ['', Validators.required],

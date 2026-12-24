@@ -11,3 +11,6 @@ public sealed record RouteStopDto(Guid Id, string Name, TimeOnly PickupTime, int
 
 /// <summary>A route with its stops in order. Ids are public ids (ENG-ID-02).</summary>
 public sealed record TransportRouteDetailDto(Guid Id, Guid CampusId, string Name, IReadOnlyList<RouteStopDto> Stops);
+
+/// <summary>A student's open seat on a route: who, at which stop, since when. Ids are public ids (ENG-ID-02).</summary>
+public sealed record RouteAllocationDto(Guid Id, Guid StudentId, string StudentName, Guid StopId, string StopName, DateOnly StartedOn);

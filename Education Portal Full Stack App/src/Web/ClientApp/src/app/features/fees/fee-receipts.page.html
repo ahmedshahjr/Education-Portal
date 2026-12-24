@@ -9,6 +9,36 @@
       </mat-select>
     </mat-form-field>
 
+    <mat-form-field appearance="outline" class="fee-receipts__from">
+      <mat-label i18n="@@fees.receipts.filter.from">Received from</mat-label>
+      <input matInput [matDatepicker]="fromPicker" [formControl]="fromDate" (dateChange)="selectDates()" />
+      <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+      <mat-datepicker #fromPicker />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="fee-receipts__to">
+      <mat-label i18n="@@fees.receipts.filter.to">Received to</mat-label>
+      <input matInput [matDatepicker]="toPicker" [formControl]="toDate" (dateChange)="selectDates()" />
+      <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+      <mat-datepicker #toPicker />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="fee-receipts__method">
+      <mat-label i18n="@@fees.receipts.filter.method">Payment mode</mat-label>
+      <mat-select [value]="methodFilter()" (selectionChange)="selectMethod($event.value)">
+        <mat-option [value]="null" i18n="@@fees.receipts.filter.allMethods">All modes</mat-option>
+        @for (method of paymentMethods; track method) {
+          <mat-option [value]="method">{{ methodLabel(method) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="fee-receipts__section">
+      <mat-label i18n="@@fees.receipts.filter.section">Section</mat-label>
+      <input matInput [formControl]="sectionFilter" [maxlength]="maxSectionFilter" placeholder="A" (blur)="selectSection()" (keyup.enter)="selectSection()" />
+      <mat-error i18n="@@fees.receipts.filter.sectionError">Use up to 50 characters.</mat-error>
+    </mat-form-field>
+
     @if (campusId() === null) {
       <app-empty-state
         icon="receipt"

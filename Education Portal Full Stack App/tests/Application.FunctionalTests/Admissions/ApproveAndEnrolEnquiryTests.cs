@@ -3,6 +3,7 @@ using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
+using EducationPortal.Application.Admissions.Queries.GetOfferLetter;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.DataLocks.Common;
@@ -237,6 +238,78 @@ public class ApproveAndEnrolEnquiryTests : TestBase
         TestApp.UseTenant(school.Id);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering)));
+    }
+
+    [Test]
+    public async Task ShouldGiveTheOfferLetterOfAnEnrolledChild()
+    {
+        var school = await SetUpSchoolAsync("Offer Letter", "offer-letter.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 1);
+        await TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering));
+
+        var letter = await TestApp.SendAsync<OfferLetterDto>(new GetOfferLetterQuery { EnquiryId = enquiry });
+
+        letter.StudentName.ShouldNotBeNullOrWhiteSpace();
+        letter.AdmissionNumber.ShouldStartWith("ADM-");
+        letter.SchoolName.ShouldNotBeNullOrWhiteSpace();
+        letter.CampusName.ShouldNotBeNullOrWhiteSpace();
+        letter.AcademicYear.ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Test]
+    public async Task ShouldNotGiveAnOfferLetterBeforeTheChildIsEnrolled()
+    {
+        var school = await SetUpSchoolAsync("Offer Open", "offer-open.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<OfferLetterDto>(new GetOfferLetterQuery { EnquiryId = enquiry }));
+    }
+
+    [Test]
+    public async Task ShouldNotGiveAnotherSchoolsOfferLetter()
+    {
+        var two = await SetUpSchoolAsync("Offer Two", "offer-two.localhost");
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        TestApp.UseTenant(two.Id);
+        var enquiryOfTwo = await TestApp.SendAsync<Guid>(PhoneEnquiry(campusOfTwo));
+        var offeringOfTwo = await ClassOfferingAsync(campusOfTwo, seatsAvailable: 1);
+        await TestApp.SendAsync<Guid>(ApproveCommand(enquiryOfTwo, offeringOfTwo));
+
+        var one = await SetUpSchoolAsync("Offer One", "offer-iso-one.localhost");
+        TestApp.UseTenant(one.Id);
+
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<OfferLetterDto>(new GetOfferLetterQuery { EnquiryId = enquiryOfTwo }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheOfferLetterOnACampusTheUserIsNotAssignedTo()
+    {
+        var school = await SetUpSchoolAsync("Offer Unassigned", "offer-unassigned.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 1);
+        await TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering));
+
+        await TestApp.RunAsUserAsync(school.Id, "clerk@offer-unassigned.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<OfferLetterDto>(new GetOfferLetterQuery { EnquiryId = enquiry }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheOfferLetterWhenTheAdmissionsModuleIsOff()
+    {
+        var school = await TestApp.AddSchoolAsync("Offer Module Off", "offer-module-off.localhost");
+        await TestApp.RunAsUserAsync(school.Id, "admin@offer-module-off.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<OfferLetterDto>(new GetOfferLetterQuery { EnquiryId = Guid.NewGuid() }));
     }
 
     private static ApproveAndEnrolEnquiryCommand ApproveCommand(Guid enquiry, ClassOfferingRef offering) => new()

@@ -127,6 +127,44 @@ public class GetMyHomeworkTests : TestBase
     }
 
     [Test]
+    public async Task ShouldAcceptAWordDocumentAndStoreItAsDocx()
+    {
+        var setUp = await SetUpAsync("Homework File Word", "homework-file-word.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Essay", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "essay.docx", Content = WordBytes("word/document.xml") });
+
+        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId, FileId = await FirstFileIdAsync(assignmentId) });
+        file.ContentType.ShouldBe(HomeworkFileRules.WordContentType);
+        file.FileName.ShouldBe("essay.docx");
+    }
+
+    [Test]
+    public async Task ShouldRefuseAZipArchiveThatIsNotAWordDocument()
+    {
+        var setUp = await SetUpAsync("Homework File Zip", "homework-file-zip.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Archive", Published.AddDays(3)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "archive.docx", Content = WordBytes("notes.txt") }));
+    }
+
+    /// <summary>A minimal zip archive with one entry, which is a Word document only when the entry is word/document.xml.</summary>
+    private static byte[] WordBytes(string entryName)
+    {
+        using var buffer = new MemoryStream();
+        using (var archive = new System.IO.Compression.ZipArchive(buffer, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using var entry = archive.CreateEntry(entryName).Open();
+            entry.Write("<w:document/>"u8);
+        }
+
+        return buffer.ToArray();
+    }
+
+    [Test]
     public async Task ShouldKeepUpToThreeFilesAndRefuseAFourth()
     {
         var setUp = await SetUpAsync("Homework File Limit", "homework-file-limit.localhost");

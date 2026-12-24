@@ -22,7 +22,9 @@
 
       <mat-form-field appearance="outline">
         <mat-label i18n="@@attendance.colDate">Date</mat-label>
-        <input matInput type="date" formControlName="date" [max]="today" dir="ltr" />
+        <input matInput [matDatepicker]="datePicker" [max]="maxDate" [formControl]="pickerControl(form.controls.date)" [errorStateMatcher]="pickerErrorState(form.controls.date)" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+        <mat-datepicker #datePicker />
         @if (form.controls.date.hasError('futureDate')) {
           <mat-error i18n="@@attendance.dateInFuture">Attendance cannot be marked for a future date.</mat-error>
         }
@@ -157,11 +159,15 @@
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label i18n="@@attendance.filterFrom">From</mat-label>
-        <input matInput type="date" dir="ltr" [value]="correctionFrom() ?? ''" (change)="setCorrectionDate('from', $any($event.target).value)" />
+        <input matInput [matDatepicker]="correctionFromPicker" [value]="toPickerDate(correctionFrom())" (dateChange)="setCorrectionDate('from', fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="correctionFromPicker" />
+        <mat-datepicker #correctionFromPicker />
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label i18n="@@attendance.filterTo">To</mat-label>
-        <input matInput type="date" dir="ltr" [value]="correctionTo() ?? ''" (change)="setCorrectionDate('to', $any($event.target).value)" />
+        <input matInput [matDatepicker]="correctionToPicker" [value]="toPickerDate(correctionTo())" (dateChange)="setCorrectionDate('to', fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="correctionToPicker" />
+        <mat-datepicker #correctionToPicker />
       </mat-form-field>
     </div>
     <app-data-table

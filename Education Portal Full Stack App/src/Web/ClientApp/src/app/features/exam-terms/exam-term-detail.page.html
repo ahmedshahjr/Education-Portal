@@ -39,7 +39,9 @@
 
         <mat-form-field appearance="outline">
           <mat-label i18n="@@examTerms.colPaperDate">Paper date</mat-label>
-          <input matInput type="date" formControlName="paperDate" dir="ltr" />
+          <input matInput [matDatepicker]="paperPicker" [formControl]="pickerControl(form.controls.paperDate)" [errorStateMatcher]="pickerErrorState(form.controls.paperDate)" dir="ltr" />
+          <mat-datepicker-toggle matIconSuffix [for]="paperPicker" />
+          <mat-datepicker #paperPicker />
           @if (form.controls.paperDate.hasError('required')) {
             <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
           }

@@ -14,6 +14,15 @@ namespace EducationPortal.Application.Communication.Queries.GetBroadcastRecipien
 public record GetBroadcastRecipientCountQuery
 {
     public EventAudience Audience { get; init; }
+
+    /// <summary>Only the people of this campus (EDP-48). The user must have access to it.</summary>
+    public Guid? CampusId { get; init; }
+
+    public ClassLevel? Grade { get; init; }
+
+    public Guid? SectionId { get; init; }
+
+    public Guid? RoleId { get; init; }
 }
 
 public class GetBroadcastRecipientCountQueryValidator : AbstractValidator<GetBroadcastRecipientCountQuery>
@@ -21,6 +30,7 @@ public class GetBroadcastRecipientCountQueryValidator : AbstractValidator<GetBro
     public GetBroadcastRecipientCountQueryValidator()
     {
         RuleFor(q => q.Audience).IsInEnum();
+        RuleFor(q => q.Grade).IsInEnum().When(q => q.Grade is not null);
     }
 }
 
@@ -28,16 +38,21 @@ public class GetBroadcastRecipientCountQueryHandler
 {
     private readonly ICurrentTenant _tenant;
     private readonly AudienceRecipients _recipients;
+    private readonly IApplicationDbContext _context;
+    private readonly ICampusAccess _campusAccess;
 
-    public GetBroadcastRecipientCountQueryHandler(ICurrentTenant tenant, AudienceRecipients recipients)
+    public GetBroadcastRecipientCountQueryHandler(ICurrentTenant tenant, AudienceRecipients recipients, IApplicationDbContext context, ICampusAccess campusAccess)
     {
         _tenant = tenant;
         _recipients = recipients;
+        _context = context;
+        _campusAccess = campusAccess;
     }
 
     public async Task<int> Handle(GetBroadcastRecipientCountQuery request, CancellationToken cancellationToken)
     {
-        var accounts = await _recipients.AccountIdsAsync(_tenant.SchoolId, request.Audience, cancellationToken);
+        var narrowing = await AudienceNarrowingResolver.ResolveAsync(_context, _campusAccess, request.CampusId, request.Grade, request.SectionId, request.RoleId, cancellationToken);
+        var accounts = await _recipients.AccountIdsAsync(_tenant.SchoolId, request.Audience, narrowing, cancellationToken);
         return accounts.Count;
     }
 }

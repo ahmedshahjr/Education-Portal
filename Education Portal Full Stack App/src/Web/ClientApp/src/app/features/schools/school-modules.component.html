@@ -1,0 +1,48 @@
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        @if (loadError(); as message) {
+          <app-empty-state
+            icon="alert-triangle"
+            title="Modules could not be loaded"
+            i18n-title="@@modules.loadError"
+            [description]="message"
+            actionLabel="Try again"
+            i18n-actionLabel="@@common.tryAgain"
+            (action)="load()"
+          />
+        } @else if (modules(); as modules) {
+          <ul class="mm-school-modules">
+            @for (module of modules; track module.code) {
+              <li class="mm-school-modules__row">
+                <div class="mm-school-modules__text">
+                  <div class="mm-school-modules__name">
+                    {{ module | moduleText }}
+                    @if (module.isCore) {
+                      <app-status-badge tone="success" i18n="@@modules.core">Core</app-status-badge>
+                    } @else {
+                      <app-status-badge tone="warning" i18n="@@modules.paid">Paid</app-status-badge>
+                    }
+                    @if (module.isDefaultEnabled) {
+                      <app-status-badge tone="primary" i18n="@@modules.defaultOn">On by default</app-status-badge>
+                    }
+                    @if (!module.isActive) {
+                      <app-status-badge tone="error" i18n="@@modules.inactive">Switched off for every school</app-status-badge>
+                    }
+                  </div>
+                  <div class="mm-school-modules__description">{{ module | moduleText: 'description' }}</div>
+                </div>
+                <mat-slide-toggle
+                  #toggle
+                  [checked]="module.isEnabled"
+                  [disabled]="!module.isActive || busy()"
+                  (change)="change(module, $event.checked, toggle)"
+                  [aria-label]="(module | moduleText) + ' switch'"
+                />
+              </li>
+            }
+          </ul>
+        } @else {
+          <app-loading-state />
+        }
+      </mat-card-content>
+    </mat-card>

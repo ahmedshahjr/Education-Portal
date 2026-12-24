@@ -92,7 +92,9 @@
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label i18n="@@dataLocks.cutoffDate">Last closed day</mat-label>
-            <input matInput type="date" formControlName="cutoffDate" dir="ltr" />
+            <input matInput [matDatepicker]="groupPicker" [formControl]="pickerControl(groupForm.controls.cutoffDate)" [errorStateMatcher]="pickerErrorState(groupForm.controls.cutoffDate)" dir="ltr" />
+            <mat-datepicker-toggle matIconSuffix [for]="groupPicker" />
+            <mat-datepicker #groupPicker />
             @if (groupForm.controls.cutoffDate.hasError('future')) {
               <mat-error i18n="@@dataLocks.futureCutoff">A cutoff date cannot be in the future.</mat-error>
             }
@@ -123,7 +125,9 @@
           <form class="data-locks__form" [formGroup]="cutoffForm" (ngSubmit)="saveCutoff()" novalidate>
             <mat-form-field appearance="outline">
               <mat-label i18n="@@dataLocks.cutoffDate">Last closed day</mat-label>
-              <input matInput type="date" formControlName="cutoffDate" dir="ltr" />
+              <input matInput [matDatepicker]="cutoffPicker" [formControl]="pickerControl(cutoffForm.controls.cutoffDate)" [errorStateMatcher]="pickerErrorState(cutoffForm.controls.cutoffDate)" dir="ltr" />
+              <mat-datepicker-toggle matIconSuffix [for]="cutoffPicker" />
+              <mat-datepicker #cutoffPicker />
               @if (cutoffForm.controls.cutoffDate.hasError('future')) {
                 <mat-error i18n="@@dataLocks.futureCutoff">A cutoff date cannot be in the future.</mat-error>
               }
