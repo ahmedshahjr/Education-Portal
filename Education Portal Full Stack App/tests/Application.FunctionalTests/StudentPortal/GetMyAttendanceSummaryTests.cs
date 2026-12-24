@@ -5,6 +5,7 @@ using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceMonth;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Domain.Academics;
 using EducationPortal.Domain.Constants;
@@ -88,6 +89,67 @@ public class GetMyAttendanceSummaryTests : TestBase
         var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<MySectionAttendanceDto>>(new GetMyAttendanceSummaryQuery()));
         refused.ModuleCode.ShouldBe(ModuleCode.Attendance);
     }
+
+    [Test]
+    public async Task ShouldListOnlyTheStudentsOwnDaysOfTheMonthWithTheMonthsPercentage()
+    {
+        var setUp = await SetUpAsync("Attendance Month", "attendance-month.localhost");
+        await SaveAsync(setUp, new DateOnly(2026, 10, 31), (setUp.Ali, AttendanceStatus.Late), (setUp.Sara, AttendanceStatus.Present));
+        await SaveAsync(setUp, new DateOnly(2026, 11, 5), (setUp.Ali, AttendanceStatus.Present), (setUp.Sara, AttendanceStatus.Absent));
+        await SaveAsync(setUp, new DateOnly(2026, 11, 30), (setUp.Ali, AttendanceStatus.Absent), (setUp.Sara, AttendanceStatus.Present));
+        await SaveAsync(setUp, new DateOnly(2026, 12, 1), (setUp.Ali, AttendanceStatus.Present), (setUp.Sara, AttendanceStatus.Present));
+
+        AsStudent(setUp, setUp.Ali);
+        var november = await TestApp.SendAsync<MyAttendanceMonthDto>(new GetMyAttendanceMonthQuery { Year = 2026, Month = 11 });
+
+        november.Days.Select(d => (d.Date, d.Status)).ShouldBe([(new DateOnly(2026, 11, 5), AttendanceStatus.Present), (new DateOnly(2026, 11, 30), AttendanceStatus.Absent)]);
+        november.Days.ShouldAllBe(d => d.SectionId == setUp.SectionId);
+        november.Counts.Present.ShouldBe(1);
+        november.Counts.Absent.ShouldBe(1);
+        november.Counts.Percentage.ShouldBe(50m);
+    }
+
+    [Test]
+    public async Task ShouldReturnAnEmptyMonthForAnAccountThatIsNotAStudent()
+    {
+        var setUp = await SetUpAsync("Attendance Month Not Student", "attendance-month-not-student.localhost");
+        await SaveAsync(setUp, new DateOnly(2026, 11, 5), (setUp.Ali, AttendanceStatus.Present), (setUp.Sara, AttendanceStatus.Present));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+
+        var month = await TestApp.SendAsync<MyAttendanceMonthDto>(new GetMyAttendanceMonthQuery { Year = 2026, Month = 11 });
+
+        month.Days.ShouldBeEmpty();
+        month.Counts.Percentage.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheMonthWhenTheAttendanceModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Attendance Month No Module", "attendance-month-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+        AsStudent(setUp, setUp.Ali);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<MyAttendanceMonthDto>(new GetMyAttendanceMonthQuery { Year = 2026, Month = 11 }));
+        refused.ModuleCode.ShouldBe(ModuleCode.Attendance);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAMonthThatIsNotAMonth()
+    {
+        var setUp = await SetUpAsync("Attendance Month Invalid", "attendance-month-invalid.localhost");
+        AsStudent(setUp, setUp.Ali);
+
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<MyAttendanceMonthDto>(new GetMyAttendanceMonthQuery { Year = 2026, Month = 13 }));
+    }
+
+    private static Task SaveAsync(Setup setUp, DateOnly date, params (Guid StudentId, AttendanceStatus Status)[] marks) =>
+        TestApp.SendAsync(new SaveDailyRegisterCommand
+        {
+            SectionId = setUp.SectionId,
+            Date = date,
+            Marks = marks.Select(m => new AttendanceMarkInput(m.StudentId, m.Status, null)).ToList(),
+        });
 
     private static void AsStudent(Setup setUp, Guid studentPublicId) =>
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[studentPublicId], [Roles.Administrator]);
