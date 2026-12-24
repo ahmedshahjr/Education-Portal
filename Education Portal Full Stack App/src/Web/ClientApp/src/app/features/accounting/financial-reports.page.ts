@@ -128,26 +128,40 @@ export class FinancialReportsPage {
       });
   }
 
-  /** Downloads the statement for the chosen kind and period as CSV (EDP-47). PDF and Excel wait for a package decision. */
+  /** Downloads the statement for the chosen kind and period as CSV (EDP-47). */
   protected exportCsv(): void {
+    this.download('csv');
+  }
+
+  /** Downloads the statement as a PDF (EDP-47). */
+  protected exportPdf(): void {
+    this.download('pdf');
+  }
+
+  /** Downloads the statement as an Excel workbook (EDP-47). */
+  protected exportExcel(): void {
+    this.download('xlsx');
+  }
+
+  private download(format: 'csv' | 'pdf' | 'xlsx'): void {
     this.errors.set([]);
     const value = this.form.getRawValue();
     if (this.form.invalid || !value.from || !value.to) {
       this.form.markAllAsTouched();
       return;
     }
-    this.statements
-      .exportStatement(
-        undefined,
-        value.campusId || undefined,
-        value.kind,
-        utcDay(value.from),
-        utcDay(value.to),
-      )
-      .subscribe({
-        next: (file) => saveFile(this.document, file.data, `${value.kind}-${value.from.toISOString().slice(0, 10)}.csv`),
-        error: (error: unknown) => this.errors.set(problemMessages(error)),
-      });
+    const args = [undefined, value.campusId || undefined, value.kind, utcDay(value.from), utcDay(value.to)] as const;
+    const request =
+      format === 'csv'
+        ? this.statements.exportStatement(...args)
+        : format === 'pdf'
+          ? this.statements.exportStatementPdf(...args)
+          : this.statements.exportStatementExcel(...args);
+    const day = value.from.toISOString().slice(0, 10);
+    request.subscribe({
+      next: (file) => saveFile(this.document, file.data, `${value.kind}-${day}.${format}`),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
+    });
   }
 
   /** Opens the ledger of an account row for the same campus and period as the statement. */
