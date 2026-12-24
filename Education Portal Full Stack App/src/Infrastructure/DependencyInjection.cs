@@ -38,6 +38,7 @@ public static class DependencyInjection
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPayslipRenderer, EducationPortal.Infrastructure.Documents.PdfPayslipRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeInvoicePdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeInvoiceRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeReceiptPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeReceiptRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPublishedResultRenderer, EducationPortal.Infrastructure.Documents.PdfSharpPublishedResultRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFinancialStatementPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFinancialStatementRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFinancialStatementExcelWriter, EducationPortal.Infrastructure.StudentImport.ClosedXmlFinancialStatementWorkbook>();
 

@@ -2665,6 +2665,7 @@
     "myChildren.receiptPdfError": "تعذر تنزيل الإيصال",
     "myChildren.viewReceipt": "عرض الإيصال",
     "myChildren.downloadReceipt": "تنزيل الإيصال PDF",
+    "myChildren.downloadResult": "تنزيل بطاقة التقرير PDF",
     "myChildren.receiptError": "تعذر فتح الإيصال",
     "myChildren.receiptDetailHeading": "الإيصال {$INTERPOLATION}",
     "myChildren.receiptDetailLabel": "تفاصيل الإيصال",

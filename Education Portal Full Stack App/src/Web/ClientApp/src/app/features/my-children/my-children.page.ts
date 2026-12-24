@@ -10,6 +10,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { saveFile } from '../../shared/files/save-file';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { classLevelLabel } from '../school-page/school-page.labels';
@@ -83,6 +84,7 @@ export class MyChildrenPage {
   protected readonly homeworkError = signal<string | null>(null);
   protected readonly results = signal<readonly MyTermResultDto[] | null>(null);
   protected readonly resultsError = signal<string | null>(null);
+  protected readonly resultPdfError = signal<string | null>(null);
   protected readonly timetable = signal<readonly TimetableSlotDto[] | null>(null);
   protected readonly timetableError = signal<string | null>(null);
   protected readonly fees = signal<MyChildFeesDto | null>(null);
@@ -336,6 +338,19 @@ export class MyChildrenPage {
   }
 
   /** Downloads one receipt of the selected child as a PDF. The server refuses a receipt of a child not linked to the parent. */
+  /** Downloads one published term of the selected child as a report card PDF (EDP-65). */
+  protected downloadResult(term: MyTermResultDto): void {
+    const childId = this.selectedId();
+    if (!childId) {
+      return;
+    }
+    this.resultPdfError.set(null);
+    this.parents.getMyChildResultPdf(childId, term.examTermId).subscribe({
+      next: (file) => saveFile(document, file.data, `report-card-${term.examTermName}.pdf`),
+      error: (error: unknown) => this.resultPdfError.set(problemMessages(error)[0]),
+    });
+  }
+
   protected downloadReceipt(receipt: FeeReceiptDto): void {
     this.receiptPdfError.set(null);
     this.parents.getMyChildFeeReceiptPdf(receipt.id).subscribe({

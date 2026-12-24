@@ -5,6 +5,7 @@ using EducationPortal.Application.Parents.Commands.ApplyStudentLeave;
 using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
 using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
 using EducationPortal.Application.Parents.Queries.GetMyChildPublishedResults;
+using EducationPortal.Application.Parents.Queries.GetMyChildResultPdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildTimetable;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoice;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoicePdf;
@@ -38,6 +39,7 @@ public class ParentsController(
     GetMyChildFeeReceiptQueryHandler getMyChildFeeReceipt,
     GetMyChildFeeReceiptPdfQueryHandler getMyChildFeeReceiptPdf,
     GetMyChildPublishedResultsQueryHandler getMyChildPublishedResults,
+    GetMyChildResultPdfQueryHandler getMyChildResultPdf,
     GetMyChildTimetableQueryHandler getMyChildTimetable,
     ApplyStudentLeaveCommandHandler applyStudentLeave,
     GetMyChildLeaveRequestsQueryHandler getMyChildLeaveRequests) : ApiControllerBase
@@ -144,6 +146,18 @@ public class ParentsController(
         var query = new GetMyChildPublishedResultsQuery { StudentId = studentId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyChildPublishedResults.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/children/{studentId:guid}/results/{examTermId:guid}/pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("My child's published result as PDF")]
+    [EndpointDescription("Returns one published exam term of a linked child as a report card PDF. Refused with 403 unless the parent is linked to the child with academic notices on; a term that is not published for the child is not found. Read only. Needs the Exams module and the View right.")]
+    public async Task<IActionResult> GetMyChildResultPdf(Guid studentId, Guid examTermId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildResultPdfQuery { StudentId = studentId, ExamTermId = examTermId };
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getMyChildResultPdf.Handle(query, cancellationToken);
+        return File(content, "application/pdf", fileName);
     }
 
     [HttpGet("me/children/{studentId:guid}/timetable")]

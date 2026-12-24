@@ -107,6 +107,7 @@
                         <li class="mm-my-children__row">
                           <span>{{ term.examTermName }} <span class="mm-my-children__meta">({{ term.academicYear }})</span></span>
                           <span class="mm-my-children__meta" i18n="@@myChildren.resultsTotal">Total {{ term.total }} of {{ term.maximum }}, {{ percentage(term.percentage) }}</span>
+                          <button mat-stroked-button type="button" (click)="downloadResult(term)" i18n="@@myChildren.downloadResult">Download report card PDF</button>
                         </li>
                         @for (subject of term.subjects; track subject.subject) {
                           <li class="mm-my-children__row mm-my-children__row--sub">
@@ -116,6 +117,9 @@
                         }
                       }
                     </ul>
+                    @if (resultPdfError(); as message) {
+                      <p role="alert" class="mm-my-children__meta">{{ message }}</p>
+                    }
                   }
                 } @else {
                   <app-loading-state />
