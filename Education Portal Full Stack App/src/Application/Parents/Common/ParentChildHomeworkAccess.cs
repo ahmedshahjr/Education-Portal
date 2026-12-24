@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Homework.Common;
 
 namespace EducationPortal.Application.Parents.Common;
 
@@ -26,16 +27,7 @@ internal static class ParentChildHomeworkAccess
         await ParentChildren.RequireAcademicLinkAsync(context, parentId, studentId, cancellationToken);
 
         var assignmentId = await context.Assignments.ResolveIdAsync(assignmentPublicId, cancellationToken);
-        var classOfferingId = await context.Assignments
-            .Where(a => a.Id == assignmentId)
-            .Join(context.Courses, a => a.CourseId, c => c.Id, (a, c) => c.ClassOfferingId)
-            .SingleAsync(cancellationToken);
-        var enrolled = await context.Enrolments.AnyAsync(
-            e => e.StudentUserDetailsId == studentId && e.ClassOfferingId == classOfferingId, cancellationToken);
-        if (!enrolled)
-        {
-            throw new ForbiddenAccessException();
-        }
+        await HomeworkEnrolment.RequireEnrolledAsync(context, studentId, assignmentId, cancellationToken);
 
         return (studentId, assignmentId);
     }

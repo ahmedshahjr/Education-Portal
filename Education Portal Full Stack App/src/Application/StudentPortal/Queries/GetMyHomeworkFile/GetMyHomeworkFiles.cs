@@ -40,16 +40,7 @@ public class GetMyHomeworkFilesQueryHandler
         var assignment = await _context.Assignments.SingleAsync(a => a.Id == assignmentId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(assignment.CampusId, ModuleCode.Lms, AccessRight.View, cancellationToken);
 
-        var classOfferingId = await _context.Courses
-            .Where(c => c.Id == assignment.CourseId)
-            .Select(c => c.ClassOfferingId)
-            .SingleAsync(cancellationToken);
-        var enrolled = await _context.Enrolments.AnyAsync(
-            e => e.StudentUserDetailsId == personId && e.ClassOfferingId == classOfferingId, cancellationToken);
-        if (!enrolled)
-        {
-            throw new ForbiddenAccessException();
-        }
+        await HomeworkEnrolment.RequireEnrolledAsync(_context, personId, assignmentId, cancellationToken);
 
         return await SubmittedFiles.ListAsync(_context, personId, assignmentId, cancellationToken);
     }
