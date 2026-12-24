@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
@@ -14,6 +15,7 @@ import {
   ClassOfferingsClient,
   EnrolmentsClient,
   EnrolmentStatus,
+  FinalExamResult,
   PromoteStudentsCommand,
   PromotionDecision,
   PromotionDecisionItem,
@@ -34,6 +36,8 @@ interface PromotionRow {
   readonly lastName: string;
   readonly rollNumber: string;
   readonly choice: PromotionChoice;
+  readonly finalResult: FinalExamResult;
+  readonly status: EnrolmentStatus;
 }
 
 /**
@@ -43,7 +47,7 @@ interface PromotionRow {
  */
 @Component({
   selector: 'app-year-end-promotions-page',
-  imports: [PageHeaderComponent, MatCardModule, MatFormFieldModule, MatSelectModule, MatButtonModule],
+  imports: [PageHeaderComponent, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatButtonModule],
   templateUrl: './year-end-promotions.page.html',
   styleUrl: './year-end-promotions.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +79,8 @@ export class YearEndPromotionsPage {
   protected readonly promoteToId = signal<string | null>(null);
   protected readonly repeatInId = signal<string | null>(null);
   protected readonly rows = signal<readonly PromotionRow[]>([]);
+  /** Whether the source academic year becomes read only when the promotion is saved (EDP-38). */
+  protected readonly closeSourceYear = signal(false);
   protected readonly result = signal<PromotionResultDto | null>(null);
   protected readonly loadError = signal<string | null>(null);
 
@@ -133,6 +139,8 @@ export class YearEndPromotionsPage {
               lastName: e.lastName,
               rollNumber: e.rollNumber ?? '',
               choice: 'Promote' as PromotionChoice,
+              finalResult: e.finalResult,
+              status: e.status,
             })),
         ),
       error: (error: unknown) => this.toast.error(error),
@@ -155,6 +163,7 @@ export class YearEndPromotionsPage {
       promoteToClassOfferingId: this.promoteToId()!,
       repeatInClassOfferingId: this.repeatInId() ?? undefined,
       decisions,
+      closeSourceYear: this.closeSourceYear(),
     });
     this.enrolments.promoteStudents(command).subscribe({
       next: (summary) => {
@@ -167,6 +176,32 @@ export class YearEndPromotionsPage {
   }
 
   /** The class a student lands in with this decision: the next-year class, the repeat class, or none when they graduate. */
+  /** The label of a student's result over the approved papers of the class (EDP-38). */
+  protected resultLabel(result: FinalExamResult): string {
+    switch (result) {
+      case FinalExamResult.Pass:
+        return $localize`:@@yearEnd.resultPass:Pass`;
+      case FinalExamResult.Fail:
+        return $localize`:@@yearEnd.resultFail:Fail`;
+      default:
+        return $localize`:@@yearEnd.resultPending:Pending`;
+    }
+  }
+
+  /** The label of an enrolment's status. The screen lists active enrolments only. */
+  protected statusLabel(status: EnrolmentStatus): string {
+    switch (status) {
+      case EnrolmentStatus.Active:
+        return $localize`:@@yearEnd.statusActive:Active`;
+      case EnrolmentStatus.Completed:
+        return $localize`:@@yearEnd.statusCompleted:Completed`;
+      case EnrolmentStatus.Graduated:
+        return $localize`:@@yearEnd.statusGraduated:Graduated`;
+      default:
+        return '';
+    }
+  }
+
   protected targetLabel(choice: PromotionChoice): string {
     if (choice === 'Promote') {
       return this.promoteTo() ? this.classLabel(this.promoteTo()!) : '';

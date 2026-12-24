@@ -130,3 +130,38 @@
     </mat-card-content>
   </mat-card>
 }
+
+@if (hrOn) {
+  <mat-card>
+    <mat-card-content>
+      <h2 class="mm-my-day__heading" i18n="@@myTeachingDay.balance.heading">My leave balance</h2>
+      @if (balanceError(); as message) {
+        <p class="mm-my-day__error" role="alert">{{ message }}</p>
+      } @else if (balance(); as rows) {
+        <table class="mm-my-day__balance" aria-describedby="my-balance-caption">
+          <caption id="my-balance-caption" class="mm-my-day__caption" i18n="@@staffLeave.balance.caption">Allowance, days used and days left by leave type</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@staffLeave.balance.col.type">Leave type</th>
+              <th scope="col" i18n="@@staffLeave.balance.col.allowance">Allowance</th>
+              <th scope="col" i18n="@@staffLeave.balance.col.used">Used</th>
+              <th scope="col" i18n="@@staffLeave.balance.col.remaining">Left</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of rows; track b.type) {
+              <tr>
+                <td>{{ typeLabel(b.type) }}</td>
+                <td>{{ b.allowance ?? '—' }}</td>
+                <td>{{ b.used }}</td>
+                <td>{{ b.remaining ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <app-loading-state />
+      }
+    </mat-card-content>
+  </mat-card>
+}

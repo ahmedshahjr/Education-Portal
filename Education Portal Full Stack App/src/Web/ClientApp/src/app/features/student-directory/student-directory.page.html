@@ -109,6 +109,10 @@
     <mat-card-content>
       <h3 class="mm-students__subheading" i18n="@@students.statusHeading">Change status</h3>
 
+      @if (!hasLeft()) {
+        <app-student-leaving-clearance [clearance]="clearance()" [loadError]="clearanceError()" />
+      }
+
       @if (hasLeft()) {
         <p class="mm-students__hint" i18n="@@students.leftNote">This student has left the school. The record is kept.</p>
       } @else if (allowedTargets().length) {
@@ -149,10 +153,18 @@
           }
 
           <div class="mm-students__actions">
-            <button mat-flat-button type="submit" [disabled]="statusBusy()" i18n="@@students.changeStatus">Change status</button>
+            <button mat-flat-button type="submit" [disabled]="statusBusy() || blockedFromLeaving()" i18n="@@students.changeStatus">Change status</button>
           </div>
         </form>
       }
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (profile(); as p) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <app-student-transfer-certificates [studentId]="p.id" />
     </mat-card-content>
   </mat-card>
 }
