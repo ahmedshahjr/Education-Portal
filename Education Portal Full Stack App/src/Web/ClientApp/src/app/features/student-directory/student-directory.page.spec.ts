@@ -42,6 +42,9 @@ const profile = {
   guardianPhone: '+923001234567',
   admissionDate: '2026-12-17',
   enrolments: [{ classOfferingId: 'co-1', campusId: 'campus-1', level: 'Class1', academicYear: '2026-27' }],
+  householdCode: null,
+  guardians: [],
+  statusHistory: [],
 };
 
 const setup = (campusId = 'campus-1') => {
@@ -170,6 +173,48 @@ describe('StudentDirectoryPage', () => {
         .forEach((r) => r.flush(json(r.request.url === '/api/Students/stu-1' ? profile : [student])));
       http.verify();
     });
+  });
+
+  it('shows the household, the guardians with their flags and the status history', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+
+    fixture.componentInstance['open']({
+      id: 'stu-1',
+      name: 'Ali Khan',
+      classApplied: 'Class 1',
+      admissionDate: '2026-12-17',
+      guardianPhone: '+923001234567',
+    });
+    http.expectOne('/api/Students/stu-1').flush(
+      json({
+        ...profile,
+        householdCode: 'HH-360',
+        guardians: [
+          {
+            guardianId: 'par-1',
+            name: 'Hina Khan',
+            phone: '+15555550111',
+            hasLegalCustody: true,
+            canCollectStudent: false,
+            receivesAcademicNotices: true,
+            receivesFinancialNotices: true,
+          },
+        ],
+        statusHistory: [{ from: 'Active', to: 'Suspended', reason: 'Fee dispute', effectiveDate: '2026-12-20' }],
+      }),
+    );
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text: string = fixture.nativeElement.textContent;
+      expect(text).toContain('HH-360');
+      expect(text).toContain('Hina Khan');
+      expect(text).toContain('Fee dispute');
+    });
+    http.verify();
   });
 
   it('selects the campus that the dashboard drill-down names', () => {
