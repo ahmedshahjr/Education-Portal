@@ -9,6 +9,7 @@ import { HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSumm
 import { DayLessonsComponent } from './day-lessons.component';
 import { HomeroomLeaveComponent } from './homeroom-leave/homeroom-leave.component';
 import { MySelfServiceComponent } from './my-self-service.component';
+import { MyHomeworkQueueComponent } from './my-homework-queue.component';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { MyDailyRegisterRow, MyTeachingDayApi } from './my-teaching-day.api';
 import { leaveTypeLabel } from '../../shared/labels/hr-labels';
@@ -19,7 +20,7 @@ import { leaveTypeLabel } from '../../shared/labels/hr-labels';
  */
 @Component({
   selector: 'app-my-teaching-day-page',
-  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent, HomeroomLeaveComponent],
+  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent, MyHomeworkQueueComponent, HomeroomLeaveComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-teaching-day.page.html',
   styleUrl: './my-teaching-day.page.css',
@@ -48,6 +49,9 @@ export class MyTeachingDayPage {
 
   /** Whether the school has the HR and payroll module, so the self-service leave balance is shown. */
   protected readonly hrOn = this.modules.isEnabled(MODULE_CODES.hrPayroll);
+
+  /** Whether the school has the LMS module, so the homework queue is shown (EDP-18). */
+  protected readonly lmsOn = this.modules.isEnabled(MODULE_CODES.lms);
   private readonly leave = inject(LeaveClient);
   /** The signed-in teacher's own leave balance for the current year (EDP-63, Self-Service). */
   protected readonly balance = signal<readonly LeaveBalanceDto[] | null>(null);

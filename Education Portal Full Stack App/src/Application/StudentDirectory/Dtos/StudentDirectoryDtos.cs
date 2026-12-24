@@ -48,9 +48,16 @@ public sealed record StudentGuardianDto(
 /// <summary>One change of the student's status, with its reason and the day it took effect (EDP-30).</summary>
 public sealed record StudentStatusHistoryDto(StudentStatus From, StudentStatus To, string Reason, DateOnly EffectiveDate);
 
-/// <summary>One enrolment of a student: the class offering and its campus.</summary>
+/// <summary>
+/// One enrolment of a student: the class offering, its campus and where it stands (EDP-30). PreviousLevel and
+/// PreviousAcademicYear name the class the student continued from at a year-end promotion (EDP-38), and are null when
+/// there was none or the user may not see that class's campus.
+/// </summary>
 public sealed record StudentEnrolmentDto(
     Guid ClassOfferingId,
     Guid CampusId,
     ClassLevel Level,
-    string AcademicYear);
+    string AcademicYear,
+    EnrolmentStatus Status,
+    ClassLevel? PreviousLevel,
+    string? PreviousAcademicYear);

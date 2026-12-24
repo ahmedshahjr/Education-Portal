@@ -20,6 +20,7 @@ import { StudentTransferCertificatesComponent } from './student-transfer-certifi
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import {
   ChangeStudentStatusCommand,
+  EnrolmentStatus,
   StudentDirectoryItemDto,
   StudentEnrolmentDto,
   StudentGuardianDto,
@@ -153,6 +154,11 @@ export class StudentDirectoryPage {
     { key: 'level', header: $localize`:@@students.colLevel:Level`, valueFn: (e) => e.level },
   ];
 
+  /** The student's enrolments in school-year order, oldest first, for the history timeline. */
+  protected readonly timeline = computed(() =>
+    [...(this.profile()?.enrolments ?? [])].sort((a, b) => a.academicYear.localeCompare(b.academicYear)),
+  );
+
   protected readonly guardianColumns: DataTableColumn<StudentGuardianDto>[] = [
     { key: 'name', header: $localize`:@@students.colGuardian:Guardian`, valueFn: (g) => g.name },
     { key: 'phone', header: $localize`:@@students.colPhone:Phone`, valueFn: (g) => g.phone },
@@ -203,6 +209,18 @@ export class StudentDirectoryPage {
   /** The status name shown in a select, translated (the enum names are sent by the API). */
   protected yesNo(value: boolean): string {
     return value ? $localize`:@@students.flagYes:Yes` : $localize`:@@students.flagNo:No`;
+  }
+
+  /** The enrolment's place in its school year, shown in the enrolment history (EDP-38 statuses). */
+  protected enrolmentStatusLabel(status: EnrolmentStatus): string {
+    switch (status) {
+      case EnrolmentStatus.Active:
+        return $localize`:@@students.enrolmentActive:In class`;
+      case EnrolmentStatus.Completed:
+        return $localize`:@@students.enrolmentCompleted:Moved on`;
+      case EnrolmentStatus.Graduated:
+        return $localize`:@@students.enrolmentGraduated:Graduated`;
+    }
   }
 
   protected statusLabel(status: StudentStatus): string {
