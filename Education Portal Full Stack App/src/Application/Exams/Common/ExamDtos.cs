@@ -9,6 +9,7 @@ public sealed record ExamTermDto(Guid Id, string Name, string AcademicYear, Guid
 public sealed record MarkSheetSummaryDto(
     Guid PaperId,
     Guid AssessmentId,
+    Guid ExamTermId,
     string CourseName,
     DateOnly PaperDate,
     decimal MaximumMarks,

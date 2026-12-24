@@ -40,6 +40,7 @@ public class GetMarkSheetsQueryHandler
             select new MarkSheetSummaryDto(
                 paper.PublicId,
                 assessment.PublicId,
+                term.PublicId,
                 course.Name,
                 paper.PaperDate,
                 assessment.MaximumScore,

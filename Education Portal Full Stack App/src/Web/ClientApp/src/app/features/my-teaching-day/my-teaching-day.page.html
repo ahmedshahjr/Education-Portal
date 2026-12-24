@@ -59,6 +59,9 @@
                 <span class="mm-my-day__course">{{ sheet.courseName }}</span>
                 <span class="mm-my-day__time">{{ paperDay(sheet) }}</span>
                 <span class="mm-my-day__room">{{ statusLabel(sheet.status) }}</span>
+                @if (canOpenSheets) {
+                  <a mat-stroked-button [routerLink]="['/exam-terms', sheet.examTermId, 'mark-sheets', sheet.paperId]" i18n="@@myTeachingDay.sheetOpen">Open mark sheet</a>
+                }
                 @if (sheet.returnRemarks) {
                   <span class="mm-my-day__remarks">{{ sheet.returnRemarks }}</span>
                 }

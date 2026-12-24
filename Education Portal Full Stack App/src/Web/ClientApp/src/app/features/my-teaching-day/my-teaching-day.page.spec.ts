@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
+import { RightsService } from '../../core/rights/rights.service';
+import { moduleRights } from '../../shared/testing/http-test-helpers';
 import { API_BASE_URL } from '../../web-api-client';
 import { MyTeachingDayPage } from './my-teaching-day.page';
 import { answerWhenRequested } from '../../shared/testing/hr-page-test-helpers';
@@ -211,6 +213,61 @@ describe('MyTeachingDayPage', () => {
     });
 
     expect(element.querySelector('a[href*="/attendance?mine=1"]')).not.toBeNull();
+  });
+
+  it('marks a lesson I cover as a substitute cover and shows its class and year', async () => {
+    const { element, fixture, http } = await renderWithModules([]);
+    answerLessons(http, [
+      {
+        id: LESSON,
+        courseId: COURSE,
+        courseName: 'Physics 9A',
+        day: 'Friday',
+        start: '08:00:00',
+        end: '08:45:00',
+        campusId: 'north',
+        level: 'Class1',
+        academicYear: '2026-27',
+        isSubstituteCover: true,
+      },
+    ]);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Substitute cover');
+    });
+
+    expect(element.textContent).toContain('Class 1, 2026-27');
+  });
+
+  it('opens each mark sheet in its entry grid, when I may view exams', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
+    });
+    const modules = TestBed.inject(ModulesService);
+    const http = TestBed.inject(HttpTestingController);
+    modules.load().subscribe();
+    http
+      .expectOne((r) => r.url.endsWith('/api/Modules/enabled'))
+      .flush(new Blob([JSON.stringify(['Exams', 'Timetable'])], { type: 'application/json' }));
+    await vi.waitFor(() => expect(modules.isEnabled(MODULE_CODES.exams)).toBe(true));
+    const rights = TestBed.inject(RightsService);
+    rights.load().subscribe();
+    http.expectOne('/api/Users/me/rights').flush(new Blob([JSON.stringify(moduleRights('Exams', 'View'))], { type: 'application/json' }));
+    await vi.waitFor(() => expect(rights.loaded()).toBe(true));
+    const fixture = TestBed.createComponent(MyTeachingDayPage);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/TeacherPortal/my-day')).flush(json([]));
+    answerExamTerms(http, []);
+    http.expectOne('/api/TeacherPortal/my-mark-sheets').flush(
+      json([
+        { paperId: 'p1', assessmentId: 'a1', examTermId: 'term-1', courseName: 'Physics 9A', paperDate: '2027-01-10', maximumMarks: 100, passingMarks: 40, status: 'ReturnedForCorrection', returnRemarks: 'Recheck Sara' },
+      ])
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('a[href*="/exam-terms/term-1/mark-sheets/p1"]')).not.toBeNull();
+    });
   });
 
   it('lists each of my courses with its register state today, when the Attendance module is on', async () => {

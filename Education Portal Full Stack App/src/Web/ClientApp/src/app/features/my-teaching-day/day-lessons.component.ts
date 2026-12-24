@@ -5,7 +5,11 @@ import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
-import { TimetableSlotDto } from '../../web-api-client';
+import { classLevelLabel } from '../school-page/school-page.labels';
+import { ClassLevel, TimetableSlotDto } from '../../web-api-client';
+
+/** A lesson row: a timetable slot, plus the cover and class fields that My Teaching Day adds (absent on other screens). */
+export type DayLesson = Pick<TimetableSlotDto, 'id' | 'courseId' | 'courseName' | 'start' | 'end' | 'room' | 'campusId'> & { isSubstituteCover?: boolean; level?: ClassLevel; academicYear?: string };
 
 /** One day's lessons as a list, with its loading, empty and error states. The page supplies the load. */
 @Component({
@@ -17,7 +21,7 @@ import { TimetableSlotDto } from '../../web-api-client';
 })
 export class DayLessonsComponent implements OnInit, OnChanges {
   /** Loads the day's lessons. Called on start and again on Try again. */
-  readonly source = input.required<() => Observable<TimetableSlotDto[]>>();
+  readonly source = input.required<() => Observable<DayLesson[]>>();
 
   /** Changing this key (the day or the campus filter) loads the lessons again. */
   readonly reloadKey = input<string>('');
@@ -31,7 +35,8 @@ export class DayLessonsComponent implements OnInit, OnChanges {
   /** Whether the LMS module is on, so each lesson offers Open homework with its course. */
   readonly homeworkOn = input(false);
 
-  protected readonly lessons = signal<readonly TimetableSlotDto[] | null>(null);
+  protected readonly lessons = signal<readonly DayLesson[] | null>(null);
+  protected readonly levelLabel = classLevelLabel;
   protected readonly loadError = signal<string | null>(null);
 
   ngOnInit(): void {

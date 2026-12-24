@@ -57,6 +57,7 @@ public class GetMyMarkSheetsQueryHandler
             select new MarkSheetSummaryDto(
                 paper.PublicId,
                 assessment.PublicId,
+                _context.ExamTerms.Where(t => t.Id == paper.ExamTermId).Select(t => t.PublicId).First(),
                 course.Name,
                 paper.PaperDate,
                 assessment.MaximumScore,
