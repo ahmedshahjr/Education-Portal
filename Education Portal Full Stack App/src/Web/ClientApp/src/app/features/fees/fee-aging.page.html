@@ -10,6 +10,21 @@
         </mat-select>
       </mat-form-field>
 
+      <mat-form-field appearance="outline" class="fee-aging__section">
+        <mat-label i18n="@@fees.aging.section">Section</mat-label>
+        <input matInput [value]="sectionName()" [attr.maxlength]="maxSection" (change)="selectSection($any($event.target).value)" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="fee-aging__bucket-filter">
+        <mat-label i18n="@@fees.aging.bucket">Bucket</mat-label>
+        <mat-select [value]="bucket()" (selectionChange)="selectBucket($event.value)">
+          <mat-option [value]="null" i18n="@@fees.aging.allBuckets">All buckets</mat-option>
+          @for (code of buckets; track code) {
+            <mat-option [value]="code">{{ bucketLabelFor(code) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
       @if (campusId() !== null) {
         <a mat-stroked-button class="fee-aging__export" [href]="exportUrl()" download i18n="@@fees.aging.export">Export CSV</a>
       }
@@ -40,7 +55,7 @@
         [data]="report()?.rows ?? []"
         [columns]="columns"
         [loading]="report() === null"
-        searchPlaceholder="Search overdue invoices..."
+        searchPlaceholder="Search students..."
         i18n-searchPlaceholder="@@fees.aging.search"
         emptyTitle="No overdue balances"
         i18n-emptyTitle="@@fees.aging.none"

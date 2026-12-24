@@ -5,7 +5,7 @@ import { configureStudentPortalTesting, expectScreenToShow, jsonBody } from '../
 import { StudentAttendancePage } from './student-attendance.page';
 
 describe('StudentAttendancePage', () => {
-  it('shows each course with its counts and attendance percentage', async () => {
+  it('shows each section with its counts and attendance percentage', async () => {
     configureStudentPortalTesting();
     const fixture = TestBed.createComponent(StudentAttendancePage);
     const http = TestBed.inject(HttpTestingController);
@@ -13,14 +13,14 @@ describe('StudentAttendancePage', () => {
     http.expectOne('/api/StudentPortal/me/attendance').flush(
       jsonBody([
         {
-          courseId: '0190f3a0-0000-7000-8000-000000000002',
-          courseName: 'Math',
+          sectionId: '0190f3a0-0000-7000-8000-000000000002',
+          sectionName: 'Grade 5 - A',
           counts: { present: 8, absent: 2, late: 0, excused: 1, halfDay: 0, percentage: 80 },
         },
       ])
     );
 
-    await expectScreenToShow(fixture, 'Math');
+    await expectScreenToShow(fixture, 'Grade 5 - A');
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain('80%');
     expect(element.querySelector('table')).not.toBeNull();

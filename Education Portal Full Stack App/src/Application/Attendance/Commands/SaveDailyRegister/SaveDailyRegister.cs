@@ -19,8 +19,8 @@ namespace EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 public sealed record AttendanceMarkInput(Guid StudentId, AttendanceStatus Status, string? Remarks);
 
 /// <summary>
-/// Saves the daily register of a course for a day (EDP-33). The marks must cover the whole active roll of the class, each student
-/// once; the register is created on the first save and updated after. The course's teacher (or an administrator) saves it, the
+/// Saves the daily register of a section for a day (EDP-33). The marks must cover the whole active roll of the section, each student
+/// once; the register is created on the first save and updated after. A teacher assigned to the section (or an administrator) saves it, the
 /// date is not in the future, and the period lock of the campus is respected. A student marked Absent queues an absence alert for
 /// each guardian with academic notices on, once per student, guardian and day. Needs the Attendance module and the Create right
 /// (Edit to change a register that exists).
@@ -28,7 +28,7 @@ public sealed record AttendanceMarkInput(Guid StudentId, AttendanceStatus Status
 [Authorize(Module = ModuleCode.Attendance, Right = AccessRight.Create)]
 public record SaveDailyRegisterCommand
 {
-    public Guid CourseId { get; init; }
+    public Guid SectionId { get; init; }
 
     public DateOnly Date { get; init; }
 
@@ -42,7 +42,7 @@ public class SaveDailyRegisterCommandValidator : AbstractValidator<SaveDailyRegi
 {
     public SaveDailyRegisterCommandValidator()
     {
-        RuleFor(c => c.CourseId).NotEmpty();
+        RuleFor(c => c.SectionId).NotEmpty();
         RuleFor(c => c.Marks).NotEmpty();
         RuleForEach(c => c.Marks).ChildRules(mark =>
         {
@@ -83,27 +83,27 @@ public class SaveDailyRegisterCommandHandler
     {
         var schoolId = _tenant.SchoolId;
 
-        var courseId = await _context.Courses.ResolveIdAsync(request.CourseId, cancellationToken);
-        var course = await _context.Courses.AsNoTracking()
-            .Where(c => c.Id == courseId)
-            .Select(c => new { c.ClassOfferingId, c.TeacherUserDetailsId, c.CampusId })
+        var sectionId = await _context.Sections.ResolveIdAsync(request.SectionId, cancellationToken);
+        var section = await _context.Sections.AsNoTracking()
+            .Where(s => s.Id == sectionId)
+            .Select(s => new { s.CampusId })
             .SingleAsync(cancellationToken);
-        await RegisterTeachingRules.EnsureCanRegisterAsync(_context, _identityService, _user, course.TeacherUserDetailsId, course.ClassOfferingId, cancellationToken);
-        await _campusAccess.EnsureCampusAsync(course.CampusId, ModuleCode.Attendance, AccessRight.Create, cancellationToken);
+        await RegisterTeachingRules.EnsureCanRegisterAsync(_context, _identityService, _user, sectionId, cancellationToken);
+        await _campusAccess.EnsureCampusAsync(section.CampusId, ModuleCode.Attendance, AccessRight.Create, cancellationToken);
 
         if (request.Date > DataLockRules.Today(_clock))
         {
             throw CalendarRules.Invalid(nameof(request.Date), ValidationMessages.AttendanceDateInFuture);
         }
 
-        await DataLockRules.EnsureOpenAsync(_context, _clock, course.CampusId, DataLockSection.AttendanceStudentDaily, request.Date, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _clock, section.CampusId, DataLockSection.AttendanceStudentDaily, request.Date, cancellationToken);
 
-        var roster = await AttendanceRoster.ActiveStudents(_context, course.ClassOfferingId).ToListAsync(cancellationToken);
+        var roster = await AttendanceRoster.ActiveStudents(_context, sectionId).ToListAsync(cancellationToken);
         var rosterByPublicId = roster.ToDictionary(r => r.PublicId);
         var submitted = request.Marks.Select(m => m.StudentId).ToList();
         if (submitted.Any(id => !rosterByPublicId.ContainsKey(id)))
         {
-            throw CalendarRules.Invalid(nameof(request.Marks), ValidationMessages.StudentNotInCourseClass);
+            throw CalendarRules.Invalid(nameof(request.Marks), ValidationMessages.SectionStudentNotEnrolled);
         }
 
         if (submitted.Distinct().Count() != submitted.Count)
@@ -117,15 +117,15 @@ public class SaveDailyRegisterCommandHandler
         }
 
         var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty);
-        var campusId = course.CampusId;
+        var campusId = section.CampusId;
         var date = request.Date;
 
         return await _context.ExecuteInTransactionAsync(async token =>
         {
-            var register = await _context.AttendanceRegisters.FirstOrDefaultAsync(r => r.CourseId == courseId && r.Date == date, token);
+            var register = await _context.AttendanceRegisters.FirstOrDefaultAsync(r => r.SectionId == sectionId && r.Date == date, token);
             if (register is null)
             {
-                register = AttendanceRegister.Create(schoolId, campusId, courseId, date, personId);
+                register = AttendanceRegister.Create(schoolId, campusId, sectionId, date, personId);
                 _context.AttendanceRegisters.Add(register);
             }
             else

@@ -4,7 +4,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { MyCourseAttendanceDto, StudentPortalClient } from '../../web-api-client';
+import { MySectionAttendanceDto, StudentPortalClient } from '../../web-api-client';
 
 /**
  * The signed-in student's own attendance per course (EDP-64). The server returns only the student's own marks from the saved
@@ -20,7 +20,7 @@ import { MyCourseAttendanceDto, StudentPortalClient } from '../../web-api-client
 export class StudentAttendancePage {
   private readonly studentPortal = inject(StudentPortalClient);
 
-  protected readonly courses = signal<readonly MyCourseAttendanceDto[] | null>(null);
+  protected readonly courses = signal<readonly MySectionAttendanceDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
 
   constructor() {

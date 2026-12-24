@@ -67,7 +67,7 @@ public class ParentsController(
     [HttpGet("me/children/{studentId:guid}/attendance")]
     [EndpointSummary("My child's attendance per course")]
     [EndpointDescription("Returns one linked child's attendance counts per course. Refused with 403 unless the parent is linked to the child with academic notices on. Read only. Needs the Attendance module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<MyCourseAttendanceDto>>> GetMyChildAttendance(Guid studentId, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<MySectionAttendanceDto>>> GetMyChildAttendance(Guid studentId, CancellationToken cancellationToken)
     {
         var query = new GetMyChildAttendanceQuery { StudentId = studentId };
         await rules.CheckAsync(query, cancellationToken);

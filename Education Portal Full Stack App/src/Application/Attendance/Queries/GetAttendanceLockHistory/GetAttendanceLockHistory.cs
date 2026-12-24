@@ -12,21 +12,21 @@ public sealed record AttendanceLockChangeDto(
     DateTimeOffset ChangedAt,
     Guid CampusId,
     string CampusName,
-    Guid CourseId,
-    string CourseName,
+    Guid SectionId,
+    string SectionName,
     DateOnly Date,
     bool Locked,
     string? Reason,
     string? ChangedBy);
 
 /// <summary>
-/// The lock history of the saved registers (EDP-34), newest first. Optionally for one course. A user sees the changes of the
-/// campuses they are assigned to; a teacher sees only those of their own courses. Needs the Attendance module and the View right.
+/// The lock history of the saved registers (EDP-34), newest first. Optionally for one section. A user sees the changes of the
+/// campuses they are assigned to; a teacher sees only those of their own sections. Needs the Attendance module and the View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Attendance, Right = AccessRight.View)]
 public record GetAttendanceLockHistoryQuery
 {
-    public Guid? CourseId { get; init; }
+    public Guid? SectionId { get; init; }
 }
 
 public class GetAttendanceLockHistoryQueryHandler
@@ -50,25 +50,25 @@ public class GetAttendanceLockHistoryQueryHandler
 
     public async Task<IReadOnlyList<AttendanceLockChangeDto>> Handle(GetAttendanceLockHistoryQuery request, CancellationToken cancellationToken)
     {
-        var courseId = request.CourseId is { } coursePublicId
-            ? await _context.Courses.ResolveIdAsync(coursePublicId, cancellationToken)
+        var sectionId = request.SectionId is { } sectionPublicId
+            ? await _context.Sections.ResolveIdAsync(sectionPublicId, cancellationToken)
             : (int?)null;
         var allowedCampuses = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Attendance, AccessRight.View, cancellationToken);
         var allowedIds = allowedCampuses?.ToList();
 
         var changes = from change in _context.AttendanceRegisterLockChanges.AsNoTracking()
                       join register in _context.AttendanceRegisters.AsNoTracking() on change.RegisterId equals register.Id
-                      join course in _context.Courses.AsNoTracking() on register.CourseId equals course.Id
+                      join section in _context.Sections.AsNoTracking() on register.SectionId equals section.Id
                       join campus in _context.Campuses.AsNoTracking() on change.CampusId equals campus.Id
                       where (allowedIds == null || allowedIds.Contains(change.CampusId))
-                          && (courseId == null || register.CourseId == courseId)
-                      select new { change, register.Date, course, campus };
+                          && (sectionId == null || register.SectionId == sectionId)
+                      select new { change, register.Date, section, campus };
 
         if (!CourseOwnership.IsAdministrator(_user))
         {
-            // A teacher sees only the changes of the courses they teach. A user without a person record sees none.
+            // A teacher sees only the changes of the sections they are assigned to. A user without a person record sees none.
             var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty) ?? -1;
-            changes = changes.Where(c => c.course.TeacherUserDetailsId == personId);
+            changes = changes.Where(c => _context.TeacherSectionAssignments.Any(t => t.SectionId == c.section.Id && t.TeacherUserDetailsId == personId));
         }
 
         var rows = await changes
@@ -87,8 +87,8 @@ public class GetAttendanceLockHistoryQueryHandler
             r.change.ChangedAt,
             r.campus.PublicId,
             r.campus.Name,
-            r.course.PublicId,
-            r.course.Name,
+            r.section.PublicId,
+            r.section.Name,
             r.Date,
             r.change.Locked,
             r.change.Reason,

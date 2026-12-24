@@ -18,7 +18,7 @@ const summaries = [
 ];
 
 const attendanceAli = [
-  { courseId: 'k-1', courseName: 'Math', counts: { present: 8, absent: 1, late: 0, excused: 1, halfDay: 0, percentage: 90 } },
+  { sectionId: 'k-1', sectionName: 'Math', counts: { present: 8, absent: 1, late: 0, excused: 1, halfDay: 0, percentage: 90 } },
 ];
 
 const feesAli = {

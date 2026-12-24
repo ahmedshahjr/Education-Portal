@@ -874,7 +874,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("CampusId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("CourseId")
+                    b.Property<int?>("CourseId")
                         .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("Created")
@@ -910,6 +910,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("SectionId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("TenantId")
                         .HasColumnType("integer");
 
@@ -925,10 +928,17 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("MarkedByUserDetailsId");
 
+                    b.HasIndex("SectionId");
+
                     b.HasIndex("TenantId", "SchoolId");
 
                     b.HasIndex("SchoolId", "CourseId", "Date")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"CourseId\" IS NOT NULL");
+
+                    b.HasIndex("SchoolId", "SectionId", "Date")
+                        .IsUnique()
+                        .HasFilter("\"SectionId\" IS NOT NULL");
 
                     b.ToTable("AttendanceRegisters", "attendance");
                 });
@@ -6288,6 +6298,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<string>("LastModifiedBy")
                         .HasColumnType("text");
+
+                    b.Property<decimal>("MonthlyFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -13304,8 +13318,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasOne("EducationPortal.Domain.Entities.Course", null)
                         .WithMany()
                         .HasForeignKey("CourseId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
                         .WithMany()
@@ -13315,6 +13328,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
                         .WithMany()
                         .HasForeignKey("MarkedByUserDetailsId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("EducationPortal.Domain.Entities.Section", null)
+                        .WithMany()
+                        .HasForeignKey("SectionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.Tenant", null)

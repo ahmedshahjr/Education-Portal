@@ -9,12 +9,17 @@ public class AttendanceRegisterConfiguration : IEntityTypeConfiguration<Attendan
     public void Configure(EntityTypeBuilder<AttendanceRegister> builder)
     {
         builder.HasOne<Course>().WithMany().HasForeignKey(r => r.CourseId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Section>().WithMany().HasForeignKey(r => r.SectionId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Campus>().WithMany().HasForeignKey(r => r.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UserDetails>().WithMany().HasForeignKey(r => r.MarkedByUserDetailsId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UserDetails>().WithMany().HasForeignKey(r => r.LockedByUserDetailsId).OnDelete(DeleteBehavior.Restrict);
 
-        // One register per course and day (EDP-33): a second save updates the first one.
-        builder.HasIndex(r => new { r.SchoolId, r.CourseId, r.Date }).IsUnique();
+        // One register per section and day (EDP-33): a second save updates the first one. Registers saved before sections have no
+        // section, so the index covers only the rows that have one.
+        builder.HasIndex(r => new { r.SchoolId, r.SectionId, r.Date }).IsUnique().HasFilter("\"SectionId\" IS NOT NULL");
+
+        // Registers saved before sections are still unique per course and day.
+        builder.HasIndex(r => new { r.SchoolId, r.CourseId, r.Date }).IsUnique().HasFilter("\"CourseId\" IS NOT NULL");
     }
 }
 

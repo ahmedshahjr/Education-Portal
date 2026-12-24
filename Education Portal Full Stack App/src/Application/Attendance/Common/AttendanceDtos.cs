@@ -19,12 +19,12 @@ public sealed record AttendanceCountsDto(int Present, int Absent, int Late, int 
 }
 
 /// <summary>One student on the roll of a register. Students not yet saved show <see cref="AttendanceStatus.Present"/>.</summary>
-public sealed record RosterStudentDto(Guid StudentId, string Name, AttendanceStatus Status, string? Remarks);
+public sealed record RosterStudentDto(Guid StudentId, string Name, AttendanceStatus Status, string? Remarks, bool OnApprovedLeave = false);
 
-/// <summary>The daily register of a course on a day, with its roll.</summary>
+/// <summary>The daily register of a section on a day, with its roll.</summary>
 public sealed record DailyRegisterDto(
-    Guid CourseId,
-    string CourseName,
+    Guid SectionId,
+    string SectionName,
     Guid CampusId,
     DateOnly Date,
     Guid? RegisterId,
@@ -32,13 +32,14 @@ public sealed record DailyRegisterDto(
     bool Locked,
     bool RegisterLocked,
     IReadOnlyList<RosterStudentDto> Students,
-    AttendanceCountsDto Counts);
+    AttendanceCountsDto Counts,
+    string? HolidayTitle = null);
 
 /// <summary>A saved register in a list.</summary>
 public sealed record AttendanceRegisterSummaryDto(
     Guid RegisterId,
-    Guid CourseId,
-    string CourseName,
+    Guid SectionId,
+    string SectionName,
     Guid CampusId,
     DateOnly Date,
     AttendanceCountsDto Counts);

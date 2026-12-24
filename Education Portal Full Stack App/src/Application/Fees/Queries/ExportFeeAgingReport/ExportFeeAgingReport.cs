@@ -17,6 +17,10 @@ namespace EducationPortal.Application.Fees.Queries.ExportFeeAgingReport;
 public record ExportFeeAgingReportQuery
 {
     public Guid? CampusId { get; init; }
+
+    public string? Section { get; init; }
+
+    public string? Bucket { get; init; }
 }
 
 public class ExportFeeAgingReportQueryHandler
@@ -39,24 +43,27 @@ public class ExportFeeAgingReportQueryHandler
             ? await _context.Campuses.ResolveIdAsync(publicId, cancellationToken)
             : null;
 
-        var report = await FeeAgingReportBuilder.BuildAsync(_context, allowed, campusId, DataLockRules.Today(_clock), cancellationToken);
+        var report = await FeeAgingReportBuilder.BuildAsync(_context, allowed, campusId, new FeeAgingFilter(request.Section, request.Bucket), DataLockRules.Today(_clock), cancellationToken);
 
         var csv = new StringBuilder();
-        csv.Append("Invoice,Campus,Due date,Days past due,Bucket,Balance\r\n");
+        csv.Append("Student number,Section,Current,1-30,31-60,61+,Total\r\n");
         foreach (var row in report.Rows)
         {
             csv.Append(string.Join(',',
-                CsvValue(row.InvoiceNumber),
-                row.CampusId.ToString("D"),
-                row.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                row.DaysPastDue.ToString(CultureInfo.InvariantCulture),
-                CsvValue(row.Bucket),
-                row.Balance.ToString("0.00", CultureInfo.InvariantCulture)));
+                CsvValue(row.StudentNumber ?? string.Empty),
+                CsvValue(row.Section ?? string.Empty),
+                Amount(row.Current),
+                Amount(row.Overdue1To30),
+                Amount(row.Overdue31To60),
+                Amount(row.Overdue61Plus),
+                Amount(row.Total)));
             csv.Append("\r\n");
         }
 
         return csv.ToString();
     }
+
+    private static string Amount(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);
 
     /// <summary>Quotes a text value and stops a leading formula character from running in a spreadsheet.</summary>
     public static string CsvValue(string value)

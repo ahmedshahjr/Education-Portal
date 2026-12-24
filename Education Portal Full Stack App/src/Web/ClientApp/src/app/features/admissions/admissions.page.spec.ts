@@ -47,6 +47,10 @@ const setupWithEnquiry = () => {
   return setupResult;
 };
 
+/** The "Offer letter" button of the enquiries table, when a row shows one. */
+const offerLetterButton = (root: HTMLElement): HTMLButtonElement | undefined =>
+  Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Offer letter');
+
 /** Opens the enrol card for the one enquiry, with the class list answered by the given offerings. */
 const enrolCardWith = async (offerings: unknown[]) => {
   const { fixture, http } = setupWithEnquiry();
@@ -175,6 +179,42 @@ describe('AdmissionsPage', () => {
     );
     await vi.waitFor(() => expect(page['waitlist']().map((w: { position: number }) => w.position)).toEqual([1, 2]));
     http.verify();
+  });
+
+  it('saves the offer letter of an enrolled child as a PDF', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Admissions/enquiries').flush(json([{ ...enquiry, status: EnquiryStatus.Enrolled }]));
+    // The generated client reads the response as a blob, so the row and its button arrive after a few ticks.
+    let button: HTMLButtonElement | undefined;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      button = offerLetterButton(fixture.nativeElement as HTMLElement);
+      expect(button).toBeDefined();
+    });
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:offer');
+    const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    button?.click();
+
+    http
+      .expectOne('/api/Admissions/enquiries/e-1/offer-letter')
+      .flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+    expect(createUrl).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+    expect(revokeUrl).toHaveBeenCalledWith('blob:offer');
+  });
+
+  it('does not offer an offer letter for an enquiry that is not enrolled', async () => {
+    const { fixture } = setupWithEnquiry();
+
+    // Wait until the row is drawn, so the check below means the row has no button.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Ali Khan');
+    });
+    expect(offerLetterButton(fixture.nativeElement as HTMLElement)).toBeUndefined();
   });
 
   it('does not send a close request without a reason', () => {
