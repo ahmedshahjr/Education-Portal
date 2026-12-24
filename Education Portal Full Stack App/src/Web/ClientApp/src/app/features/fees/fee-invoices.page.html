@@ -19,6 +19,16 @@
       </mat-select>
     </mat-form-field>
 
+    <mat-form-field appearance="outline" class="fee-invoices__period">
+      <mat-label i18n="@@fees.filter.period">Billing period</mat-label>
+      <input matInput [formControl]="periodFilter" placeholder="2026-09" (blur)="selectBillingPeriod()" (keyup.enter)="selectBillingPeriod()" />
+      <mat-error i18n="@@fees.billingPeriodError">Use the form YYYY-MM, such as 2026-09.</mat-error>
+    </mat-form-field>
+
+    <mat-checkbox class="fee-invoices__overdue" [checked]="overdueOnly()" (change)="selectOverdueOnly($event.checked)" i18n="@@fees.filter.overdue">
+      Overdue only
+    </mat-checkbox>
+
     @if (campusId() === null) {
       <app-empty-state
         icon="receipt"

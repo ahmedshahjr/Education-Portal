@@ -135,6 +135,39 @@ describe('FeeInvoicesPage (integration)', () => {
     await vi.waitFor(() => expect(fixture.componentInstance.rows()).toEqual([]));
   });
 
+  it('asks the server for only the overdue invoices when the overdue filter is on', async () => {
+    await openPage([invoice]);
+
+    fixture.componentInstance.selectOverdueOnly(true);
+
+    http
+      .expectOne((request) => request.urlWithParams === '/api/FeeInvoices?CampusId=campus-1&OverdueOnly=true')
+      .flush(json([]));
+    await vi.waitFor(() => expect(fixture.componentInstance.rows()).toEqual([]));
+  });
+
+  it('asks the server for the invoices of the typed billing period', async () => {
+    await openPage([invoice]);
+
+    fixture.componentInstance.periodFilter.setValue('2026-10');
+    fixture.componentInstance.selectBillingPeriod();
+
+    http
+      .expectOne((request) => request.urlWithParams === '/api/FeeInvoices?CampusId=campus-1&BillingPeriod=2026-10')
+      .flush(json([]));
+    await vi.waitFor(() => expect(fixture.componentInstance.rows()).toEqual([]));
+  });
+
+  it('refuses a billing period filter that is not YYYY-MM before any request is sent', async () => {
+    await openPage([invoice]);
+
+    fixture.componentInstance.periodFilter.setValue('2026-13');
+    fixture.componentInstance.selectBillingPeriod();
+
+    expect(fixture.componentInstance.periodFilter.invalid).toBe(true);
+    http.expectNone((request) => request.url === '/api/FeeInvoices');
+  });
+
   it('offers only invoices with no payment for voiding', async () => {
     await openPage([invoice, { ...invoice, id: 'invoice-2', number: 'INV-CAMPUS-202609-0002', paid: 100, balance: 600 }]);
 

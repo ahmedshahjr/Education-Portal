@@ -1135,6 +1135,8 @@
     "myPayslips.column.net": "خالص تنخواہ",
     "myPayslips.column.download": "ڈاؤن لوڈ",
     "myPayslips.download.action": "PDF ڈاؤن لوڈ کریں",
+    "fees.filter.period": "بلنگ کی مدت",
+    "fees.filter.overdue": "صرف واجب الادا",
     "fees.status.paid": "ادا شدہ",
     "fees.status.partiallyPaid": "جزوی ادا شدہ",
     "fees.status.voided": "منسوخ شدہ",

@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -53,6 +54,7 @@ import {
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -81,6 +83,10 @@ export class FeeInvoicesPage {
   /** The status filter: null shows every status (EDP-41). The server filters by it. */
   protected readonly statusFilter = signal<FeeInvoiceStatus | null>(null);
   protected readonly statusOptions = INVOICE_STATUSES;
+  /** The overdue-only filter: when on, the server lists only the overdue invoices (EDP-41). */
+  protected readonly overdueOnly = signal(false);
+  /** The billing period filter, YYYY-MM. Empty lists every period. The form mirrors the server's pattern. */
+  readonly periodFilter = this.formBuilder.nonNullable.control('', Validators.pattern(BILLING_PERIOD_PATTERN));
   readonly rows = signal<readonly FeeInvoiceDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saving = signal(false);
@@ -148,6 +154,23 @@ export class FeeInvoicesPage {
     this.load();
   }
 
+  /** Filters the list by billing period once the typed period is valid (empty shows every period). */
+  selectBillingPeriod(): void {
+    const value = this.periodFilter.value.trim();
+    if (this.periodFilter.invalid) {
+      this.periodFilter.markAsTouched();
+      return;
+    }
+    this.billingPeriod.set(value === '' ? null : value);
+    this.load();
+  }
+
+  /** Lists only the overdue invoices when on. The server applies the filter, so the list reloads. */
+  selectOverdueOnly(checked: boolean): void {
+    this.overdueOnly.set(checked);
+    this.load();
+  }
+
   selectCampus(id: string): void {
     this.campusId.set(id);
     this.rows.set(null);
@@ -171,7 +194,7 @@ export class FeeInvoicesPage {
     }
 
     this.loadError.set(null);
-    this.invoices.getFeeInvoices(campus, this.billingPeriod() ?? undefined, this.statusFilter() ?? undefined).subscribe({
+    this.invoices.getFeeInvoices(campus, this.billingPeriod() ?? undefined, this.statusFilter() ?? undefined, this.overdueOnly() || undefined).subscribe({
       next: (list) => this.rows.set(list),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
