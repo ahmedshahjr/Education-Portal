@@ -178,6 +178,25 @@ public class AttendanceRegisterTests : TestBase
         await context.SaveChangesAsync();
     }
 
+    [Test]
+    public async Task ShouldFilterTheSavedRegistersByLockAndNameWhoMarkedThem()
+    {
+        var setUp = await SetUpClassAsync("Register Lock Filter", "register-lock-filter.localhost");
+        await SaveMarksAsync(setUp, Today, [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+        ]);
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = register.RegisterId!.Value, Locked = true });
+
+        var locked = await TestApp.SendAsync<IReadOnlyList<AttendanceRegisterSummaryDto>>(new GetAttendanceRegistersQuery { SectionId = setUp.SectionId, Locked = true });
+        var open = await TestApp.SendAsync<IReadOnlyList<AttendanceRegisterSummaryDto>>(new GetAttendanceRegistersQuery { SectionId = setUp.SectionId, Locked = false });
+
+        locked.ShouldHaveSingleItem().Locked.ShouldBeTrue();
+        open.ShouldBeEmpty();
+    }
+
     /// <summary>Runs again as the school's administrator, after a guardian account was created in the test.</summary>
     private static async Task RunAsAdministratorAgainAsync(int schoolId, string domain)
     {

@@ -21,6 +21,9 @@ public record GetAttendanceRegistersQuery
     public DateOnly? From { get; init; }
 
     public DateOnly? To { get; init; }
+
+    /// <summary>True lists only locked registers, false only open ones, null both.</summary>
+    public bool? Locked { get; init; }
 }
 
 public class GetAttendanceRegistersQueryHandler
@@ -54,7 +57,8 @@ public class GetAttendanceRegistersQueryHandler
             .Where(r => (allowedIds == null || allowedIds.Contains(r.CampusId))
                 && (sectionId == null || r.SectionId == sectionId)
                 && (request.From == null || r.Date >= request.From)
-                && (request.To == null || r.Date <= request.To));
+                && (request.To == null || r.Date <= request.To)
+                && (request.Locked == null || r.IsLocked == request.Locked));
 
         if (!CourseOwnership.IsAdministrator(_user))
         {
@@ -67,8 +71,20 @@ public class GetAttendanceRegistersQueryHandler
             from register in registers
             join section in _context.Sections.AsNoTracking() on register.SectionId equals section.Id
             join campus in _context.Campuses.AsNoTracking() on register.CampusId equals campus.Id
+            join marker in _context.UserDetails.AsNoTracking() on register.MarkedByUserDetailsId equals marker.Id into markers
+            from marker in markers.DefaultIfEmpty()
             orderby register.Date descending, register.Id descending
-            select new { register.Id, register.PublicId, SectionId = section.PublicId, section.Name, CampusId = campus.PublicId, register.Date })
+            select new
+            {
+                register.Id,
+                register.PublicId,
+                SectionId = section.PublicId,
+                section.Name,
+                CampusId = campus.PublicId,
+                register.Date,
+                register.IsLocked,
+                MarkedBy = marker == null ? null : marker.FirstName + " " + marker.LastName,
+            })
             .ToListAsync(cancellationToken);
 
         // The counts come from one grouped query, not from a call inside the projection, so the database does the counting.
@@ -87,7 +103,9 @@ public class GetAttendanceRegistersQueryHandler
                 r.Name,
                 r.CampusId,
                 r.Date,
-                AttendanceCountsDto.From(statusesByRegister.GetValueOrDefault(r.Id) ?? [])))
+                AttendanceCountsDto.From(statusesByRegister.GetValueOrDefault(r.Id) ?? []),
+                r.IsLocked,
+                r.MarkedBy))
             .ToList();
     }
 }
