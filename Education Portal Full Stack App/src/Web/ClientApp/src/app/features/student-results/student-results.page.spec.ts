@@ -90,7 +90,7 @@ describe('StudentResultsPage', () => {
     await vi.waitFor(async () => {
       await fixture.whenStable();
       fixture.detectChanges();
-      expect(element.textContent).toContain('Mid Term');
+      expect(element.textContent).toContain('Subject total');
     });
   });
 

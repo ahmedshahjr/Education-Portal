@@ -2482,6 +2482,7 @@
     "studentResults.tableCaption": "نتائج المواد",
     "studentResults.title": "نتائجي",
     "studentResults.total": "المجموع {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
+    "studentResults.subjectTotal": "مجموع المادة {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
     "studentResults.downloadResult": "تنزيل بطاقة التقرير PDF",
     "studentResults.examTerm": "الفترة الامتحانية",
     "studentResults.allSubjects": "كل المواد",

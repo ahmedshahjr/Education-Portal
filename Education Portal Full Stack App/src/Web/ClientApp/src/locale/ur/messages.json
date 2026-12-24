@@ -2482,6 +2482,7 @@
     "studentResults.tableCaption": "مضامین کے نتائج",
     "studentResults.title": "میرے نتائج",
     "studentResults.total": "کل {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
+    "studentResults.subjectTotal": "مضمون کا کل {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
     "studentResults.downloadResult": "رپورٹ کارڈ PDF ڈاؤن لوڈ کریں",
     "studentResults.examTerm": "امتحانی مدت",
     "studentResults.allSubjects": "تمام مضامین",

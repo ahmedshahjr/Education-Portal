@@ -2502,6 +2502,7 @@
     "studentResults.tableCaption": "Subject results",
     "studentResults.title": "My results",
     "studentResults.total": "Total {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
+    "studentResults.subjectTotal": "Subject total {$INTERPOLATION} / {$INTERPOLATION_1} ({$INTERPOLATION_2})",
     "studentResults.downloadResult": "Download report card PDF",
     "studentResults.examTerm": "Exam term",
     "studentResults.allSubjects": "All subjects",
