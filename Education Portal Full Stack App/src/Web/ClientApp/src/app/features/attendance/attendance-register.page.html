@@ -11,7 +11,7 @@
       <mat-form-field appearance="outline">
         <mat-label i18n="@@attendance.colSection">Section</mat-label>
         <mat-select formControlName="sectionId">
-          @for (section of sections(); track section.sectionId) {
+          @for (section of pickerSections(); track section.sectionId) {
             <mat-option [value]="section.sectionId">{{ section.name }}</mat-option>
           }
         </mat-select>

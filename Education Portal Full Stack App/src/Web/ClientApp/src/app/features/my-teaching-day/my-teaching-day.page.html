@@ -25,7 +25,7 @@
         </label>
       }
     </div>
-    <app-day-lessons [source]="loadLessons" [reloadKey]="lessonsKey()" />
+    <app-day-lessons [source]="loadLessons" [reloadKey]="lessonsKey()" [day]="day()" [attendanceOn]="attendanceOn" [homeworkOn]="lmsOn" />
   </mat-card-content>
 </mat-card>
 

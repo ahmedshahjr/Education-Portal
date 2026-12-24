@@ -1703,6 +1703,8 @@
     "myTeachingDay.homeroomRow": "Class {$INTERPOLATION}, {$INTERPOLATION_1}, section {$INTERPOLATION_2}",
     "myTeachingDay.homeroomMark": "Mark attendance",
     "myTeachingDay.registerMark": "Mark attendance",
+    "myTeachingDay.lessonMark": "Mark attendance",
+    "myTeachingDay.lessonHomework": "Open homework",
     "myTeachingDay.registersLabel": "Attendance today",
     "myTeachingDay.registersLoadError": "Your registers could not be loaded",
     "myTeachingDay.sheetApproved": "Approved",

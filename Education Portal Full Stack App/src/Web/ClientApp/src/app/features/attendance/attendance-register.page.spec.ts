@@ -190,6 +190,21 @@ describe('AttendanceRegisterPage', () => {
     });
   });
 
+  it('lists only my own sections from a lesson, and opens directly when there is one', async () => {
+    const ctx = await render({ mine: '1', date: todayKey() });
+
+    ctx.http
+      .expectOne('/api/TeacherPortal/my-registers')
+      .flush([{ sectionId: SECTION, sectionName: 'Grade 5 - A', saved: false, locked: false }]);
+    ctx.http
+      .expectOne((r) => r.url.includes('/api/AttendanceRegisters/daily') && r.params.get('sectionId') === SECTION)
+      .flush(dailyRegister());
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Sara Khan');
+    });
+  });
+
   it('shows the closed-day notice and does not allow saving on a locked day', async () => {
     const ctx = await render();
 

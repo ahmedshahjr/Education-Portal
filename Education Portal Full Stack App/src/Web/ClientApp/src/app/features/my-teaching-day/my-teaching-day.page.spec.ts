@@ -194,6 +194,20 @@ describe('MyTeachingDayPage', () => {
     http.expectOne((r) => r.url === '/api/TeacherPortal/my-mark-sheets' && !r.params.has('examTermId')).flush(json([]));
   });
 
+  it('links each lesson to its homework and to the register picker for the day, when those modules are on', async () => {
+    const { element, fixture, http } = await renderWithModules(['Attendance', 'Lms']);
+    answerLessons(http, [
+      { id: LESSON, courseId: COURSE, courseName: 'Physics 9A', day: 'Friday', start: '08:00:00', end: '08:45:00', campusId: 'north' },
+    ]);
+    http.expectOne((r) => r.url === '/api/TeacherPortal/my-registers').flush(json([]));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector(`a[href*="courseId=${COURSE}"]`)).not.toBeNull();
+    });
+
+    expect(element.querySelector('a[href*="/attendance?mine=1"]')).not.toBeNull();
+  });
+
   it('lists each of my courses with its register state today, when the Attendance module is on', async () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],

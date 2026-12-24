@@ -26,6 +26,12 @@
           @if (lesson.room) {
             <span class="mm-my-day__room">{{ lesson.room }}</span>
           }
+          @if (attendanceOn()) {
+            <a mat-stroked-button [routerLink]="['/attendance']" [queryParams]="{ mine: '1', date: day() }" i18n="@@myTeachingDay.lessonMark">Mark attendance</a>
+          }
+          @if (homeworkOn()) {
+            <a mat-stroked-button [routerLink]="['/homework']" [queryParams]="{ courseId: lesson.courseId }" i18n="@@myTeachingDay.lessonHomework">Open homework</a>
+          }
         </li>
       }
     </ol>

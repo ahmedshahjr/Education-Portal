@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -149,6 +150,11 @@ export class HomeworkAssignmentsPage {
     this.lookups.loadCourses();
     this.lookups.loadOfferings();
     this.form.controls.courseId.valueChanges.pipe(takeUntilDestroyed()).subscribe((courseId) => this.loadList(courseId));
+    // Opened from a lesson on My Teaching Day (courseId=...): the lesson's course is chosen (EDP-63).
+    const linkedCourse = inject(ActivatedRoute).snapshot.queryParamMap.get('courseId');
+    if (linkedCourse) {
+      this.form.controls.courseId.setValue(linkedCourse);
+    }
   }
 
   /** Opens the edit form with the assignment's current title, instructions and due time. */
