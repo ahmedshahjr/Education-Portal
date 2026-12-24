@@ -58,6 +58,7 @@ public static class DatabaseSchemas
         [typeof(RouteStop)] = Transport,
         [typeof(StudentTransportAllocation)] = Transport,
         [typeof(RouteDelay)] = Transport,
+        [typeof(StudentBoardingEvent)] = Transport,
         [typeof(HostelBuilding)] = Hostel,
         [typeof(HostelRoom)] = Hostel,
         [typeof(HostelBedAllocation)] = Hostel,
