@@ -68,6 +68,32 @@
 
   <app-campus-filter [campuses]="campusOptions()" (selected)="selectedCampusId.set($event)" />
 
+  <div class="mm-exit__filters">
+    <mat-form-field>
+      <mat-label i18n="@@exitClearances.filter.status">Status</mat-label>
+      <mat-select [value]="selectedStatus()" (valueChange)="selectedStatus.set($event)">
+        <mat-option [value]="null" i18n="@@exitClearances.filter.allStatuses">All statuses</mat-option>
+        @for (status of statuses; track status) {
+          <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label i18n="@@exitClearances.filter.from">From</mat-label>
+      <input matInput [matDatepicker]="fromPicker" (dateChange)="fromDate.set($event.value)" />
+      <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+      <mat-datepicker #fromPicker />
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label i18n="@@exitClearances.filter.to">To</mat-label>
+      <input matInput [matDatepicker]="toPicker" (dateChange)="toDate.set($event.value)" />
+      <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+      <mat-datepicker #toPicker />
+    </mat-form-field>
+  </div>
+
   @if (exits() === null) {
     <app-loading-state />
   } @else if (visibleExits().length === 0) {
@@ -98,6 +124,12 @@
                 <span>{{ departmentLabel(department) }}</span>
                 @if (clearanceOf(exit, department).cleared) {
                   <span class="mm-exit__cleared" i18n="@@exitClearances.clearedBadge">Cleared</span>
+                  @if (clearanceOf(exit, department).clearedAt; as clearedAt) {
+                    <span class="mm-exit__meta">{{ clearedAt | localDate }}</span>
+                  }
+                  @if (clearanceOf(exit, department).remarks; as remarks) {
+                    <span class="mm-exit__meta">{{ remarks }}</span>
+                  }
                 } @else if (canSignOff(exit, department)) {
                   <button mat-stroked-button type="button" [disabled]="busy()" (click)="signOff(exit, department)" i18n="@@exitClearances.signOff">Sign off</button>
                 } @else {
@@ -121,7 +153,7 @@
 
           @if (canComplete(exit)) {
             <div class="mm-exit__actions">
-              <button mat-flat-button type="button" [disabled]="busy()" (click)="complete(exit)" i18n="@@exitClearances.complete">Complete exit</button>
+              <button mat-flat-button type="button" [disabled]="busy() || !isCleared(exit)" (click)="complete(exit)" i18n="@@exitClearances.complete">Complete exit</button>
             </div>
           }
         </mat-card-content>

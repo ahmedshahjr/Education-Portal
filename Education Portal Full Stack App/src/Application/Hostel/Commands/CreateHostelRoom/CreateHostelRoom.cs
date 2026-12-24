@@ -23,6 +23,9 @@ public record CreateHostelRoomCommand
     public string RoomNumber { get; init; } = string.Empty;
 
     public int BedCapacity { get; init; }
+
+    /// <summary>What each boarder in the room is billed per month. Null means the room is not billed.</summary>
+    public decimal? MonthlyRate { get; init; }
 }
 
 public class CreateHostelRoomCommandValidator : AbstractValidator<CreateHostelRoomCommand>
@@ -30,7 +33,7 @@ public class CreateHostelRoomCommandValidator : AbstractValidator<CreateHostelRo
     public CreateHostelRoomCommandValidator()
     {
         RuleFor(r => r.BuildingId).NotEmpty();
-        HostelRules.RoomFields(this, r => r.RoomNumber, r => r.BedCapacity);
+        HostelRules.RoomFields(this, r => r.RoomNumber, r => r.BedCapacity, r => r.MonthlyRate);
     }
 }
 
@@ -56,7 +59,7 @@ public class CreateHostelRoomCommandHandler
 
         await HostelRules.EnsureRoomNumberFreeAsync(_context, building.Id, request.RoomNumber, cancellationToken);
 
-        var room = HostelRoom.Create(schoolId, building.CampusId, building.Id, request.RoomNumber, request.BedCapacity);
+        var room = HostelRoom.Create(schoolId, building.CampusId, building.Id, request.RoomNumber, request.BedCapacity, request.MonthlyRate);
         _context.HostelRooms.Add(room);
         await _context.SaveChangesAsync(cancellationToken);
 

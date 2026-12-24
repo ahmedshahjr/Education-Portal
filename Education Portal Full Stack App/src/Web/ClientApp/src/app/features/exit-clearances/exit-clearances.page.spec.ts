@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { settle } from '../../shared/testing/http-test-helpers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
-import { API_BASE_URL } from '../../web-api-client';
+import { API_BASE_URL, ExitClearanceStatus } from '../../web-api-client';
 import { ExitClearancesPage } from './exit-clearances.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -90,6 +90,40 @@ describe('ExitClearancesPage (integration)', () => {
 
     expect(buttonWithText(element, 'Complete exit')).toBeDefined();
     expect(buttonWithText(element, 'Sign off')).toBeUndefined();
+  });
+
+  it('shows the principal\'s completion disabled until all three departments have cleared', async () => {
+    const { element } = await render(['View', 'Approve'], [exit()]);
+
+    expect(buttonWithText(element, 'Complete exit')?.disabled).toBe(true);
+  });
+
+  it('shows when each department cleared and the remarks it was signed off with', async () => {
+    const signed = exit({ library: { cleared: true, clearedAt: '2026-12-18T00:00:00Z', remarks: 'Books returned' } });
+    const { element } = await render(['View'], [signed]);
+
+    expect(element.textContent).toContain('Books returned');
+    expect(element.querySelectorAll('.mm-exit__cleared').length).toBe(3);
+  });
+
+  it('filters the exits by status and by the exit date range', async () => {
+    const open = exit({ id: 'exit-1', staffName: 'Ali Khan', exitDate: '2026-12-31', status: 'InProgress' });
+    const done = exit({ id: 'exit-2', staffName: 'Omar Ali', exitDate: '2026-06-30', status: 'Completed', library: CLEARED, loans: CLEARED });
+    const { fixture, element } = await render(['View'], [open, done]);
+    expect(element.textContent).toContain('Omar Ali');
+
+    fixture.componentInstance['selectedStatus'].set(ExitClearanceStatus.Completed);
+    fixture.detectChanges();
+    await settle(fixture);
+    expect(element.textContent).toContain('Omar Ali');
+    expect(element.textContent).not.toContain('Ali Khan');
+
+    fixture.componentInstance['selectedStatus'].set(null);
+    fixture.componentInstance['fromDate'].set(new Date(2026, 6, 1));
+    fixture.detectChanges();
+    await settle(fixture);
+    expect(element.textContent).toContain('Ali Khan');
+    expect(element.textContent).not.toContain('Omar Ali');
   });
 
   it('hides sign-off and completion from a user without the Approve right', async () => {

@@ -22,6 +22,7 @@ export interface HostelRoomRow {
   readonly id: string;
   readonly roomNumber: string;
   readonly bedCapacity: number;
+  readonly monthlyRate: number | null;
   readonly occupied: number;
 }
 
@@ -84,6 +85,7 @@ export class HostelPage implements OnInit {
       { key: 'room', header: $localize`:@@hostel.column.room:Room`, valueFn: (r) => r.roomNumber, sortable: true },
       { key: 'capacity', header: $localize`:@@hostel.column.capacity:Beds`, valueFn: (r) => r.bedCapacity, align: 'right' },
       { key: 'occupancy', header: $localize`:@@hostel.column.occupancy:Occupancy`, valueFn: (r) => `${r.occupied} / ${r.bedCapacity}` },
+      { key: 'rate', header: $localize`:@@hostel.column.monthlyRate:Monthly rate`, valueFn: (r) => (r.monthlyRate === null ? '' : r.monthlyRate.toFixed(2)), align: 'right' },
       { key: 'actions', header: '', cell: this.roomActions() },
     ];
     this.bedColumns = [
@@ -267,6 +269,7 @@ export class HostelPage implements OnInit {
             id: room.id,
             roomNumber: room.roomNumber,
             bedCapacity: room.bedCapacity,
+            monthlyRate: room.monthlyRate ?? null,
             occupied: (allocationsByRoom[index] ?? []).filter((allocation) => !allocation.endedOn).length,
           }));
           this.rooms.set(rows);
