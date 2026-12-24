@@ -394,6 +394,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/staff-leave/staff-leave.page').then((m) => m.StaffLeavePage),
       },
       {
+        path: 'employee-loans',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View)],
+        loadComponent: () => import('./features/employee-loans/employee-loans.page').then((m) => m.EmployeeLoansPage),
+      },
+      {
         path: 'my-payslips',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll)],
         loadComponent: () => import('./features/my-payslips/my-payslips.page').then((m) => m.MyPayslipsPage),

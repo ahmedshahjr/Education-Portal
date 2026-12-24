@@ -63,6 +63,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'my-payslips', label: $localize`:@@nav.myPayslips:My payslips`, icon: 'file-text', route: '/my-payslips', access: 'school-user', module: MODULE_CODES.hrPayroll },
       { id: 'staff-attendance', label: $localize`:@@nav.staffAttendance:Staff attendance`, icon: 'check-square', route: '/staff-attendance', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'staff-leave', label: $localize`:@@nav.staffLeave:Staff leave`, icon: 'calendar', route: '/staff-leave', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
+      { id: 'employee-loans', label: $localize`:@@nav.employeeLoans:Employee loans`, icon: 'wallet', route: '/employee-loans', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'staff-clearances', label: $localize`:@@nav.staffClearances:Staff clearances`, icon: 'shield-check', route: '/staff-clearances', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'exit-clearances', label: $localize`:@@nav.exitClearances:Staff exits`, icon: 'user-circle', route: '/exit-clearances', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'transport', label: $localize`:@@nav.transport:Transport`, icon: 'map-pin', route: '/transport', access: 'school-user', module: MODULE_CODES.transport, right: AccessRight.View },
