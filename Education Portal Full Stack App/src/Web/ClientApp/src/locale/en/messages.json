@@ -3450,6 +3450,7 @@
     "communication.fieldRole": "Role",
     "employeeLoans.col.number": "Loan #",
     "communication.fieldSection": "Section",
-    "communication.anySection": "Any section"
+    "communication.anySection": "Any section",
+    "staff.gradeLevels": "Eligible grade levels"
   }
 }
