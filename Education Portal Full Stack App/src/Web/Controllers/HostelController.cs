@@ -5,6 +5,7 @@ using EducationPortal.Application.Hostel.Commands.RequestHostelOutPass;
 using EducationPortal.Application.Hostel.Commands.ReturnHostelOutPass;
 using EducationPortal.Application.Hostel.Queries.GetHostelOutPasses;
 using EducationPortal.Application.Hostel.Commands.AssignHostelWarden;
+using EducationPortal.Application.Hostel.Queries.GetHostelWardens;
 using EducationPortal.Application.Hostel.Commands.CreateHostelBuilding;
 using EducationPortal.Application.Hostel.Commands.CreateHostelRoom;
 using EducationPortal.Application.Hostel.Commands.DeleteHostelBuilding;
@@ -35,6 +36,7 @@ public class HostelController(
     AllocateHostelBedCommandHandler allocateBed,
     TransferHostelBedCommandHandler transferBed,
     AssignHostelWardenCommandHandler assignWarden,
+    GetHostelWardensQueryHandler getWardens,
     UpdateHostelBuildingCommandHandler updateBuilding,
     DeleteHostelBuildingCommandHandler deleteBuilding,
     UpdateHostelRoomCommandHandler updateRoom,
@@ -116,6 +118,16 @@ public class HostelController(
         var request = command with { SchoolId = schoolId, StudentId = studentId };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await transferBed.Handle(request, cancellationToken));
+    }
+
+    [HttpGet("buildings/{id:guid}/wardens")]
+    [EndpointSummary("List hostel building wardens")]
+    [EndpointDescription("Returns the staff named as wardens of one hostel building, by name. Needs the Hostel module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HostelWardenDto>>> GetWardens(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetHostelWardensQuery { SchoolId = schoolId, BuildingId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getWardens.Handle(query, cancellationToken));
     }
 
     [HttpPost("buildings/{id:guid}/wardens")]
