@@ -316,6 +316,8 @@
     "attendance.locked": "This day is closed for attendance. Ask the principal to unlock it before changing the register.",
     "attendance.lockedToast": "Register locked.",
     "attendance.open": "Open register",
+    "attendance.holidayNotice": "This day is a holiday: {$INTERPOLATION}.",
+    "attendance.onApprovedLeave": "(on approved leave)",
     "attendance.percentage": " · Attendance {$INTERPOLATION}%",
     "attendance.reasonHint": "Required when a saved status changes. It is kept in the correction log.",
     "attendance.reasonLabel": "Reason for the change",

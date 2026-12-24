@@ -73,11 +73,29 @@ public class GetDailyRegisterQueryHandler
                 .ToDictionaryAsync(m => m.StudentUserDetailsId, m => (m.Status, m.Remarks), cancellationToken);
 
         var students = await AttendanceRoster.ActiveStudents(_context, sectionId).ToListAsync(cancellationToken);
+        var onLeave = (await _context.StudentLeaveRequests.AsNoTracking()
+                .Where(l => l.CampusId == section.CampusId
+                    && l.Status == LeaveStatus.Approved
+                    && l.StartDate <= request.Date
+                    && l.EndDate >= request.Date)
+                .Select(l => l.StudentUserDetailsId)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
         var rows = students
             .Select(s => marks.TryGetValue(s.Id, out var mark)
-                ? new RosterStudentDto(s.PublicId, s.Name, mark.Status, mark.Remarks)
-                : new RosterStudentDto(s.PublicId, s.Name, AttendanceStatus.Present, null))
+                ? new RosterStudentDto(s.PublicId, s.Name, mark.Status, mark.Remarks, onLeave.Contains(s.Id))
+                : new RosterStudentDto(s.PublicId, s.Name, AttendanceStatus.Present, null, onLeave.Contains(s.Id)))
             .ToList();
+
+        var holidayTitle = await _context.Holidays.AsNoTracking()
+            .Where(h => h.CampusId == section.CampusId
+                && !h.IsTentative
+                && h.StartDate <= request.Date
+                && h.EndDate >= request.Date
+                && (h.AppliesTo == HolidayAudience.Students || h.AppliesTo == HolidayAudience.Both))
+            .OrderBy(h => h.Id)
+            .Select(h => h.Title)
+            .FirstOrDefaultAsync(cancellationToken);
 
         var periodLock = await _context.PeriodLocks.AsNoTracking()
             .SingleOrDefaultAsync(l => l.CampusId == section.CampusId && l.Section == DataLockSection.AttendanceStudentDaily, cancellationToken);
@@ -93,6 +111,7 @@ public class GetDailyRegisterQueryHandler
             locked,
             register?.IsLocked ?? false,
             rows,
-            AttendanceCountsDto.From(rows.Select(r => r.Status)));
+            AttendanceCountsDto.From(rows.Select(r => r.Status)),
+            holidayTitle);
     }
 }

@@ -300,6 +300,8 @@
     "attendance.locked": "هذا اليوم مغلق للحضور. اطلب من المدير فتحه قبل تغيير السجل.",
     "attendance.lockedToast": "تم قفل السجل.",
     "attendance.open": "فتح السجل",
+    "attendance.holidayNotice": "هذا اليوم عطلة: {$INTERPOLATION}.",
+    "attendance.onApprovedLeave": "(بإجازة معتمدة)",
     "attendance.percentage": " · نسبة الحضور {$INTERPOLATION}%",
     "attendance.reasonHint": "مطلوب عند تغيير حالة محفوظة. يُحفظ في سجل التصحيحات.",
     "attendance.reasonLabel": "سبب التغيير",
