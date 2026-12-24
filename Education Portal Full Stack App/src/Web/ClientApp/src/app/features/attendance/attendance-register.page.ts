@@ -131,6 +131,8 @@ export class AttendanceRegisterPage implements OnInit {
 
   protected readonly correctionColumns: DataTableColumn<AttendanceCorrectionDto>[] = [
     { key: 'changedAt', header: $localize`:@@attendance.colChangedAt:Changed at`, valueFn: (c) => new Date(c.changedAt).toLocaleString() },
+    { key: 'campus', header: $localize`:@@attendance.colCampus:Campus`, valueFn: (c) => c.campusName },
+    { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (c) => c.sectionName },
     { key: 'date', header: $localize`:@@attendance.colDate:Date`, valueFn: (c) => dateKey(fromApiDate(c.date)) },
     { key: 'student', header: $localize`:@@attendance.colStudent:Student`, valueFn: (c) => c.studentName },
     { key: 'change', header: $localize`:@@attendance.colChange:Change`, valueFn: (c) => `${attendanceStatusLabel(c.oldStatus)} → ${attendanceStatusLabel(c.newStatus)}` },
