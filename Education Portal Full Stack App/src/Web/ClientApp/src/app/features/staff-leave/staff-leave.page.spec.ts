@@ -114,4 +114,56 @@ describe('StaffLeavePage (integration)', () => {
     http.expectOne((r) => r.url.startsWith('/api/Leave')).flush(json([]));
     http.verify();
   });
+  it('shows the leave balance of the staff member picked, by leave type', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance.view.controls.staffId.setValue(STAFF);
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave?'), json([leave]));
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave/balance'), json([
+      { type: 'Annual', allowance: 20, used: 3, remaining: 17 },
+      { type: 'Sick', allowance: null, used: 0, remaining: null },
+    ]));
+    await settle(fixture);
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Leave balance');
+    expect(text).toContain('Annual');
+    expect(text).toContain('17');
+    http.verify();
+  });
+
+  it('saves a leave allowance for the staff member picked, with the days typed', async () => {
+    const { fixture, http } = await render(['View', 'Edit']);
+
+    fixture.componentInstance.view.controls.staffId.setValue(STAFF);
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave?'), json([leave]));
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave/balance'), json([]));
+    await settle(fixture);
+    fixture.componentInstance.allowanceForm.controls.days.setValue(25);
+    await settle(fixture);
+
+    const save = [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLElement).textContent?.includes('Save allowance')) as HTMLButtonElement;
+    save.click();
+    await settle(fixture);
+    const put = http.expectOne((r) => r.url.startsWith('/api/Leave/allowance'));
+    expect(put.request.method).toBe('PUT');
+    expect(JSON.parse(put.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, type: 'Annual', days: 25 });
+    put.flush(json('allowance-1'));
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave/balance'), json([{ type: 'Annual', allowance: 25, used: 0, remaining: 25 }]));
+    await settle(fixture);
+    expect(fixture.nativeElement.textContent).toContain('25');
+    http.verify();
+  });
+
+  it('hides the allowance form from a user without the Edit right', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance.view.controls.staffId.setValue(STAFF);
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave?'), json([leave]));
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave/balance'), json([]));
+    await settle(fixture);
+
+    expect(fixture.nativeElement.textContent).not.toContain('Save allowance');
+    http.verify();
+  });
 });

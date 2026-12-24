@@ -20,6 +20,7 @@ const vehicle = {
   fitnessExpiry: '2027-03-01',
   insuranceExpiry: '2027-06-30',
   driverStatus: 'NoDriver',
+  conductorStatus: 'NoDriver',
 };
 const route = { id: ROUTE, campusId: CAMPUS, name: 'North loop' };
 
@@ -93,6 +94,21 @@ describe('TransportPage', () => {
 
     const rows = [...element.querySelectorAll('table')[0].querySelectorAll('tbody tr')];
     expect(rows[0].textContent).toContain('Clearance expired: blocked');
+  });
+
+  it('shows the conductor compliance of each vehicle beside the driver', async () => {
+    const { element } = await render([{ ...vehicle, driverStatus: 'Cleared', conductorStatus: 'ExpiringSoon' }]);
+
+    const rows = [...element.querySelectorAll('table')[0].querySelectorAll('tbody tr')];
+    expect(rows[0].textContent).toContain('Cleared');
+    expect(rows[0].textContent).toContain('Expiring soon');
+  });
+
+  it('shows "No conductor set" when the vehicle has no conductor', async () => {
+    const { element } = await render();
+
+    const rows = [...element.querySelectorAll('table')[0].querySelectorAll('tbody tr')];
+    expect(rows[0].textContent).toContain('No conductor set');
   });
 
   it('shows the empty messages when the campus has no vehicles or routes', async () => {

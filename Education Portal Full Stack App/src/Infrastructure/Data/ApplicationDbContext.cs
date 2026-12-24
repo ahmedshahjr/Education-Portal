@@ -88,6 +88,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<StaffAttendance> StaffAttendances => Set<StaffAttendance>();
 
     public DbSet<LeaveApplication> LeaveApplications => Set<LeaveApplication>();
+    public DbSet<LeaveAllowance> LeaveAllowances => Set<LeaveAllowance>();
 
     public DbSet<EmployeeLoan> EmployeeLoans => Set<EmployeeLoan>();
 

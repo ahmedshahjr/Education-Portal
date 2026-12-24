@@ -10,8 +10,62 @@
         }
       </mat-select>
     </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@staffLeave.balance.staff">Balance for staff member</mat-label>
+      <mat-select formControlName="staffId">
+        @for (p of staffList(); track p.id) {
+          <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
   </form>
 </mat-card>
+
+@if (view.controls.staffId.value) {
+  <mat-card>
+    <h2 i18n="@@staffLeave.balance.title">Leave balance</h2>
+    <p class="staff-leave__year">{{ balanceYear }}</p>
+    <table class="staff-leave__balance" aria-describedby="balance-caption">
+      <caption id="balance-caption" class="staff-leave__caption" i18n="@@staffLeave.balance.caption">Allowance, days used and days left by leave type</caption>
+      <thead>
+        <tr>
+          <th scope="col" i18n="@@staffLeave.balance.col.type">Leave type</th>
+          <th scope="col" i18n="@@staffLeave.balance.col.allowance">Allowance</th>
+          <th scope="col" i18n="@@staffLeave.balance.col.used">Used</th>
+          <th scope="col" i18n="@@staffLeave.balance.col.remaining">Left</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (b of balance(); track b.type) {
+          <tr>
+            <td>{{ typeLabel(b.type) }}</td>
+            <td>{{ b.allowance ?? '—' }}</td>
+            <td>{{ b.used }}</td>
+            <td>{{ b.remaining ?? '—' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (canSetAllowance()) {
+      <form class="staff-leave__form" [formGroup]="allowanceForm" (ngSubmit)="setAllowance()">
+        <mat-form-field>
+          <mat-label i18n="@@staffLeave.allowance.type">Leave type</mat-label>
+          <mat-select formControlName="type">
+            @for (t of types; track t) {
+              <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label i18n="@@staffLeave.allowance.days">Days allowed</mat-label>
+          <input matInput type="number" min="0" [attr.max]="366" formControlName="days" />
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffLeave.allowance.save">Save allowance</button>
+      </form>
+    }
+  </mat-card>
+}
 
 @if (canApply()) {
   <mat-card>

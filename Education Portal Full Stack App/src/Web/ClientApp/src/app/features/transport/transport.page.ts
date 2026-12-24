@@ -14,7 +14,7 @@ import { ToastService } from '../../shared/services/toast.service';
 import { CampusesClient, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
 import { TransportDriverData, TransportDriverDialog } from './transport-driver.dialog';
 import { TransportFormData, TransportFormDialog } from './transport-form.dialog';
-import { calendarDateText, driverStatusText, TransportFormKind } from './transport.logic';
+import { calendarDateText, conductorStatusText, driverStatusText, TransportFormKind } from './transport.logic';
 
 /**
  * The transport screen (EDP-71): the vehicles and the routes of a campus, with the forms the server supports. A route is chosen in
@@ -51,6 +51,7 @@ export class TransportPage {
     { key: 'fitness', header: $localize`:@@transport.column.fitness:Fitness expiry`, valueFn: (v) => calendarDateText(v.fitnessExpiry) },
     { key: 'insurance', header: $localize`:@@transport.column.insurance:Insurance expiry`, valueFn: (v) => calendarDateText(v.insuranceExpiry) },
     { key: 'driver', header: $localize`:@@transport.column.driver:Driver clearance`, valueFn: (v) => driverStatusText(v.driverStatus) },
+    { key: 'conductor', header: $localize`:@@transport.column.conductor:Conductor clearance`, valueFn: (v) => conductorStatusText(v.conductorStatus) },
   ];
 
   readonly routeColumns: DataTableColumn<TransportRouteDto>[] = [
