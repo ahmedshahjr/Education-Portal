@@ -74,7 +74,7 @@ public class LeaveApplicationTests : TestBase
         var row = (await TestApp.SendAsync<IReadOnlyList<LeaveApplicationDto>>(new GetLeaveApplicationsQuery { CampusId = campus })).ShouldHaveSingleItem();
         row.Status.ShouldBe(LeaveStatus.Approved);
         row.DecisionRemarks.ShouldBe("Covered by the deputy.");
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new DecideLeaveCommand { LeaveId = leave, Approve = false }));
+        (await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new DecideLeaveCommand { LeaveId = leave, Approve = false }))).Errors.ShouldContainKey("Status");
     }
 
     [Test]
@@ -183,7 +183,7 @@ public class LeaveApplicationTests : TestBase
         detail.CancellationReason.ShouldBe("Recovered and back early.");
         detail.Leave.BillableDays.ShouldBe(3);
         detail.Leave.DecisionRemarks.ShouldBe("Get well soon.");
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new CancelLeaveCommand { LeaveId = leave, Reason = "Again." }));
+        (await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new CancelLeaveCommand { LeaveId = leave, Reason = "Again." }))).Errors.ShouldContainKey("Status");
     }
 
     [Test]
@@ -195,7 +195,7 @@ public class LeaveApplicationTests : TestBase
 
         TestApp.UseTenant(school.Id);
         var pending = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(20), EndDate = Today.AddDays(20), Reason = "Errand." });
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new CancelLeaveCommand { LeaveId = pending, Reason = "Not needed." }));
+        (await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new CancelLeaveCommand { LeaveId = pending, Reason = "Not needed." }))).Errors.ShouldContainKey("Status");
 
         await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = pending, Approve = true });
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new CancelLeaveCommand { LeaveId = pending, Reason = "   " }));

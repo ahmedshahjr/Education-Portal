@@ -1111,4 +1111,7 @@
   <data name="LeaveRequestNotPending" xml:space="preserve">
     <value>صرف زیرِ التوا رخصت کی درخواست منسوخ ہو سکتی ہے۔</value>
   </data>
+  <data name="LeaveNotApproved" xml:space="preserve">
+    <value>صرف منظور شدہ رخصت منسوخ ہو سکتی ہے۔</value>
+  </data>
 </root>

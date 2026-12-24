@@ -1,9 +1,11 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.HrPayroll.Commands.DecideLeave;
@@ -60,6 +62,12 @@ public class DecideLeaveCommandHandler
         var leaveId = await _context.LeaveApplications.Where(l => l.SchoolId == schoolId).ResolveIdAsync(request.LeaveId, cancellationToken);
         var leave = await _context.LeaveApplications.FirstAsync(l => l.Id == leaveId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(leave.CampusId, ModuleCode.HrPayroll, AccessRight.Approve, cancellationToken);
+
+        // A decided leave is final: refuse it with a message the form can show, not a server error.
+        if (leave.Status != LeaveStatus.Pending)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(LeaveApplication.Status), ValidationMessages.LeaveRequestNotPending)]);
+        }
 
         var decidedBy = _user.Id ?? string.Empty;
         var decidedAt = _clock.GetUtcNow();
