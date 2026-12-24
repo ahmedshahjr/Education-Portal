@@ -8678,6 +8678,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("Outcome")
                         .HasColumnType("integer");
 
+                    b.Property<string>("PayloadHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
