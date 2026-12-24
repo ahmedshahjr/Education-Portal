@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import {
   LucideEye,
   LucideEyeOff,
+  LucideBedDouble,
   LucideMapPin,
   LucideArrowDownRight,
   LucideArrowUpRight,
@@ -134,6 +135,7 @@ const ICON_REGISTRY: Record<AppIconName, LucideIcon> = {
   eye: LucideEye,
   'eye-off': LucideEyeOff,
   'map-pin': LucideMapPin,
+  'bed-double': LucideBedDouble,
   'edit-3': LucideSquarePen,
   check: LucideCheck,
   x: LucideX,
