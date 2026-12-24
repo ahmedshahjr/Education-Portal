@@ -51,9 +51,9 @@ describe('AuditPage (integration)', () => {
     expect(req.request.url).toContain('skip=0');
     expect(req.request.url).not.toContain('entityType');
     req.flush(json([ROW]));
-    await settle();
-    fixture.detectChanges();
 
+    // Wait for the rendered row, not a fixed delay: the body is read from a Blob asynchronously.
+    await waitForText(fixture, 'Ali Khan');
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Ali Khan');
     expect(text).toContain('Campus');
@@ -89,9 +89,8 @@ describe('AuditPage (integration)', () => {
     http
       .expectOne((r) => r.url.startsWith('/api/ChangeAudit?'))
       .flush(json({ title: 'Server error' }), { status: 500, statusText: 'Server Error' });
-    await settle();
-    fixture.detectChanges();
 
+    await waitForText(fixture, 'The change history could not be loaded');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('The change history could not be loaded');
   });
 });
