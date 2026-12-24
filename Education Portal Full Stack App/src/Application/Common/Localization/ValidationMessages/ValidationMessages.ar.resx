@@ -741,6 +741,9 @@
   <data name="ClearanceAlreadyRecorded" xml:space="preserve">
     <value>لدى هذا الشخص هذه الرخصة مسجلة بالفعل.</value>
   </data>
+  <data name="BoardingAlreadyLogged" xml:space="preserve">
+    <value>سجّل هذا الطالب الصعود أو النزول من هذه المركبة اليوم بالفعل.</value>
+  </data>
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>تحتاج الرخصة المعتمدة إلى تاريخ انتهاء بعد اليوم.</value>
   </data>

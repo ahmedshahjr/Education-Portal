@@ -1,10 +1,12 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Transport.Commands.RecordBoarding;
@@ -65,7 +67,18 @@ public class RecordBoardingCommandHandler
             a => a.SchoolId == schoolId && a.RouteId == route.Id && a.PublicId == request.AllocationId && a.EndedOn == null, cancellationToken);
         Guard.Against.NotFound(request.AllocationId, seat);
 
-        var logged = StudentBoardingEvent.Create(schoolId, route.CampusId, route.Id, seat.Id, seat.StudentUserDetailsId, request.Kind, _time.GetUtcNow());
+        // One boarding and one drop-off per seat a day: a second tap for the same movement is refused, not logged twice.
+        var now = _time.GetUtcNow();
+        var startOfDay = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+        var alreadyLogged = await _context.StudentBoardingEvents.AsNoTracking().AnyAsync(
+            e => e.SchoolId == schoolId && e.AllocationId == seat.Id && e.Kind == request.Kind && e.RecordedAt >= startOfDay && e.RecordedAt < startOfDay.AddDays(1),
+            cancellationToken);
+        if (alreadyLogged)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.Kind), ValidationMessages.BoardingAlreadyLogged)]);
+        }
+
+        var logged = StudentBoardingEvent.Create(schoolId, route.CampusId, route.Id, seat.Id, seat.StudentUserDetailsId, request.Kind, now);
         _context.StudentBoardingEvents.Add(logged);
         await _context.SaveChangesAsync(cancellationToken);
         return logged.PublicId;
