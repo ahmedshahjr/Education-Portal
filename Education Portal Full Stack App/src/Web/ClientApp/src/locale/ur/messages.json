@@ -3152,6 +3152,8 @@
     "transport.field.delayMinutes": "تاخیر (منٹ)",
     "transport.error.required": "یہ خانہ لازمی ہے۔",
     "transport.field.sequence": "روٹ پر ترتیب",
+    "transport.field.monthlyFee": "نشست کی ماہانہ فیس",
+    "transport.error.monthlyFee": "0 سے 100,000 تک فیس درج کریں۔ صفر کا مطلب ہے کوئی فیس نہیں۔",
     "transport.routesHeading": "روٹس",
     "transport.saved.route": "روٹ شامل ہو گیا۔",
     "transport.action.save": "محفوظ کریں",

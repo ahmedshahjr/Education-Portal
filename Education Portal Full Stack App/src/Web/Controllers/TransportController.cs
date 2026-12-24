@@ -1,4 +1,4 @@
-using EducationPortal.Application.Transport.Commands.AddRouteStop;
+﻿using EducationPortal.Application.Transport.Commands.AddRouteStop;
 using EducationPortal.Application.Transport.Commands.AllocateStudentToStop;
 using EducationPortal.Application.Transport.Commands.AssignRouteVehicle;
 using EducationPortal.Application.Transport.Commands.AssignVehicleDriver;
@@ -6,6 +6,7 @@ using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
 using EducationPortal.Application.Transport.Commands.ReportRouteDelay;
 using EducationPortal.Application.Transport.Commands.DeleteVehicle;
+using EducationPortal.Application.Transport.Commands.EndStudentSeat;
 using EducationPortal.Application.Transport.Queries.GetRouteAllocations;
 using EducationPortal.Application.Transport.Commands.UpdateTransportRoute;
 using EducationPortal.Application.Transport.Common;
@@ -34,6 +35,7 @@ public class TransportController(
     AssignVehicleDriverCommandHandler assignDriver,
     UpdateTransportRouteCommandHandler updateRoute,
     DeleteVehicleCommandHandler deleteVehicle,
+    EndStudentSeatCommandHandler endStudentSeat,
     GetRouteAllocationsQueryHandler getRouteAllocations,
     ReportRouteDelayCommandHandler reportDelay) : ApiControllerBase
 {
@@ -157,6 +159,19 @@ public class TransportController(
         var request = command with { SchoolId = schoolId, RouteId = id };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await allocateStudent.Handle(request, cancellationToken));
+    }
+
+    [HttpDelete("routes/{id:guid}/allocations/{allocationId:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("End a student's seat")]
+    [EndpointDescription("Ends an open seat on a route today, so the seat frees up and stops being billed from the next period. Needs the Transport module and the Delete right.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> EndStudentSeat(Guid? schoolId, Guid id, Guid allocationId, CancellationToken cancellationToken)
+    {
+        var request = new EndStudentSeatCommand { SchoolId = schoolId, RouteId = id, AllocationId = allocationId };
+        await rules.CheckAsync(request, cancellationToken);
+        await endStudentSeat.Handle(request, cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("routes/{id:guid}/delays")]

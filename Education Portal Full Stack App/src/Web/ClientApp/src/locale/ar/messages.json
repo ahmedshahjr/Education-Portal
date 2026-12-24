@@ -3152,6 +3152,8 @@
     "transport.field.delayMinutes": "التأخير بالدقائق",
     "transport.error.required": "هذا الحقل مطلوب.",
     "transport.field.sequence": "الترتيب في المسار",
+    "transport.field.monthlyFee": "الرسوم الشهرية للمقعد",
+    "transport.error.monthlyFee": "أدخل رسومًا من 0 إلى 100,000. الصفر يعني بلا رسوم.",
     "transport.routesHeading": "المسارات",
     "transport.saved.route": "تمت إضافة المسار.",
     "transport.action.save": "حفظ",

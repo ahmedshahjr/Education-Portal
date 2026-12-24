@@ -3168,6 +3168,8 @@
     "transport.field.delayMinutes": "Delay in minutes",
     "transport.error.required": "This field is required.",
     "transport.field.sequence": "Order on the route",
+    "transport.field.monthlyFee": "Monthly fee for a seat",
+    "transport.error.monthlyFee": "Enter a fee from 0 to 100,000. Zero means no charge.",
     "transport.routesHeading": "Routes",
     "transport.saved.route": "The route is added.",
     "transport.action.save": "Save",
