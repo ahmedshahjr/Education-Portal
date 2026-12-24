@@ -16,7 +16,7 @@
         <tbody>
           @for (payslip of payslips(); track payslip.runId) {
             <tr>
-              <td>{{ payslip.billingMonth | date: 'yyyy-MM' : 'UTC' }}</td>
+              <td>{{ payslip.billingMonth | calendarDate: 'monthYear' }}</td>
               <td class="num">{{ payslip.netPay | number: '1.2-2' }}</td>
               <td>
                 <button mat-button type="button" (click)="download(payslip)" i18n="@@myPayslips.download.action">Download PDF</button>

@@ -1,4 +1,5 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
+import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { ChangeDetectionStrategy, Component, DOCUMENT, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -12,7 +13,7 @@ import { MyPayslipDto, TeacherPortalClient } from '../../web-api-client';
  */
 @Component({
   selector: 'app-my-payslips-page',
-  imports: [DatePipe, DecimalPipe, MatButtonModule, MatCardModule],
+  imports: [CalendarDatePipe, DecimalPipe, MatButtonModule, MatCardModule],
   templateUrl: './my-payslips.page.html',
   styleUrl: './my-payslips.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

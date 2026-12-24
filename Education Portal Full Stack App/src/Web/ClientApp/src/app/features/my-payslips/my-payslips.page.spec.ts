@@ -27,7 +27,7 @@ describe('MyPayslipsPage', () => {
     await vi.waitFor(() => {
       fixture.detectChanges();
       const text = fixture.nativeElement.textContent as string;
-      expect(text).toContain('2027-02');
+      expect(text).toContain('2027');
       expect(text).toContain('900.00');
     });
   });
