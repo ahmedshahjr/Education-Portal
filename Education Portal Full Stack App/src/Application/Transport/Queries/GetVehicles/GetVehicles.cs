@@ -24,12 +24,14 @@ public class GetVehiclesQueryHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly TimeProvider _time;
 
-    public GetVehiclesQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public GetVehiclesQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider time)
     {
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
+        _time = time;
     }
 
     public async Task<IReadOnlyList<VehicleDto>> Handle(GetVehiclesQuery request, CancellationToken cancellationToken)
@@ -43,19 +45,34 @@ public class GetVehiclesQueryHandler
 
         var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Transport, AccessRight.View, cancellationToken);
 
-        return await _context.Vehicles
+        var vehicles = await _context.Vehicles
             .AsNoTracking()
             .Where(v => v.SchoolId == schoolId && (campusId == null || v.CampusId == campusId))
             .Where(v => allowed == null || allowed.Contains(v.CampusId))
             .Join(_context.Campuses, v => v.CampusId, k => k.Id, (v, k) => new { Vehicle = v, CampusPublicId = k.PublicId })
             .OrderBy(x => x.Vehicle.PlateNumber)
+            .ToListAsync(cancellationToken);
+
+        var driverIds = vehicles.Where(x => x.Vehicle.DriverUserDetailsId is not null).Select(x => x.Vehicle.DriverUserDetailsId!.Value).Distinct().ToList();
+        var clearances = await _context.StaffClearances
+            .AsNoTracking()
+            .Where(c => c.SchoolId == schoolId && driverIds.Contains(c.UserDetailsId) && c.Status == ClearanceStatus.Verified && c.ExpiryDate != null)
+            .Select(c => new { c.UserDetailsId, c.Type, Expiry = c.ExpiryDate!.Value })
+            .ToListAsync(cancellationToken);
+
+        var today = DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
+        return vehicles
             .Select(x => new VehicleDto(
                 x.Vehicle.PublicId,
                 x.CampusPublicId,
                 x.Vehicle.PlateNumber,
                 x.Vehicle.SeatCapacity,
                 x.Vehicle.FitnessExpiry,
-                x.Vehicle.InsuranceExpiry))
-            .ToListAsync(cancellationToken);
+                x.Vehicle.InsuranceExpiry,
+                DriverComplianceRules.Evaluate(
+                    x.Vehicle.DriverUserDetailsId is not null,
+                    clearances.Where(c => c.UserDetailsId == x.Vehicle.DriverUserDetailsId).Select(c => (c.Type, c.Expiry)),
+                    today)))
+            .ToList();
     }
 }
