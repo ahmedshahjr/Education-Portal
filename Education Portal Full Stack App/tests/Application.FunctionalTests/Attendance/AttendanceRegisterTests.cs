@@ -1,4 +1,5 @@
 ﻿using EducationPortal.Application.Academics.Commands.EnrolStudent;
+using EducationPortal.Application.Academics.Commands.SetEnrolmentRollNumber;
 using EducationPortal.Application.Academics.Commands.SetSectionRoster;
 using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Attendance.Commands.SetRegisterLock;
@@ -164,6 +165,32 @@ public class AttendanceRegisterTests : TestBase
 
         register.HolidayTitle.ShouldBeNull();
         register.Students.ShouldAllBe(s => !s.OnApprovedLeave);
+    }
+
+    [Test]
+    public async Task ShouldShowEachStudentsRollNumberOnTheRoll()
+    {
+        var setUp = await SetUpClassAsync("Register Roll Numbers", "register-roll-numbers.localhost");
+        var saraEnrolment = await EnrolmentIdOfAsync(setUp.Sara);
+        await TestApp.SendAsync(new SetEnrolmentRollNumberCommand { EnrolmentId = saraEnrolment, RollNumber = "12" });
+
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+
+        register.Students.Single(s => s.Name == "Sara Khan").RollNumber.ShouldBe("12");
+        register.Students.Single(s => s.Name == "Ali Khan").RollNumber.ShouldBeNull();
+    }
+
+    /// <summary>The enrolment of a student in the class the test set up.</summary>
+    private static async Task<Guid> EnrolmentIdOfAsync(Guid student)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var studentId = await context.UserDetails.AsNoTracking().Where(u => u.PublicId == student).Select(u => u.Id).SingleAsync();
+        return await context.Enrolments.AsNoTracking()
+            .Where(e => e.StudentUserDetailsId == studentId)
+            .Select(e => e.PublicId)
+            .SingleAsync();
     }
 
     /// <summary>Adds a one-day holiday for the class's campus on a day, and an approved leave of one student on the same day.</summary>

@@ -322,6 +322,7 @@
     "attendance.filterAllRegisters": "All registers",
     "attendance.stateOpen": "Open",
     "attendance.colCampus": "Campus",
+    "attendance.colRoll": "Roll no.",
     "attendance.percentage": " · Attendance {$INTERPOLATION}%",
     "attendance.reasonHint": "Required when a saved status changes. It is kept in the correction log.",
     "attendance.reasonLabel": "Reason for the change",
