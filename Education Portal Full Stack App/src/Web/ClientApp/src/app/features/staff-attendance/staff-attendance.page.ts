@@ -16,10 +16,12 @@ import {
   CampusDto,
   CampusesClient,
   ModuleCode,
+  NonTeachingDepartment,
   RecordStaffAttendanceCommand,
   StaffAttendanceClient,
   StaffAttendanceDto,
   StaffAttendanceStatus,
+  StaffTrack,
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
@@ -34,6 +36,14 @@ export const ATTENDANCE_STATUSES: readonly StaffAttendanceStatus[] = [
   StaffAttendanceStatus.HalfDay,
   StaffAttendanceStatus.OnLeave,
 ];
+
+/**
+ * The generated client types the nullable enum columns of the register as untyped classes, but the values are the enum
+ * names as strings, so the filters compare text.
+ */
+function asText(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
 
 /**
  * The staff attendance register of one campus on one day (HR & Payroll, EDP-56): the marks already recorded, and a form to
@@ -67,9 +77,20 @@ export class StaffAttendancePage {
   /** The status the register is filtered to, or null for every status (EDP-56). */
   protected readonly statusFilter = signal<StaffAttendanceStatus | null>(null);
 
-  /** The register after the status filter. */
+  /** The track and department the register is filtered to, or null for every one (EDP-56). */
+  protected readonly trackFilter = signal<string | null>(null);
+  protected readonly departmentFilter = signal<string | null>(null);
+  protected readonly tracks: readonly string[] = Object.values(StaffTrack);
+  protected readonly departments: readonly string[] = Object.values(NonTeachingDepartment);
+
+  /** The register after the status, track and department filters. */
   protected readonly visibleRegister = computed(() =>
-    this.register().filter((row) => this.statusFilter() === null || row.status === this.statusFilter())
+    this.register().filter(
+      (row) =>
+        (this.statusFilter() === null || row.status === this.statusFilter()) &&
+        (this.trackFilter() === null || asText(row.track) === this.trackFilter()) &&
+        (this.departmentFilter() === null || asText(row.department) === this.departmentFilter())
+    )
   );
 
   /** The staff member whose month is shown below the register, and that month's marks (EDP-56). */
@@ -129,7 +150,7 @@ export class StaffAttendancePage {
       return;
     }
     this.rangeError.set(false);
-    this.attendance.getRegister(undefined, campusId, new Date(date), new Date(to)).subscribe({
+    this.attendance.getRegister(undefined, campusId, new Date(date), new Date(to), null, null).subscribe({
       next: (rows) => this.register.set(rows),
       error: (error: unknown) => this.toast.error(error),
     });
@@ -151,7 +172,7 @@ export class StaffAttendancePage {
     const first = new Date(`${year}-${String(month).padStart(2, '0')}-01`);
     const last = new Date(Date.UTC(year, month, 0));
     this.monthStaffName.set(row.staffName);
-    this.attendance.getRegister(undefined, campusId, first, last).subscribe({
+    this.attendance.getRegister(undefined, campusId, first, last, null, null).subscribe({
       next: (rows) => this.monthRows.set(rows.filter((mark) => mark.staffId === row.staffId)),
       error: (error: unknown) => this.toast.error(error),
     });

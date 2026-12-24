@@ -67,6 +67,25 @@
     </mat-select>
   </mat-form-field>
 
+  <mat-form-field>
+    <mat-label i18n="@@staffAttendance.filter.track">Track</mat-label>
+    <mat-select [value]="trackFilter()" (selectionChange)="trackFilter.set($event.value)">
+      <mat-option [value]="null" i18n="@@staffAttendance.filter.all">All</mat-option>
+      @for (t of tracks; track t) {
+        <mat-option [value]="t">{{ t }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label i18n="@@staffAttendance.filter.department">Department</mat-label>
+    <mat-select [value]="departmentFilter()" (selectionChange)="departmentFilter.set($event.value)">
+      <mat-option [value]="null" i18n="@@staffAttendance.filter.all">All</mat-option>
+      @for (d of departments; track d) {
+        <mat-option [value]="d">{{ d }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
   <table class="staff-attendance__table">
     <thead>
       <tr>
@@ -74,6 +93,10 @@
         <th i18n="@@staffAttendance.col.staff">Staff member</th>
         <th i18n="@@staffAttendance.col.status">Status</th>
         <th i18n="@@staffAttendance.col.remarks">Remarks</th>
+        <th i18n="@@staffAttendance.col.track">Track</th>
+        <th i18n="@@staffAttendance.col.department">Department</th>
+        <th i18n="@@staffAttendance.col.campus">Campus</th>
+        <th i18n="@@staffAttendance.col.shift">Shift</th>
         <th i18n="@@staffAttendance.col.month">Month</th>
       </tr>
     </thead>
@@ -84,6 +107,10 @@
           <td>{{ row.staffName }}</td>
           <td>{{ statusLabel(row.status) }}</td>
           <td>{{ row.remarks }}</td>
+          <td>{{ row.track ?? '' }}</td>
+          <td>{{ row.department ?? '' }}</td>
+          <td>{{ row.campusName }}</td>
+          <td>{{ row.shift ?? '' }}</td>
           <td>
             <button mat-button type="button" (click)="viewMonth(row)" i18n="@@staffAttendance.action.viewMonth">View month</button>
           </td>
