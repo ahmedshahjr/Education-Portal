@@ -23,9 +23,6 @@ public class GetMyChildHomeworkFilesQueryHandler(IApplicationDbContext context, 
         var (studentId, assignmentId) = await ParentChildHomeworkAccess.RequireChildHomeworkAsync(
             context, identityService, user, request.StudentId, request.AssignmentId, cancellationToken);
 
-        return await ParentChildHomeworkAccess.FilesOf(context, studentId, assignmentId)
-            .OrderBy(f => f.Created)
-            .Select(f => new HomeworkFileInfoDto(f.PublicId, f.FileName, f.ContentType, f.SizeBytes))
-            .ToListAsync(cancellationToken);
+        return await SubmittedFiles.ListAsync(context, studentId, assignmentId, cancellationToken);
     }
 }

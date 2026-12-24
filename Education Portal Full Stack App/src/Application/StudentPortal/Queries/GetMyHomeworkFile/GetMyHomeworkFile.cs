@@ -53,12 +53,6 @@ public class GetMyHomeworkFileQueryHandler
             throw new ForbiddenAccessException();
         }
 
-        var file = await _context.AssignmentSubmissionFiles.AsNoTracking()
-            .Where(f => f.PublicId == request.FileId && _context.AssignmentSubmissions.Any(
-                s => s.Id == f.SubmissionId && s.AssignmentId == assignmentId && s.StudentUserDetailsId == personId))
-            .SingleOrDefaultAsync(cancellationToken)
-            ?? throw new NotFoundException(request.FileId.ToString(), nameof(AssignmentSubmissionFile));
-
-        return new HomeworkFileDto(file.FileName, file.ContentType, file.Content);
+        return await SubmittedFiles.DownloadAsync(_context, personId, assignmentId, request.FileId, cancellationToken);
     }
 }

@@ -27,10 +27,6 @@ public class GetMyChildHomeworkFileQueryHandler(IApplicationDbContext context, I
         var (studentId, assignmentId) = await ParentChildHomeworkAccess.RequireChildHomeworkAsync(
             context, identityService, user, request.StudentId, request.AssignmentId, cancellationToken);
 
-        var file = await ParentChildHomeworkAccess.FilesOf(context, studentId, assignmentId)
-            .SingleOrDefaultAsync(f => f.PublicId == request.FileId, cancellationToken)
-            ?? throw new NotFoundException(request.FileId.ToString(), nameof(AssignmentSubmissionFile));
-
-        return new HomeworkFileDto(file.FileName, file.ContentType, file.Content);
+        return await SubmittedFiles.DownloadAsync(context, studentId, assignmentId, request.FileId, cancellationToken);
     }
 }

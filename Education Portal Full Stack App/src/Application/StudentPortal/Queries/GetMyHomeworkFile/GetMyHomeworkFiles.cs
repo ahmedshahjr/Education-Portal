@@ -51,11 +51,6 @@ public class GetMyHomeworkFilesQueryHandler
             throw new ForbiddenAccessException();
         }
 
-        return await _context.AssignmentSubmissionFiles.AsNoTracking()
-            .Where(f => _context.AssignmentSubmissions.Any(
-                s => s.Id == f.SubmissionId && s.AssignmentId == assignmentId && s.StudentUserDetailsId == personId))
-            .OrderBy(f => f.Created)
-            .Select(f => new HomeworkFileInfoDto(f.PublicId, f.FileName, f.ContentType, f.SizeBytes))
-            .ToListAsync(cancellationToken);
+        return await SubmittedFiles.ListAsync(_context, personId, assignmentId, cancellationToken);
     }
 }

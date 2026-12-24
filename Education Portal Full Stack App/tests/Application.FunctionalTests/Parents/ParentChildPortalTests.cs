@@ -138,15 +138,7 @@ public class ParentChildPortalTests : TestBase
         await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = fileName, Content = PdfBytes });
     }
 
-    private static PublishAssignmentCommand Publish(Guid courseId, Guid campusId, string title, DateTimeOffset dueAt) => new()
-    {
-        CourseId = courseId,
-        CampusId = campusId,
-        Title = title,
-        Instructions = "Solve the questions.",
-        PublishedAt = Published,
-        DueAt = dueAt,
-        SubmissionMode = AssignmentSubmissionMode.DigitalUpload,
-    };
+    private static PublishAssignmentCommand Publish(Guid courseId, Guid campusId, string title, DateTimeOffset dueAt) =>
+        StudentPortalFixtures.PublishDigitalHomework(courseId, campusId, title, Published, dueAt);
 
 }

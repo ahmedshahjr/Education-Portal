@@ -1,7 +1,6 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
-using EducationPortal.Domain.Entities;
 
 namespace EducationPortal.Application.Parents.Common;
 
@@ -40,10 +39,4 @@ internal static class ParentChildHomeworkAccess
 
         return (studentId, assignmentId);
     }
-
-    /// <summary>The files one student uploaded for one homework.</summary>
-    public static IQueryable<AssignmentSubmissionFile> FilesOf(IApplicationDbContext context, int studentId, int assignmentId) =>
-        context.AssignmentSubmissionFiles.AsNoTracking()
-            .Where(f => context.AssignmentSubmissions.Any(
-                s => s.Id == f.SubmissionId && s.AssignmentId == assignmentId && s.StudentUserDetailsId == studentId));
 }
