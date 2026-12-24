@@ -73,7 +73,8 @@ function button(element: HTMLElement, label: string): HTMLButtonElement {
 async function openRegister(
   ctx: Awaited<ReturnType<typeof render>>,
   body: Record<string, unknown> = dailyRegister(),
-  date: string = todayKey()
+  date: string = todayKey(),
+  saved: unknown[] = []
 ) {
   ctx.host.form.setValue({ sectionId: SECTION, date });
   ctx.fixture.detectChanges();
@@ -81,7 +82,7 @@ async function openRegister(
   ctx.http
     .expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET')
     .flush(body);
-  ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
+  ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush(saved);
   await vi.waitFor(() => {
     ctx.fixture.detectChanges();
     expect(ctx.element.textContent).toContain('Ali Khan');
@@ -291,11 +292,8 @@ describe('AttendanceRegisterPage', () => {
 
   it('lists each saved register with its state and who marked it', async () => {
     const ctx = await render();
-    ctx.host.form.setValue({ sectionId: SECTION, date: todayKey() });
-    ctx.fixture.detectChanges();
-    button(ctx.element, 'Open register').click();
-    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET').flush(dailyRegister());
-    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([
+
+    await openRegister(ctx, dailyRegister(), todayKey(), [
       {
         registerId: 'reg-1',
         sectionId: SECTION,
@@ -307,13 +305,13 @@ describe('AttendanceRegisterPage', () => {
         markedBy: 'Hina Khan',
       },
     ]);
+
     await vi.waitFor(() => {
       ctx.fixture.detectChanges();
-      expect(ctx.element.textContent).toContain('Marked by');
+      expect(ctx.element.textContent).toContain('Hina Khan');
     });
-    const text = ctx.element.textContent ?? '';
-    expect(text).toContain('Hina Khan');
-    expect(text).toContain('Locked');
+    expect(ctx.element.textContent).toContain('Marked by');
+    expect(ctx.element.textContent).toContain('Locked');
   });
 
   it('shows the lock history with the reason of each unlock', async () => {
