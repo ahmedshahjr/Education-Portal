@@ -56,6 +56,13 @@ async function termSelect(fixture: ComponentFixture<MyTeachingDayPage>): Promise
   return fixture.nativeElement.querySelector('select') as HTMLSelectElement;
 }
 
+/** Answers the mark sheets request for one exam term, or for every term when none is given (null). */
+function expectMarkSheets(http: HttpTestingController, termId: string | null) {
+  http
+    .expectOne((r) => r.url === '/api/TeacherPortal/my-mark-sheets' && (r.params.get('examTermId') ?? null) === termId)
+    .flush(json([]));
+}
+
 /** Picks an exam term in the filter, as the teacher does, and fires its change event (an empty value is All terms). */
 function pickExamTerm(select: HTMLSelectElement, value: string) {
   select.value = value;
@@ -183,15 +190,12 @@ describe('MyTeachingDayPage', () => {
     const { fixture, http } = await renderWithModules(['Exams']);
     answerLessons(http, []);
     answerExamTerms(http, [{ id: 'term-1', name: 'Midterm' }]);
-    http.expectOne('/api/TeacherPortal/my-mark-sheets').flush(json([]));
+    expectMarkSheets(http, null);
     const select = await termSelect(fixture);
     pickExamTerm(select, 'term-1');
-    http
-      .expectOne((r) => r.url === '/api/TeacherPortal/my-mark-sheets' && r.params.get('examTermId') === 'term-1')
-      .flush(json([]));
-
+    expectMarkSheets(http, 'term-1');
     pickExamTerm(select, '');
-    http.expectOne((r) => r.url === '/api/TeacherPortal/my-mark-sheets' && !r.params.has('examTermId')).flush(json([]));
+    expectMarkSheets(http, null);
   });
 
   it('lists each of my courses with its register state today, when the Attendance module is on', async () => {
