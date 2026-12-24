@@ -159,6 +159,24 @@ describe('AdmissionsPage', () => {
     http.verify();
   });
 
+  it('shows the waiting children of the picked full class in line order', async () => {
+    const { page, http } = await enrolCardWith([
+      { id: 'o-2', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 0 },
+    ]);
+
+    page['enrolForm'].patchValue({ waitlistClassId: 'o-2' });
+    page['pickWaitlistClass']('o-2');
+
+    http.expectOne('/api/Admissions/classes/o-2/waitlist').flush(
+      json([
+        { enquiryId: 'e-2', childName: 'Sara Ali', parentName: 'Parent Two', position: 1, joinedAt: '2026-12-20T09:00:00Z' },
+        { enquiryId: 'e-1', childName: 'Ali Khan', parentName: 'Parent One', position: 2, joinedAt: '2026-12-21T09:00:00Z' },
+      ]),
+    );
+    await vi.waitFor(() => expect(page['waitlist']().map((w: { position: number }) => w.position)).toEqual([1, 2]));
+    http.verify();
+  });
+
   it('does not send a close request without a reason', () => {
     const { fixture, http } = setupWithEnquiry();
 

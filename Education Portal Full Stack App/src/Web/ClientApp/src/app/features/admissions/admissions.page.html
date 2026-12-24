@@ -159,12 +159,19 @@
           @if (fullOfferings().length) {
             <mat-form-field appearance="outline">
               <mat-label i18n="@@admissions.waitlistClass">Full class</mat-label>
-              <mat-select formControlName="waitlistClassId">
+              <mat-select formControlName="waitlistClassId" (selectionChange)="pickWaitlistClass($event.value)">
                 @for (offering of fullOfferings(); track offering.id) {
                   <mat-option [value]="offering.id" i18n="@@admissions.waitlistClassOption">{{ offering.academicYear }} (full)</mat-option>
                 }
               </mat-select>
             </mat-form-field>
+            @if (waitlist().length) {
+              <ol class="mm-adm__hint" aria-label="Waiting children, in line order" i18n-aria-label="@@admissions.waitlistHeading">
+                @for (entry of waitlist(); track entry.enquiryId) {
+                  <li i18n="@@admissions.waitlistEntry">{{ entry.position }}. {{ entry.childName }} ({{ entry.parentName }})</li>
+                }
+              </ol>
+            }
           }
 
           <mat-form-field appearance="outline">

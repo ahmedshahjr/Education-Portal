@@ -258,6 +258,8 @@
     "admissions.waitlistClassOption": "{$INTERPOLATION} (بھرا ہوا)",
     "admissions.joinWaitlist": "انتظار کی فہرست میں شامل کریں",
     "admissions.waitlisted": "بچے کو انتظار کی فہرست میں شامل کر دیا گیا۔",
+    "admissions.waitlistHeading": "انتظار کرنے والے بچے",
+    "admissions.waitlistEntry": "{$INTERPOLATION}. {$INTERPOLATION_1} ({$INTERPOLATION_2})",
     "admissions.reject": "استفسار بند کریں",
     "admissions.rejectHeading": "ایک استفسار بند کریں",
     "admissions.rejectEnquiry": "استفسار",

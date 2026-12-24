@@ -258,6 +258,8 @@
     "admissions.waitlistClassOption": "{$INTERPOLATION} (ممتلئ)",
     "admissions.joinWaitlist": "إضافة إلى قائمة الانتظار",
     "admissions.waitlisted": "تمت إضافة الطفل إلى قائمة الانتظار.",
+    "admissions.waitlistHeading": "الأطفال المنتظرون",
+    "admissions.waitlistEntry": "{$INTERPOLATION}. {$INTERPOLATION_1} ({$INTERPOLATION_2})",
     "admissions.reject": "إغلاق الاستفسار",
     "admissions.rejectHeading": "إغلاق استفسار",
     "admissions.rejectEnquiry": "الاستفسار",

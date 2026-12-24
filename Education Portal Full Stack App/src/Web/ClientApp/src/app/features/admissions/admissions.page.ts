@@ -17,6 +17,7 @@ import {
   ApproveAndEnrolEnquiryCommand,
   ChangeEnquiryStatusCommand,
   ClassOfferingDto,
+  ClassWaitlistEntryDto,
   ClassOfferingsClient,
   CreateAdmissionEnquiryCommand,
   EnquiryChannel,
@@ -92,6 +93,8 @@ export class AdmissionsPage implements OnInit {
   protected readonly offerings = signal<readonly ClassOfferingDto[]>([]);
   /** Full classes on the enquiry's campus, which a child can join the waitlist of (EDP-29). */
   protected readonly fullOfferings = signal<readonly ClassOfferingDto[]>([]);
+  /** The children waiting for the chosen full class, in line order. */
+  protected readonly waitlist = signal<readonly ClassWaitlistEntryDto[]>([]);
   protected readonly rejectMax = ENQUIRY_CLOSING_REASON_MAX_LENGTH;
 
   protected readonly rejectForm = inject(FormBuilder).nonNullable.group({
@@ -190,6 +193,7 @@ export class AdmissionsPage implements OnInit {
 
   protected startEnrol(): void {
     this.errors.set([]);
+    this.waitlist.set([]);
     this.enrolErrors.set([]);
     this.offerings.set([]);
     this.enrolForm.reset({ enquiryId: '', classOfferingId: '', firstName: '', middleName: '', lastName: '' });
@@ -248,6 +252,19 @@ export class AdmissionsPage implements OnInit {
           this.enrolErrors.set(problemMessages(err));
         },
       });
+  }
+
+  /** Loads the waitlist of the full class the staff member picked, so they can see who is ahead. */
+  protected pickWaitlistClass(classOfferingId: string): void {
+    this.waitlist.set([]);
+    if (!classOfferingId) {
+      return;
+    }
+
+    this.client.listWaitlist(classOfferingId).subscribe({
+      next: (entries) => this.waitlist.set(entries),
+      error: (err) => this.enrolErrors.set(problemMessages(err)),
+    });
   }
 
   /** Puts the child on the waitlist of a full class. The server refuses a class with a free seat. */
