@@ -27,6 +27,7 @@ import {
   MyChildFeesDto,
   PaymentMethod,
   MyChildLeaveRequestDto,
+  MyNoticeDto,
   MySectionAttendanceDto,
   MyHomeworkDto,
   MyTermResultDto,
@@ -127,6 +128,9 @@ export class MyChildrenPage {
   protected readonly receiptPdfError = signal<string | null>(null);
   protected readonly leaves = signal<readonly MyChildLeaveRequestDto[] | null>(null);
   protected readonly leavesError = signal<string | null>(null);
+  /** School notices sent to the signed-in parent (EDP-65). They are not per child, so they load once with the page. */
+  protected readonly notices = signal<readonly MyNoticeDto[] | null>(null);
+  protected readonly noticesError = signal<string | null>(null);
   protected readonly leaveSaveError = signal<string | null>(null);
   protected readonly leaveSent = signal(false);
   protected readonly leaveSaving = signal(false);
@@ -148,6 +152,7 @@ export class MyChildrenPage {
 
   protected load(): void {
     this.loadError.set(null);
+    this.loadNotices();
     this.parents.getMyChildSummaries().subscribe({
       next: (summaries) => this.summaries.set(summaries),
       error: () => this.summaries.set([]),
@@ -212,6 +217,14 @@ export class MyChildrenPage {
     this.parents.getMyChildTimetable(childId, undefined).subscribe({
       next: (rows) => this.ifSelected(childId, () => this.timetable.set(rows)),
       error: (error: unknown) => this.ifSelected(childId, () => this.timetableError.set(problemMessages(error)[0])),
+    });
+  }
+
+  private loadNotices(): void {
+    this.noticesError.set(null);
+    this.parents.getMyNotices().subscribe({
+      next: (rows) => this.notices.set(rows),
+      error: (error: unknown) => this.noticesError.set(problemMessages(error)[0]),
     });
   }
 

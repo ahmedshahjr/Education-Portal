@@ -3,6 +3,7 @@ using EducationPortal.Application.Fees.Common;
 using EducationPortal.Web.Filters;
 using EducationPortal.Application.Parents.Commands.ApplyStudentLeave;
 using EducationPortal.Application.Parents.Commands.CancelStudentLeave;
+using EducationPortal.Application.Parents.Queries.GetMyNotices;
 using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
 using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
 using EducationPortal.Application.Parents.Queries.GetMyChildPublishedResults;
@@ -44,7 +45,8 @@ public class ParentsController(
     GetMyChildTimetableQueryHandler getMyChildTimetable,
     ApplyStudentLeaveCommandHandler applyStudentLeave,
     CancelStudentLeaveCommandHandler cancelStudentLeave,
-    GetMyChildLeaveRequestsQueryHandler getMyChildLeaveRequests) : ApiControllerBase
+    GetMyChildLeaveRequestsQueryHandler getMyChildLeaveRequests,
+    GetMyNoticesQueryHandler getMyNotices) : ApiControllerBase
 {
     [HttpGet("me/children")]
     [EndpointSummary("List my children")]
@@ -180,6 +182,16 @@ public class ParentsController(
         var query = new GetMyChildLeaveRequestsQuery { StudentId = studentId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyChildLeaveRequests.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/notices")]
+    [EndpointSummary("My school notices")]
+    [EndpointDescription("Returns the school notices (broadcasts) sent to the signed-in parent, newest first, up to 100. Read only. Needs the Parent communication module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyNoticeDto>>> GetMyNotices(CancellationToken cancellationToken)
+    {
+        var query = new GetMyNoticesQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyNotices.Handle(query, cancellationToken));
     }
 
     [HttpPost("me/leave-requests")]

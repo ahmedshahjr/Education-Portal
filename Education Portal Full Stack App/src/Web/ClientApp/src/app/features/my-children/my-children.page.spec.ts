@@ -659,6 +659,24 @@ describe('MyChildrenPage receipts', () => {
     });
   });
 
+  it('lists the school notices sent to the parent on the Notices tab', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    await flushChildPageEmpty(http);
+    (await expectRequest(http, '/api/Parents/me/notices')).flush(
+      json([{ id: 'n-1', title: 'Sports day', body: 'Friday at nine', sentAt: '2026-12-23T08:00:00Z' }]),
+    );
+
+    const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Notices'));
+    tab?.click();
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('Sports day');
+      expect(element.textContent ?? '').toContain('Friday at nine');
+    });
+  });
+
   it('does not send a leave request whose last day is before its first day', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();

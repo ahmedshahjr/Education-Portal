@@ -429,6 +429,42 @@
               </div>
             </ng-template>
           </mat-tab>
+          <mat-tab label="Notices" i18n-label="@@myChildren.tabNotices">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (noticesError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Notices could not be loaded"
+                    i18n-title="@@myChildren.noticesLoadError"
+                    [description]="message"
+                  />
+                } @else if (notices(); as rows) {
+                  @if (rows.length === 0) {
+                    <app-empty-state
+                      icon="bell"
+                      title="No notices yet"
+                      i18n-title="@@myChildren.noticesEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="School notices" i18n-aria-label="@@myChildren.noticesLabel">
+                      @for (notice of rows; track notice.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ notice.title }}</span>
+                          <span class="mm-my-children__row--sub">{{ notice.sentAt | localDate }}</span>
+                          @if (notice.body) {
+                            <span class="mm-my-children__row--sub">{{ notice.body }}</span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
         </mat-tab-group>
       }
     } @else {
