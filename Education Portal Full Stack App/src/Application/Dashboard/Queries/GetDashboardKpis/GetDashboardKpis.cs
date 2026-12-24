@@ -71,7 +71,7 @@ public class GetDashboardKpisQueryHandler
     public const string TeachingStaffKey = "teaching-staff";
     public const string NonTeachingStaffKey = "non-teaching-staff";
     public const string OpenEnquiriesKey = "open-enquiries";
-    public const string DefaultersKey = "defaulters-61-plus";
+    public const string DefaultersKey = "fees-overdue";
 
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;

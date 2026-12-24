@@ -140,14 +140,14 @@ describe('DashboardKpisComponent', () => {
     http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({
       cards: [],
       moneyCards: [
-        { key: 'defaulters-61-plus', module: 'Fees', totals: [{ currencyCode: 'AED', amount: 1000 }] },
+        { key: 'fees-overdue', module: 'Fees', totals: [{ currencyCode: 'AED', amount: 1000 }] },
       ],
     });
     fixture.detectChanges();
 
     const label = (fixture.nativeElement as HTMLElement).querySelector('.mm-kpi-label')?.textContent ?? '';
     expect(label).toContain('Fees over 60 days overdue');
-    expect(fixture.componentInstance['drillDown']({ key: 'defaulters-61-plus' })).toBe('/fees/aging');
+    expect(fixture.componentInstance['drillDown']({ key: 'fees-overdue' })).toBe('/fees/aging');
   });
 
   it('asks the server for the chosen card set and shows only that set', async () => {
