@@ -134,6 +134,92 @@ public class StaffAttendanceTests : TestBase
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = campus, From = Today, To = Today }));
     }
 
+    [Test]
+    public async Task ShouldLetTheEditRightCorrectAMarkButNotRecordANewOne()
+    {
+        var school = await SetUpSchoolAsync("Attendance Edit", "attendance-edit.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var recorded = await AddStaffAsync(school.Id, "Nadia", "Teacher");
+        var unrecorded = await AddStaffAsync(school.Id, "Omar", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = recorded, CampusId = campus, Date = Today, Status = StaffAttendanceStatus.Absent });
+
+        var editor = await TestApp.RunAsUserAsync(school.Id, "editor@attendance-edit.localhost", TestApp.AdministratorPassword, []);
+        await GiveHrRightsAsync(school.Id, editor, canCreate: false, canEdit: true, "Main campus");
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = recorded, CampusId = campus, Date = Today, Status = StaffAttendanceStatus.Present, Remarks = "Checked by HR." });
+        var register = await TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = campus, From = Today, To = Today });
+        register.ShouldHaveSingleItem().Status.ShouldBe(StaffAttendanceStatus.Present);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = unrecorded, CampusId = campus, Date = Today, Status = StaffAttendanceStatus.Present }));
+    }
+
+    [Test]
+    public async Task ShouldShowOnlyTheCampusesTheUserMayViewWhenNoCampusIsChosen()
+    {
+        var school = await SetUpSchoolAsync("Attendance Partial", "attendance-partial.localhost");
+        var main = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.AddAsync(Campus.Create(school.Id, "North", "0002"));
+        var north = await CampusPublicIdByNameAsync(school.Id, "North");
+        var clerk = await AddStaffAsync(school.Id, "Sara", "Clerk");
+        var teacher = await AddStaffAsync(school.Id, "Omar", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = clerk, CampusId = main, Date = Today, Status = StaffAttendanceStatus.Present });
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = north, Date = Today, Status = StaffAttendanceStatus.Absent });
+
+        // A viewer whose role covers every campus but who is assigned to the main campus only.
+        var viewer = await TestApp.RunAsUserAsync(school.Id, "viewer@attendance-partial.localhost", TestApp.AdministratorPassword, []);
+        await GiveHrRightsAsync(school.Id, viewer, canCreate: false, canEdit: false, "Main campus");
+
+        TestApp.UseTenant(school.Id);
+        var register = await TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { From = Today, To = Today });
+        register.Select(r => r.CampusName).ShouldBe(["Main campus"]);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = north, From = Today, To = Today }));
+    }
+
+    /// <summary>Gives the account the HR and payroll View right on every campus, with the Create and Edit rights as asked, makes it a person of the school and assigns the named campuses.</summary>
+    private static async Task GiveHrRightsAsync(int schoolId, string userId, bool canCreate, bool canEdit, params string[] assignedCampusNames)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var role = SchoolRole.Create(schoolId, "HR rights");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.HrPayroll);
+        var anchor = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, anchor, allCampuses: true, canView: true, canCreate, canEdit, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+
+        var person = UserDetails.Create(schoolId, "Hr", null, "Staff", UserType.Teacher, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+        foreach (var name in assignedCampusNames)
+        {
+            var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Name == name);
+            context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campus.Id));
+        }
+
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task<Guid> CampusPublicIdByNameAsync(int schoolId, string name)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Name == name).Select(c => c.PublicId).SingleAsync();
+    }
+
     /// <summary>Creates a school with the HR and payroll module and an administrator.</summary>
     private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain, params ModuleCode[] extraModules)
     {

@@ -60,7 +60,7 @@
   <h2 i18n="@@staffAttendance.shift.title">Shift hours</h2>
   <p class="staff-attendance__totals">
     @for (hours of shiftHours(); track hours.shift) {
-      <span>{{ hours.shift }}: {{ hours.startTime.slice(0, 5) }} to {{ hours.endTime.slice(0, 5) }}</span>
+      <span>{{ shiftLabel(hours.shift) }}: {{ hours.startTime.slice(0, 5) }} to {{ hours.endTime.slice(0, 5) }}</span>
     } @empty {
       <span i18n="@@staffAttendance.shift.empty">The school has not set the hours of this campus yet.</span>
     }
@@ -70,7 +70,7 @@
       <mat-label i18n="@@staffAttendance.shift.shift">Shift</mat-label>
       <mat-select formControlName="shift">
         @for (s of shifts; track s) {
-          <mat-option [value]="s">{{ s }}</mat-option>
+          <mat-option [value]="s">{{ shiftLabel(s) }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
@@ -132,7 +132,7 @@
     <mat-select [value]="trackFilter()" (selectionChange)="trackFilter.set($event.value)">
       <mat-option [value]="null" i18n="@@staffAttendance.filter.all">All</mat-option>
       @for (t of tracks; track t) {
-        <mat-option [value]="t">{{ t }}</mat-option>
+        <mat-option [value]="t">{{ trackLabel(t) }}</mat-option>
       }
     </mat-select>
   </mat-form-field>
@@ -141,7 +141,7 @@
     <mat-select [value]="departmentFilter()" (selectionChange)="departmentFilter.set($event.value)">
       <mat-option [value]="null" i18n="@@staffAttendance.filter.all">All</mat-option>
       @for (d of departments; track d) {
-        <mat-option [value]="d">{{ d }}</mat-option>
+        <mat-option [value]="d">{{ departmentLabel(d) }}</mat-option>
       }
     </mat-select>
   </mat-form-field>
@@ -167,10 +167,10 @@
           <td>{{ row.staffName }}</td>
           <td>{{ statusLabel(row.status) }}</td>
           <td>{{ row.remarks }}</td>
-          <td>{{ row.track ?? '' }}</td>
-          <td>{{ row.department ?? '' }}</td>
+          <td>{{ trackLabel(row.track) }}</td>
+          <td>{{ departmentLabel(row.department) }}</td>
           <td>{{ row.campusName }}</td>
-          <td>{{ row.shift ?? '' }}</td>
+          <td>{{ shiftLabel(row.shift) }}</td>
           <td>
             <button mat-button type="button" (click)="viewMonth(row)" i18n="@@staffAttendance.action.viewMonth">View month</button>
           </td>

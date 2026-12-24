@@ -33,7 +33,7 @@ public class StaffAttendanceController(
     [HttpPost]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Record a staff member's attendance for a day")]
-    [EndpointDescription("Records the status for one person and day, or corrects it when the day is already recorded. Needs the Create right on HR and payroll.")]
+    [EndpointDescription("Records the status for one person and day. A new mark needs the Create right on HR and payroll; correcting a recorded mark needs the Edit right for its campus.")]
     public async Task<ActionResult<Guid>> RecordAttendance(Guid? schoolId, RecordStaffAttendanceCommand command, CancellationToken cancellationToken)
     {
         var request = command with { SchoolId = schoolId };
