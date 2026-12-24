@@ -87,4 +87,24 @@ describe('StaffOnboardingPage', () => {
     expect(body['department']).toBeUndefined();
     request.flush(json('staff-1'));
   });
+
+  it('sends the eligible grade levels of a teacher', async () => {
+    const { fixture, http } = setup();
+    fixture.componentInstance.form.patchValue({
+      person: 'p-1',
+      campus: 'c-1',
+      dateOfBirth: new Date(1990, 4, 1),
+      highestQualification: 'MSc Mathematics',
+      maxWeeklyPeriods: 24,
+      substituteEligible: true,
+      eligibleGradeLevels: ['Prep', 'Class1'] as never,
+    });
+
+    fixture.componentInstance.save();
+
+    const request = http.expectOne((r) => r.method === 'POST' && r.url === '/api/StaffProfiles');
+    const body = JSON.parse(request.request.body as string) as Record<string, unknown>;
+    expect(body['eligibleGradeLevels']).toEqual(['Prep', 'Class1']);
+    request.flush(json('staff-1'));
+  });
 });

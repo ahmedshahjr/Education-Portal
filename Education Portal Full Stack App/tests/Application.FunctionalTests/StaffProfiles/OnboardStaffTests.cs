@@ -265,4 +265,46 @@ public class OnboardStaffTests : TestBase
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         return school;
     }
+
+    [Test]
+    public async Task ShouldStoreTheEligibleGradeLevelsOfATeacher()
+    {
+        var school = await SetUpSchoolAsync("Teacher Grades", "teacher-grades.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var teacher = await AddPersonAsync("Sana", "Malik", UserType.Teacher);
+
+        var command = TeachingCommand(teacher, campusId) with
+        {
+            EligibleGradeLevels = [ClassLevel.Prep, ClassLevel.Class1, ClassLevel.Prep],
+        };
+        var id = await TestApp.SendAsync<Guid>(command);
+
+        var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
+        profile.EligibleGradeLevels.ShouldBe([ClassLevel.Prep, ClassLevel.Class1]);
+    }
+
+    [Test]
+    public async Task ShouldRefuseEligibleGradeLevelsOnANonTeachingProfile()
+    {
+        var school = await SetUpSchoolAsync("Grades Non Teaching", "grades-non-teaching.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var clerk = await AddPersonAsync("Omar", "Qureshi", UserType.Staff);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync<Guid>(new OnboardStaffCommand
+            {
+                UserDetailsId = clerk,
+                CampusId = campusId,
+                Track = StaffTrack.NonTeaching,
+                ContractType = StaffContractType.Contractual,
+                DateOfBirth = Dob,
+                JoiningDate = Joining,
+                Department = NonTeachingDepartment.Admin,
+                Designation = "Clerk",
+                ShiftRoster = ShiftRoster.Morning,
+                EligibleGradeLevels = [ClassLevel.Prep],
+            }));
+    }
 }

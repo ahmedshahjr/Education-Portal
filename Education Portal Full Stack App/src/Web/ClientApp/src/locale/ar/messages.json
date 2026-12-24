@@ -3389,6 +3389,7 @@
     "communication.fieldCampus": "الحرم الجامعي",
     "communication.allCampuses": "جميع الحرم",
     "communication.fieldRole": "الدور",
-    "employeeLoans.col.number": "رقم القرض"
+    "employeeLoans.col.number": "رقم القرض",
+    "staff.gradeLevels": "المستويات الدراسية المؤهل لها"
   }
 }
