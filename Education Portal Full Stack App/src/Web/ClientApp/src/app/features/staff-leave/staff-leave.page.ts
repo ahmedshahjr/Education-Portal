@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { RightsService } from '../../core/rights/rights.service';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -51,7 +54,8 @@ function endsOnOrAfterStart(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-staff-leave-page',
-  imports: [CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  providers: [provideNativeDateAdapter()],
   templateUrl: './staff-leave.page.html',
   styleUrl: './staff-leave.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +81,10 @@ export class StaffLeavePage {
     campusId: ['', [Validators.required]],
   });
 
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
+  protected readonly pickerErrorState = pickerErrorState;
+  protected readonly pickerControl = pickerControl;
   protected readonly form = this.fb.nonNullable.group(
     {
       staffId: ['', [Validators.required]],

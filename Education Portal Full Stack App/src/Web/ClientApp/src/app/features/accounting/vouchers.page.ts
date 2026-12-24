@@ -21,6 +21,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccountingClient,
@@ -94,6 +95,8 @@ export class VouchersPage {
   protected readonly campusFilter = signal<string | null>(null);
   protected readonly fromDate = signal('');
   protected readonly toDate = signal('');
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
   protected readonly filter = computed<VoucherFilter>(() => ({
     search: this.search(),
     type: this.typeFilter(),

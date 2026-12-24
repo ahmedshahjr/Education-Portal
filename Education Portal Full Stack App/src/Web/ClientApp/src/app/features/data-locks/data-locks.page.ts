@@ -2,10 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateR
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
+import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
@@ -52,6 +55,7 @@ interface SectionRow extends IPeriodLockDto {
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -59,6 +63,7 @@ interface SectionRow extends IPeriodLockDto {
     DataTableComponent,
     EmptyStateComponent,
   ],
+  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './data-locks.page.html',
   styleUrl: './data-locks.page.css',
@@ -129,6 +134,10 @@ export class DataLocksPage {
   ]);
 
   /** The group lock form: one module group, one last closed day for all its sections, and a reason when any moves back. */
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
+  protected readonly pickerErrorState = pickerErrorState;
+  protected readonly pickerControl = pickerControl;
   readonly groupForm = this.formBuilder.nonNullable.group({
     group: ['' as DataLockGroup | '', [Validators.required]],
     cutoffDate: ['', Validators.required],

@@ -95,10 +95,11 @@ describe('AttendanceRegisterPage', () => {
     const corrections = ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections');
     corrections.forEach((c) => c.flush([]));
 
-    const dateInputs = [...ctx.element.querySelectorAll<HTMLInputElement>('input[type="date"]')];
+    const dateInputs = [...ctx.element.querySelectorAll<HTMLInputElement>('mat-form-field input')];
     const from = dateInputs.find((input) => input.closest('mat-form-field')?.textContent?.includes('From'));
     expect(from).toBeDefined();
-    from!.value = '2026-12-01';
+    from!.value = '12/01/2026';
+    from!.dispatchEvent(new Event('input'));
     from!.dispatchEvent(new Event('change'));
 
     const reloaded = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections');

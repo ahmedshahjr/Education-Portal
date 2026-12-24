@@ -153,6 +153,16 @@ const pickFilter = async (fixture: ComponentFixture<unknown>, element: HTMLEleme
   fixture.detectChanges();
 };
 
+/** Types a calendar date into the datepicker field with this label, as the picker's own text box takes it (MM/dd/yyyy). */
+const typeDate = (element: HTMLElement, label: string, iso: string) => {
+  const input = [...element.querySelectorAll<HTMLInputElement>('mat-form-field input')].find((el) => el.closest('mat-form-field')?.textContent?.includes(label));
+  expect(input).toBeDefined();
+  const [year, month, day] = iso.split('-');
+  input!.value = `${month}/${day}/${year}`;
+  input!.dispatchEvent(new Event('input'));
+  input!.dispatchEvent(new Event('change'));
+};
+
 /** Types into a form control of the page by its name. */
 const typeInto = (element: HTMLElement, name: string, value: string) => {
   const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[formcontrolname="${name}"]`);
@@ -167,7 +177,7 @@ const openLeaveTab = async (fixture: ComponentFixture<MyChildrenPage>, element: 
   tab?.click();
   await vi.waitFor(() => {
     fixture.detectChanges();
-    expect(element.querySelector('[formcontrolname="startDate"]')).not.toBeNull();
+    expect(element.querySelector('[formcontrolname="reason"]')).not.toBeNull();
   });
 };
 
@@ -547,8 +557,8 @@ describe('MyChildrenPage receipts', () => {
     await flushChildPageEmpty(http);
 
     await openLeaveTab(fixture, element);
-    typeInto(element, 'startDate', '2027-01-10');
-    typeInto(element, 'endDate', '2027-01-12');
+    typeDate(element, 'First day', '2027-01-10');
+    typeDate(element, 'Last day', '2027-01-12');
     typeInto(element, 'reason', 'Family wedding');
     fixture.detectChanges();
 
@@ -575,8 +585,8 @@ describe('MyChildrenPage receipts', () => {
     await flushChildPageEmpty(http);
 
     await openLeaveTab(fixture, element);
-    typeInto(element, 'startDate', '2027-01-12');
-    typeInto(element, 'endDate', '2027-01-10');
+    typeDate(element, 'First day', '2027-01-12');
+    typeDate(element, 'Last day', '2027-01-10');
     typeInto(element, 'reason', 'Family wedding');
     fixture.detectChanges();
 

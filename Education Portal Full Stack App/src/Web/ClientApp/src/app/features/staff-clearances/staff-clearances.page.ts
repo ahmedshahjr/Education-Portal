@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { RightsService } from '../../core/rights/rights.service';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -45,7 +48,8 @@ const dayKey = (date: Date): string => date.toISOString().slice(0, 10);
  */
 @Component({
   selector: 'app-staff-clearances-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, CalendarDatePipe],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, CalendarDatePipe],
+  providers: [provideNativeDateAdapter()],
   templateUrl: './staff-clearances.page.html',
   styleUrl: './staff-clearances.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +76,10 @@ export class StaffClearancesPage {
       : STATUS_CHOICES.filter((status) => status !== ClearanceStatus.Verified),
   );
 
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
+  protected readonly pickerErrorState = pickerErrorState;
+  protected readonly pickerControl = pickerControl;
   protected readonly view = this.fb.nonNullable.group({
     campusId: ['', [Validators.required]],
     type: ['' as ClearanceType | ''],

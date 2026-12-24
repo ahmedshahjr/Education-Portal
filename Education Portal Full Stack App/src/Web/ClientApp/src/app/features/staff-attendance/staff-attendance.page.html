@@ -12,11 +12,15 @@
     </mat-form-field>
     <mat-form-field>
       <mat-label i18n="@@staffAttendance.view.date">Date</mat-label>
-      <input matInput type="date" formControlName="date" />
+      <input matInput [matDatepicker]="datePicker" [formControl]="pickerControl(view.controls.date)" [errorStateMatcher]="pickerErrorState(view.controls.date)" />
+      <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+      <mat-datepicker #datePicker />
     </mat-form-field>
     <mat-form-field>
       <mat-label i18n="@@staffAttendance.view.to">To</mat-label>
-      <input matInput type="date" formControlName="to" />
+      <input matInput [matDatepicker]="toPicker" [formControl]="pickerControl(view.controls.to)" [errorStateMatcher]="pickerErrorState(view.controls.to)" />
+      <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+      <mat-datepicker #toPicker />
     </mat-form-field>
   </form>
   @if (rangeError()) {

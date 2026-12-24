@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
+import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
@@ -38,7 +41,8 @@ export const ATTENDANCE_STATUSES: readonly StaffAttendanceStatus[] = [
  */
 @Component({
   selector: 'app-staff-attendance-page',
-  imports: [CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  providers: [provideNativeDateAdapter()],
   templateUrl: './staff-attendance.page.html',
   styleUrl: './staff-attendance.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +81,10 @@ export class StaffAttendancePage {
     ATTENDANCE_STATUSES.map((status) => ({ status, count: this.monthRows().filter((row) => row.status === status).length }))
   );
 
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
+  protected readonly pickerErrorState = pickerErrorState;
+  protected readonly pickerControl = pickerControl;
   protected readonly view = this.fb.nonNullable.group({
     campusId: ['', [Validators.required]],
     date: [new Date().toISOString().slice(0, 10), [Validators.required]],

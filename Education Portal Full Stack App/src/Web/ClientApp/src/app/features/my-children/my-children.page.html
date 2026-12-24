@@ -356,11 +356,15 @@
                   <h3 class="mm-my-children__heading" i18n="@@myChildren.leaveHeading">Send a leave request</h3>
                   <mat-form-field appearance="outline">
                     <mat-label i18n="@@myChildren.leaveStart">First day</mat-label>
-                    <input matInput type="date" formControlName="startDate" dir="ltr" />
+                    <input matInput [matDatepicker]="startPicker" [formControl]="pickerControl(leaveForm.controls.startDate)" [errorStateMatcher]="pickerErrorState(leaveForm.controls.startDate)" dir="ltr" />
+                    <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+                    <mat-datepicker #startPicker />
                   </mat-form-field>
                   <mat-form-field appearance="outline">
                     <mat-label i18n="@@myChildren.leaveEnd">Last day</mat-label>
-                    <input matInput type="date" formControlName="endDate" dir="ltr" />
+                    <input matInput [matDatepicker]="endPicker" [formControl]="pickerControl(leaveForm.controls.endDate)" [errorStateMatcher]="pickerErrorState(leaveForm.controls.endDate)" dir="ltr" />
+                    <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+                    <mat-datepicker #endPicker />
                     @if (leaveForm.controls.endDate.hasError('notBeforeStart')) {
                       <mat-error i18n="@@myChildren.leaveEndBeforeStart">The last day cannot be before the first day</mat-error>
                     }
