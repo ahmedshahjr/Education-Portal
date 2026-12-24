@@ -138,6 +138,8 @@ describe('StaffAttendancePage (integration)', () => {
     expect(text()).toContain('Accounts');
     expect(text()).toContain('Morning');
     expect(text()).toContain('Main campus');
+    expect(text()).toContain('Non-teaching');
+    expect(text()).not.toContain('NonTeaching');
 
     page.trackFilter.set('NonTeaching');
     fixture.detectChanges();
