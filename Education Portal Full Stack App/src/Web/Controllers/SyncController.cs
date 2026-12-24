@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Sync.Commands.ApplyProfileSync;
 using EducationPortal.Application.Sync.Commands.ApplySyncBatch;
 using EducationPortal.Application.Sync.Commands.ResolveSyncConflict;
 using EducationPortal.Application.Sync.Queries.GetSyncChanges;
@@ -11,7 +12,7 @@ namespace EducationPortal.Web.Controllers;
 /// <summary>Campus-to-cloud sync of offline work (Fees module, EDP-69) and the conflict inbox of a campus (OfflineSync module, EDP-22).</summary>
 [Route("api/Sync")]
 [Microsoft.AspNetCore.Authorization.Authorize]
-public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler applySyncBatch, GetSyncConflictsQueryHandler getSyncConflicts, ResolveSyncConflictCommandHandler resolveSyncConflict, GetSyncChangesQueryHandler getSyncChanges) : ApiControllerBase
+public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler applySyncBatch, GetSyncConflictsQueryHandler getSyncConflicts, ResolveSyncConflictCommandHandler resolveSyncConflict, GetSyncChangesQueryHandler getSyncChanges, ApplyProfileSyncCommandHandler applyProfileSync) : ApiControllerBase
 {
     [HttpPost("batches")]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
@@ -21,6 +22,16 @@ public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler ap
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await applySyncBatch.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("profiles")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Apply the profile edits a campus made offline")]
+    [EndpointDescription("Applies the names and phone edits made offline on a campus. The newer write wins by time: an edit older than the server's last change is refused with SERVER_VERSION_NEWER. A person not on the campus is refused. Each decided edit is audited with its outcome and field names, never the values. Needs the Staff module with the Edit right on the campus.")]
+    public async Task<ActionResult<ApplyProfileSyncResult>> ApplyProfileSync(ApplyProfileSyncCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await applyProfileSync.Handle(command, cancellationToken));
     }
 
     [HttpGet("changes")]

@@ -1,8 +1,12 @@
-﻿using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Hostel.Commands.AllocateHostelBed;
 using EducationPortal.Application.Hostel.Commands.AssignHostelWarden;
 using EducationPortal.Application.Hostel.Commands.CreateHostelBuilding;
 using EducationPortal.Application.Hostel.Commands.CreateHostelRoom;
+using EducationPortal.Application.Hostel.Commands.DeleteHostelBuilding;
+using EducationPortal.Application.Hostel.Commands.DeleteHostelRoom;
+using EducationPortal.Application.Hostel.Commands.UpdateHostelBuilding;
+using EducationPortal.Application.Hostel.Commands.UpdateHostelRoom;
 using EducationPortal.Application.Hostel.Commands.TransferHostelBed;
 using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Application.Hostel.Queries.GetHostelBedAllocations;
@@ -25,7 +29,11 @@ public class HostelController(
     GetHostelBedAllocationsQueryHandler getAllocations,
     AllocateHostelBedCommandHandler allocateBed,
     TransferHostelBedCommandHandler transferBed,
-    AssignHostelWardenCommandHandler assignWarden) : ApiControllerBase
+    AssignHostelWardenCommandHandler assignWarden,
+    UpdateHostelBuildingCommandHandler updateBuilding,
+    DeleteHostelBuildingCommandHandler deleteBuilding,
+    UpdateHostelRoomCommandHandler updateRoom,
+    DeleteHostelRoomCommandHandler deleteRoom) : ApiControllerBase
 {
     [HttpGet("buildings")]
     [EndpointSummary("List hostel buildings")]
@@ -110,5 +118,51 @@ public class HostelController(
         var request = command with { SchoolId = schoolId, BuildingId = id };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await assignWarden.Handle(request, cancellationToken));
+    }
+
+    [HttpPut("buildings/{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Edit a hostel building")]
+    [EndpointDescription("Renames a hostel building or changes its gender policy. Needs the Hostel module and the Edit right.")]
+    public async Task<ActionResult<Guid>> UpdateBuilding(Guid? schoolId, Guid id, UpdateHostelBuildingCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, BuildingId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await updateBuilding.Handle(request, cancellationToken));
+    }
+
+    [HttpDelete("buildings/{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Delete a hostel building")]
+    [EndpointDescription("Deletes a hostel building with its rooms and wardens, unless a room has ever had a boarder. Needs the Hostel module and the Delete right.")]
+    public async Task<IActionResult> DeleteBuilding(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var request = new DeleteHostelBuildingCommand { SchoolId = schoolId, BuildingId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await deleteBuilding.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("rooms/{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Edit a hostel room")]
+    [EndpointDescription("Changes a room's number or bed capacity; the capacity cannot go below the beds in use. Needs the Hostel module and the Edit right.")]
+    public async Task<ActionResult<Guid>> UpdateRoom(Guid? schoolId, Guid id, UpdateHostelRoomCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, RoomId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await updateRoom.Handle(request, cancellationToken));
+    }
+
+    [HttpDelete("rooms/{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Delete a hostel room")]
+    [EndpointDescription("Deletes a room that has never had a boarder. Needs the Hostel module and the Delete right.")]
+    public async Task<IActionResult> DeleteRoom(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var request = new DeleteHostelRoomCommand { SchoolId = schoolId, RoomId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await deleteRoom.Handle(request, cancellationToken);
+        return NoContent();
     }
 }

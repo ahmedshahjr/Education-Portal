@@ -105,6 +105,30 @@ public class ProvisionalEnrolmentListTests : TestBase
             TestApp.SendAsync<List<ProvisionalEnrolmentDto>>(new GetProvisionalEnrolmentsQuery { CampusId = Guid.NewGuid() }));
     }
 
+    [Test]
+    public async Task ShouldDropAChildFromTheListOnceTheMissingDocumentArrives()
+    {
+        var school = await SetUpSchoolAsync("Provisional Arrived", "provisional-arrived.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var report = await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Previous school report", IsCritical = false });
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+        await TestApp.SendAsync<Guid>(new ApproveAndEnrolEnquiryCommand
+        {
+            EnquiryId = enquiry,
+            ClassOfferingId = offering.PublicId,
+            FirstName = "Test",
+            LastName = "Child",
+            ProvisionalUntil = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30),
+        });
+        (await TestApp.SendAsync<List<ProvisionalEnrolmentDto>>(new GetProvisionalEnrolmentsQuery { CampusId = campus })).Count.ShouldBe(1);
+
+        await TestApp.SendAsync<Guid>(new RecordEnquiryDocumentCommand { EnquiryId = enquiry, DocumentId = report });
+
+        (await TestApp.SendAsync<List<ProvisionalEnrolmentDto>>(new GetProvisionalEnrolmentsQuery { CampusId = campus })).ShouldBeEmpty();
+    }
+
     private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);

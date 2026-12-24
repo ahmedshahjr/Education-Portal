@@ -130,42 +130,44 @@ describe('DashboardKpisComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).not.toBeNull();
   });
 
-  it('shows the fees over 60 days overdue card in the accountant view and drills into the aging report', () => {
+  /** Opens a card set, answers the server with one card, and returns the label and drill-down the card shows. */
+  const showOneCard = (
+    view: DashboardViewName,
+    card: { key: string; module: string; value?: number; byCampus?: unknown[]; totals?: unknown[] },
+    isMoney: boolean,
+  ): { label: string; drill: string | null } => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();
     http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [], moneyCards: [] });
     answerCampuses();
 
-    fixture.componentInstance['chooseView']('Accountant');
-    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({
-      cards: [],
-      moneyCards: [
-        { key: 'fees-overdue', module: 'Fees', totals: [{ currencyCode: 'AED', amount: 1000 }] },
-      ],
-    });
+    fixture.componentInstance['chooseView'](view);
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush(
+      isMoney ? { cards: [], moneyCards: [card] } : { cards: [card], moneyCards: [] },
+    );
     fixture.detectChanges();
 
     const label = (fixture.nativeElement as HTMLElement).querySelector('.mm-kpi-label')?.textContent ?? '';
-    expect(label).toContain('Fees over 60 days overdue');
-    expect(fixture.componentInstance['drillDown']({ key: 'fees-overdue' })).toBe('/fees/aging');
-  });
+    return { label, drill: fixture.componentInstance['drillDown'](card) };
+  };
 
-  it('shows the fees billed card in the accountant view and drills into the invoices', () => {
-    const fixture = TestBed.createComponent(DashboardKpisComponent);
-    fixture.detectChanges();
-    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [], moneyCards: [] });
-    answerCampuses();
+  it('shows the three money and attendance cards with their labels and drill-downs', () => {
+    const overdue = showOneCard(
+      'Accountant',
+      { key: 'fees-overdue', module: 'Fees', totals: [{ currencyCode: 'AED', amount: 1000 }] },
+      true,
+    );
+    expect(overdue).toEqual({ label: 'Fees over 60 days overdue', drill: '/fees/aging' });
 
-    fixture.componentInstance['chooseView']('Accountant');
-    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({
-      cards: [],
-      moneyCards: [{ key: 'fees-billed', module: 'Fees', totals: [{ currencyCode: 'AED', amount: 1000 }] }],
-    });
-    fixture.detectChanges();
+    const billed = showOneCard(
+      'Accountant',
+      { key: 'fees-billed', module: 'Fees', totals: [{ currencyCode: 'AED', amount: 1000 }] },
+      true,
+    );
+    expect(billed).toEqual({ label: 'Fees billed', drill: '/fees/invoices' });
 
-    const label = (fixture.nativeElement as HTMLElement).querySelector('.mm-kpi-label')?.textContent ?? '';
-    expect(label).toContain('Fees billed');
-    expect(fixture.componentInstance['drillDown']({ key: 'fees-billed' })).toBe('/fees/invoices');
+    const attendance = showOneCard('Principal', { key: 'attendance-rate', module: 'Attendance', value: 67, byCampus: [] }, false);
+    expect(attendance).toEqual({ label: 'Attendance today (%)', drill: '/attendance' });
   });
 
   it('asks the server for the chosen card set and shows only that set', async () => {

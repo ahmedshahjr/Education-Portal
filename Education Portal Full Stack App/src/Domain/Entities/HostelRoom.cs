@@ -42,6 +42,22 @@ public class HostelRoom : BaseAuditableEntity, ITenantOwned
         return new HostelRoom(schoolId, campusId, buildingId, trimmedNumber, bedCapacity);
     }
 
+    /// <summary>Changes the room number and bed capacity. The number stays unique per building (checked by the caller).</summary>
+    public void Update(string roomNumber, int bedCapacity)
+    {
+        if (string.IsNullOrWhiteSpace(roomNumber))
+        {
+            throw new ArgumentException("A hostel room needs a room number.", nameof(roomNumber));
+        }
+
+        var trimmedNumber = roomNumber.Trim().ToUpperInvariant();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmedNumber.Length, RoomNumberMaxLength, nameof(roomNumber));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(bedCapacity, nameof(bedCapacity));
+
+        RoomNumber = trimmedNumber;
+        BedCapacity = bedCapacity;
+    }
+
     public int SchoolId { get; private set; }
 
     public int CampusId { get; private set; }

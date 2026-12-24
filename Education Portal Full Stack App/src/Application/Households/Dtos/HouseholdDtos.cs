@@ -1,3 +1,5 @@
+using EducationPortal.Domain.Enums;
+
 namespace EducationPortal.Application.Households.Dtos;
 
 /// <summary>One row of the households list. Guardian fields come from the first guardian with legal custody, when there is one.</summary>
@@ -6,7 +8,8 @@ public sealed record HouseholdListItemDto(
     string Code,
     string? PrimaryGuardianName,
     string? PrimaryGuardianPhone,
-    int LinkedStudentsCount);
+    int LinkedStudentsCount,
+    IReadOnlyList<string> Campuses);
 
 /// <summary>One guardian's link to one student of the household, with the four authority flags.</summary>
 public sealed record HouseholdGuardianDto(
@@ -20,8 +23,18 @@ public sealed record HouseholdGuardianDto(
     bool ReceivesAcademicNotices,
     bool ReceivesFinancialNotices);
 
-/// <summary>A student linked to the household, with their class when the admission form has one.</summary>
-public sealed record HouseholdSiblingDto(Guid StudentId, string FirstName, string LastName, string ClassApplied);
+/// <summary>
+/// A student linked to the household: the class on the admission form, the level of the class they are in now (when they
+/// have an active enrolment), their status, and the campuses they belong to that the user may see.
+/// </summary>
+public sealed record HouseholdSiblingDto(
+    Guid StudentId,
+    string FirstName,
+    string LastName,
+    string ClassApplied,
+    ClassLevel? CurrentLevel,
+    StudentStatus Status,
+    IReadOnlyList<string> Campuses);
 
 /// <summary>A household's profile: its guardians and its students.</summary>
 public sealed record HouseholdProfileDto(

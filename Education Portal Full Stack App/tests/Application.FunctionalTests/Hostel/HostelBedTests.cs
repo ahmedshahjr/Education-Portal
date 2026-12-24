@@ -189,6 +189,52 @@ public class HostelBedTests : TestBase
         (await admin.PostAsync($"/api/Hostel/buildings/{building}/wardens", new { staffId = staff })).StatusCode.ShouldNotBe(HttpStatusCode.OK);
     }
 
+    [Test]
+    public async Task ShouldEditARoomButNeverLowerItsCapacityBelowTheBedsInUse()
+    {
+        var school = await SetUpSchoolAsync("Beds Edit", SchoolDomain);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var offering = await ClassOfferingAsync(campus);
+        var building = await CreateBuildingAsync(campus, "Edit House");
+        var room = await CreateRoomAsync(building, "E-1", bedCapacity: 3);
+        await Allocate(room, await AdmitAndEnrolAsync(offering, "Omar", "Ali"));
+        await Allocate(room, await AdmitAndEnrolAsync(offering, "Hina", "Tariq"));
+
+        using var admin = await HostelTests.SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var below = await admin.PutAsync($"/api/Hostel/rooms/{room}", new { roomNumber = "E-1", bedCapacity = 1 });
+        below.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var renamed = await admin.PutAsync($"/api/Hostel/rooms/{room}", new { roomNumber = " e-2 ", bedCapacity = 2 });
+        renamed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var listed = (await HostelTests.ReadJsonAsync(admin, $"/api/Hostel/rooms?buildingId={building}")).EnumerateArray().Single();
+        listed.GetProperty("roomNumber").GetString().ShouldBe("E-2");
+        listed.GetProperty("bedCapacity").GetInt32().ShouldBe(2);
+
+        var renamedBuilding = await admin.PutAsync($"/api/Hostel/buildings/{building}", new { name = "Edit Hall", genderPolicy = nameof(SchoolGenderPolicy.GirlsOnly) });
+        renamedBuilding.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var buildings = (await HostelTests.ReadJsonAsync(admin, $"/api/Hostel/buildings?campusId={campus}")).EnumerateArray().Single();
+        buildings.GetProperty("name").GetString().ShouldBe("Edit Hall");
+        buildings.GetProperty("genderPolicy").GetString().ShouldBe(nameof(SchoolGenderPolicy.GirlsOnly));
+    }
+
+    [Test]
+    public async Task ShouldDeleteOnlyRoomsAndBuildingsThatHaveNeverHadABoarder()
+    {
+        var school = await SetUpSchoolAsync("Beds Delete", SchoolDomain);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var offering = await ClassOfferingAsync(campus);
+        var building = await CreateBuildingAsync(campus, "Delete House");
+        var empty = await CreateRoomAsync(building, "D-1", bedCapacity: 1);
+        var used = await CreateRoomAsync(building, "D-2", bedCapacity: 1);
+        var student = await AdmitAndEnrolAsync(offering, "Zara", "Malik");
+        await Allocate(used, student);
+
+        using var admin = await HostelTests.SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        (await admin.DeleteAsync($"/api/Hostel/rooms/{empty}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.DeleteAsync($"/api/Hostel/rooms/{used}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.DeleteAsync($"/api/Hostel/buildings/{building}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     private static async Task Allocate(Guid room, Guid student, DateOnly? startDate = null) =>
         await TestApp.SendAsync<Guid>(new AllocateHostelBedCommand { RoomId = room, StudentId = student, StartDate = startDate ?? Admitted });
 

@@ -9,6 +9,8 @@ using EducationPortal.Application.Parents.Commands.LinkStudent;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
+using EducationPortal.Application.Users.Commands.SetPersonCampuses;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
@@ -152,6 +154,69 @@ public class HouseholdListingTests : TestBase
     }
 
     /// <summary>A school with the Students and Staff modules and an administrator.</summary>
+    [Test]
+    public async Task ShouldShowTheCampusesOfTheStudentsAndFilterByCampus()
+    {
+        var school = await SetUpSchoolAsync("Listing Campus", "listing-campus.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var onCampus = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-CAMP" });
+        var offCampus = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-NOCAMP" });
+        var ali = await AdmitAsync("Ali", "Yousuf");
+        var sara = await AdmitAsync("Sara", "Yousuf");
+        await PlaceAsync(onCampus, ali);
+        await PlaceAsync(offCampus, sara);
+        await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = ali, CampusIds = [campus] });
+
+        var list = await TestApp.SendAsync<IReadOnlyList<HouseholdListItemDto>>(new GetHouseholdsQuery());
+        list.Single(h => h.Code == "HH-CAMP").Campuses.ShouldBe([Campus.MainName]);
+        list.Single(h => h.Code == "HH-NOCAMP").Campuses.ShouldBeEmpty();
+
+        var filtered = await TestApp.SendAsync<IReadOnlyList<HouseholdListItemDto>>(new GetHouseholdsQuery { CampusId = campus });
+        filtered.Select(h => h.Code).ShouldBe(["HH-CAMP"]);
+    }
+
+    [Test]
+    public async Task ShouldFindAHouseholdByAStudentsName()
+    {
+        var school = await SetUpSchoolAsync("Listing Student Name", "listing-student-name.localhost");
+        TestApp.UseTenant(school.Id);
+        var family = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-NAME" });
+        await PlaceAsync(family, await AdmitAsync("Hamza", "Riaz"));
+
+        var found = await TestApp.SendAsync<IReadOnlyList<HouseholdListItemDto>>(new GetHouseholdsQuery { Search = "hamza" });
+        found.Select(h => h.Code).ShouldBe(["HH-NAME"]);
+
+        var none = await TestApp.SendAsync<IReadOnlyList<HouseholdListItemDto>>(new GetHouseholdsQuery { Search = "nobody-by-this-name" });
+        none.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldShowTheStatusAndCampusesOfEachSiblingInTheProfile()
+    {
+        var school = await SetUpSchoolAsync("Profile Siblings", "profile-siblings.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var family = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-SIB" });
+        var ali = await AdmitAsync("Ali", "Rashid");
+        await PlaceAsync(family, ali);
+        await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = ali, CampusIds = [campus] });
+
+        var profile = await TestApp.SendAsync<HouseholdProfileDto>(new GetHouseholdProfileQuery(family));
+
+        var sibling = profile.Siblings.ShouldHaveSingleItem();
+        sibling.Status.ShouldBe(StudentStatus.Active);
+        sibling.Campuses.ShouldBe([Campus.MainName]);
+    }
+
+    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
+    }
+
     private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);

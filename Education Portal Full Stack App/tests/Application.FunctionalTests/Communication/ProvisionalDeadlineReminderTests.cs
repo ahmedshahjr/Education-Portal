@@ -83,6 +83,20 @@ public class ProvisionalDeadlineReminderTests : TestBase
         reminders.Where(r => r.SchoolId == one.Id).ShouldBeEmpty();
     }
 
+    [Test]
+    public async Task ShouldStopRemindingOnceTheMissingDocumentArrives()
+    {
+        var school = await SetUpSchoolAsync("Deadline Six", "deadline-six.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var (document, enquiry) = await ProvisionalChildAsync(school.Id, campus, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3));
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new RecordEnquiryDocumentCommand { EnquiryId = enquiry, DocumentId = document });
+
+        await RunJobAsync();
+
+        (await ProvisionalRemindersAsync()).ShouldBeEmpty();
+    }
+
     /// <summary>Runs the outbox job once as the master tenant: it queues the reminders and then dispatches them.</summary>
     private static async Task RunJobAsync() =>
         await OutboxDispatchJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, DateTimeOffset.UtcNow, CancellationToken.None);
@@ -96,10 +110,10 @@ public class ProvisionalDeadlineReminderTests : TestBase
     }
 
     /// <summary>A child admitted provisionally with one document still missing, due on <paramref name="until"/>.</summary>
-    private static async Task ProvisionalChildAsync(int schoolId, Guid campus, DateOnly until)
+    private static async Task<(Guid Document, Guid Enquiry)> ProvisionalChildAsync(int schoolId, Guid campus, DateOnly until)
     {
         TestApp.UseTenant(schoolId);
-        await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Previous school report", IsCritical = false });
+        var document = await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Previous school report", IsCritical = false });
         var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
         var offering = await ClassOfferingAsync(schoolId, campus);
         await TestApp.SendAsync<Guid>(new ApproveAndEnrolEnquiryCommand
@@ -110,6 +124,7 @@ public class ProvisionalDeadlineReminderTests : TestBase
             LastName = "Child",
             ProvisionalUntil = until,
         });
+        return (document, enquiry);
     }
 
     private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
