@@ -3728,5 +3728,15 @@
   "mySelfService.leave.col.to": "تک",
   "mySelfService.leave.col.days": "دن",
   "mySelfService.leave.col.status": "حیثیت",
-  "mySelfService.payslips": "میری تنخواہ کی پرچیاں دیکھیں"
+  "mySelfService.payslips": "میری تنخواہ کی پرچیاں دیکھیں",
+  "mySelfService.request.heading": "چھٹی کی درخواست",
+  "mySelfService.request.type": "چھٹی کی قسم",
+  "mySelfService.request.start": "از",
+  "mySelfService.request.end": "تک",
+  "mySelfService.request.reason": "وجہ",
+  "mySelfService.request.submit": "درخواست بھیجیں",
+  "mySelfService.request.sent": "آپ کی چھٹی کی درخواست ایچ آر دفتر کو بھیج دی گئی۔",
+  "mySelfService.request.errorRequired": "چھٹی کا پہلا اور آخری دن چنیں اور وجہ لکھیں۔",
+  "mySelfService.request.errorOrder": "آخری دن پہلے دن سے پہلے نہیں ہو سکتا۔",
+  "mySelfService.request.errorReason": "وجہ زیادہ سے زیادہ 500 حروف کی ہو سکتی ہے۔"
 }

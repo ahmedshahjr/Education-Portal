@@ -3728,5 +3728,15 @@
   "mySelfService.leave.col.to": "إلى",
   "mySelfService.leave.col.days": "الأيام",
   "mySelfService.leave.col.status": "الحالة",
-  "mySelfService.payslips": "عرض كشوف رواتبي"
+  "mySelfService.payslips": "عرض كشوف رواتبي",
+  "mySelfService.request.heading": "طلب إجازة",
+  "mySelfService.request.type": "نوع الإجازة",
+  "mySelfService.request.start": "من",
+  "mySelfService.request.end": "إلى",
+  "mySelfService.request.reason": "السبب",
+  "mySelfService.request.submit": "إرسال الطلب",
+  "mySelfService.request.sent": "أُرسل طلب الإجازة إلى مكتب الموارد البشرية.",
+  "mySelfService.request.errorRequired": "اختر أول يوم وآخر يوم للإجازة واكتب السبب.",
+  "mySelfService.request.errorOrder": "لا يمكن أن يكون آخر يوم قبل أول يوم.",
+  "mySelfService.request.errorReason": "السبب لا يزيد على 500 حرف."
 }

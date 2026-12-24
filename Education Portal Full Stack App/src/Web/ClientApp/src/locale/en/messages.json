@@ -3744,5 +3744,15 @@
   "mySelfService.leave.col.to": "To",
   "mySelfService.leave.col.days": "Days",
   "mySelfService.leave.col.status": "Status",
-  "mySelfService.payslips": "View my payslips"
+  "mySelfService.payslips": "View my payslips",
+  "mySelfService.request.heading": "Request leave",
+  "mySelfService.request.type": "Leave type",
+  "mySelfService.request.start": "From",
+  "mySelfService.request.end": "To",
+  "mySelfService.request.reason": "Reason",
+  "mySelfService.request.submit": "Send request",
+  "mySelfService.request.sent": "Your leave request was sent to the HR office.",
+  "mySelfService.request.errorRequired": "Choose the first and last day of leave and give a reason.",
+  "mySelfService.request.errorOrder": "The last day cannot be before the first day.",
+  "mySelfService.request.errorReason": "The reason is at most 500 characters."
 }

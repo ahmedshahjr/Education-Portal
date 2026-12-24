@@ -3,6 +3,7 @@ using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.HrPayroll.Commands.DecideLeave;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Commands.SetLeaveAllowance;
+using EducationPortal.Application.HrPayroll.Commands.SubmitMyLeave;
 using EducationPortal.Application.HrPayroll.Queries.GetLeaveApplications;
 using EducationPortal.Application.HrPayroll.Queries.GetLeaveBalance;
 using EducationPortal.Application.HrPayroll.Queries.GetMyLeaveApplications;
@@ -22,7 +23,8 @@ public class LeaveController(
     GetLeaveBalanceQueryHandler getBalance,
     GetMyLeaveBalanceQueryHandler getMyBalance,
     GetMyLeaveApplicationsQueryHandler getMyApplications,
-    SetLeaveAllowanceCommandHandler setAllowance) : ApiControllerBase
+    SetLeaveAllowanceCommandHandler setAllowance,
+    SubmitMyLeaveCommandHandler submitMyLeave) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the leave applications of a campus")]
@@ -65,6 +67,16 @@ public class LeaveController(
         var query = new GetLeaveBalanceQuery { SchoolId = schoolId, StaffId = staffId, CampusId = campusId, Year = year };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getBalance.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("my-applications")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Request leave for the signed-in staff member")]
+    [EndpointDescription("Records a pending leave request for the person on the signed-in account, on their own campus. The HR office decides it. Needs only the HR and payroll module.")]
+    public async Task<ActionResult<Guid>> SubmitMyLeave(SubmitMyLeaveCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await submitMyLeave.Handle(command, cancellationToken));
     }
 
     [HttpPut("allowance")]

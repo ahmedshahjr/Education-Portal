@@ -66,6 +66,37 @@
       <app-loading-state />
     }
 
+    <h2 class="my-self__heading" i18n="@@mySelfService.request.heading">Request leave</h2>
+    <form class="my-self__request" aria-labelledby="my-request-heading" (submit)="$event.preventDefault(); submitRequest()">
+      <div class="my-self__field">
+        <label for="my-request-type" i18n="@@mySelfService.request.type">Leave type</label>
+        <select id="my-request-type" [value]="requestType()" (change)="requestType.set(+$any($event.target).value)">
+          @for (type of requestTypes; track type) {
+            <option [value]="type">{{ typeLabel(type) }}</option>
+          }
+        </select>
+      </div>
+      <div class="my-self__field">
+        <label for="my-request-start" i18n="@@mySelfService.request.start">From</label>
+        <input id="my-request-start" type="date" [value]="requestStart()" (input)="requestStart.set($any($event.target).value)" />
+      </div>
+      <div class="my-self__field">
+        <label for="my-request-end" i18n="@@mySelfService.request.end">To</label>
+        <input id="my-request-end" type="date" [value]="requestEnd()" (input)="requestEnd.set($any($event.target).value)" />
+      </div>
+      <div class="my-self__field my-self__field--wide">
+        <label for="my-request-reason" i18n="@@mySelfService.request.reason">Reason</label>
+        <textarea id="my-request-reason" rows="2" maxlength="500" [value]="requestReason()" (input)="requestReason.set($any($event.target).value)"></textarea>
+      </div>
+      @if (requestError(); as message) {
+        <p class="my-self__error" role="alert">{{ message }}</p>
+      }
+      @if (requestSent()) {
+        <p class="my-self__sent" role="status" i18n="@@mySelfService.request.sent">Your leave request was sent to the HR office.</p>
+      }
+      <button mat-flat-button type="submit" [disabled]="requestBusy()" i18n="@@mySelfService.request.submit">Send request</button>
+    </form>
+
     <p class="my-self__payslips">
       <a mat-stroked-button routerLink="/my-payslips" i18n="@@mySelfService.payslips">View my payslips</a>
     </p>
