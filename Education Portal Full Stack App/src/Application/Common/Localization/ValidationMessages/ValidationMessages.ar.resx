@@ -675,6 +675,9 @@
   <data name="StudentStatusFeesOutstanding" xml:space="preserve">
     <value>لا يمكن أن يغادر الطالب وعليه رسوم غير مسددة. سدِّد الرصيد أولاً.</value>
   </data>
+  <data name="StudentDirectoryExportNeedsCampus" xml:space="preserve">
+    <value>اختر حرمًا واحدًا لتصدير دليل الطلاب.</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>لا يمكن نقل الطالب إلى هذه الحالة.</value>
   </data>

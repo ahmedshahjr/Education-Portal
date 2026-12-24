@@ -8,13 +8,47 @@
 
     @if (!campusScope.selectedId()) {
       <p class="mm-students__hint" i18n="@@students.allCampuses">Showing students on every campus you can see.</p>
+      <p class="mm-students__hint" i18n="@@students.exportNeedsCampus">Choose a campus to export its students.</p>
     }
+
+    <form class="mm-students__filters" [formGroup]="filters" (ngSubmit)="$event.preventDefault()">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@students.filterSearch">Search</mat-label>
+        <input matInput formControlName="search" autocomplete="off" i18n-placeholder="@@students.filterSearchHint" placeholder="Name, admission #, roll # or guardian phone" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@students.filterStatus">Status</mat-label>
+        <mat-select formControlName="status">
+          <mat-option value="" i18n="@@students.filterAny">Any</mat-option>
+          @for (option of statusOptions; track option) {
+            <mat-option [value]="option">{{ statusLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@students.filterGender">Gender</mat-label>
+        <mat-select formControlName="gender">
+          <mat-option value="" i18n="@@students.filterAny">Any</mat-option>
+          @for (option of genderOptions; track option) {
+            <mat-option [value]="option">{{ genderLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@students.filterYear">Academic year</mat-label>
+        <input matInput formControlName="academicYear" autocomplete="off" placeholder="2026-27" />
+      </mat-form-field>
+
+      <button mat-stroked-button type="button" class="mm-students__export" [disabled]="!campusScope.selectedId()" (click)="exportCsv()" i18n="@@students.exportCsv">Export CSV</button>
+    </form>
 
     <app-data-table
       [data]="rows()"
       [columns]="columns"
-      searchPlaceholder="Search students..."
-      i18n-searchPlaceholder="@@students.search"
+      [searchable]="false"
       emptyTitle="No students yet"
       i18n-emptyTitle="@@students.empty"
       emptyDescription="Students appear here once an enquiry is approved and enrolled."

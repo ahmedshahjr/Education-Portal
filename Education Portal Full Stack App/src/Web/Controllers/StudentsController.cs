@@ -3,6 +3,7 @@ using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
 using EducationPortal.Application.StudentStatusChanges.Commands.ChangeStudentStatus;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,10 +20,16 @@ public class StudentsController(
 {
     [HttpGet]
     [EndpointSummary("List the students")]
-    [EndpointDescription("Returns the school's students enrolled on a campus the user may view, by name. Optional search text and campus. Needs the Students module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<StudentDirectoryItemDto>>> GetDirectory([FromQuery] string? search, [FromQuery] Guid? campusId, CancellationToken cancellationToken)
+    [EndpointDescription("Returns the school's students enrolled on a campus the user may view, by name. Optional search, campus, status, gender and academic year filters. Needs the Students module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<StudentDirectoryItemDto>>> GetDirectory(
+        [FromQuery] string? search,
+        [FromQuery] Guid? campusId,
+        [FromQuery] StudentStatus? status,
+        [FromQuery] Gender? gender,
+        [FromQuery] string? academicYear,
+        CancellationToken cancellationToken)
     {
-        var query = new GetStudentDirectoryQuery { Search = search, CampusId = campusId };
+        var query = new GetStudentDirectoryQuery { Search = search, CampusId = campusId, Status = status, Gender = gender, AcademicYear = academicYear };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getDirectory.Handle(query, cancellationToken));
     }

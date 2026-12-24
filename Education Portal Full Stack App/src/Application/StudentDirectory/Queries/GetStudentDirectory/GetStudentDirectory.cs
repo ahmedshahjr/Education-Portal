@@ -11,18 +11,28 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
 
 /// <summary>
-/// The school's students, by name, for the directory (EDP-30). A student is listed when enrolled in a class on a campus the
-/// user may view. The optional campus must be one of those campuses, or the request is refused. Needs the Students module
-/// with the View right.
+/// The school's students for the directory (EDP-30). A student is listed when enrolled in a class on a campus the user may view.
+/// The optional campus must be one of those campuses, or the request is refused. Needs the Students module with the View right.
+/// The filters combine: a search over name, admission number, roll number and guardian phone, the status, the gender and the
+/// academic year of the enrolment.
 /// </summary>
 [Authorize(Module = ModuleCode.Students, Right = AccessRight.View)]
 public record GetStudentDirectoryQuery
 {
-    /// <summary>Matches part of the first, middle or last name. Optional.</summary>
+    /// <summary>Matches part of a name, an admission number, a roll number or the guardian's phone. Optional.</summary>
     public string? Search { get; init; }
 
     /// <summary>Only students enrolled on this campus. Optional.</summary>
     public Guid? CampusId { get; init; }
+
+    /// <summary>Only students with this status. Optional.</summary>
+    public StudentStatus? Status { get; init; }
+
+    /// <summary>Only students of this gender. Optional.</summary>
+    public Gender? Gender { get; init; }
+
+    /// <summary>Only students enrolled in a class of this academic year, for example 2026-27. Optional.</summary>
+    public string? AcademicYear { get; init; }
 }
 
 public class GetStudentDirectoryQueryValidator : AbstractValidator<GetStudentDirectoryQuery>
@@ -31,6 +41,9 @@ public class GetStudentDirectoryQueryValidator : AbstractValidator<GetStudentDir
     {
         RuleFor(q => q.Search).MaximumLength(UserDetails.NameMaxLength);
         RuleFor(q => q.CampusId).NotEqual(Guid.Empty).When(q => q.CampusId is not null);
+        RuleFor(q => q.Status).IsInEnum().When(q => q.Status is not null);
+        RuleFor(q => q.Gender).IsInEnum().When(q => q.Gender is not null);
+        RuleFor(q => q.AcademicYear).MaximumLength(ClassOffering.AcademicYearMaxLength).When(q => !string.IsNullOrWhiteSpace(q.AcademicYear));
     }
 }
 
@@ -51,6 +64,7 @@ public class GetStudentDirectoryQueryHandler
     {
         var schoolId = _tenant.SchoolId;
         var search = request.Search?.Trim().ToLowerInvariant();
+        var academicYear = string.IsNullOrWhiteSpace(request.AcademicYear) ? null : request.AcademicYear.Trim();
 
         // null means every campus: the school's administrators and the master tenant.
         var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Students, AccessRight.View, cancellationToken);
@@ -63,28 +77,80 @@ public class GetStudentDirectoryQueryHandler
             requestedCampusId = campusId;
         }
 
-        // The students with an enrolment on a campus the request may see (and on the requested campus, when given).
+        // The students with an enrolment on a campus the request may see (and on the requested campus and year, when given).
         var enrolledStudentIds = _context.Enrolments
-            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { e.StudentUserDetailsId, o.CampusId })
+            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { e.StudentUserDetailsId, o.CampusId, o.AcademicYear })
             .Where(x => allowed == null || allowed.Contains(x.CampusId))
             .Where(x => requestedCampusId == null || x.CampusId == requestedCampusId)
+            .Where(x => academicYear == null || x.AcademicYear == academicYear)
             .Select(x => x.StudentUserDetailsId);
 
-        return await _context.StudentProfiles
+        // Roll numbers match the search too, so their students are found by a roll number.
+        var rollNumberStudentIds = search == null
+            ? null
+            : _context.Enrolments
+                .Where(e => e.RollNumber != null && e.RollNumber.ToLower().Contains(search))
+                .Select(e => e.StudentUserDetailsId);
+
+        var students = await _context.StudentProfiles
             .AsNoTracking()
             .Where(s => s.SchoolId == schoolId && enrolledStudentIds.Contains(s.UserDetailsId))
-            .Where(s => search == null || s.UserDetails.FirstName.ToLower().Contains(search)
+            .Where(s => request.Status == null || s.Status == request.Status)
+            .Where(s => request.Gender == null || s.Gender == request.Gender)
+            .Where(s => search == null
+                || s.UserDetails.FirstName.ToLower().Contains(search)
                 || (s.UserDetails.MiddleName != null && s.UserDetails.MiddleName.ToLower().Contains(search))
-                || s.UserDetails.LastName.ToLower().Contains(search))
+                || s.UserDetails.LastName.ToLower().Contains(search)
+                || (s.UserDetails.AdmissionNumber != null && s.UserDetails.AdmissionNumber.ToLower().Contains(search))
+                || s.GuardianPhone.ToLower().Contains(search)
+                || rollNumberStudentIds!.Contains(s.UserDetailsId))
             .OrderBy(s => s.UserDetails.FirstName).ThenBy(s => s.UserDetails.LastName)
-            .Select(s => new StudentDirectoryItemDto(
+            .Select(s => new
+            {
+                s.UserDetailsId,
                 s.UserDetails.PublicId,
                 s.UserDetails.FirstName,
                 s.UserDetails.MiddleName,
                 s.UserDetails.LastName,
+                s.UserDetails.AdmissionNumber,
                 s.ClassApplied,
                 s.AdmissionDate,
-                s.GuardianPhone))
+                s.GuardianPhone,
+                s.Gender,
+                s.Status,
+            })
             .ToListAsync(cancellationToken);
+
+        // The latest enrolment of each student on a campus the user may view: its roll number, campus and academic year.
+        var ids = students.Select(s => s.UserDetailsId).ToList();
+        var latest = await _context.Enrolments
+            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { e, o })
+            .Join(_context.Campuses, x => x.o.CampusId, c => c.Id, (x, c) => new { x.e, x.o.AcademicYear, CampusName = c.Name, x.o.CampusId })
+            .Where(x => ids.Contains(x.e.StudentUserDetailsId))
+            .Where(x => allowed == null || allowed.Contains(x.CampusId))
+            .Where(x => requestedCampusId == null || x.CampusId == requestedCampusId)
+            .OrderByDescending(x => x.e.Id)
+            .Select(x => new { x.e.StudentUserDetailsId, x.e.RollNumber, x.CampusName, x.AcademicYear })
+            .ToListAsync(cancellationToken);
+        var latestByStudent = latest.GroupBy(x => x.StudentUserDetailsId).ToDictionary(g => g.Key, g => g.First());
+
+        return students.Select(s =>
+        {
+            latestByStudent.TryGetValue(s.UserDetailsId, out var last);
+            return new StudentDirectoryItemDto(
+                s.PublicId,
+                s.FirstName,
+                s.MiddleName,
+                s.LastName,
+                s.ClassApplied,
+                s.AdmissionDate,
+                s.GuardianPhone,
+                s.AdmissionNumber,
+                last?.RollNumber,
+                last?.CampusName,
+                last?.AcademicYear,
+                s.Gender,
+                s.Status);
+        }).ToList();
     }
 }

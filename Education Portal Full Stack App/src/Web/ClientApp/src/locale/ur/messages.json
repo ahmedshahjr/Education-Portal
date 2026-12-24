@@ -2482,7 +2482,6 @@
     "students.noEnrolmentsDescription": "یہ طالب علم کسی ایسے کیمپس کی جماعت میں داخل نہیں جو آپ دیکھ سکتے ہیں۔",
     "students.reason": "وجہ",
     "students.reasonRequired": "تبدیلی کی وجہ لکھیں۔",
-    "students.search": "طلبہ تلاش کریں...",
     "students.statusActive": "فعال",
     "students.statusField": "نئی حیثیت",
     "students.statusHeading": "حیثیت تبدیل کریں",
@@ -3664,6 +3663,21 @@
     "clearance.clear": "کوئی چیز اس طالب علم کے جانے میں رکاوٹ نہیں۔",
     "clearance.fees": "باقی فیس: {$INTERPOLATION}",
     "clearance.heading": "جانے سے پہلے کلیئرنس",
-    "students.leavingBlocked": "یہ طالب علم ابھی نہیں جا سکتا۔ پہلے لائبریری کی کتابیں، اسکول کی اشیا اور فیس کلیئر کریں۔"
+    "students.leavingBlocked": "یہ طالب علم ابھی نہیں جا سکتا۔ پہلے لائبریری کی کتابیں، اسکول کی اشیا اور فیس کلیئر کریں۔",
+    "students.exportNeedsCampus": "طلباء برآمد کرنے کے لیے ایک کیمپس منتخب کریں۔",
+    "students.filterSearch": "تلاش",
+    "students.filterSearchHint": "نام، داخلہ نمبر، رول نمبر یا سرپرست کا فون",
+    "students.filterStatus": "حیثیت",
+    "students.filterAny": "کوئی بھی",
+    "students.filterGender": "جنس",
+    "students.filterYear": "تعلیمی سال",
+    "students.exportCsv": "CSV برآمد کریں",
+    "students.colAdmissionNumber": "داخلہ نمبر",
+    "students.colCampus": "کیمپس",
+    "students.colRoll": "رول نمبر",
+    "students.colStatus": "حیثیت",
+    "students.genderFemale": "خاتون",
+    "students.genderMale": "مرد",
+    "students.genderOther": "دیگر"
   }
 }

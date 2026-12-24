@@ -2482,7 +2482,6 @@
     "students.noEnrolmentsDescription": "هذا الطالب غير مسجل في صف في فرع تستطيع رؤيته.",
     "students.reason": "السبب",
     "students.reasonRequired": "اذكر سبب التغيير.",
-    "students.search": "البحث عن الطلاب...",
     "students.statusActive": "نشط",
     "students.statusField": "الحالة الجديدة",
     "students.statusHeading": "تغيير الحالة",
@@ -3664,6 +3663,21 @@
     "clearance.clear": "لا يوجد ما يمنع هذا الطالب من المغادرة.",
     "clearance.fees": "الرسوم المستحقة: {$INTERPOLATION}",
     "clearance.heading": "الإخلاء قبل المغادرة",
-    "students.leavingBlocked": "لا يمكن أن يغادر الطالب بعد. أعد كتب المكتبة والأجهزة المدرسية وسدِّد الرسوم أولاً."
+    "students.leavingBlocked": "لا يمكن أن يغادر الطالب بعد. أعد كتب المكتبة والأجهزة المدرسية وسدِّد الرسوم أولاً.",
+    "students.exportNeedsCampus": "اختر حرمًا لتصدير طلابه.",
+    "students.filterSearch": "بحث",
+    "students.filterSearchHint": "الاسم أو رقم القبول أو رقم القيد أو هاتف ولي الأمر",
+    "students.filterStatus": "الحالة",
+    "students.filterAny": "الكل",
+    "students.filterGender": "الجنس",
+    "students.filterYear": "السنة الدراسية",
+    "students.exportCsv": "تصدير CSV",
+    "students.colAdmissionNumber": "رقم القبول",
+    "students.colCampus": "الحرم",
+    "students.colRoll": "رقم القيد",
+    "students.colStatus": "الحالة",
+    "students.genderFemale": "أنثى",
+    "students.genderMale": "ذكر",
+    "students.genderOther": "أخرى"
   }
 }

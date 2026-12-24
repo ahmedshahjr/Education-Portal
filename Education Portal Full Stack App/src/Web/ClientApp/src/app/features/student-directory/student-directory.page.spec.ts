@@ -6,7 +6,7 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { ToastService } from '../../shared/services/toast.service';
-import { API_BASE_URL } from '../../web-api-client';
+import { API_BASE_URL, StudentStatus } from '../../web-api-client';
 import { StudentDirectoryPage } from './student-directory.page';
 
 /** The campus a dashboard drill-down names in the URL; null when none. Set by a test before the page is created. */
@@ -94,6 +94,10 @@ describe('StudentDirectoryPage', () => {
       classApplied: 'Class 1',
       admissionDate: '2026-12-17',
       guardianPhone: '+923001234567',
+      admissionNumber: '',
+      campusName: '',
+      rollNumber: '',
+      status: StudentStatus.Active,
     });
     http.expectOne('/api/Students/stu-1').flush(json(profile));
 
@@ -118,6 +122,10 @@ describe('StudentDirectoryPage', () => {
         classApplied: 'Class 1',
         admissionDate: '2026-12-17',
         guardianPhone: '+923001234567',
+        admissionNumber: '',
+        campusName: '',
+        rollNumber: '',
+        status: StudentStatus.Active,
       });
       http.expectOne('/api/Students/stu-1').flush(json({ ...profile, status: 'Active' }));
       await vi.waitFor(async () => {
@@ -212,5 +220,43 @@ describe('StudentDirectoryPage', () => {
     } finally {
       requestedCampus = null;
     }
+  });
+  it('sends the filters to the server, so the search also finds admission and roll numbers', async () => {
+    const { fixture, http } = setup('campus-1');
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+
+    fixture.componentInstance['filters'].patchValue({ search: 'ADM-0001', status: 'Active' });
+
+    await vi.waitFor(() =>
+      http.expectOne((r) => r.url === '/api/Students?search=ADM-0001&campusId=campus-1&status=Active').flush(json([student])),
+    );
+    answerLeaving(http);
+    http.verify();
+  });
+
+  it('downloads the campus directory as CSV with the filters applied', async () => {
+    const createObjectUrl = vi.fn(() => 'blob:directory');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: createObjectUrl, revokeObjectURL: vi.fn() }));
+    const { fixture, http } = setup('campus-1');
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+
+    fixture.componentInstance['filters'].patchValue({ academicYear: '2026-27' });
+    await vi.waitFor(() =>
+      http.expectOne((r) => r.url === '/api/Students?campusId=campus-1&academicYear=2026-27').flush(json([student])),
+    );
+
+    fixture.componentInstance['exportCsv']();
+
+    await vi.waitFor(() =>
+      http
+        .expectOne((r) => r.url === '/api/Students/export?campusId=campus-1&academicYear=2026-27')
+        .flush(new Blob(['Admission number,First name\n'], { type: 'text/csv' })),
+    );
+    await vi.waitFor(() => expect(createObjectUrl).toHaveBeenCalledOnce());
+    answerLeaving(http);
+    http.verify();
+    vi.unstubAllGlobals();
   });
 });

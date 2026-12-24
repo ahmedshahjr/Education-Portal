@@ -143,7 +143,7 @@ public class StudentDirectoryTests : TestBase
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(onNorth)));
     }
 
-    private static async Task<Guid> CampusPublicIdAsync(int schoolId, string name)
+    internal static async Task<Guid> CampusPublicIdAsync(int schoolId, string name)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
@@ -152,7 +152,7 @@ public class StudentDirectoryTests : TestBase
     }
 
     /// <summary>Gives the account a role with the Students View right on every campus, makes it a person of the school and assigns the main campus only.</summary>
-    private static async Task GiveViewRightAndMainCampusAsync(int schoolId, string userId)
+    internal static async Task GiveViewRightAndMainCampusAsync(int schoolId, string userId)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
@@ -179,7 +179,7 @@ public class StudentDirectoryTests : TestBase
         await context.SaveChangesAsync();
     }
 
-    private static async Task SwitchModuleAsync(ModuleCode code, bool active)
+    internal static async Task SwitchModuleAsync(ModuleCode code, bool active)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
@@ -189,7 +189,7 @@ public class StudentDirectoryTests : TestBase
         await context.SaveChangesAsync();
     }
 
-    private static async Task<Guid> AdmitAsync(string firstName, string lastName) =>
+    internal static async Task<Guid> AdmitAsync(string firstName, string lastName) =>
         await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
         {
             FirstName = firstName,
@@ -205,10 +205,10 @@ public class StudentDirectoryTests : TestBase
             AdmissionDate = DateOnly.FromDateTime(DateTime.UtcNow),
         });
 
-    private static async Task EnrolAsync(Guid student, Guid classOffering) =>
+    internal static async Task EnrolAsync(Guid student, Guid classOffering) =>
         await TestApp.SendAsync<Guid>(new EnrolStudentCommand { StudentId = student, ClassOfferingId = classOffering });
 
-    private static async Task<Guid> ClassOfferingAsync(Guid campus) =>
+    internal static async Task<Guid> ClassOfferingAsync(Guid campus) =>
         await TestApp.SendAsync<Guid>(new CreateClassOfferingCommand
         {
             CampusId = campus,
@@ -223,7 +223,7 @@ public class StudentDirectoryTests : TestBase
         });
 
     /// <summary>A school with the Students and Academic setup modules and an administrator who may act on every campus.</summary>
-    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
+    internal static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.AcademicSetup]);
@@ -231,7 +231,7 @@ public class StudentDirectoryTests : TestBase
         return school;
     }
 
-    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
+    internal static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));

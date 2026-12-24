@@ -675,6 +675,9 @@
   <data name="StudentStatusFeesOutstanding" xml:space="preserve">
     <value>جس طالب علم کی فیس باقی ہے وہ اسکول نہیں چھوڑ سکتا۔ پہلے فیس کا بقایا ادا کریں۔</value>
   </data>
+  <data name="StudentDirectoryExportNeedsCampus" xml:space="preserve">
+    <value>طلباء کی ڈائریکٹری برآمد کرنے کے لیے ایک کیمپس منتخب کریں۔</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>طالب علم کو اس حیثیت میں منتقل نہیں کیا جا سکتا۔</value>
   </data>

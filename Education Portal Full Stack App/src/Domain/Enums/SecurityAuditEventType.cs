@@ -1,4 +1,4 @@
-namespace EducationPortal.Domain.Enums;
+﻿namespace EducationPortal.Domain.Enums;
 
 /// <summary>
 /// Security-relevant actions that are written to the security audit log (SEC-LOG-03).
@@ -245,4 +245,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A verified identity number was changed or removed by an administrator or the Principal, with a reason (EDP-27). Records the reason and the masked values only, never the number.</summary>
     IdentityNumberOverridden = 84,
+
+    /// <summary>A staff member exported the student directory (EDP-30). The export holds personal data, so it is audited.</summary>
+    StudentDirectoryExported = 85,
 }

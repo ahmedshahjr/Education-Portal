@@ -2443,6 +2443,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Choose one campus to export the student directory..
+        /// </summary>
+        internal static string StudentDirectoryExportNeedsCampus {
+            get {
+                return ResourceManager.GetString("StudentDirectoryExportNeedsCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A student who still owes fees cannot leave. Settle the fee balance first.
         /// </summary>
         internal static string StudentStatusFeesOutstanding {

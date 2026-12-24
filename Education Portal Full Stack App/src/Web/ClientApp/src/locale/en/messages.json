@@ -2502,7 +2502,6 @@
     "students.noEnrolmentsDescription": "This student is not in a class on a campus you can see.",
     "students.reason": "Reason",
     "students.reasonRequired": "Give a reason for the change.",
-    "students.search": "Search students...",
     "students.statusActive": "Active",
     "students.statusField": "New status",
     "students.statusHeading": "Change status",
@@ -3680,6 +3679,21 @@
     "clearance.clear": "Nothing blocks this student from leaving.",
     "clearance.fees": "Fees owed: {$INTERPOLATION}",
     "clearance.heading": "Clearance before leaving",
-    "students.leavingBlocked": "This student cannot leave yet. Clear the library books, school assets and fees first."
+    "students.leavingBlocked": "This student cannot leave yet. Clear the library books, school assets and fees first.",
+    "students.exportNeedsCampus": "Choose a campus to export its students.",
+    "students.filterSearch": "Search",
+    "students.filterSearchHint": "Name, admission #, roll # or guardian phone",
+    "students.filterStatus": "Status",
+    "students.filterAny": "Any",
+    "students.filterGender": "Gender",
+    "students.filterYear": "Academic year",
+    "students.exportCsv": "Export CSV",
+    "students.colAdmissionNumber": "Admission #",
+    "students.colCampus": "Campus",
+    "students.colRoll": "Roll #",
+    "students.colStatus": "Status",
+    "students.genderFemale": "Female",
+    "students.genderMale": "Male",
+    "students.genderOther": "Other"
   }
 }

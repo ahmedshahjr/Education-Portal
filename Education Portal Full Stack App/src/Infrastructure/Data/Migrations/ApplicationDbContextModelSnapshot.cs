@@ -12560,6 +12560,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 84,
                             Name = "IdentityNumberOverridden"
+                        },
+                        new
+                        {
+                            Id = 85,
+                            Name = "StudentDirectoryExported"
                         });
                 });
 

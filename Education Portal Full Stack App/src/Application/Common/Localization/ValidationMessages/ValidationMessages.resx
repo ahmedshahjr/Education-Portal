@@ -675,6 +675,9 @@
   <data name="StudentStatusFeesOutstanding" xml:space="preserve">
     <value>A student who still owes fees cannot leave. Settle the fee balance first.</value>
   </data>
+  <data name="StudentDirectoryExportNeedsCampus" xml:space="preserve">
+    <value>Choose one campus to export the student directory.</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>This student cannot move to that status.</value>
   </data>
