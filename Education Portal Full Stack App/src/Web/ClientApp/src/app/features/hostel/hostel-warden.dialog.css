@@ -1,0 +1,9 @@
+.hostel-warden {
+  display: flex;
+  flex-direction: column;
+}
+
+.hostel-warden__hint {
+  margin-block-start: 0;
+  color: var(--mm-on-surface-variant);
+}
