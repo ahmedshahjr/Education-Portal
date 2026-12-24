@@ -117,27 +117,70 @@
       <input matInput [formControl]="remarks" [maxlength]="maxLength" />
     </mat-form-field>
   }
+  <form class="staff-leave__filters" [formGroup]="filters">
+    <mat-form-field>
+      <mat-label i18n="@@staffLeave.filter.status">Status</mat-label>
+      <mat-select formControlName="status">
+        <mat-option value="" i18n="@@staffLeave.filter.all">All</mat-option>
+        @for (s of statuses; track s) {
+          <mat-option [value]="s">{{ statusLabel(s) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@staffLeave.filter.type">Leave type</mat-label>
+      <mat-select formControlName="type">
+        <mat-option value="" i18n="@@staffLeave.filter.all">All</mat-option>
+        @for (t of types; track t) {
+          <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@staffLeave.filter.track">Track</mat-label>
+      <mat-select formControlName="track">
+        <mat-option value="" i18n="@@staffLeave.filter.all">All</mat-option>
+        @for (t of tracks; track t) {
+          <mat-option [value]="t">{{ trackLabel(t) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@staffLeave.filter.from">From</mat-label>
+      <input matInput type="date" formControlName="from" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@staffLeave.filter.to">To</mat-label>
+      <input matInput type="date" formControlName="to" />
+    </mat-form-field>
+  </form>
+
   <table class="staff-leave__table">
     <thead>
       <tr>
         <th i18n="@@staffLeave.col.staff">Staff member</th>
+        <th i18n="@@staffLeave.col.track">Track</th>
         <th i18n="@@staffLeave.col.type">Type</th>
         <th i18n="@@staffLeave.col.dates">Dates</th>
         <th i18n="@@staffLeave.col.days">Billable days</th>
+        <th i18n="@@staffLeave.col.unpaid">Unpaid days</th>
         <th i18n="@@staffLeave.col.reason">Reason</th>
         <th i18n="@@staffLeave.col.status">Status</th>
         @if (canDecide()) {
           <th i18n="@@staffLeave.col.decide">Decision</th>
         }
+        <th i18n="@@staffLeave.col.details">Details</th>
       </tr>
     </thead>
     <tbody>
       @for (row of applications(); track row.id) {
         <tr>
           <td>{{ row.staffName }}</td>
+          <td>{{ trackLabel(row.track) }}</td>
           <td>{{ typeLabel(row.type) }}</td>
           <td>{{ row.startDate | calendarDate }} – {{ row.endDate | calendarDate }}</td>
           <td>{{ row.billableDays }}</td>
+          <td>{{ row.unpaidDays }}</td>
           <td>{{ row.reason }}</td>
           <td>{{ statusLabel(row.status) }}</td>
           @if (canDecide()) {
@@ -148,8 +191,45 @@
               }
             </td>
           }
+          <td>
+            <button mat-button type="button" (click)="openDetail(row)" i18n="@@staffLeave.action.details">Details</button>
+          </td>
         </tr>
       }
     </tbody>
   </table>
 </mat-card>
+
+@if (detail(); as d) {
+  <mat-card class="staff-leave__detail">
+    <h2 i18n="@@staffLeave.detail.title">Leave details</h2>
+    <p>{{ d.leave.staffName }}, {{ typeLabel(d.leave.type) }}, {{ statusLabel(d.leave.status) }}</p>
+    <dl>
+      <dt i18n="@@staffLeave.detail.calendar">Calendar days</dt>
+      <dd>{{ d.calendarDays }}</dd>
+      <dt i18n="@@staffLeave.detail.weekend">Weekend days</dt>
+      <dd>{{ d.weekendDays }}</dd>
+      <dt i18n="@@staffLeave.detail.holiday">Holidays</dt>
+      <dd>{{ d.holidayDays }}</dd>
+      <dt i18n="@@staffLeave.detail.sandwiched">Days added by the weekend rule</dt>
+      <dd>{{ d.sandwichedDays }}</dd>
+      <dt i18n="@@staffLeave.detail.billable">Billable days</dt>
+      <dd>{{ d.leave.billableDays }}</dd>
+      <dt i18n="@@staffLeave.detail.decision">Decision remarks</dt>
+      <dd>{{ d.leave.decisionRemarks ?? '' }}</dd>
+      <dt i18n="@@staffLeave.detail.cancelled">Cancellation reason</dt>
+      <dd>{{ d.cancellationReason ?? '' }}</dd>
+    </dl>
+    @if (canDecide() && d.leave.status === 'Approved') {
+      <mat-form-field>
+        <mat-label i18n="@@staffLeave.cancel.reason">Reason for cancelling</mat-label>
+        <input matInput [formControl]="cancelReason" [maxLength]="maxLength" />
+        @if (cancelReason.invalid && cancelReason.touched) {
+          <mat-error i18n="@@staffLeave.cancel.required">A reason is needed to cancel the leave.</mat-error>
+        }
+      </mat-form-field>
+      <button mat-flat-button type="button" [disabled]="busy()" (click)="cancel(d.leave)" i18n="@@staffLeave.cancel.submit">Cancel leave</button>
+    }
+    <button mat-button type="button" (click)="closeDetail()" i18n="@@staffLeave.detail.close">Close</button>
+  </mat-card>
+}

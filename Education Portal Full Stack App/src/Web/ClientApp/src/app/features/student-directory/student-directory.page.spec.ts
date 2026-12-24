@@ -45,6 +45,7 @@ const profile = {
   householdCode: null,
   guardians: [],
   statusHistory: [],
+  documents: [],
 };
 
 /** Answers the clearance and certificate requests that opening a student sends, with nothing blocking and no certificate. */
@@ -110,6 +111,36 @@ describe('StudentDirectoryPage', () => {
       expect(items[0].textContent).toContain('Moved on');
       expect(items[1].textContent).toContain('2026-27');
       expect(items[1].textContent).toContain('Continued from Class1 (2025-26)');
+    });
+    answerLeaving(http);
+    http.verify();
+  });
+
+  it('lists the admission checklist with the documents that were received and the ones still missing', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+    const withDocuments = {
+      ...profile,
+      documents: [
+        { name: 'Birth certificate', isCritical: true, receivedAt: '2026-12-20T09:00:00Z' },
+        { name: 'Transfer certificate', isCritical: false, receivedAt: null },
+      ],
+    };
+
+    fixture.componentInstance['open']({ id: 'stu-1', name: 'Ali Khan', classApplied: 'Class 1', admissionDate: '2026-12-17', guardianPhone: '+923001234567' });
+    http.expectOne('/api/Students/stu-1').flush(json(withDocuments));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('Birth certificate');
+      expect(text).toContain('Required');
+      expect(text).toContain('Received');
+      expect(text).toContain('Transfer certificate');
+      expect(text).toContain('Optional');
+      expect(text).toContain('Missing');
     });
     answerLeaving(http);
     http.verify();

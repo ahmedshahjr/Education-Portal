@@ -9,6 +9,7 @@ import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.log
 import { HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto, TeacherPortalClient } from '../../web-api-client';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { DayLessonsComponent } from './day-lessons.component';
+import { HomeroomLeaveComponent } from './homeroom-leave/homeroom-leave.component';
 import { MySelfServiceComponent } from './my-self-service.component';
 import { MyHomeworkQueueComponent } from './my-homework-queue.component';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
@@ -21,7 +22,7 @@ import { leaveTypeLabel } from '../../shared/labels/hr-labels';
  */
 @Component({
   selector: 'app-my-teaching-day-page',
-  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent, MyHomeworkQueueComponent, CampusFilterComponent],
+  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent, MyHomeworkQueueComponent, CampusFilterComponent, HomeroomLeaveComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-teaching-day.page.html',
   styleUrl: './my-teaching-day.page.css',

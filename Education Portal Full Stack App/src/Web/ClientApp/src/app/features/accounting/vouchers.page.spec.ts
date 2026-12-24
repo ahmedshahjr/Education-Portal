@@ -113,6 +113,17 @@ describe('VouchersPage', () => {
     http.expectNone((r) => r.method === 'POST');
   });
 
+  it('refuses a narration that is only spaces before any request is sent', async () => {
+    await answerInitialLoad(http, []);
+
+    const page = fixture.componentInstance;
+    page['form'].patchValue({ narration: '   ' });
+
+    expect(page['form'].controls.narration.hasError('pattern')).toBe(true);
+    expect(page['form'].controls.narration.valid).toBe(false);
+    http.expectNone((r) => r.method === 'POST');
+  });
+
   it('asks for a reason before a voucher is reversed', async () => {
     await answerInitialLoad(http, VOUCHERS);
     const page = fixture.componentInstance;

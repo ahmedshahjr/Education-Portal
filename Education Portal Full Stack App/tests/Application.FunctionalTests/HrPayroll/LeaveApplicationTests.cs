@@ -1,3 +1,9 @@
+
+using EducationPortal.Domain.Leave;
+using EducationPortal.Application.HrPayroll.Queries.GetLeaveApplicationDetail;
+using EducationPortal.Application.HrPayroll.Commands.CancelLeave;
+using EducationPortal.Application.DataLocks.Common;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
@@ -106,7 +112,7 @@ public class LeaveApplicationTests : TestBase
         var teacher = await AddStaffAsync(school.Id, "Kamal", "Teacher");
 
         TestApp.UseTenant(school.Id);
-        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new ApplyLeaveCommand
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync<Guid>(new ApplyLeaveCommand
         {
             StaffId = teacher,
             CampusId = campus,
@@ -156,6 +162,127 @@ public class LeaveApplicationTests : TestBase
     }
 
     /// <summary>Reads the security audit rows of one event type for one target, as the master tenant.</summary>
+    [Test]
+    public async Task ShouldCancelAnApprovedLeaveWithAReasonAndKeepItsDays()
+    {
+        var school = await SetUpSchoolAsync("Leave Cancel", "leave-cancel.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Zainab", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var leave = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Sick, StartDate = Today.AddDays(10), EndDate = Today.AddDays(12), Reason = "Fever." });
+        await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = leave, Approve = true, Remarks = "Get well soon." });
+        await TestApp.SendAsync(new CancelLeaveCommand { LeaveId = leave, Reason = "Recovered and back early." });
+
+        var detail = await TestApp.SendAsync<LeaveApplicationDetailDto>(new GetLeaveApplicationDetailQuery { LeaveId = leave });
+        detail.Leave.Status.ShouldBe(LeaveStatus.Cancelled);
+        detail.CancellationReason.ShouldBe("Recovered and back early.");
+        detail.Leave.BillableDays.ShouldBe(3);
+        detail.Leave.DecisionRemarks.ShouldBe("Get well soon.");
+        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new CancelLeaveCommand { LeaveId = leave, Reason = "Again." }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseACancelWithoutAReasonOrOfALeaveThatIsNotApproved()
+    {
+        var school = await SetUpSchoolAsync("Leave Cancel Refuse", "leave-cancel-refuse.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Yusuf", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var pending = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(20), EndDate = Today.AddDays(20), Reason = "Errand." });
+        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new CancelLeaveCommand { LeaveId = pending, Reason = "Not needed." }));
+
+        await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = pending, Approve = true });
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new CancelLeaveCommand { LeaveId = pending, Reason = "   " }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseCancelWhileTheLeaveDaysAreInAClosedPeriod()
+    {
+        var school = await SetUpSchoolAsync("Leave Cancel Lock", "leave-cancel-lock.localhost", ModuleCode.DataLocks);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Sadia", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var leave = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Annual, StartDate = Today.AddDays(-6), EndDate = Today.AddDays(-5), Reason = "Trip." });
+        await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = leave, Approve = true });
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.HrStaffAttendanceAndLeaves, CutoffDate = Today.AddDays(-5) });
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new CancelLeaveCommand { LeaveId = leave, Reason = "Changed plans." }));
+    }
+
+    [Test]
+    public async Task ShouldSplitTheCalendarDaysOfALeaveIntoHolidaysAndSandwichedDays()
+    {
+        var school = await SetUpSchoolAsync("Leave Breakdown", "leave-breakdown.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var campusId = await MainCampusIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Rehan", "Teacher");
+        var start = Today.AddDays(14);
+        await AddHolidayAsync(school.Id, campusId, start.AddDays(2));
+
+        TestApp.UseTenant(school.Id);
+        var leave = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Annual, StartDate = start, EndDate = start.AddDays(4), Reason = "Family week." });
+
+        var detail = await TestApp.SendAsync<LeaveApplicationDetailDto>(new GetLeaveApplicationDetailQuery { LeaveId = leave });
+        detail.CalendarDays.ShouldBe(5);
+        detail.WeekendDays.ShouldBe(0);
+        detail.HolidayDays.ShouldBe(1);
+        detail.SandwichedDays.ShouldBe(1);
+        detail.Leave.BillableDays.ShouldBe(5);
+    }
+
+    [Test]
+    public async Task ShouldFilterTheLeaveListByTypeAndDates()
+    {
+        var school = await SetUpSchoolAsync("Leave Filter", "leave-filter.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Maha", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Sick, StartDate = Today.AddDays(10), EndDate = Today.AddDays(10), Reason = "Flu." });
+        await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Annual, StartDate = Today.AddDays(40), EndDate = Today.AddDays(41), Reason = "Holiday." });
+
+        (await TestApp.SendAsync<IReadOnlyList<LeaveApplicationDto>>(new GetLeaveApplicationsQuery { CampusId = campus, Type = LeaveType.Sick })).Select(l => l.Type).ShouldBe([LeaveType.Sick]);
+        (await TestApp.SendAsync<IReadOnlyList<LeaveApplicationDto>>(new GetLeaveApplicationsQuery { CampusId = campus, From = Today.AddDays(30), To = Today.AddDays(60) })).Select(l => l.Type).ShouldBe([LeaveType.Annual]);
+        (await TestApp.SendAsync<IReadOnlyList<LeaveApplicationDto>>(new GetLeaveApplicationsQuery { CampusId = campus, Track = StaffTrack.NonTeaching })).ShouldBeEmpty();
+        (await TestApp.SendAsync<IReadOnlyList<LeaveApplicationDto>>(new GetLeaveApplicationsQuery { CampusId = campus })).Count.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task ShouldRefuseCancelToAUserWithoutTheApproveRight()
+    {
+        var school = await SetUpSchoolAsync("Leave Cancel Denied", "leave-cancel-denied.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Tariq", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var leave = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(9), EndDate = Today.AddDays(9), Reason = "Bank." });
+        await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = leave, Approve = true });
+
+        await TestApp.RunAsUserAsync(school.Id, "clerk@leave-cancel-denied.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new CancelLeaveCommand { LeaveId = leave, Reason = "Not allowed." }));
+    }
+
+    private static async Task AddHolidayAsync(int schoolId, int campusId, DateOnly day)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        context.Holidays.Add(Holiday.Create(schoolId, campusId, "Founders Day", day, day, HolidayType.School, HolidayAudience.Staff, isTentative: false));
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task<int> MainCampusIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.Id).SingleAsync();
+    }
+
     private static async Task<SecurityAuditEvent> AuditEventAsync(SecurityAuditEventType eventType, Guid target)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
@@ -165,10 +292,10 @@ public class LeaveApplicationTests : TestBase
     }
 
     /// <summary>Creates a school with the HR and payroll module and an administrator.</summary>
-    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
+    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain, params ModuleCode[] extraModules)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll, .. extraModules]);
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         return school;
     }

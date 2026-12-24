@@ -26,6 +26,7 @@ import {
   EnrolmentStatus,
   Gender,
   StudentDirectoryItemDto,
+  StudentDocumentDto,
   StudentEnrolmentDto,
   StudentGuardianDto,
   StudentLeavingBlockersDto,
@@ -190,6 +191,21 @@ export class StudentDirectoryPage {
   protected readonly timeline = computed(() =>
     [...(this.profile()?.enrolments ?? [])].sort((a, b) => a.academicYear.localeCompare(b.academicYear)),
   );
+
+  /** The admission checklist of the student's admission (EDP-29): each document, whether it is required, and whether it was received. */
+  protected readonly documentColumns: DataTableColumn<StudentDocumentDto>[] = [
+    { key: 'name', header: $localize`:@@students.colDocument:Document`, valueFn: (d) => d.name },
+    {
+      key: 'requirement',
+      header: $localize`:@@students.colRequirement:Requirement`,
+      valueFn: (d) => (d.isCritical ? $localize`:@@students.requirementCritical:Required` : $localize`:@@students.requirementOptional:Optional`),
+    },
+    {
+      key: 'status',
+      header: $localize`:@@students.colDocumentStatus:Status`,
+      valueFn: (d) => (d.receivedAt ? $localize`:@@students.documentReceived:Received` : $localize`:@@students.documentMissing:Missing`),
+    },
+  ];
 
   protected readonly guardianColumns: DataTableColumn<StudentGuardianDto>[] = [
     { key: 'name', header: $localize`:@@students.colGuardian:Guardian`, valueFn: (g) => g.name },

@@ -126,6 +126,17 @@
         <p i18n="@@students.noTimeline">No enrolment history yet.</p>
       }
 
+      <h3 class="mm-students__subheading" i18n="@@students.documentsHeading">Documents</h3>
+      <app-data-table
+        [data]="p.documents"
+        [columns]="documentColumns"
+        [searchable]="false"
+        emptyTitle="No admission documents"
+        i18n-emptyTitle="@@students.noDocuments"
+        emptyDescription="This student was not admitted through an enquiry, so no checklist is on record."
+        i18n-emptyDescription="@@students.noDocumentsDescription"
+      />
+
       <h3 class="mm-students__subheading" i18n="@@students.householdHeading">Household and guardians</h3>
       <app-data-table
         [data]="p.guardians"

@@ -1,5 +1,6 @@
 using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
@@ -37,7 +38,9 @@ public class PostJournalVoucherCommandValidator : AbstractValidator<PostJournalV
     {
         RuleFor(c => c.CampusId).NotEmpty();
         RuleFor(c => c.Type).IsInEnum();
-        RuleFor(c => c.Narration).NotEmpty().MaximumLength(JournalEntry.NarrationMaxLength);
+        RuleFor(c => c.EntryDate).Must(date => date != default).WithMessage(_ => ValidationMessages.DateRequired);
+        RuleFor(c => c.Narration).NotEmpty().MaximumLength(JournalEntry.NarrationMaxLength)
+            .Must(narration => !string.IsNullOrWhiteSpace(narration)).WithMessage(_ => ValidationMessages.TextMustNotBeBlank);
         RuleFor(c => c.Lines).NotEmpty();
     }
 }

@@ -9,15 +9,18 @@ using EducationPortal.Application.Hostel.Commands.CreateHostelRoom;
 using EducationPortal.Application.Hostel.Commands.RequestHostelOutPass;
 using EducationPortal.Application.Hostel.Commands.ReturnHostelOutPass;
 using EducationPortal.Application.Hostel.Queries.GetHostelOutPasses;
+using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Application.Parents.Commands.LinkStudent;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.StudentStatusChanges.Commands.ChangeStudentStatus;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Web.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -143,6 +146,65 @@ public class HostelOutPassTests : TestBase
             .Where(m => m.RecipientAccountId == account && m.Channel == OutboxChannel.InApp && m.SourceKey == $"hostel-outpass:{pass}:authorized")
             .ToListAsync();
         notices.Count.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldPurgeThePassesOnceTwelveMonthsHavePassedSinceTheBoarderLeft()
+    {
+        var leftOn = DateOnly.FromDateTime(DateTime.UtcNow);
+        var (_, campus, student, guardian) = await SetUpBoarderAsync(SchoolDomain, canCollect: true);
+        var pass = await TestApp.SendAsync<Guid>(RequestCommand(campus, student, guardian));
+        await TestApp.SendAsync(new ChangeStudentStatusCommand { StudentId = student, Status = StudentStatus.Withdrawn, Reason = "Moved away", EffectiveDate = leftOn });
+
+        (await PurgeAsync(leftOn.AddMonths(12).AddDays(-1))).ShouldBe(0);
+        (await PassStoredAsync(pass)).ShouldBeTrue();
+
+        (await PurgeAsync(leftOn.AddMonths(12))).ShouldBe(1);
+        (await PassStoredAsync(pass)).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldKeepThePassesOfABoarderWhoIsStillEnrolled()
+    {
+        var (_, campus, student, guardian) = await SetUpBoarderAsync(SchoolDomain, canCollect: true);
+        var pass = await TestApp.SendAsync<Guid>(RequestCommand(campus, student, guardian));
+
+        (await PurgeAsync(DateOnly.FromDateTime(DateTime.UtcNow).AddYears(5))).ShouldBe(0);
+        (await PassStoredAsync(pass)).ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldRecordThePurgeWithoutTheReasonText()
+    {
+        var leftOn = DateOnly.FromDateTime(DateTime.UtcNow);
+        var (_, campus, student, guardian) = await SetUpBoarderAsync(SchoolDomain, canCollect: true);
+        var pass = await TestApp.SendAsync<Guid>(RequestCommand(campus, student, guardian) with { Reason = "Private reason text" });
+        await TestApp.SendAsync(new ChangeStudentStatusCommand { StudentId = student, Status = StudentStatus.TransferredOut, Reason = "Moved school", EffectiveDate = leftOn });
+
+        (await PurgeAsync(leftOn.AddMonths(12))).ShouldBe(1);
+
+        var removal = await RemovalAuditAsync(pass);
+        removal.Changes.ShouldNotContain("Private reason text");
+    }
+
+    private static Task<int> PurgeAsync(DateOnly today) =>
+        HostelOutPassRetentionJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, today, HostelOutPassRetentionOptions.DefaultRetentionMonths, CancellationToken.None);
+
+    private static async Task<bool> PassStoredAsync(Guid pass)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.HostelOutPasses.AnyAsync(p => p.PublicId == pass);
+    }
+
+    private static async Task<ChangeAuditEntry> RemovalAuditAsync(Guid pass)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.ChangeAuditEntries.AsNoTracking()
+            .SingleAsync(e => e.EntityType == nameof(HostelOutPass) && e.EntityId == pass && e.Action == ChangeAuditAction.Removed);
     }
 
     /// <summary>The refused-attempt audit events for one target, read without the tenant filter's help: only the master may read every school's rows.</summary>
