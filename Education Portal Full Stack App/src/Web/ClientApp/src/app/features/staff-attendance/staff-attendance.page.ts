@@ -18,6 +18,10 @@ import {
   ModuleCode,
   NonTeachingDepartment,
   RecordStaffAttendanceCommand,
+  RecordStaffTimesCommand,
+  SetStaffShiftHoursCommand,
+  ShiftRoster,
+  StaffShiftHoursDto,
   StaffAttendanceClient,
   StaffAttendanceDto,
   StaffAttendanceStatus,
@@ -36,6 +40,11 @@ export const ATTENDANCE_STATUSES: readonly StaffAttendanceStatus[] = [
   StaffAttendanceStatus.HalfDay,
   StaffAttendanceStatus.OnLeave,
 ];
+
+/** A time from a time input (HH:mm) in the form the server reads (HH:mm:ss). */
+function toTimeText(value: string): string {
+  return value.length === 5 ? `${value}:00` : value;
+}
 
 /** One day of the month grid; a blank cell has no day (EDP-56). */
 export interface MonthCell {
@@ -88,6 +97,20 @@ export class StaffAttendancePage {
 
   /** The status the register is filtered to, or null for every status (EDP-56). */
   protected readonly statusFilter = signal<StaffAttendanceStatus | null>(null);
+
+  /** The shift hours the school entered for the campus (EDP-56). Empty until the school sets some. */
+  protected readonly shiftHours = signal<readonly StaffShiftHoursDto[]>([]);
+  protected readonly shifts: readonly ShiftRoster[] = Object.values(ShiftRoster);
+  protected readonly shiftForm = this.fb.nonNullable.group({
+    shift: [ShiftRoster.Morning as ShiftRoster, [Validators.required]],
+    start: ['08:00', [Validators.required]],
+    end: ['13:00', [Validators.required]],
+  });
+  protected readonly timesForm = this.fb.nonNullable.group({
+    staffId: ['', [Validators.required]],
+    checkIn: [''],
+    checkOut: [''],
+  });
 
   /** The track and department the register is filtered to, or null for every one (EDP-56). */
   protected readonly trackFilter = signal<string | null>(null);
@@ -180,8 +203,68 @@ export class StaffAttendancePage {
       return;
     }
     this.rangeError.set(false);
+    this.loadShiftHours();
     this.attendance.getRegister(undefined, campusId, new Date(date), new Date(to), null, null).subscribe({
       next: (rows) => this.register.set(rows),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /** Loads the shift hours of the chosen campus (EDP-56). */
+  protected loadShiftHours(): void {
+    const { campusId } = this.view.getRawValue();
+    if (!campusId) {
+      this.shiftHours.set([]);
+      return;
+    }
+    this.attendance.getShiftHours(undefined, campusId).subscribe({
+      next: (list) => this.shiftHours.set(list),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /** Sets the hours of a shift on the chosen campus. The end cannot equal the start (the server's rule, mirrored). */
+  protected setShiftHours(): void {
+    const { campusId } = this.view.getRawValue();
+    const { shift, start, end } = this.shiftForm.getRawValue();
+    if (!campusId || this.shiftForm.invalid) {
+      return;
+    }
+    if (start === end) {
+      this.shiftForm.controls.end.setErrors({ sameTime: true });
+      return;
+    }
+    this.attendance.setShiftHours(undefined, new SetStaffShiftHoursCommand({ campusId, shift, startTime: toTimeText(start), endTime: toTimeText(end) })).subscribe({
+      next: () => this.loadShiftHours(),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /** Records the check-in and check-out times of the chosen staff member on the Date. A check-out cannot be before the check-in. */
+  protected recordTimes(): void {
+    const { campusId, date } = this.view.getRawValue();
+    const { staffId, checkIn, checkOut } = this.timesForm.getRawValue();
+    if (!campusId || !date || !staffId || (!checkIn && !checkOut)) {
+      return;
+    }
+    if (checkIn && checkOut && checkOut < checkIn) {
+      this.timesForm.controls.checkOut.setErrors({ beforeCheckIn: true });
+      return;
+    }
+    this.attendance.recordTimes(
+      undefined,
+      new RecordStaffTimesCommand({
+        staffId,
+        campusId,
+        date: new Date(date),
+        checkInTime: checkIn ? toTimeText(checkIn) : undefined,
+        checkOutTime: checkOut ? toTimeText(checkOut) : undefined,
+      })
+    ).subscribe({
+      next: () => {
+        this.timesForm.patchValue({ checkIn: '', checkOut: '' });
+        this.load();
+      },
       error: (error: unknown) => this.toast.error(error),
     });
   }

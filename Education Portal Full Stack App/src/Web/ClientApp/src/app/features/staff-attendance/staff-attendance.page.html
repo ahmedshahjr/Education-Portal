@@ -54,6 +54,65 @@
       <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffAttendance.form.record">Record attendance</button>
     </form>
   </mat-card>
+
+<mat-card>
+  <h2 i18n="@@staffAttendance.shift.title">Shift hours</h2>
+  <p class="staff-attendance__totals">
+    @for (hours of shiftHours(); track hours.shift) {
+      <span>{{ hours.shift }}: {{ hours.startTime.slice(0, 5) }} to {{ hours.endTime.slice(0, 5) }}</span>
+    } @empty {
+      <span i18n="@@staffAttendance.shift.empty">The school has not set the hours of this campus yet.</span>
+    }
+  </p>
+  <form class="staff-attendance__form" [formGroup]="shiftForm" (ngSubmit)="setShiftHours()">
+    <mat-form-field>
+      <mat-label i18n="@@staffAttendance.shift.shift">Shift</mat-label>
+      <mat-select formControlName="shift">
+        @for (s of shifts; track s) {
+          <mat-option [value]="s">{{ s }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@staffAttendance.shift.start">Start</mat-label>
+      <input matInput type="time" formControlName="start" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@staffAttendance.shift.end">End</mat-label>
+      <input matInput type="time" formControlName="end" />
+      @if (shiftForm.controls.end.hasError('sameTime')) {
+        <mat-error i18n="@@staffAttendance.shift.sameTime">The shift cannot start and end at the same time.</mat-error>
+      }
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffAttendance.shift.save">Save hours</button>
+  </form>
+</mat-card>
+
+<mat-card>
+  <h2 i18n="@@staffAttendance.times.title">Check-in and check-out</h2>
+  <form class="staff-attendance__form" [formGroup]="timesForm" (ngSubmit)="recordTimes()">
+    <mat-form-field>
+      <mat-label i18n="@@staffAttendance.form.staff">Staff member</mat-label>
+      <mat-select formControlName="staffId">
+        @for (p of staffList(); track p.id) {
+          <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@staffAttendance.times.checkIn">Check-in</mat-label>
+      <input matInput type="time" formControlName="checkIn" />
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@staffAttendance.times.checkOut">Check-out</mat-label>
+      <input matInput type="time" formControlName="checkOut" />
+      @if (timesForm.controls.checkOut.hasError('beforeCheckIn')) {
+        <mat-error i18n="@@staffAttendance.times.beforeCheckIn">The check-out cannot be before the check-in.</mat-error>
+      }
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffAttendance.times.submit">Record times</button>
+  </form>
+</mat-card>
 }
 
 <mat-card>
