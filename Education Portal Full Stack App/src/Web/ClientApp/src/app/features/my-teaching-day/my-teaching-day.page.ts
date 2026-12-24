@@ -7,6 +7,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto } from '../../web-api-client';
 import { DayLessonsComponent } from './day-lessons.component';
+import { MySelfServiceComponent } from './my-self-service.component';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { MyDailyRegisterRow, MyTeachingDayApi } from './my-teaching-day.api';
 
@@ -16,7 +17,7 @@ import { MyDailyRegisterRow, MyTeachingDayApi } from './my-teaching-day.api';
  */
 @Component({
   selector: 'app-my-teaching-day-page',
-  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent],
+  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-teaching-day.page.html',
   styleUrl: './my-teaching-day.page.css',
