@@ -88,7 +88,7 @@ export class FeeCounterPage {
     }
 
     this.loadError.set(null);
-    this.invoicesClient.getFeeInvoices(campus, undefined, undefined, undefined).subscribe({
+    this.invoicesClient.getFeeInvoices(campus, undefined, undefined, undefined, undefined).subscribe({
       next: (list) => {
         this.invoices.set(list);
         if (this.presetInvoiceId && list.some((i) => i.id === this.presetInvoiceId)) {

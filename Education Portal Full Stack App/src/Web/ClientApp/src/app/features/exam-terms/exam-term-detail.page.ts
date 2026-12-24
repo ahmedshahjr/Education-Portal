@@ -3,10 +3,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
+import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { problemMessages } from '../../core/http/problem-details';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { RightsService } from '../../core/rights/rights.service';
@@ -29,11 +32,13 @@ import { markSheetStatusKey, paperMarksProblem, PAPER_WEIGHT_MAX } from './exam-
     RouterLink,
     MatButtonModule,
     MatCardModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     PageHeaderComponent,
   ],
+  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './exam-term-detail.page.html',
   styleUrl: '../academics/academics.css',
@@ -74,6 +79,10 @@ export class ExamTermDetailPage implements OnInit {
     }
   };
 
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
+  protected readonly pickerErrorState = pickerErrorState;
+  protected readonly pickerControl = pickerControl;
   protected readonly form = inject(FormBuilder).nonNullable.group({
     courseId: ['', Validators.required],
     paperDate: ['', Validators.required],

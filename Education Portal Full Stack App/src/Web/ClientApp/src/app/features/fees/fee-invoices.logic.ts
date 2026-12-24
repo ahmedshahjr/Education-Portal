@@ -3,6 +3,9 @@ import { FeeInvoiceDto, FeeInvoiceStatus } from '../../web-api-client';
 /** Billing period as YYYY-MM, the same rule as the server (BillFeesCommand). The form checks it before any request. */
 export const BILLING_PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+/** Longest section name, the same limit as the server (Section.NameMaxLength). */
+export const SECTION_MAX_LENGTH = 50;
+
 /** Academic year such as 2026-2027, the same limit as the server. */
 export const ACADEMIC_YEAR_MAX_LENGTH = 9;
 

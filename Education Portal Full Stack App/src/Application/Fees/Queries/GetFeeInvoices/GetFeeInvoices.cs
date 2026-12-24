@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.Fees.Queries.GetFeeInvoices;
 
 /// <summary>
-/// The fee invoices of the campuses the user may see, newest first (EDP-41). Filter by campus, billing period, status and
-/// overdue only. Needs the Fees module with the View right.
+/// The fee invoices of the campuses the user may see, newest first (EDP-41). Filter by campus, billing period, status,
+/// section and overdue only. Needs the Fees module with the View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Fees, Right = AccessRight.View)]
 public record GetFeeInvoicesQuery
@@ -22,6 +22,9 @@ public record GetFeeInvoicesQuery
 
     /// <summary>When true, only the invoices past their due date that are still overdue.</summary>
     public bool OverdueOnly { get; init; }
+
+    /// <summary>The section name the student is enrolled in for the invoice's year, such as "A". Blank lists every section.</summary>
+    public string? Section { get; init; }
 }
 
 public class GetFeeInvoicesQueryHandler
@@ -67,7 +70,22 @@ public class GetFeeInvoicesQueryHandler
             query = query.Where(i => i.Status == FeeInvoiceStatus.Overdue);
         }
 
-        return await (
+        var sectionName = request.Section?.Trim();
+        if (!string.IsNullOrEmpty(sectionName))
+        {
+            // The section a student is enrolled in for the invoice's year, the same rule as the Section column.
+            query = query.Where(i => (from e in _context.Enrolments.AsNoTracking()
+                                      join o in _context.ClassOfferings.AsNoTracking() on e.ClassOfferingId equals o.Id
+                                      join sec in _context.Sections.AsNoTracking() on o.Id equals sec.ClassOfferingId
+                                      where e.StudentUserDetailsId == i.StudentUserDetailsId
+                                          && e.Status == EnrolmentStatus.Active
+                                          && o.AcademicYear == i.AcademicYear
+                                          && o.CampusId == i.CampusId
+                                      orderby sec.Name
+                                      select sec.Name).FirstOrDefault() == sectionName);
+        }
+
+        var invoices =
             from i in query
             join p in _context.UserDetails.AsNoTracking() on i.StudentUserDetailsId equals p.Id
             join c in _context.Campuses.AsNoTracking() on i.CampusId equals c.Id
@@ -96,7 +114,8 @@ public class GetFeeInvoicesQueryHandler
                      && o.AcademicYear == i.AcademicYear
                      && o.CampusId == i.CampusId
                  orderby sec.Name
-                 select sec.Name).FirstOrDefault()))
-            .ToListAsync(cancellationToken);
+                 select sec.Name).FirstOrDefault());
+
+        return await invoices.ToListAsync(cancellationToken);
     }
 }

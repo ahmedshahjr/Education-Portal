@@ -37,9 +37,8 @@ public class BroadcastsController(IRequestRules rules, SendBroadcastCommandHandl
     [HttpGet("recipient-count")]
     [EndpointSummary("Count the recipients of a broadcast")]
     [EndpointDescription("Returns how many accounts a broadcast to the audience would reach, without queuing anything. Needs the Parent communication module and the Create right.")]
-    public async Task<ActionResult<int>> RecipientCount([FromQuery] EventAudience audience, CancellationToken cancellationToken)
+    public async Task<ActionResult<int>> RecipientCount([FromQuery] GetBroadcastRecipientCountQuery query, CancellationToken cancellationToken)
     {
-        var query = new GetBroadcastRecipientCountQuery { Audience = audience };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await recipientCount.Handle(query, cancellationToken));
     }

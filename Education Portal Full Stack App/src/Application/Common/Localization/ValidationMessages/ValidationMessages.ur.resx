@@ -995,10 +995,10 @@
     <value>کلب کسی اور برانچ سے تعلق رکھتا ہے۔</value>
   </data>
   <data name="HomeworkFileTooLarge" xml:space="preserve">
-    <value>فائل 5 MB سے بڑی ہے۔</value>
+    <value>فائل 10 MB سے بڑی ہے۔</value>
   </data>
   <data name="HomeworkFileType" xml:space="preserve">
-    <value>فائل PDF، PNG یا JPEG ہونی چاہیے۔</value>
+    <value>فائل PDF، Word (docx)، PNG، JPEG یا WebP ہونی چاہیے۔</value>
   </data>
   <data name="HomeworkFileInfected" xml:space="preserve">
     <value>فائل مالویئر چیک پاس نہیں کر سکی، اس لیے محفوظ نہیں کی گئی۔</value>

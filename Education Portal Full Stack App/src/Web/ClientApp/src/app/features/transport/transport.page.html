@@ -28,7 +28,10 @@
       <section class="transport__section" aria-labelledby="transport-vehicles">
         <div class="transport__heading">
           <h2 id="transport-vehicles" i18n="@@transport.vehiclesHeading">Vehicles</h2>
-          <button mat-flat-button type="button" (click)="openForm('vehicle')" i18n="@@transport.addVehicle">Add vehicle</button>
+          <div class="transport__actions">
+            <button mat-stroked-button type="button" [disabled]="vehicles().length === 0" (click)="openDriverDialog()" i18n="@@transport.assignDriver">Assign a driver</button>
+            <button mat-flat-button type="button" (click)="openForm('vehicle')" i18n="@@transport.addVehicle">Add vehicle</button>
+          </div>
         </div>
         <app-data-table
           [data]="vehicles()"

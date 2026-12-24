@@ -25,6 +25,12 @@
       <mat-error i18n="@@fees.billingPeriodError">Use the form YYYY-MM, such as 2026-09.</mat-error>
     </mat-form-field>
 
+    <mat-form-field appearance="outline" class="fee-invoices__section">
+      <mat-label i18n="@@fees.filter.section">Section</mat-label>
+      <input matInput [formControl]="sectionFilter" placeholder="A" (blur)="selectSection()" (keyup.enter)="selectSection()" />
+      <mat-error i18n="@@fees.filter.sectionError">Use up to 50 characters.</mat-error>
+    </mat-form-field>
+
     <mat-checkbox class="fee-invoices__overdue" [checked]="overdueOnly()" (change)="selectOverdueOnly($event.checked)" i18n="@@fees.filter.overdue">
       Overdue only
     </mat-checkbox>

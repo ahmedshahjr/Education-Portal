@@ -9,3 +9,10 @@
 .transport-route__section h3 {
   margin-block: 0 8px;
 }
+
+.transport-route__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
