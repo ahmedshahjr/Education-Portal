@@ -11,6 +11,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { classLevelLabel } from '../school-page/school-page.labels';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -25,6 +26,7 @@ import {
   UserDetailsClient,
   UserDetailsDto,
   UserType,
+  ClassLevel,
 } from '../../web-api-client';
 import {
   adultOnValidator,
@@ -76,6 +78,8 @@ export class StaffOnboardingPage implements OnInit {
   protected readonly contracts = Object.values(StaffContractType);
   protected readonly departments = Object.values(NonTeachingDepartment);
   protected readonly shifts = Object.values(ShiftRoster);
+  protected readonly gradeLevels = Object.values(ClassLevel);
+  protected readonly gradeLevelName = classLevelLabel;
   protected readonly trackLabel = trackLabel;
   protected readonly contractLabel = contractLabel;
   protected readonly departmentLabel = departmentLabel;
@@ -93,6 +97,7 @@ export class StaffOnboardingPage implements OnInit {
     highestQualification: ['', [requiredOnTrack(StaffTrack.Teaching), Validators.maxLength(STAFF_QUALIFICATION_MAX_LENGTH)]],
     maxWeeklyPeriods: [null as number | null, [weeklyPeriodsValidator()]],
     substituteEligible: [false],
+    eligibleGradeLevels: [[] as ClassLevel[]],
     department: [null as NonTeachingDepartment | null, [requiredOnTrack(StaffTrack.NonTeaching)]],
     designation: ['', [requiredOnTrack(StaffTrack.NonTeaching), Validators.maxLength(STAFF_DESIGNATION_MAX_LENGTH)]],
     shiftRoster: [null as ShiftRoster | null, [requiredOnTrack(StaffTrack.NonTeaching)]],
@@ -133,7 +138,7 @@ export class StaffOnboardingPage implements OnInit {
     if (track === StaffTrack.Teaching) {
       this.form.patchValue({ department: null, designation: '', shiftRoster: null }, { emitEvent: false });
     } else {
-      this.form.patchValue({ highestQualification: '', maxWeeklyPeriods: null, substituteEligible: false }, { emitEvent: false });
+      this.form.patchValue({ highestQualification: '', maxWeeklyPeriods: null, substituteEligible: false, eligibleGradeLevels: [] }, { emitEvent: false });
     }
   }
 
@@ -155,6 +160,7 @@ export class StaffOnboardingPage implements OnInit {
       highestQualification: teaching ? value.highestQualification?.trim() : undefined,
       maxWeeklyPeriods: teaching ? (value.maxWeeklyPeriods ?? undefined) : undefined,
       substituteEligible: teaching ? value.substituteEligible : undefined,
+      eligibleGradeLevels: teaching ? value.eligibleGradeLevels : undefined,
       department: teaching ? undefined : departmentForApi(value.department),
       designation: teaching ? undefined : value.designation?.trim(),
       shiftRoster: teaching ? undefined : shiftForApi(value.shiftRoster),

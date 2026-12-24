@@ -3391,6 +3391,7 @@
     "communication.fieldRole": "الدور",
     "employeeLoans.col.number": "رقم القرض",
     "communication.fieldSection": "الشعبة",
-    "communication.anySection": "أي شعبة"
+    "communication.anySection": "أي شعبة",
+    "staff.gradeLevels": "المستويات الدراسية المؤهل لها"
   }
 }

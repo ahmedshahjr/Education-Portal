@@ -7674,6 +7674,13 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("UserDetailsId")
                         .HasColumnType("integer");
 
+                    b.Property<int[]>("_eligibleGradeLevels")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("EligibleGradeLevels")
+                        .HasDefaultValueSql("'{}'::integer[]");
+
                     b.HasKey("Id");
 
                     b.HasAlternateKey("PublicId");
