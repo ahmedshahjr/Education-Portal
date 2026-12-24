@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
+import { loadCampusesInto, loadStaffInto } from '../hr-shared/hr-lookups';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
@@ -80,19 +81,8 @@ export class EmployeeLoansPage {
   });
 
   constructor() {
-    this.campuses.getCampuses().subscribe({
-      next: (list) => {
-        this.campusList.set(list);
-        if (list.length > 0 && !this.view.controls.campusId.value) {
-          this.view.controls.campusId.setValue(list[0].id);
-        }
-      },
-      error: (error: unknown) => this.toast.error(error),
-    });
-    this.people.getUserDetails(undefined).subscribe({
-      next: (list) => this.staffList.set(list),
-      error: (error: unknown) => this.toast.error(error),
-    });
+    loadCampusesInto(this.campuses, this.toast, this.campusList, this.view.controls.campusId);
+    loadStaffInto(this.people, this.toast, this.staffList);
     this.view.controls.campusId.valueChanges.subscribe(() => this.load());
     this.view.controls.status.valueChanges.subscribe(() => this.load());
     this.view.controls.staffId.valueChanges.subscribe((id) => this.staffFilter.set(id));
