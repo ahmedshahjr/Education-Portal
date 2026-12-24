@@ -151,6 +151,16 @@ export class AttendanceRegisterPage implements OnInit {
   /** The lock filter of the saved registers: null shows both, true only locked, false only open. */
   protected readonly historyLocked = signal<boolean | null>(null);
 
+  /** The date range of the saved registers: from and to, as the register dates. */
+  protected readonly historyFrom = signal<string | null>(null);
+  protected readonly historyTo = signal<string | null>(null);
+
+  protected setHistoryDate(end: 'from' | 'to', value: string): void {
+    if (end === 'from') this.historyFrom.set(value || null);
+    else this.historyTo.set(value || null);
+    this.loadHistory();
+  }
+
   protected setHistoryLocked(value: string): void {
     this.historyLocked.set(value === 'all' ? null : value === 'locked');
     this.loadHistory();
@@ -159,6 +169,7 @@ export class AttendanceRegisterPage implements OnInit {
   protected readonly historyColumns: DataTableColumn<AttendanceRegisterSummaryDto>[] = [
     { key: 'date', header: $localize`:@@attendance.colDate:Date`, valueFn: (r) => dateKey(fromApiDate(r.date)) },
     { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (r) => r.sectionName },
+    { key: 'campus', header: $localize`:@@attendance.colCampus:Campus`, valueFn: (r) => r.campusName },
     { key: 'state', header: $localize`:@@attendance.colLockState:State`, valueFn: (r) => (r.locked ? $localize`:@@attendance.stateLocked:Locked` : $localize`:@@attendance.stateOpen:Open`) },
     { key: 'markedBy', header: $localize`:@@attendance.colMarkedBy:Marked by`, valueFn: (r) => r.markedBy ?? '' },
     { key: 'present', header: $localize`:@@attendance.statusPresent:Present`, valueFn: (r) => r.counts.present },
@@ -336,7 +347,7 @@ export class AttendanceRegisterPage implements OnInit {
   /** The saved registers and the correction log of the section, shown under the roll. */
   private loadHistory(): void {
     const sectionId = this.form.getRawValue().sectionId ?? '';
-    this.api.listRegisters(sectionId, null, null, this.historyLocked()).subscribe({
+    this.api.listRegisters(sectionId, this.historyFrom(), this.historyTo(), this.historyLocked()).subscribe({
       next: (rows) => this.history.set(rows),
       error: () => this.history.set([]),
     });
