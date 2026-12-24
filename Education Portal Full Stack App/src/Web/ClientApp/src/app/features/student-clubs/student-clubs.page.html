@@ -50,3 +50,39 @@
 } @else {
   <app-loading-state />
 }
+
+@if (achievements(); as rows) {
+  @if (rows.length === 0) {
+    <app-empty-state
+      icon="users"
+      title="No achievements yet"
+      i18n-title="@@studentClubs.noAchievements"
+      description="Achievements your school records appear here."
+      i18n-description="@@studentClubs.noAchievementsDescription"
+    />
+  } @else {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <table class="student-clubs__table">
+          <caption class="student-clubs__caption" i18n="@@studentClubs.achievementsCaption">Your achievements</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@studentClubs.achievement">Achievement</th>
+              <th scope="col" i18n="@@studentClubs.category">Category</th>
+              <th scope="col" i18n="@@studentClubs.date">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of rows; track item.id) {
+              <tr>
+                <td><span class="student-clubs__name">{{ item.title }}</span></td>
+                <td>{{ categoryLabel(item.category) }}</td>
+                <td>{{ item.achievedOn | calendarDate }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </mat-card-content>
+    </mat-card>
+  }
+}

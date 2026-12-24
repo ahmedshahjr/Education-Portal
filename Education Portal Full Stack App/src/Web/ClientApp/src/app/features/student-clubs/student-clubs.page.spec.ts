@@ -4,22 +4,35 @@ import { describe, expect, it } from 'vitest';
 import { configureStudentPortalTesting, expectScreenToShow, jsonBody } from '../student-portal/student-portal.testing';
 import { StudentClubsPage } from './student-clubs.page';
 
+/** Opens the page and answers its clubs and achievements requests. */
+const openPage = (clubs: unknown[], achievements: unknown[] = []) => {
+  configureStudentPortalTesting();
+  const fixture = TestBed.createComponent(StudentClubsPage);
+  const http = TestBed.inject(HttpTestingController);
+  fixture.detectChanges();
+  http.expectOne('/api/StudentPortal/me/clubs').flush(jsonBody(clubs));
+  http.expectOne('/api/StudentPortal/me/achievements').flush(jsonBody(achievements));
+  return fixture;
+};
+
+const robotics = {
+  id: '0190f3a0-0000-7000-8000-000000000010',
+  campusId: '0190f3a0-0000-7000-8000-000000000011',
+  name: 'Robotics',
+  description: 'Build and program robots.',
+};
+
+const chessCup = {
+  id: '0190f3a0-0000-7000-8000-000000000020',
+  title: 'Chess cup',
+  category: 'Sports',
+  achievedOn: '2026-06-01',
+  remarks: null,
+};
+
 describe('StudentClubsPage', () => {
   it('shows each club the student belongs to with its description', async () => {
-    configureStudentPortalTesting();
-    const fixture = TestBed.createComponent(StudentClubsPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    http.expectOne('/api/StudentPortal/me/clubs').flush(
-      jsonBody([
-        {
-          id: '0190f3a0-0000-7000-8000-000000000010',
-          campusId: '0190f3a0-0000-7000-8000-000000000011',
-          name: 'Robotics',
-          description: 'Build and program robots.',
-        },
-      ])
-    );
+    const fixture = openPage([robotics]);
 
     await expectScreenToShow(fixture, 'Robotics');
     const element = fixture.nativeElement as HTMLElement;
@@ -27,13 +40,23 @@ describe('StudentClubsPage', () => {
   });
 
   it('shows the empty state when the student is in no club', async () => {
-    configureStudentPortalTesting();
-    const fixture = TestBed.createComponent(StudentClubsPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    http.expectOne('/api/StudentPortal/me/clubs').flush(jsonBody([]));
+    const fixture = openPage([]);
 
     await expectScreenToShow(fixture, 'You are not in a club yet');
+  });
+
+  it('shows each achievement with its category', async () => {
+    const fixture = openPage([robotics], [chessCup]);
+
+    await expectScreenToShow(fixture, 'Chess cup');
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Sports');
+  });
+
+  it('shows the empty state when the student has no achievement yet', async () => {
+    const fixture = openPage([robotics], []);
+
+    await expectScreenToShow(fixture, 'No achievements yet');
   });
 
   it('shows the load error', async () => {
@@ -42,6 +65,7 @@ describe('StudentClubsPage', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/StudentPortal/me/clubs').flush(jsonBody({ title: 'Forbidden', status: 403 }), { status: 403, statusText: 'Forbidden' });
+    http.expectOne('/api/StudentPortal/me/achievements').flush(jsonBody([]));
 
     await expectScreenToShow(fixture, 'Your clubs could not be loaded');
   });
