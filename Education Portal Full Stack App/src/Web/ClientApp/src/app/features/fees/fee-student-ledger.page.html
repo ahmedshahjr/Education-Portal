@@ -1,0 +1,28 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <div class="fee-ledger__toolbar">
+      <a mat-stroked-button routerLink="/fees/aging" i18n="@@fees.ledger.back">Back to the aging report</a>
+      @if (ledger(); as result) {
+        <span class="fee-ledger__balance">
+          <span i18n="@@fees.ledger.owed">Owed</span>: {{ result.balance }}
+        </span>
+      }
+    </div>
+
+    @if (loadError(); as message) {
+      <app-empty-state icon="alert-triangle" title="The ledger could not be loaded" i18n-title="@@fees.ledger.loadError" [description]="message" />
+    } @else {
+      <app-data-table
+        [data]="ledger()?.entries ?? []"
+        [columns]="columns"
+        [loading]="ledger() === null"
+        searchPlaceholder="Search the ledger..."
+        i18n-searchPlaceholder="@@fees.ledger.search"
+        emptyTitle="No entries"
+        i18n-emptyTitle="@@fees.ledger.none"
+        emptyDescription="This student has no invoices, receipts or reversals in the campuses you can see."
+        i18n-emptyDescription="@@fees.ledger.noneDescription"
+      />
+    }
+  </mat-card-content>
+</mat-card>

@@ -8,7 +8,9 @@ using EducationPortal.Application.Transport.Commands.CreateVehicle;
 using EducationPortal.Application.Transport.Commands.ReportRouteDelay;
 using EducationPortal.Application.Transport.Commands.DeleteVehicle;
 using EducationPortal.Application.Transport.Commands.EndStudentSeat;
+using EducationPortal.Application.Transport.Commands.RecordBoarding;
 using EducationPortal.Application.Transport.Queries.GetRouteAllocations;
+using EducationPortal.Application.Transport.Queries.GetRouteBoardings;
 using EducationPortal.Application.Transport.Queries.GetRouteRosterPdf;
 using EducationPortal.Application.Transport.Commands.UpdateTransportRoute;
 using EducationPortal.Application.Transport.Common;
@@ -41,6 +43,8 @@ public class TransportController(
     EndStudentSeatCommandHandler endStudentSeat,
     GetRouteAllocationsQueryHandler getRouteAllocations,
     GetRouteRosterPdfQueryHandler getRouteRosterPdf,
+    RecordBoardingCommandHandler recordBoarding,
+    GetRouteBoardingsQueryHandler getRouteBoardings,
     ReportRouteDelayCommandHandler reportDelay) : ApiControllerBase
 {
     [HttpGet("vehicles")]
@@ -188,6 +192,27 @@ public class TransportController(
         await rules.CheckAsync(request, cancellationToken);
         await endStudentSeat.Handle(request, cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("routes/{id:guid}/boardings")]
+    [EndpointSummary("List a route's boardings for a day")]
+    [EndpointDescription("Returns the boardings and drop-offs logged on a route for a UTC day (today by default), oldest first. Needs the Transport module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<RouteBoardingDto>>> GetRouteBoardings(Guid? schoolId, Guid id, DateOnly? date, CancellationToken cancellationToken)
+    {
+        var query = new GetRouteBoardingsQuery { SchoolId = schoolId, RouteId = id, Day = date };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getRouteBoardings.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("routes/{id:guid}/boardings")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Log a boarding or drop-off")]
+    [EndpointDescription("Logs that a student with an open seat on the route got on (Boarded) or off (Dropped) the vehicle now. Needs the Transport module and the Create right.")]
+    public async Task<ActionResult<Guid>> RecordBoarding(Guid? schoolId, Guid id, RecordBoardingCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, RouteId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await recordBoarding.Handle(request, cancellationToken));
     }
 
     [HttpPost("routes/{id:guid}/delays")]

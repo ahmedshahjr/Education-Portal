@@ -27,6 +27,8 @@ public record ExportFeeAgingReportQuery
 
     /// <summary>Only invoices due on or before this UTC day.</summary>
     public DateTimeOffset? DueTo { get; init; }
+
+    public PaymentMethod? Method { get; init; }
 }
 
 public class ExportFeeAgingReportQueryHandler
@@ -49,7 +51,7 @@ public class ExportFeeAgingReportQueryHandler
             ? await _context.Campuses.ResolveIdAsync(publicId, cancellationToken)
             : null;
 
-        var report = await FeeAgingReportBuilder.BuildAsync(_context, allowed, campusId, new FeeAgingFilter(request.Section, request.Bucket, request.DueFrom, request.DueTo), DataLockRules.Today(_clock), cancellationToken);
+        var report = await FeeAgingReportBuilder.BuildAsync(_context, allowed, campusId, new FeeAgingFilter(request.Section, request.Bucket, request.DueFrom, request.DueTo, request.Method), DataLockRules.Today(_clock), cancellationToken);
 
         var csv = new StringBuilder();
         csv.Append("Student number,Section,Current,1-30,31-60,61+,Total\r\n");

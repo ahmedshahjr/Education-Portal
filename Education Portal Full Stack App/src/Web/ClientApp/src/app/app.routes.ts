@@ -369,6 +369,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/fees/fee-aging.page').then((m) => m.FeeAgingPage),
       },
       {
+        path: 'fees/aging/students/:studentId',
+        canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.View)],
+        loadComponent: () => import('./features/fees/fee-student-ledger.page').then((m) => m.FeeStudentLedgerPage),
+      },
+      {
         path: 'fees/counter',
         canActivate: [moduleGuard(MODULE_CODES.fees), rightsGuard(MODULE_CODES.fees, AccessRight.Create)],
         loadComponent: () => import('./features/fees/fee-counter.page').then((m) => m.FeeCounterPage),
