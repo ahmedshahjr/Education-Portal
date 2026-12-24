@@ -107,6 +107,7 @@ export class AuditPage {
         this.page() * PAGE_SIZE,
         PAGE_SIZE + 1,
         this.filters.getRawValue().entityType || undefined,
+        undefined,
         this.dayStart(this.filters.getRawValue().fromDate),
         this.dayEnd(this.filters.getRawValue().toDate)
       )

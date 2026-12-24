@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using EducationPortal.Application.Common.Interfaces;
@@ -56,6 +56,10 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
         typeof(RolePermission),
         typeof(Campus),
         typeof(UserDetails),
+        typeof(TransportRoute),
+        typeof(RouteStop),
+        typeof(Vehicle),
+        typeof(StudentTransportAllocation),
     };
 
     // Kept by the auditable-entity interceptor already; recording them again in every entry adds nothing.

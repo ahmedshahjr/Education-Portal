@@ -22,3 +22,19 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.transport-route__history {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.transport-route__history li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-block: 4px;
+}
+
+.transport-route__muted {
+  color: var(--mm-on-surface-variant, inherit);
+}

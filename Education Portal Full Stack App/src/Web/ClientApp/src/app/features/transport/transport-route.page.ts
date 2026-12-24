@@ -2,11 +2,21 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, si
 import { MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { RouterLink } from '@angular/router';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { API_BASE_URL, RouteAllocationDto, RouteStopDto, TransportClient, TransportRouteDetailDto } from '../../web-api-client';
+import {
+  API_BASE_URL,
+  ChangeAuditAction,
+  ChangeAuditClient,
+  ChangeAuditDto,
+  RouteAllocationDto,
+  RouteStopDto,
+  TransportClient,
+  TransportRouteDetailDto,
+} from '../../web-api-client';
 import { TransportSeatData, TransportSeatDialog } from './transport-seat.dialog';
 import { calendarDateText } from './transport.logic';
 
@@ -21,7 +31,7 @@ export function pickupTimeText(value: string): string {
  */
 @Component({
   selector: 'app-transport-route-page',
-  imports: [MatButtonModule, MatCardModule, RouterLink, DataTableComponent, EmptyStateComponent],
+  imports: [MatButtonModule, MatCardModule, RouterLink, DataTableComponent, EmptyStateComponent, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transport-route.page.html',
   styleUrl: './transport-route.page.css',
@@ -31,6 +41,7 @@ export class TransportRoutePage implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly apiBase = inject(API_BASE_URL);
+  private readonly audit = inject(ChangeAuditClient);
 
   /** The route's public id, from the URL (`/transport/routes/:routeId`). */
   readonly routeId = input.required<string>();
@@ -44,6 +55,8 @@ export class TransportRoutePage implements OnInit {
   readonly loadError = signal<string | null>(null);
   readonly loading = signal(false);
   readonly seats = signal<readonly RouteAllocationDto[]>([]);
+  /** The route's own recorded changes, newest first (ADR-016). Null until they load. */
+  readonly history = signal<readonly ChangeAuditDto[] | null>(null);
 
   readonly stopColumns: DataTableColumn<RouteStopDto>[] = [
     { key: 'sequence', header: $localize`:@@transport.route.column.sequence:Order`, valueFn: (s) => s.sequence, align: 'right' },
@@ -73,6 +86,7 @@ export class TransportRoutePage implements OnInit {
         this.route.set(detail);
         this.loading.set(false);
         this.loadSeats();
+        this.loadHistory();
       },
       error: () => {
         this.route.set(null);
@@ -107,6 +121,28 @@ export class TransportRoutePage implements OnInit {
         this.loadSeats();
       },
       error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /** The words for one recorded change, in the reader's language. */
+  protected actionText(action: ChangeAuditAction): string {
+    switch (action) {
+      case ChangeAuditAction.Added:
+        return $localize`:@@transport.route.historyAdded:Created`;
+      case ChangeAuditAction.Modified:
+        return $localize`:@@transport.route.historyModified:Changed`;
+      case ChangeAuditAction.Removed:
+        return $localize`:@@transport.route.historyRemoved:Removed`;
+    }
+  }
+
+  private loadHistory(): void {
+    this.audit.getChangeAudit(0, 20, 'TransportRoute', this.routeId(), undefined, undefined).subscribe({
+      next: (entries) => this.history.set(entries),
+      error: (error: unknown) => {
+        this.history.set([]);
+        this.toast.error(error);
+      },
     });
   }
 
