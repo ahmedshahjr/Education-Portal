@@ -66,3 +66,14 @@
   justify-content: flex-end;
   margin-block-start: var(--mm-space-3, 12px);
 }
+
+.mm-exit__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block-end: 1rem;
+}
+
+.mm-exit__filters mat-form-field {
+  min-width: 12rem;
+}
