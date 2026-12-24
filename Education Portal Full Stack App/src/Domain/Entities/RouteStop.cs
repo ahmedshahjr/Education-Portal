@@ -9,13 +9,14 @@ public class RouteStop : BaseAuditableEntity, ITenantOwned
 {
     public const int NameMaxLength = 200;
     public const int MaxSequence = 100;
+    public const decimal MaxMonthlyFee = 100_000m;
 
     private RouteStop()
     {
         // For EF Core.
     }
 
-    private RouteStop(int schoolId, int campusId, int routeId, string name, TimeOnly pickupTime, int sequence)
+    private RouteStop(int schoolId, int campusId, int routeId, string name, TimeOnly pickupTime, int sequence, decimal monthlyFee)
     {
         SchoolId = schoolId;
         CampusId = campusId;
@@ -23,9 +24,10 @@ public class RouteStop : BaseAuditableEntity, ITenantOwned
         Name = name;
         PickupTime = pickupTime;
         Sequence = sequence;
+        MonthlyFee = monthlyFee;
     }
 
-    public static RouteStop Create(int schoolId, int campusId, int routeId, string name, TimeOnly pickupTime, int sequence)
+    public static RouteStop Create(int schoolId, int campusId, int routeId, string name, TimeOnly pickupTime, int sequence, decimal monthlyFee = 0m)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -40,8 +42,10 @@ public class RouteStop : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmedName.Length, NameMaxLength, nameof(name));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sequence, nameof(sequence));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(sequence, MaxSequence, nameof(sequence));
+        ArgumentOutOfRangeException.ThrowIfNegative(monthlyFee, nameof(monthlyFee));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(monthlyFee, MaxMonthlyFee, nameof(monthlyFee));
 
-        return new RouteStop(schoolId, campusId, routeId, trimmedName, pickupTime, sequence);
+        return new RouteStop(schoolId, campusId, routeId, trimmedName, pickupTime, sequence, monthlyFee);
     }
 
     public int SchoolId { get; private set; }
@@ -55,4 +59,7 @@ public class RouteStop : BaseAuditableEntity, ITenantOwned
     public TimeOnly PickupTime { get; private set; }
 
     public int Sequence { get; private set; }
+
+    /// <summary>The fee for a seat at this stop, per month, in the campus's currency. Zero means no transport charge.</summary>
+    public decimal MonthlyFee { get; private set; }
 }

@@ -50,7 +50,7 @@ public class GetTransportRouteDetailQueryHandler
             .AsNoTracking()
             .Where(s => s.SchoolId == schoolId && s.RouteId == route.Id)
             .OrderBy(s => s.Sequence)
-            .Select(s => new RouteStopDto(s.PublicId, s.Name, s.PickupTime, s.Sequence))
+            .Select(s => new RouteStopDto(s.PublicId, s.Name, s.PickupTime, s.Sequence, s.MonthlyFee))
             .ToListAsync(cancellationToken);
 
         return new TransportRouteDetailDto(route.PublicId, campusPublicId, route.Name, stops);
