@@ -7,8 +7,11 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto } from '../../web-api-client';
 import { DayLessonsComponent } from './day-lessons.component';
+import { MySelfServiceComponent } from './my-self-service.component';
+import { MyHomeworkQueueComponent } from './my-homework-queue.component';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { MyDailyRegisterRow, MyTeachingDayApi } from './my-teaching-day.api';
+import { leaveTypeLabel } from '../../shared/labels/hr-labels';
 
 /**
  * The teacher's own day (EDP-18): today's lessons, in time order. The server limits the list to the signed-in teacher's
@@ -16,7 +19,7 @@ import { MyDailyRegisterRow, MyTeachingDayApi } from './my-teaching-day.api';
  */
 @Component({
   selector: 'app-my-teaching-day-page',
-  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent],
+  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent, MyHomeworkQueueComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-teaching-day.page.html',
   styleUrl: './my-teaching-day.page.css',
@@ -45,6 +48,9 @@ export class MyTeachingDayPage {
 
   /** Whether the school has the HR and payroll module, so the self-service leave balance is shown. */
   protected readonly hrOn = this.modules.isEnabled(MODULE_CODES.hrPayroll);
+
+  /** Whether the school has the LMS module, so the homework queue is shown (EDP-18). */
+  protected readonly lmsOn = this.modules.isEnabled(MODULE_CODES.lms);
   private readonly leave = inject(LeaveClient);
   /** The signed-in teacher's own leave balance for the current year (EDP-63, Self-Service). */
   protected readonly balance = signal<readonly LeaveBalanceDto[] | null>(null);
@@ -74,18 +80,7 @@ export class MyTeachingDayPage {
 
   /** The leave type's name, with the same translations as the HR leave page. */
   protected typeLabel(type: LeaveType): string {
-    switch (type) {
-      case LeaveType.Annual:
-        return $localize`:@@staffLeave.type.annual:Annual`;
-      case LeaveType.Sick:
-        return $localize`:@@staffLeave.type.sick:Sick`;
-      case LeaveType.Casual:
-        return $localize`:@@staffLeave.type.casual:Casual`;
-      case LeaveType.Parental:
-        return $localize`:@@staffLeave.type.parental:Parental`;
-      case LeaveType.Unpaid:
-        return $localize`:@@staffLeave.type.unpaid:Unpaid`;
-    }
+    return leaveTypeLabel(type);
   }
 
   protected loadHomerooms(): void {

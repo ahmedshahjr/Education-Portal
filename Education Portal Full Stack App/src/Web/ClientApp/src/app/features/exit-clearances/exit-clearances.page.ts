@@ -10,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { RightsService } from '../../core/rights/rights.service';
 import { CampusFilterComponent } from '../../shared/components/campus-filter/campus-filter.component';
@@ -33,7 +34,7 @@ import {
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
-import { exitDepartmentLabel, exitStatusLabel, exitTypeLabel, isStaffMember, latestExits, departmentOf } from './exit-clearances.logic';
+import { exitDepartmentLabel, exitStatusLabel, exitTypeLabel, isStaffMember, filterExits, departmentOf } from './exit-clearances.logic';
 
 /**
  * HR & Payroll: staff who are leaving. An exit is opened with a reason and exit date, each department (Library, Inventory,
@@ -51,6 +52,7 @@ import { exitDepartmentLabel, exitStatusLabel, exitTypeLabel, isStaffMember, lat
     MatInputModule,
     MatSelectModule,
     CalendarDatePipe,
+    LocalDatePipe,
     CampusFilterComponent,
     EmptyStateComponent,
     LoadingStateComponent,
@@ -77,13 +79,26 @@ export class ExitClearancesPage {
   protected readonly busy = signal(false);
   /** The campus the list is filtered to, or null for all campuses. */
   protected readonly selectedCampusId = signal<string | null>(null);
+  /** The status the list is filtered to, or null for all statuses. */
+  protected readonly selectedStatus = signal<ExitClearanceStatus | null>(null);
+  /** The first and last exit date the list is filtered to, or null for no bound. */
+  protected readonly fromDate = signal<Date | null>(null);
+  protected readonly toDate = signal<Date | null>(null);
 
   protected readonly types = [ExitType.Resignation, ExitType.Termination];
   protected readonly departments = [ExitDepartment.Library, ExitDepartment.Inventory, ExitDepartment.Loans];
+  protected readonly statuses = [ExitClearanceStatus.InProgress, ExitClearanceStatus.Cleared, ExitClearanceStatus.Completed];
 
   protected readonly campusOptions = computed(() => this.campuses().map((campus) => ({ id: campus.id, name: campus.name })));
   protected readonly staffOptions = computed(() => this.staff().filter(isStaffMember));
-  protected readonly visibleExits = computed(() => latestExits(this.exits() ?? [], this.selectedCampusId()));
+  protected readonly visibleExits = computed(() =>
+    filterExits(this.exits() ?? [], {
+      campusId: this.selectedCampusId(),
+      status: this.selectedStatus(),
+      from: this.fromDate(),
+      to: this.toDate(),
+    }),
+  );
 
   protected readonly startForm = this.formBuilder.nonNullable.group({
     campusId: ['', Validators.required],
@@ -107,8 +122,13 @@ export class ExitClearancesPage {
     return exit.status !== ExitClearanceStatus.Completed && !departmentOf(exit, department).cleared && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve, exit.campusId);
   }
 
+  /** The principal's final sign-off is offered on every open exit, and enabled only once all three departments have cleared. */
   protected canComplete(exit: ExitClearanceDto): boolean {
-    return exit.status === ExitClearanceStatus.Cleared && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve, exit.campusId);
+    return exit.status !== ExitClearanceStatus.Completed && this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve, exit.campusId);
+  }
+
+  protected isCleared(exit: ExitClearanceDto): boolean {
+    return exit.status === ExitClearanceStatus.Cleared;
   }
 
   protected canDownloadCertificate(exit: ExitClearanceDto): boolean {

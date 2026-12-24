@@ -30,6 +30,7 @@ import {
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
+import { staffAttendanceLabel } from '../../shared/labels/hr-labels';
 
 /** The longest register the server returns, in days (GetStaffAttendanceQueryHandler.MaxRangeDays). */
 export const MAX_REGISTER_RANGE_DAYS = 62;
@@ -309,18 +310,7 @@ export class StaffAttendancePage {
   }
 
   protected statusLabel(status: StaffAttendanceStatus): string {
-    switch (status) {
-      case StaffAttendanceStatus.Present:
-        return $localize`:@@staffAttendance.status.present:Present`;
-      case StaffAttendanceStatus.Absent:
-        return $localize`:@@staffAttendance.status.absent:Absent`;
-      case StaffAttendanceStatus.Late:
-        return $localize`:@@staffAttendance.status.late:Late`;
-      case StaffAttendanceStatus.HalfDay:
-        return $localize`:@@staffAttendance.status.halfDay:Half day`;
-      case StaffAttendanceStatus.OnLeave:
-        return $localize`:@@staffAttendance.status.onLeave:On leave`;
-    }
+    return staffAttendanceLabel(status);
   }
 
   /** The translated name of a track (shared with the leave page). */

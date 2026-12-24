@@ -21,6 +21,7 @@ public class HostelRoomConfiguration : IEntityTypeConfiguration<HostelRoom>
     public void Configure(EntityTypeBuilder<HostelRoom> builder)
     {
         builder.Property(r => r.RoomNumber).HasMaxLength(HostelRoom.RoomNumberMaxLength);
+        builder.Property(r => r.MonthlyRate).HasPrecision(18, 2);
         builder.HasOne<Campus>().WithMany().HasForeignKey(r => r.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<HostelBuilding>().WithMany().HasForeignKey(r => r.BuildingId).OnDelete(DeleteBehavior.Restrict);
 

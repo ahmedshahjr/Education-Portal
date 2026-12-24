@@ -1,4 +1,9 @@
-﻿using EducationPortal.Application.Academics.Commands.EnrolStudent;
+﻿using EducationPortal.Application.Academics.Commands.PromoteStudents;
+using EducationPortal.Application.Academics.Commands.EnrolStudent;
+using EducationPortal.Application.Academics.Commands.AssignTeacherToSection;
+using EducationPortal.Application.Academics.Commands.CreateSection;
+using EducationPortal.Application.Academics.Commands.SetSectionRoster;
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
@@ -10,6 +15,7 @@ using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
 using EducationPortal.Application.StudentStatusChanges.Commands.ChangeStudentStatus;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Application.StudentDirectory.Dtos;
+using EducationPortal.Application.StudentDirectory.Queries.ExportStudentDirectory;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
 using EducationPortal.Domain.Constants;
@@ -149,6 +155,95 @@ public class StudentDirectoryTests : TestBase
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(onNorth)));
     }
 
+    [Test]
+    public async Task ShouldLetATeacherSeeAndOpenOnlyTheStudentsOnTheirOwnSectionRosters()
+    {
+        var school = await SetUpSchoolAsync("Directory Teacher", "directory-teacher.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var offering = await ClassOfferingAsync(campus);
+        var onRoster = await AdmitAsync("Ali", "Khan");
+        var offRoster = await AdmitAsync("Sara", "Ahmed");
+        await EnrolAsync(onRoster, offering);
+        await EnrolAsync(offRoster, offering);
+        var teacher = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Omar", LastName = "Teacher", UserType = UserType.Teacher, Phone = "+15555550199" });
+        var section = await TestApp.SendAsync<Guid>(new CreateSectionCommand { ClassOfferingId = offering, Name = "Grade 1 - A" });
+        await TestApp.SendAsync(new AssignTeacherToSectionCommand { SectionId = section, TeacherId = teacher });
+        await TestApp.SendAsync(new SetSectionRosterCommand { SectionId = section, StudentIds = [onRoster] });
+
+        var account = await CreateAccountForPersonAsync(school.Id, teacher, "omar@directory-teacher.localhost");
+        await GiveTeacherStudentsViewAsync(school.Id, account);
+        TestApp.RunAsExistingUser(school.Id, account, []);
+        TestApp.UseTenant(school.Id);
+
+        (await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery())).Select(s => s.Id).ShouldBe([onRoster]);
+        (await TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(onRoster))).FirstName.ShouldBe("Ali");
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(offRoster)));
+    }
+
+    [Test]
+    public async Task ShouldExportTheDirectoryAsCsvAndAuditTheExportWithoutNames()
+    {
+        var school = await SetUpSchoolAsync("Directory Export", "directory-export.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var ali = await AdmitAsync("Ali", "Khan");
+        await EnrolAsync(ali, await ClassOfferingAsync(campus));
+
+        var export = await TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery());
+
+        export.Rows.ShouldBe(1);
+        export.Csv.ShouldStartWith("Student id,First name,Middle name,Last name");
+        export.Csv.ShouldContain(ali.ToString("D"));
+        export.Csv.ShouldContain("Ali");
+        (await AuditEventsAsync()).Where(e => e.Details == "rows=1").ShouldHaveSingleItem();
+        (await AuditEventsAsync()).ShouldAllBe(e => e.Details == null || !e.Details.Contains("Khan"));
+    }
+
+    private static async Task<List<SecurityAuditEvent>> AuditEventsAsync()
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.SecurityAuditEvents.AsNoTracking()
+            .Where(e => e.EventType == SecurityAuditEventType.StudentDirectoryExported)
+            .ToListAsync();
+    }
+
+    /// <summary>Gives a teacher's account the Students View right on every campus and the main campus, keeping its person link.</summary>
+    private static async Task GiveTeacherStudentsViewAsync(int schoolId, string accountId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var role = SchoolRole.Create(schoolId, $"Teacher students viewer {Guid.NewGuid():N}");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Students);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, false, false, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, accountId, role.Id));
+
+        var user = await userManager.FindByIdAsync(accountId) ?? throw new InvalidOperationException("The account is missing.");
+        context.UserCampuses.Add(UserCampus.Create(schoolId, user.UserDetailsId!.Value, campus.Id));
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task<string> CreateAccountForPersonAsync(int schoolId, Guid person, string email)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var internalId = await context.UserDetails.Where(u => u.PublicId == person).Select(u => u.Id).SingleAsync();
+        var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var (result, userId) = await identity.CreatePersonAccountAsync(schoolId, internalId, email, TestApp.AdministratorPassword);
+        result.Succeeded.ShouldBeTrue();
+        return userId;
+    }
+
     private static async Task<Guid> CampusPublicIdAsync(int schoolId, string name)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
@@ -174,7 +269,7 @@ public class StudentDirectoryTests : TestBase
         context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, false, false, false, false, false, false));
         context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
 
-        var person = UserDetails.Create(schoolId, "Teacher", null, "Viewer", UserType.Teacher, null);
+        var person = UserDetails.Create(schoolId, "Campus", null, "Viewer", UserType.Staff, null);
         context.UserDetails.Add(person);
         await context.SaveChangesAsync();
         context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campus.Id));
@@ -224,6 +319,42 @@ public class StudentDirectoryTests : TestBase
         change.Reason.ShouldBe("Fee dispute");
     }
 
+    [Test]
+    public async Task ShouldShowTheEnrolmentHistoryWithTheClassAPromotedStudentContinuedFrom()
+    {
+        // The promotion needs the Exams module too, so this school is subscribed to all three in one subscription.
+        var school = await TestApp.AddSchoolAsync("Directory History", "directory-history.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.Exams]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@directory-history.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await AdmitAsync("Ali", "Khan");
+        var lastYear = await ClassOfferingAsync(campus, ClassLevel.Class1, "2025-26");
+        await EnrolAsync(student, lastYear);
+        var thisYear = await ClassOfferingAsync(campus, ClassLevel.Class2, "2026-27");
+        await TestApp.SendAsync<PromotionResultDto>(new PromoteStudentsCommand
+        {
+            SourceClassOfferingId = lastYear,
+            PromoteToClassOfferingId = thisYear,
+            Decisions = [new PromotionDecisionItem { StudentId = student, Decision = PromotionDecision.Promote }],
+        });
+
+        var profile = await TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(student));
+
+        profile.Enrolments.Count.ShouldBe(2);
+        profile.Enrolments[0].ShouldSatisfyAllConditions(
+            e => e.AcademicYear.ShouldBe("2026-27"),
+            e => e.Level.ShouldBe(ClassLevel.Class2),
+            e => e.Status.ShouldBe(EnrolmentStatus.Active),
+            e => e.PreviousLevel.ShouldBe(ClassLevel.Class1),
+            e => e.PreviousAcademicYear.ShouldBe("2025-26"));
+        profile.Enrolments[1].ShouldSatisfyAllConditions(
+            e => e.AcademicYear.ShouldBe("2025-26"),
+            e => e.Status.ShouldBe(EnrolmentStatus.Completed),
+            e => e.PreviousLevel.ShouldBeNull(),
+            e => e.PreviousAcademicYear.ShouldBeNull());
+    }
+
     private static async Task<Guid> AdmitAsync(string firstName, string lastName) =>
         await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
         {
@@ -243,12 +374,12 @@ public class StudentDirectoryTests : TestBase
     private static async Task EnrolAsync(Guid student, Guid classOffering) =>
         await TestApp.SendAsync<Guid>(new EnrolStudentCommand { StudentId = student, ClassOfferingId = classOffering });
 
-    private static async Task<Guid> ClassOfferingAsync(Guid campus) =>
+    private static async Task<Guid> ClassOfferingAsync(Guid campus, ClassLevel level = ClassLevel.Class1, string academicYear = "2026-27") =>
         await TestApp.SendAsync<Guid>(new CreateClassOfferingCommand
         {
             CampusId = campus,
-            Level = ClassLevel.Class1,
-            AcademicYear = "2026-27",
+            Level = level,
+            AcademicYear = academicYear,
             MonthlyFee = 1000,
             CurrencyCode = "USD",
             SeatsTotal = 30,
