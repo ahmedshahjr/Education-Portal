@@ -112,6 +112,9 @@
             <div>
               <strong>{{ exit.staffName }}</strong>
               <span class="mm-exit__meta">
+                @if (exit.employeeCode) {
+                  {{ exit.employeeCode }} ·
+                }
                 {{ typeLabel(exit.type) }} · {{ campusName(exit.campusId) }} · {{ exit.exitDate | calendarDate }}
               </span>
             </div>
