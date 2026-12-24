@@ -17,15 +17,17 @@ public class HostelBuilding : BaseAuditableEntity, ITenantOwned
         // For EF Core.
     }
 
-    private HostelBuilding(int schoolId, int campusId, string name, SchoolGenderPolicy genderPolicy)
+    private HostelBuilding(int schoolId, int campusId, string name, SchoolGenderPolicy genderPolicy, decimal? monthlyMessRate)
     {
         SchoolId = schoolId;
         CampusId = campusId;
         Name = name;
         GenderPolicy = genderPolicy;
+        MonthlyMessRate = monthlyMessRate;
     }
 
-    public static HostelBuilding Create(int schoolId, int campusId, string name, SchoolGenderPolicy genderPolicy)
+    /// <summary>Creates a building. The monthly mess rate is what each boarder pays per month for meals; null means meals are not billed.</summary>
+    public static HostelBuilding Create(int schoolId, int campusId, string name, SchoolGenderPolicy genderPolicy, decimal? monthlyMessRate = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -42,11 +44,13 @@ public class HostelBuilding : BaseAuditableEntity, ITenantOwned
             throw new ArgumentOutOfRangeException(nameof(genderPolicy), "Unknown gender policy.");
         }
 
-        return new HostelBuilding(schoolId, campusId, trimmedName, genderPolicy);
+        ArgumentOutOfRangeException.ThrowIfNegative(monthlyMessRate ?? 0m, nameof(monthlyMessRate));
+
+        return new HostelBuilding(schoolId, campusId, trimmedName, genderPolicy, monthlyMessRate);
     }
 
     /// <summary>Renames the building and sets its gender policy. The name stays unique per campus (checked by the caller).</summary>
-    public void Update(string name, SchoolGenderPolicy genderPolicy)
+    public void Update(string name, SchoolGenderPolicy genderPolicy, decimal? monthlyMessRate = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -60,8 +64,11 @@ public class HostelBuilding : BaseAuditableEntity, ITenantOwned
             throw new ArgumentOutOfRangeException(nameof(genderPolicy), "Unknown gender policy.");
         }
 
+        ArgumentOutOfRangeException.ThrowIfNegative(monthlyMessRate ?? 0m, nameof(monthlyMessRate));
+
         Name = trimmedName;
         GenderPolicy = genderPolicy;
+        MonthlyMessRate = monthlyMessRate;
     }
 
     public int SchoolId { get; private set; }
@@ -71,4 +78,7 @@ public class HostelBuilding : BaseAuditableEntity, ITenantOwned
     public string Name { get; private set; } = string.Empty;
 
     public SchoolGenderPolicy GenderPolicy { get; private set; }
+
+    /// <summary>What each boarder of the building pays per month for meals (Mess, billed through Fees). Null when meals are not billed.</summary>
+    public decimal? MonthlyMessRate { get; private set; }
 }

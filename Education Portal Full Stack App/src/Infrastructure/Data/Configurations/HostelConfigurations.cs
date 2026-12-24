@@ -9,6 +9,7 @@ public class HostelBuildingConfiguration : IEntityTypeConfiguration<HostelBuildi
     public void Configure(EntityTypeBuilder<HostelBuilding> builder)
     {
         builder.Property(b => b.Name).HasMaxLength(HostelBuilding.NameMaxLength);
+        builder.Property(b => b.MonthlyMessRate).HasPrecision(18, 2);
         builder.HasOne<Campus>().WithMany().HasForeignKey(b => b.CampusId).OnDelete(DeleteBehavior.Restrict);
 
         // A building name is unique per campus.

@@ -126,6 +126,7 @@ export class HostelPage implements OnInit {
     this.buildingColumns = [
       { key: 'name', header: $localize`:@@hostel.column.building:Building`, valueFn: (b) => b.name, sortable: true },
       { key: 'policy', header: $localize`:@@hostel.column.genderPolicy:Gender policy`, valueFn: (b) => genderPolicyText(b.genderPolicy) },
+      { key: 'mealRate', header: $localize`:@@hostel.column.mealRate:Monthly meal rate`, valueFn: (b) => (b.monthlyMessRate == null ? '' : b.monthlyMessRate.toFixed(2)), align: 'right' },
       { key: 'wardens', header: $localize`:@@hostel.column.wardens:Wardens`, valueFn: (b) => this.wardenNames()[b.id] ?? '' },
       { key: 'actions', header: '', cell: this.buildingActions() },
     ];
