@@ -7,7 +7,8 @@ namespace EducationPortal.Application.CountryPacks.Queries.GetSchoolCountryPack;
 
 /// <summary>
 /// Reads the country pack the current school is bound to (EDP-27). Any signed-in user of the school may read it; the
-/// school comes from the host, never from the request.
+/// school comes from the host, never from the request. The read is cached per school (ISchoolCountryPackStore) and the
+/// cache is dropped when the school's country changes.
 /// </summary>
 [Authorize]
 public record GetSchoolCountryPackQuery;
@@ -16,18 +17,25 @@ public class GetSchoolCountryPackQueryHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly ISchoolCountryPackStore _packs;
 
-    public GetSchoolCountryPackQueryHandler(IApplicationDbContext context, ICurrentTenant tenant)
+    public GetSchoolCountryPackQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ISchoolCountryPackStore packs)
     {
         _context = context;
         _tenant = tenant;
+        _packs = packs;
     }
 
     /// <summary>The bound pack, or null when the school is not bound to one yet.</summary>
-    public async Task<SchoolCountryPackDto?> Handle(GetSchoolCountryPackQuery request, CancellationToken cancellationToken)
+    public Task<SchoolCountryPackDto?> Handle(GetSchoolCountryPackQuery request, CancellationToken cancellationToken)
     {
         var schoolId = _tenant.SchoolId;
 
+        return _packs.GetAsync(schoolId, ct => LoadAsync(schoolId, ct), cancellationToken);
+    }
+
+    private async Task<SchoolCountryPackDto?> LoadAsync(int schoolId, CancellationToken cancellationToken)
+    {
         var binding = await _context.Schools
             .AsNoTracking()
             .Where(s => s.Id == schoolId)

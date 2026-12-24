@@ -321,6 +321,7 @@ public static class TestApp
 
         // Module entitlements are cached per school; the database was just emptied.
         FunctionalTestSetup.ScopeFactory.CreateScope().ServiceProvider.GetRequiredService<IModuleEntitlementStore>().InvalidateAll();
+        FunctionalTestSetup.ScopeFactory.CreateScope().ServiceProvider.GetRequiredService<ISchoolCountryPackStore>().InvalidateAll();
 
         // Every request needs a tenant, so the master tenant is created again after each reset.
         // The master school belongs to the master tenant (ADR-021).
