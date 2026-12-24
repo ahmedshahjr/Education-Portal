@@ -89,6 +89,18 @@ function render() {
 }
 
 describe('MyTeachingDayPage', () => {
+  it('asks for the mark sheets of the exam term I choose, and lists every term when I clear it', async () => {
+    const { fixture, http } = await renderWithModules(['Exams']);
+    answerLessons(http, []);
+    answerExamTerms(http, [{ id: 'term-1', name: 'Midterm' }]);
+    expectMarkSheets(http, null);
+    const select = await termSelect(fixture);
+    pickExamTerm(select, 'term-1');
+    expectMarkSheets(http, 'term-1');
+    pickExamTerm(select, '');
+    expectMarkSheets(http, null);
+  });
+
   it('asks the server for the signed-in teacher’s day on today’s local date, and filters by campus when one is chosen', () => {
     const { http } = render();
 
@@ -185,18 +197,6 @@ describe('MyTeachingDayPage', () => {
     expect(text).toContain('Recheck Sara');
     expect(text).toContain('Approved');
     expect(text).toContain('2027-01-10');
-  });
-
-  it('asks for the mark sheets of the exam term I choose, and lists every term when I clear it', async () => {
-    const { fixture, http } = await renderWithModules(['Exams']);
-    answerLessons(http, []);
-    answerExamTerms(http, [{ id: 'term-1', name: 'Midterm' }]);
-    expectMarkSheets(http, null);
-    const select = await termSelect(fixture);
-    pickExamTerm(select, 'term-1');
-    expectMarkSheets(http, 'term-1');
-    pickExamTerm(select, '');
-    expectMarkSheets(http, null);
   });
 
   it('lists each of my courses with its register state today, when the Attendance module is on', async () => {
