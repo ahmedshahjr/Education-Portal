@@ -11,12 +11,12 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/componen
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { CampusesClient, HostelBedAllocationDto, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, StudentsClient } from '../../web-api-client';
+import { CampusesClient, HostelBedAllocationDto, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, SchoolGenderPolicy, StudentsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { HostelBedData, HostelBedDialog, HostelStudentOption } from './hostel-bed.dialog';
 import { HostelFormData, HostelFormDialog } from './hostel-form.dialog';
 import { HostelWardenData, HostelWardenDialog } from './hostel-warden.dialog';
-import { genderPolicyText } from './hostel.logic';
+import { GENDER_POLICIES, genderPolicyText } from './hostel.logic';
 
 /** A room row with the number of beds in use, counted from its open allocations. */
 export interface HostelRoomRow {
@@ -33,6 +33,8 @@ export interface HostelBedRow {
   readonly studentId: string;
   readonly studentName: string;
   readonly startedOn: string;
+  /** Null while the bed is open; the day it ended otherwise. */
+  readonly endedOn: string | null;
 }
 
 /**
@@ -62,10 +64,33 @@ export class HostelPage implements OnInit {
   readonly roomId = signal<string | null>(null);
   readonly beds = signal<readonly HostelBedRow[]>([]);
   readonly wardens = signal<readonly HostelWardenDto[]>([]);
+  /** The names of each building's wardens, keyed by building id, for the buildings list. */
+  readonly wardenNames = signal<Readonly<Record<string, string>>>({});
+  /** The gender policy the buildings list shows, or 'all'. */
+  readonly policyFilter = signal<SchoolGenderPolicy | 'all'>('all');
+  /** The occupancy the rooms list shows. */
+  readonly occupancyFilter = signal<'all' | 'free' | 'full'>('all');
+  readonly policyOptions = GENDER_POLICIES;
+  readonly policyText = genderPolicyText;
   readonly studentOptions = signal<readonly HostelStudentOption[]>([]);
   readonly loadError = signal<string | null>(null);
 
   /** The building the room list shows, or null when none is picked. */
+  /** The buildings after the gender policy filter. */
+  readonly visibleBuildings = computed(() => {
+    const policy = this.policyFilter();
+    return policy === 'all' ? this.buildings() : this.buildings().filter((building) => building.genderPolicy === policy);
+  });
+
+  /** The rooms after the occupancy filter: rooms with a free bed, or full ones. */
+  readonly visibleRooms = computed(() => {
+    const filter = this.occupancyFilter();
+    if (filter === 'all') {
+      return this.rooms();
+    }
+    return this.rooms().filter((room) => (filter === 'free' ? room.occupied < room.bedCapacity : room.occupied >= room.bedCapacity));
+  });
+
   readonly selectedBuilding = computed(() => this.buildings().find((building) => building.id === this.buildingId()) ?? null);
 
   private readonly buildingActions = viewChild.required<TemplateRef<DataTableCellContext<HostelBuildingDto>>>('buildingActions');
@@ -84,6 +109,7 @@ export class HostelPage implements OnInit {
     this.buildingColumns = [
       { key: 'name', header: $localize`:@@hostel.column.building:Building`, valueFn: (b) => b.name, sortable: true },
       { key: 'policy', header: $localize`:@@hostel.column.genderPolicy:Gender policy`, valueFn: (b) => genderPolicyText(b.genderPolicy) },
+      { key: 'wardens', header: $localize`:@@hostel.column.wardens:Wardens`, valueFn: (b) => this.wardenNames()[b.id] ?? '' },
       { key: 'actions', header: '', cell: this.buildingActions() },
     ];
     this.roomColumns = [
@@ -96,6 +122,8 @@ export class HostelPage implements OnInit {
     this.bedColumns = [
       { key: 'student', header: $localize`:@@hostel.column.student:Student`, valueFn: (b) => b.studentName, sortable: true },
       { key: 'since', header: $localize`:@@hostel.column.since:Since`, valueFn: (b) => b.startedOn },
+      { key: 'until', header: $localize`:@@hostel.column.endedOn:Ended on`, valueFn: (b) => b.endedOn ?? '' },
+      { key: 'status', header: $localize`:@@hostel.column.status:Status`, valueFn: (b) => (b.endedOn === null ? $localize`:@@hostel.status.active:Active` : $localize`:@@hostel.status.ended:Ended`) },
       { key: 'actions', header: '', cell: this.bedActions() },
     ];
   }
@@ -167,6 +195,24 @@ export class HostelPage implements OnInit {
       });
   }
 
+  /** Fills the warden names of every listed building, so the buildings list shows them. */
+  private loadWardenNames(buildingIds: readonly string[]): void {
+    if (buildingIds.length === 0) {
+      this.wardenNames.set({});
+      return;
+    }
+    forkJoin(buildingIds.map((id) => this.hostel.getWardens(undefined, id))).subscribe({
+      next: (lists) => {
+        const names: Record<string, string> = {};
+        buildingIds.forEach((id, index) => {
+          names[id] = lists[index].map((warden) => warden.name).join(', ');
+        });
+        this.wardenNames.set(names);
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
   private loadWardens(): void {
     const buildingId = this.buildingId();
     if (buildingId === null) {
@@ -174,7 +220,10 @@ export class HostelPage implements OnInit {
       return;
     }
     this.hostel.getWardens(undefined, buildingId).subscribe({
-      next: (wardens) => this.wardens.set(wardens),
+      next: (wardens) => {
+        this.wardens.set(wardens);
+        this.wardenNames.update((names) => ({ ...names, [buildingId]: wardens.map((warden) => warden.name).join(', ') }));
+      },
       error: (error: unknown) => this.toast.error(error),
     });
   }
@@ -255,12 +304,12 @@ export class HostelPage implements OnInit {
       next: (allocations: HostelBedAllocationDto[]) => {
         this.beds.set(
           allocations
-            .filter((allocation) => !allocation.endedOn)
             .map((allocation) => ({
               id: allocation.id,
               studentId: allocation.studentId,
               studentName: this.studentOptions().find((option) => option.id === allocation.studentId)?.name ?? '',
               startedOn: dateKey(fromApiDate(allocation.startedOn)),
+              endedOn: allocation.endedOn ? dateKey(fromApiDate(allocation.endedOn)) : null,
             })),
         );
       },
@@ -279,6 +328,7 @@ export class HostelPage implements OnInit {
       next: (buildings) => {
         this.buildings.set(buildings);
         this.loading.set(false);
+        this.loadWardenNames(buildings.map((building) => building.id));
       },
       error: (error: unknown) => {
         this.loading.set(false);

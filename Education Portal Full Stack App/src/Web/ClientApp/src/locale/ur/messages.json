@@ -3820,7 +3820,17 @@
     "hostel.warden.title": "نگران مقرر کریں",
     "hostel.warden.hint": "صرف وہ عملہ رکن نگران مقرر ہو سکتا ہے جس کا پولیس کلیئرنس تصدیق شدہ ہو۔",
     "hostel.warden.staff": "عملے کا رکن",
-    "hostel.warden.required": "عملے کا ایک رکن منتخب کریں۔"
+    "hostel.warden.required": "عملے کا ایک رکن منتخب کریں۔",
+    "hostel.filter.policy": "صنفی پالیسی",
+    "hostel.filter.occupancy": "رہائش",
+    "hostel.filter.all": "سب",
+    "hostel.filter.free": "خالی بستر ہے",
+    "hostel.filter.full": "بھرا ہوا",
+    "hostel.column.wardens": "نگران",
+    "hostel.column.endedOn": "ختم ہوا",
+    "hostel.column.status": "حالت",
+    "hostel.status.active": "فعال",
+    "hostel.status.ended": "ختم"
   },
   "mySelfService.attendance.heading": "میری حاضری، گزشتہ 30 دن",
   "mySelfService.attendance.empty": "گزشتہ 30 دنوں میں آپ کی کوئی حاضری درج نہیں ہے۔",

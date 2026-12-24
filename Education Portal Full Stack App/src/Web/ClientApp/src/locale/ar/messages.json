@@ -3820,7 +3820,17 @@
     "hostel.warden.title": "تعيين مشرف",
     "hostel.warden.hint": "لا يمكن تعيين مشرف إلا من أعضاء الهيئة الحاصلين على شهادة حسن سيرة وسلوك معتمدة.",
     "hostel.warden.staff": "عضو الهيئة",
-    "hostel.warden.required": "اختر عضواً من الهيئة."
+    "hostel.warden.required": "اختر عضواً من الهيئة.",
+    "hostel.filter.policy": "سياسة الجنس",
+    "hostel.filter.occupancy": "الإشغال",
+    "hostel.filter.all": "الكل",
+    "hostel.filter.free": "به سرير شاغر",
+    "hostel.filter.full": "ممتلئة",
+    "hostel.column.wardens": "المشرفون",
+    "hostel.column.endedOn": "انتهى في",
+    "hostel.column.status": "الحالة",
+    "hostel.status.active": "نشط",
+    "hostel.status.ended": "منتهٍ"
   },
   "mySelfService.attendance.heading": "حضوري، آخر 30 يومًا",
   "mySelfService.attendance.empty": "لا يوجد سجل حضور لك خلال آخر 30 يومًا.",

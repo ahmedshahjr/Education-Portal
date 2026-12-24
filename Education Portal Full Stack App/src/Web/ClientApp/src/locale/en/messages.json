@@ -3836,7 +3836,17 @@
     "hostel.warden.title": "Name a warden",
     "hostel.warden.hint": "Only a member of staff with a verified police clearance can be named warden.",
     "hostel.warden.staff": "Member of staff",
-    "hostel.warden.required": "Choose a member of staff."
+    "hostel.warden.required": "Choose a member of staff.",
+    "hostel.filter.policy": "Gender policy",
+    "hostel.filter.occupancy": "Occupancy",
+    "hostel.filter.all": "All",
+    "hostel.filter.free": "Has a free bed",
+    "hostel.filter.full": "Full",
+    "hostel.column.wardens": "Wardens",
+    "hostel.column.endedOn": "Ended on",
+    "hostel.column.status": "Status",
+    "hostel.status.active": "Active",
+    "hostel.status.ended": "Ended"
   },
   "mySelfService.attendance.heading": "My attendance, last 30 days",
   "mySelfService.attendance.empty": "No attendance is recorded for you in the last 30 days.",
