@@ -11,6 +11,7 @@ const body = (value: unknown) => new Blob([JSON.stringify(value)], { type: 'appl
 
 const ATTENDANCE_URL = (r: { url: string }) => r.url.startsWith('/api/StaffAttendance/my?');
 const LEAVE_URL = '/api/Leave/my-applications';
+const SUBMIT_URL = '/api/Leave/my-applications';
 
 function render() {
   TestBed.configureTestingModule({
@@ -114,4 +115,56 @@ describe('MySelfServiceComponent', () => {
     const link = element.querySelector('a[href="/my-payslips"]');
     expect(link?.textContent).toContain('View my payslips');
   });
+
+  it('refuses a leave request whose last day is before the first day, and sends nothing', async () => {
+    const { http, fixture, element } = render();
+    await answer(fixture, http, [], [], 'You have no leave applications.', element);
+
+    fillRequest(element, '2027-01-12', '2027-01-10', 'Family matter.');
+    submitRequest(element);
+    fixture.detectChanges();
+
+    expect(element.querySelector('.my-self__request [role="alert"]')?.textContent).toContain('The last day cannot be before the first day.');
+    http.expectNone((r) => r.method === 'POST' && r.url === SUBMIT_URL);
+  });
+
+  it('sends my leave request and shows it in my history again', async () => {
+    const { http, fixture, element } = render();
+    await answer(fixture, http, [], [], 'You have no leave applications.', element);
+
+    fillRequest(element, '2027-01-10', '2027-01-11', 'Family matter.');
+    submitRequest(element);
+    const sent = http.expectOne((r) => r.method === 'POST' && r.url === SUBMIT_URL);
+    const payload = JSON.parse(sent.request.body as string);
+    expect(payload.reason).toBe('Family matter.');
+    expect(String(payload.startDate).slice(0, 10)).toBe('2027-01-10');
+    sent.flush(body('leave-2'));
+
+    // The generated client reads the response blob asynchronously, so the reload comes a moment later.
+    const reload = await vi.waitFor(() => http.expectOne(LEAVE_URL));
+    reload.flush(body([
+      { id: 'leave-2', staffId: 'staff', staffName: 'Hina Khan', campusId: 'campus', type: 'Annual', startDate: '2027-01-10', endDate: '2027-01-11', billableDays: 2, reason: 'Family matter.', status: 'Pending', decisionRemarks: null },
+    ]));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('table[aria-describedby="my-leave-caption"]')?.textContent).toContain('Pending');
+    });
+  });
 });
+
+/** Types the request form's dates and reason, the way the teacher does. */
+function fillRequest(element: HTMLElement, start: string, end: string, reason: string) {
+  const set = (id: string, value: string) => {
+    const field = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`);
+    if (!field) throw new Error(`missing ${id}`);
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+  };
+  set('my-request-start', start);
+  set('my-request-end', end);
+  set('my-request-reason', reason);
+}
+
+function submitRequest(element: HTMLElement) {
+  element.querySelector<HTMLFormElement>('form.my-self__request')?.dispatchEvent(new Event('submit'));
+}
