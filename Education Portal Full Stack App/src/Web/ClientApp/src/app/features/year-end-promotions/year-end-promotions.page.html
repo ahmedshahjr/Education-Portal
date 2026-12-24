@@ -71,8 +71,10 @@
           <th i18n="@@yearEnd.roll">Roll #</th>
           <th i18n="@@yearEnd.student">Student</th>
           <th i18n="@@yearEnd.currentClass">Current class</th>
+          <th i18n="@@yearEnd.finalResult">Final result</th>
           <th i18n="@@yearEnd.choice">Decision</th>
           <th i18n="@@yearEnd.targetClass">Target class</th>
+          <th i18n="@@yearEnd.status">Status</th>
         </tr>
       </thead>
       <tbody>
@@ -81,6 +83,7 @@
             <td>{{ row.rollNumber }}</td>
             <td>{{ row.firstName }} {{ row.lastName }}</td>
             <td>{{ source() ? classLabel(source()!) : '' }}</td>
+            <td>{{ resultLabel(row.finalResult) }}</td>
             <td>
               <mat-form-field>
                 <mat-select [value]="row.choice" (valueChange)="setChoice(row.studentId, $event)" [attr.aria-label]="row.firstName">
@@ -91,6 +94,7 @@
               </mat-form-field>
             </td>
             <td>{{ targetLabel(row.choice) }}</td>
+            <td>{{ statusLabel(row.status) }}</td>
           </tr>
         }
       </tbody>
@@ -100,6 +104,8 @@
       <p class="summary" i18n="@@yearEnd.seats">Seats in the next-year class: {{ seats.taken }} of {{ seats.total }} taken</p>
     }
     <p class="summary" i18n="@@yearEnd.summary">Promote: {{ counts().Promote }} · Repeat: {{ counts().Repeat }} · Graduate: {{ counts().Graduate }}</p>
+
+    <mat-checkbox [checked]="closeSourceYear()" (change)="closeSourceYear.set($event.checked)" i18n="@@yearEnd.closeYear">Make the source academic year read only</mat-checkbox>
 
     <button mat-flat-button type="button" [disabled]="!canSubmit()" (click)="submit()" i18n="@@yearEnd.submit">Run promotion</button>
   </mat-card>
