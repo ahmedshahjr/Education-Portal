@@ -2853,6 +2853,12 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
 
+        internal static string HostelGenderNotAllowed {
+            get {
+                return ResourceManager.GetString("HostelGenderNotAllowed", resourceCulture);
+            }
+        }
+
         internal static string HostelRoomFull {
             get {
                 return ResourceManager.GetString("HostelRoomFull", resourceCulture);
