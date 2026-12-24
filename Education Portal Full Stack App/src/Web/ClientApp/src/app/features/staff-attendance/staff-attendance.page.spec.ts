@@ -126,21 +126,13 @@ describe('StaffAttendancePage (integration)', () => {
     http.verify();
   });
 
-  it('refuses a To date before the Date and sends no request', async () => {
+  it.each([
+    ['a To date before the Date', '2026-12-21', '2026-12-20'],
+    ['a range over 62 days', '2026-12-01', '2027-03-01'],
+  ])('refuses %s and sends no request', async (_case, date, to) => {
     const { fixture, http } = await render(['View']);
 
-    fixture.componentInstance['view'].patchValue({ date: '2026-12-21', to: '2026-12-20' });
-    fixture.detectChanges();
-
-    http.expectNone((r) => r.url.startsWith('/api/StaffAttendance'));
-    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
-    http.verify();
-  });
-
-  it('refuses a range longer than 62 days and sends no request', async () => {
-    const { fixture, http } = await render(['View']);
-
-    fixture.componentInstance['view'].patchValue({ date: '2026-12-01', to: '2027-03-01' });
+    fixture.componentInstance['view'].patchValue({ date, to });
     fixture.detectChanges();
 
     http.expectNone((r) => r.url.startsWith('/api/StaffAttendance'));
