@@ -697,6 +697,7 @@
     "dashboard.kpi.viewAdmissions": "داخلہ",
     "dashboard.kpi.feesCollected": "وصول شدہ فیس",
     "dashboard.kpi.defaulters61Plus": "60 دن سے زائد تاخیر والی فیس",
+    "dashboard.kpi.feesBilled": "بل شدہ فیس",
     "dashboard.kpi.periodFrom": "از",
     "dashboard.kpi.periodTo": "تک",
     "dashboard.kpi.periodClear": "مدت صاف کریں",

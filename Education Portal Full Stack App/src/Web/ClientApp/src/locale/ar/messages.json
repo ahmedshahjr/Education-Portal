@@ -697,6 +697,7 @@
     "dashboard.kpi.viewAdmissions": "القبول",
     "dashboard.kpi.feesCollected": "الرسوم المحصلة",
     "dashboard.kpi.defaulters61Plus": "رسوم متأخرة لأكثر من 60 يومًا",
+    "dashboard.kpi.feesBilled": "الرسوم المفوترة",
     "dashboard.kpi.periodFrom": "من",
     "dashboard.kpi.periodTo": "إلى",
     "dashboard.kpi.periodClear": "مسح الفترة",
