@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { API_BASE_URL, AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto } from '../../web-api-client';
+import { API_BASE_URL, AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, DailyRegisterDto, UnmarkedSectionDto } from '../../web-api-client';
 
 /** One student's mark, as the save sends it. */
 export interface AttendanceMarkRequest {
@@ -78,5 +78,13 @@ export class AttendanceRegisterApi {
     return this.http
       .get<unknown[]>(`${this.baseUrl}/api/AttendanceRegisters`, { params })
       .pipe(map((rows) => rows.map((row) => AttendanceRegisterSummaryDto.fromJS(row))));
+  }
+
+  /** The sections with no saved register on the day (EDP-33 "Not yet marked"). */
+  listUnmarked(date: string): Observable<UnmarkedSectionDto[]> {
+    const params = new HttpParams().set('date', date);
+    return this.http
+      .get<unknown[]>(`${this.baseUrl}/api/AttendanceRegisters/unmarked`, { params })
+      .pipe(map((rows) => rows.map((row) => UnmarkedSectionDto.fromJS(row))));
   }
 }
