@@ -1232,6 +1232,8 @@
     "hostel.form.addRoom": "إضافة غرفة",
     "hostel.form.bedCapacity": "عدد الأسرّة",
     "hostel.form.bedCapacityMin": "تحتوي الغرفة على سرير واحد على الأقل.",
+    "hostel.status.transferred": "منقول",
+    "hostel.status.checkedOut": "غادر",
     "hostel.filter.policy": "سياسة الجنس",
     "hostel.filter.occupancy": "الإشغال",
     "hostel.filter.all": "الكل",
