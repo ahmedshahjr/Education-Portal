@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -34,7 +35,7 @@ export const ATTENDANCE_STATUSES: readonly StaffAttendanceStatus[] = [
  */
 @Component({
   selector: 'app-staff-attendance-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [DatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './staff-attendance.page.html',
   styleUrl: './staff-attendance.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +54,23 @@ export class StaffAttendancePage {
   protected readonly register = signal<readonly StaffAttendanceDto[]>([]);
   protected readonly busy = signal(false);
   protected readonly canRecord = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
+
+  /** The status the register is filtered to, or null for every status (EDP-56). */
+  protected readonly statusFilter = signal<StaffAttendanceStatus | null>(null);
+
+  /** The register after the status filter. */
+  protected readonly visibleRegister = computed(() =>
+    this.register().filter((row) => this.statusFilter() === null || row.status === this.statusFilter())
+  );
+
+  /** The staff member whose month is shown below the register, and that month's marks (EDP-56). */
+  protected readonly monthStaffName = signal<string | null>(null);
+  protected readonly monthRows = signal<readonly StaffAttendanceDto[]>([]);
+
+  /** How many days of the shown month have each status. */
+  protected readonly monthTotals = computed(() =>
+    ATTENDANCE_STATUSES.map((status) => ({ status, count: this.monthRows().filter((row) => row.status === status).length }))
+  );
 
   protected readonly view = this.fb.nonNullable.group({
     campusId: ['', [Validators.required]],
@@ -92,6 +110,22 @@ export class StaffAttendancePage {
     const day = new Date(date);
     this.attendance.getRegister(undefined, campusId, day, day).subscribe({
       next: (rows) => this.register.set(rows),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /** Shows one staff member's marks for the whole month of the chosen date (EDP-56 monthly view). */
+  protected viewMonth(row: StaffAttendanceDto): void {
+    const { campusId, date } = this.view.getRawValue();
+    if (!campusId || !date) {
+      return;
+    }
+    const [year, month] = date.split('-').map(Number);
+    const first = new Date(`${year}-${String(month).padStart(2, '0')}-01`);
+    const last = new Date(Date.UTC(year, month, 0));
+    this.monthStaffName.set(row.staffName);
+    this.attendance.getRegister(undefined, campusId, first, last).subscribe({
+      next: (rows) => this.monthRows.set(rows.filter((mark) => mark.staffId === row.staffId)),
       error: (error: unknown) => this.toast.error(error),
     });
   }
