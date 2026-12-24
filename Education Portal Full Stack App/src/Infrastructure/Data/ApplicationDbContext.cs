@@ -217,6 +217,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<HostelBedAllocation> HostelBedAllocations => Set<HostelBedAllocation>();
 
     public DbSet<HostelRollCallEntry> HostelRollCallEntries => Set<HostelRollCallEntry>();
+    public DbSet<HostelOutPass> HostelOutPasses => Set<HostelOutPass>();
 
     public DbSet<HostelBuildingWarden> HostelBuildingWardens => Set<HostelBuildingWarden>();
 

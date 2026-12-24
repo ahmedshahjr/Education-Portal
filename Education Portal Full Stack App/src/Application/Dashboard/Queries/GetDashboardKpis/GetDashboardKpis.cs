@@ -75,8 +75,11 @@ public class GetDashboardKpisQueryHandler
     public const string DefaultersKey = "fees-overdue";
     public const string FeesBilledKey = "fees-billed";
     public const string AttendanceRateKey = "attendance-rate";
+    public const string StaffAttendanceRateKey = "staff-attendance-rate";
     public const string CashBankKey = "cash-bank-position";
     public const string ProfitAndLossKey = "profit-and-loss";
+    public const string PendingMarkSheetsKey = "pending-mark-sheets";
+    public const string PendingConcessionsKey = "pending-concessions";
 
     /// <summary>The ledger codes of the cash and bank accounts, from the default chart of accounts.</summary>
     private const string CashCode = "1101";
@@ -157,6 +160,18 @@ public class GetDashboardKpisQueryHandler
             cards.Add(pendingLeaves);
         }
 
+        var pendingMarkSheets = await PendingMarkSheetsCardAsync(schoolId, campusId, cancellationToken);
+        if (pendingMarkSheets is not null)
+        {
+            cards.Add(pendingMarkSheets);
+        }
+
+        var pendingConcessions = await PendingConcessionsCardAsync(schoolId, campusId, cancellationToken);
+        if (pendingConcessions is not null)
+        {
+            cards.Add(pendingConcessions);
+        }
+
         var enrolments = await ActiveEnrolmentsCardAsync(schoolId, campusId, cancellationToken);
         if (enrolments is not null)
         {
@@ -173,6 +188,12 @@ public class GetDashboardKpisQueryHandler
         if (attendanceRate is not null)
         {
             cards.Add(attendanceRate);
+        }
+
+        var staffAttendanceRate = await StaffAttendanceRateCardAsync(schoolId, campusId, cancellationToken);
+        if (staffAttendanceRate is not null)
+        {
+            cards.Add(staffAttendanceRate);
         }
 
         var moneyCards = new List<KpiMoneyCardDto>();
@@ -217,9 +238,9 @@ public class GetDashboardKpisQueryHandler
     /// </summary>
     public static bool InView(DashboardView view, string key) => view switch
     {
-        DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey or AttendanceRateKey,
+        DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey or AttendanceRateKey or PendingMarkSheetsKey or PendingConcessionsKey,
         DashboardView.Accountant => key is FeesCollectedKey or DefaultersKey or FeesBilledKey or CashBankKey or ProfitAndLossKey,
-        DashboardView.HrManager => key is ActiveStaffKey or TeachingStaffKey or NonTeachingStaffKey or PendingLeavesKey,
+        DashboardView.HrManager => key is ActiveStaffKey or TeachingStaffKey or NonTeachingStaffKey or PendingLeavesKey or StaffAttendanceRateKey,
         DashboardView.AcademicCoordinator => key is ActiveEnrolmentsKey or TodaysAbsencesKey,
         DashboardView.Admissions => key == OpenEnquiriesKey,
         _ => true,
@@ -327,6 +348,55 @@ public class GetDashboardKpisQueryHandler
     }
 
     /// <summary>
+    /// Today's staff attendance rate per campus: the staff marks Present or Late, as a percentage of all staff marks today (UTC day).
+    /// Null when the HR and payroll module is off, the user has no View right there, or no staff attendance is marked today.
+    /// </summary>
+    private async Task<KpiCardDto?> StaffAttendanceRateCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken)
+    {
+        if (!await _moduleAccess.HasModuleAsync(schoolId, ModuleCode.HrPayroll, campusId, cancellationToken))
+        {
+            return null;
+        }
+
+        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.HrPayroll, AccessRight.View, cancellationToken))?.ToList();
+        if (allowed is { Count: 0 })
+        {
+            return null;
+        }
+
+        var today = DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
+        var perCampus = await (from a in _context.StaffAttendances.AsNoTracking()
+                               join c in _context.Campuses.AsNoTracking() on a.CampusId equals c.Id
+                               where a.Date == today
+                                   && (allowed == null || allowed.Contains(a.CampusId))
+                                   && (campusId == null || a.CampusId == campusId)
+                               group a by new { c.PublicId, c.Name } into g
+                               orderby g.Key.Name
+                               select new
+                               {
+                                   g.Key.PublicId,
+                                   g.Key.Name,
+                                   Total = g.Count(),
+                                   Present = g.Count(a => a.Status == StaffAttendanceStatus.Present || a.Status == StaffAttendanceStatus.Late),
+                               })
+            .ToListAsync(cancellationToken);
+
+        if (perCampus.Count == 0)
+        {
+            return null;
+        }
+
+        var byCampus = perCampus
+            .Select(v => new KpiCampusValueDto(v.PublicId, v.Name, (int)Math.Round(100.0 * v.Present / v.Total, MidpointRounding.AwayFromZero)))
+            .ToList();
+        var total = perCampus.Sum(v => v.Total);
+        var present = perCampus.Sum(v => v.Present);
+        var overall = (int)Math.Round(100.0 * present / total, MidpointRounding.AwayFromZero);
+
+        return new KpiCardDto(StaffAttendanceRateKey, ModuleCode.HrPayroll, overall, byCampus);
+    }
+
+    /// <summary>
     /// Admission enquiries still open (not yet enrolled or closed), in the campuses the user may view. Null when the Admissions module
     /// is off for the school or the user has no View right there.
     /// </summary>
@@ -354,6 +424,30 @@ public class GetDashboardKpisQueryHandler
             allowed => from l in _context.LeaveApplications.AsNoTracking()
                        where l.Status == LeaveStatus.Pending && (allowed == null || allowed.Contains(l.CampusId))
                        select l.CampusId,
+            cancellationToken);
+
+    /// <summary>Mark sheets submitted and waiting for the Principal's approval, per campus (EDP-50 approvals queue). Null when the Exams module is off or the user has no View right.</summary>
+    private Task<KpiCardDto?> PendingMarkSheetsCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken) =>
+        CampusCountCardAsync(
+            PendingMarkSheetsKey,
+            ModuleCode.Exams,
+            schoolId,
+            campusId,
+            allowed => from m in _context.MarkSheets.AsNoTracking()
+                       where m.Status == MarkSheetStatus.Submitted && (allowed == null || allowed.Contains(m.CampusId))
+                       select m.CampusId,
+            cancellationToken);
+
+    /// <summary>Fee concessions waiting for a decision, per campus (EDP-50 approvals queue). Null when the Fees module is off or the user has no View right.</summary>
+    private Task<KpiCardDto?> PendingConcessionsCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken) =>
+        CampusCountCardAsync(
+            PendingConcessionsKey,
+            ModuleCode.Fees,
+            schoolId,
+            campusId,
+            allowed => from c in _context.FeeConcessions.AsNoTracking()
+                       where c.Status == FeeConcessionStatus.Pending && (allowed == null || allowed.Contains(c.CampusId))
+                       select c.CampusId,
             cancellationToken);
 
     /// <summary>

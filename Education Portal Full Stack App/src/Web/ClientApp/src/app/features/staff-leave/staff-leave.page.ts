@@ -27,6 +27,7 @@ import {
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
+import { leaveStatusLabel, leaveTypeLabel } from '../../shared/labels/hr-labels';
 
 export const LEAVE_TYPES: readonly LeaveType[] = [
   LeaveType.Annual,
@@ -180,31 +181,11 @@ export class StaffLeavePage {
   }
 
   protected typeLabel(type: LeaveType): string {
-    switch (type) {
-      case LeaveType.Annual:
-        return $localize`:@@staffLeave.type.annual:Annual`;
-      case LeaveType.Sick:
-        return $localize`:@@staffLeave.type.sick:Sick`;
-      case LeaveType.Casual:
-        return $localize`:@@staffLeave.type.casual:Casual`;
-      case LeaveType.Parental:
-        return $localize`:@@staffLeave.type.parental:Parental`;
-      case LeaveType.Unpaid:
-        return $localize`:@@staffLeave.type.unpaid:Unpaid`;
-    }
+    return leaveTypeLabel(type);
   }
 
   protected statusLabel(status: LeaveStatus): string {
-    switch (status) {
-      case LeaveStatus.Pending:
-        return $localize`:@@staffLeave.status.pending:Pending`;
-      case LeaveStatus.Approved:
-        return $localize`:@@staffLeave.status.approved:Approved`;
-      case LeaveStatus.Rejected:
-        return $localize`:@@staffLeave.status.rejected:Rejected`;
-      case LeaveStatus.Cancelled:
-        return $localize`:@@staffLeave.status.cancelled:Cancelled`;
-    }
+    return leaveStatusLabel(status);
   }
 
   protected apply(): void {

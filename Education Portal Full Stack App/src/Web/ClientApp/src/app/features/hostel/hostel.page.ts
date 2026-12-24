@@ -11,7 +11,9 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/componen
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { CampusesClient, HostelBedAllocationDto, HostelBuildingDto, HostelClient, HostelRoomDto } from '../../web-api-client';
+import { CampusesClient, HostelBedAllocationDto, HostelBuildingDto, HostelClient, HostelRoomDto, StudentsClient } from '../../web-api-client';
+import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
+import { HostelBedData, HostelBedDialog, HostelStudentOption } from './hostel-bed.dialog';
 import { HostelFormData, HostelFormDialog } from './hostel-form.dialog';
 import { genderPolicyText } from './hostel.logic';
 
@@ -20,7 +22,16 @@ export interface HostelRoomRow {
   readonly id: string;
   readonly roomNumber: string;
   readonly bedCapacity: number;
+  readonly monthlyRate: number | null;
   readonly occupied: number;
+}
+
+/** An open bed of the picked room, with the student's name. */
+export interface HostelBedRow {
+  readonly id: string;
+  readonly studentId: string;
+  readonly studentName: string;
+  readonly startedOn: string;
 }
 
 /**
@@ -39,6 +50,7 @@ export class HostelPage implements OnInit {
   private readonly campusesClient = inject(CampusesClient);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
+  private readonly students = inject(StudentsClient);
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -46,6 +58,9 @@ export class HostelPage implements OnInit {
   readonly buildingId = signal<string | null>(null);
   readonly rooms = signal<readonly HostelRoomRow[]>([]);
   readonly loading = signal(false);
+  readonly roomId = signal<string | null>(null);
+  readonly beds = signal<readonly HostelBedRow[]>([]);
+  readonly studentOptions = signal<readonly HostelStudentOption[]>([]);
   readonly loadError = signal<string | null>(null);
 
   /** The building the room list shows, or null when none is picked. */
@@ -57,6 +72,8 @@ export class HostelPage implements OnInit {
   /** Column definitions; the action cells are templates of this page, so the columns are set once the view exists. */
   buildingColumns: DataTableColumn<HostelBuildingDto>[] = [];
   roomColumns: DataTableColumn<HostelRoomRow>[] = [];
+  bedColumns: DataTableColumn<HostelBedRow>[] = [];
+  private readonly bedActions = viewChild.required<TemplateRef<DataTableCellContext<HostelBedRow>>>('bedActions');
 
   ngOnInit(): void {
     this.buildingColumns = [
@@ -68,7 +85,13 @@ export class HostelPage implements OnInit {
       { key: 'room', header: $localize`:@@hostel.column.room:Room`, valueFn: (r) => r.roomNumber, sortable: true },
       { key: 'capacity', header: $localize`:@@hostel.column.capacity:Beds`, valueFn: (r) => r.bedCapacity, align: 'right' },
       { key: 'occupancy', header: $localize`:@@hostel.column.occupancy:Occupancy`, valueFn: (r) => `${r.occupied} / ${r.bedCapacity}` },
+      { key: 'rate', header: $localize`:@@hostel.column.monthlyRate:Monthly rate`, valueFn: (r) => (r.monthlyRate === null ? '' : r.monthlyRate.toFixed(2)), align: 'right' },
       { key: 'actions', header: '', cell: this.roomActions() },
+    ];
+    this.bedColumns = [
+      { key: 'student', header: $localize`:@@hostel.column.student:Student`, valueFn: (b) => b.studentName, sortable: true },
+      { key: 'since', header: $localize`:@@hostel.column.since:Since`, valueFn: (b) => b.startedOn },
+      { key: 'actions', header: '', cell: this.bedActions() },
     ];
   }
 
@@ -80,7 +103,39 @@ export class HostelPage implements OnInit {
     this.campusId.set(id);
     this.buildingId.set(null);
     this.rooms.set([]);
+    this.roomId.set(null);
+    this.beds.set([]);
     this.loadBuildings();
+    this.loadStudents(id);
+  }
+
+  /** Picks a room of the list: its open beds are shown below. */
+  selectRoom(id: string): void {
+    this.roomId.set(id);
+    this.loadBeds();
+  }
+
+  openBedDialog(mode: 'allocate' | 'transfer', studentId: string | null): void {
+    const campusId = this.campusId();
+    if (campusId === null) {
+      return;
+    }
+    const data: HostelBedData = {
+      mode,
+      rooms: this.rooms(),
+      currentRoomId: this.roomId(),
+      students: this.studentOptions(),
+      studentId,
+    };
+    this.dialog
+      .open(HostelBedDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .afterClosed()
+      .subscribe((saved: boolean | undefined) => {
+        if (saved) {
+          this.loadRooms();
+          this.loadBeds();
+        }
+      });
   }
 
   selectBuilding(id: string | null): void {
@@ -145,6 +200,38 @@ export class HostelPage implements OnInit {
       });
   }
 
+  private loadStudents(campusId: string): void {
+    this.students.getDirectory(undefined, campusId).subscribe({
+      next: (students) =>
+        this.studentOptions.set(students.map((student) => ({ id: student.id, name: `${student.firstName} ${student.lastName}` }))),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /** Loads the open beds of the picked room, with the student names from the campus directory. */
+  private loadBeds(): void {
+    const roomId = this.roomId();
+    if (roomId === null) {
+      this.beds.set([]);
+      return;
+    }
+    this.hostel.getAllocations(undefined, roomId).subscribe({
+      next: (allocations: HostelBedAllocationDto[]) => {
+        this.beds.set(
+          allocations
+            .filter((allocation) => !allocation.endedOn)
+            .map((allocation) => ({
+              id: allocation.id,
+              studentId: allocation.studentId,
+              studentName: this.studentOptions().find((option) => option.id === allocation.studentId)?.name ?? '',
+              startedOn: dateKey(fromApiDate(allocation.startedOn)),
+            })),
+        );
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
   private loadBuildings(): void {
     const campusId = this.campusId();
     if (campusId === null) {
@@ -182,6 +269,7 @@ export class HostelPage implements OnInit {
             id: room.id,
             roomNumber: room.roomNumber,
             bedCapacity: room.bedCapacity,
+            monthlyRate: room.monthlyRate ?? null,
             occupied: (allocationsByRoom[index] ?? []).filter((allocation) => !allocation.endedOn).length,
           }));
           this.rooms.set(rows);

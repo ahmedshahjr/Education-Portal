@@ -46,6 +46,11 @@
         <dt i18n="@@students.factFather">Father's name</dt>
         <dd>{{ p.fatherName }}</dd>
 
+        @if (p.householdCode) {
+          <dt i18n="@@students.factHousehold">Household</dt>
+          <dd>{{ p.householdCode }}</dd>
+        }
+
         <dt i18n="@@students.factGuardianPhone">Guardian phone</dt>
         <dd>{{ p.guardianPhone }}</dd>
 
@@ -68,6 +73,33 @@
         emptyDescription="This student is not in a class on a campus you can see."
         i18n-emptyDescription="@@students.noEnrolmentsDescription"
       />
+
+      <h3 class="mm-students__subheading" i18n="@@students.householdHeading">Household and guardians</h3>
+      <app-data-table
+        [data]="p.guardians"
+        [columns]="guardianColumns"
+        [searchable]="false"
+        emptyTitle="No guardians linked"
+        i18n-emptyTitle="@@students.noGuardians"
+        emptyDescription="Link a parent or guardian to this student."
+        i18n-emptyDescription="@@students.noGuardiansDescription"
+      />
+
+      <h3 class="mm-students__subheading" i18n="@@students.statusHistoryHeading">Status history</h3>
+      @if (p.statusHistory.length) {
+        <ol>
+          @for (change of p.statusHistory; track $index) {
+            <li>
+              <strong>{{ day(change.effectiveDate) | calendarDate }}</strong>
+              <span>{{ statusLabel(change.from) }}</span>
+              <span>{{ statusLabel(change.to) }}</span>
+              <span>{{ change.reason }}</span>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p i18n="@@students.noStatusHistory">No status changes yet.</p>
+      }
     </mat-card-content>
   </mat-card>
 }
