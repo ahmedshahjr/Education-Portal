@@ -1,5 +1,6 @@
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Hostel.Commands.AllocateHostelBed;
 using EducationPortal.Application.Hostel.Commands.AuthorizeHostelOutPass;
@@ -120,6 +121,24 @@ public class HostelOutPassTests : TestBase
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<Guid>(new AuthorizeHostelOutPassCommand { OutPassId = pass, ConsentGiven = true }));
     }
 
+    [Test]
+    public async Task ShouldQueueOneInAppNoticeForAGuardianWithAnAccountWhenTheBoarderIsAuthorized()
+    {
+        var (school, campus, student, guardian) = await SetUpBoarderAsync(SchoolDomain, canCollect: true);
+        var account = await CreateAccountForGuardianAsync(school.Id, guardian, "guardian@outpass-notice.localhost");
+        var pass = await TestApp.SendAsync<Guid>(RequestCommand(campus, student, guardian));
+
+        await TestApp.SendAsync<Guid>(new AuthorizeHostelOutPassCommand { OutPassId = pass, ConsentGiven = true });
+
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school.Id));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var notices = await context.OutboxMessages
+            .Where(m => m.RecipientAccountId == account && m.Channel == OutboxChannel.InApp && m.SourceKey == $"hostel-outpass:{pass}:authorized")
+            .ToListAsync();
+        notices.Count.ShouldBe(1);
+    }
+
     private static RequestHostelOutPassCommand RequestCommand(Guid campus, Guid student, Guid guardian) => new()
     {
         CampusId = campus,
@@ -150,6 +169,18 @@ public class HostelOutPassTests : TestBase
     {
         await TestApp.SendAsync(new LinkStudentCommand { ParentId = guardian, StudentId = student });
         await TestApp.SendAsync(new SetGuardianAuthorityCommand { ParentId = guardian, StudentId = student, HasLegalCustody = true, CanCollectStudent = canCollect, ReceivesFinancialNotices = true });
+    }
+
+    private static async Task<string> CreateAccountForGuardianAsync(int schoolId, Guid person, string email)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var internalId = await context.UserDetails.Where(u => u.PublicId == person).Select(u => u.Id).SingleAsync();
+        var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var (result, userId) = await identity.CreatePersonAccountAsync(schoolId, internalId, email, TestApp.AdministratorPassword);
+        result.Succeeded.ShouldBeTrue();
+        return userId;
     }
 
     private static async Task<Guid> CreateGuardianAsync() =>

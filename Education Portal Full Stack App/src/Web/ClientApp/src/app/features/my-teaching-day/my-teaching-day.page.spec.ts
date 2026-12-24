@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { API_BASE_URL } from '../../web-api-client';
@@ -16,7 +17,7 @@ const COURSE = '0190f3a0-0000-7000-8000-000000000012';
 /** Loads the school's enabled modules before the page is created, as the app does at start-up. */
 async function renderWithModules(enabled: string[]) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
   });
   const http = TestBed.inject(HttpTestingController);
   TestBed.inject(ModulesService).load().subscribe();
@@ -29,7 +30,7 @@ async function renderWithModules(enabled: string[]) {
 
 function render() {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
   });
   const fixture = TestBed.createComponent(MyTeachingDayPage);
   const http = TestBed.inject(HttpTestingController);
@@ -101,7 +102,7 @@ describe('MyTeachingDayPage', () => {
 
   it('lists my mark sheets with their status and any return remarks, when the Exams module is on', async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
     });
     const modules = TestBed.inject(ModulesService);
     const http = TestBed.inject(HttpTestingController);
@@ -135,7 +136,7 @@ describe('MyTeachingDayPage', () => {
 
   it('lists each of my courses with its register state today, when the Attendance module is on', async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
     });
     const modules = TestBed.inject(ModulesService);
     const http = TestBed.inject(HttpTestingController);
@@ -166,7 +167,7 @@ describe('MyTeachingDayPage', () => {
 
   it('lists my homeroom sections with their class, year and section, when the Attendance module is on', async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
     });
     const modules = TestBed.inject(ModulesService);
     const http = TestBed.inject(HttpTestingController);
@@ -198,6 +199,8 @@ describe('MyTeachingDayPage', () => {
       { type: 'Annual', allowance: 20, used: 3, remaining: 17 },
       { type: 'Sick', allowance: null, used: 0, remaining: null },
     ])], { type: 'application/json' }));
+    http.expectOne((r) => r.url.startsWith('/api/StaffAttendance/my?')).flush(new Blob(['[]'], { type: 'application/json' }));
+    http.expectOne('/api/Leave/my-applications').flush(new Blob(['[]'], { type: 'application/json' }));
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.textContent).toContain('My leave balance');

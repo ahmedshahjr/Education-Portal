@@ -29,6 +29,7 @@ import {
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
+import { staffAttendanceLabel } from '../../shared/labels/hr-labels';
 
 /** The longest register the server returns, in days (GetStaffAttendanceQueryHandler.MaxRangeDays). */
 export const MAX_REGISTER_RANGE_DAYS = 62;
@@ -94,6 +95,14 @@ export class StaffAttendancePage {
   /** True when the Date and To dates do not form a range the server accepts (EDP-56). */
   protected readonly rangeError = signal(false);
   protected readonly canRecord = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
+  /** Correcting a recorded mark needs the Edit right, not Create (EDP-56). */
+  protected readonly canCorrect = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit));
+  /** The recorded mark being corrected, or null. The correction form never offers a new mark. */
+  protected readonly correction = signal<StaffAttendanceDto | null>(null);
+  protected readonly correctForm = this.fb.nonNullable.group({
+    status: [StaffAttendanceStatus.Present, [Validators.required]],
+    remarks: ['', [Validators.maxLength(500)]],
+  });
 
   /** The status the register is filtered to, or null for every status (EDP-56). */
   protected readonly statusFilter = signal<StaffAttendanceStatus | null>(null);
@@ -300,18 +309,7 @@ export class StaffAttendancePage {
   }
 
   protected statusLabel(status: StaffAttendanceStatus): string {
-    switch (status) {
-      case StaffAttendanceStatus.Present:
-        return $localize`:@@staffAttendance.status.present:Present`;
-      case StaffAttendanceStatus.Absent:
-        return $localize`:@@staffAttendance.status.absent:Absent`;
-      case StaffAttendanceStatus.Late:
-        return $localize`:@@staffAttendance.status.late:Late`;
-      case StaffAttendanceStatus.HalfDay:
-        return $localize`:@@staffAttendance.status.halfDay:Half day`;
-      case StaffAttendanceStatus.OnLeave:
-        return $localize`:@@staffAttendance.status.onLeave:On leave`;
-    }
+    return staffAttendanceLabel(status);
   }
 
   /** The translated name of a track; the enum name is kept for a value the page does not know. */
@@ -371,6 +369,44 @@ export class StaffAttendancePage {
       default:
         return shift ?? '';
     }
+  }
+
+  protected startCorrection(row: StaffAttendanceDto): void {
+    this.correction.set(row);
+    this.correctForm.reset({ status: row.status, remarks: row.remarks ?? '' });
+  }
+
+  protected cancelCorrection(): void {
+    this.correction.set(null);
+  }
+
+  protected saveCorrection(): void {
+    const mark = this.correction();
+    if (!mark || this.correctForm.invalid || this.busy()) {
+      this.correctForm.markAllAsTouched();
+      return;
+    }
+    const value = this.correctForm.getRawValue();
+    this.busy.set(true);
+    this.attendance
+      .recordAttendance(undefined, new RecordStaffAttendanceCommand({
+        staffId: mark.staffId,
+        campusId: mark.campusId,
+        date: new Date(mark.date),
+        status: value.status,
+        remarks: value.remarks.trim() || undefined,
+      }))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.correction.set(null);
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.toast.error(error);
+        },
+      });
   }
 
   protected record(): void {

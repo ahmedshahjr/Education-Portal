@@ -1,6 +1,7 @@
 ﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentDirectory.Common;
 using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -22,11 +23,21 @@ public class GetStudentProfileQueryHandler
     private readonly ICurrentTenant _tenant;
     private readonly ICampusAccess _campusAccess;
 
-    public GetStudentProfileQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    private readonly IIdentityService _identityService;
+    private readonly IUser _user;
+
+    public GetStudentProfileQueryHandler(
+        IApplicationDbContext context,
+        ICurrentTenant tenant,
+        ICampusAccess campusAccess,
+        IIdentityService identityService,
+        IUser user)
     {
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
+        _identityService = identityService;
+        _user = user;
     }
 
     public async Task<StudentProfileDto> Handle(GetStudentProfileQuery request, CancellationToken cancellationToken)
@@ -61,6 +72,13 @@ public class GetStudentProfileQueryHandler
             })
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
+
+        // A teacher may open only the students on the rosters of their own sections; others are a 404, as for another school.
+        var teacherStudentIds = await StudentDirectoryAccess.TeacherRosterStudentIdsAsync(_context, _identityService, _user, cancellationToken);
+        if (teacherStudentIds is not null && !teacherStudentIds.Contains(row.UserDetailsId))
+        {
+            throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
+        }
 
         var enrolments = await _context.Enrolments
             .AsNoTracking()
