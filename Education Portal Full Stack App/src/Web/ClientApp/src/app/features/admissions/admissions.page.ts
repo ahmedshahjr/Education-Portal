@@ -29,6 +29,7 @@ import {
   AdmissionsClient,
   StaffProfileListItemDto,
   StaffProfilesClient,
+  EnrolmentPreviewDto,
   ClassLevel,
   Gender,
   ApproveAndEnrolEnquiryCommand,
@@ -371,6 +372,7 @@ export class AdmissionsPage implements OnInit {
 
   protected startEnrol(): void {
     this.errors.set([]);
+    this.householdPreview.set(null);
     this.waitlist.set([]);
     this.enrolErrors.set([]);
     this.offerings.set([]);
@@ -379,8 +381,20 @@ export class AdmissionsPage implements OnInit {
     this.enrolling.set(true);
   }
 
+  /** The household the child would join on approval (EDP-29). A failed read shows nothing; the server still checks the approval. */
+  protected readonly householdPreview = signal<EnrolmentPreviewDto | null>(null);
+
+  private loadHouseholdPreview(enquiryId: string): void {
+    this.householdPreview.set(null);
+    this.client.getEnrolmentPreview(enquiryId).subscribe({
+      next: (preview) => this.householdPreview.set(preview),
+      error: () => this.householdPreview.set(null),
+    });
+  }
+
   /** Fills the names from the child's name and lists the campus's classes that still have a seat. */
   protected pickEnquiry(enquiryId: string): void {
+    this.loadHouseholdPreview(enquiryId);
     const enquiry = this.openEnquiries().find((e) => e.id === enquiryId);
     if (!enquiry) {
       return;

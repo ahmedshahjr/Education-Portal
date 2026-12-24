@@ -52,6 +52,8 @@ const setupWithEnquiry = () => {
 /** Answers the provisional list that every load of the page asks for, then checks that no request is left open. */
 const verifyAll = (http: HttpTestingController) => {
   http.match((r) => r.url.startsWith('/api/Admissions/provisional')).forEach((r) => r.flush(json([])));
+  // Choosing an enquiry asks for its household preview; the tests that do not check it answer it with no match.
+  http.match((r) => r.url.endsWith('/enrolment-preview')).forEach((r) => r.flush(json({ matchedHouseholdCount: 0, householdCode: null, childrenInHousehold: 0 })));
   http.verify();
 };
 
@@ -116,6 +118,23 @@ describe('AdmissionsPage', () => {
     expect(fixture.nativeElement.textContent).toContain('A phone number has 7 to 15 digits');
     http.expectNone({ method: 'POST', url: '/api/Admissions/enquiries' });
     verifyAll(http);
+  });
+
+  it('shows the household the child would join before the approval', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+    http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
+
+    fixture.componentInstance['startEnrol']();
+    fixture.componentInstance['pickEnquiry']('e-1');
+    http.expectOne('/api/Admissions/enquiries/e-1/enrolment-preview').flush(json({ matchedHouseholdCount: 1, householdCode: 'HH-7', childrenInHousehold: 2 }));
+    // The response is read as a blob, so the text arrives after the next turn.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('HH-7');
+    });
+    expect(fixture.nativeElement.textContent).toContain('2 child(ren)');
   });
 
   it('records a phone enquiry on the selected campus', async () => {
