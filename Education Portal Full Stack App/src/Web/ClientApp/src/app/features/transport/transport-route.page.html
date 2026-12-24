@@ -21,6 +21,23 @@
           i18n-emptyDescription="@@transport.route.noStopsDescription"
         />
       </section>
+
+      <section class="transport-route__section" aria-labelledby="transport-route-passengers">
+        <div class="transport-route__heading">
+          <h3 id="transport-route-passengers" i18n="@@transport.route.passengersHeading">Passengers</h3>
+          <button mat-stroked-button type="button" (click)="openSeatDialog()" i18n="@@transport.route.seatStudent">Seat a student</button>
+        </div>
+        <app-data-table
+          [data]="seats()"
+          [columns]="seatColumns"
+          [paginated]="false"
+          [searchable]="false"
+          emptyTitle="No passengers yet"
+          i18n-emptyTitle="@@transport.route.noPassengers"
+          emptyDescription="Seat a student at one of the stops."
+          i18n-emptyDescription="@@transport.route.noPassengersDescription"
+        />
+      </section>
     </mat-card-content>
   </mat-card>
 }

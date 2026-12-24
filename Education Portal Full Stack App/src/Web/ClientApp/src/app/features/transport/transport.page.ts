@@ -12,6 +12,7 @@ import { DataTableColumn, DataTableComponent } from '../../shared/components/dat
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { CampusesClient, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
+import { TransportDriverData, TransportDriverDialog } from './transport-driver.dialog';
 import { TransportFormData, TransportFormDialog } from './transport-form.dialog';
 import { calendarDateText, TransportFormKind } from './transport.logic';
 
@@ -86,6 +87,23 @@ export class TransportPage {
     };
     this.dialog
       .open(TransportFormDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
+      .afterClosed()
+      .subscribe((saved: boolean | undefined) => {
+        if (saved) {
+          this.load();
+        }
+      });
+  }
+
+  /** Opens the driver dialog for the campus's vehicles (EDP-71). */
+  openDriverDialog(): void {
+    const campusId = this.campusId();
+    if (campusId === null) {
+      return;
+    }
+    const data: TransportDriverData = { campusId, vehicles: this.vehicles() };
+    this.dialog
+      .open(TransportDriverDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
       .afterClosed()
       .subscribe((saved: boolean | undefined) => {
         if (saved) {
