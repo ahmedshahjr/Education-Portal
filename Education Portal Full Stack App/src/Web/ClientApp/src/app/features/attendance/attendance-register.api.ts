@@ -69,11 +69,12 @@ export class AttendanceRegisterApi {
   }
 
   /** The saved registers of a section in a date range, newest first. */
-  listRegisters(sectionId: string | null, from: string | null, to: string | null): Observable<AttendanceRegisterSummaryDto[]> {
+  listRegisters(sectionId: string | null, from: string | null, to: string | null, locked: boolean | null = null): Observable<AttendanceRegisterSummaryDto[]> {
     let params = new HttpParams();
     if (sectionId) params = params.set('sectionId', sectionId);
     if (from) params = params.set('from', from);
     if (to) params = params.set('to', to);
+    if (locked !== null) params = params.set('locked', String(locked));
     return this.http
       .get<unknown[]>(`${this.baseUrl}/api/AttendanceRegisters`, { params })
       .pipe(map((rows) => rows.map((row) => AttendanceRegisterSummaryDto.fromJS(row))));

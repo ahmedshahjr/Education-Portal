@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { StaffAttendancePage } from './staff-attendance.page';
@@ -27,9 +27,21 @@ function rights(...grants: string[]) {
   };
 }
 
-async function settle(fixture: ComponentFixture<StaffAttendancePage>): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  fixture.detectChanges();
+/** Waits until the page shows the text: a response body is read asynchronously, so the text arrives after the flush. */
+async function settle(fixture: ComponentFixture<StaffAttendancePage>, text: string): Promise<void> {
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(text);
+  });
+}
+
+/** Waits until the page has sent a request that matches, then returns it. */
+async function expectRequest(http: HttpTestingController, match: Parameters<HttpTestingController['expectOne']>[0]): Promise<TestRequest> {
+  let request: TestRequest | undefined;
+  await vi.waitFor(() => {
+    request = http.expectOne(match);
+  });
+  return request!;
 }
 
 async function render(grants: string[], marks: unknown[] = [mark]) {
@@ -39,14 +51,12 @@ async function render(grants: string[], marks: unknown[] = [mark]) {
   TestBed.inject(RightsService).load().subscribe();
   const http = TestBed.inject(HttpTestingController);
   http.expectOne('/api/Users/me/rights').flush(json(rights(...grants)));
-  await new Promise((resolve) => setTimeout(resolve, 20));
   const fixture = TestBed.createComponent(StaffAttendancePage);
   fixture.detectChanges();
-  http.expectOne('/api/Campuses').flush(json([{ id: CAMPUS, name: 'Main campus' }]));
-  http.expectOne((r) => r.url.startsWith('/api/UserDetails')).flush(json([{ id: STAFF, firstName: 'Ali', lastName: 'Khan' }]));
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  http.expectOne((r) => r.url.startsWith('/api/StaffAttendance')).flush(json(marks));
-  await settle(fixture);
+  (await expectRequest(http, '/api/Campuses')).flush(json([{ id: CAMPUS, name: 'Main campus' }]));
+  (await expectRequest(http, (r) => r.url.startsWith('/api/UserDetails'))).flush(json([{ id: STAFF, firstName: 'Ali', lastName: 'Khan' }]));
+  (await expectRequest(http, (r) => r.url.startsWith('/api/StaffAttendance'))).flush(json(marks));
+  await settle(fixture, 'Ali Khan');
   return { fixture, http };
 }
 
@@ -86,8 +96,8 @@ describe('StaffAttendancePage (integration)', () => {
     const create = http.expectOne({ method: 'POST', url: '/api/StaffAttendance' });
     expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, status: 'Present' });
     create.flush(json('mark-2'));
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    http.expectOne((r) => r.url.startsWith('/api/StaffAttendance')).flush(json([mark]));
+    (await expectRequest(http, (r) => r.url.startsWith('/api/StaffAttendance'))).flush(json([mark]));
+    await settle(fixture, 'Ali Khan');
     http.verify();
   });
 
@@ -108,7 +118,7 @@ describe('StaffAttendancePage (integration)', () => {
     const month = http.expectOne((r) => r.url.startsWith('/api/StaffAttendance'));
     expect(month.request.urlWithParams).toContain('from=');
     month.flush(json([mark, present]));
-    await settle(fixture);
+    await settle(fixture, 'Late: 1');
     expect(fixture.nativeElement.textContent).toContain('Monthly attendance: Ali Khan');
     expect(fixture.nativeElement.textContent).toContain('Late: 1');
   });
@@ -121,7 +131,7 @@ describe('StaffAttendancePage (integration)', () => {
     expect(range.request.urlWithParams).toContain('from=');
     expect(range.request.urlWithParams).toContain('to=');
     range.flush(json([mark]));
-    await settle(fixture);
+    await settle(fixture, 'Ali Khan');
     expect(fixture.nativeElement.textContent).toContain('Ali Khan');
     http.verify();
   });

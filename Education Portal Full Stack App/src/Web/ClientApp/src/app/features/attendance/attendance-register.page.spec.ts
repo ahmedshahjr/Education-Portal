@@ -73,7 +73,8 @@ function button(element: HTMLElement, label: string): HTMLButtonElement {
 async function openRegister(
   ctx: Awaited<ReturnType<typeof render>>,
   body: Record<string, unknown> = dailyRegister(),
-  date: string = todayKey()
+  date: string = todayKey(),
+  saved: unknown[] = []
 ) {
   ctx.host.form.setValue({ sectionId: SECTION, date });
   ctx.fixture.detectChanges();
@@ -81,7 +82,7 @@ async function openRegister(
   ctx.http
     .expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET')
     .flush(body);
-  ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
+  ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush(saved);
   await vi.waitFor(() => {
     ctx.fixture.detectChanges();
     expect(ctx.element.textContent).toContain('Ali Khan');
@@ -287,6 +288,60 @@ describe('AttendanceRegisterPage', () => {
     expect(text).toContain('This day is a holiday: Founders Day.');
     expect(text).toContain('(on approved leave)');
     expect(text.split('(on approved leave)')).toHaveLength(2);
+  });
+
+  it('shows the campus and section of each correction', async () => {
+    const ctx = await render();
+
+    await openRegister(ctx);
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections' && r.method === 'GET').flush([
+      {
+        changedAt: '2026-12-24T08:00:00Z',
+        campusId: CAMPUS,
+        campusName: 'Main Campus',
+        sectionId: SECTION,
+        sectionName: 'Grade 5 - A',
+        date: todayKey(),
+        studentId: ALI,
+        studentName: 'Ali Khan',
+        oldStatus: 'Present',
+        newStatus: 'Late',
+        reason: 'Late bus',
+        changedBy: 'Hina Khan',
+      },
+    ]);
+
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Main Campus');
+    });
+    expect(ctx.element.textContent).toContain('Grade 5 - A');
+  });
+
+  it('lists each saved register with its state and who marked it', async () => {
+    const ctx = await render();
+
+    await openRegister(ctx, dailyRegister(), todayKey(), [
+      {
+        registerId: 'reg-1',
+        sectionId: SECTION,
+        sectionName: 'Grade 5 - A',
+        campusId: CAMPUS,
+        date: todayKey(),
+        counts: { present: 2, absent: 0, late: 0, excused: 0, halfDay: 0, percentage: 100 },
+        locked: true,
+        markedBy: 'Hina Khan',
+        campusName: 'Main Campus',
+      },
+    ]);
+
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Hina Khan');
+    });
+    expect(ctx.element.textContent).toContain('Main Campus');
+    expect(ctx.element.textContent).toContain('Marked by');
+    expect(ctx.element.textContent).toContain('Locked');
   });
 
   it('shows the lock history with the reason of each unlock', async () => {

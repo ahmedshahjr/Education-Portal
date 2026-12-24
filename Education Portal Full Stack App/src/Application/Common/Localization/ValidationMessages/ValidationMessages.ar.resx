@@ -1048,4 +1048,7 @@
   <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
     <value>هذا الشخص مشرف على هذا المبنى بالفعل.</value>
   </data>
+  <data name="SchoolDocumentNameTaken" xml:space="preserve">
+    <value>هذه الوثيقة موجودة بالفعل في القائمة.</value>
+  </data>
 </root>

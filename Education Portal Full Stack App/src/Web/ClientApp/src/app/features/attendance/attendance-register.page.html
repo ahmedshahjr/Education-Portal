@@ -211,6 +211,28 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     <h2 class="mm-ac__heading" i18n="@@attendance.historyHeading">Saved registers</h2>
+    <div class="mm-ac__filters">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.colLockState">State</mat-label>
+        <mat-select [value]="historyLocked() === null ? 'all' : historyLocked() ? 'locked' : 'open'" (selectionChange)="setHistoryLocked($event.value)">
+          <mat-option value="all" i18n="@@attendance.filterAllRegisters">All registers</mat-option>
+          <mat-option value="locked" i18n="@@attendance.stateLocked">Locked</mat-option>
+          <mat-option value="open" i18n="@@attendance.stateOpen">Open</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterFrom">From</mat-label>
+        <input matInput [matDatepicker]="historyFromPicker" [value]="toPickerDate(historyFrom())" (dateChange)="setHistoryDate('from', fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="historyFromPicker" />
+        <mat-datepicker #historyFromPicker />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterTo">To</mat-label>
+        <input matInput [matDatepicker]="historyToPicker" [value]="toPickerDate(historyTo())" (dateChange)="setHistoryDate('to', fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="historyToPicker" />
+        <mat-datepicker #historyToPicker />
+      </mat-form-field>
+    </div>
     <app-data-table
       [data]="history() ?? []"
       [columns]="historyColumns"

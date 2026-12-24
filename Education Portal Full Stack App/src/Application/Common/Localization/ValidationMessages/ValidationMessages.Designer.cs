@@ -1612,6 +1612,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A document with this name is already on the checklist.
+        /// </summary>
+        internal static string SchoolDocumentNameTaken {
+            get {
+                return ResourceManager.GetString("SchoolDocumentNameTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This class has a free seat. Enrol the child instead.
         /// </summary>
         internal static string ClassHasFreeSeat {

@@ -1,4 +1,4 @@
-using EducationPortal.Application.Audit.Common;
+﻿using EducationPortal.Application.Audit.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
@@ -21,6 +21,9 @@ public record GetChangeAuditQuery
 
     /// <summary>Only changes of this entity type (its class name, for example <c>Campus</c>), or null for all.</summary>
     public string? EntityType { get; init; }
+
+    /// <summary>Only changes of the entity with this public id, or null for all. Used for one record's history.</summary>
+    public Guid? EntityId { get; init; }
 
     public DateTimeOffset? From { get; init; }
 
@@ -58,6 +61,10 @@ public class GetChangeAuditQueryHandler
         ["GradingBand"] = ModuleCode.Exams,
         ["TimetableSlot"] = ModuleCode.Timetable,
         ["SchoolEvent"] = ModuleCode.School,
+        ["TransportRoute"] = ModuleCode.Transport,
+        ["RouteStop"] = ModuleCode.Transport,
+        ["Vehicle"] = ModuleCode.Transport,
+        ["StudentTransportAllocation"] = ModuleCode.Transport,
     };
 
     private readonly IApplicationDbContext _context;
@@ -94,6 +101,11 @@ public class GetChangeAuditQueryHandler
         {
             var entityType = request.EntityType.Trim();
             query = query.Where(e => e.EntityType == entityType);
+        }
+
+        if (request.EntityId is { } entityId)
+        {
+            query = query.Where(e => e.EntityId == entityId);
         }
 
         if (request.From is { } from)

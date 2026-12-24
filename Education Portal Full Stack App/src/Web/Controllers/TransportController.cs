@@ -1,12 +1,15 @@
-using EducationPortal.Application.Transport.Commands.AddRouteStop;
+﻿using EducationPortal.Application.Transport.Commands.AddRouteStop;
 using EducationPortal.Application.Transport.Commands.AllocateStudentToStop;
 using EducationPortal.Application.Transport.Commands.AssignRouteVehicle;
+using EducationPortal.Application.Transport.Commands.AssignVehicleConductor;
 using EducationPortal.Application.Transport.Commands.AssignVehicleDriver;
 using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
 using EducationPortal.Application.Transport.Commands.ReportRouteDelay;
 using EducationPortal.Application.Transport.Commands.DeleteVehicle;
+using EducationPortal.Application.Transport.Commands.EndStudentSeat;
 using EducationPortal.Application.Transport.Queries.GetRouteAllocations;
+using EducationPortal.Application.Transport.Queries.GetRouteRosterPdf;
 using EducationPortal.Application.Transport.Commands.UpdateTransportRoute;
 using EducationPortal.Application.Transport.Common;
 using EducationPortal.Application.Transport.Queries.GetTransportRouteDetail;
@@ -32,9 +35,12 @@ public class TransportController(
     AssignRouteVehicleCommandHandler assignRouteVehicle,
     AllocateStudentToStopCommandHandler allocateStudent,
     AssignVehicleDriverCommandHandler assignDriver,
+    AssignVehicleConductorCommandHandler assignConductor,
     UpdateTransportRouteCommandHandler updateRoute,
     DeleteVehicleCommandHandler deleteVehicle,
+    EndStudentSeatCommandHandler endStudentSeat,
     GetRouteAllocationsQueryHandler getRouteAllocations,
+    GetRouteRosterPdfQueryHandler getRouteRosterPdf,
     ReportRouteDelayCommandHandler reportDelay) : ApiControllerBase
 {
     [HttpGet("vehicles")]
@@ -148,6 +154,18 @@ public class TransportController(
         return Ok(await getRouteAllocations.Handle(query, cancellationToken));
     }
 
+    [HttpGet("routes/{id:guid}/roster.pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("Download a route's passenger roster")]
+    [EndpointDescription("Returns the open seats of a route, in stop order, as one PDF. Needs the Transport module and the View right on the route's campus.")]
+    public async Task<IActionResult> GetRouteRosterPdf(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetRouteRosterPdfQuery { SchoolId = schoolId, RouteId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getRouteRosterPdf.Handle(query, cancellationToken);
+        return File(content, "application/pdf", fileName);
+    }
+
     [HttpPost("routes/{id:guid}/allocations")]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Allocate a student to a stop")]
@@ -157,6 +175,19 @@ public class TransportController(
         var request = command with { SchoolId = schoolId, RouteId = id };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await allocateStudent.Handle(request, cancellationToken));
+    }
+
+    [HttpDelete("routes/{id:guid}/allocations/{allocationId:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("End a student's seat")]
+    [EndpointDescription("Ends an open seat on a route today, so the seat frees up and stops being billed from the next period. Needs the Transport module and the Delete right.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> EndStudentSeat(Guid? schoolId, Guid id, Guid allocationId, CancellationToken cancellationToken)
+    {
+        var request = new EndStudentSeatCommand { SchoolId = schoolId, RouteId = id, AllocationId = allocationId };
+        await rules.CheckAsync(request, cancellationToken);
+        await endStudentSeat.Handle(request, cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("routes/{id:guid}/delays")]
@@ -180,6 +211,19 @@ public class TransportController(
         var request = command with { SchoolId = schoolId, VehicleId = id };
         await rules.CheckAsync(request, cancellationToken);
         await assignDriver.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("vehicles/{id:guid}/conductor")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Assign a vehicle's conductor")]
+    [EndpointDescription("Sets the conductor of a vehicle. The conductor needs a verified, unexpired driving licence and police clearance. Needs the Transport module and the Edit right.")]
+    public async Task<IActionResult> AssignConductor(Guid? schoolId, Guid id, AssignVehicleConductorCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, VehicleId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await assignConductor.Handle(request, cancellationToken);
         return NoContent();
     }
 }
