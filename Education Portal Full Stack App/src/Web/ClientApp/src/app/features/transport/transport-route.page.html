@@ -1,0 +1,26 @@
+<a mat-button routerLink="/transport" class="transport-route__back" i18n="@@transport.route.back">Back to transport</a>
+
+@if (loadError(); as message) {
+  <app-empty-state icon="alert-triangle" title="Route not found" i18n-title="@@transport.route.notFoundTitle" [description]="message" />
+} @else if (route(); as detail) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="transport-route__title">{{ detail.name }}</h2>
+
+      <section class="transport-route__section" aria-labelledby="transport-route-stops">
+        <h3 id="transport-route-stops" i18n="@@transport.route.stopsHeading">Stops</h3>
+        <app-data-table
+          [data]="detail.stops"
+          [columns]="stopColumns"
+          [loading]="loading()"
+          [paginated]="false"
+          [searchable]="false"
+          emptyTitle="No stops yet"
+          i18n-emptyTitle="@@transport.route.noStops"
+          emptyDescription="Add the first stop from the transport screen."
+          i18n-emptyDescription="@@transport.route.noStopsDescription"
+        />
+      </section>
+    </mat-card-content>
+  </mat-card>
+}

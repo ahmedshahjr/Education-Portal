@@ -54,6 +54,7 @@
           [loading]="loading()"
           [paginated]="false"
           [searchable]="false"
+          (rowClick)="openRoute($event)"
           emptyTitle="No routes yet"
           i18n-emptyTitle="@@transport.noRoutes"
           emptyDescription="Add a route, then its stops and vehicle."

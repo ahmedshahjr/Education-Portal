@@ -3230,6 +3230,15 @@
     "staffAttendance.action.viewMonth": "عرض الشهر",
     "staffAttendance.col.month": "الشهر",
     "staffAttendance.month.title": "حضور الشهر: {$INTERPOLATION}",
-    "staffAttendance.col.date": "التاريخ"
+    "staffAttendance.col.date": "التاريخ",
+    "transport.route.back": "العودة إلى النقل",
+    "transport.route.notFoundTitle": "لم يُعثر على المسار",
+    "transport.route.notFound": "تعذر العثور على هذا المسار.",
+    "transport.route.stopsHeading": "المحطات",
+    "transport.route.noStops": "لا توجد محطات بعد",
+    "transport.route.noStopsDescription": "أضف أول محطة من شاشة النقل.",
+    "transport.route.column.sequence": "الترتيب",
+    "transport.route.column.stop": "المحطة",
+    "transport.route.column.pickup": "وقت الاستلام"
   }
 }

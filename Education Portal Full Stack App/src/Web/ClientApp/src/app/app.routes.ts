@@ -414,6 +414,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/transport/transport.page').then((m) => m.TransportPage),
       },
       {
+        path: 'transport/routes/:routeId',
+        canActivate: [moduleGuard(MODULE_CODES.transport), rightsGuard(MODULE_CODES.transport, AccessRight.View)],
+        loadComponent: () => import('./features/transport/transport-route.page').then((m) => m.TransportRoutePage),
+      },
+      {
         path: 'academic-calendar',
         canActivate: [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),

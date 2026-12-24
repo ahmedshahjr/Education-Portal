@@ -3230,6 +3230,15 @@
     "staffAttendance.action.viewMonth": "مہینہ دیکھیں",
     "staffAttendance.col.month": "مہینہ",
     "staffAttendance.month.title": "ماہانہ حاضری: {$INTERPOLATION}",
-    "staffAttendance.col.date": "تاریخ"
+    "staffAttendance.col.date": "تاریخ",
+    "transport.route.back": "ٹرانسپورٹ پر واپس",
+    "transport.route.notFoundTitle": "روٹ نہیں ملا",
+    "transport.route.notFound": "یہ روٹ نہیں مل سکا۔",
+    "transport.route.stopsHeading": "اسٹاپس",
+    "transport.route.noStops": "ابھی کوئی اسٹاپ نہیں",
+    "transport.route.noStopsDescription": "ٹرانسپورٹ کی اسکرین سے پہلا اسٹاپ شامل کریں۔",
+    "transport.route.column.sequence": "ترتیب",
+    "transport.route.column.stop": "اسٹاپ",
+    "transport.route.column.pickup": "پک اپ کا وقت"
   }
 }

@@ -4,6 +4,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
@@ -30,6 +31,7 @@ export class TransportPage {
   private readonly campusesClient = inject(CampusesClient);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -61,6 +63,11 @@ export class TransportPage {
     this.campusId.set(id);
     this.routeId.set(null);
     this.load();
+  }
+
+  /** Opens one route's detail page (its stops). */
+  openRoute(route: TransportRouteDto): void {
+    void this.router.navigate(['/transport', 'routes', route.id]);
   }
 
   selectRoute(id: string | null): void {

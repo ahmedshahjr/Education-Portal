@@ -1,0 +1,11 @@
+.transport-route__back {
+  margin-block-end: 12px;
+}
+
+.transport-route__title {
+  margin-block: 0 16px;
+}
+
+.transport-route__section h3 {
+  margin-block: 0 8px;
+}
