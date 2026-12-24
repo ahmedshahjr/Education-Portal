@@ -61,3 +61,18 @@ public class HostelBuildingWardenConfiguration : IEntityTypeConfiguration<Hostel
         builder.HasIndex(w => new { w.SchoolId, w.BuildingId, w.UserDetailsId }).IsUnique();
     }
 }
+
+public class HostelOutPassConfiguration : IEntityTypeConfiguration<HostelOutPass>
+{
+    public void Configure(EntityTypeBuilder<HostelOutPass> builder)
+    {
+        builder.Property(p => p.Reason).HasMaxLength(HostelOutPass.ReasonMaxLength);
+        builder.Property(p => p.ConsentRecordedByAccountId).HasMaxLength(HostelOutPass.AccountIdMaxLength);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(p => p.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(p => p.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(p => p.GuardianUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // The gate of a boarder's exit: find the open passes of a campus quickly.
+        builder.HasIndex(p => new { p.SchoolId, p.CampusId, p.Status });
+    }
+}

@@ -1,5 +1,9 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Hostel.Commands.AllocateHostelBed;
+using EducationPortal.Application.Hostel.Commands.AuthorizeHostelOutPass;
+using EducationPortal.Application.Hostel.Commands.RequestHostelOutPass;
+using EducationPortal.Application.Hostel.Commands.ReturnHostelOutPass;
+using EducationPortal.Application.Hostel.Queries.GetHostelOutPasses;
 using EducationPortal.Application.Hostel.Commands.AssignHostelWarden;
 using EducationPortal.Application.Hostel.Queries.GetHostelWardens;
 using EducationPortal.Application.Hostel.Commands.CreateHostelBuilding;
@@ -13,6 +17,7 @@ using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Application.Hostel.Queries.GetHostelBedAllocations;
 using EducationPortal.Application.Hostel.Queries.GetHostelBuildings;
 using EducationPortal.Application.Hostel.Queries.GetHostelRooms;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,7 +40,11 @@ public class HostelController(
     UpdateHostelBuildingCommandHandler updateBuilding,
     DeleteHostelBuildingCommandHandler deleteBuilding,
     UpdateHostelRoomCommandHandler updateRoom,
-    DeleteHostelRoomCommandHandler deleteRoom) : ApiControllerBase
+    DeleteHostelRoomCommandHandler deleteRoom,
+    RequestHostelOutPassCommandHandler requestOutPass,
+    GetHostelOutPassesQueryHandler getOutPasses,
+    AuthorizeHostelOutPassCommandHandler authorizeOutPass,
+    ReturnHostelOutPassCommandHandler returnOutPass) : ApiControllerBase
 {
     [HttpGet("buildings")]
     [EndpointSummary("List hostel buildings")]
@@ -176,5 +185,48 @@ public class HostelController(
         await rules.CheckAsync(request, cancellationToken);
         await deleteRoom.Handle(request, cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("outpasses")]
+    [EndpointSummary("List hostel out-passes")]
+    [EndpointDescription("Returns the out-passes of the school's campuses the user may view, newest first, optionally by campus and state. Needs the Hostel module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HostelOutPassDto>>> GetOutPasses(Guid? schoolId, Guid? campusId, OutPassStatus? status, CancellationToken cancellationToken)
+    {
+        var query = new GetHostelOutPassesQuery { SchoolId = schoolId, CampusId = campusId, Status = status };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getOutPasses.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("outpasses")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Request a hostel out-pass")]
+    [EndpointDescription("Asks for an out-pass for a boarder, to be collected by a guardian who may collect them. Needs the Hostel module and the Create right on the campus.")]
+    public async Task<ActionResult<Guid>> RequestOutPass(Guid? schoolId, RequestHostelOutPassCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await requestOutPass.Handle(request, cancellationToken));
+    }
+
+    [HttpPost("outpasses/{id:guid}/authorize")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Authorize a hostel out-pass")]
+    [EndpointDescription("Records the guardian's consent and authorizes a requested out-pass after a fresh check that the guardian may collect the boarder. Needs the Hostel module and the Edit right.")]
+    public async Task<ActionResult<Guid>> AuthorizeOutPass(Guid? schoolId, Guid id, AuthorizeHostelOutPassCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, OutPassId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await authorizeOutPass.Handle(request, cancellationToken));
+    }
+
+    [HttpPost("outpasses/{id:guid}/return")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Close a hostel out-pass")]
+    [EndpointDescription("Closes an authorized out-pass when the boarder is back. Needs the Hostel module and the Edit right.")]
+    public async Task<ActionResult<Guid>> ReturnOutPass(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var request = new ReturnHostelOutPassCommand { SchoolId = schoolId, OutPassId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await returnOutPass.Handle(request, cancellationToken));
     }
 }

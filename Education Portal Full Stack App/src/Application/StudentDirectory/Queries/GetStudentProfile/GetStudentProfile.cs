@@ -1,6 +1,7 @@
 ﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentDirectory.Common;
 using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -22,11 +23,21 @@ public class GetStudentProfileQueryHandler
     private readonly ICurrentTenant _tenant;
     private readonly ICampusAccess _campusAccess;
 
-    public GetStudentProfileQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    private readonly IIdentityService _identityService;
+    private readonly IUser _user;
+
+    public GetStudentProfileQueryHandler(
+        IApplicationDbContext context,
+        ICurrentTenant tenant,
+        ICampusAccess campusAccess,
+        IIdentityService identityService,
+        IUser user)
     {
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
+        _identityService = identityService;
+        _user = user;
     }
 
     public async Task<StudentProfileDto> Handle(GetStudentProfileQuery request, CancellationToken cancellationToken)
@@ -57,9 +68,17 @@ public class GetStudentProfileQueryHandler
                 s.GuardianPhone,
                 s.AdmissionDate,
                 s.Status,
+                s.HouseholdId,
             })
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
+
+        // A teacher may open only the students on the rosters of their own sections; others are a 404, as for another school.
+        var teacherStudentIds = await StudentDirectoryAccess.TeacherRosterStudentIdsAsync(_context, _identityService, _user, cancellationToken);
+        if (teacherStudentIds is not null && !teacherStudentIds.Contains(row.UserDetailsId))
+        {
+            throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
+        }
 
         var enrolments = await _context.Enrolments
             .AsNoTracking()
@@ -75,6 +94,33 @@ public class GetStudentProfileQueryHandler
         {
             throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
         }
+
+        var householdCode = row.HouseholdId is { } householdId
+            ? await _context.Households.AsNoTracking().Where(h => h.Id == householdId).Select(h => h.Code).FirstOrDefaultAsync(cancellationToken)
+            : null;
+
+        var guardians = await (
+            from link in _context.ParentStudents.AsNoTracking()
+            where link.StudentUserDetailsId == row.UserDetailsId
+            join guardian in _context.UserDetails.AsNoTracking() on link.ParentUserDetailsId equals guardian.Id
+            orderby guardian.FirstName, guardian.LastName
+            select new StudentGuardianDto(
+                guardian.PublicId,
+                guardian.FirstName + " " + guardian.LastName,
+                guardian.Phone,
+                link.HasLegalCustody,
+                link.CanCollectStudent,
+                link.ReceivesAcademicNotices,
+                link.ReceivesFinancialNotices))
+            .ToListAsync(cancellationToken);
+
+        var statusHistory = await _context.StudentStatusChanges
+            .AsNoTracking()
+            .Where(c => c.SchoolId == schoolId && c.StudentUserDetailsId == row.UserDetailsId)
+            .OrderByDescending(c => c.EffectiveDate)
+            .ThenByDescending(c => c.Id)
+            .Select(c => new StudentStatusHistoryDto(c.From, c.To, c.Reason, c.EffectiveDate))
+            .ToListAsync(cancellationToken);
 
         return new StudentProfileDto(
             row.Id,
@@ -93,6 +139,9 @@ public class GetStudentProfileQueryHandler
             row.GuardianPhone,
             row.AdmissionDate,
             enrolments,
-            row.Status);
+            row.Status,
+            householdCode,
+            guardians,
+            statusHistory);
     }
 }

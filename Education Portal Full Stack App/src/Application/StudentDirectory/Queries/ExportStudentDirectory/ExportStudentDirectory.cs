@@ -1,0 +1,59 @@
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentDirectory.Common;
+using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using FluentValidation;
+
+namespace EducationPortal.Application.StudentDirectory.Queries.ExportStudentDirectory;
+
+/// <summary>
+/// Exports the student directory as CSV (EDP-30): the same rows, filters and teacher limits as the list. Every export is written
+/// to the security audit log with the number of rows, never the names. Needs the Students module with the View right.
+/// </summary>
+[Authorize(Module = ModuleCode.Students, Right = AccessRight.View)]
+public record ExportStudentDirectoryQuery
+{
+    /// <summary>Matches part of the first, middle or last name. Optional.</summary>
+    public string? Search { get; init; }
+
+    /// <summary>Only students enrolled on this campus. Optional.</summary>
+    public Guid? CampusId { get; init; }
+}
+
+public class ExportStudentDirectoryQueryValidator : AbstractValidator<ExportStudentDirectoryQuery>
+{
+    public ExportStudentDirectoryQueryValidator()
+    {
+        RuleFor(q => q.Search).MaximumLength(UserDetails.NameMaxLength);
+        RuleFor(q => q.CampusId).NotEqual(Guid.Empty).When(q => q.CampusId is not null);
+    }
+}
+
+public sealed record StudentDirectoryExportDto(string Csv, int Rows);
+
+public class ExportStudentDirectoryQueryHandler
+{
+    private readonly GetStudentDirectoryQueryHandler _directory;
+    private readonly ISecurityAuditLog _auditLog;
+
+    public ExportStudentDirectoryQueryHandler(GetStudentDirectoryQueryHandler directory, ISecurityAuditLog auditLog)
+    {
+        _directory = directory;
+        _auditLog = auditLog;
+    }
+
+    public async Task<StudentDirectoryExportDto> Handle(ExportStudentDirectoryQuery request, CancellationToken cancellationToken)
+    {
+        var rows = await _directory.Handle(new GetStudentDirectoryQuery { Search = request.Search, CampusId = request.CampusId }, cancellationToken);
+
+        await _auditLog.WriteAsync(
+            SecurityAuditEventType.StudentDirectoryExported,
+            SecurityAuditOutcome.Success,
+            targetType: nameof(StudentProfile),
+            details: $"rows={rows.Count}");
+
+        return new StudentDirectoryExportDto(StudentDirectoryCsv.Build(rows), rows.Count);
+    }
+}

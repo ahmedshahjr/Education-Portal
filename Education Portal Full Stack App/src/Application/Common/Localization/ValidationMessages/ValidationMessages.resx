@@ -1081,4 +1081,16 @@
   <data name="ProvisionalDeadlineInPast" xml:space="preserve">
     <value>The provisional deadline must be a future date.</value>
   </data>
+  <data name="HostelStudentNotBoarding" xml:space="preserve">
+    <value>Only a boarder can have an out-pass.</value>
+  </data>
+  <data name="HostelOutPassConsentRequired" xml:space="preserve">
+    <value>The guardian's consent must be recorded before the student can leave.</value>
+  </data>
+  <data name="HostelOutPassNotRequested" xml:space="preserve">
+    <value>Only a requested out-pass can be authorized.</value>
+  </data>
+  <data name="HostelOutPassNotAuthorized" xml:space="preserve">
+    <value>Only an authorized out-pass can be closed.</value>
+  </data>
 </root>

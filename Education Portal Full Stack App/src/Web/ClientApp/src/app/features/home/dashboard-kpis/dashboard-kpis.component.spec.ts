@@ -201,6 +201,9 @@ describe('DashboardKpisComponent', () => {
 
     const attendance = showOneCard('Principal', { key: 'attendance-rate', module: 'Attendance', value: 67, byCampus: [] }, false);
     expect(attendance).toEqual({ label: 'Attendance today (%)', drill: '/attendance' });
+
+    const staffAttendance = showOneCard('HrManager', { key: 'staff-attendance-rate', module: 'HrPayroll', value: 90, byCampus: [] }, false);
+    expect(staffAttendance).toEqual({ label: 'Staff attendance today (%)', drill: '/staff-attendance' });
   });
 
   it('asks the server for the chosen card set and shows only that set', async () => {
@@ -244,6 +247,16 @@ describe('DashboardKpisComponent', () => {
     expect(labels.some((text) => text.includes('Teaching staff'))).toBe(true);
     expect(labels.some((text) => text.includes('Non-teaching staff'))).toBe(true);
     expect(labels.some((text) => text.includes('Leave requests waiting'))).toBe(true);
+  });
+
+  it('asks the server for the principal card set and shows the approvals queue', () => {
+    const labels = showCardSet('Principal', [
+      { key: 'active-students', module: 'Students', value: 120, byCampus: [] },
+      { key: 'pending-mark-sheets', module: 'Exams', value: 2, byCampus: [] },
+      { key: 'pending-concessions', module: 'Fees', value: 1, byCampus: [] },
+    ]);
+    expect(labels.some((text) => text.includes('Mark sheets to approve'))).toBe(true);
+    expect(labels.some((text) => text.includes('Fee concessions to decide'))).toBe(true);
   });
 
   it('asks the server for the academic coordinator card set and shows the enrolments and absences', () => {
