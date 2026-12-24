@@ -33,7 +33,14 @@ public sealed record StudentProfileDto(
     StudentStatus Status,
     string? HouseholdCode,
     IReadOnlyList<StudentGuardianDto> Guardians,
-    IReadOnlyList<StudentStatusHistoryDto> StatusHistory);
+    IReadOnlyList<StudentStatusHistoryDto> StatusHistory,
+    IReadOnlyList<StudentDocumentDto> Documents);
+
+/// <summary>
+/// One document on the school's admission checklist (EDP-29) and when the student's admission enquiry received it. ReceivedAt
+/// is null while the document is still missing.
+/// </summary>
+public sealed record StudentDocumentDto(string Name, bool IsCritical, DateTimeOffset? ReceivedAt);
 
 /// <summary>A guardian linked to the student, with the four authority flags (EDP-31).</summary>
 public sealed record StudentGuardianDto(
