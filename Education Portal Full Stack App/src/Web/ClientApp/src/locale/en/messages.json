@@ -3240,6 +3240,12 @@
     "fees.schedule.breakdownSibling": "Sibling discount (2nd child on)",
     "fees.schedule.breakdownAfterSibling": "Amount after sibling discount",
     "fees.schedule.breakdownTotal": "Total",
-    "fees.schedule.breakdownNote": "The tax class is shown; the tax amount is not worked out here. Amounts are the stored fee for one year."
+    "fees.schedule.breakdownNote": "The tax class is shown; the tax amount is not worked out here. Amounts are the stored fee for one year.",
+    "staffAttendance.filter.status": "Status",
+    "staffAttendance.filter.all": "All",
+    "staffAttendance.action.viewMonth": "View month",
+    "staffAttendance.col.month": "Month",
+    "staffAttendance.month.title": "Monthly attendance: {$INTERPOLATION}",
+    "staffAttendance.col.date": "Date"
   }
 }

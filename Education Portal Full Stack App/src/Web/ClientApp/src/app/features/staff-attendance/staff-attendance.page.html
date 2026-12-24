@@ -46,22 +46,65 @@
 }
 
 <mat-card>
+  <mat-form-field>
+    <mat-label i18n="@@staffAttendance.filter.status">Status</mat-label>
+    <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+      <mat-option [value]="null" i18n="@@staffAttendance.filter.all">All</mat-option>
+      @for (s of statuses; track s) {
+        <mat-option [value]="s">{{ statusLabel(s) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
   <table class="staff-attendance__table">
     <thead>
       <tr>
         <th i18n="@@staffAttendance.col.staff">Staff member</th>
         <th i18n="@@staffAttendance.col.status">Status</th>
         <th i18n="@@staffAttendance.col.remarks">Remarks</th>
+        <th i18n="@@staffAttendance.col.month">Month</th>
       </tr>
     </thead>
     <tbody>
-      @for (row of register(); track row.id) {
+      @for (row of visibleRegister(); track row.id) {
         <tr>
           <td>{{ row.staffName }}</td>
           <td>{{ statusLabel(row.status) }}</td>
           <td>{{ row.remarks }}</td>
+          <td>
+            <button mat-button type="button" (click)="viewMonth(row)" i18n="@@staffAttendance.action.viewMonth">View month</button>
+          </td>
         </tr>
       }
     </tbody>
   </table>
 </mat-card>
+
+@if (monthStaffName() !== null) {
+  <mat-card>
+    <h2 i18n="@@staffAttendance.month.title">Monthly attendance: {{ monthStaffName() }}</h2>
+    <p class="staff-attendance__totals">
+      @for (total of monthTotals(); track total.status) {
+        <span>{{ statusLabel(total.status) }}: {{ total.count }}</span>
+      }
+    </p>
+    <table class="staff-attendance__table">
+      <thead>
+        <tr>
+          <th i18n="@@staffAttendance.col.date">Date</th>
+          <th i18n="@@staffAttendance.col.status">Status</th>
+          <th i18n="@@staffAttendance.col.remarks">Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (day of monthRows(); track day.id) {
+          <tr>
+            <td>{{ day.date | calendarDate }}</td>
+            <td>{{ statusLabel(day.status) }}</td>
+            <td>{{ day.remarks }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </mat-card>
+}

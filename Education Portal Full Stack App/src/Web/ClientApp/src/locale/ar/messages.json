@@ -3224,6 +3224,12 @@
     "fees.schedule.breakdownSibling": "خصم الأخ (من الطفل الثاني)",
     "fees.schedule.breakdownAfterSibling": "المبلغ بعد خصم الأخ",
     "fees.schedule.breakdownTotal": "الإجمالي",
-    "fees.schedule.breakdownNote": "تُعرض فئة الضريبة فقط؛ لا يُحسب مبلغ الضريبة هنا. المبالغ هي الرسوم المحفوظة لسنة واحدة."
+    "fees.schedule.breakdownNote": "تُعرض فئة الضريبة فقط؛ لا يُحسب مبلغ الضريبة هنا. المبالغ هي الرسوم المحفوظة لسنة واحدة.",
+    "staffAttendance.filter.status": "الحالة",
+    "staffAttendance.filter.all": "الكل",
+    "staffAttendance.action.viewMonth": "عرض الشهر",
+    "staffAttendance.col.month": "الشهر",
+    "staffAttendance.month.title": "حضور الشهر: {$INTERPOLATION}",
+    "staffAttendance.col.date": "التاريخ"
   }
 }
