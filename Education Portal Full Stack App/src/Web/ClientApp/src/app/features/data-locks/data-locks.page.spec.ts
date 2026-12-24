@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DataLockGroup } from '../../web-api-client';
 import { toDateKey } from './data-locks.logic';
 import { DataLocksPage } from './data-locks.page';
 
@@ -16,6 +17,7 @@ function sections(cutoff: string | null, unlocked = false, updatedBy: string | n
     'AdmissionsEnquiries', 'AdmissionsDecisions', 'StudentsJoining', 'StudentsProfile', 'StudentsEnrolments', 'StudentsWithdrawals',
     'AttendanceStudentDaily', 'AttendanceStudentLeaves', 'ExamsMarkSheets', 'ExamsPublishing', 'ExamsPromotions', 'FeesBilling',
     'FeesConcessions', 'FeesCollection', 'AccountingVouchers', 'AccountingReconciliation', 'HrStaffAttendanceAndLeaves', 'HrPayrollRuns',
+    'LibraryCirculation', 'InventoryCustody',
   ];
   return names.map((section, index) => ({
     section,
@@ -78,6 +80,20 @@ const tomorrow = toDateKey(new Date(Date.now() + 24 * 60 * 60 * 1000));
 describe('DataLocksPage', () => {
   beforeEach(() => TestBed.resetTestingModule());
   afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('locks every section of a module group to one date with the group form', async () => {
+    const { fixture, http, page } = await render('2026-01-10');
+
+    page.groupForm.patchValue({ group: DataLockGroup.Fees, cutoffDate: yesterday, reason: '' });
+    fixture.detectChanges();
+    page.lockGroup();
+    const request = http.expectOne((r) => r.url === '/api/DataLocks/cutoff/group');
+    expect(request.request.method).toBe('PUT');
+    expect(bodyOf(request)).toMatchObject({ campusId: 'campus-1', group: 'Fees', cutoffDate: yesterday });
+    request.flush(json(3));
+    await answerReload(http, yesterday);
+    await vi.waitFor(() => expect(page.groupForm.getRawValue().group).toBe(''));
+  });
 
   it('shows the campus and who last changed each section, and when', async () => {
     const { element } = await render('2026-01-10', false, 'user-42');

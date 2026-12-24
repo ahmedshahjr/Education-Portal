@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.DataLocks.Commands.BulkSetPeriodCutoff;
 using EducationPortal.Application.DataLocks.Commands.GrantPeriodUnlock;
 using EducationPortal.Application.DataLocks.Commands.RelockPeriod;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
@@ -76,6 +77,73 @@ public class PeriodLockTests : TestBase
         fees.LastUpdatedBy.ShouldBe(newest.ActorId);
         fees.LastUpdatedAt.ShouldBe(newest.At);
         locks.Single(l => l.Section == DataLockSection.HrPayrollRuns).LastUpdatedAt.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldLockEverySectionOfAGroupToOneDateAndNoOther()
+    {
+        var school = await SetUpSchoolAsync("Locks Group", "locks-group.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+
+        TestApp.UseTenant(school.Id);
+        var changed = await TestApp.SendAsync<int>(new BulkSetPeriodCutoffCommand
+        {
+            CampusId = campus,
+            Group = DataLockGroup.Fees,
+            CutoffDate = Today.AddDays(-30),
+        });
+
+        changed.ShouldBe(3);
+        var locks = await TestApp.SendAsync<IReadOnlyList<PeriodLockDto>>(new GetPeriodLocksQuery { CampusId = campus });
+        foreach (var section in DataLockGroups.SectionsOf(DataLockGroup.Fees))
+        {
+            locks.Single(l => l.Section == section).CutoffDate.ShouldBe(Today.AddDays(-30));
+        }
+
+        locks.Single(l => l.Section == DataLockSection.AccountingVouchers).CutoffDate.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheWholeGroupWhenOneSectionMovesBackwardWithoutAReason()
+    {
+        var school = await SetUpSchoolAsync("Locks Group Reason", "locks-group-reason.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.FeesBilling, CutoffDate = Today.AddDays(-10) });
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<int>(new BulkSetPeriodCutoffCommand
+        {
+            CampusId = campus,
+            Group = DataLockGroup.Fees,
+            CutoffDate = Today.AddDays(-30),
+        }));
+
+        var locks = await TestApp.SendAsync<IReadOnlyList<PeriodLockDto>>(new GetPeriodLocksQuery { CampusId = campus });
+        locks.Single(l => l.Section == DataLockSection.FeesBilling).CutoffDate.ShouldBe(Today.AddDays(-10));
+        locks.Single(l => l.Section == DataLockSection.FeesCollection).CutoffDate.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAGroupCutoffInTheFuture()
+    {
+        var school = await SetUpSchoolAsync("Locks Group Future", "locks-group-future.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<int>(new BulkSetPeriodCutoffCommand
+        {
+            CampusId = campus,
+            Group = DataLockGroup.Fees,
+            CutoffDate = Today.AddDays(1),
+        }));
+    }
+
+    [Test]
+    public void EveryLockSectionBelongsToExactlyOneGroup()
+    {
+        var grouped = Enum.GetValues<DataLockGroup>().SelectMany(DataLockGroups.SectionsOf).ToList();
+        grouped.Count.ShouldBe(Enum.GetValues<DataLockSection>().Length);
+        grouped.Distinct().Count().ShouldBe(grouped.Count);
     }
 
     [Test]
@@ -203,6 +271,38 @@ public class PeriodLockTests : TestBase
         (await TestApp.SendAsync<bool>(new RelockPeriodCommand { CampusId = campus, Section = DataLockSection.FeesBilling })).ShouldBeTrue();
         await Should.ThrowAsync<DataLockViolationException>(() => GuardAsync(school.Id, campusId, DataLockSection.FeesBilling, Today.AddDays(-5)));
         (await TestApp.SendAsync<bool>(new RelockPeriodCommand { CampusId = campus, Section = DataLockSection.FeesBilling })).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldRefuseALockOfAnotherSchoolsCampusGroup()
+    {
+        var two = await SetUpSchoolAsync("Locks Group Iso Two", "locks-group-iso-two.localhost");
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        var one = await SetUpSchoolAsync("Locks Group Iso One", "locks-group-iso-one.localhost");
+
+        TestApp.UseTenant(one.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<int>(new BulkSetPeriodCutoffCommand
+        {
+            CampusId = campusOfTwo,
+            Group = DataLockGroup.Fees,
+            CutoffDate = Today.AddDays(-30),
+        }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseALockOfAGroupWhenTheModuleIsOff()
+    {
+        var school = await SetUpSchoolAsync("Locks Group Module Off", "locks-group-module-off.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await SwitchModuleAsync(ModuleCode.DataLocks, active: false);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<int>(new BulkSetPeriodCutoffCommand
+        {
+            CampusId = campus,
+            Group = DataLockGroup.Fees,
+            CutoffDate = Today.AddDays(-30),
+        }));
     }
 
     [Test]

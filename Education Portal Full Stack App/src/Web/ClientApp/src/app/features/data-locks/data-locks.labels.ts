@@ -1,4 +1,4 @@
-import { DataLockSection, PeriodLockChangeKind } from '../../web-api-client';
+import { DataLockGroup, DataLockSection, PeriodLockChangeKind } from '../../web-api-client';
 
 
 /** The translated name of each lock section (EDP-6). Every section is named here, so a new section is a compile error. */
@@ -60,34 +60,83 @@ export function changeKindLabel(kind: PeriodLockChangeKind): string {
 }
 
 /** The module group a lock section belongs to, for grouping and the module group filter (EDP-6). */
-export function moduleGroupLabel(section: DataLockSection): string {
+/** The module group of each section (EDP-6). Every section is in exactly one group; a new section is a compile error here. */
+export function groupOfSection(section: DataLockSection): DataLockGroup {
   switch (section) {
     case DataLockSection.AdmissionsEnquiries:
     case DataLockSection.AdmissionsDecisions:
-      return $localize`:@@dataLocks.group.admissions:Admissions`;
+      return DataLockGroup.Admissions;
     case DataLockSection.StudentsJoining:
     case DataLockSection.StudentsProfile:
     case DataLockSection.StudentsEnrolments:
     case DataLockSection.StudentsWithdrawals:
-      return $localize`:@@dataLocks.group.students:Students`;
+      return DataLockGroup.Students;
     case DataLockSection.AttendanceStudentDaily:
     case DataLockSection.AttendanceStudentLeaves:
-      return $localize`:@@dataLocks.group.attendance:Attendance`;
+      return DataLockGroup.Attendance;
     case DataLockSection.ExamsMarkSheets:
     case DataLockSection.ExamsPublishing:
     case DataLockSection.ExamsPromotions:
-      return $localize`:@@dataLocks.group.exams:Exams`;
+      return DataLockGroup.Exams;
     case DataLockSection.FeesBilling:
     case DataLockSection.FeesConcessions:
     case DataLockSection.FeesCollection:
-      return $localize`:@@dataLocks.group.fees:Fees`;
+      return DataLockGroup.Fees;
     case DataLockSection.AccountingVouchers:
     case DataLockSection.AccountingReconciliation:
-      return $localize`:@@dataLocks.group.accounting:Accounting`;
+      return DataLockGroup.Accounting;
     case DataLockSection.HrStaffAttendanceAndLeaves:
     case DataLockSection.HrPayrollRuns:
-      return $localize`:@@dataLocks.group.hr:HR and payroll`;
+      return DataLockGroup.HrPayroll;
+    case DataLockSection.LibraryCirculation:
+      return DataLockGroup.Library;
+    case DataLockSection.InventoryCustody:
+      return DataLockGroup.Inventory;
     default:
       throw new Error(`Unknown lock section ${String(section)}`);
   }
+}
+
+/** Every module group, in the order the group lock lists them. */
+export const LOCK_GROUPS: readonly DataLockGroup[] = [
+  DataLockGroup.Admissions,
+  DataLockGroup.Students,
+  DataLockGroup.Attendance,
+  DataLockGroup.Exams,
+  DataLockGroup.Fees,
+  DataLockGroup.Accounting,
+  DataLockGroup.HrPayroll,
+  DataLockGroup.Library,
+  DataLockGroup.Inventory,
+];
+
+/** The translated name of a module group. */
+export function groupLabel(group: DataLockGroup): string {
+  switch (group) {
+    case DataLockGroup.Admissions:
+      return $localize`:@@dataLocks.group.admissions:Admissions`;
+    case DataLockGroup.Students:
+      return $localize`:@@dataLocks.group.students:Students`;
+    case DataLockGroup.Attendance:
+      return $localize`:@@dataLocks.group.attendance:Attendance`;
+    case DataLockGroup.Exams:
+      return $localize`:@@dataLocks.group.exams:Exams`;
+    case DataLockGroup.Fees:
+      return $localize`:@@dataLocks.group.fees:Fees`;
+    case DataLockGroup.Accounting:
+      return $localize`:@@dataLocks.group.accounting:Accounting`;
+    case DataLockGroup.HrPayroll:
+      return $localize`:@@dataLocks.group.hr:HR and payroll`;
+    case DataLockGroup.Library:
+      return $localize`:@@dataLocks.group.library:Library`;
+    case DataLockGroup.Inventory:
+      return $localize`:@@dataLocks.group.inventory:Inventory`;
+    default:
+      throw new Error(`Unknown module group ${String(group)}`);
+  }
+}
+
+/** The translated module group of a section. */
+export function moduleGroupLabel(section: DataLockSection): string {
+  return groupLabel(groupOfSection(section));
 }

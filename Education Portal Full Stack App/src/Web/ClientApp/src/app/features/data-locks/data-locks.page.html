@@ -77,6 +77,44 @@
     </mat-card-content>
   </mat-card>
 
+  @if (campusId() !== null) {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <h2 class="data-locks__heading" i18n="@@dataLocks.groupHeading">Lock a whole module group</h2>
+        <form class="data-locks__form" [formGroup]="groupForm" (ngSubmit)="lockGroup()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@dataLocks.groupField">Module group</mat-label>
+            <mat-select formControlName="group">
+              @for (group of groups; track group) {
+                <mat-option [value]="group">{{ groupName(group) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@dataLocks.cutoffDate">Last closed day</mat-label>
+            <input matInput type="date" formControlName="cutoffDate" dir="ltr" />
+            @if (groupForm.controls.cutoffDate.hasError('future')) {
+              <mat-error i18n="@@dataLocks.futureCutoff">A cutoff date cannot be in the future.</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@dataLocks.reason">Reason (needed when moving the date back)</mat-label>
+            <input matInput formControlName="reason" [attr.maxlength]="maxReason" autocomplete="off" />
+            @if (groupForm.controls.reason.hasError('required')) {
+              <mat-error i18n="@@dataLocks.reasonRequired">Give a reason for this change.</mat-error>
+            }
+          </mat-form-field>
+          <div class="data-locks__actions">
+            <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@dataLocks.lockGroup">Lock group</button>
+          </div>
+        </form>
+        @for (message of groupErrors(); track message) {
+          <p class="data-locks__error" role="alert">{{ message }}</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+
   @if (editing(); as open) {
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>

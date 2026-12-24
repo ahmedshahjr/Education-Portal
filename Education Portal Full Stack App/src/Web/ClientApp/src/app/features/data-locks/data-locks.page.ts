@@ -13,7 +13,9 @@ import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../..
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
+  BulkSetPeriodCutoffCommand,
   CampusesClient,
+  DataLockGroup,
   DataLockSection,
   DataLocksClient,
   GrantPeriodUnlockCommand,
@@ -31,7 +33,7 @@ import {
   REASON_MAX_LENGTH,
   toDateKey,
 } from './data-locks.logic';
-import { changeKindLabel, moduleGroupLabel, sectionLabel } from './data-locks.labels';
+import { changeKindLabel, groupLabel, groupOfSection, LOCK_GROUPS, moduleGroupLabel, sectionLabel } from './data-locks.labels';
 
 /** A section as the table shows it: its lock state and the forms it can open. */
 interface SectionRow extends IPeriodLockDto {
@@ -125,6 +127,63 @@ export class DataLocksPage {
     { key: 'updatedAt', header: $localize`:@@dataLocks.colUpdatedAt:Last updated at`, cell: this.updatedAtCell() },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);
+
+  /** The group lock form: one module group, one last closed day for all its sections, and a reason when any moves back. */
+  readonly groupForm = this.formBuilder.nonNullable.group({
+    group: ['' as DataLockGroup | '', [Validators.required]],
+    cutoffDate: ['', Validators.required],
+    reason: ['', [Validators.maxLength(REASON_MAX_LENGTH)]],
+  });
+
+  protected readonly groups = LOCK_GROUPS;
+  protected readonly groupErrors = signal<readonly string[]>([]);
+
+  protected groupName(group: DataLockGroup): string {
+    return groupLabel(group);
+  }
+
+  /** Locks every section of the chosen module group on the campus to the date (EDP-6). */
+  lockGroup(): void {
+    const campus = this.campusId();
+    const value = this.groupForm.getRawValue();
+    this.groupErrors.set([]);
+    if (!campus) {
+      return;
+    }
+    this.groupForm.controls.cutoffDate.setErrors(this.isFutureCutoff(value.cutoffDate) ? { future: true } : null);
+    const movesBack = (this.sections() ?? []).some(
+      (row) => value.group !== '' && groupOfSection(row.section) === value.group && isBackwardMove(apiDateToKey(row.cutoffDate), value.cutoffDate)
+    );
+    this.groupForm.controls.reason.setErrors(movesBack && value.reason.trim() === '' ? { required: true } : null);
+    if (this.groupForm.invalid || value.group === '' || !fromDateKey(value.cutoffDate)) {
+      this.groupForm.markAllAsTouched();
+      return;
+    }
+
+    this.busy.set(true);
+    this.locks
+      .setGroupCutoff(
+        undefined,
+        new BulkSetPeriodCutoffCommand({
+          campusId: campus,
+          group: value.group,
+          cutoffDate: fromDateKey(value.cutoffDate),
+          reason: value.reason.trim() || undefined,
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.toast.success($localize`:@@dataLocks.groupDone:The sections of the group are locked to that date.`);
+          this.groupForm.reset({ group: '', cutoffDate: '', reason: '' });
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.groupErrors.set(problemMessages(error));
+        },
+      });
+  }
 
   /** The cutoff form: the date (`yyyy-MM-dd`) and an optional reason, required when the date moves backward. */
   readonly cutoffForm = this.formBuilder.nonNullable.group({
