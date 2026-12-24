@@ -462,6 +462,9 @@
   <data name="EmailInvalid" xml:space="preserve">
     <value>ای میل پتہ درست نہیں ہے۔</value>
   </data>
+  <data name="SectionStudentNotEnrolled" xml:space="preserve">
+    <value>یہ طالب علم اس سیکشن کی کلاس میں فعال طالب علم نہیں ہے۔</value>
+  </data>
   <data name="PersonIsNotTeacher" xml:space="preserve">
     <value>منتخب شخص استاد نہیں ہے۔</value>
   </data>

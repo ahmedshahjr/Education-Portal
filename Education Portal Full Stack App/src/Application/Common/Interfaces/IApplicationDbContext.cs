@@ -93,6 +93,8 @@ public interface IApplicationDbContext
 
     DbSet<TeacherSectionAssignment> TeacherSectionAssignments { get; }
 
+    DbSet<SectionStudent> SectionStudents { get; }
+
     DbSet<Enrolment> Enrolments { get; }
 
     DbSet<Assessment> Assessments { get; }

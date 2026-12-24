@@ -1,5 +1,7 @@
 using EducationPortal.Application.Academics.Commands.AssignTeacherToSection;
 using EducationPortal.Application.Academics.Commands.CreateSection;
+using EducationPortal.Application.Academics.Commands.SetSectionRoster;
+using EducationPortal.Application.Academics.Queries.GetSectionRoster;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +14,9 @@ namespace EducationPortal.Web.Controllers;
 public class SectionsController(
     IRequestRules rules,
     CreateSectionCommandHandler createSection,
-    AssignTeacherToSectionCommandHandler assignTeacher) : ApiControllerBase
+    AssignTeacherToSectionCommandHandler assignTeacher,
+    SetSectionRosterCommandHandler setRoster,
+    GetSectionRosterQueryHandler getRoster) : ApiControllerBase
 {
     [HttpPost]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
@@ -32,6 +36,28 @@ public class SectionsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         await assignTeacher.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("{sectionId:guid}/students")]
+    [EndpointSummary("List the students of a section")]
+    [EndpointDescription("Returns the students of the section by name. Needs the Academic setup module and the View right on the section's campus.")]
+    public async Task<ActionResult<IReadOnlyList<SectionRosterMemberDto>>> GetRoster(Guid sectionId, CancellationToken cancellationToken)
+    {
+        var query = new GetSectionRosterQuery { SectionId = sectionId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getRoster.Handle(query, cancellationToken));
+    }
+
+    [HttpPut("{sectionId:guid}/students")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Set the students of a section")]
+    [EndpointDescription("Replaces the students of a section. Each must be an active student of the section's class. Needs the Academic setup module and the Create right.")]
+    public async Task<ActionResult> SetRoster(Guid sectionId, SetSectionRosterCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SectionId = sectionId };
+        await rules.CheckAsync(request, cancellationToken);
+        await setRoster.Handle(request, cancellationToken);
         return NoContent();
     }
 }
