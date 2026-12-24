@@ -242,6 +242,28 @@ const waitForPage = (fixture: ComponentFixture<MyChildrenPage>, check: () => Pro
     await check();
   });
 
+/** Stubs the browser's file save, and returns the spy on the link click that starts it. */
+const spyOnFileSave = () => {
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  return click;
+};
+
+/** Waits until the browser has started the file save stubbed by spyOnFileSave. */
+const waitForFileSave = (click: ReturnType<typeof spyOnFileSave>) =>
+  vi.waitFor(() => {
+    expect(click).toHaveBeenCalled();
+  });
+
+/** Waits until the page shows the text. */
+const waitForText = (fixture: ComponentFixture<MyChildrenPage>, element: HTMLElement, text: string) =>
+  vi.waitFor(async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(element.textContent ?? '').toContain(text);
+  });
+
 describe('MyChildrenPage', () => {
   it('shows the first linked child attendance and homework', async () => {
     const { fixture, http, element } = setup();
@@ -257,6 +279,26 @@ describe('MyChildrenPage', () => {
       expect(text).toContain('Present 8');
       expect(text).toContain('90%');
     });
+  });
+
+  it('downloads the newest homework file of the selected child from the homework row', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    await flushAliPageWithFees(http);
+    const click = spyOnFileSave();
+
+    [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Homework'))?.click();
+    fixture.detectChanges();
+    await waitForText(fixture, element, 'Fractions worksheet');
+    [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Download homework file'))?.click();
+
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework/h-1/files')).flush(json([
+      { id: 'f-1', fileName: 'essay.pdf', contentType: 'application/pdf', sizeBytes: 10 },
+    ]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework/h-1/files/f-1')).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+
+    await waitForFileSave(click);
+    click.mockRestore();
   });
 
   it('shows the household header with the class and campus of the selected child', async () => {

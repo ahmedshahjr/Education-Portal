@@ -2759,6 +2759,8 @@
     "myChildren.viewReceipt": "عرض الإيصال",
     "myChildren.downloadReceipt": "تنزيل الإيصال PDF",
     "myChildren.downloadResult": "تنزيل بطاقة التقرير PDF",
+    "myChildren.downloadHomeworkFile": "تنزيل ملف الواجب",
+    "myChildren.homeworkFileEmpty": "لم يتم رفع أي ملف لهذا الواجب.",
     "myChildren.receiptError": "تعذر فتح الإيصال",
     "myChildren.receiptDetailHeading": "الإيصال {$INTERPOLATION}",
     "myChildren.receiptDetailLabel": "تفاصيل الإيصال",
