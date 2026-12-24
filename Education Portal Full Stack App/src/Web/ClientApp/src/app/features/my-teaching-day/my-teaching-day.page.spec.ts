@@ -49,11 +49,12 @@ function answerCampuses(http: HttpTestingController, campuses: { id: string; nam
 
 /** Waits until the exam term filter is on the page, and returns its select. */
 async function termSelect(fixture: ComponentFixture<MyTeachingDayPage>): Promise<HTMLSelectElement> {
-  await vi.waitFor(() => {
+  return vi.waitFor(() => {
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('select')).not.toBeNull();
+    const select = fixture.nativeElement.querySelector('select');
+    if (!select) throw new Error('the exam term filter is not shown yet');
+    return select as HTMLSelectElement;
   });
-  return fixture.nativeElement.querySelector('select') as HTMLSelectElement;
 }
 
 /** Answers the mark sheets request for one exam term, or for every term when none is given (null). */
