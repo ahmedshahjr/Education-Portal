@@ -14,6 +14,7 @@ public class LeaveApplicationConfiguration : IEntityTypeConfiguration<LeaveAppli
 
         builder.Property(a => a.Reason).HasMaxLength(LeaveApplication.ReasonMaxLength).IsRequired();
         builder.Property(a => a.DecisionRemarks).HasMaxLength(LeaveApplication.DecisionRemarksMaxLength);
+        builder.Property(a => a.CancellationReason).HasMaxLength(LeaveApplication.DecisionRemarksMaxLength);
 
         builder.HasIndex(a => new { a.CampusId, a.StartDate });
         builder.HasIndex(a => new { a.SchoolId, a.UserDetailsId, a.StartDate });
