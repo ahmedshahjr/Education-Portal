@@ -1,3 +1,4 @@
+using System.Text;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Academics.Commands.RecordScore;
 using EducationPortal.Application.Exams.Commands.CreateExamPaper;
@@ -9,6 +10,7 @@ using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetMarkSheet;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Parents.Queries.GetMyChildPublishedResults;
+using EducationPortal.Application.Parents.Queries.GetMyChildResultPdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildTimetable;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using EducationPortal.Application.Timetable.Common;
@@ -44,6 +46,34 @@ public class ParentChildResultsAndTimetableTests : TestBase
         var term = results.ShouldHaveSingleItem();
         term.Percentage.ShouldBe(80m);
         term.Subjects.ShouldHaveSingleItem().Obtained.ShouldBe(80m);
+    }
+
+    [Test]
+    public async Task ShouldRenderTheLinkedChildsPublishedTermAsAReportCardPdf()
+    {
+        var setUp = await ParentFixtures.SetUpAsync("Parent Result Pdf", "parent-result-pdf.localhost");
+        await PublishMathAsync(setUp, score: 80m);
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var term = (await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyChildPublishedResultsQuery { StudentId = setUp.AliId })).ShouldHaveSingleItem();
+        var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(
+            new GetMyChildResultPdfQuery { StudentId = setUp.AliId, ExamTermId = term.ExamTermId });
+
+        Encoding.ASCII.GetString(content, 0, 5).ShouldBe("%PDF-");
+        fileName.ShouldBe($"report-card-{term.ExamTermName}.pdf");
+    }
+
+    [Test]
+    public async Task ShouldNotRenderAnUnpublishedTermOrAnUnlinkedChild()
+    {
+        var setUp = await ParentFixtures.SetUpAsync("Parent Result Pdf Denied", "parent-result-pdf-denied.localhost");
+        var termId = await CreateTermAsync(setUp);
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildResultPdfQuery { StudentId = setUp.AliId, ExamTermId = termId }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetMyChildResultPdfQuery { StudentId = setUp.ZaraId, ExamTermId = termId }));
     }
 
     [Test]

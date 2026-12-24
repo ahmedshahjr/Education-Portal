@@ -2683,6 +2683,7 @@
     "myChildren.receiptPdfError": "The receipt could not be downloaded",
     "myChildren.viewReceipt": "View receipt",
     "myChildren.downloadReceipt": "Download receipt PDF",
+    "myChildren.downloadResult": "Download report card PDF",
     "myChildren.receiptError": "The receipt could not be opened",
     "myChildren.receiptDetailHeading": "Receipt {$INTERPOLATION}",
     "myChildren.receiptDetailLabel": "Receipt details",
