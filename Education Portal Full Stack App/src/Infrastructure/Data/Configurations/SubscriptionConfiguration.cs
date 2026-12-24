@@ -73,6 +73,9 @@ public class UserDetailsConfiguration : IEntityTypeConfiguration<UserDetails>
         builder.Property(u => u.Phone).HasMaxLength(ContactRules.PhoneMaxLength);
         builder.Property(u => u.PhoneE164).HasMaxLength(ContactRules.PhoneMaxDigits + 1);
         builder.Property(u => u.IdentityNumberEncrypted).HasMaxLength(UserDetails.IdentityNumberEncryptedMaxLength);
+        builder.Property(u => u.IdentityNumberMasked).HasMaxLength(UserDetails.IdentityNumberMaskedMaxLength);
+        builder.Property(u => u.IdentityVerifiedAt);
+        builder.Property(u => u.IdentityVerifiedBy).HasMaxLength(UserDetails.IdentityVerifiedByMaxLength);
 
         // The school's people are listed and filtered by school (ENG-EF-09).
         builder.HasIndex(u => new { u.SchoolId, u.UserType });
@@ -80,6 +83,10 @@ public class UserDetailsConfiguration : IEntityTypeConfiguration<UserDetails>
         // Sign-in by phone looks the number up within the school. Not unique: two people with one number make it ambiguous,
         // and sign-in then refuses it rather than guessing (EDP-51).
         builder.HasIndex(u => new { u.SchoolId, u.PhoneE164 });
+
+        // The admission number of a student is unique per school once it is set (EDP-29).
+        builder.Property(u => u.AdmissionNumber).HasMaxLength(StudentAdmissionNumber.Length);
+        builder.HasIndex(u => new { u.SchoolId, u.AdmissionNumber }).IsUnique().HasFilter("\"AdmissionNumber\" IS NOT NULL");
     }
 }
 

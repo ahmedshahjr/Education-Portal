@@ -19,6 +19,9 @@ public record GetFeeConcessionsQuery
     public FeeConcessionStatus? Status { get; init; }
 
     public FeeConcessionKind? Kind { get; init; }
+
+    /// <summary>Only the concessions of this academic year, such as 2026-27.</summary>
+    public string? AcademicYear { get; init; }
 }
 
 public class GetFeeConcessionsQueryHandler
@@ -58,15 +61,24 @@ public class GetFeeConcessionsQueryHandler
             query = query.Where(c => c.Kind == kind);
         }
 
-        return await (
+        if (!string.IsNullOrWhiteSpace(request.AcademicYear))
+        {
+            var year = request.AcademicYear.Trim();
+            query = query.Where(c => c.AcademicYear == year);
+        }
+
+        var rows = await (
             from c in query
             join p in _context.UserDetails.AsNoTracking() on c.StudentUserDetailsId equals p.Id
             join campus in _context.Campuses.AsNoTracking() on c.CampusId equals campus.Id
             orderby c.Created descending
-            select new FeeConcessionDto(
+            select new
+            {
+                Key = c.Id,
                 c.PublicId,
-                p.PublicId,
-                campus.PublicId,
+                StudentId = p.PublicId,
+                CampusId = campus.PublicId,
+                c.AcademicYear,
                 c.Kind,
                 c.Status,
                 c.DiscountType,
@@ -76,7 +88,39 @@ public class GetFeeConcessionsQueryHandler
                 c.Reason,
                 c.ProposedBy,
                 c.DecisionBy,
-                c.DecisionReason))
+                c.DecisionReason,
+            })
             .ToListAsync(cancellationToken);
+
+        var concessionIds = rows.Select(r => r.Key).ToList();
+        var heads = await (
+            from h in _context.FeeConcessionFeeHeads.AsNoTracking()
+            join fh in _context.FeeHeads.AsNoTracking() on h.FeeHeadId equals fh.Id
+            where concessionIds.Contains(h.FeeConcessionId)
+            select new { h.FeeConcessionId, fh.PublicId, fh.Code })
+            .ToListAsync(cancellationToken);
+        var headsByConcession = heads.GroupBy(h => h.FeeConcessionId).ToDictionary(g => g.Key, g => g.OrderBy(h => h.Code).ToList());
+
+        return rows.Select(r =>
+        {
+            var named = headsByConcession.TryGetValue(r.Key, out var list) ? list : [];
+            return new FeeConcessionDto(
+                r.PublicId,
+                r.StudentId,
+                r.CampusId,
+                r.AcademicYear,
+                r.Kind,
+                r.Status,
+                r.DiscountType,
+                r.Value,
+                r.ValidFrom,
+                r.ValidTo,
+                r.Reason,
+                r.ProposedBy,
+                r.DecisionBy,
+                r.DecisionReason,
+                named.Select(h => h.PublicId).ToList(),
+                named.Select(h => h.Code).ToList());
+        }).ToList();
     }
 }

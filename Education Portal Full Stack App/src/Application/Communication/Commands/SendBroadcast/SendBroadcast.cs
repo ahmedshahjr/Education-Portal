@@ -21,6 +21,15 @@ public record SendBroadcastCommand
     public string? Body { get; init; }
 
     public EventAudience Audience { get; init; }
+
+    /// <summary>Only the people of this campus (EDP-48). The sender must have access to it.</summary>
+    public Guid? CampusId { get; init; }
+
+    public ClassLevel? Grade { get; init; }
+
+    public Guid? SectionId { get; init; }
+
+    public Guid? RoleId { get; init; }
 }
 
 public class SendBroadcastCommandValidator : AbstractValidator<SendBroadcastCommand>
@@ -30,6 +39,7 @@ public class SendBroadcastCommandValidator : AbstractValidator<SendBroadcastComm
         RuleFor(c => c.Title).NotEmpty().MaximumLength(OutboxMessage.SubjectMaxLength);
         RuleFor(c => c.Body).MaximumLength(OutboxMessage.BodyMaxLength - BroadcastMessage.FooterReserve);
         RuleFor(c => c.Audience).IsInEnum();
+        RuleFor(c => c.Grade).IsInEnum().When(c => c.Grade is not null);
     }
 }
 
@@ -39,6 +49,7 @@ public class SendBroadcastCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly AudienceRecipients _recipients;
     private readonly IIdentityService _identityService;
+    private readonly ICampusAccess _campusAccess;
     private readonly TimeProvider _timeProvider;
 
     public SendBroadcastCommandHandler(
@@ -46,12 +57,14 @@ public class SendBroadcastCommandHandler
         ICurrentTenant tenant,
         AudienceRecipients recipients,
         IIdentityService identityService,
+        ICampusAccess campusAccess,
         TimeProvider timeProvider)
     {
         _context = context;
         _tenant = tenant;
         _recipients = recipients;
         _identityService = identityService;
+        _campusAccess = campusAccess;
         _timeProvider = timeProvider;
     }
 
@@ -68,14 +81,15 @@ public class SendBroadcastCommandHandler
         var language = await SchoolLanguageAsync(schoolId, cancellationToken);
         var body = BroadcastMessage.RenderBody(language, request.Body);
 
-        var accounts = await _recipients.AccountIdsAsync(schoolId, request.Audience, cancellationToken);
+        var narrowing = await AudienceNarrowingResolver.ResolveAsync(_context, _campusAccess, request.CampusId, request.Grade, request.SectionId, request.RoleId, cancellationToken);
+        var accounts = await _recipients.AccountIdsAsync(schoolId, request.Audience, narrowing, cancellationToken);
         foreach (var account in accounts)
         {
-            _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.InApp, request.Title, body, sourceKey, now));
+            _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.InApp, request.Title, body, sourceKey, now, request.Audience));
 
             if (await _identityService.GetEmailAsync(account) is not null)
             {
-                _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.Email, request.Title, body, sourceKey, now));
+                _context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.Email, request.Title, body, sourceKey, now, request.Audience));
             }
         }
 

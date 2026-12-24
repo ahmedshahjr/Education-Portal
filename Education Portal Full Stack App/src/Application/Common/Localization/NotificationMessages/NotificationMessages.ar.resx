@@ -9,4 +9,18 @@
   <data name="BroadcastFooter" xml:space="preserve"><value>أُرسلت من مدرستك عبر بوابة التعليم.</value><comment>Added under every broadcast, in the school's language.</comment></data>
   <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>تنتهي إحدى شهادات الموظفين قريباً</value></data>
   <data name="StaffClearanceAlertBody" xml:space="preserve"><value>تنتهي إحدى شهادات الموظفين في مدرستك في {0}. افتح قائمة شهادات الموظفين لتجديدها قبل ذلك.</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
+  <data name="PayslipReadySubject" xml:space="preserve"><value>كشف راتبك جاهز</value></data>
+  <data name="PayslipReadyBody" xml:space="preserve"><value>كشف راتبك لشهر {0} جاهز. افتح قسم الرواتب في البوابة لعرضه.</value><comment>{0} is the billing month, formatted in the school’s culture.</comment></data>
+  <data name="FeeInvoiceSubject" xml:space="preserve"><value>صدرت فاتورة رسوم</value></data>
+  <data name="FeeInvoiceBody" xml:space="preserve"><value>صدرت فاتورة الرسوم {0} لابنك. موعد استحقاقها {1}. افتح قسم الرسوم في البوابة للاطلاع على التفاصيل.</value></data>
+  <data name="FeeReceiptSubject" xml:space="preserve"><value>استلمنا دفعة رسوم</value></data>
+  <data name="FeeReceiptBody" xml:space="preserve"><value>استلمنا دفعة رسوم لابنك. رقم الإيصال {0}. شكراً لك.</value></data>
+  <data name="ExamResultsSubject" xml:space="preserve"><value>نُشرت نتائج الامتحانات</value></data>
+  <data name="ExamResultsBody" xml:space="preserve"><value>نُشرت نتائج امتحانات ابنك الآن. افتح قسم الامتحانات في البوابة لعرضها.</value></data>
+  <data name="AbsenceAlertSubject" xml:space="preserve"><value>سُجّل غياب ابنك</value></data>
+  <data name="AbsenceAlertBody" xml:space="preserve"><value>سُجّل غياب ابنك في {0}. تواصل مع المدرسة إذا كان ذلك غير صحيح.</value></data>
+  <data name="TransportDelaySubject" xml:space="preserve"><value>تأخر في مسار الحافلة لابنك</value></data>
+  <data name="TransportDelayBody" xml:space="preserve"><value>مسار {0} متأخر نحو {1} دقيقة. راجع قسم النقل في البوابة لمعرفة آخر المستجدات.</value><comment>{0} is the route name and {1} the delay in minutes.</comment></data>
+  <data name="ProvisionalDeadlineSubject" xml:space="preserve"><value>اقترب موعد مستند قبول مشروط</value></data>
+  <data name="ProvisionalDeadlineBody" xml:space="preserve"><value>قُبل {0} بشكل مشروط. موعد تقديم المستند الناقص هو {1}. اطلب المستند من الأسرة قبل ذلك.</value><comment>{0} اسم الطفل. {1} الموعد، بتنسيق ثقافة المدرسة والمنطقة الزمنية.</comment></data>
 </root>

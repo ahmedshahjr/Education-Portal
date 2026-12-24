@@ -1,0 +1,241 @@
+<ng-template #payslipZip let-run>
+  @if (canDownloadPayslips(run)) {
+    <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadAllPayslips(run)" i18n="@@payrollRuns.payslipsZip">Download all payslips</button>
+  }
+</ng-template>
+<app-page-header
+  title="Payroll runs"
+  i18n-title="@@payrollRuns.title"
+  subtitle="Monthly payroll of a campus. A person prepares a run, a second person approves it, and then it is final."
+  i18n-subtitle="@@payrollRuns.subtitle"
+></app-page-header>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="wallet"
+    title="Payroll runs could not be loaded"
+    i18n-title="@@payrollRuns.loadError"
+    [description]="message"
+  />
+} @else {
+  @if (canPrepare() && campuses().length > 0) {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <h2 class="mm-payroll__heading" i18n="@@payrollRuns.prepareHeading">Prepare a payroll run</h2>
+        <form class="mm-payroll__form" [formGroup]="prepareForm" (ngSubmit)="prepare()">
+          <mat-form-field>
+            <mat-label i18n="@@payrollRuns.form.campus">Campus</mat-label>
+            <mat-select formControlName="campusId">
+              @for (campus of campusOptions(); track campus.id) {
+                <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label i18n="@@payrollRuns.form.billingMonth">Billing month</mat-label>
+            <input matInput [matDatepicker]="monthPicker" formControlName="billingMonth" />
+            <mat-datepicker-toggle matIconSuffix [for]="monthPicker" />
+            <mat-datepicker #monthPicker />
+            @if (prepareForm.controls.billingMonth.hasError('required')) {
+              <mat-error i18n="@@payrollRuns.form.billingMonthRequired">Choose the billing month.</mat-error>
+            }
+          </mat-form-field>
+
+          <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@payrollRuns.form.prepare">Prepare run</button>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <div class="mm-payroll__filters">
+    <mat-form-field class="mm-payroll__campus">
+      <mat-label i18n="@@payrollRuns.filter.campus">Campus</mat-label>
+      <mat-select [value]="selectedCampusId()" (selectionChange)="selectCampus($event.value)">
+        @for (campus of campusOptions(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <form class="mm-payroll__filters" [formGroup]="filterForm">
+      <mat-form-field>
+        <mat-label i18n="@@payrollRuns.filter.month">Billing month</mat-label>
+        <input matInput [matDatepicker]="filterMonthPicker" formControlName="month" />
+        <mat-datepicker-toggle matIconSuffix [for]="filterMonthPicker" />
+        <mat-datepicker #filterMonthPicker />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@payrollRuns.filter.status">Status</mat-label>
+        <mat-select formControlName="status">
+          <mat-option [value]="null" i18n="@@payrollRuns.filter.allStatuses">All statuses</mat-option>
+          @for (status of statusOptions; track status) {
+            <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <button mat-stroked-button type="button" (click)="clearFilters()" i18n="@@payrollRuns.filter.clear">Clear filters</button>
+    </form>
+  </div>
+
+  @if (openRun(); as run) {
+    <mat-card class="mm-card mm-elevated mm-payroll__detail">
+      <mat-card-content>
+        <div class="mm-payroll__summary">
+          <div>
+            <strong>{{ monthOf(run) | calendarDate: 'monthYear' }}</strong>
+            <span class="mm-payroll__meta"> · {{ campusName(run.campusId) }} · </span>
+            <span class="mm-payroll__status" [class.mm-payroll__status--disbursed]="run.status === disbursed">{{ statusLabel(run.status) }}</span>
+          </div>
+          <button mat-stroked-button type="button" (click)="closeRun()" i18n="@@payrollRuns.close">Close</button>
+        </div>
+
+        <table class="mm-payroll__table">
+          <thead>
+            <tr>
+              <th i18n="@@payrollRuns.detail.staff">Staff member</th>
+              <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.basic">Basic pay</th>
+              <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.allowances">Allowances</th>
+              <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.unpaidLeave">Unpaid leave</th>
+              <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.loans">Loan deductions</th>
+              <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.statutory">Statutory deductions</th>
+              <th class="mm-payroll__amount" i18n="@@payrollRuns.detail.net">Net pay</th>
+              <th scope="col" i18n="@@payrollRuns.detail.payslip">Payslip</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of run.lines; track line.staffId) {
+              <tr>
+                <td>{{ line.staffName }}</td>
+                <td class="mm-payroll__amount">{{ line.basic | number: '1.2-2' }}</td>
+                <td class="mm-payroll__amount">{{ line.allowances | number: '1.2-2' }}</td>
+                <td class="mm-payroll__amount">{{ line.unpaidLeave | number: '1.2-2' }}</td>
+                <td class="mm-payroll__amount">{{ line.loanDeductions | number: '1.2-2' }}</td>
+                <td class="mm-payroll__amount">{{ line.statutoryDeductions | number: '1.2-2' }}</td>
+                <td class="mm-payroll__amount">{{ line.netPay | number: '1.2-2' }}</td>
+                <td>
+                  @if (canViewPayslips(run)) {
+                    <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadPayslip(run, line)" i18n="@@payrollRuns.detail.payslip">Payslip</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" i18n="@@payrollRuns.detail.total">Total</th>
+              <td class="mm-payroll__amount">{{ run.totalGross | number: '1.2-2' }}</td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td class="mm-payroll__amount">{{ run.totalNet | number: '1.2-2' }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+        <p class="mm-payroll__meta" i18n="@@payrollRuns.totalDeductions">Total deductions: {{ run.totalDeductions | number: '1.2-2' }}</p>
+
+        <div class="mm-payroll__posting">
+          <span i18n="@@payrollRuns.posting.label">Ledger posting</span>
+          @if (run.glVoucherId) {
+            <a mat-stroked-button routerLink="/journal-vouchers" i18n="@@payrollRuns.posting.voucher">GL posting voucher</a>
+          } @else {
+            <span class="mm-payroll__hint" i18n="@@payrollRuns.posting.notPosted">Not posted yet</span>
+          }
+        </div>
+
+        <div class="mm-payroll__actions">
+          @if (canApprove(run)) {
+            <button mat-flat-button type="button" [disabled]="busy()" (click)="approve(run)" i18n="@@payrollRuns.approve">Approve run</button>
+          }
+          @if (canDisburse(run)) {
+            <button mat-flat-button type="button" [disabled]="busy()" (click)="disburse(run)" i18n="@@payrollRuns.disburse">Mark as disbursed</button>
+          }
+          @if (canExportBankFile(run)) {
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadBankFile(run)" i18n="@@payrollRuns.bankFile">Download bank file</button>
+          }
+          <ng-container *ngTemplateOutlet="payslipZip; context: { $implicit: run, detail: true }" />
+          @if (run.status === draft && !run.canApprove) {
+            <span class="mm-payroll__hint" i18n="@@payrollRuns.preparerHint">You prepared this run, so a second person must approve it.</span>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (runs(); as list) {
+    @if (list.length === 0) {
+      <app-empty-state
+        icon="wallet"
+        title="No payroll runs"
+        i18n-title="@@payrollRuns.empty"
+        description="Runs for this campus appear here once they are prepared."
+        i18n-description="@@payrollRuns.emptyDescription"
+      />
+    } @else {
+      <mat-card class="mm-card mm-elevated mm-payroll">
+        <mat-card-content>
+          <div class="mm-payroll__scroll">
+            <table class="mm-payroll__table">
+              <caption class="mm-payroll__caption" i18n="@@payrollRuns.listCaption">Payroll runs of the selected campus</caption>
+              <thead>
+                <tr>
+                  <th scope="col" i18n="@@payrollRuns.column.month">Billing month</th>
+                  <th scope="col" i18n="@@payrollRuns.column.campus">Campus</th>
+                  <th scope="col" class="mm-payroll__amount" i18n="@@payrollRuns.column.employees">Employee count</th>
+                  <th scope="col" class="mm-payroll__amount" i18n="@@payrollRuns.column.gross">Total gross</th>
+                  <th scope="col" class="mm-payroll__amount" i18n="@@payrollRuns.column.deductions">Total deductions</th>
+                  <th scope="col" class="mm-payroll__amount" i18n="@@payrollRuns.column.net">Total net</th>
+                  <th scope="col" i18n="@@payrollRuns.column.preparedBy">Prepared by</th>
+                  <th scope="col" i18n="@@payrollRuns.column.approvedBy">Approved by</th>
+                  <th scope="col" i18n="@@payrollRuns.column.status">Status</th>
+                  <th scope="col" i18n="@@payrollRuns.column.actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (run of list; track run.id) {
+                  <tr>
+                    <td>{{ monthOf(run) | calendarDate: 'monthYear' }}</td>
+                    <td>{{ campusName(run.campusId) }}</td>
+                    <td class="mm-payroll__amount">{{ run.employeeCount }}</td>
+                    <td class="mm-payroll__amount">{{ run.totalGross | number: '1.2-2' }}</td>
+                    <td class="mm-payroll__amount">{{ run.totalDeductions | number: '1.2-2' }}</td>
+                    <td class="mm-payroll__amount">{{ run.totalNet | number: '1.2-2' }}</td>
+                    <td>{{ run.preparedBy }}</td>
+                    <td>
+                      @if (run.approvedBy; as approver) {
+                        {{ approver }}
+                      } @else {
+                        <span class="mm-payroll__hint" i18n="@@payrollRuns.notApproved">Not approved yet</span>
+                      }
+                    </td>
+                    <td><span [class.mm-payroll__status--disbursed]="run.status === disbursed">{{ statusLabel(run.status) }}</span></td>
+                    <td>
+                      <div class="mm-payroll__actions">
+                        <button mat-stroked-button type="button" [disabled]="busy()" (click)="open(run)" i18n="@@payrollRuns.view">View</button>
+                        @if (canApprove(run)) {
+                          <button mat-flat-button type="button" [disabled]="busy()" (click)="approve(run)" i18n="@@payrollRuns.approve">Approve run</button>
+                        }
+                        @if (canDisburse(run)) {
+                          <button mat-flat-button type="button" [disabled]="busy()" (click)="disburse(run)" i18n="@@payrollRuns.disburse">Mark as disbursed</button>
+                        }
+                        @if (canExportBankFile(run)) {
+                          <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadBankFile(run)" i18n="@@payrollRuns.bankFile">Download bank file</button>
+                        }
+                        <ng-container *ngTemplateOutlet="payslipZip; context: { $implicit: run }" />
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+  } @else {
+    <app-loading-state />
+  }
+}

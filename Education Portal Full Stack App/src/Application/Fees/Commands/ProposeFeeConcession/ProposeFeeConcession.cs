@@ -32,7 +32,13 @@ public record ProposeFeeConcessionCommand
 
     public DateOnly ValidTo { get; init; }
 
+    /// <summary>The academic year the concession is for, such as 2026-27.</summary>
+    public string AcademicYear { get; init; } = string.Empty;
+
     public string Reason { get; init; } = string.Empty;
+
+    /// <summary>The fee heads the concession applies to (public ids of this school's heads). Empty means every fee head.</summary>
+    public IReadOnlyList<Guid> FeeHeadIds { get; init; } = [];
 }
 
 public class ProposeFeeConcessionCommandValidator : AbstractValidator<ProposeFeeConcessionCommand>
@@ -46,7 +52,10 @@ public class ProposeFeeConcessionCommandValidator : AbstractValidator<ProposeFee
         RuleFor(c => c.Value).GreaterThan(0);
         RuleFor(c => c.Value).LessThanOrEqualTo(100).When(c => c.DiscountType == FeeDiscountType.Percent);
         RuleFor(c => c.ValidTo).GreaterThanOrEqualTo(c => c.ValidFrom);
+        RuleFor(c => c.AcademicYear).NotEmpty().MaximumLength(FeeConcession.AcademicYearMaxLength);
         RuleFor(c => c.Reason).NotEmpty().MaximumLength(FeeConcession.ReasonMaxLength);
+        RuleFor(c => c.FeeHeadIds).Must(ids => ids.All(id => id != Guid.Empty) && ids.Distinct().Count() == ids.Count)
+            .WithMessage(_ => ValidationMessages.FeeConcessionHeadsRepeated);
     }
 }
 
@@ -81,6 +90,13 @@ public class ProposeFeeConcessionCommandHandler
 
         await DataLockRules.EnsureOpenAsync(_context, _clock, campusId, DataLockSection.FeesConcessions, DataLockRules.Today(_clock), cancellationToken);
 
+        // A head of another school is not found (the tenant filter), so it cannot be named.
+        var feeHeadIds = new List<int>(request.FeeHeadIds.Count);
+        foreach (var feeHeadPublicId in request.FeeHeadIds)
+        {
+            feeHeadIds.Add(await _context.FeeHeads.ResolveIdAsync(feeHeadPublicId, cancellationToken));
+        }
+
         var proposedBy = _user.Id ?? throw new ForbiddenAccessException();
         var concession = FeeConcession.Propose(
             _tenant.SchoolId,
@@ -91,7 +107,9 @@ public class ProposeFeeConcessionCommandHandler
             request.Value,
             request.ValidFrom,
             request.ValidTo,
+            request.AcademicYear.Trim(),
             request.Reason,
+            feeHeadIds,
             proposedBy);
 
         _context.FeeConcessions.Add(concession);

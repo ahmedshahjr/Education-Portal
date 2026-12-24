@@ -31,6 +31,15 @@ public record RegisterInventoryUnitCommand
     public string Name { get; init; } = string.Empty;
 
     public string Category { get; init; } = string.Empty;
+
+    /// <summary>What the school paid, optional. Zero or more, at most the column's limit.</summary>
+    public decimal? PurchaseCost { get; init; }
+
+    /// <summary>The purchase date, optional.</summary>
+    public DateOnly? PurchasedOn { get; init; }
+
+    /// <summary>The last day of the warranty, optional. Not before the purchase date.</summary>
+    public DateOnly? WarrantyExpiresOn { get; init; }
 }
 
 public class RegisterInventoryUnitCommandValidator : AbstractValidator<RegisterInventoryUnitCommand>
@@ -49,6 +58,13 @@ public class RegisterInventoryUnitCommandValidator : AbstractValidator<RegisterI
         RuleFor(c => c.Category)
             .NotEmpty()
             .MaximumLength(InventoryUnit.CategoryMaxLength)
+            .WithMessage(_ => ValidationMessages.InventoryFieldInvalid);
+        RuleFor(c => c.PurchaseCost)
+            .InclusiveBetween(0, InventoryUnit.PurchaseCostMax)
+            .When(c => c.PurchaseCost is not null)
+            .WithMessage(_ => ValidationMessages.InventoryFieldInvalid);
+        RuleFor(c => c.WarrantyExpiresOn)
+            .Must((c, warranty) => warranty is null || c.PurchasedOn is null || warranty >= c.PurchasedOn)
             .WithMessage(_ => ValidationMessages.InventoryFieldInvalid);
     }
 }
@@ -81,7 +97,7 @@ public class RegisterInventoryUnitCommandHandler
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.SerialNumber), ValidationMessages.InventorySerialTaken)]);
         }
 
-        var unit = InventoryUnit.Register(schoolId, campusId, serial, request.Name, request.Category);
+        var unit = InventoryUnit.Register(schoolId, campusId, serial, request.Name, request.Category, request.PurchaseCost, request.PurchasedOn, request.WarrantyExpiresOn);
         _context.InventoryUnits.Add(unit);
         await _context.SaveChangesAsync(cancellationToken);
 

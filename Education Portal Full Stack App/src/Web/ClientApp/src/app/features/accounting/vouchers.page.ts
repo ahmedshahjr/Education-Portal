@@ -20,16 +20,20 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccountingClient,
-  CampusesClient,
   CampusDto,
+  CampusesClient,
   JournalLineInput,
+  JournalSource,
   JournalStatus,
-  JournalVouchersClient,
+  JournalVoucherDetailDto,
   JournalVoucherDto,
+  JournalVouchersClient,
   LedgerAccountDto,
   PostJournalVoucherCommand,
   ReverseJournalVoucherCommand,
@@ -39,6 +43,9 @@ import {
   hasAtMostTwoDecimals,
   isVoucherBalanced,
   VoucherLineDraft,
+  VoucherFilter,
+  voucherMatches,
+  voucherDateKey,
 } from './vouchers.logic';
 
 /**
@@ -49,6 +56,7 @@ import {
   selector: 'app-vouchers-page',
   imports: [
     DecimalPipe,
+    LocalDatePipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
@@ -81,6 +89,71 @@ export class VouchersPage {
     this.accounts().filter((a) => a.isPostingLeaf && a.isActive),
   );
   protected readonly voucherTypes = Object.values(VoucherType);
+  /** The filters above the list, the voucher whose details are open, and its reversal lookup (EDP-45). */
+  protected readonly search = signal('');
+  protected readonly typeFilter = signal<VoucherType | null>(null);
+  protected readonly statusFilter = signal<JournalStatus | null>(null);
+  protected readonly sourceFilter = signal<JournalSource | null>(null);
+  protected readonly campusFilter = signal<string | null>(null);
+  protected readonly fromDate = signal('');
+  protected readonly toDate = signal('');
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
+  protected readonly filter = computed<VoucherFilter>(() => ({
+    search: this.search(),
+    type: this.typeFilter(),
+    status: this.statusFilter(),
+    source: this.sourceFilter(),
+    campusId: this.campusFilter(),
+    from: this.fromDate(),
+    to: this.toDate(),
+  }));
+  protected readonly shownVouchers = computed(() => this.vouchers().filter((v) => voucherMatches(v, this.filter())));
+  protected readonly detail = signal<JournalVoucherDetailDto | null>(null);
+  protected readonly sources = Object.values(JournalSource);
+  protected readonly statuses = Object.values(JournalStatus);
+
+  protected campusName(campusId: string): string {
+    return this.campuses().find((c) => c.id === campusId)?.name ?? campusId;
+  }
+
+  protected dateText(value: Date | string): string {
+    return voucherDateKey(value);
+  }
+
+  /** Totals of the open voucher's lines, so a reader can see it balances (EDP-45). */
+  protected totalDebit(detail: JournalVoucherDetailDto): number {
+    return detail.lines.reduce((sum, line) => sum + line.debit, 0);
+  }
+
+  protected totalCredit(detail: JournalVoucherDetailDto): number {
+    return detail.lines.reduce((sum, line) => sum + line.credit, 0);
+  }
+
+  /** The number of the voucher a reversal undoes, for the details (EDP-45). */
+  protected reversedNumber(reversesId: string | undefined): string | null {
+    if (!reversesId) {
+      return null;
+    }
+    return this.vouchers().find((v) => v.id === reversesId)?.number ?? null;
+  }
+
+  /** Opens a voucher's lines below the list (EDP-45). */
+  protected open(voucher: JournalVoucherDto): void {
+    this.vouchersClient.getVoucher(undefined, voucher.id).subscribe({
+      next: (detail) => this.detail.set(detail),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
+    });
+  }
+
+  protected closeDetails(): void {
+    this.detail.set(null);
+  }
+
+  /** Prints the open voucher only: the print stylesheet hides the rest of the page (EDP-45). */
+  protected print(): void {
+    window.print();
+  }
   protected readonly posted = JournalStatus.Posted;
 
   protected readonly form = this.fb.nonNullable.group({

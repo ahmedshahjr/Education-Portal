@@ -1,0 +1,40 @@
+.transport-route__back {
+  margin-block-end: 12px;
+}
+
+.transport-route__title {
+  margin-block: 0 16px;
+}
+
+.transport-route__section h3 {
+  margin-block: 0 8px;
+}
+
+.transport-route__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.transport-route__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.transport-route__history {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+
+.transport-route__history li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-block: 4px;
+}
+
+.transport-route__muted {
+  color: var(--mm-on-surface-variant, inherit);
+}

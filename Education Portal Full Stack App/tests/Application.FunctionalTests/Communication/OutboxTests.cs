@@ -152,8 +152,10 @@ public class OutboxTests : TestBase
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
         var now = DateTimeOffset.UtcNow;
 
-        // A monthly period that ends in 7 days, so the lifecycle job queues the 7-day reminder.
-        var subscription = await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.ParentCommunication], now.AddMonths(-1).AddDays(7));
+        // A monthly period that ends 7 days from now, so the lifecycle job queues the 7-day reminder. The start is one month before
+        // that end, so the end does not drift with the calendar (a fixed offset broke on 24 December).
+        var periodEnd = now.AddDays(7);
+        var subscription = await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.ParentCommunication], periodEnd.AddMonths(-1));
         using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
 
         await SubscriptionLifecycleJob.RunAsMasterAsync(FunctionalTestSetup.SetupScopeFactory, now, CancellationToken.None);
@@ -223,5 +225,33 @@ public class OutboxTests : TestBase
         using var response = await session.SignInAsync(email, TestApp.AdministratorPassword);
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         return session;
+    }
+
+    [Test]
+    public async Task ShouldCountTheRecipientsOfABroadcastWithoutQueueingAnything()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.ParentCommunication]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+
+        using var count = await admin.GetAsync("/api/Broadcasts/recipient-count?audience=All");
+        count.StatusCode.ShouldBe(HttpStatusCode.OK, await count.Content.ReadAsStringAsync());
+        (await count.Content.ReadFromJsonAsync<int>()).ShouldBe(1);
+
+        // The preview queues nothing: the delivery log stays empty.
+        (await ReadLogAsync(admin, null)).GetArrayLength().ShouldBe(0);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheRecipientCountWhenTheParentCommunicationModuleIsOff()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+
+        using var count = await admin.GetAsync("/api/Broadcasts/recipient-count?audience=All");
+        count.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 }

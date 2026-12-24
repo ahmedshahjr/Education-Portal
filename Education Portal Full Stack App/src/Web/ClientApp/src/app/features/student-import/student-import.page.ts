@@ -10,7 +10,7 @@ import { CampusDto, CampusesClient, ClassOfferingsClient, CountryPacksClient } f
 import { canCommitImport, ImportFileProblem, ImportPreview, importFileProblem } from './student-import.logic';
 import { checkImportRows, fileErrorMessage, ImportRules } from './student-import.rules';
 import { ImportFileError, readImportRows } from './student-import.rows';
-import { StudentImportService } from './student-import.service';
+import { ImportCommitResult, StudentImportService } from './student-import.service';
 
 /**
  * Bulk student import (EDP-32): choose the campus and an .xlsx file, check it, see every row that is wrong, then import
@@ -38,7 +38,7 @@ export class StudentImportPage {
   readonly preview = signal<ImportPreview | null>(null);
   readonly busy = signal(false);
   readonly fileError = signal<string | null>(null);
-  readonly committed = signal<number | null>(null);
+  readonly committed = signal<ImportCommitResult | null>(null);
   readonly canCommit = computed(() => canCommitImport(this.preview(), this.campusId()));
 
   constructor() {
@@ -124,7 +124,7 @@ export class StudentImportPage {
     this.busy.set(true);
     this.importer.commit(this.campusId(), file).subscribe({
       next: (result) => {
-        this.committed.set(result.importedCount);
+        this.committed.set(result);
         this.preview.set(null);
         this.file.set(null);
         this.busy.set(false);

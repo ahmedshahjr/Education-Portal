@@ -1,8 +1,13 @@
-<mat-sidenav-container class="mm-shell" [dir]="layout.direction" autosize>
+<mat-sidenav-container
+  class="mm-shell"
+  [dir]="layout.direction"
+  [hasBackdrop]="layout.isMobile() || layout.customizerOpen()"
+>
+  <!-- The mini rail is an overlay: it never pushes the page, so hover-expand covers the content instead of moving it. -->
   <mat-sidenav
     class="mm-shell__sidenav"
     [class.is-mini]="layout.isMiniSidebar()"
-    [mode]="layout.isMobile() ? 'over' : 'side'"
+    [mode]="layout.isMobile() || layout.isMiniSidebar() ? 'over' : 'side'"
     [opened]="layout.isMobile() ? layout.mobileDrawerOpen() : true"
     (closedStart)="layout.closeMobileDrawer()"
   >
@@ -19,7 +24,7 @@
     <app-theme-customizer />
   </mat-sidenav>
 
-  <mat-sidenav-content class="mm-shell__content">
+  <mat-sidenav-content class="mm-shell__content" [class.mm-shell__content--rail]="layout.isMiniSidebar()">
     <app-trial-banner />
     <app-topbar />
     <main class="mm-shell__main" [class.mm-page-wrapper--boxed]="layout.containerWidth() === 'boxed'">

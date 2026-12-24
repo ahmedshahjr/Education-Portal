@@ -20,6 +20,10 @@ const MODULE_TEXT: Readonly<Partial<Record<ModuleCode, ModuleText>>> = {
     name: $localize`:@@module.campus.name:Campuses`,
     description: $localize`:@@module.campus.description:Create and edit the school's campuses.`,
   },
+  OfflineSync: {
+    name: $localize`:@@module.offlineSync.name:Offline sync`,
+    description: $localize`:@@module.offlineSync.description:Campus-to-cloud sync of offline work and its conflict inbox.`,
+  },
   DataLocks: {
     name: $localize`:@@module.dataLocks.name:Period data locks`,
     description: $localize`:@@module.dataLocks.description:Cutoff dates that stop backdated edits, with audited temporary unlocks.`,
@@ -71,6 +75,10 @@ const MODULE_TEXT: Readonly<Partial<Record<ModuleCode, ModuleText>>> = {
   Transport: {
     name: $localize`:@@module.transport.name:Transport`,
     description: $localize`:@@module.transport.description:Routes, vehicles and student transport.`,
+  },
+  Clubs: {
+    name: $localize`:@@module.clubs.name:Clubs`,
+    description: $localize`:@@module.clubs.description:Student clubs and their members.`,
   },
   Inventory: {
     name: $localize`:@@module.inventory.name:Inventory`,

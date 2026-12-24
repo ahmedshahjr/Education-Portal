@@ -20,6 +20,9 @@ public interface IApplicationDbContext
 
     DbSet<CountryPack> CountryPacks { get; }
 
+    /// <summary>Statutory payroll deduction rates per country pack. Platform reference data that only the master tenant sets.</summary>
+    DbSet<CountryPackStatutoryRate> CountryPackStatutoryRates { get; }
+
     /// <summary>States and provinces of each country, for address dropdowns. Platform reference data, not owned by a school.</summary>
     DbSet<State> States { get; }
 
@@ -53,17 +56,28 @@ public interface IApplicationDbContext
 
     DbSet<ParentStudent> ParentStudents { get; }
 
+    DbSet<StudentLeaveRequest> StudentLeaveRequests { get; }
+
     DbSet<Household> Households { get; }
 
     DbSet<StaffClearance> StaffClearances { get; }
 
     DbSet<StaffAttendance> StaffAttendances { get; }
 
+    DbSet<StaffShiftHours> StaffShiftHours { get; }
+
+    DbSet<LeaveApplication> LeaveApplications { get; }
+    DbSet<LeaveAllowance> LeaveAllowances { get; }
+
+    DbSet<EmployeeLoan> EmployeeLoans { get; }
+
     DbSet<LibraryBook> LibraryBooks { get; }
 
     DbSet<LibraryBookCopy> LibraryBookCopies { get; }
 
     DbSet<LibraryLoan> LibraryLoans { get; }
+
+    DbSet<LibrarySettings> LibrarySettings { get; }
     /// <summary>Employment records of the school's staff, one per person on one track (EDP-52).</summary>
     DbSet<StaffSalaryChange> StaffSalaryChanges { get; }
     DbSet<StaffProfile> StaffProfiles { get; }
@@ -78,6 +92,12 @@ public interface IApplicationDbContext
 
     DbSet<Course> Courses { get; }
 
+    DbSet<Section> Sections { get; }
+
+    DbSet<TeacherSectionAssignment> TeacherSectionAssignments { get; }
+
+    DbSet<SectionStudent> SectionStudents { get; }
+
     DbSet<Enrolment> Enrolments { get; }
 
     DbSet<Assessment> Assessments { get; }
@@ -85,6 +105,40 @@ public interface IApplicationDbContext
     DbSet<Score> Scores { get; }
 
     DbSet<TimetableSlot> TimetableSlots { get; }
+
+    DbSet<SubstituteAssignment> SubstituteAssignments { get; }
+
+    DbSet<Club> Clubs { get; }
+
+    DbSet<Vehicle> Vehicles { get; }
+
+    DbSet<TransportRoute> TransportRoutes { get; }
+
+    DbSet<RouteStop> RouteStops { get; }
+
+    DbSet<StudentTransportAllocation> StudentTransportAllocations { get; }
+
+    DbSet<RouteDelay> RouteDelays { get; }
+
+    DbSet<StudentBoardingEvent> StudentBoardingEvents { get; }
+
+    DbSet<ClubMembership> ClubMemberships { get; }
+
+    DbSet<HomeroomAssignment> HomeroomAssignments { get; }
+
+    DbSet<HostelBuilding> HostelBuildings { get; }
+
+    DbSet<HostelRoom> HostelRooms { get; }
+
+    DbSet<HostelBedAllocation> HostelBedAllocations { get; }
+
+    DbSet<HostelBuildingWarden> HostelBuildingWardens { get; }
+
+    DbSet<Assignment> Assignments { get; }
+
+    DbSet<AssignmentSubmission> AssignmentSubmissions { get; }
+
+    DbSet<AssignmentSubmissionFile> AssignmentSubmissionFiles { get; }
 
     DbSet<GradingScale> GradingScales { get; }
 
@@ -105,6 +159,14 @@ public interface IApplicationDbContext
     /// <summary>Staff exits with the 3-department clearance (EDP-54). Covered by the tenant query filter (SEC-AUTHZ-03).</summary>
     DbSet<ExitClearance> ExitClearances { get; }
 
+    DbSet<PayrollRun> PayrollRuns { get; }
+
+    DbSet<PayrollLoanRecovery> PayrollLoanRecoveries { get; }
+
+    DbSet<PayrollLine> PayrollLines { get; }
+
+    DbSet<PayrollPosting> PayrollPostings { get; }
+
     DbSet<InventoryUnit> InventoryUnits { get; }
 
     DbSet<AssetCustodyLog> AssetCustodyLogs { get; }
@@ -115,20 +177,39 @@ public interface IApplicationDbContext
     DbSet<ClassOffering> ClassOfferings { get; }
 
     DbSet<FeeConcession> FeeConcessions { get; }
+
+    DbSet<FeeConcessionFeeHead> FeeConcessionFeeHeads { get; }
     DbSet<FeeHead> FeeHeads { get; }
 
     DbSet<FeeSchedule> FeeSchedules { get; }
 
     DbSet<FeeInvoice> FeeInvoices { get; }
     DbSet<FeeInvoiceLine> FeeInvoiceLines { get; }
+    DbSet<FeeReceipt> FeeReceipts { get; }
+
+    DbSet<SyncOperation> SyncOperations { get; }
+
+    DbSet<SyncBatchLog> SyncBatchLogs { get; }
+
+    DbSet<DualPaymentConflict> DualPaymentConflicts { get; }
+    DbSet<FeeReceiptReversal> FeeReceiptReversals { get; }
 
     DbSet<FeePosting> FeePostings { get; }
+
+    DbSet<FeeReceiptPosting> FeeReceiptPostings { get; }
 
     DbSet<FeeInstallment> FeeInstallments { get; }
     DbSet<SchoolPhoto> SchoolPhotos { get; }
     DbSet<AdmissionEnquiry> AdmissionEnquiries { get; }
     DbSet<EnquiryFollowUp> EnquiryFollowUps { get; }
+
+    DbSet<ClassWaitlistEntry> ClassWaitlistEntries { get; }
+
+    DbSet<SchoolDocument> SchoolDocuments { get; }
+
+    DbSet<EnquiryDocument> EnquiryDocuments { get; }
     DbSet<CampusVisit> CampusVisits { get; }
+    DbSet<EnquiryAssessment> EnquiryAssessments { get; }
     DbSet<SchoolReview> SchoolReviews { get; }
 
 
@@ -160,9 +241,18 @@ public interface IApplicationDbContext
     /// <summary>The shifts of each campus.</summary>
     DbSet<Shift> Shifts { get; }
 
+    /// <summary>The co-curricular clubs of each campus (EDP-62).</summary>
+
+    /// <summary>The students on each club's roster (EDP-62).</summary>
+
+    /// <summary>The achievements of students, logged by staff (EDP-62).</summary>
+    DbSet<StudentAchievement> StudentAchievements { get; }
+
     DbSet<LedgerAccount> LedgerAccounts { get; }
 
     DbSet<JournalEntry> JournalEntries { get; }
+
+    DbSet<BankPayout> BankPayouts { get; }
 
     DbSet<JournalLine> JournalLines { get; }
 
@@ -182,6 +272,9 @@ public interface IApplicationDbContext
     DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts { get; }
 
     DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits { get; }
+
+    /// <summary>The append-only history of register locks and unlocks (EDP-34).</summary>
+    DbSet<AttendanceRegisterLockChange> AttendanceRegisterLockChanges { get; }
 
     /// <summary>The cutoff of each operational section per campus (EDP-6).</summary>
     DbSet<PeriodLock> PeriodLocks { get; }

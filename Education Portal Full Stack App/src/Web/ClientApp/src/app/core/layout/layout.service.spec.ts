@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { LayoutService } from './layout.service';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LayoutService, THEME_SWITCHING_CLASS } from './layout.service';
 
 describe('LayoutService', () => {
   let service: LayoutService;
@@ -61,5 +61,89 @@ describe('LayoutService', () => {
     expect(restored.sidebarMode()).toBe('mini');
     expect(restored.cardStyle()).toBe('border');
     expect(restored.containerWidth()).toBe('full');
+  });
+
+  it('switches the theme with transitions off, then removes the class again', () => {
+    const html = document.documentElement;
+    const toggle = html.classList.toggle.bind(html.classList);
+    let switchingWhenThemeChanged = false;
+    const spy = vi.spyOn(html.classList, 'toggle').mockImplementation((token: string, force?: boolean) => {
+      if (token === 'dark-theme') {
+        switchingWhenThemeChanged = html.classList.contains(THEME_SWITCHING_CLASS);
+      }
+      return toggle(token, force);
+    });
+
+    service.toggleThemeMode();
+    TestBed.tick();
+    spy.mockRestore();
+
+    expect(html.classList.contains('dark-theme')).toBe(true);
+    expect(html.classList.contains(THEME_SWITCHING_CLASS)).toBe(false);
+    expect(switchingWhenThemeChanged).toBe(true);
+  });
+
+  it('toggles the desktop sidebar between full (265px) and mini (80px) and back', () => {
+    expect(service.isMiniSidebar()).toBe(false);
+    expect(service.effectiveSidebarWidth()).toBe(265);
+
+    service.toggleSidebar();
+    TestBed.tick();
+    expect(service.sidebarMode()).toBe('mini');
+    expect(service.isMiniSidebar()).toBe(true);
+    expect(service.effectiveSidebarWidth()).toBe(80);
+
+    service.toggleSidebar();
+    TestBed.tick();
+    expect(service.sidebarMode()).toBe('full');
+    expect(service.isMiniSidebar()).toBe(false);
+    expect(service.effectiveSidebarWidth()).toBe(265);
+  });
+
+  it('keeps the mobile drawer at full width and never shows the mini rail on mobile', () => {
+    service.isMobile.set(true);
+    service.setSidebarMode('mini');
+    TestBed.tick();
+
+    expect(service.isMiniSidebar()).toBe(false);
+    expect(service.effectiveSidebarWidth()).toBe(265);
+  });
+
+  it('toggles the mobile drawer, not the saved sidebar mode, on mobile', () => {
+    service.isMobile.set(true);
+    service.toggleSidebar();
+
+    expect(service.mobileDrawerOpen()).toBe(true);
+    expect(service.sidebarMode()).toBe('full');
+
+    service.closeMobileDrawer();
+    expect(service.mobileDrawerOpen()).toBe(false);
+  });
+
+  it('removes the switching class even when the theme change fails', () => {
+    const html = document.documentElement;
+    const toggle = html.classList.toggle.bind(html.classList);
+    const spy = vi.spyOn(html.classList, 'toggle').mockImplementation((token: string, force?: boolean) => {
+      if (token === 'dark-theme') {
+        throw new Error('theme change failed');
+      }
+      return toggle(token, force);
+    });
+
+    try {
+      service.toggleThemeMode();
+      expect(() => TestBed.tick()).toThrow();
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(html.classList.contains(THEME_SWITCHING_CLASS)).toBe(false);
+  });
+
+  it('does not add the switching class when the theme does not change', () => {
+    service.setCardStyle('border');
+    TestBed.tick();
+
+    expect(document.documentElement.classList.contains(THEME_SWITCHING_CLASS)).toBe(false);
   });
 });

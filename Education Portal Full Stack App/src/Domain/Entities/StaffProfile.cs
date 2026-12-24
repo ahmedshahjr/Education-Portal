@@ -55,7 +55,9 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         DateOnly today,
         string highestQualification,
         int maxWeeklyPeriods,
-        bool substituteEligible)
+        bool substituteEligible,
+        IEnumerable<ClassLevel>? eligibleGradeLevels = null,
+        IEnumerable<TeachingSubject>? subjectSpecialisations = null)
     {
         var profile = Create(schoolId, userDetailsId, campusId, employeeCode, StaffTrack.Teaching, contractType, dateOfBirth, joiningDate, today);
         ArgumentException.ThrowIfNullOrWhiteSpace(highestQualification);
@@ -66,7 +68,57 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         profile.HighestQualification = highestQualification.Trim();
         profile.MaxWeeklyPeriods = maxWeeklyPeriods;
         profile.SubstituteEligible = substituteEligible;
+        profile.SetEligibleGradeLevels(eligibleGradeLevels ?? []);
+        profile.SetSubjectSpecialisations(subjectSpecialisations ?? []);
         return profile;
+    }
+
+    /// <summary>Replaces the eligible grade levels of a teaching profile. Each level may appear once and must be a defined level.</summary>
+    public void SetEligibleGradeLevels(IEnumerable<ClassLevel> levels)
+    {
+        ArgumentNullException.ThrowIfNull(levels);
+        if (Track != StaffTrack.Teaching)
+        {
+            throw new InvalidOperationException("Only a teaching profile has eligible grade levels.");
+        }
+
+        var list = levels.ToList();
+        if (list.Distinct().Count() != list.Count)
+        {
+            throw new ArgumentException("A grade level can be listed only once.", nameof(levels));
+        }
+
+        foreach (var level in list)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(Enum.IsDefined(level), true, nameof(levels));
+        }
+
+        _eligibleGradeLevels.Clear();
+        _eligibleGradeLevels.AddRange(list);
+    }
+
+    /// <summary>Replaces the subject specialisations of a teaching profile. Each subject may appear once and must be a catalogue subject.</summary>
+    public void SetSubjectSpecialisations(IEnumerable<TeachingSubject> subjects)
+    {
+        ArgumentNullException.ThrowIfNull(subjects);
+        if (Track != StaffTrack.Teaching)
+        {
+            throw new InvalidOperationException("Only a teaching profile has subject specialisations.");
+        }
+
+        var list = subjects.ToList();
+        if (list.Distinct().Count() != list.Count)
+        {
+            throw new ArgumentException("A subject can be listed only once.", nameof(subjects));
+        }
+
+        foreach (var subject in list)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(Enum.IsDefined(subject), true, nameof(subjects));
+        }
+
+        _subjectSpecialisations.Clear();
+        _subjectSpecialisations.AddRange(list);
     }
 
     /// <summary>Creates a non-teaching profile. The person must be at least 18 on <paramref name="today"/>.</summary>
@@ -159,6 +211,16 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
     /// <summary>Teaching track: whether the teacher can cover for absent colleagues.</summary>
     public bool? SubstituteEligible { get; private set; }
 
+    private readonly List<ClassLevel> _eligibleGradeLevels = [];
+
+    private readonly List<TeachingSubject> _subjectSpecialisations = [];
+
+    /// <summary>The subjects a teacher specialises in (teaching profiles only; each subject once).</summary>
+    public IReadOnlyList<TeachingSubject> SubjectSpecialisations => _subjectSpecialisations.AsReadOnly();
+
+    /// <summary>The grade levels a teacher may be assigned to (teaching profiles only; each level once).</summary>
+    public IReadOnlyList<ClassLevel> EligibleGradeLevels => _eligibleGradeLevels.AsReadOnly();
+
     /// <summary>Non-teaching track: the department.</summary>
     public NonTeachingDepartment? Department { get; private set; }
 
@@ -205,6 +267,17 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
 
     /// <summary>The current monthly salary, set only by an approved salary change (EDP-52). Null until one is approved.</summary>
     public decimal? MonthlySalary { get; private set; }
+
+    /// <summary>The monthly allowance added to basic pay in each payroll run (EDP-59). Zero when none is set.</summary>
+    public decimal MonthlyAllowance { get; private set; }
+
+    /// <summary>Sets the monthly allowance. Zero removes it; the amount is at most <see cref="StaffSalaryChange.MaxAmount"/>.</summary>
+    public void SetMonthlyAllowance(decimal amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(amount, (decimal)StaffSalaryChange.MaxAmount, nameof(amount));
+        MonthlyAllowance = decimal.Round(amount, 2);
+    }
 
     /// <summary>Sets the monthly salary. Called only when a salary change is approved.</summary>
     public void SetMonthlySalary(decimal amount)

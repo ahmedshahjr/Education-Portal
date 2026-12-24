@@ -75,6 +75,7 @@ Effective access for a school user = **modules enabled for their school** ∩ **
    | USERS_ROLES | Users & Roles | Staff accounts, roles with rights per module, campus assignment | Core |
    | STUDENTS | Students | Student records and campus membership | Core |
    | STAFF | Staff | People of the school (UserDetails: principals, teachers and other staff, with first, middle and last name, phone and user type), and campus membership | Core |
+   | DATA_LOCKS | Period data locks | Cutoff dates that stop backdated edits, with audited temporary unlocks (EDP-6) | Core |
    | ADMISSIONS | Admissions | Enquiries, applications and admission decisions | Paid |
    | ATTENDANCE | Attendance | Daily and per-lesson attendance | Paid |
    | FEES | Fees | Fee structures, student invoices and fee collection | Paid |
@@ -87,7 +88,9 @@ Effective access for a school user = **modules enabled for their school** ∩ **
    | INVENTORY | Inventory | Serialized school assets, staff custody and the HR exit gate on Inventory (EDP-68) | Paid |
    | LMS | LMS | Online lessons, assignments and course material | Paid |
    | HOSTEL | Hostel | Rooms, allocations and boarders | Paid |
-   | ACCOUNTING | Accounting | Chart of accounts, journal vouchers, the general ledger and financial statements | Paid |
+   | ACCOUNTING | Accounting | Chart of accounts, journal vouchers, the general ledger and financial statements (EDP-12) | Core |
+   | CLUBS | Clubs | Student clubs and their members (EDP-62, EDP-64) | Paid |
+   | OFFLINE_SYNC | Offline sync | Campus-to-cloud sync of offline work and its conflict inbox (EDP-22) | Paid |
 
    **Plans and price books** (decided 2026-11-13, [ADR-010](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-010-Plans-And-Regional-Price-Books.md)): the master sells **plans** (named bundles of paid modules: Starter, Standard, Full; core modules are in every plan) and single add-on modules. A **price book** per country holds the prices in one currency, per billing cycle (Monthly or Yearly), for plans and paid modules. Code: `Domain/Entities/Plan.cs`, `PlanModule.cs`, `PriceBook.cs`, `PriceBookItem.cs`, development seed in `PricingCatalog.cs` (placeholder prices). API, master only: `/api/Plans`, `/api/PriceBooks` and `/api/PriceBooks/{id}/prices`. Subscriptions use them from phase 3.
 
@@ -116,6 +119,7 @@ Effective access for a school user = **modules enabled for their school** ∩ **
 
 ### Rules for code
 
+- **Single responsibility (ENG-DESIGN-01, decided 2026-12-24):** every class has one reason to change. One request type is one use case, served by one `...Handler` class with one `Handle` method, and one validator. Split a class whose name needs "And", "Manager" or "Helper" to describe it, or that changes for two unrelated reasons. A review checks this with the question in section 7, rule 9 (REVIEW-06).
 - **Client mirrors server validation (strict, decided 2026-11-21):** every validation the server applies is also applied in
   Angular, with the same limits, so a wrong value is shown in the field before any request is sent. The server still
   checks everything. Example: the campus phone rule (`ContactRules.IsValidPhone`) is mirrored in

@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { endsAfterStartValidator } from '../../shared/validation/date-validators';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -37,7 +40,8 @@ interface EventRow {
  */
 @Component({
   selector: 'app-school-events-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent],
+  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './school-events.page.html',
   styleUrl: '../academics/academics.css',
@@ -58,6 +62,10 @@ export class SchoolEventsPage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
 
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
+  protected readonly pickerErrorState = pickerErrorState;
+  protected readonly pickerControl = pickerControl;
   protected readonly range = inject(FormBuilder).nonNullable.group({
     from: [toDateInput(monthRange(new Date()).from), Validators.required],
     to: [toDateInput(monthRange(new Date()).to), Validators.required],

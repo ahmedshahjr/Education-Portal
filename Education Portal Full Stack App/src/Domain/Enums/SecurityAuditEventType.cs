@@ -207,4 +207,42 @@ public enum SecurityAuditEventType
 
     /// <summary>A staff member's salary change was requested, approved or rejected (EDP-52). Never records the amount.</summary>
     StaffSalaryChanged = 71,
+
+    /// <summary>A club was added, changed, or a student was put on or taken off its roster (EDP-62).</summary>
+    ClubChanged = 72,
+
+    /// <summary>An achievement of a student was logged (EDP-62). Never records the remarks.</summary>
+    StudentAchievementRecorded = 73,
+
+    /// <summary>Someone asked for a password reset link. Never records the identifier or the address it was sent to (EDP-51).</summary>
+    PasswordResetRequested = 74,
+
+    /// <summary>A password was reset with an emailed link (EDP-51). Never records the password or the token.</summary>
+    PasswordReset = 75,
+
+    /// <summary>A leave application was approved or rejected (EDP-57). Never records the reason or remarks.</summary>
+    LeaveDecided = 76,
+
+    /// <summary>An employee loan was approved or rejected (EDP-58). Never records the amount or the reason.</summary>
+    EmployeeLoanDecided = 77,
+
+    /// <summary>A teacher was named the homeroom teacher of a section (EDP-63). Records the section's id, never the teacher's name.</summary>
+    HomeroomAssigned = 78,
+
+    /// <summary>A saved attendance register was locked or unlocked (EDP-34). Records the register's id; an unlock's reason is kept in the lock history, not here.</summary>
+    AttendanceRegisterLockChanged = 79,
+
+    /// <summary>A fee invoice was voided (EDP-41). Records the invoice's id, never the reason or the student.</summary>
+    FeeInvoiceVoided = 80,
+
+    /// <summary>A dual-payment sync conflict was resolved (EDP-22). Records the conflict's id and the resolution, never the reason.</summary>
+    SyncConflictResolved = 81,
+
+    /// <summary>An approved payroll run was marked as disbursed (EDP-59). Records the run's id, never the amounts or the bank accounts.</summary>
+    PayrollRunDisbursed = 82,
+    /// <summary>A person's identity number was verified against the document (EDP-27). Never records the number.</summary>
+    IdentityNumberVerified = 83,
+
+    /// <summary>A verified identity number was changed or removed by an administrator or the Principal, with a reason (EDP-27). Records the reason and the masked values only, never the number.</summary>
+    IdentityNumberOverridden = 84,
 }

@@ -71,4 +71,20 @@ public class FeeHead : BaseAuditableEntity, ITenantOwned
     }
 
     public void SetActive(bool isActive) => IsActive = isActive;
+
+    /// <summary>The ledger account that the fees under this head post to (EDP-39). Null means not linked yet.</summary>
+    public int? LedgerAccountId { get; private set; }
+
+    public LedgerAccount? LedgerAccount { get; private set; }
+
+    /// <summary>Links the head to a ledger account of the same school, or clears the link when null.</summary>
+    public void LinkLedgerAccount(int? ledgerAccountId)
+    {
+        if (ledgerAccountId is { } id)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);
+        }
+
+        LedgerAccountId = ledgerAccountId;
+    }
 }

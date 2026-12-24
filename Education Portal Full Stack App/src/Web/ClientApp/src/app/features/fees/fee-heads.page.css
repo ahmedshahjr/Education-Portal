@@ -1,0 +1,26 @@
+.fee-heads__heading {
+  margin-block: 1.5rem 0.5rem;
+}
+
+.fee-heads__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+.fee-heads__status {
+  display: inline-block;
+  padding-inline: 0.5rem;
+  padding-block: 0.125rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+.fee-heads__status--active {
+  background: var(--mm-primary-container);
+}
+
+.fee-heads__status--inactive {
+  background: var(--mm-surface-container-high);
+}

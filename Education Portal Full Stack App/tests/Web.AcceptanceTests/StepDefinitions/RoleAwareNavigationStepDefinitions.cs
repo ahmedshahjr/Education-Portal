@@ -41,6 +41,12 @@ public sealed class RoleAwareNavigationStepDefinitions(IObjectContainer containe
         _school = await SchoolSeeder.CreateSchoolWithTeacherAsync();
     }
 
+    [Given("a school in {string} with a teacher who holds the Teacher role and the Attendance module")]
+    public async Task GivenASchoolWithATeacherAndTheAttendanceModule(string countryName)
+    {
+        _school = await SchoolSeeder.CreateSchoolWithTeacherAsync(withAttendance: true);
+    }
+
     [When("the teacher signs in on the school's domain")]
     public async Task WhenTheTeacherSignsInOnTheSchoolsDomain()
     {

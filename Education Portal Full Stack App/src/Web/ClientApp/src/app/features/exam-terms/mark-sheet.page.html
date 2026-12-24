@@ -1,0 +1,59 @@
+<app-page-header
+  [title]="sheet()?.courseName ?? ''"
+  [subtitle]="sheet() ? statusLabel(sheet()!.status) : ''"
+></app-page-header>
+
+@if (loadError(); as message) {
+  <p class="mm-ac__error" role="alert">{{ message }}</p>
+}
+
+@if (sheet(); as current) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <div class="mm-ac__actions">
+        <a mat-stroked-button [routerLink]="['/exam-terms', termId]" i18n="@@examTerms.backToTerm">Back to the exam term</a>
+        @if (canSubmitSheet()) {
+          <button mat-flat-button type="button" [disabled]="busy()" (click)="submit()" i18n="@@examTerms.submit">Send for review</button>
+        }
+        @if (canReviewSheet()) {
+          <button mat-flat-button type="button" [disabled]="busy()" (click)="approve()" i18n="@@examTerms.approve">Approve</button>
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="startReturn()" i18n="@@examTerms.return">Send back</button>
+        }
+      </div>
+
+      <p i18n="@@examTerms.sheetFacts">
+        Paper date {{ current.paperDate | calendarDate }}, maximum marks {{ current.maximumMarks }}, passing marks {{ current.passingMarks }}.
+      </p>
+
+      @if (current.status === returnedStatus && current.returnRemarks) {
+        <p class="mm-ac__error" role="status">
+          <span i18n="@@examTerms.returnedBecause">Sent back for correction:</span> {{ current.returnRemarks }}
+        </p>
+      }
+
+      @if (returning()) {
+        <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="sendBack()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@examTerms.colRemarks">Remarks for the teacher</mat-label>
+            <textarea matInput formControlName="remarks" rows="3" [maxlength]="remarksMax"></textarea>
+            @if (form.controls.remarks.hasError('required')) {
+              <mat-error i18n="@@examTerms.remarksRequired">Say what must be corrected.</mat-error>
+            }
+          </mat-form-field>
+          <div class="mm-ac__actions">
+            <button mat-stroked-button type="button" (click)="returning.set(false)" i18n="@@examTerms.cancel">Cancel</button>
+            <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@examTerms.sendBackConfirm">Send back</button>
+          </div>
+        </form>
+      }
+
+      @for (message of errors(); track $index) {
+        <p class="mm-ac__error" role="alert">{{ message }}</p>
+      }
+
+      <p i18n="@@examTerms.sheetAverage">Class average {{ current.classAverage ?? '–' }}, pass rate {{ current.passPercentage ?? '–' }}%.</p>
+
+      <app-data-table [data]="current.rows" [columns]="columns" [searchable]="false" [paginated]="false" />
+    </mat-card-content>
+  </mat-card>
+}

@@ -1,0 +1,141 @@
+<app-page-header
+  title="Substitute teachers"
+  i18n-title="@@substitutes.title"
+  subtitle="Lessons whose teacher is on approved leave. A lesson stays uncovered until a free, eligible teacher covers it for that date. The weekly timetable does not change."
+  i18n-subtitle="@@substitutes.subtitle"
+></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="search()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@substitutes.from">From</mat-label>
+        <input matInput [matDatepicker]="fromPicker" [formControl]="pickerControl(form.controls.from)" [errorStateMatcher]="pickerErrorState(form.controls.from)" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+        <mat-datepicker #fromPicker />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@substitutes.to">To</mat-label>
+        <input matInput [matDatepicker]="toPicker" [formControl]="pickerControl(form.controls.to)" [errorStateMatcher]="pickerErrorState(form.controls.to)" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+        <mat-datepicker #toPicker />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@substitutes.campus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          <mat-option value="" i18n="@@substitutes.allCampuses">All campuses</mat-option>
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-checkbox formControlName="uncoveredOnly" i18n="@@substitutes.uncoveredOnly">Uncovered only</mat-checkbox>
+
+      <div class="mm-ac__actions">
+        <button mat-flat-button type="submit" [disabled]="rangeProblem() !== null" i18n="@@substitutes.show">Show lessons</button>
+      </div>
+    </form>
+
+    @switch (rangeProblem()) {
+      @case ('required') {
+        <p class="mm-ac__error" role="alert" i18n="@@substitutes.rangeRequired">Choose both dates.</p>
+      }
+      @case ('order') {
+        <p class="mm-ac__error" role="alert" i18n="@@substitutes.rangeOrder">The end date must be on or after the start date.</p>
+      }
+      @case ('tooLong') {
+        <p class="mm-ac__error" role="alert" i18n="@@substitutes.rangeTooLong">The range can be at most 62 days.</p>
+      }
+    }
+
+    @if (loadError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+
+    <app-data-table
+      [data]="rows()"
+      [columns]="columns()"
+      [loading]="periods() === null"
+      searchPlaceholder="Search lessons..."
+      i18n-searchPlaceholder="@@substitutes.search"
+      emptyTitle="No lessons need cover"
+      i18n-emptyTitle="@@substitutes.empty"
+      emptyDescription="When a teacher's leave is approved, their lessons appear here."
+      i18n-emptyDescription="@@substitutes.emptyDescription"
+    />
+  </mat-card-content>
+</mat-card>
+
+@if (selected(); as lesson) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-ac__heading">
+        <ng-container i18n="@@substitutes.findHeading">Find a substitute</ng-container>
+        <span> · {{ lesson.courseName }} · {{ dateKey(lesson.date) }}</span>
+      </h2>
+      @if (candidates(); as list) {
+        @if (list.length === 0) {
+          <p i18n="@@substitutes.noCandidates">No substitute-eligible teacher is free at this time.</p>
+        }
+        <ul>
+          @for (candidate of list; track candidate.id) {
+            <li>
+              <span>{{ candidate.name }}</span>
+              <span class="mm-ac__muted">{{ candidate.weeklyPeriods }} <ng-container i18n="@@substitutes.weeklyPeriods">lessons a week</ng-container></span>
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="assign(candidate)" i18n="@@substitutes.assign">Assign</button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p i18n="@@substitutes.loading">Loading teachers...</p>
+      }
+      @for (message of errors(); track message) {
+        <p class="mm-ac__error" role="alert">{{ message }}</p>
+      }
+      <div class="mm-ac__actions">
+        <button mat-button type="button" [disabled]="busy()" (click)="closePanel()" i18n="@@common.cancel">Cancel</button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (cancelling(); as lesson) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-ac__heading" i18n="@@substitutes.cancelHeading">Cancel this substitute</h2>
+      <form class="mm-ac__form" (submit)="$event.preventDefault(); confirmCancel()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@substitutes.reason">Reason</mat-label>
+          <input matInput [formControl]="reasonControl" [maxlength]="reasonMax" />
+          @if (reasonControl.hasError('required')) {
+            <mat-error i18n="@@substitutes.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <div class="mm-ac__actions">
+          <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@substitutes.confirmCancel">Cancel substitute</button>
+          <button mat-button type="button" [disabled]="busy()" (click)="closePanel()" i18n="@@substitutes.back">Back</button>
+        </div>
+      </form>
+      @for (message of errors(); track message) {
+        <p class="mm-ac__error" role="alert">{{ message }}</p>
+      }
+    </mat-card-content>
+  </mat-card>
+}
+
+<ng-template #actionsCell let-lesson>
+  <span class="mm-crud-actions">
+    @if (lesson.status === 'Covered') {
+      <button mat-icon-button type="button" [disabled]="busy()" aria-label="Cancel this substitute" i18n-aria-label="@@substitutes.cancelOf" (click)="startCancel(lesson)">
+        <app-icon name="x" [size]="16" />
+      </button>
+    } @else {
+      <button mat-icon-button type="button" [disabled]="busy()" aria-label="Find a substitute for this lesson" i18n-aria-label="@@substitutes.findOf" (click)="openCandidates(lesson)">
+        <app-icon name="user-plus" [size]="16" />
+      </button>
+    }
+  </span>
+</ng-template>

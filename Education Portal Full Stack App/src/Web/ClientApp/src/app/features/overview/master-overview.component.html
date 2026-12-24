@@ -73,6 +73,10 @@
     </div>
   </section>
 
+  @if (schools(); as list) {
+    <app-overview-charts [schools]="list" />
+  }
+
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
       <app-data-table

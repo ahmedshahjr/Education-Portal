@@ -1,0 +1,207 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <mat-form-field appearance="outline" class="fee-concessions__campus">
+      <mat-label i18n="@@fees.campus">Campus</mat-label>
+      <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+        @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (campusId() === null) {
+      <app-empty-state
+        icon="receipt"
+        title="Choose a campus"
+        i18n-title="@@fees.concession.chooseCampus"
+        description="Concessions are kept per campus. Choose one to see its concessions."
+        i18n-description="@@fees.concession.chooseCampusDescription"
+      />
+    } @else if (loadError(); as message) {
+      <app-empty-state icon="alert-triangle" title="Concessions could not be loaded" i18n-title="@@fees.concession.loadError" [description]="message" />
+    } @else {
+      <div class="fee-concessions__filters">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.filterStatus">Status</mat-label>
+          <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@fees.concession.filterAll">All</mat-option>
+            @for (option of statusOptions; track option) {
+              <mat-option [value]="option">{{ statusLabel(option) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.filterYear">Academic year</mat-label>
+          <mat-select [value]="yearFilter()" (selectionChange)="yearFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@fees.concession.filterAll">All</mat-option>
+            @for (year of academicYears(); track year) {
+              <mat-option [value]="year">{{ year }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.filterKind">Concession type</mat-label>
+          <mat-select [value]="kindFilter()" (selectionChange)="kindFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@fees.concession.filterAll">All</mat-option>
+            @for (option of kindOptions; track option) {
+              <mat-option [value]="option">{{ kindLabel(option) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline" class="fee-concessions__decision-reason">
+        <mat-label i18n="@@fees.concession.decisionReason">Reason for approval, rejection or revocation</mat-label>
+        <input matInput [formControl]="decisionReason" [maxlength]="maxReason" required />
+        <mat-error i18n="@@fees.concession.decisionReasonError">Enter the reason before you approve, reject or revoke.</mat-error>
+      </mat-form-field>
+
+      <app-data-table
+        [data]="visibleRows()"
+        [columns]="columns()"
+        [loading]="rows() === null"
+        searchPlaceholder="Search concessions..."
+        i18n-searchPlaceholder="@@fees.concession.search"
+        emptyTitle="No concessions"
+        i18n-emptyTitle="@@fees.concession.none"
+        emptyDescription="Propose the first concession below."
+        i18n-emptyDescription="@@fees.concession.noneDescription"
+      />
+
+      @if (selected(); as row) {
+        <section class="fee-concessions__details" aria-labelledby="concession-details-heading">
+          <div class="fee-concessions__details-head">
+            <h2 id="concession-details-heading" i18n="@@fees.concession.detailsHeading">Concession details</h2>
+            <button mat-stroked-button type="button" (click)="closeDetails()" i18n="@@fees.concession.closeDetails">Close</button>
+          </div>
+          <dl class="fee-concessions__facts">
+            <dt i18n="@@fees.concession.student">Student</dt>
+            <dd>{{ studentName(row.studentId) }}</dd>
+            <dt i18n="@@fees.concession.colCampus">Campus</dt>
+            <dd>{{ campusName(row.campusId) }}</dd>
+            <dt i18n="@@fees.concession.colYear">Academic year</dt>
+            <dd>{{ row.academicYear }}</dd>
+            <dt i18n="@@fees.concession.kind">Kind</dt>
+            <dd>{{ kindLabel(row.kind) }}</dd>
+            <dt i18n="@@fees.concession.discount">Discount</dt>
+            <dd>{{ discountText(row) }}</dd>
+            <dt i18n="@@fees.concession.heads">Applicable heads</dt>
+            <dd>{{ headsText(row) }}</dd>
+            <dt i18n="@@fees.concession.statusColumn">Status</dt>
+            <dd>{{ statusLabel(row.status) }}</dd>
+          </dl>
+
+          <h3 i18n="@@fees.concession.siblingHeading">Household</h3>
+          @if (siblingRank(); as rank) {
+            <p i18n="@@fees.concession.siblingRank">This student is sibling {{ rank.rank }} of {{ rank.householdSize }} in the household.</p>
+          } @else {
+            <p i18n="@@fees.concession.siblingLoading">Reading the household…</p>
+          }
+
+          <h3 i18n="@@fees.concession.previewHeading">Discount preview</h3>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@fees.concession.previewFee">Fee to preview</mat-label>
+            <input matInput type="number" min="0" [formControl]="sampleFee" />
+          </mat-form-field>
+          <p class="fee-concessions__preview" i18n="@@fees.concession.previewResult">The concession takes {{ previewDiscount() }} off this fee.</p>
+
+          <h3 i18n="@@fees.concession.justificationHeading">Justification</h3>
+          <p>{{ row.reason }}</p>
+
+          <h3 i18n="@@fees.concession.historyHeading">Approval history</h3>
+          <ul class="fee-concessions__history">
+            <li i18n="@@fees.concession.historyProposed">Proposed by {{ row.proposedBy }}</li>
+            @if (row.decisionBy) {
+              <li i18n="@@fees.concession.historyDecided">Latest decision by {{ row.decisionBy }}: {{ row.decisionReason }}</li>
+            } @else {
+              <li i18n="@@fees.concession.historyNoDecision">No decision yet.</li>
+            }
+          </ul>
+          <p class="fee-concessions__note" i18n="@@fees.concession.historyNote">The list keeps the latest decision only.</p>
+        </section>
+      }
+
+      <ng-template #statusCell let-row>
+        <span [class]="'fee-concessions__status fee-concessions__status--' + row.status.toLowerCase()">
+          {{ statusLabel(row.status) }}
+        </span>
+      </ng-template>
+
+      <ng-template #actionsCell let-row>
+        <button mat-stroked-button type="button" (click)="open(row)" i18n="@@fees.concession.details">Details</button>
+        @if (row.status === pendingStatus) {
+          <button mat-stroked-button type="button" (click)="decide(row, approveDecision)" i18n="@@fees.concession.approve">Approve</button>
+          <button mat-stroked-button type="button" (click)="decide(row, rejectDecision)" i18n="@@fees.concession.reject">Reject</button>
+        } @else if (row.status === approvedStatus) {
+          <button mat-stroked-button type="button" (click)="revoke(row)" i18n="@@fees.concession.revoke">Revoke</button>
+        }
+      </ng-template>
+
+      <h2 class="fee-concessions__heading" i18n="@@fees.concession.proposeHeading">Propose a concession</h2>
+      <form class="fee-concessions__form" [formGroup]="form" (ngSubmit)="propose()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.studentLabel">Student</mat-label>
+          <mat-select formControlName="studentId">
+            @for (student of studentOptions(); track student.id) {
+              <mat-option [value]="student.id">{{ student.firstName }} {{ student.lastName }} ({{ student.classApplied }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.academicYear">Academic year</mat-label>
+          <input matInput formControlName="academicYear" [maxlength]="maxAcademicYear" required placeholder="2026-27" />
+          <mat-error i18n="@@fees.concession.academicYearError">Enter an academic year up to 9 characters, such as 2026-27.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.kind">Kind</mat-label>
+          <mat-select formControlName="kind">
+            @for (option of kindOptions; track option) {
+              <mat-option [value]="option">{{ kindLabel(option) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="fee-concessions__heads">
+          <mat-label i18n="@@fees.concession.feeHeads">Applicable fee heads</mat-label>
+          <mat-select formControlName="feeHeadIds" multiple>
+            @for (head of feeHeads(); track head.id) {
+              <mat-option [value]="head.id">{{ head.code }} · {{ head.name }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint i18n="@@fees.concession.feeHeadsHint">Leave empty to apply to every fee head.</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.discountType">Discount type</mat-label>
+          <mat-select formControlName="discountType">
+            @for (option of discountOptions; track option) {
+              <mat-option [value]="option">{{ discountLabel(option) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.value">Value</mat-label>
+          <input matInput type="number" formControlName="value" min="0.01" required />
+          <mat-error i18n="@@fees.concession.valueError">Enter a value above zero, up to 100 for a percentage.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.validFrom">Valid from</mat-label>
+          <input matInput [matDatepicker]="fromPicker" formControlName="validFrom" required />
+          <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+          <mat-datepicker #fromPicker />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.concession.validTo">Valid to</mat-label>
+          <input matInput [matDatepicker]="toPicker" formControlName="validTo" required />
+          <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+          <mat-datepicker #toPicker />
+          <mat-error i18n="@@fees.concession.datesError">The end date cannot be before the start date.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="fee-concessions__reason">
+          <mat-label i18n="@@fees.concession.reason">Reason</mat-label>
+          <input matInput formControlName="reason" [maxlength]="maxReason" required />
+          <mat-error i18n="@@fees.concession.reasonError">Enter a reason up to the length limit.</mat-error>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@fees.concession.propose">Propose concession</button>
+      </form>
+    }
+  </mat-card-content>
+</mat-card>

@@ -1,8 +1,43 @@
+<div class="mm-kpi-toolbar">
+  <app-campus-filter [campuses]="campuses()" (selected)="choose($event)" />
+  <mat-form-field appearance="outline" class="mm-kpi-period">
+    <mat-label i18n="@@dashboard.kpi.viewLabel">Card set</mat-label>
+    <mat-select [value]="view()" (valueChange)="chooseView($event)">
+      @for (option of viewOptions; track option) {
+        <mat-option [value]="option">{{ viewLabel(option) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="mm-kpi-period">
+    <mat-label i18n="@@dashboard.kpi.periodFrom">From</mat-label>
+    <input matInput [matDatepicker]="fromPicker" [value]="from()" (dateChange)="choosePeriod($event.value, to())" />
+    <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+    <mat-datepicker #fromPicker />
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="mm-kpi-period">
+    <mat-label i18n="@@dashboard.kpi.periodTo">To</mat-label>
+    <input matInput [matDatepicker]="toPicker" [value]="to()" (dateChange)="choosePeriod(from(), $event.value)" />
+    <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+    <mat-datepicker #toPicker />
+  </mat-form-field>
+  @if (from() || to()) {
+    <button mat-button type="button" (click)="choosePeriod(null, null)" i18n="@@dashboard.kpi.periodClear">Clear period</button>
+  }
+  @if (!isEmpty() && cards() !== null) {
+    <button mat-stroked-button type="button" (click)="exportCsv()" i18n="@@dashboard.kpi.export">Export CSV</button>
+    <button mat-stroked-button type="button" (click)="exportPdf()" i18n="@@dashboard.kpi.exportPdf">Export PDF</button>
+  }
+</div>
+
+@if (!periodValid()) {
+  <p class="mm-kpi-error" role="alert" i18n="@@dashboard.kpi.periodInvalid">The period ends before it starts. Choose an end date on or after the start date.</p>
+}
+
 @if (failed()) {
   <p class="mm-kpi-error" role="alert" i18n="@@dashboard.kpi.loadFailed">The dashboard could not be loaded. Try again later.</p>
 } @else if (cards() === null) {
   <p class="mm-kpi-loading" i18n="@@dashboard.kpi.loading">Loading the dashboard…</p>
-} @else if (cards()!.length === 0) {
+} @else if (isEmpty()) {
   <p class="mm-kpi-empty" i18n="@@dashboard.kpi.empty">There are no dashboard figures for your modules and campuses yet.</p>
 } @else {
   <div class="mm-kpi-grid">
@@ -20,6 +55,22 @@
                 </li>
               }
             </ul>
+          }
+          @if (drillDown(card); as link) {
+            <a mat-button [routerLink]="link" [queryParams]="campusQuery()" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+    @for (money of moneyCards(); track money.key) {
+      <mat-card class="mm-card mm-kpi-card">
+        <mat-card-content>
+          <p class="mm-kpi-label">{{ label(money) }}</p>
+          @for (total of money.totals; track total.currencyCode) {
+            <p class="mm-kpi-value">{{ total.amount | currency: total.currencyCode }}</p>
+          }
+          @if (drillDown(money); as link) {
+            <a mat-button [routerLink]="link" [queryParams]="campusQuery()" class="mm-kpi-open" i18n="@@dashboard.kpi.open">Open</a>
           }
         </mat-card-content>
       </mat-card>

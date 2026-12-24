@@ -1,3 +1,12 @@
+.mm-my-children__switcher {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.mm-my-children__tab {
+  padding-block: var(--mm-space-3);
+}
+
 .mm-my-children__list {
   list-style: none;
   margin: 0;
@@ -5,7 +14,99 @@
 }
 
 .mm-my-children__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--mm-space-2);
   padding-block: var(--mm-space-2);
   border-bottom: 1px solid var(--mm-border-color);
   font-weight: 600;
+}
+
+.mm-my-children__meta {
+  font-weight: 400;
+  color: var(--mm-text-muted, inherit);
+}
+
+.mm-my-children__heading {
+  margin-block: var(--mm-space-3) var(--mm-space-1);
+  font-weight: 600;
+}
+
+.mm-my-children__row--sub {
+  padding-inline-start: var(--mm-space-4);
+  font-weight: 400;
+}
+
+.mm-my-children__leave {
+  display: grid;
+  gap: 0.25rem;
+  max-inline-size: 36rem;
+}
+
+.mm-my-children__heading {
+  margin: 0 0 0.5rem;
+}
+
+.mm-my-children__error {
+  color: var(--mm-error);
+}
+
+.mm-my-children__sent {
+  color: var(--mm-primary);
+}
+
+.mm-my-children__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-3);
+  margin-block: var(--mm-space-2);
+}
+
+.mm-my-children__stat {
+  display: grid;
+  gap: 0.125rem;
+  min-inline-size: 9rem;
+  padding: var(--mm-space-2) var(--mm-space-3);
+  border: 1px solid var(--mm-border-color);
+  border-radius: 0.5rem;
+}
+
+.mm-my-children__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-2);
+}
+
+.mm-my-children__badge {
+  align-self: center;
+  padding-inline: 0.5rem;
+  padding-block: 0.125rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--mm-surface-variant);
+}
+
+.mm-my-children__badge--overdue {
+  color: var(--mm-error);
+}
+
+.mm-my-children__badge--paid {
+  color: var(--mm-primary);
+}
+
+.mm-my-children__detail {
+  margin-block: var(--mm-space-3);
+  padding: var(--mm-space-3);
+  border: 1px solid var(--mm-border-color);
+  border-radius: 0.5rem;
+}
+
+.mm-my-children__household {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin-block-end: 16px;
 }

@@ -6,6 +6,7 @@ using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Accounting.Queries.GetJournalVoucher;
 using EducationPortal.Application.Accounting.Queries.GetJournalVouchers;
 using EducationPortal.Application.Accounting.Queries.GetLedgerAccounts;
+using EducationPortal.Application.Modules.Commands.UpdateModule;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
@@ -62,6 +63,32 @@ public class JournalVoucherTests : TestBase
         detail.Lines.Count.ShouldBe(2);
         detail.Lines.Sum(l => l.Debit).ShouldBe(detail.Lines.Sum(l => l.Credit));
         detail.Lines.Single(l => l.AccountCode == "5101").Debit.ShouldBe(500m);
+    }
+
+    [Test]
+    public async Task ShouldShowTheNetBalanceOfEachAccountFromTheVouchersPosted()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Balances", "journal-balances.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+
+        await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = VoucherDate,
+            Narration = "Electricity for November",
+            Lines = [Line(accounts["5101"], debit: 500), Line(accounts["1101"], credit: 500)],
+        });
+
+        var rows = await TestApp.SendAsync<IReadOnlyList<LedgerAccountDto>>(new GetLedgerAccountsQuery());
+        rows.Single(a => a.Code == "5101").Balance.ShouldBe(500m);
+        rows.Single(a => a.Code == "1101").Balance.ShouldBe(-500m);
+        rows.Single(a => a.Code == "4101").Balance.ShouldBe(0m);
     }
 
     [Test]
@@ -123,7 +150,13 @@ public class JournalVoucherTests : TestBase
         detail.Voucher.ReversesId.ShouldBe(original);
         detail.Lines.Single(l => l.AccountCode == "5101").Credit.ShouldBe(300m);
         detail.Lines.Single(l => l.AccountCode == "1101").Debit.ShouldBe(300m);
-        (await TestApp.SendAsync<JournalVoucherDetailDto>(new GetJournalVoucherQuery { VoucherId = original })).Voucher.Status.ShouldBe(JournalStatus.Reversed);
+        detail.Audit.ReversalReason.ShouldBe("Typing error");
+        detail.Audit.PostedAt.ShouldBeGreaterThan(DateTimeOffset.MinValue);
+        var originalDetail = await TestApp.SendAsync<JournalVoucherDetailDto>(new GetJournalVoucherQuery { VoucherId = original });
+        originalDetail.Voucher.Status.ShouldBe(JournalStatus.Reversed);
+        originalDetail.Audit.ReversedByVoucherId.ShouldBe(reversal);
+        originalDetail.Audit.ReversedByNumber.ShouldBe(detail.Voucher.Number);
+        originalDetail.Audit.ReversalReason.ShouldBeNull();
 
         // A posted voucher is reversed once only.
         (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new ReverseJournalVoucherCommand
@@ -186,9 +219,16 @@ public class JournalVoucherTests : TestBase
         (await TestApp.SendAsync<IReadOnlyList<JournalVoucherDto>>(new GetJournalVouchersQuery())).ShouldBeEmpty();
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetJournalVoucherQuery { VoucherId = voucher }));
 
-        var plain = await TestApp.AddSchoolAsync("Journal Plain", "journal-plain.localhost");
-        TestApp.UseTenant(plain.Id);
+        // Accounting is a Core module, so every school has it and no school can switch it off for itself. The master switches the
+        // module off for every school (the catalogue's Active switch), and it is refused everywhere until the master switches it on.
+        TestApp.UseTenant(TestApp.MasterSchoolId, isMaster: true);
+        await TestApp.SendAsync(new UpdateModuleCommand { Code = ModuleCode.Accounting, Name = "Accounting", Description = "Chart of accounts, journal vouchers, the general ledger and financial statements.", IsCore = true, SortOrder = 80, IsDefaultEnabled = true, IsActive = false });
+        TestApp.UseTenant(two.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new GetJournalVouchersQuery()));
+        TestApp.UseTenant(TestApp.MasterSchoolId, isMaster: true);
+        await TestApp.SendAsync(new UpdateModuleCommand { Code = ModuleCode.Accounting, Name = "Accounting", Description = "Chart of accounts, journal vouchers, the general ledger and financial statements.", IsCore = true, SortOrder = 80, IsDefaultEnabled = true, IsActive = true });
+        TestApp.UseTenant(two.Id);
+        await TestApp.SendAsync(new GetJournalVouchersQuery());
     }
 
     [Test]

@@ -5,7 +5,10 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
+using EducationPortal.Application.Households.Common;
 using EducationPortal.Application.StudentImport.Common;
+using EducationPortal.Application.Common.Identity;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -49,6 +52,7 @@ public class CommitStudentImportCommandHandler
     private readonly IFieldEncryptor _encryptor;
     private readonly ISecurityAuditLog _auditLog;
     private readonly TimeProvider _timeProvider;
+    private readonly SiblingHouseholdFinder _siblings;
 
     public CommitStudentImportCommandHandler(
         IApplicationDbContext context,
@@ -57,7 +61,8 @@ public class CommitStudentImportCommandHandler
         IStudentWorkbook workbook,
         IFieldEncryptor encryptor,
         ISecurityAuditLog auditLog,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        SiblingHouseholdFinder siblings)
     {
         _context = context;
         _tenant = tenant;
@@ -66,6 +71,7 @@ public class CommitStudentImportCommandHandler
         _encryptor = encryptor;
         _auditLog = auditLog;
         _timeProvider = timeProvider;
+        _siblings = siblings;
     }
 
     public async Task<StudentImportCommitDto> Handle(CommitStudentImportCommand request, CancellationToken cancellationToken)
@@ -73,6 +79,7 @@ public class CommitStudentImportCommandHandler
         var schoolId = _tenant.SchoolId;
         var campusId = await _context.Campuses.ResolveIdAsync(request.CampusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campusId, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, campusId, DataLockSection.StudentsJoining, DataLockRules.Today(_timeProvider), cancellationToken);
 
         var rows = _workbook.ReadRows(request.Content);
         var plan = await StudentImportPlanner.PlanAsync(_context, schoolId, campusId, rows, _timeProvider, cancellationToken);
@@ -92,6 +99,7 @@ public class CommitStudentImportCommandHandler
 
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
         var people = new List<(PlannedStudent Planned, UserDetails Person, StudentProfile Profile)>();
+        var householdsLinked = 0;
         foreach (var planned in plan.Students)
         {
             var a = planned.Admission;
@@ -101,9 +109,19 @@ public class CommitStudentImportCommandHandler
                 new StudentAdmissionDetails(a.DateOfBirth, a.Gender, a.FatherName, a.Nationality, a.Address, a.City, a.ClassApplied, a.PreviousSchool, a.GuardianPhone, a.AdmissionDate),
                 today);
 
+            // A sibling of this school with the same guardian phone brings the child into its household, as the admission form
+            // does (EDP-31). Only households saved before this import are matched; siblings in the same file are not linked.
+            var siblingHouseholds = await _siblings.MatchingHouseholdIdsAsync(a.GuardianPhone, excludeProfileId: null, cancellationToken);
+            if (siblingHouseholds is [var householdId])
+            {
+                var household = await _context.Households.FirstAsync(h => h.Id == householdId, cancellationToken);
+                profile.AssignToHousehold(household, SiblingHouseholdFinder.AutoLinkReason);
+                householdsLinked++;
+            }
+
             if (planned.Identity is { } identity)
             {
-                profile.RecordIdentityDocument(identity.Type, await _encryptor.EncryptAsync(identity.Number, cancellationToken));
+                profile.RecordIdentityDocument(identity.Type, await _encryptor.EncryptAsync(identity.Number, cancellationToken), IdentityNumberMask.Mask(identity.Number));
             }
 
             people.Add((planned, person, profile));
@@ -132,7 +150,7 @@ public class CommitStudentImportCommandHandler
                 targetType: "StudentImport",
                 targetId: batch.PublicId.ToString("D", CultureInfo.InvariantCulture));
 
-            return new StudentImportCommitDto(batch.PublicId, people.Count);
+            return new StudentImportCommitDto(batch.PublicId, people.Count, householdsLinked, people.Count);
         }, cancellationToken);
     }
 }

@@ -17,15 +17,58 @@ public class CourseConfiguration : IEntityTypeConfiguration<Course>
     }
 }
 
+public class SectionConfiguration : IEntityTypeConfiguration<Section>
+{
+    public void Configure(EntityTypeBuilder<Section> builder)
+    {
+        builder.Property(s => s.Name).IsRequired().HasMaxLength(Section.NameMaxLength);
+        builder.HasOne<ClassOffering>().WithMany().HasForeignKey(s => s.ClassOfferingId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(s => s.CampusId).OnDelete(DeleteBehavior.Restrict);
+
+        // A name is used once per class offering in the school.
+        builder.HasIndex(s => new { s.SchoolId, s.ClassOfferingId, s.Name }).IsUnique();
+    }
+}
+
+public class TeacherSectionAssignmentConfiguration : IEntityTypeConfiguration<TeacherSectionAssignment>
+{
+    public void Configure(EntityTypeBuilder<TeacherSectionAssignment> builder)
+    {
+        builder.HasOne<Section>().WithMany().HasForeignKey(a => a.SectionId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(a => a.TeacherUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // A teacher is assigned to a section once.
+        builder.HasIndex(a => new { a.SchoolId, a.SectionId, a.TeacherUserDetailsId }).IsUnique();
+    }
+}
+
+public class SectionStudentConfiguration : IEntityTypeConfiguration<SectionStudent>
+{
+    public void Configure(EntityTypeBuilder<SectionStudent> builder)
+    {
+        builder.HasOne<Section>().WithMany().HasForeignKey(s => s.SectionId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(s => s.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // A student is in a section once.
+        builder.HasIndex(s => new { s.SchoolId, s.SectionId, s.StudentUserDetailsId }).IsUnique();
+    }
+}
+
 public class EnrolmentConfiguration : IEntityTypeConfiguration<Enrolment>
 {
     public void Configure(EntityTypeBuilder<Enrolment> builder)
     {
         builder.HasOne<UserDetails>().WithMany().HasForeignKey(e => e.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ClassOffering>().WithMany().HasForeignKey(e => e.ClassOfferingId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Enrolment>().WithMany().HasForeignKey(e => e.PreviousEnrolmentId).OnDelete(DeleteBehavior.Restrict);
 
         // A student is enrolled in a class once.
         builder.HasIndex(e => new { e.SchoolId, e.StudentUserDetailsId, e.ClassOfferingId }).IsUnique();
+
+        builder.Property(e => e.RollNumber).HasMaxLength(Enrolment.RollNumberMaxLength);
+
+        // A roll number is unique within its class. Students without one do not take part.
+        builder.HasIndex(e => new { e.ClassOfferingId, e.RollNumber }).IsUnique().HasFilter("\"RollNumber\" IS NOT NULL");
     }
 }
 

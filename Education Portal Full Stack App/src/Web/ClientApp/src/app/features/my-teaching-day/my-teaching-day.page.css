@@ -1,0 +1,37 @@
+.mm-my-day__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mm-my-day__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: baseline;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--mm-outline-variant);
+}
+
+.mm-my-day__time {
+  min-inline-size: 120px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-my-day__course {
+  font-weight: 600;
+}
+
+.mm-my-day__room {
+  color: var(--mm-on-surface-variant);
+}
+
+.mm-my-day__heading {
+  margin: 0 0 12px;
+  font-size: 1.125rem;
+}
+
+.mm-my-day__remarks {
+  color: var(--mm-on-surface-variant, inherit);
+  font-style: italic;
+}

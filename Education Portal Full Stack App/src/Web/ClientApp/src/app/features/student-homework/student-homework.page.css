@@ -1,0 +1,47 @@
+.student-homework__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.student-homework__table th,
+.student-homework__table td {
+  padding-block: var(--mm-space-2, 8px);
+  padding-inline: var(--mm-space-2, 8px);
+  border-block-end: 1px solid var(--mm-border);
+  vertical-align: top;
+}
+
+.student-homework__caption {
+  caption-side: top;
+  text-align: start;
+  padding-block-end: var(--mm-space-2, 8px);
+}
+
+.student-homework__title {
+  display: block;
+  font-weight: 600;
+}
+
+.student-homework__instructions {
+  display: block;
+  margin-block-start: var(--mm-space-1, 4px);
+  color: var(--mm-text-secondary);
+}
+
+.student-homework__error {
+  color: var(--mm-error);
+  margin-block-end: var(--mm-space-2, 8px);
+}
+
+.student-homework__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mm-space-2, 8px);
+  margin-block-start: var(--mm-space-2, 8px);
+}
+
+.student-homework__uploading {
+  color: var(--mm-text-secondary);
+}

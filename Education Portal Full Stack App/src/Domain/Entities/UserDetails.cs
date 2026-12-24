@@ -16,6 +16,11 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
     /// <summary>Room for the encrypted identity number (the envelope of the field encryption, EDP-4).</summary>
     public const int IdentityNumberEncryptedMaxLength = 128;
 
+    public const int IdentityNumberMaskedMaxLength = 32;
+
+    /// <summary>Room for the id of the user who verified the number (an Identity user id).</summary>
+    public const int IdentityVerifiedByMaxLength = 450;
+
     private UserDetails()
     {
         // For EF Core.
@@ -128,8 +133,49 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
     /// <summary>The encrypted number of <see cref="IdentityDocument"/>. Never stored in plain text (EDP-4).</summary>
     public string? IdentityNumberEncrypted { get; private set; }
 
-    /// <summary>Records the identity document and its already encrypted number. Both are set, or both are cleared.</summary>
-    public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber)
+    /// <summary>The number as readers without the Unmask right see it (EDP-27), for example <c>******1234</c>.</summary>
+    public string? IdentityNumberMasked { get; private set; }
+
+    /// <summary>When the identity number was checked against the document (UTC). Null when it is not verified (EDP-27).</summary>
+    public DateTimeOffset? IdentityVerifiedAt { get; private set; }
+
+    /// <summary>The id of the user who verified the number. Never the number itself.</summary>
+    public string? IdentityVerifiedBy { get; private set; }
+
+    /// <summary>True once a user has verified the stored number. A verified number is read-only (EDP-27).</summary>
+    public bool IsIdentityNumberVerified => IdentityVerifiedAt is not null;
+
+    /// <summary>The student's admission number, <c>ADM-CCCC-YYYY-NNNN</c>, set once when the student is admitted (EDP-29). Null for staff and for students who were not admitted through an enquiry.</summary>
+    public string? AdmissionNumber { get; private set; }
+
+    /// <summary>Sets the admission number of a student. It is set once, and only for a student who is not deleted.</summary>
+    public void AssignAdmissionNumber(string number)
+    {
+        if (IsDeleted)
+        {
+            throw new InvalidOperationException("A deleted person cannot be changed.");
+        }
+
+        if (UserType != UserType.Student)
+        {
+            throw new InvalidOperationException("Only a student has an admission number.");
+        }
+
+        if (AdmissionNumber is not null)
+        {
+            throw new InvalidOperationException("A student already has an admission number.");
+        }
+
+        if (!StudentAdmissionNumber.IsValid(number))
+        {
+            throw new ArgumentException("A student admission number has the form ADM-CCCC-YYYY-NNNN.", nameof(number));
+        }
+
+        AdmissionNumber = number;
+    }
+
+    /// <summary>Records the identity document, its already encrypted number and its masked form. All three are set together. A new number is not verified.</summary>
+    public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber, string maskedNumber)
     {
         if (IsDeleted)
         {
@@ -137,14 +183,43 @@ public class UserDetails : BaseSoftDeletableEntity, ITenantOwned
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(encryptedNumber);
+        ArgumentException.ThrowIfNullOrWhiteSpace(maskedNumber);
         IdentityDocument = document;
         IdentityNumberEncrypted = encryptedNumber;
+        IdentityNumberMasked = maskedNumber;
+        ClearIdentityVerification();
     }
 
-    /// <summary>Removes the identity document of the person.</summary>
+    /// <summary>Marks the stored identity number as verified by the given user, at the given UTC time (EDP-27).</summary>
+    public void VerifyIdentityNumber(string verifiedBy, DateTimeOffset verifiedAt)
+    {
+        if (IsDeleted)
+        {
+            throw new InvalidOperationException("A deleted person cannot be changed.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(verifiedBy);
+        if (IdentityNumberEncrypted is null)
+        {
+            throw new InvalidOperationException("The person has no identity number to verify.");
+        }
+
+        IdentityVerifiedAt = verifiedAt;
+        IdentityVerifiedBy = verifiedBy;
+    }
+
+    /// <summary>Removes the identity document of the person, and its verification with it.</summary>
     public void ClearIdentityDocument()
     {
         IdentityDocument = null;
         IdentityNumberEncrypted = null;
+        IdentityNumberMasked = null;
+        ClearIdentityVerification();
+    }
+
+    private void ClearIdentityVerification()
+    {
+        IdentityVerifiedAt = null;
+        IdentityVerifiedBy = null;
     }
 }

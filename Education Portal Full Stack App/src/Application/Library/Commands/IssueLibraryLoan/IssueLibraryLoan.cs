@@ -2,9 +2,11 @@ using Ardalis.GuardClauses;
 using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Library.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -63,6 +65,7 @@ public class IssueLibraryLoanCommandHandler
     {
         var campusId = await _context.Campuses.ResolveIdAsync(request.CampusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Library, AccessRight.Edit, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, campusId, DataLockSection.LibraryCirculation, DataLockRules.Today(_timeProvider), cancellationToken);
 
         var barcode = request.Barcode.Trim();
         var copy = await _context.LibraryBookCopies.FirstOrDefaultAsync(c => c.CampusId == campusId && c.Barcode == barcode, cancellationToken)
@@ -76,7 +79,8 @@ public class IssueLibraryLoanCommandHandler
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
 
         var openLoans = await _context.LibraryLoans.Where(l => l.BorrowerUserDetailsId == borrowerId && l.ReturnDate == null).ToListAsync(cancellationToken);
-        if (openLoans.Count >= LibraryRules.MaxLoansFor(request.BorrowerType))
+        var settings = await LibrarySettingsLookup.ForSchoolAsync(_context, copy.SchoolId, cancellationToken);
+        if (openLoans.Count >= settings.MaxLoansFor(request.BorrowerType))
         {
             throw Refuse(nameof(request.BorrowerId), ValidationMessages.LibraryLoanLimitReached);
         }
@@ -87,7 +91,7 @@ public class IssueLibraryLoanCommandHandler
         }
 
         copy.Issue();
-        _context.LibraryLoans.Add(LibraryLoan.Open(copy.SchoolId, campusId, copy.Id, borrowerId, request.BorrowerType, today));
+        _context.LibraryLoans.Add(LibraryLoan.Open(copy.SchoolId, campusId, copy.Id, borrowerId, request.BorrowerType, today, settings.LoanDays));
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(

@@ -1,30 +1,46 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { EnquiryDetailComponent } from './enquiry-detail/enquiry-detail.component';
+import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { saveDownload } from '../../shared/files/save-file';
 import { phoneValidator, PHONE_MAX_LENGTH } from '../../shared/validation/contact-validators';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AdmissionEnquiryDto,
   AdmissionsClient,
+  ClassLevel,
   ApproveAndEnrolEnquiryCommand,
+  ChangeEnquiryStatusCommand,
   ClassOfferingDto,
+  ClassWaitlistEntryDto,
   ClassOfferingsClient,
   CreateAdmissionEnquiryCommand,
   EnquiryChannel,
+  EnquiryDocumentsClient,
+  EnquiryDocumentStatusDto,
+  ProvisionalEnrolmentDto,
+  ProvisionalEnrolmentsClient,
   EnquiryStatus,
+  JoinClassWaitlistCommand,
 } from '../../web-api-client';
 
 /** The limits the server checks (AdmissionEnquiry), repeated here so the form says what is wrong before it is sent. */
 export const ENQUIRY_NAME_MAX_LENGTH = 100;
 export const ENQUIRY_MESSAGE_MAX_LENGTH = 1000;
+
+/** The limit of the reason given when an enquiry is closed (AdmissionEnquiry.ClosingReasonMaxLength). */
+export const ENQUIRY_CLOSING_REASON_MAX_LENGTH = 500;
 
 /** The name limit of a student's person record (UserDetails), repeated here for the enrol form. */
 export const STUDENT_NAME_MAX_LENGTH = 100;
@@ -37,15 +53,25 @@ interface EnquiryRow {
   readonly phone: string;
   readonly channel: string;
   readonly status: string;
+  readonly code: string;
+  readonly level: string;
+  readonly nextFollowUpAt: Date | undefined;
+  readonly enquiry: AdmissionEnquiryDto;
 }
 
 /**
  * The admission enquiries of the selected campus (Admissions module, T-006.1). Staff record an enquiry taken by phone or in
  * person and see the ones already on the campus. Only the server decides rights; this page hides what the user cannot do.
  */
+/** A yyyy-MM-dd value as a local date, which the generated client writes back as the same calendar day. */
+const localDate = (key: string): Date => {
+  const [year = 0, month = 1, day = 1] = key.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
 @Component({
   selector: 'app-admissions-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, EnquiryDetailComponent, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admissions.page.html',
   styleUrl: './admissions.css',
@@ -54,6 +80,8 @@ export class AdmissionsPage implements OnInit {
   private readonly client = inject(AdmissionsClient);
   private readonly toast = inject(ToastService);
   private readonly offeringsClient = inject(ClassOfferingsClient);
+  private readonly documentsClient = inject(EnquiryDocumentsClient);
+  private readonly provisionalClient = inject(ProvisionalEnrolmentsClient);
   protected readonly campusScope = inject(CampusScopeService);
 
   protected readonly childMax = ENQUIRY_NAME_MAX_LENGTH;
@@ -73,10 +101,23 @@ export class AdmissionsPage implements OnInit {
   protected readonly enrolForm = inject(FormBuilder).nonNullable.group({
     enquiryId: ['', Validators.required],
     classOfferingId: ['', Validators.required],
+    waitlistClassId: [''],
     firstName: ['', [Validators.required, Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
     middleName: ['', [Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
     lastName: ['', [Validators.required, Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
+    /** The deadline for missing non-critical documents, as yyyy-MM-dd. Required only while such a document is missing (EDP-29). */
+    provisionalUntil: [''],
   });
+
+  /** Checklist documents the picked enquiry has not received. A missing critical one refuses the enrolment. */
+  protected readonly missingCritical = signal<readonly string[]>([]);
+  /** Missing non-critical documents: the child is enrolled as provisional with a deadline. */
+  protected readonly missingOptional = signal<readonly string[]>([]);
+  protected readonly provisionalRequired = computed(() => this.missingOptional().length > 0);
+  /** Today as yyyy-MM-dd in UTC, the server's day. A deadline must be after it. */
+  protected readonly todayKey = new Date().toISOString().slice(0, 10);
+  /** The earliest deadline: tomorrow in UTC. */
+  protected readonly minDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   protected readonly enquiries = signal<readonly AdmissionEnquiryDto[]>([]);
   /** Enquiries that can still be approved: not yet enrolled and not closed. */
@@ -84,7 +125,23 @@ export class AdmissionsPage implements OnInit {
     this.enquiries().filter((e) => e.status !== EnquiryStatus.Enrolled && e.status !== EnquiryStatus.Closed),
   );
   protected readonly offerings = signal<readonly ClassOfferingDto[]>([]);
+  /** Full classes on the enquiry's campus, which a child can join the waitlist of (EDP-29). */
+  protected readonly fullOfferings = signal<readonly ClassOfferingDto[]>([]);
+  /** The children waiting for the chosen full class, in line order. */
+  protected readonly waitlist = signal<readonly ClassWaitlistEntryDto[]>([]);
+  protected readonly rejectMax = ENQUIRY_CLOSING_REASON_MAX_LENGTH;
+
+  protected readonly rejectForm = inject(FormBuilder).nonNullable.group({
+    enquiryId: ['', Validators.required],
+    reason: ['', [Validators.required, Validators.maxLength(ENQUIRY_CLOSING_REASON_MAX_LENGTH)]],
+  });
+
+  protected readonly rejecting = signal(false);
+  protected readonly rejectBusy = signal(false);
+  protected readonly rejectErrors = signal<readonly string[]>([]);
   protected readonly enrolling = signal(false);
+  /** The errors of the open panel, whichever it is. */
+  protected readonly panelErrors = computed(() => (this.rejecting() ? this.rejectErrors() : this.enrolErrors()));
   protected readonly enrolBusy = signal(false);
   protected readonly enrolErrors = signal<readonly string[]>([]);
   protected readonly busy = signal(false);
@@ -100,26 +157,127 @@ export class AdmissionsPage implements OnInit {
       phone: e.phone,
       channel: e.channel,
       status: e.status,
+      code: e.code,
+      level: e.level ? String(e.level) : '',
+      nextFollowUpAt: e.nextFollowUpAt,
+      enquiry: e,
     })),
   );
 
-  protected readonly columns: DataTableColumn<EnquiryRow>[] = [
+  /** The enquiry whose detail is open below the table (EDP-28). */
+  protected readonly selected = signal<AdmissionEnquiryDto | null>(null);
+  /** The open detail as a list, so the detail component is rebuilt for each enquiry picked. */
+  protected readonly selectedList = computed(() => (this.selected() ? [this.selected()!] : []));
+
+  /** The filters of the enquiries table (EDP-28). Every filter is optional, and the server applies them together. */
+  protected readonly filterForm = inject(FormBuilder).nonNullable.group({
+    level: ['' as ClassLevel | ''],
+    status: ['' as EnquiryStatus | ''],
+    channel: ['' as EnquiryChannel | ''],
+    from: [''],
+    to: [''],
+  });
+  /** The end of the submitted-date range is before its start. The server refuses it, so the form says so first. */
+  protected readonly rangeInvalid = signal(false);
+  protected readonly levels = Object.values(ClassLevel);
+  protected readonly statuses = Object.values(EnquiryStatus);
+  protected readonly channels = Object.values(EnquiryChannel);
+
+  /** The button template of the offer letter column, defined in the page's template (EDP-29). */
+  private readonly offerCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('offerCell');
+  /** The next follow-up date and the Details button, defined in the page's template (EDP-28). */
+  private readonly nextCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('nextCell');
+  private readonly detailCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('detailCell');
+  private readonly document = inject(DOCUMENT);
+
+  protected readonly columns = computed<DataTableColumn<EnquiryRow>[]>(() => [
+    { key: 'code', header: $localize`:@@admissions.colCode:Enquiry code`, valueFn: (r) => r.code },
     { key: 'child', header: $localize`:@@admissions.colChild:Child`, valueFn: (r) => r.child },
+    { key: 'level', header: $localize`:@@admissions.colGrade:Grade`, valueFn: (r) => r.level },
     { key: 'parent', header: $localize`:@@admissions.colParent:Parent`, valueFn: (r) => r.parent },
     { key: 'phone', header: $localize`:@@admissions.colPhone:Phone`, valueFn: (r) => r.phone },
+    { key: 'channel', header: $localize`:@@admissions.colChannel:Channel`, valueFn: (r) => r.channel },
     { key: 'status', header: $localize`:@@admissions.colStatus:Status`, valueFn: (r) => r.status },
-  ];
+    { key: 'next', header: $localize`:@@admissions.colNextFollowUp:Next follow-up`, sortable: false, cell: this.nextCell() },
+    { key: 'detail', header: $localize`:@@admissions.colDetail:Details`, sortable: false, cell: this.detailCell() },
+    { key: 'offer', header: $localize`:@@admissions.colOffer:Offer letter`, sortable: false, cell: this.offerCell() },
+  ]);
+
+  /** Only an enrolled child has an offer letter (the server answers not found for any other enquiry). */
+  protected isEnrolled(row: EnquiryRow): boolean {
+    return row.status === EnquiryStatus.Enrolled;
+  }
+
+  /** Saves the offer letter of an enrolled child as a PDF. A failed request shows its message. */
+  protected downloadOfferLetter(row: EnquiryRow): void {
+    saveDownload(
+      this.document,
+      this.client.getOfferLetter(row.id),
+      `offer-letter-${row.child.replace(/\s+/g, '-').toLowerCase()}.pdf`,
+      (error) => this.toast.error(error),
+    );
+  }
 
   ngOnInit(): void {
     this.load();
   }
 
-  protected load(): void {
-    this.loadError.set(null);
-    this.client.getEnquiries(undefined).subscribe({
-      next: (list) => this.enquiries.set(list),
+  /** The children admitted provisionally on the selected campus, with the date by which their documents must arrive (EDP-29). */
+  protected readonly provisional = signal<readonly ProvisionalEnrolmentDto[]>([]);
+  protected readonly provisionalColumns: DataTableColumn<ProvisionalEnrolmentDto>[] = [
+    { key: 'child', header: $localize`:@@admissions.provisionalChild:Child`, valueFn: (r) => r.studentName },
+    { key: 'class', header: $localize`:@@admissions.provisionalClass:Class`, valueFn: (r) => r.academicYear },
+    { key: 'due', header: $localize`:@@admissions.provisionalDue:Documents due by`, valueFn: (r) => dateKey(fromApiDate(r.provisionalUntil)) },
+    {
+      key: 'status',
+      header: $localize`:@@admissions.provisionalStatus:Status`,
+      valueFn: (r) => (r.isOverdue ? $localize`:@@admissions.provisionalOverdue:Overdue` : $localize`:@@admissions.provisionalOpen:Open`),
+    },
+  ];
+
+  /** The provisional list of the selected campus. A campus that is not chosen shows none. */
+  private loadProvisional(): void {
+    const campusId = this.campusScope.selectedId();
+    if (!campusId) {
+      this.provisional.set([]);
+      return;
+    }
+    this.provisionalClient.getProvisional(campusId).subscribe({
+      next: (list) => this.provisional.set(list),
       error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
     });
+  }
+
+  protected load(): void {
+    this.loadError.set(null);
+    this.loadProvisional();
+    this.loadEnquiries();
+  }
+
+  /** Loads the enquiries the filters choose. An empty filter is not sent. */
+  protected loadEnquiries(): void {
+    const value = this.filterForm.getRawValue();
+    const from = value.from ? new Date(value.from) : undefined;
+    const to = value.to ? new Date(value.to) : undefined;
+    this.rangeInvalid.set(!!from && !!to && to < from);
+    if (this.rangeInvalid()) {
+      return;
+    }
+    this.client
+      .getEnquiries(undefined, undefined, value.level || undefined, value.status || undefined, value.channel || undefined, from, to)
+      .subscribe({
+        next: (list) => this.enquiries.set(list),
+        error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
+      });
+  }
+
+  protected clearFilters(): void {
+    this.filterForm.reset({ level: '', status: '', channel: '', from: '', to: '' });
+    this.loadEnquiries();
+  }
+
+  protected openDetail(row: EnquiryRow): void {
+    this.selected.set(row.enquiry);
   }
 
   protected startAdd(): void {
@@ -169,6 +327,7 @@ export class AdmissionsPage implements OnInit {
 
   protected startEnrol(): void {
     this.errors.set([]);
+    this.waitlist.set([]);
     this.enrolErrors.set([]);
     this.offerings.set([]);
     this.enrolForm.reset({ enquiryId: '', classOfferingId: '', firstName: '', middleName: '', lastName: '' });
@@ -185,15 +344,45 @@ export class AdmissionsPage implements OnInit {
 
     const [first = '', ...rest] = enquiry.childName.trim().split(/\s+/);
     this.enrolForm.patchValue({ enquiryId, classOfferingId: '', firstName: first, middleName: '', lastName: rest.join(' ') });
+    this.documentsClient.getDocuments(enquiryId).subscribe({
+      next: (documents) => this.applyChecklist(documents),
+      error: (err) => this.enrolErrors.set(problemMessages(err)),
+    });
     this.offeringsClient.getClassOfferings(undefined).subscribe({
-      next: (list) => this.offerings.set(list.filter((o) => o.campusId === enquiry.campusId && o.seatsAvailable > 0)),
+      next: (list) => {
+        const campusClasses = list.filter((o) => o.campusId === enquiry.campusId);
+        this.offerings.set(campusClasses.filter((o) => o.seatsAvailable > 0));
+        this.fullOfferings.set(campusClasses.filter((o) => o.seatsAvailable === 0));
+      },
       error: (err) => this.enrolErrors.set(problemMessages(err)),
     });
   }
 
+  /** Shows which checklist documents are missing and makes the deadline required while a non-critical one is. */
+  private applyChecklist(documents: readonly EnquiryDocumentStatusDto[]): void {
+    const missing = documents.filter((d) => !d.received);
+    this.missingCritical.set(missing.filter((d) => d.isCritical).map((d) => d.name));
+    this.missingOptional.set(missing.filter((d) => !d.isCritical).map((d) => d.name));
+
+    const deadline = this.enrolForm.controls.provisionalUntil;
+    deadline.setValidators(this.provisionalRequired() ? [Validators.required, this.futureDeadline] : []);
+    deadline.updateValueAndValidity();
+  }
+
+  /** The deadline must be after today, the same rule the server applies. */
+  private readonly futureDeadline = (control: AbstractControl): ValidationErrors | null =>
+    control.value && control.value <= this.todayKey ? { past: true } : null;
+
   protected enrol(): void {
     if (this.enrolForm.invalid) {
       this.enrolForm.markAllAsTouched();
+      return;
+    }
+
+    if (this.missingCritical().length > 0) {
+      // The server refuses this too. Stopping here shows the reason before a request is sent.
+      const list = this.missingCritical().join(', ');
+      this.enrolErrors.set([$localize`:@@admissions.criticalMissing:A critical document is missing: ${list}:list:. The child cannot be enrolled until it is received.`]);
       return;
     }
 
@@ -209,6 +398,7 @@ export class AdmissionsPage implements OnInit {
           firstName: value.firstName.trim(),
           middleName: value.middleName.trim() || undefined,
           lastName: value.lastName.trim(),
+          provisionalUntil: value.provisionalUntil ? localDate(value.provisionalUntil) : undefined,
         }),
       )
       .subscribe({
@@ -225,9 +415,95 @@ export class AdmissionsPage implements OnInit {
       });
   }
 
-  protected cancelEnrol(): void {
-    this.enrolling.set(false);
+  /** Loads the waitlist of the full class the staff member picked, so they can see who is ahead. */
+  protected pickWaitlistClass(classOfferingId: string): void {
+    this.waitlist.set([]);
+    if (!classOfferingId) {
+      return;
+    }
+
+    this.client.listWaitlist(classOfferingId).subscribe({
+      next: (entries) => this.waitlist.set(entries),
+      error: (err) => this.enrolErrors.set(problemMessages(err)),
+    });
+  }
+
+  /** Puts the child on the waitlist of a full class. The server refuses a class with a free seat. */
+  protected joinWaitlist(): void {
+    const value = this.enrolForm.getRawValue();
+    if (!value.enquiryId || !value.waitlistClassId) {
+      return;
+    }
+
+    this.enrolBusy.set(true);
     this.enrolErrors.set([]);
+    this.client
+      .joinWaitlist(
+        value.enquiryId,
+        new JoinClassWaitlistCommand({ enquiryId: value.enquiryId, classOfferingId: value.waitlistClassId }),
+      )
+      .subscribe({
+        next: () => {
+          this.enrolBusy.set(false);
+          this.enrolling.set(false);
+          this.toast.success($localize`:@@admissions.waitlisted:Child added to the waitlist.`);
+          this.load();
+        },
+        error: (err) => {
+          this.enrolBusy.set(false);
+          this.enrolErrors.set(problemMessages(err));
+        },
+      });
+  }
+
+  protected startReject(): void {
+    this.errors.set([]);
+    this.rejectErrors.set([]);
+    this.rejectForm.reset({ enquiryId: '', reason: '' });
+    this.adding.set(false);
+    this.enrolling.set(false);
+    this.rejecting.set(true);
+  }
+
+  /** Closes the enquiry with the reason the school gave. The server requires the reason, and so does this form. */
+  protected reject(): void {
+    const value = this.rejectForm.getRawValue();
+    if (this.rejectForm.invalid || !value.reason.trim()) {
+      this.rejectForm.markAllAsTouched();
+      return;
+    }
+
+    this.rejectBusy.set(true);
+    this.rejectErrors.set([]);
+    this.client
+      .changeEnquiryStatus(
+        value.enquiryId,
+        new ChangeEnquiryStatusCommand({
+          enquiryId: value.enquiryId,
+          status: EnquiryStatus.Closed,
+          closingReason: value.reason.trim(),
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.rejectBusy.set(false);
+          this.rejecting.set(false);
+          this.toast.success($localize`:@@admissions.rejected:Enquiry closed.`);
+          this.load();
+        },
+        error: (err) => {
+          this.rejectBusy.set(false);
+          this.rejectErrors.set(problemMessages(err));
+        },
+      });
+  }
+
+  /** Closes whichever of the two panels (approve and enrol, or close an enquiry) is open. */
+  protected cancelPanel(): void {
+    this.enrolling.set(false);
+    this.rejecting.set(false);
+    this.enrolErrors.set([]);
+    this.rejectErrors.set([]);
   }
 
   protected cancel(): void {

@@ -31,6 +31,9 @@ public record StaffProfileDto
 {
     public Guid Id { get; init; }
 
+    /// <summary>The person's public id (UserDetails). Clearances and exits are recorded against it.</summary>
+    public Guid PersonId { get; init; }
+
     public string EmployeeCode { get; init; } = string.Empty;
 
     public string FirstName { get; init; } = string.Empty;
@@ -55,6 +58,12 @@ public record StaffProfileDto
 
     public bool? SubstituteEligible { get; init; }
 
+    /// <summary>The grade levels a teacher may be assigned to (teaching profiles only).</summary>
+    public IReadOnlyList<ClassLevel> EligibleGradeLevels { get; init; } = [];
+
+    /// <summary>The subjects a teacher specialises in (teaching profiles only), from the fixed catalogue.</summary>
+    public IReadOnlyList<TeachingSubject> SubjectSpecialisations { get; init; } = [];
+
     public NonTeachingDepartment? Department { get; init; }
 
     public string? Designation { get; init; }
@@ -69,4 +78,7 @@ public record StaffProfileDto
 
     /// <summary>The current monthly salary, set only by an approved salary change (View right on HR &amp; Payroll).</summary>
     public decimal? MonthlySalary { get; init; }
+
+    /// <summary>The monthly allowance paid on top of basic pay (zero when none). Set with the Edit right on HR &amp; Payroll.</summary>
+    public decimal MonthlyAllowance { get; init; }
 }

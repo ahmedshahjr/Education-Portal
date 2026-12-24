@@ -29,6 +29,49 @@
             <mat-option [value]="audience">{{ audienceLabel(audience) }}</mat-option>
           }
         </mat-select>
+        @if (recipients() !== null) {
+          <mat-hint i18n="@@communication.reach">This reaches {{ recipients() }} people.</mat-hint>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.fieldCampus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          <mat-option value="" i18n="@@communication.allCampuses">All campuses</mat-option>
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.fieldGrade">Class level</mat-label>
+        <mat-select formControlName="grade">
+          <mat-option [value]="null" i18n="@@communication.anyGrade">Any class level</mat-option>
+          @for (level of classLevels; track level) {
+            <mat-option [value]="level">{{ classLevelName(level) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.fieldSection">Section</mat-label>
+        <mat-select formControlName="sectionId">
+          <mat-option value="" i18n="@@communication.anySection">Any section</mat-option>
+          @for (section of sections(); track section.sectionId) {
+            <mat-option [value]="section.sectionId">{{ section.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.fieldRole">Role</mat-label>
+        <mat-select formControlName="roleId">
+          <mat-option value="" i18n="@@communication.anyRole">Any role</mat-option>
+          @for (role of roles(); track role.id) {
+            <mat-option [value]="role.id">{{ role.name }}</mat-option>
+          }
+        </mat-select>
       </mat-form-field>
 
       <div class="mm-ac__actions">
@@ -39,6 +82,28 @@
     @for (message of errors(); track message) {
       <p class="mm-ac__error" role="alert">{{ message }}</p>
     }
+  </mat-card-content>
+</mat-card>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@communication.broadcastsHeading">Past broadcasts</h2>
+
+    @if (broadcastsError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+
+    <app-data-table
+      [data]="broadcastRows()"
+      [columns]="broadcastColumns()"
+      [loading]="pastBroadcasts() === null && !broadcastsError()"
+      searchPlaceholder="Search broadcasts..."
+      i18n-searchPlaceholder="@@communication.searchBroadcasts"
+      emptyTitle="No broadcasts yet"
+      i18n-emptyTitle="@@communication.broadcastsEmpty"
+      emptyDescription="Broadcasts you send appear here, with who they reached and how they were delivered."
+      i18n-emptyDescription="@@communication.broadcastsEmptyDescription"
+    ></app-data-table>
   </mat-card-content>
 </mat-card>
 
@@ -55,7 +120,45 @@
           }
         </mat-select>
       </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.filterChannel">Channel</mat-label>
+        <mat-select [value]="channelFilter()" (valueChange)="changeChannel($event)">
+          <mat-option [value]="undefined" i18n="@@communication.filterAll">All</mat-option>
+          @for (channel of channels; track channel) {
+            <mat-option [value]="channel">{{ channelLabel(channel) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.filterCampus">Campus</mat-label>
+        <mat-select [value]="campusFilter()" (valueChange)="changeCampus($event)">
+          <mat-option [value]="undefined" i18n="@@communication.filterAll">All</mat-option>
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.filterFrom">Queued from</mat-label>
+        <input matInput [matDatepicker]="fromPicker" [value]="fromFilter()" (dateChange)="changeFrom($event.value)" autocomplete="off" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker"></mat-datepicker-toggle>
+        <mat-datepicker #fromPicker></mat-datepicker>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.filterTo">Queued to</mat-label>
+        <input matInput [matDatepicker]="toPicker" [value]="toFilter()" (dateChange)="changeTo($event.value)" autocomplete="off" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker"></mat-datepicker-toggle>
+        <mat-datepicker #toPicker></mat-datepicker>
+      </mat-form-field>
     </form>
+
+    @if (rangeError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
 
     @if (loadError(); as message) {
       <p class="mm-ac__error" role="alert">{{ message }}</p>
@@ -71,16 +174,53 @@
       i18n-emptyTitle="@@communication.empty"
       emptyDescription="Messages you send appear here, with how each one was delivered."
       i18n-emptyDescription="@@communication.emptyDescription"
+      (rowClick)="select($event)"
     ></app-data-table>
   </mat-card-content>
 </mat-card>
 
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@communication.detailHeading">Delivery details</h2>
+    @if (selectedRow(); as row) {
+      <dl class="mm-ac__facts">
+        <dt i18n="@@communication.colCampus">Campus</dt>
+        <dd>{{ row.campus }}</dd>
+        <dt i18n="@@communication.colChannel">Channel</dt>
+        <dd>{{ row.channel }}</dd>
+        <dt i18n="@@communication.colStatus">Status</dt>
+        <dd><app-status-badge [tone]="statusTone(row.status)">{{ row.statusLabel }}</app-status-badge></dd>
+      </dl>
+
+      <ol class="mm-ac__timeline">
+        @for (step of timeline(); track $index) {
+          <li>
+            <strong>{{ step.label }}</strong>
+            @if (step.time) {
+              <span>{{ step.time }}</span>
+            }
+            @if (step.detail) {
+              <span class="mm-ac__muted">{{ step.detail }}</span>
+            }
+          </li>
+        }
+      </ol>
+
+      @if (row.status === failedStatus) {
+        <button mat-stroked-button type="button" [disabled]="retryingId() !== null" (click)="retry(row.id)" i18n="@@communication.retryButton">Retry</button>
+      }
+    } @else {
+      <p class="mm-ac__muted" i18n="@@communication.detailEmpty">Select a message in the delivery log to see its timeline.</p>
+    }
+  </mat-card-content>
+</mat-card>
+
 <ng-template #statusCell let-row>
-  <span class="mm-status-text" [class.mm-status-text--failed]="row.status === failedStatus">{{ row.statusLabel }}</span>
+  <app-status-badge [tone]="statusTone(row.status)">{{ row.statusLabel }}</app-status-badge>
 </ng-template>
 
 <ng-template #retryCell let-row>
   @if (row.status === failedStatus) {
-    <button mat-stroked-button type="button" [disabled]="retryingId() !== null" (click)="$event.stopPropagation(); retry(row)" i18n="@@communication.retryButton">Retry</button>
+    <button mat-stroked-button type="button" [disabled]="retryingId() !== null" (click)="$event.stopPropagation(); retry(row.id)" i18n="@@communication.retryButton">Retry</button>
   }
 </ng-template>

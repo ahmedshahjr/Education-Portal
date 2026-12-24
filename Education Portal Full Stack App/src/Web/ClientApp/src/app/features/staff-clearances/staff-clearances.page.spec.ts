@@ -1,0 +1,118 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import { RightsService } from '../../core/rights/rights.service';
+import { API_BASE_URL } from '../../web-api-client';
+import { StaffClearancesPage } from './staff-clearances.page';
+import { expectRequestEventually, settle } from '../../shared/testing/http-test-helpers';
+
+const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+const CAMPUS = 'campus-1';
+const STAFF = 'staff-1';
+const CLEARANCE = 'clearance-1';
+
+const clearance = {
+  id: CLEARANCE,
+  staffId: STAFF,
+  staffName: 'Ali Khan',
+  campusId: CAMPUS,
+  type: 'DrivingLicence',
+  status: 'Verified',
+  standing: 'ExpiringSoon',
+  expiryDate: '2027-01-15',
+};
+
+function rights(...grants: string[]) {
+  return {
+    modules: [{ module: 'HrPayroll', rights: grants.map((right) => ({ right, allCampuses: true, campusIds: [] })) }],
+    isParent: false,
+  };
+}
+
+const pause = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+async function render(grants: string[], rows: unknown[] = [clearance]) {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+  });
+  TestBed.inject(RightsService).load().subscribe();
+  const http = TestBed.inject(HttpTestingController);
+  http.expectOne('/api/Users/me/rights').flush(json(rights(...grants)));
+  await pause();
+  const fixture = TestBed.createComponent(StaffClearancesPage);
+  fixture.detectChanges();
+  http.expectOne('/api/Campuses').flush(json([{ id: CAMPUS, name: 'Main campus' }]));
+  http.expectOne((r) => r.url.startsWith('/api/UserDetails')).flush(json([{ id: STAFF, firstName: 'Ali', lastName: 'Khan' }]));
+  (await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'))).flush(json(rows));
+  await settle(fixture);
+  return { fixture, http };
+}
+
+describe('StaffClearancesPage (integration)', () => {
+  it('lists the clearances of the campus with their standing', async () => {
+    const { fixture, http } = await render(['View']);
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Ali Khan');
+    expect(text).toContain('Driving licence');
+    expect(text).toContain('Expiring soon');
+    http.verify();
+  });
+
+  it('hides the record and update forms from a user with View only', async () => {
+    const { fixture, http } = await render(['View']);
+
+    expect(fixture.nativeElement.querySelectorAll('form').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('table button').length).toBe(0);
+    http.verify();
+  });
+
+  it('refuses to verify a clearance without an expiry date after today', async () => {
+    const { fixture, http } = await render(['View', 'Edit', 'Approve']);
+    fixture.componentInstance['select'](fixture.componentInstance['clearances']()[0]);
+    fixture.componentInstance['update'].setValue({ status: 'Verified' as never, expiry: '' });
+
+    fixture.componentInstance['save']();
+
+    http.expectNone({ method: 'PUT', url: `/api/StaffClearances/${CLEARANCE}/status` });
+    http.verify();
+  });
+
+  it('does not offer Verified to a user without the Approve right', async () => {
+    const { fixture, http } = await render(['View', 'Edit']);
+    fixture.componentInstance['select'](fixture.componentInstance['clearances']()[0]);
+    fixture.detectChanges();
+
+    const statuses = fixture.componentInstance['statusChoices']() as string[];
+    expect(statuses).not.toContain('Verified');
+    http.verify();
+  });
+
+  it('sends a verified status with its expiry date and reloads the list', async () => {
+    const { fixture, http } = await render(['View', 'Edit', 'Approve']);
+    fixture.componentInstance['select'](fixture.componentInstance['clearances']()[0]);
+    fixture.componentInstance['update'].setValue({ status: 'Verified' as never, expiry: '2027-06-30' });
+
+    fixture.componentInstance['save']();
+
+    const update = http.expectOne({ method: 'PUT', url: `/api/StaffClearances/${CLEARANCE}/status` });
+    expect(JSON.parse(update.request.body as string)).toMatchObject({ status: 'Verified', expiryDate: '2027-06-30' });
+    update.flush(null);
+    (await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'))).flush(json([clearance]));
+    http.verify();
+  });
+
+  it('records a clearance for a staff member on the chosen campus', async () => {
+    const { fixture, http } = await render(['View', 'Create']);
+    fixture.componentInstance['form'].setValue({ staffId: STAFF, type: 'PoliceClearance' as never });
+
+    fixture.componentInstance['record']();
+
+    const create = http.expectOne({ method: 'POST', url: '/api/StaffClearances' });
+    expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, type: 'PoliceClearance' });
+    create.flush(json(CLEARANCE));
+    (await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'))).flush(json([clearance]));
+    http.verify();
+  });
+});

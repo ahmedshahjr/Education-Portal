@@ -1,0 +1,95 @@
+.fee-concessions__campus {
+  min-width: 16rem;
+}
+
+.fee-concessions__heading {
+  margin-block: 1.5rem 0.5rem;
+}
+
+.fee-concessions__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+.fee-concessions__reason {
+  flex: 1 1 20rem;
+}
+
+.fee-concessions__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.fee-concessions__decision-reason {
+  width: 100%;
+}
+
+.fee-concessions__status {
+  display: inline-block;
+  padding-inline: 0.5rem;
+  padding-block: 0.125rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+.fee-concessions__status--pending {
+  background: var(--mm-surface-container-high);
+}
+
+.fee-concessions__status--approved {
+  background: var(--mm-primary-container);
+}
+
+.fee-concessions__status--rejected,
+.fee-concessions__status--revoked {
+  background: var(--mm-error-container);
+}
+
+.fee-concessions__details {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--mm-outline-variant);
+  border-radius: 0.75rem;
+}
+
+.fee-concessions__details-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.fee-concessions__details h2,
+.fee-concessions__details h3 {
+  margin: 0;
+}
+
+.fee-concessions__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.fee-concessions__facts dt {
+  font-weight: 500;
+}
+
+.fee-concessions__facts dd {
+  margin: 0;
+}
+
+.fee-concessions__history {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.fee-concessions__note {
+  margin: 0;
+  color: var(--mm-on-surface-variant);
+}

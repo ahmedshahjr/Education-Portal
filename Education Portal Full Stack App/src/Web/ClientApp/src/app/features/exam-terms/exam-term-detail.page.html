@@ -1,0 +1,101 @@
+<app-page-header
+  [title]="term()?.name ?? ''"
+  [subtitle]="term() ? term()!.academicYear : ''"
+></app-page-header>
+
+@if (loadError(); as message) {
+  <p class="mm-ac__error" role="alert">{{ message }}</p>
+}
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <div class="mm-ac__actions">
+      <a mat-stroked-button [routerLink]="['/exam-terms']" i18n="@@examTerms.back">All exam terms</a>
+      @if (rights.can(modules.exams, access.Approve)) {
+        <button mat-flat-button type="button" [disabled]="busy()" (click)="publish()" i18n="@@examTerms.publish">Publish results</button>
+      }
+      <a mat-stroked-button [routerLink]="['/exam-terms', termId, 'results']" i18n="@@examTerms.viewResults">View results</a>
+    </div>
+
+    @if (rights.can(modules.exams, access.Create) && !adding()) {
+      <div class="mm-ac__actions">
+        <button mat-flat-button type="button" (click)="startAdd()" i18n="@@examTerms.addPaper">Add paper</button>
+      </div>
+    }
+
+    @if (adding()) {
+      <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="addPaper()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colCourse">Course</mat-label>
+          <mat-select formControlName="courseId">
+            @for (course of lookups.courses(); track course.id) {
+              <mat-option [value]="course.id">{{ course.name }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.courseId.hasError('required')) {
+            <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colPaperDate">Paper date</mat-label>
+          <input matInput [matDatepicker]="paperPicker" [formControl]="pickerControl(form.controls.paperDate)" [errorStateMatcher]="pickerErrorState(form.controls.paperDate)" dir="ltr" />
+          <mat-datepicker-toggle matIconSuffix [for]="paperPicker" />
+          <mat-datepicker #paperPicker />
+          @if (form.controls.paperDate.hasError('required')) {
+            <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colMaximum">Maximum marks</mat-label>
+          <input matInput type="number" formControlName="maximumMarks" min="0.01" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colPassing">Passing marks</mat-label>
+          <input matInput type="number" formControlName="passingMarks" min="0" />
+        </mat-form-field>
+
+        @if (marksProblem === 'maximum') {
+          <p class="mm-ac__error" role="alert" i18n="@@examTerms.maximumAboveZero">The maximum marks must be above zero.</p>
+        }
+        @if (marksProblem === 'passing') {
+          <p class="mm-ac__error" role="alert" i18n="@@examTerms.passingWithinMaximum">The passing marks must be from 0 up to the maximum marks.</p>
+        }
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colWeight">Weight in the year (%)</mat-label>
+          <input matInput type="number" formControlName="weight" min="0" [max]="weightMax" />
+          @if (form.controls.weight.hasError('max') || form.controls.weight.hasError('min')) {
+            <mat-error i18n="@@examTerms.weightRange">The weight must be from 0 to 100.</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="mm-ac__actions">
+          <button mat-stroked-button type="button" (click)="cancelAdd()" i18n="@@examTerms.cancel">Cancel</button>
+          <button mat-flat-button type="submit" [disabled]="busy() || form.invalid || marksProblem !== null" i18n="@@examTerms.addPaperSubmit">Add paper</button>
+        </div>
+      </form>
+    }
+
+    @for (message of errors(); track $index) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+
+    @if (sheets(); as rows) {
+      @if (rows.length === 0) {
+        <p i18n="@@examTerms.noPapers">No papers yet. Add a paper for each course in this term.</p>
+      } @else {
+        <ul class="mm-ac__list">
+          @for (sheet of rows; track sheet.paperId) {
+            <li>
+              <a [routerLink]="['/exam-terms', termId, 'mark-sheets', sheet.paperId]" i18n="@@examTerms.openSheet">{{ sheet.courseName }}</a>
+              <span i18n="@@examTerms.sheetSummary">{{ paperDay(sheet) }}, maximum {{ sheet.maximumMarks }}, {{ statusLabel(sheet.status) }}</span>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </mat-card-content>
+</mat-card>

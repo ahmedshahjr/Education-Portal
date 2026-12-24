@@ -613,3 +613,11 @@ button {
     color: var(--mm-on-error);
   }
 }
+
+// Set by LayoutService for one frame while the colour theme changes, so every colour flips at once (no 200 ms drift).
+html.mm-theme-switching,
+html.mm-theme-switching *,
+html.mm-theme-switching *::before,
+html.mm-theme-switching *::after {
+  transition: none !important;
+}

@@ -1,9 +1,26 @@
+using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
+using EducationPortal.Application.Accounting.Commands.PostFeeReceiptPostings;
+using EducationPortal.Application.Accounting.Commands.PostJournalVoucher;
+using EducationPortal.Application.Accounting.Common;
+using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
+using EducationPortal.Application.FunctionalTests.Attendance;
+using EducationPortal.Application.FunctionalTests.Fees;
+using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Fees.Commands.CollectFeePayment;
+using EducationPortal.Application.Academics.Commands.EnrolStudent;
+using EducationPortal.Application.Fees.Commands.ReverseFeeReceipt;
+using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
+using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace EducationPortal.Application.FunctionalTests.Dashboard;
@@ -38,8 +55,7 @@ public class DashboardKpisTests : TestBase
         TestApp.UseTenant(school.Id);
         var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
 
-        var card = dashboard.Cards.ShouldHaveSingleItem();
-        card.Key.ShouldBe(GetDashboardKpisQueryHandler.ActiveStudentsKey);
+        var card = dashboard.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStudentsKey);
         card.Value.ShouldBe(2);
         card.ByCampus.ShouldHaveSingleItem().Value.ShouldBe(2);
     }
@@ -54,9 +70,376 @@ public class DashboardKpisTests : TestBase
 
         var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
 
-        var card = dashboard.Cards.ShouldHaveSingleItem();
+        var card = dashboard.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStudentsKey);
         card.Value.ShouldBe(0);
         card.ByCampus.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldCountStaffProfilesInTheCampusesTheSchoolHasAndShowTheStaffCardWithZero()
+    {
+        var school = await TestApp.AddSchoolAsync("Dashboard Staff", "dashboard-staff.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-staff.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+
+        var campusId = await TestApp.MainCampusPublicIdAsync(school.Id);
+        var dashboardBefore = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        var staffBefore = dashboardBefore.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStaffKey);
+        staffBefore.Value.ShouldBe(0);
+
+        var teacher = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Hina", LastName = "Malik", UserType = UserType.Teacher });
+        await TestApp.SendAsync(new OnboardStaffCommand
+        {
+            UserDetailsId = teacher,
+            CampusId = campusId,
+            Track = StaffTrack.Teaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = new DateOnly(1990, 5, 1),
+            JoiningDate = new DateOnly(2024, 8, 1),
+            HighestQualification = "MSc Mathematics",
+            MaxWeeklyPeriods = 24,
+            SubstituteEligible = true,
+        });
+
+        var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        var staff = dashboard.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStaffKey);
+        staff.Value.ShouldBe(1);
+        staff.ByCampus.ShouldHaveSingleItem().Value.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldTotalFeesCollectedInTheSchoolCurrencyAndNetTheReversals()
+    {
+        var (school, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Fees Card", "fees-card.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Ali", "Khan", "+15555550801", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+        var second = await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 250m));
+
+        var before = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        var feesBefore = before.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.FeesCollectedKey);
+        feesBefore.Module.ShouldBe(ModuleCode.Fees);
+        feesBefore.Totals.ShouldHaveSingleItem().CurrencyCode.ShouldBe("AED");
+        feesBefore.Totals.Single().Amount.ShouldBe(650m);
+
+        await TestApp.RunAsUserAsync(school.Id, "approver@fees-card.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new ReverseFeeReceiptCommand { ReceiptId = second.ReceiptId, Reason = "Entered against the wrong student" });
+
+        var after = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        after.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.FeesCollectedKey).Totals.Single().Amount.ShouldBe(400m);
+    }
+
+    [Test]
+    public async Task ShouldCountOnlyReceiptsInTheRequestedPeriod()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Fees Period", "fees-period.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Sara", "Malik", "+15555550802", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 300m));
+
+        // Receipts are dated 10 April 2026 in the helper.
+        var inPeriod = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery
+        {
+            FromDate = new DateOnly(2026, 4, 1),
+            ToDate = new DateOnly(2026, 4, 30),
+        });
+        inPeriod.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.FeesCollectedKey).Totals.Single().Amount.ShouldBe(300m);
+
+        var outOfPeriod = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery
+        {
+            FromDate = new DateOnly(2026, 5, 1),
+            ToDate = new DateOnly(2026, 5, 31),
+        });
+        outOfPeriod.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.FeesCollectedKey).Totals.Single().Amount.ShouldBe(0m);
+    }
+
+    [Test]
+    public async Task ShouldLeaveTheFeesCardOutForAUserWithoutTheFeesViewRight()
+    {
+        var (school, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Fees Denied", "fees-denied.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Noor", "Saad", "+15555550803", "Class 1", campus);
+        await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+
+        var userId = await TestApp.RunAsUserAsync(school.Id, "clerk@fees-denied.localhost", TestApp.AdministratorPassword, []);
+        await CollectFeePaymentTests.GiveFeesCreateWithoutCampusAsync(school.Id, userId);
+        TestApp.UseTenant(school.Id);
+
+        var dashboard = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+
+        dashboard.MoneyCards.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldShowTheCashPositionFromThePostedLedgerAndTheProfitForThePeriod()
+    {
+        var (school, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Ledger Cards", "ledger-cards.localhost");
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await CollectFeePaymentTests.AdmitAsync("Omar", "Javed", "+15555550810", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+        var receipts = await TestApp.SendAsync<PostFeeReceiptPostingsResult>(new PostFeeReceiptPostingsCommand { Now = DateTimeOffset.UtcNow });
+        receipts.Posted.ShouldBe(1);
+
+        // Tuition of 500 earned and 200 spent in April, both posted to the ledger: the cash is 400 + 500 - 200.
+        await PostAsync(campus, new DateOnly(2026, 4, 10), "Tuition", [Line(await PublicIdAsync(school.Id, "1101"), debit: 500), Line(await PublicIdAsync(school.Id, "4101"), credit: 500)]);
+        await PostAsync(campus, new DateOnly(2026, 4, 12), "Supplies", [Line(await PublicIdAsync(school.Id, "5101"), debit: 200), Line(await PublicIdAsync(school.Id, "1101"), credit: 200)]);
+
+        await TestApp.RunAsUserAsync(school.Id, "accountant@ledger-cards.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var dto = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant, FromDate = new DateOnly(2026, 4, 1), ToDate = new DateOnly(2026, 4, 30) });
+
+        dto.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.ProfitAndLossKey).Totals.Single().Amount.ShouldBe(300m);
+
+        // The cash position is the balance at the end of the chosen period, or today when no end is given: the receipt is dated
+        // today, so it is counted only without an end date.
+        var cash = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        cash.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.CashBankKey).Totals.Single().Amount.ShouldBe(700m);
+
+        var otherMonth = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { FromDate = new DateOnly(2026, 5, 1), ToDate = new DateOnly(2026, 5, 31) });
+        otherMonth.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.ProfitAndLossKey).Totals.Single().Amount.ShouldBe(0m);
+    }
+
+    [Test]
+    public async Task ShouldLeaveTheCashAndProfitCardsOutForAUserWithoutTheAccountingViewRight()
+    {
+        var (school, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Ledger Denied", "ledger-denied.localhost");
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await PostAsync(campus, new DateOnly(2026, 4, 10), "Tuition", [Line(await PublicIdAsync(school.Id, "1101"), debit: 500), Line(await PublicIdAsync(school.Id, "4101"), credit: 500)]);
+
+        await TestApp.RunAsUserAsync(school.Id, "clerk@ledger-denied.localhost", TestApp.AdministratorPassword, []);
+        var dto = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+
+        dto.MoneyCards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.CashBankKey);
+        dto.MoneyCards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.ProfitAndLossKey);
+    }
+
+    private static async Task PostAsync(Guid campus, DateOnly date, string narration, IReadOnlyList<JournalLineInput> lines)
+    {
+        await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = date,
+            Narration = narration,
+            Lines = lines,
+        });
+    }
+
+    private static JournalLineInput Line(Guid account, decimal debit = 0, decimal credit = 0) => new(account, debit, credit);
+
+    private static async Task<Guid> PublicIdAsync(int schoolId, string code)
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.LedgerAccounts.Where(a => a.SchoolId == schoolId && a.Code == code).Select(a => a.PublicId).SingleAsync();
+    }
+
+    [Test]
+    public async Task ShouldShowOnlyTheCardsOfTheChosenViewAndNeverWiderThanTheRights()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Dashboard Views", "dashboard-views.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Hira", "Anwar", "+15555550804", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 100m));
+
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+        principal.Cards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.ActiveStudentsKey, GetDashboardKpisQueryHandler.ActiveStaffKey]);
+        principal.MoneyCards.ShouldBeEmpty();
+
+        var accountant = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        accountant.Cards.ShouldBeEmpty();
+        accountant.MoneyCards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.FeesCollectedKey, GetDashboardKpisQueryHandler.DefaultersKey, GetDashboardKpisQueryHandler.FeesBilledKey, GetDashboardKpisQueryHandler.CashBankKey, GetDashboardKpisQueryHandler.ProfitAndLossKey]);
+
+        var all = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        all.Cards.Count.ShouldBe(5);
+        all.MoneyCards.Count.ShouldBe(5);
+    }
+
+    [Test]
+    public async Task ShouldTotalTheBalanceMoreThan60DaysOverdueInTheAccountantsView()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Defaulters Card", "defaulters-card.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Sana", "Iqbal", "+15555550805", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+
+        var before = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        var defaultersBefore = before.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.DefaultersKey);
+        defaultersBefore.Module.ShouldBe(ModuleCode.Fees);
+        defaultersBefore.Totals.ShouldHaveSingleItem().CurrencyCode.ShouldBe("AED");
+        defaultersBefore.Totals.Single().Amount.ShouldBe(1000m);
+
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+
+        var after = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        after.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.DefaultersKey).Totals.Single().Amount.ShouldBe(600m);
+    }
+
+    [Test]
+    public async Task ShouldTotalTheFeesBilledInTheSchoolCurrencyInTheAccountantsView()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Fees Billed", "fees-billed.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Zara", "Malik", "+15555550806", "Class 1", campus);
+        await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+
+        var accountant = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        var card = accountant.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.FeesBilledKey);
+        card.Module.ShouldBe(ModuleCode.Fees);
+        card.Totals.ShouldHaveSingleItem().CurrencyCode.ShouldBe("AED");
+        card.Totals.Single().Amount.ShouldBe(1000m);
+    }
+
+    [Test]
+    public async Task ShouldCountTeachingAndNonTeachingStaffSeparatelyInTheHrManagersView()
+    {
+        var school = await TestApp.AddSchoolAsync("Dashboard Split", "dashboard-split.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-split.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        var campusId = await TestApp.MainCampusPublicIdAsync(school.Id);
+
+        var teacher = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Hina", LastName = "Malik", UserType = UserType.Teacher });
+        await TestApp.SendAsync(new OnboardStaffCommand
+        {
+            UserDetailsId = teacher,
+            CampusId = campusId,
+            Track = StaffTrack.Teaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = new DateOnly(1990, 5, 1),
+            JoiningDate = new DateOnly(2024, 8, 1),
+            HighestQualification = "MSc Mathematics",
+            MaxWeeklyPeriods = 24,
+            SubstituteEligible = true,
+        });
+        var clerk = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Omar", LastName = "Ali", UserType = UserType.Staff });
+        await TestApp.SendAsync(new OnboardStaffCommand
+        {
+            UserDetailsId = clerk,
+            CampusId = campusId,
+            Track = StaffTrack.NonTeaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = new DateOnly(1988, 3, 1),
+            JoiningDate = new DateOnly(2023, 1, 1),
+            Department = NonTeachingDepartment.Admin,
+            Designation = "Accounts clerk",
+            ShiftRoster = ShiftRoster.Morning,
+        });
+
+        var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
+        hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveStaffKey).Value.ShouldBe(2);
+        hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.TeachingStaffKey).Value.ShouldBe(1);
+        hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.NonTeachingStaffKey).Value.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldShowThePendingLeavesCardOnlyInTheHrManagersViewAndCountOnlyPendingLeaves()
+    {
+        var school = await TestApp.AddSchoolAsync("Dashboard Hr", "dashboard-hr.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-hr.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        var teacher = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Hina", LastName = "Teacher", UserType = UserType.Teacher });
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Sick, StartDate = today.AddDays(10), EndDate = today.AddDays(10), Reason = "Fever." });
+        await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Annual, StartDate = today.AddDays(20), EndDate = today.AddDays(20), Reason = "Family trip." });
+
+        var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
+        hr.Cards.Select(c => c.Key).ShouldBe([
+            GetDashboardKpisQueryHandler.ActiveStaffKey,
+            GetDashboardKpisQueryHandler.TeachingStaffKey,
+            GetDashboardKpisQueryHandler.NonTeachingStaffKey,
+            GetDashboardKpisQueryHandler.PendingLeavesKey,
+        ]);
+        hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.TeachingStaffKey).Value.ShouldBe(0);
+        hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.PendingLeavesKey).Value.ShouldBe(2);
+
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+        principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.PendingLeavesKey);
+    }
+
+    [Test]
+    public async Task ShouldLeaveThePendingLeavesCardOutWhenTheHrPayrollModuleIsOff()
+    {
+        var school = await TestApp.AddSchoolAsync("Dashboard No Hr", "dashboard-no-hr.localhost");
+        await TestApp.SubscribeAsync(school.Id, []);
+        await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-no-hr.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+
+        var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
+
+        hr.Cards.Select(c => c.Key).ShouldBe([
+            GetDashboardKpisQueryHandler.ActiveStaffKey,
+            GetDashboardKpisQueryHandler.TeachingStaffKey,
+            GetDashboardKpisQueryHandler.NonTeachingStaffKey,
+        ]);
+    }
+
+    [Test]
+    public async Task ShouldCountActiveEnrolmentsInTheAcademicCoordinatorsViewAndShowTodaysAbsencesWithZero()
+    {
+        var school = await TestApp.AddSchoolAsync("Dashboard Academic", "dashboard-academic.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Attendance]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-academic.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        var ali = await CollectFeePaymentTests.AdmitAsync("Ali", "Khan", "+15555550901", "Class 1", campus);
+        var sara = await CollectFeePaymentTests.AdmitAsync("Sara", "Khan", "+15555550902", "Class 1", campus);
+        var classOffering = await TestApp.SendAsync<Guid>(new CreateClassOfferingCommand
+        {
+            CampusId = campus,
+            Level = ClassLevel.Class1,
+            AcademicYear = "2026-27",
+            MonthlyFee = 1000,
+            CurrencyCode = "USD",
+            SeatsTotal = 30,
+            SeatsAvailable = 30,
+            Status = AdmissionStatus.Open,
+            ShowFee = true,
+        });
+        await TestApp.SendAsync(new EnrolStudentCommand { StudentId = ali, ClassOfferingId = classOffering });
+        await TestApp.SendAsync(new EnrolStudentCommand { StudentId = sara, ClassOfferingId = classOffering });
+
+        TestApp.UseTenant(school.Id);
+        var academic = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.AcademicCoordinator });
+        academic.Cards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.ActiveEnrolmentsKey, GetDashboardKpisQueryHandler.TodaysAbsencesKey]);
+        academic.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.ActiveEnrolmentsKey).Value.ShouldBe(2);
+        academic.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.TodaysAbsencesKey).Value.ShouldBe(0);
+
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+        principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.ActiveEnrolmentsKey);
+    }
+
+    [Test]
+    public async Task ShouldShowTodaysAttendanceRateToThePrincipalCountingPresentAndLateMarks()
+    {
+        var setUp = await AttendanceRegisterTests.SetUpClassAsync("Attendance Rate", "attendance-rate.localhost");
+        await AttendanceRegisterTests.SaveMarksAsync(setUp, DateOnly.FromDateTime(DateTime.UtcNow), [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Absent, "Unwell"),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Late, null),
+        ]);
+
+        TestApp.UseTenant(setUp.School.Id);
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+
+        var card = principal.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.AttendanceRateKey);
+        card.Module.ShouldBe(ModuleCode.Attendance);
+        card.Value.ShouldBe(67);
+        card.ByCampus.Single().Value.ShouldBe(67);
+    }
+
+    [Test]
+    public async Task ShouldLeaveTheAttendanceRateOutWhenNoRegisterIsMarkedToday()
+    {
+        var setUp = await AttendanceRegisterTests.SetUpClassAsync("Attendance Empty", "attendance-empty.localhost");
+        TestApp.UseTenant(setUp.School.Id);
+
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+
+        principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.AttendanceRateKey);
     }
 
     private static CreateStudentAdmissionCommand AdmissionFor(string firstName) => new()

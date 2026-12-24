@@ -26,22 +26,33 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
         // For EF Core.
     }
 
-    private OutboxMessage(int schoolId, string recipientAccountId, OutboxChannel channel, string subject, string? body, string sourceKey, DateTimeOffset queuedAt)
+    private OutboxMessage(int schoolId, int? campusId, string recipientAccountId, OutboxChannel channel, string subject, string? body, string sourceKey, DateTimeOffset queuedAt, EventAudience? audience)
     {
         SchoolId = schoolId;
+        CampusId = campusId;
         RecipientAccountId = recipientAccountId;
         Channel = channel;
         Subject = subject;
         Body = body;
         SourceKey = sourceKey;
+        Audience = audience;
         Status = OutboxStatus.Queued;
         NextAttemptAt = queuedAt;
     }
 
-    /// <summary>Queues a message for one account. Times are stored in UTC.</summary>
-    public static OutboxMessage Queue(int schoolId, string recipientAccountId, OutboxChannel channel, string subject, string? body, string sourceKey, DateTimeOffset queuedAt)
+    /// <summary>
+    /// Queues a message for one account. Times are stored in UTC. <paramref name="audience"/> is the audience of a broadcast
+    /// (the list of broadcasts shows it); other messages leave it null. <paramref name="campusId"/> is the campus the message
+    /// is about, when the sender knows one; a school-wide message (a broadcast) leaves it null.
+    /// </summary>
+    public static OutboxMessage Queue(int schoolId, string recipientAccountId, OutboxChannel channel, string subject, string? body, string sourceKey, DateTimeOffset queuedAt, EventAudience? audience = null, int? campusId = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
+        if (campusId is not null)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId.Value);
+        }
+
         ArgumentException.ThrowIfNullOrWhiteSpace(recipientAccountId);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(recipientAccountId.Length, RecipientMaxLength, nameof(recipientAccountId));
         ArgumentException.ThrowIfNullOrWhiteSpace(subject);
@@ -54,7 +65,12 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
             throw new ArgumentOutOfRangeException(nameof(channel), channel, "Not a channel.");
         }
 
-        return new OutboxMessage(schoolId, recipientAccountId, channel, subject.Trim(), string.IsNullOrWhiteSpace(body) ? null : body.Trim(), sourceKey, queuedAt.ToUniversalTime());
+        if (audience is not null && !Enum.IsDefined(audience.Value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(audience), audience, "Not an audience.");
+        }
+
+        return new OutboxMessage(schoolId, campusId, recipientAccountId, channel, subject.Trim(), string.IsNullOrWhiteSpace(body) ? null : body.Trim(), sourceKey, queuedAt.ToUniversalTime(), audience);
     }
 
     /// <summary>The wait before the next attempt after a failure: 2 minutes after the first, 4 after the second.</summary>
@@ -63,10 +79,15 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
     /// <summary>True when the dispatcher should try to send this message at <paramref name="now"/>.</summary>
     public bool IsDue(DateTimeOffset now) => (Status is OutboxStatus.Queued or OutboxStatus.Retrying) && NextAttemptAt <= now;
 
-    public void MarkSent(DateTimeOffset sentAt)
+    /// <summary>
+    /// Marks the message sent. <paramref name="deliveredVia"/> is the channel that actually carried it when that is not
+    /// <see cref="Channel"/> (a WhatsApp message sent by SMS, or an SMS that fell back to the inbox); null means the channel asked for.
+    /// </summary>
+    public void MarkSent(DateTimeOffset sentAt, OutboxChannel? deliveredVia = null)
     {
         Status = OutboxStatus.Sent;
         SentAt = sentAt.ToUniversalTime();
+        DeliveredVia = deliveredVia ?? Channel;
         LastError = null;
     }
 
@@ -117,6 +138,9 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
 
     public int SchoolId { get; private set; }
 
+    /// <summary>The campus the message is about; null for a school-wide message and for messages whose sender knows no single campus.</summary>
+    public int? CampusId { get; private set; }
+
     public string RecipientAccountId { get; private set; } = string.Empty;
 
     public OutboxChannel Channel { get; private set; }
@@ -127,6 +151,9 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
 
     public string SourceKey { get; private set; } = string.Empty;
 
+    /// <summary>The audience of the broadcast this message belongs to; null for other messages and for broadcasts queued before it was stored.</summary>
+    public EventAudience? Audience { get; private set; }
+
     public OutboxStatus Status { get; private set; }
 
     public int Attempts { get; private set; }
@@ -134,6 +161,9 @@ public class OutboxMessage : BaseAuditableEntity, ITenantOwned
     public DateTimeOffset NextAttemptAt { get; private set; }
 
     public DateTimeOffset? SentAt { get; private set; }
+
+    /// <summary>The channel that carried a sent message, which differs from <see cref="Channel"/> after a failover.</summary>
+    public OutboxChannel? DeliveredVia { get; private set; }
 
     public DateTimeOffset? DeadLetteredAt { get; private set; }
 

@@ -1,8 +1,14 @@
-using EducationPortal.Application.Common.Security;
+﻿using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Library.Commands.AddLibraryBook;
 using EducationPortal.Application.Library.Commands.IssueLibraryLoan;
 using EducationPortal.Application.Library.Commands.ReturnLibraryLoan;
+using EducationPortal.Application.Library.Commands.SettleLibraryFine;
+using EducationPortal.Application.Library.Commands.UpdateLibrarySettings;
+using EducationPortal.Application.Library.Queries.GetLibrarySettings;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryCopy;
+using EducationPortal.Application.Library.Commands.WriteOffLibraryLoan;
+using EducationPortal.Application.Library.Queries.GetLibraryBook;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -15,19 +21,40 @@ namespace EducationPortal.Web.Controllers;
 public class LibraryController(
     IRequestRules rules,
     GetLibraryCatalogQueryHandler getCatalog,
+    GetLibraryBookQueryHandler getBook,
     AddLibraryBookCommandHandler addBook,
     IssueLibraryLoanCommandHandler issueLoan,
     ReturnLibraryLoanCommandHandler returnLoan,
-    WriteOffLibraryCopyCommandHandler writeOff) : ApiControllerBase
+    SettleLibraryFineCommandHandler settleFine,
+    GetLibrarySettingsQueryHandler getSettings,
+    UpdateLibrarySettingsCommandHandler updateSettings,
+    WriteOffLibraryCopyCommandHandler writeOff,
+    WriteOffLibraryLoanCommandHandler writeOffLoan) : ApiControllerBase
 {
     [HttpGet("catalog")]
     [EndpointSummary("The library catalogue and open loans")]
-    [EndpointDescription("Returns the titles with their copy counts and the open loans with due dates, overdue days and the fine so far, on the campuses the user may view. Needs the Library module and the View right.")]
-    public async Task<ActionResult<LibraryCatalogDto>> GetCatalog([FromQuery] Guid? campusId, CancellationToken cancellationToken)
+    [EndpointDescription("Returns the titles with their copy counts and the open loans with due dates, overdue days and the fine so far, on the campuses the user may view. Optional filters: search (ISBN, title, barcode, borrower name), category, copy status and overdue only. Needs the Library module and the View right.")]
+    public async Task<ActionResult<LibraryCatalogDto>> GetCatalog(
+        [FromQuery] Guid? campusId,
+        [FromQuery] string? search,
+        [FromQuery] string? category,
+        [FromQuery] LibraryCopyStatus? copyStatus,
+        [FromQuery] bool overdueOnly,
+        CancellationToken cancellationToken)
     {
-        var query = new GetLibraryCatalogQuery { CampusId = campusId };
+        var query = new GetLibraryCatalogQuery { CampusId = campusId, Search = search, Category = category, CopyStatus = copyStatus, OverdueOnly = overdueOnly };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getCatalog.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("books/{id:guid}")]
+    [EndpointSummary("A title with its copies and circulation history")]
+    [EndpointDescription("Returns one title with its physical copies (status, and the current holder and due date while issued) and its most recent circulation history. Needs the Library module and the View right on the title's campus.")]
+    public async Task<ActionResult<LibraryBookDetailDto>> GetBook(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetLibraryBookQuery { BookId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getBook.Handle(query, cancellationToken));
     }
 
     [HttpPost("books")]
@@ -69,6 +96,47 @@ public class LibraryController(
     {
         await rules.CheckAsync(command, cancellationToken);
         await writeOff.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("loans/lost")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Close a loan whose copy is lost")]
+    [EndpointDescription("The Principal writes the copy off as lost on its open loan, with a reason, and the book's replacement cost is charged. Returns the charge. Needs the Library module and the Approve right on the campus.")]
+    public async Task<ActionResult<decimal>> WriteOffLoan(WriteOffLibraryLoanCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await writeOffLoan.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("loans/fine/settle")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Settle the overdue fine of a returned copy")]
+    [EndpointDescription("Records that the fine on the copy's most recent returned loan was paid at the counter, once. Returns the amount settled. Needs the Library module and the Edit right on the campus.")]
+    public async Task<ActionResult<decimal>> SettleFine(SettleLibraryFineCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await settleFine.Handle(command, cancellationToken));
+    }
+
+    [HttpGet("settings")]
+    [EndpointSummary("The library's circulation rules")]
+    [EndpointDescription("Returns the school's loan limits, loan period and overdue fine with its cap, or the defaults where the school has not changed them. Needs the Library module and the View right.")]
+    public async Task<ActionResult<LibrarySettingsDto>> GetSettings(CancellationToken cancellationToken)
+    {
+        var query = new GetLibrarySettingsQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getSettings.Handle(query, cancellationToken));
+    }
+
+    [HttpPut("settings")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Save the library's circulation rules")]
+    [EndpointDescription("Replaces the school's loan limits, loan period and overdue fine with its cap. Applies to loans issued and returns recorded after the change. Needs the Library module and the Edit right.")]
+    public async Task<IActionResult> UpdateSettings(UpdateLibrarySettingsCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await updateSettings.Handle(command, cancellationToken);
         return NoContent();
     }
 }

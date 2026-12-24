@@ -12,6 +12,9 @@ import {
   ThemeMode,
 } from '../../shared/models/theme.models';
 
+/** Set on <html> for one frame while the colour theme changes; styles turn transitions off for it. */
+export const THEME_SWITCHING_CLASS = 'mm-theme-switching';
+
 /** Also read by assets/theme-init.js, which applies the saved mode before the first paint. */
 export const LAYOUT_STORAGE_KEY = 'education_portal_layout_prefs_v1';
 
@@ -130,8 +133,27 @@ export class LayoutService {
 
   private applyDocumentTheme(prefs: LayoutPreferences): void {
     const html = this.document.documentElement;
-    html.classList.toggle('dark-theme', prefs.themeMode === 'dark');
+    const nextDark = prefs.themeMode === 'dark';
+    if (html.classList.contains('dark-theme') !== nextDark) {
+      this.swapThemeWithoutTransition(html, () => html.classList.toggle('dark-theme', nextDark));
+    }
     html.classList.toggle('card-bordered', prefs.cardStyle === 'border');
+  }
+
+  /**
+   * Flips the colour theme in one frame. Without this, every element transitions its colours over 200 ms from the old
+   * theme to the new one, so the page looks desynced during the switch. The no-transition class is removed in
+   * `finally`, so a failure can never leave transitions disabled.
+   */
+  private swapThemeWithoutTransition(html: HTMLElement, change: () => void): void {
+    html.classList.add(THEME_SWITCHING_CLASS);
+    try {
+      change();
+      // Force a style recalculation while transitions are off, so the new colours are applied at once.
+      void html.offsetHeight;
+    } finally {
+      html.classList.remove(THEME_SWITCHING_CLASS);
+    }
   }
 
   private loadPreferences(): LayoutPreferences {

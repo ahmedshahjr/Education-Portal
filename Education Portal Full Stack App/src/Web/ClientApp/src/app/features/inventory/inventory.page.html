@@ -1,3 +1,7 @@
+<ng-template #statusCell let-unit>
+  <app-status-badge [tone]="statusTone(unit.status)">{{ statusText(unit.status) }}</app-status-badge>
+</ng-template>
+
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     <mat-form-field appearance="outline" class="inventory__campus">
@@ -25,9 +29,42 @@
         [description]="message"
       />
     } @else {
+      <div class="inventory__filters">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.filter.status">Status</mat-label>
+          <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
+            @for (status of statuses; track status) {
+              <mat-option [value]="status">{{ statusText(status) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.filter.category">Category</mat-label>
+          <mat-select [value]="categoryFilter()" (selectionChange)="categoryFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
+            @for (category of categories(); track category) {
+              <mat-option [value]="category">{{ category }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.filter.custodian">Custodian</mat-label>
+          <mat-select [value]="holderFilter()" (selectionChange)="holderFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@inventory.filter.all">All</mat-option>
+            @for (custodian of custodians(); track custodian.id) {
+              <mat-option [value]="custodian.id">{{ custodian.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        @if (anyFilter()) {
+          <button mat-button type="button" (click)="clearFilters()" i18n="@@inventory.filter.clear">Clear filters</button>
+        }
+      </div>
+
       <app-data-table
-        [data]="units() ?? []"
-        [columns]="columns"
+        [data]="filteredUnits()"
+        [columns]="columns()"
         [loading]="units() === null"
         searchPlaceholder="Search assets..."
         i18n-searchPlaceholder="@@inventory.search"
@@ -35,6 +72,19 @@
         i18n-emptyTitle="@@inventory.noAssets"
         emptyDescription="Register the first asset of this campus below."
         i18n-emptyDescription="@@inventory.noAssetsDescription"
+      />
+
+      <h2 class="inventory__heading" i18n="@@inventory.custody.heading">Assets held now</h2>
+      <app-data-table
+        [data]="custody() ?? []"
+        [columns]="custodyColumns()"
+        [loading]="custody() === null"
+        searchPlaceholder="Search staff or assets..."
+        i18n-searchPlaceholder="@@inventory.custody.search"
+        emptyTitle="Nobody holds an asset"
+        i18n-emptyTitle="@@inventory.custody.empty"
+        emptyDescription="Every asset of this campus is available, in maintenance or retired."
+        i18n-emptyDescription="@@inventory.custody.emptyDescription"
       />
 
       <h2 class="inventory__heading" i18n="@@inventory.registerHeading">Register an asset</h2>
@@ -53,6 +103,26 @@
           <mat-label i18n="@@inventory.category">Category</mat-label>
           <input matInput formControlName="category" [maxlength]="maxCategory" required />
           <mat-error i18n="@@inventory.fieldRequired">Enter a value up to the length limit.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.purchaseCost">Purchase cost</mat-label>
+          <input matInput type="number" min="0" [max]="maxPurchaseCost" step="0.01" formControlName="purchaseCost" />
+          <mat-error i18n="@@inventory.purchaseCostInvalid">Enter an amount of zero or more.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.purchasedOn">Purchase date</mat-label>
+          <input matInput [matDatepicker]="purchasedPicker" formControlName="purchasedOn" />
+          <mat-datepicker-toggle matIconSuffix [for]="purchasedPicker" />
+          <mat-datepicker #purchasedPicker />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.warrantyExpiresOn">Warranty until</mat-label>
+          <input matInput [matDatepicker]="warrantyPicker" formControlName="warrantyExpiresOn" />
+          <mat-datepicker-toggle matIconSuffix [for]="warrantyPicker" />
+          <mat-datepicker #warrantyPicker />
+          @if (registerForm.controls.warrantyExpiresOn.hasError('warrantyBeforePurchase')) {
+            <mat-error i18n="@@inventory.warrantyBeforePurchase">The warranty cannot end before the purchase.</mat-error>
+          }
         </mat-form-field>
         <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.register">Register</button>
       </form>
@@ -109,7 +179,30 @@
           }
         </mat-select>
       </mat-form-field>
+      @if (selectedUnit(); as unit) {
+        <h3 class="inventory__heading" i18n="@@inventory.profile.heading">Asset profile</h3>
+        <dl class="inventory__profile">
+          <dt i18n="@@inventory.column.serial">Serial number</dt>
+          <dd>{{ unit.serialNumber }}</dd>
+          <dt i18n="@@inventory.column.name">Item</dt>
+          <dd>{{ unit.name }}</dd>
+          <dt i18n="@@inventory.column.category">Category</dt>
+          <dd>{{ unit.category }}</dd>
+          <dt i18n="@@inventory.column.status">Status</dt>
+          <dd>{{ statusText(unit.status) }}</dd>
+          <dt i18n="@@inventory.column.cost">Cost</dt>
+          <dd>{{ formatCost(unit.purchaseCost) ?? notRecorded }}</dd>
+          <dt i18n="@@inventory.column.purchasedOn">Purchased</dt>
+          <dd>{{ unit.purchasedOn ? formatDate(unit.purchasedOn) : notRecorded }}</dd>
+          <dt i18n="@@inventory.column.warranty">Warranty until</dt>
+          <dd>{{ unit.warrantyExpiresOn ? formatDate(unit.warrantyExpiresOn) : notRecorded }}</dd>
+          <dt i18n="@@inventory.profile.holder">Held by now</dt>
+          <dd>{{ unit.holderName ?? notHeld }}</dd>
+        </dl>
+      }
+
       @if (historyUnitId() !== null) {
+        <h3 class="inventory__heading" i18n="@@inventory.custody.timeline">Custody timeline</h3>
         <app-data-table
           [data]="history() ?? []"
           [columns]="historyColumns"
@@ -148,6 +241,30 @@
         </mat-form-field>
         <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.retire">Retire</button>
       </form>
+
+      <h2 class="inventory__heading" i18n="@@inventory.writeOffHeading">Write off an asset still held</h2>
+      <form class="inventory__form" [formGroup]="writeOffForm" (ngSubmit)="writeOff()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.writeOffUnit">Asset held by staff</mat-label>
+          <mat-select formControlName="unitId">
+            @for (unit of issued(); track unit.id) {
+              <mat-option [value]="unit.id">{{ unit.serialNumber }} · {{ unit.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@inventory.writeOffReason">Reason</mat-label>
+          <input matInput formControlName="reason" [maxlength]="maxWriteOffReason" />
+          @if (writeOffForm.controls.reason.hasError('required') || writeOffForm.controls.reason.hasError('pattern')) {
+            <mat-error i18n="@@inventory.writeOffReasonRequired">Enter the reason for the write-off.</mat-error>
+          }
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@inventory.writeOff">Write off</button>
+      </form>
     }
   </mat-card-content>
 </mat-card>
+
+<ng-template #hrExitCell let-row>
+  <span class="inventory__badge" [class.inventory__badge--blocks]="row.blocksHrExit">{{ hrExitImpactLabel(row.blocksHrExit) }}</span>
+</ng-template>

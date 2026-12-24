@@ -1,13 +1,18 @@
-using EducationPortal.Application.Academics.Commands.EnrolStudent;
+﻿using EducationPortal.Application.Academics.Commands.EnrolStudent;
+using EducationPortal.Application.Academics.Commands.SetEnrolmentRollNumber;
+using EducationPortal.Application.Academics.Commands.SetSectionRoster;
 using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Attendance.Commands.SetRegisterLock;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceCorrections;
 using EducationPortal.Application.Attendance.Common;
+using EducationPortal.Application.Attendance.Queries.GetAttendanceLockHistory;
 using EducationPortal.Application.Attendance.Queries.GetAttendanceRegisters;
 using EducationPortal.Application.Attendance.Queries.GetDailyRegister;
+using EducationPortal.Application.Attendance.Queries.GetUnmarkedSections;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.FunctionalTests.StudentPortal;
 using EducationPortal.Application.Parents.Commands.LinkStudent;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
@@ -35,10 +40,10 @@ public class AttendanceRegisterTests : TestBase
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     /// <summary>A class set up for a test: the school, its course and roll, the course's teacher and the main campus.</summary>
-    private sealed record Class(EntityIds School, Guid CourseId, Guid ClassOfferingId, Guid Ali, Guid Sara, Guid Zain, int CampusId, TeacherRef Teacher);
+    internal sealed record Class(EntityIds School, Guid SectionId, Guid ClassOfferingId, Guid Ali, Guid Sara, Guid Zain, int CampusId, TeacherRef Teacher);
 
     /// <summary>A teacher of the school: the person's key and public id.</summary>
-    private sealed record TeacherRef(int PersonId, Guid PublicId);
+    internal sealed record TeacherRef(int PersonId, Guid PublicId);
 
     [Test]
     public async Task ShouldSaveTheRegisterAndReadItBackWithItsCountsAndPercentage()
@@ -47,7 +52,7 @@ public class AttendanceRegisterTests : TestBase
 
         await TestApp.SendAsync(new SaveDailyRegisterCommand
         {
-            CourseId = setUp.CourseId,
+            SectionId = setUp.SectionId,
             Date = Today,
             Marks =
             [
@@ -57,7 +62,7 @@ public class AttendanceRegisterTests : TestBase
             ],
         });
 
-        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { CourseId = setUp.CourseId, Date = Today });
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
         register.Saved.ShouldBeTrue();
         register.Students.Select(s => (s.Name, s.Status, s.Remarks)).ShouldBe([
             ("Ali Khan", AttendanceStatus.Present, null),
@@ -69,8 +74,10 @@ public class AttendanceRegisterTests : TestBase
         register.Counts.Late.ShouldBe(1);
         register.Counts.Percentage.ShouldBe(66.7m);
 
-        var list = await TestApp.SendAsync<IReadOnlyList<AttendanceRegisterSummaryDto>>(new GetAttendanceRegistersQuery { CourseId = setUp.CourseId });
-        list.ShouldHaveSingleItem().Counts.Percentage.ShouldBe(66.7m);
+        var list = await TestApp.SendAsync<IReadOnlyList<AttendanceRegisterSummaryDto>>(new GetAttendanceRegistersQuery { SectionId = setUp.SectionId });
+        var saved = list.ShouldHaveSingleItem();
+        saved.Counts.Percentage.ShouldBe(66.7m);
+        saved.CampusName.ShouldNotBeEmpty();
     }
 
     [Test]
@@ -78,7 +85,7 @@ public class AttendanceRegisterTests : TestBase
     {
         var setUp = await SetUpClassAsync("Register Default", "register-default.localhost");
 
-        var unsaved = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { CourseId = setUp.CourseId, Date = Today });
+        var unsaved = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
         unsaved.Saved.ShouldBeFalse();
         unsaved.Students.All(s => s.Status == AttendanceStatus.Present).ShouldBeTrue();
         unsaved.Counts.Percentage.ShouldBe(100m);
@@ -108,6 +115,170 @@ public class AttendanceRegisterTests : TestBase
 
         (await TestApp.CountAsync<AttendanceAbsenceAlert>()).ShouldBe(1);
         (await GuardianOfAlertAsync()).ShouldBe(notified);
+    }
+
+    [Test]
+    public async Task ShouldQueueOneAbsenceNoticeToTheGuardianAccountAndNotOnResave()
+    {
+        var setUp = await SetUpClassAsync("Register Notices", "register-notices.localhost");
+        var guardian = await AddGuardianAsync(setUp, setUp.Sara, receivesAcademicNotices: true, "+15555550131");
+        var account = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "register-notices.localhost", "hina", guardian);
+        await RunAsAdministratorAgainAsync(setUp.School.Id, "register-notices.localhost");
+        var absent = new[]
+        {
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Absent, null),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+        };
+
+        await SaveMarksAsync(setUp, Today, absent);
+        await SaveMarksAsync(setUp, Today, absent);
+
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(setUp.School.Id));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var notices = await context.OutboxMessages
+            .Where(m => m.RecipientAccountId == account && m.Channel == OutboxChannel.InApp && m.SourceKey.StartsWith("absence:"))
+            .ToListAsync();
+        notices.Count.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldShowTheHolidayAndMarkTheStudentWithApprovedLeaveOnTheRoll()
+    {
+        var setUp = await SetUpClassAsync("Register Holiday Leave", "register-holiday-leave.localhost");
+        await AddHolidayAndApprovedLeaveAsync(setUp, Today, setUp.Sara);
+
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+
+        register.HolidayTitle.ShouldBe("Founders Day");
+        register.Students.Single(s => s.Name == "Sara Khan").OnApprovedLeave.ShouldBeTrue();
+        register.Students.Single(s => s.Name == "Ali Khan").OnApprovedLeave.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldPreMarkAStudentOnApprovedLeaveAsExcusedUntilTheTeacherMarksThem()
+    {
+        var setUp = await SetUpClassAsync("Register Leave Excused", "register-leave-excused.localhost");
+        await AddHolidayAndApprovedLeaveAsync(setUp, Today, setUp.Sara);
+
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+        register.Students.Single(s => s.Name == "Sara Khan").Status.ShouldBe(AttendanceStatus.Excused);
+        register.Students.Single(s => s.Name == "Ali Khan").Status.ShouldBe(AttendanceStatus.Present);
+
+        await SaveMarksAsync(setUp, Today,
+        [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+        ]);
+        register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+        register.Students.Single(s => s.Name == "Sara Khan").Status.ShouldBe(AttendanceStatus.Present);
+    }
+
+    [Test]
+    public async Task ShouldNotShowAHolidayOrLeaveOutsideTheirDates()
+    {
+        var setUp = await SetUpClassAsync("Register Holiday Dates", "register-holiday-dates.localhost");
+        await AddHolidayAndApprovedLeaveAsync(setUp, Today.AddDays(1), setUp.Sara);
+
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+
+        register.HolidayTitle.ShouldBeNull();
+        register.Students.ShouldAllBe(s => !s.OnApprovedLeave);
+    }
+
+    [Test]
+    public async Task ShouldShowEachStudentsRollNumberOnTheRoll()
+    {
+        var setUp = await SetUpClassAsync("Register Roll Numbers", "register-roll-numbers.localhost");
+        var saraEnrolment = await EnrolmentIdOfAsync(setUp.Sara);
+        await TestApp.SendAsync(new SetEnrolmentRollNumberCommand { EnrolmentId = saraEnrolment, RollNumber = "12" });
+
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+
+        register.Students.Single(s => s.Name == "Sara Khan").RollNumber.ShouldBe("12");
+        register.Students.Single(s => s.Name == "Ali Khan").RollNumber.ShouldBeNull();
+    }
+
+    /// <summary>The enrolment of a student in the class the test set up.</summary>
+    private static async Task<Guid> EnrolmentIdOfAsync(Guid student)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var studentId = await context.UserDetails.AsNoTracking().Where(u => u.PublicId == student).Select(u => u.Id).SingleAsync();
+        return await context.Enrolments.AsNoTracking()
+            .Where(e => e.StudentUserDetailsId == studentId)
+            .Select(e => e.PublicId)
+            .SingleAsync();
+    }
+
+    [Test]
+    public async Task ShouldListOnlyTheSectionsWithNoRegisterOnTheDay()
+    {
+        var setUp = await SetUpClassAsync("Register Not Yet Marked", "register-not-yet-marked.localhost");
+        var second = await CreateSecondSectionAsync(setUp, "B");
+        await SaveMarksAsync(setUp, Today, [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+        ]);
+
+        var unmarked = await TestApp.SendAsync<IReadOnlyList<UnmarkedSectionDto>>(new GetUnmarkedSectionsQuery { Date = Today });
+
+        unmarked.Select(s => s.SectionId).ShouldBe([second]);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheNotYetMarkedListForAFutureDay()
+    {
+        await SetUpClassAsync("Register Not Yet Marked Future", "register-not-yet-marked-future.localhost");
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<UnmarkedSectionDto>>(
+            new GetUnmarkedSectionsQuery { Date = Today.AddDays(1) }));
+    }
+
+    /// <summary>Adds a one-day holiday for the class's campus on a day, and an approved leave of one student on the same day.</summary>
+    private static async Task AddHolidayAndApprovedLeaveAsync(Class setUp, DateOnly day, Guid student)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        context.Holidays.Add(Holiday.Create(setUp.School.Id, setUp.CampusId, "Founders Day", day, day, HolidayType.School, HolidayAudience.Students, isTentative: false));
+        var studentId = await context.UserDetails.Where(u => u.PublicId == student).Select(u => u.Id).SingleAsync();
+        var leave = StudentLeaveRequest.Create(setUp.School.Id, setUp.CampusId, studentId, setUp.Teacher.PersonId, day, day, "Family visit");
+        leave.Approve(setUp.Teacher.PersonId, DateTimeOffset.UtcNow, null);
+        context.StudentLeaveRequests.Add(leave);
+        await context.SaveChangesAsync();
+    }
+
+    [Test]
+    public async Task ShouldFilterTheSavedRegistersByLockAndNameWhoMarkedThem()
+    {
+        var setUp = await SetUpClassAsync("Register Lock Filter", "register-lock-filter.localhost");
+        await SaveMarksAsync(setUp, Today, [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+        ]);
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = register.RegisterId!.Value, Locked = true });
+
+        var locked = await TestApp.SendAsync<IReadOnlyList<AttendanceRegisterSummaryDto>>(new GetAttendanceRegistersQuery { SectionId = setUp.SectionId, Locked = true });
+        var open = await TestApp.SendAsync<IReadOnlyList<AttendanceRegisterSummaryDto>>(new GetAttendanceRegistersQuery { SectionId = setUp.SectionId, Locked = false });
+
+        locked.ShouldHaveSingleItem().Locked.ShouldBeTrue();
+        open.ShouldBeEmpty();
+    }
+
+    /// <summary>Runs again as the school's administrator, after a guardian account was created in the test.</summary>
+    private static async Task RunAsAdministratorAgainAsync(int schoolId, string domain)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var administrator = await userManager.FindByNameAsync($"admin@{domain}");
+        TestApp.RunAsExistingUser(schoolId, administrator!.Id, [Roles.Administrator]);
     }
 
     [Test]
@@ -170,7 +341,7 @@ public class AttendanceRegisterTests : TestBase
         var theirs = await SetUpClassAsync("Register Theirs", "register-theirs.localhost");
         TestApp.UseTenant(mine.School.Id);
 
-        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { CourseId = theirs.CourseId, Date = Today }));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = theirs.SectionId, Date = Today }));
         await Should.ThrowAsync<NotFoundException>(() => SaveAllPresentAsync(theirs, Today));
     }
 
@@ -179,7 +350,7 @@ public class AttendanceRegisterTests : TestBase
     {
         var setUp = await SetUpClassAsync("Register No Module", "register-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
 
-        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { CourseId = setUp.CourseId, Date = Today }));
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today }));
         refused.ModuleCode.ShouldBe(ModuleCode.Attendance);
     }
 
@@ -190,13 +361,14 @@ public class AttendanceRegisterTests : TestBase
         await MakeTeacherAccountAsync(setUp, "own.teacher@register-teacher.localhost", campusAssigned: true);
 
         await SaveAllPresentAsync(setUp, Today);
-        (await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { CourseId = setUp.CourseId, Date = Today })).Saved.ShouldBeTrue();
+        (await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today })).Saved.ShouldBeTrue();
 
-        var otherCourse = await CreateOtherTeachersCourseAsync(setUp);
-        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { CourseId = otherCourse, Date = Today }));
+        var otherSection = await CreateOtherTeachersSectionAsync(setUp);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = otherSection, Date = Today }));
+        // The signed-in teacher is not assigned to the other section of the same class, so saving it is refused too.
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SaveDailyRegisterCommand
         {
-            CourseId = otherCourse,
+            SectionId = otherSection,
             Date = Today,
             Marks = [new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null)],
         }));
@@ -208,7 +380,32 @@ public class AttendanceRegisterTests : TestBase
         var setUp = await SetUpClassAsync("Register Campus", "register-campus.localhost");
         await MakeTeacherAccountAsync(setUp, "unassigned.teacher@register-campus.localhost", campusAssigned: false);
 
-        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { CourseId = setUp.CourseId, Date = Today }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today }));
+    }
+
+    [Test]
+    public async Task ShouldFilterTheCorrectionLogByCampusAndByThePersonWhoChangedTheMark()
+    {
+        var setUp = await SetUpClassAsync("Register Filter", "register-filter.localhost");
+        await SaveAllPresentAsync(setUp, Today);
+        await TestApp.SendAsync(new SaveDailyRegisterCommand
+        {
+            SectionId = setUp.SectionId,
+            Date = Today,
+            CorrectionReason = "Confirmed by the parent",
+            Marks =
+            [
+                new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+                new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Absent, null),
+                new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+            ],
+        });
+
+        var byCampus = await TestApp.SendAsync<IReadOnlyList<AttendanceCorrectionDto>>(new GetAttendanceCorrectionsQuery { CampusId = await CampusPublicIdAsync(setUp.School.Id) });
+        byCampus.ShouldHaveSingleItem();
+
+        // An unknown person is a 404, the same as every other filter on a public id.
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<AttendanceCorrectionDto>>(new GetAttendanceCorrectionsQuery { ChangedById = Guid.NewGuid() }));
     }
 
     [Test]
@@ -219,7 +416,7 @@ public class AttendanceRegisterTests : TestBase
 
         await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SaveDailyRegisterCommand
         {
-            CourseId = setUp.CourseId,
+            SectionId = setUp.SectionId,
             Date = Today,
             Marks =
             [
@@ -231,7 +428,7 @@ public class AttendanceRegisterTests : TestBase
 
         await TestApp.SendAsync(new SaveDailyRegisterCommand
         {
-            CourseId = setUp.CourseId,
+            SectionId = setUp.SectionId,
             Date = Today,
             CorrectionReason = "Confirmed by the parent",
             Marks =
@@ -242,7 +439,7 @@ public class AttendanceRegisterTests : TestBase
             ],
         });
 
-        var corrections = await TestApp.SendAsync<IReadOnlyList<AttendanceCorrectionDto>>(new GetAttendanceCorrectionsQuery { CourseId = setUp.CourseId });
+        var corrections = await TestApp.SendAsync<IReadOnlyList<AttendanceCorrectionDto>>(new GetAttendanceCorrectionsQuery { SectionId = setUp.SectionId });
         corrections.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
             c => c.StudentName.ShouldBe("Sara Khan"),
             c => c.OldStatus.ShouldBe(AttendanceStatus.Present),
@@ -251,12 +448,51 @@ public class AttendanceRegisterTests : TestBase
     }
 
     [Test]
+    public async Task ShouldFilterTheCorrectionLogBySection()
+    {
+        var setUp = await SetUpClassAsync("Register Section Filter", "register-section-filter.localhost");
+        var second = await CreateSecondSectionAsync(setUp, "B");
+        await TestApp.SendAsync(new SetSectionRosterCommand { SectionId = second, StudentIds = [setUp.Ali, setUp.Sara, setUp.Zain] });
+
+        await SaveAllPresentAsync(setUp, Today);
+        await TestApp.SendAsync(new SaveDailyRegisterCommand
+        {
+            SectionId = setUp.SectionId,
+            Date = Today,
+            CorrectionReason = "Section A correction",
+            Marks = [new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null), new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Absent, null), new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null)],
+        });
+        await TestApp.SendAsync(new SaveDailyRegisterCommand
+        {
+            SectionId = second,
+            Date = Today,
+            Marks = [new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null), new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null), new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null)],
+        });
+        await TestApp.SendAsync(new SaveDailyRegisterCommand
+        {
+            SectionId = second,
+            Date = Today,
+            CorrectionReason = "Section B correction",
+            Marks = [new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null), new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Late, null), new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null)],
+        });
+
+        var onlyA = await TestApp.SendAsync<IReadOnlyList<AttendanceCorrectionDto>>(new GetAttendanceCorrectionsQuery { SectionId = setUp.SectionId });
+        onlyA.ShouldHaveSingleItem().Reason.ShouldBe("Section A correction");
+
+        var onlyB = await TestApp.SendAsync<IReadOnlyList<AttendanceCorrectionDto>>(new GetAttendanceCorrectionsQuery { SectionId = second });
+        onlyB.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            c => c.SectionId.ShouldBe(second),
+            c => c.SectionName.ShouldBe("B"),
+            c => c.Reason.ShouldBe("Section B correction"));
+    }
+
+    [Test]
     public async Task ShouldLockTheRegisterAgainstTeachersUntilItIsUnlocked()
     {
         var setUp = await SetUpClassAsync("Register Lock", "register-lock.localhost");
         var registerId = await TestApp.SendAsync<Guid>(new SaveDailyRegisterCommand
         {
-            CourseId = setUp.CourseId,
+            SectionId = setUp.SectionId,
             Date = Today,
             Marks =
             [
@@ -269,7 +505,7 @@ public class AttendanceRegisterTests : TestBase
         await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = true });
         await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SaveDailyRegisterCommand
         {
-            CourseId = setUp.CourseId,
+            SectionId = setUp.SectionId,
             Date = Today,
             CorrectionReason = "Late correction",
             Marks =
@@ -280,10 +516,10 @@ public class AttendanceRegisterTests : TestBase
             ],
         }));
 
-        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false });
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false, Reason = "Biometric punch arrived late" });
         await TestApp.SendAsync(new SaveDailyRegisterCommand
         {
-            CourseId = setUp.CourseId,
+            SectionId = setUp.SectionId,
             Date = Today,
             CorrectionReason = "Late correction",
             Marks =
@@ -301,7 +537,7 @@ public class AttendanceRegisterTests : TestBase
         var setUp = await SetUpClassAsync("Register Lock Denied", "register-lock-denied.localhost");
         var registerId = await TestApp.SendAsync<Guid>(new SaveDailyRegisterCommand
         {
-            CourseId = setUp.CourseId,
+            SectionId = setUp.SectionId,
             Date = Today,
             Marks =
             [
@@ -316,7 +552,67 @@ public class AttendanceRegisterTests : TestBase
     }
 
     /// <summary>A school with the Attendance module, a class of three active students enrolled, a teacher's course and an administrator.</summary>
-    private static async Task<Class> SetUpClassAsync(string name, string domain, ModuleCode[]? modules = null, bool withDataLocks = false)
+    [Test]
+    public async Task ShouldRefuseAnUnlockWithoutAReason()
+    {
+        var setUp = await SetUpClassAsync("Register Unlock Reason", "register-unlock-reason.localhost");
+        var registerId = await SaveRegisterAsync(setUp, Today);
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = true });
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false, Reason = "   " }));
+    }
+
+    [Test]
+    public async Task ShouldListTheLockHistoryWithTheUnlockReasonNewestFirst()
+    {
+        var setUp = await SetUpClassAsync("Register Lock List", "register-lock-list.localhost");
+        var registerId = await SaveRegisterAsync(setUp, Today);
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = true });
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false, Reason = "Biometric punch arrived late" });
+
+        var history = await TestApp.SendAsync<IReadOnlyList<AttendanceLockChangeDto>>(new GetAttendanceLockHistoryQuery { SectionId = setUp.SectionId });
+
+        history.Select(h => h.Locked).ShouldBe([false, true]);
+        history[0].Reason.ShouldBe("Biometric punch arrived late");
+        history[1].Reason.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldKeepTheLockHistoryWithTheUnlockReasonAndNoReasonOnALock()
+    {
+        var setUp = await SetUpClassAsync("Register Lock History", "register-lock-history.localhost");
+        var registerId = await SaveRegisterAsync(setUp, Today);
+
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = true });
+        await TestApp.SendAsync(new SetAttendanceRegisterLockCommand { RegisterId = registerId, Locked = false, Reason = "  Biometric punch arrived late  " });
+
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var internalId = await context.AttendanceRegisters.Where(r => r.PublicId == registerId).Select(r => r.Id).SingleAsync();
+        var history = await context.AttendanceRegisterLockChanges
+            .Where(c => c.RegisterId == internalId)
+            .OrderBy(c => c.ChangedAt)
+            .ToListAsync();
+
+        history.Select(c => c.Locked).ShouldBe([true, false]);
+        history[0].Reason.ShouldBeNull();
+        history[1].Reason.ShouldBe("Biometric punch arrived late");
+    }
+
+    private static Task<Guid> SaveRegisterAsync(Class setUp, DateOnly date) => TestApp.SendAsync<Guid>(new SaveDailyRegisterCommand
+    {
+        SectionId = setUp.SectionId,
+        Date = date,
+        Marks =
+        [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+        ],
+    });
+
+    internal static async Task<Class> SetUpClassAsync(string name, string domain, ModuleCode[]? modules = null, bool withDataLocks = false)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
         var granted = modules ?? [ModuleCode.Attendance, ModuleCode.Students, ModuleCode.AcademicSetup];
@@ -337,12 +633,16 @@ public class AttendanceRegisterTests : TestBase
         await TestApp.AddAsync(teacher);
         var course = Course.Create(school.Id, offering.Id, "Math", teacher.Id, campusId);
         await TestApp.AddAsync(course);
+        var section = Section.Create(school.Id, campusId, offering.Id, "A");
+        await TestApp.AddAsync(section);
+        await TestApp.AddAsync(TeacherSectionAssignment.Create(school.Id, section.Id, teacher.Id));
 
         var ali = await AdmitAndEnrolAsync("Ali", offering.PublicId);
         var sara = await AdmitAndEnrolAsync("Sara", offering.PublicId);
         var zain = await AdmitAndEnrolAsync("Zain", offering.PublicId);
+        await TestApp.SendAsync(new SetSectionRosterCommand { SectionId = section.PublicId, StudentIds = [ali, sara, zain] });
 
-        return new Class(school, course.PublicId, offering.PublicId, ali, sara, zain, campusId, new TeacherRef(teacher.Id, teacher.PublicId));
+        return new Class(school, section.PublicId, offering.PublicId, ali, sara, zain, campusId, new TeacherRef(teacher.Id, teacher.PublicId));
     }
 
     private static async Task SaveAllPresentAsync(Class setUp, DateOnly date) =>
@@ -352,8 +652,8 @@ public class AttendanceRegisterTests : TestBase
             new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
         ]);
 
-    private static async Task SaveMarksAsync(Class setUp, DateOnly date, IReadOnlyList<AttendanceMarkInput> marks) =>
-        await TestApp.SendAsync(new SaveDailyRegisterCommand { CourseId = setUp.CourseId, Date = date, Marks = marks });
+    internal static async Task SaveMarksAsync(Class setUp, DateOnly date, IReadOnlyList<AttendanceMarkInput> marks) =>
+        await TestApp.SendAsync(new SaveDailyRegisterCommand { SectionId = setUp.SectionId, Date = date, Marks = marks });
 
     private static async Task<Guid> AdmitAndEnrolAsync(string firstName, Guid classOfferingId)
     {
@@ -438,17 +738,33 @@ public class AttendanceRegisterTests : TestBase
         await context.SaveChangesAsync();
     }
 
-    private static async Task<Guid> CreateOtherTeachersCourseAsync(Class setUp)
+    /// <summary>A second section of the test class, with no teacher assigned. The roster is set by the test.</summary>
+    private static async Task<Guid> CreateSecondSectionAsync(Class setUp, string name)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var classOfferingId = await context.ClassOfferings.Where(o => o.PublicId == setUp.ClassOfferingId).Select(o => o.Id).SingleAsync();
+        var section = Section.Create(setUp.School.Id, setUp.CampusId, classOfferingId, name);
+        context.Sections.Add(section);
+        await context.SaveChangesAsync();
+        return section.PublicId;
+    }
+
+    /// <summary>Another teacher's section of the same class: the signed-in teacher is not assigned to it.</summary>
+    private static async Task<Guid> CreateOtherTeachersSectionAsync(Class setUp)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var other = UserDetails.Create(setUp.School.Id, "Other", null, "Teacher", UserType.Teacher, null);
         context.UserDetails.Add(other);
+        var classOfferingId = await context.ClassOfferings.Where(o => o.PublicId == setUp.ClassOfferingId).Select(o => o.Id).SingleAsync();
+        var section = Section.Create(setUp.School.Id, setUp.CampusId, classOfferingId, "B");
+        context.Sections.Add(section);
         await context.SaveChangesAsync();
-        var course = Course.Create(setUp.School.Id, await context.ClassOfferings.Where(o => o.PublicId == setUp.ClassOfferingId).Select(o => o.Id).SingleAsync(), "Science", other.Id, setUp.CampusId);
-        context.Courses.Add(course);
+        context.TeacherSectionAssignments.Add(TeacherSectionAssignment.Create(setUp.School.Id, section.Id, other.Id));
         await context.SaveChangesAsync();
-        return course.PublicId;
+        return section.PublicId;
     }
 }

@@ -1,8 +1,10 @@
+using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -34,6 +36,12 @@ public record ApproveAndEnrolEnquiryCommand
     public string? MiddleName { get; init; }
 
     public string LastName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// The date by which the child's missing non-critical documents must arrive. Required when a non-critical checklist
+    /// document is missing; the child is then enrolled as provisional (EDP-29). Ignored when nothing is missing.
+    /// </summary>
+    public DateOnly? ProvisionalUntil { get; init; }
 }
 
 public class ApproveAndEnrolEnquiryCommandValidator : AbstractValidator<ApproveAndEnrolEnquiryCommand>
@@ -90,6 +98,11 @@ public class ApproveAndEnrolEnquiryCommandHandler
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.EnquiryId), ValidationMessages.EnquiryClosedCannotEnrol)]);
         }
 
+        // A closed period stops the decision and the joining of students, as it does for every other entry in the period.
+        var today = DataLockRules.Today(_timeProvider);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, DataLockSection.AdmissionsDecisions, today, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, DataLockSection.StudentsJoining, today, cancellationToken);
+
         var classOfferingId = await _context.ClassOfferings.ResolveIdAsync(request.ClassOfferingId, cancellationToken);
         var offering = await _context.ClassOfferings.FirstOrDefaultAsync(
             o => o.Id == classOfferingId && o.CampusId == enquiry.CampusId, cancellationToken)
@@ -100,6 +113,33 @@ public class ApproveAndEnrolEnquiryCommandHandler
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.ClassOfferingId), ValidationMessages.SectionFull)]);
         }
 
+        // The school's checklist (EDP-29): a missing critical document refuses the enrolment; a missing non-critical one makes it provisional.
+        var checklist = await _context.SchoolDocuments.AsNoTracking().ToListAsync(cancellationToken);
+        var received = (await _context.EnquiryDocuments.AsNoTracking()
+            .Where(r => r.EnquiryId == enquiry.Id)
+            .Select(r => r.SchoolDocumentId)
+            .ToListAsync(cancellationToken)).ToHashSet();
+        var missing = AdmissionDocumentRules.MissingFrom(checklist, received);
+        if (missing.Any(d => d.IsCritical))
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.EnquiryId), ValidationMessages.CriticalDocumentMissing)]);
+        }
+
+        var provisional = missing.Count > 0;
+        if (provisional)
+        {
+            var until = request.ProvisionalUntil;
+            if (until is null)
+            {
+                throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.ProvisionalUntil), ValidationMessages.ProvisionalDeadlineRequired)]);
+            }
+
+            if (until.Value <= today)
+            {
+                throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.ProvisionalUntil), ValidationMessages.ProvisionalDeadlineInPast)]);
+            }
+        }
+
         var schoolId = _tenant.SchoolId;
         var now = _timeProvider.GetUtcNow();
 
@@ -108,12 +148,22 @@ public class ApproveAndEnrolEnquiryCommandHandler
             var studentPublicId = await _context.ExecuteInTransactionAsync(async ct =>
             {
                 var student = UserDetails.Create(schoolId, request.FirstName, request.MiddleName, request.LastName, UserType.Student, enquiry.Phone);
+                student.AssignAdmissionNumber(await StudentAdmissionNumberIssuer.NextAsync(_context, schoolId, enquiry.CampusId, now.UtcDateTime.Year, ct));
                 _context.UserDetails.Add(student);
                 await _context.SaveChangesAsync(ct);
 
-                _context.Enrolments.Add(Enrolment.Create(schoolId, student.Id, offering.Id));
+                var enrolment = Enrolment.Create(schoolId, student.Id, offering.Id);
+                if (provisional && request.ProvisionalUntil is { } until)
+                {
+                    enrolment.MarkProvisional(until);
+                }
+
+                _context.Enrolments.Add(enrolment);
                 offering.ReserveSeat();
                 enquiry.Enrol(student.Id, now);
+                // An enrolled child leaves every waitlist (EDP-29). The other places keep their positions.
+                var waitingPlaces = await _context.ClassWaitlistEntries.Where(w => w.EnquiryId == enquiry.Id).ToListAsync(ct);
+                _context.ClassWaitlistEntries.RemoveRange(waitingPlaces);
                 await _context.SaveChangesAsync(ct);
 
                 return student.PublicId;

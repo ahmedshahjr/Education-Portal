@@ -4,6 +4,7 @@ using EducationPortal.Application.FunctionalTests.Infrastructure;
 
 using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
+using EducationPortal.Application.Households.Commands.UnlinkStudentFromHousehold;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -31,6 +32,8 @@ public class AutoLinkSiblingsTests : TestBase
         var household = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-AL1" });
         await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = household, StudentId = first, Reason = "Siblings" });
         var second = await AdmitAsync("Sara", "Khan", "+1 555-555-0100");
+        // The admission form already linked her, so unlink her first to test the command on its own.
+        await TestApp.SendAsync(new UnlinkStudentFromHouseholdCommand { HouseholdId = household, StudentId = second, Reason = "Test reset" });
 
         var result = await TestApp.SendAsync<AutoLinkSiblingsResult>(new AutoLinkSiblingsCommand { StudentId = second });
 
@@ -107,6 +110,39 @@ public class AutoLinkSiblingsTests : TestBase
 
         result.Linked.ShouldBeFalse();
         (await ReadProfileAsync(mine.Id, mineStudent)).HouseholdId.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldLinkTheSiblingsHouseholdWhenTheAdmissionFormIsSaved()
+    {
+        var school = await SetUpSchoolAsync("Auto Form", "auto-form.localhost");
+        TestApp.UseTenant(school.Id);
+        var first = await AdmitAsync("Ali", "Khan", "+15555550105");
+        var household = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-AL6" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = household, StudentId = first, Reason = "Siblings" });
+
+        var second = await AdmitAsync("Sara", "Khan", "+1 555-555-0105");
+
+        var linked = await ReadProfileAsync(school.Id, second);
+        linked.HouseholdId.ShouldNotBeNull();
+        linked.HouseholdLinkReason.ShouldBe(AutoLinkSiblingsCommandHandler.AutoLinkReason);
+    }
+
+    [Test]
+    public async Task ShouldNotLinkTheAdmissionFormWhenSeveralHouseholdsMatch()
+    {
+        var school = await SetUpSchoolAsync("Auto Form Many", "auto-form-many.localhost");
+        TestApp.UseTenant(school.Id);
+        var first = await AdmitAsync("Ali", "Khan", "+15555550106");
+        var firstHousehold = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-AL7" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = firstHousehold, StudentId = first, Reason = "One" });
+        var second = await AdmitAsync("Sara", "Khan", "+15555550106");
+        var secondHousehold = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-AL8" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = secondHousehold, StudentId = second, Reason = "Two" });
+
+        var third = await AdmitAsync("Zara", "Khan", "+15555550106");
+
+        (await ReadProfileAsync(school.Id, third)).HouseholdId.ShouldBeNull();
     }
 
     [Test]

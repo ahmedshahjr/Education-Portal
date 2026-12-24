@@ -1,0 +1,81 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    @if (loadError(); as message) {
+      <app-empty-state icon="alert-triangle" title="Fee heads could not be loaded" i18n-title="@@fees.head.loadError" [description]="message" />
+    } @else {
+      <app-data-table
+        [data]="rows() ?? []"
+        [columns]="columns()"
+        [loading]="rows() === null"
+        searchPlaceholder="Search fee heads..."
+        i18n-searchPlaceholder="@@fees.head.search"
+        emptyTitle="No fee heads"
+        i18n-emptyTitle="@@fees.head.none"
+        emptyDescription="Add the first fee head below."
+        i18n-emptyDescription="@@fees.head.noneDescription"
+      />
+
+      <ng-template #statusCell let-head>
+        <span [class]="head.isActive ? 'fee-heads__status fee-heads__status--active' : 'fee-heads__status fee-heads__status--inactive'">
+          {{ statusLabel(head) }}
+        </span>
+      </ng-template>
+
+      <ng-template #actionsCell let-head>
+        <button mat-stroked-button type="button" (click)="startEdit(head)" i18n="@@fees.head.edit">Edit</button>
+        <button mat-stroked-button type="button" [disabled]="saving()" (click)="toggleActive(head)">
+          @if (head.isActive) {
+            <span i18n="@@fees.head.deactivate">Deactivate</span>
+          } @else {
+            <span i18n="@@fees.head.activate">Activate</span>
+          }
+        </button>
+      </ng-template>
+
+      @if (editing()) {
+        <h2 class="fee-heads__heading" i18n="@@fees.head.editHeading">Edit fee head</h2>
+      } @else {
+        <h2 class="fee-heads__heading" i18n="@@fees.head.addHeading">Add a fee head</h2>
+      }
+      <form class="fee-heads__form" [formGroup]="form" (ngSubmit)="editing() ? saveEdit() : add()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.head.code">Code</mat-label>
+          <input matInput formControlName="code" [maxlength]="maxCode" required />
+          <mat-error i18n="@@fees.head.fieldError">Enter a value up to the length limit.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.head.name">Name</mat-label>
+          <input matInput formControlName="name" [maxlength]="maxName" required />
+          <mat-error i18n="@@fees.head.fieldError">Enter a value up to the length limit.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.head.tax">Tax</mat-label>
+          <mat-select formControlName="taxClassification">
+            @for (option of taxOptions; track option) {
+              <mat-option [value]="option">{{ taxLabel(option) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.head.ledger">Linked GL account</mat-label>
+          <mat-select formControlName="ledgerAccountId">
+            <mat-option value="" i18n="@@fees.head.ledgerNone">No account yet</mat-option>
+            @for (account of accounts(); track account.id) {
+              <mat-option [value]="account.id">{{ account.code }} {{ account.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          @if (editing()) {
+            <span i18n="@@fees.head.save">Save changes</span>
+          } @else {
+            <span i18n="@@fees.head.add">Add fee head</span>
+          }
+        </button>
+        @if (editing()) {
+          <button mat-stroked-button type="button" (click)="cancelEdit()" i18n="@@fees.head.cancel">Cancel</button>
+        }
+      </form>
+    }
+  </mat-card-content>
+</mat-card>

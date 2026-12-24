@@ -21,16 +21,20 @@ public static class DatabaseSchemas
     public const string Lookups = "lookups";
     public const string Admissions = "admissions";
     public const string Academics = "academics";
+    public const string Transport = "transport";
+    public const string Hostel = "hostel";
     public const string Communication = "communication";
     public const string Accounting = "accounting";
 
     /// <summary>Every feature schema, for tools that reset or inspect the database (Respawn in the functional tests).</summary>
     public const string Fees = "fees";
     public const string Attendance = "attendance";
+    public const string Lms = "lms";
     public const string Exams = "exams";
+    public const string Sync = "sync";
 
     /// <summary>Every feature schema, for tools that reset or inspect the database (Respawn in the functional tests).</summary>
-    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Accounting, Fees, Attendance, Exams];
+    public static readonly string[] All = [Identity, Access, Schools, Modules, Billing, Audit, Lookups, Admissions, Academics, Communication, Accounting, Fees, Attendance, Exams, Lms, Sync, Transport, Hostel];
 
     private static readonly Dictionary<Type, string> BySchool = new()
     {
@@ -48,6 +52,19 @@ public static class DatabaseSchemas
         [typeof(StudentStatusChange)] = Schools,
         [typeof(TransferCertificate)] = Schools,
         [typeof(ExitClearance)] = Schools,
+        [typeof(Club)] = Academics,
+        [typeof(Vehicle)] = Transport,
+        [typeof(TransportRoute)] = Transport,
+        [typeof(RouteStop)] = Transport,
+        [typeof(StudentTransportAllocation)] = Transport,
+        [typeof(RouteDelay)] = Transport,
+        [typeof(StudentBoardingEvent)] = Transport,
+        [typeof(HostelBuilding)] = Hostel,
+        [typeof(HostelRoom)] = Hostel,
+        [typeof(HostelBedAllocation)] = Hostel,
+        [typeof(HostelBuildingWarden)] = Hostel,
+        [typeof(ClubMembership)] = Academics,
+        [typeof(HomeroomAssignment)] = Academics,
         [typeof(InventoryUnit)] = Schools,
         [typeof(AssetCustodyLog)] = Schools,
         [typeof(ParentStudent)] = Schools,
@@ -56,9 +73,20 @@ public static class DatabaseSchemas
         [typeof(StaffSalaryChange)] = Schools,
         [typeof(LibraryBook)] = Schools,
         [typeof(LibraryBookCopy)] = Schools,
+        [typeof(LibrarySettings)] = Schools,
         [typeof(LibraryLoan)] = Schools,
         [typeof(StaffClearanceAlert)] = Schools,
         [typeof(StaffAttendance)] = Schools,
+        [typeof(StaffShiftHours)] = Schools,
+        [typeof(LeaveApplication)] = Schools,
+        [typeof(LeaveAllowance)] = Schools,
+        [typeof(StudentLeaveRequest)] = Schools,
+        [typeof(EmployeeLoan)] = Schools,
+        [typeof(EmployeeLoanInstallment)] = Schools,
+        [typeof(PayrollRun)] = Schools,
+        [typeof(PayrollLine)] = Schools,
+        [typeof(PayrollLoanRecovery)] = Schools,
+        [typeof(PayrollPosting)] = Schools,
         [typeof(StaffProfile)] = Schools,
         [typeof(SchoolProfile)] = Schools,
         [typeof(SchoolCurriculum)] = Schools,
@@ -69,10 +97,16 @@ public static class DatabaseSchemas
         [typeof(AdmissionEnquiry)] = Admissions,
         [typeof(EnquiryFollowUp)] = Admissions,
         [typeof(CampusVisit)] = Admissions,
+        [typeof(EnquiryAssessment)] = Admissions,
+        [typeof(ClassWaitlistEntry)] = Admissions,
+        [typeof(SchoolDocument)] = Admissions,
+        [typeof(EnquiryDocument)] = Admissions,
 
         [typeof(FeeConcession)] = Fees,
+        [typeof(FeeConcessionFeeHead)] = Fees,
         [typeof(LedgerAccount)] = Accounting,
         [typeof(JournalEntry)] = Accounting,
+        [typeof(BankPayout)] = Accounting,
         [typeof(JournalLine)] = Accounting,
 
         [typeof(FeeHead)] = Fees,
@@ -81,10 +115,18 @@ public static class DatabaseSchemas
         [typeof(FeeInvoiceLine)] = Fees,
         [typeof(FeePosting)] = Fees,
         [typeof(FeeInstallment)] = Fees,
+        [typeof(FeeReceipt)] = Fees,
+        [typeof(FeeReceiptReversal)] = Fees,
+        [typeof(FeeReceiptPosting)] = Fees,
+        [typeof(ReceiptSequence)] = Fees,
+        [typeof(SyncOperation)] = Sync,
+        [typeof(SyncBatchLog)] = Sync,
+        [typeof(DualPaymentConflict)] = Sync,
 
         [typeof(AcademicYear)] = Academics,
         [typeof(Term)] = Academics,
         [typeof(Shift)] = Academics,
+        [typeof(StudentAchievement)] = Academics,
         [typeof(Holiday)] = Academics,
         [typeof(PeriodLock)] = Academics,
         [typeof(PeriodLockChange)] = Academics,
@@ -95,6 +137,7 @@ public static class DatabaseSchemas
         [typeof(SchoolRequest)] = Schools,
         [typeof(Country)] = Schools,
         [typeof(CountryPack)] = Schools,
+        [typeof(CountryPackStatutoryRate)] = Schools,
         [typeof(State)] = Schools,
         [typeof(City)] = Schools,
 
@@ -114,10 +157,17 @@ public static class DatabaseSchemas
         [typeof(Payment)] = Billing,
 
         [typeof(Course)] = Academics,
+        [typeof(Section)] = Academics,
+        [typeof(TeacherSectionAssignment)] = Academics,
+        [typeof(SectionStudent)] = Academics,
         [typeof(Enrolment)] = Academics,
         [typeof(Assessment)] = Academics,
         [typeof(Score)] = Academics,
         [typeof(TimetableSlot)] = Academics,
+        [typeof(SubstituteAssignment)] = Academics,
+        [typeof(Assignment)] = Lms,
+        [typeof(AssignmentSubmission)] = Lms,
+        [typeof(AssignmentSubmissionFile)] = Lms,
         [typeof(AttendanceRegister)] = Attendance,
         [typeof(ExamTerm)] = Exams,
         [typeof(ExamPaper)] = Exams,
@@ -125,6 +175,7 @@ public static class DatabaseSchemas
         [typeof(AttendanceMark)] = Attendance,
         [typeof(AttendanceAbsenceAlert)] = Attendance,
         [typeof(AttendanceCorrectionAudit)] = Attendance,
+        [typeof(AttendanceRegisterLockChange)] = Attendance,
         [typeof(GradingScale)] = Academics,
         [typeof(GradingBand)] = Academics,
         [typeof(SchoolEvent)] = Communication,

@@ -68,6 +68,49 @@
         <app-regional-identity-fields [documents]="documents()" [group]="form" />
       </div>
 
+      @if (!adding && person?.identityNumberMasked; as masked) {
+        <div class="mm-person-page__identity">
+          <span class="mm-person-page__identity-label" i18n="@@people.identityNumber">Identity number</span>
+          <span class="mm-person-page__identity-value" dir="ltr">{{ revealedNumber() ?? masked }}</span>
+          <button *appHasRight="[moduleStaff, rightUnmask]" mat-button type="button" [disabled]="revealing()" (click)="toggleIdentityNumber()">
+            @if (revealedNumber() === null) {
+              <ng-container i18n="@@people.identityNumberShow">Show</ng-container>
+            } @else {
+              <ng-container i18n="@@people.identityNumberHide">Hide</ng-container>
+            }
+          </button>
+        </div>
+      }
+
+      @if (!adding) {
+        <div class="mm-person-page__identity">
+          @if (identityVerified()) {
+            <span class="mm-person-page__verified" i18n="@@people.verifiedBadge">Verified</span>
+            @if (person?.identityVerifiedAt; as verifiedAt) {
+              <span class="mm-person-page__note" i18n="@@people.verifiedOn">Verified on {{ verifiedAt | localDate }}</span>
+            }
+          }
+          @if (canVerify()) {
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="verify()" i18n="@@people.verifyAction">Verify number</button>
+          }
+        </div>
+        @if (identityLocked()) {
+          <p class="mm-person-page__note" i18n="@@people.identityLockedHint">
+            This identity number is verified. Only an administrator or the Principal can change it.
+          </p>
+        }
+        @if (showOverrideReason()) {
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@people.overrideReasonLabel">Reason for the change</mat-label>
+            <input matInput formControlName="identityOverrideReason" [attr.maxlength]="overrideReasonMaxLength" autocomplete="off" />
+            <mat-hint i18n="@@people.overrideReasonHint">Recorded in the audit trail with the masked numbers. The full number is never recorded.</mat-hint>
+            @if (form.controls.identityOverrideReason.hasError('required')) {
+              <mat-error i18n="@@people.overrideReasonRequired">Give the reason for changing a verified number.</mat-error>
+            }
+          </mat-form-field>
+        }
+      }
+
       @if (showAdmissionNote()) {
         <p class="mm-person-page__note" i18n="@@people.studentNote">
           A student's date of birth, father's name and class are entered in Admissions.

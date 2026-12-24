@@ -38,6 +38,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<CountryPack> CountryPacks => Set<CountryPack>();
 
+    public DbSet<CountryPackStatutoryRate> CountryPackStatutoryRates => Set<CountryPackStatutoryRate>();
+
     public DbSet<State> States => Set<State>();
 
     public DbSet<City> Cities => Set<City>();
@@ -64,6 +66,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<ParentStudent> ParentStudents => Set<ParentStudent>();
 
+    public DbSet<StudentLeaveRequest> StudentLeaveRequests => Set<StudentLeaveRequest>();
+
     public DbSet<Household> Households => Set<Household>();
 
     public DbSet<StaffClearance> StaffClearances => Set<StaffClearance>();
@@ -73,6 +77,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<LibraryBookCopy> LibraryBookCopies => Set<LibraryBookCopy>();
 
     public DbSet<LibraryLoan> LibraryLoans => Set<LibraryLoan>();
+
+    public DbSet<LibrarySettings> LibrarySettings => Set<LibrarySettings>();
     public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
 
     public DbSet<StaffSalaryChange> StaffSalaryChanges => Set<StaffSalaryChange>();
@@ -80,6 +86,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<StaffClearanceAlert> StaffClearanceAlerts => Set<StaffClearanceAlert>();
 
     public DbSet<StaffAttendance> StaffAttendances => Set<StaffAttendance>();
+
+    public DbSet<StaffShiftHours> StaffShiftHours => Set<StaffShiftHours>();
+
+    public DbSet<LeaveApplication> LeaveApplications => Set<LeaveApplication>();
+    public DbSet<LeaveAllowance> LeaveAllowances => Set<LeaveAllowance>();
+
+    public DbSet<EmployeeLoan> EmployeeLoans => Set<EmployeeLoan>();
 
     public DbSet<AccountRole> AccountRoles => Set<AccountRole>();
 
@@ -94,6 +107,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     /// <summary>Staff exits with the 3-department clearance (EDP-54). Covered by the tenant query filter (SEC-AUTHZ-03).</summary>
     public DbSet<ExitClearance> ExitClearances => Set<ExitClearance>();
 
+    public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+    public DbSet<PayrollLoanRecovery> PayrollLoanRecoveries => Set<PayrollLoanRecovery>();
+    public DbSet<PayrollLine> PayrollLines => Set<PayrollLine>();
+
+    public DbSet<PayrollPosting> PayrollPostings => Set<PayrollPosting>();
+
     public DbSet<InventoryUnit> InventoryUnits => Set<InventoryUnit>();
 
     public DbSet<AssetCustodyLog> AssetCustodyLogs => Set<AssetCustodyLog>();
@@ -107,14 +126,27 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<ClassOffering> ClassOfferings => Set<ClassOffering>();
 
     public DbSet<FeeConcession> FeeConcessions => Set<FeeConcession>();
+    public DbSet<FeeConcessionFeeHead> FeeConcessionFeeHeads => Set<FeeConcessionFeeHead>();
     public DbSet<FeeHead> FeeHeads => Set<FeeHead>();
 
     public DbSet<FeeSchedule> FeeSchedules => Set<FeeSchedule>();
 
     public DbSet<FeeInvoice> FeeInvoices => Set<FeeInvoice>();
     public DbSet<FeeInvoiceLine> FeeInvoiceLines => Set<FeeInvoiceLine>();
+    public DbSet<FeeReceipt> FeeReceipts => Set<FeeReceipt>();
+    public DbSet<FeeReceiptReversal> FeeReceiptReversals => Set<FeeReceiptReversal>();
+
+    public DbSet<SyncOperation> SyncOperations => Set<SyncOperation>();
+
+    public DbSet<SyncBatchLog> SyncBatchLogs => Set<SyncBatchLog>();
+
+    public DbSet<DualPaymentConflict> DualPaymentConflicts => Set<DualPaymentConflict>();
+
+    public DbSet<ReceiptSequence> ReceiptSequences => Set<ReceiptSequence>();
 
     public DbSet<FeePosting> FeePostings => Set<FeePosting>();
+
+    public DbSet<FeeReceiptPosting> FeeReceiptPostings => Set<FeeReceiptPosting>();
 
     public DbSet<FeeInstallment> FeeInstallments => Set<FeeInstallment>();
 
@@ -124,7 +156,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<EnquiryFollowUp> EnquiryFollowUps => Set<EnquiryFollowUp>();
 
+    public DbSet<ClassWaitlistEntry> ClassWaitlistEntries => Set<ClassWaitlistEntry>();
+
+    public DbSet<SchoolDocument> SchoolDocuments => Set<SchoolDocument>();
+
+    public DbSet<EnquiryDocument> EnquiryDocuments => Set<EnquiryDocument>();
+
     public DbSet<CampusVisit> CampusVisits => Set<CampusVisit>();
+
+    public DbSet<EnquiryAssessment> EnquiryAssessments => Set<EnquiryAssessment>();
 
     public DbSet<SchoolReview> SchoolReviews => Set<SchoolReview>();
 
@@ -152,9 +192,39 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Shift> Shifts => Set<Shift>();
 
+    public DbSet<Club> Clubs => Set<Club>();
+
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+
+    public DbSet<TransportRoute> TransportRoutes => Set<TransportRoute>();
+
+    public DbSet<RouteStop> RouteStops => Set<RouteStop>();
+
+    public DbSet<StudentTransportAllocation> StudentTransportAllocations => Set<StudentTransportAllocation>();
+
+    public DbSet<RouteDelay> RouteDelays => Set<RouteDelay>();
+
+    public DbSet<StudentBoardingEvent> StudentBoardingEvents => Set<StudentBoardingEvent>();
+
+    public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
+
+    public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();
+
+    public DbSet<HostelBuilding> HostelBuildings => Set<HostelBuilding>();
+
+    public DbSet<HostelRoom> HostelRooms => Set<HostelRoom>();
+
+    public DbSet<HostelBedAllocation> HostelBedAllocations => Set<HostelBedAllocation>();
+
+    public DbSet<HostelBuildingWarden> HostelBuildingWardens => Set<HostelBuildingWarden>();
+
+    public DbSet<StudentAchievement> StudentAchievements => Set<StudentAchievement>();
+
     public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
 
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+
+    public DbSet<BankPayout> BankPayouts => Set<BankPayout>();
 
     public DbSet<JournalLine> JournalLines => Set<JournalLine>();
 
@@ -169,6 +239,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<Course> Courses => Set<Course>();
 
+    public DbSet<Section> Sections => Set<Section>();
+
+    public DbSet<TeacherSectionAssignment> TeacherSectionAssignments => Set<TeacherSectionAssignment>();
+
+    public DbSet<SectionStudent> SectionStudents => Set<SectionStudent>();
+
     public DbSet<Enrolment> Enrolments => Set<Enrolment>();
 
     public DbSet<Assessment> Assessments => Set<Assessment>();
@@ -176,6 +252,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<Score> Scores => Set<Score>();
 
     public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
+
+    public DbSet<SubstituteAssignment> SubstituteAssignments => Set<SubstituteAssignment>();
+
+
+
+    public DbSet<Assignment> Assignments => Set<Assignment>();
+
+    public DbSet<AssignmentSubmission> AssignmentSubmissions => Set<AssignmentSubmission>();
+
+    public DbSet<AssignmentSubmissionFile> AssignmentSubmissionFiles => Set<AssignmentSubmissionFile>();
 
     public DbSet<AttendanceRegister> AttendanceRegisters => Set<AttendanceRegister>();
 
@@ -190,6 +276,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts => Set<AttendanceAbsenceAlert>();
 
     public DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits => Set<AttendanceCorrectionAudit>();
+
+    public DbSet<AttendanceRegisterLockChange> AttendanceRegisterLockChanges => Set<AttendanceRegisterLockChange>();
 
     public DbSet<GradingScale> GradingScales => Set<GradingScale>();
 

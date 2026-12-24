@@ -1,0 +1,18 @@
+.student-attendance__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.student-attendance__table th,
+.student-attendance__table td {
+  padding-block: var(--mm-space-2, 8px);
+  padding-inline: var(--mm-space-2, 8px);
+  border-block-end: 1px solid var(--mm-border);
+}
+
+.student-attendance__caption {
+  caption-side: top;
+  text-align: start;
+  padding-block-end: var(--mm-space-2, 8px);
+}

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import {
   LucideEye,
   LucideEyeOff,
+  LucideBedDouble,
   LucideMapPin,
   LucideArrowDownRight,
   LucideArrowUpRight,
@@ -17,6 +18,7 @@ import {
   LucideChevronRight,
   LucideCircleQuestionMark,
   LucideCircleUser,
+  LucideRefreshCw,
   LucideClock,
   LucideCreditCard,
   LucideDollarSign,
@@ -82,6 +84,7 @@ const ICON_REGISTRY: Record<AppIconName, LucideIcon> = {
   mail: LucideMail,
   kanban: LucideKanban,
   'user-circle': LucideCircleUser,
+  'refresh-cw': LucideRefreshCw,
   'shopping-cart': LucideShoppingCart,
   phone: LucidePhone,
   'book-open': LucideBookOpen,
@@ -132,6 +135,7 @@ const ICON_REGISTRY: Record<AppIconName, LucideIcon> = {
   eye: LucideEye,
   'eye-off': LucideEyeOff,
   'map-pin': LucideMapPin,
+  'bed-double': LucideBedDouble,
   'edit-3': LucideSquarePen,
   check: LucideCheck,
   x: LucideX,
@@ -146,24 +150,8 @@ const ICON_REGISTRY: Record<AppIconName, LucideIcon> = {
   selector: 'app-icon',
   imports: [LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <svg
-      [lucideIcon]="iconComponent()"
-      [size]="size()"
-      [strokeWidth]="strokeWidth()"
-      [class]="iconClass()"
-      aria-hidden="true"
-    ></svg>
-  `,
-  styles: `
-    :host {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-  `,
+  templateUrl: './app-icon.component.html',
+  styleUrl: './app-icon.component.css',
 })
 export class AppIconComponent {
   readonly name = input.required<AppIconName>();

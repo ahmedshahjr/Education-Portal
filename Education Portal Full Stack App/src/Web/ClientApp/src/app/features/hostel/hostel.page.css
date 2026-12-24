@@ -1,0 +1,14 @@
+.hostel__campus {
+  width: min(360px, 100%);
+}
+
+.hostel__section {
+  margin-block-start: 1rem;
+}
+
+.hostel__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}

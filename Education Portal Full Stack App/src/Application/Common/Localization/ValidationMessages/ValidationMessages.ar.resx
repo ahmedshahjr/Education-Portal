@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -357,6 +357,9 @@
   <data name="LongitudeInvalid" xml:space="preserve">
     <value>يجب أن يكون خط الطول بين -180 و180.</value>
   </data>
+  <data name="PasswordResetTokenInvalid" xml:space="preserve">
+    <value>رابط إعادة التعيين غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.</value>
+  </data>
   <data name="SignInIdentifierInvalid" xml:space="preserve">
     <value>أدخل بريدًا إلكترونيًا، أو رقم هاتف مع رمز الدولة، مثل ‎+92 300 1234567.</value>
   </data>
@@ -459,11 +462,29 @@
   <data name="EmailInvalid" xml:space="preserve">
     <value>عنوان البريد الإلكتروني غير صالح.</value>
   </data>
+  <data name="SectionStudentNotEnrolled" xml:space="preserve">
+    <value>هذا الطالب ليس طالباً نشطاً في صف هذا القسم.</value>
+  </data>
   <data name="PersonIsNotTeacher" xml:space="preserve">
     <value>الشخص المختار ليس معلماً.</value>
   </data>
   <data name="StudentAlreadyEnrolled" xml:space="preserve">
     <value>هذا الطالب مسجل بالفعل في هذا الصف.</value>
+  </data>
+  <data name="PromotionTargetSameCampus" xml:space="preserve">
+    <value>يجب أن يكون الصف المنقول إليه في الفرع نفسه للصف الحالي.</value>
+  </data>
+  <data name="PromotionTargetYearMustDiffer" xml:space="preserve">
+    <value>يجب أن يكون الصف المنقول إليه في سنة دراسية مختلفة عن الصف الحالي.</value>
+  </data>
+  <data name="PromotionStudentNotActive" xml:space="preserve">
+    <value>هذا الطالب غير نشط في الصف الذي يُنقل منه.</value>
+  </data>
+  <data name="PromotionNotEnoughSeats" xml:space="preserve">
+    <value>لا توجد مقاعد شاغرة كافية في الصف لهؤلاء الطلاب.</value>
+  </data>
+  <data name="PromotionRepeatClassRequired" xml:space="preserve">
+    <value>مطلوب صف لإعادة الطلاب فيه عند اختيار الإعادة.</value>
   </data>
   <data name="AssessmentWeightsTooHigh" xml:space="preserve">
     <value>لا يمكن أن يتجاوز مجموع أوزان تقييمات المقرر 100.</value>
@@ -486,8 +507,26 @@
   <data name="TimetableClassClash" xml:space="preserve">
     <value>الصف لديه حصة بالفعل في هذا الوقت (الحصة {0}).</value>
   </data>
+  <data name="HomeworkNotScored" xml:space="preserve">
+    <value>هذا الواجب غير مُقيَّم.</value>
+  </data>
+  <data name="HomeworkStudentNotInClass" xml:space="preserve">
+    <value>الطالب ليس في فصل هذه المادة.</value>
+  </data>
+  <data name="HomeworkScoreAboveMax" xml:space="preserve">
+    <value>الدرجة أعلى من الدرجة القصوى.</value>
+  </data>
+  <data name="RollNumberTaken" xml:space="preserve">
+    <value>رقم الدرجة هذا مستخدم في هذا الصف بالفعل.</value>
+  </data>
+  <data name="HomeworkDueBeforePublished" xml:space="preserve">
+    <value>يجب أن يكون موعد تسليم الواجب بعد نشره.</value>
+  </data>
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>تنتهي الحصة بعد بدايتها.</value>
+  </data>
+  <data name="SubstituteRangeTooLong" xml:space="preserve">
+    <value>يمكن أن تمتد الفترة {0} يومًا كحد أقصى.</value>
   </data>
   <data name="SectionFull" xml:space="preserve">
     <value>لا يوجد مقعد شاغر في هذا الصف.</value>
@@ -495,8 +534,38 @@
   <data name="EnquiryClosedCannotEnrol" xml:space="preserve">
     <value>لا يمكن تسجيل استفسار مغلق.</value>
   </data>
+  <data name="EnquiryClosingReasonRequired" xml:space="preserve">
+    <value>اذكر سبب إغلاق الاستفسار.</value>
+  </data>
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>لا يُسجَّل هنا إلا مكالمة هاتفية أو زيارة شخصية.</value>
+  </data>
+  <data name="EnquiryDuplicateOpen" xml:space="preserve">
+    <value>يوجد استفسار مفتوح بالفعل لهذا الطفل ولرقم هاتف ولي الأمر هذا.</value>
+  </data>
+  <data name="EnquiryDateOfBirthRequired" xml:space="preserve">
+    <value>أدخل تاريخ ميلاد الطفل.</value>
+  </data>
+  <data name="EnquiryChildAgeOutOfRange" xml:space="preserve">
+    <value>يجب أن يكون عمر الطفل بين 3 و30 سنة في يوم تقديم الاستفسار.</value>
+  </data>
+  <data name="EnquiryCodesUsedUp" xml:space="preserve">
+    <value>لم تبقَ أرقام استفسارات لهذه المدرسة.</value>
+  </data>
+  <data name="ClassHasFreeSeat" xml:space="preserve">
+    <value>يوجد مقعد شاغر في هذا الصف. سجّل الطفل بدلا من ذلك.</value>
+  </data>
+  <data name="AdmissionNumbersUsedUp" xml:space="preserve">
+    <value>لم تبق أرقام قبول لهذا الفرع في هذه السنة.</value>
+  </data>
+  <data name="EnquiryOfficerNotStaff" xml:space="preserve">
+    <value>يجب أن يكون المسؤول عضوًا في الطاقم أو معلمًا أو المدير.</value>
+  </data>
+  <data name="EnquiryOfficerNotOnCampus" xml:space="preserve">
+    <value>يجب أن يكون المسؤول مُعيّنًا لحرم المدرسة الخاص بالاستفسار.</value>
+  </data>
+  <data name="PublicEnquiryConsentRequired" xml:space="preserve">
+    <value>يُرجى تأكيد موافقتك على إشعار الخصوصية وحماية البيانات قبل الإرسال.</value>
   </data>
   <data name="EventEndsAfterStart" xml:space="preserve">
     <value>ينتهي الحدث بعد بدايته.</value>
@@ -561,6 +630,9 @@
   <data name="StudentImportNoRows" xml:space="preserve">
     <value>لا توجد صفوف طلاب في الملف.</value>
   </data>
+  <data name="StudentImportFormulaCell" xml:space="preserve">
+    <value>تبدأ هذه الخلية بحرف صيغة (=، @، + أو -)، لذلك يُرفض الصف.</value>
+  </data>
   <data name="StudentImportRequired" xml:space="preserve">
     <value>هذه الخلية مطلوبة.</value>
   </data>
@@ -596,6 +668,9 @@
   </data>
   <data name="StudentHasNoAdmissionForm" xml:space="preserve">
     <value>لا يوجد لهذا الطالب استمارة قبول بعد، لذلك لا يمكنه الانضمام إلى أسرة.</value>
+  </data>
+  <data name="StudentStatusItemsOutstanding" xml:space="preserve">
+    <value>لا يمكن لطالب لديه كتاب من المكتبة أو أصل مدرسي لم يُعَد أن يغادر. يُرجى إعادته أولاً.</value>
   </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>لا يمكن نقل الطالب إلى هذه الحالة.</value>
@@ -636,6 +711,9 @@
   <data name="ExitAlreadyCompleted" xml:space="preserve">
     <value>تم إكمال إنهاء الخدمة هذا بالفعل.</value>
   </data>
+  <data name="PayslipRunNotApproved" xml:space="preserve">
+    <value>لا يتوفر كشف الراتب إلا بعد اعتماد مسير الرواتب.</value>
+  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>يجب أن تُنهي الأقسام الثلاثة إخلاء طرفها قبل إكمال إنهاء الخدمة.</value>
   </data>
@@ -662,6 +740,9 @@
   </data>
   <data name="ClearanceAlreadyRecorded" xml:space="preserve">
     <value>لدى هذا الشخص هذه الرخصة مسجلة بالفعل.</value>
+  </data>
+  <data name="BoardingAlreadyLogged" xml:space="preserve">
+    <value>سجّل هذا الطالب الصعود أو النزول من هذه المركبة اليوم بالفعل.</value>
   </data>
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>تحتاج الرخصة المعتمدة إلى تاريخ انتهاء بعد اليوم.</value>
@@ -705,14 +786,59 @@
   <data name="FeeHeadCodeTaken" xml:space="preserve">
     <value>يوجد بالفعل نوع رسوم بهذا الرمز في المدرسة.</value>
   </data>
+  <data name="FeePaymentExceedsBalance" xml:space="preserve">
+    <value>المبلغ المدفوع أكبر من المبلغ المتبقي على الفاتورة.</value>
+  </data>
+  <data name="FeeInvoiceNotPayable" xml:space="preserve">
+    <value>هذه الفاتورة ملغاة ولا تقبل أي دفعة.</value>
+  </data>
+  <data name="FeeAmountTwoDecimals" xml:space="preserve">
+    <value>يجب ألا يزيد المبلغ على منزلتين عشريتين.</value>
+  </data>
+  <data name="SyncBatchSize" xml:space="preserve">
+    <value>يجب أن تحتوي الدفعة على عملية واحدة إلى 100 عملية.</value>
+  </data>
+  <data name="SyncOperationIdsNotUnique" xml:space="preserve">
+    <value>يجب أن يكون لكل عملية في الدفعة معرّف عملية خاص بها.</value>
+  </data>
+  <data name="SyncConflictAlreadyResolved" xml:space="preserve">
+    <value>تم حل هذا التعارض من قبل.</value>
+  </data>
+  <data name="SyncIdRequired" xml:space="preserve">
+    <value>تحتاج الدفعة والعملية والفاتورة إلى معرّف.</value>
+  </data>
+  <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
+    <value>تم عكس هذا الإيصال بالفعل.</value>
+  </data>
+  <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
+    <value>تم إلغاء هذه الفاتورة من قبل.</value>
+  </data>
+  <data name="FeeInvoiceHasPayments" xml:space="preserve">
+    <value>لهذه الفاتورة دفعات. ألغِ الدفعات قبل إلغاء الفاتورة.</value>
+  </data>
+  <data name="FeeInvoiceAccountsMissing" xml:space="preserve">
+    <value>لا يحتوي دليل الحسابات على حساب الذمم المدينة أو إيرادات الرسوم لهذه المدرسة.</value>
+  </data>
+  <data name="BankPayoutReferenceExists" xml:space="preserve">
+    <value>دفعة بهذا المرجع مسجلة بالفعل للمدرسة.</value>
+  </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>يوجد جدول رسوم لهذا النوع والصف والسنة في الفرع بالفعل.</value>
   </data>
   <data name="FeeHeadInactive" xml:space="preserve">
     <value>نوع الرسوم هذا غير نشط. فعّله قبل تحديد جدول له.</value>
   </data>
+  <data name="FeeConcessionHeadsRepeated" xml:space="preserve">
+    <value>يمكن ذكر كل نوع رسوم مرة واحدة فقط.</value>
+  </data>
+  <data name="FeeHeadLedgerAccountInactive" xml:space="preserve">
+    <value>حساب الدفتر هذا غير نشط. اختر حسابا نشطا.</value>
+  </data>
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>يجب تحديد دولة للمدرسة قبل تحديد الرسوم.</value>
+  </data>
+  <data name="StaffCheckTimeRequired" xml:space="preserve">
+    <value>أدخل وقت حضور أو وقت انصراف.</value>
   </data>
   <data name="AttendanceDateInFuture" xml:space="preserve">
     <value>لا يمكن تسجيل الحضور لتاريخ في المستقبل.</value>
@@ -813,5 +939,140 @@
   </data>
   <data name="ExamTermHasNoPapers" xml:space="preserve">
     <value>أضف مادة واحدة على الأقل قبل نشر الفترة.</value>
+  </data>
+  <data name="LibraryNoFineDue" xml:space="preserve">
+    <value>لا توجد غرامة غير مدفوعة على هذه النسخة.</value>
+  </data>
+  <data name="TransportPlateTaken" xml:space="preserve">
+    <value>توجد مركبة بهذا الرقم اللوحي في الفرع بالفعل.</value>
+  </data>
+  <data name="TransportRouteNameTaken" xml:space="preserve">
+    <value>لدى الفرع مسار بهذا الاسم بالفعل.</value>
+  </data>
+  <data name="TransportStopOrderTaken" xml:space="preserve">
+    <value>لدى المسار محطة بهذا الترتيب بالفعل.</value>
+  </data>
+  <data name="TransportVehicleInUse" xml:space="preserve">
+    <value>لا يمكن حذف مركبة مُعيّنة لمسار.</value>
+  </data>
+  <data name="TransportRouteHasNoVehicle" xml:space="preserve">
+    <value>عيّن مركبة للمسار قبل تخصيص الطلاب.</value>
+  </data>
+  <data name="TransportNoSeatsLeft" xml:space="preserve">
+    <value>لا توجد مقاعد شاغرة في هذا المسار.</value>
+  </data>
+  <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
+    <value>لدى الطالب تخصيص نقل مفتوح بالفعل.</value>
+  </data>
+  <data name="TransportStudentNotOnCampus" xml:space="preserve">
+    <value>الطالب غير مسجل في هذا الفرع.</value>
+  </data>
+  <data name="TransportVehicleNotOnCampus" xml:space="preserve">
+    <value>المركبة في فرع آخر.</value>
+  </data>
+  <data name="ClubNameTaken" xml:space="preserve">
+    <value>لدى الفرع نادٍ بهذا الاسم بالفعل.</value>
+  </data>
+  <data name="ClubFull" xml:space="preserve">
+    <value>لم يعد في هذا النادي مقاعد شاغرة.</value>
+  </data>
+  <data name="ClubInactive" xml:space="preserve">
+    <value>هذا النادي غير نشط ولا يقبل أعضاء جددًا.</value>
+  </data>
+  <data name="HomeroomSectionTaken" xml:space="preserve">
+    <value>مُعلِّم آخر يشغل هذه الشعبة الصفية بالفعل.</value>
+  </data>
+  <data name="HomeroomClassNotOnCampus" xml:space="preserve">
+    <value>هذا الصف غير مُتاح في الفرع المختار.</value>
+  </data>
+  <data name="HomeroomTeacherNotTeacher" xml:space="preserve">
+    <value>يجب أن يكون معلم الشعبة الصفية معلماً في المدرسة.</value>
+  </data>
+  <data name="StudentAlreadyInClub" xml:space="preserve">
+    <value>هذا الطالب مسجل في قائمة النادي بالفعل.</value>
+  </data>
+  <data name="StudentNotOnClubCampus" xml:space="preserve">
+    <value>هذا الطالب غير مسجل في فرع النادي.</value>
+  </data>
+  <data name="ClubCapacityBelowMembers" xml:space="preserve">
+    <value>لا يمكن أن تكون السعة أقل من عدد الأعضاء.</value>
+  </data>
+  <data name="ClubOnAnotherCampus" xml:space="preserve">
+    <value>النادي يتبع فرعًا آخر.</value>
+  </data>
+  <data name="HomeworkFileTooLarge" xml:space="preserve">
+    <value>حجم الملف أكبر من 10 ميغابايت.</value>
+  </data>
+  <data name="HomeworkFileType" xml:space="preserve">
+    <value>يجب أن يكون الملف PDF أو Word (docx) أو PNG أو JPEG أو WebP.</value>
+  </data>
+  <data name="HomeworkFileInfected" xml:space="preserve">
+    <value>لم يجتز الملف فحص البرامج الضارة، ولم يُحفظ.</value>
+  </data>
+  <data name="HomeworkNotUploadable" xml:space="preserve">
+    <value>يُسلَّم هذا الواجب ورقيًا، لذلك لا يُرفع ملف.</value>
+  </data>
+  <data name="HomeworkFileLimit" xml:space="preserve">
+    <value>يقبل الواجب ثلاثة ملفات كحد أقصى. احذف ملفًا قبل رفع آخر.</value>
+  </data>
+  <data name="IdentityOverrideReasonRequired" xml:space="preserve">
+    <value>أدخل سبب تغيير رقم هوية موثّق.</value>
+  </data>
+  <data name="IdentityNumberNotSet" xml:space="preserve">
+    <value>لا يوجد لهذا الشخص رقم هوية لتوثيقه.</value>
+  </data>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>لا يمكن تعليم مسير الرواتب كمصروف إلا بعد اعتماده.</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>تم صرف مسير الرواتب هذا من قبل.</value>
+  </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>يوجد مبنى سكن بهذا الاسم في هذا الحرم بالفعل.</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>يوجد في هذا المبنى غرفة بهذا الرقم بالفعل.</value>
+  </data>
+  <data name="HostelBuildingHasBoarders" xml:space="preserve">
+    <value>لا يمكن حذف المبنى لأن غرفه بها نزلاء.</value>
+  </data>
+  <data name="HostelRoomHasBoarders" xml:space="preserve">
+    <value>لا يمكن حذف الغرفة لأن بها نزلاء أو تخصيصات أسرّة سابقة.</value>
+  </data>
+  <data name="HostelCapacityBelowOccupied" xml:space="preserve">
+    <value>لا يمكن أن تكون سعة الأسرّة أقل من الأسرّة المستخدمة.</value>
+  </data>
+  <data name="HostelRoomFull" xml:space="preserve">
+    <value>لا يوجد سرير شاغر في الغرفة.</value>
+  </data>
+  <data name="HostelStudentAlreadyBoarding" xml:space="preserve">
+    <value>هذا الطالب لديه سرير في السكن بالفعل.</value>
+  </data>
+  <data name="HostelStudentNotActive" xml:space="preserve">
+    <value>لا يمكن تخصيص سرير إلا لطالب نشط.</value>
+  </data>
+  <data name="HostelStudentNotOnCampus" xml:space="preserve">
+    <value>الطالب غير مسجل في هذا الحرم.</value>
+  </data>
+  <data name="HostelBedTransferSameRoom" xml:space="preserve">
+    <value>لدى الطالب سرير في هذه الغرفة بالفعل.</value>
+  </data>
+  <data name="HostelBedDateBeforeStart" xml:space="preserve">
+    <value>لا يمكن أن يكون التاريخ قبل تاريخ منح السرير.</value>
+  </data>
+  <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
+    <value>هذا الشخص مشرف على هذا المبنى بالفعل.</value>
+  </data>
+  <data name="SchoolDocumentNameTaken" xml:space="preserve">
+    <value>هذه الوثيقة موجودة بالفعل في القائمة.</value>
+  </data>
+  <data name="CriticalDocumentMissing" xml:space="preserve">
+    <value>وثيقة أساسية مفقودة. لا يمكن تسجيل الطفل قبل استلامها.</value>
+  </data>
+  <data name="ProvisionalDeadlineRequired" xml:space="preserve">
+    <value>حدّد التاريخ الذي يجب أن تصل فيه الوثائق الناقصة.</value>
+  </data>
+  <data name="ProvisionalDeadlineInPast" xml:space="preserve">
+    <value>يجب أن يكون الموعد النهائي المؤقت تاريخًا مستقبلاً.</value>
   </data>
 </root>

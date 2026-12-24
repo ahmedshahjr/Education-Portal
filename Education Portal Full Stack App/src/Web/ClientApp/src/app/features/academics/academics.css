@@ -87,3 +87,33 @@
   text-align: start;
   border-block-end: 1px solid var(--mm-border-color);
 }
+
+/* The delivery detail (EDP-48): facts as a definition list and a timeline of the delivery's steps. */
+.mm-ac__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  align-items: center;
+}
+
+.mm-ac__facts dt {
+  color: var(--mm-on-surface-variant);
+}
+
+.mm-ac__facts dd {
+  margin: 0;
+}
+
+.mm-ac__timeline {
+  margin: 0 0 16px;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 8px;
+}
+
+.mm-ac__timeline li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}

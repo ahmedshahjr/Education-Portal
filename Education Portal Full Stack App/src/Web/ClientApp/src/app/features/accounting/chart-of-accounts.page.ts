@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -20,10 +22,14 @@ import {
   UpdateLedgerAccountCommand,
 } from '../../web-api-client';
 import {
+  accountFilterIsActive,
+  AccountFilter,
   accountIndent,
   ACCOUNT_CODE_PATTERN,
   ACCOUNT_NAME_MAX_LENGTH,
+  hasChildAccounts,
   isValidAccountName,
+  visibleAccounts,
 } from './chart-of-accounts.logic';
 
 /**
@@ -40,6 +46,7 @@ import {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chart-of-accounts.page.html',
@@ -58,6 +65,69 @@ export class ChartOfAccountsPage {
   protected readonly accountTypes = Object.values(AccountType);
   protected readonly nameMaxLength = ACCOUNT_NAME_MAX_LENGTH;
   protected readonly indent = accountIndent;
+
+  /** The filters above the chart and the accounts whose children are folded away (EDP-44). */
+  protected readonly search = signal('');
+  protected readonly typeFilter = signal<AccountType | null>(null);
+  protected readonly leafOnly = signal(false);
+  protected readonly statusFilter = signal<'all' | 'active' | 'inactive'>('all');
+  protected readonly collapsed = signal<ReadonlySet<string>>(new Set());
+  protected readonly filter = computed<AccountFilter>(() => ({
+    search: this.search(),
+    type: this.typeFilter(),
+    leafOnly: this.leafOnly(),
+    status: this.statusFilter(),
+  }));
+  protected readonly filtering = computed(() => accountFilterIsActive(this.filter()));
+  protected readonly shown = computed(() => visibleAccounts(this.accounts(), this.collapsed(), this.filter()));
+  /** The account whose details are open under the table. */
+  protected readonly selected = signal<LedgerAccountDto | null>(null);
+  protected readonly selectedParent = computed(() => {
+    const parentId = this.selected()?.parentId;
+    return parentId ? (this.accounts().find((a) => a.id === parentId) ?? null) : null;
+  });
+  protected readonly selectedChildCount = computed(() => {
+    const id = this.selected()?.id;
+    return id ? this.accounts().filter((a) => a.parentId === id).length : 0;
+  });
+
+  protected toggleFold(account: LedgerAccountDto): void {
+    this.collapsed.update((set) => {
+      const next = new Set(set);
+      if (next.has(account.id)) {
+        next.delete(account.id);
+      } else {
+        next.add(account.id);
+      }
+      return next;
+    });
+  }
+
+  protected isFolded(account: LedgerAccountDto): boolean {
+    return this.collapsed().has(account.id);
+  }
+
+  protected hasChildren(account: LedgerAccountDto): boolean {
+    return hasChildAccounts(this.accounts(), account.id);
+  }
+
+  /** Opens the account's details below the table. */
+  protected showDetails(account: LedgerAccountDto): void {
+    this.selected.set(account);
+  }
+
+  protected closeDetails(): void {
+    this.selected.set(null);
+  }
+
+  /** Starts a new account under this one: the add form takes this account as its parent. */
+  protected addChild(account: LedgerAccountDto): void {
+    this.form.patchValue({ parentId: account.id });
+  }
+
+  protected formatBalance(value: number): string {
+    return value.toFixed(2);
+  }
 
   protected readonly form = this.fb.nonNullable.group({
     parentId: [''],

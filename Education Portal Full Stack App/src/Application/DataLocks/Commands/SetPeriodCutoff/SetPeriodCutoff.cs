@@ -7,6 +7,7 @@ using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 
 namespace EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
@@ -74,11 +75,7 @@ public class SetPeriodCutoffCommandHandler
         var campusId = await _context.Campuses.Where(c => c.SchoolId == schoolId).ResolveIdAsync(request.CampusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.DataLocks, AccessRight.Edit, cancellationToken);
 
-        var today = DataLockRules.Today(_clock);
-        if (request.CutoffDate > today)
-        {
-            throw CalendarRules.Invalid("CutoffDate", ValidationMessages.DataLockCutoffInFuture);
-        }
+        var today = await PeriodCutoffRules.EnsureNotInFutureAsync(_context, _clock, schoolId, request.CutoffDate, cancellationToken);
 
         var periodLock = await PeriodLockStore.GetOrStartAsync(_context, schoolId, campusId, request.Section, cancellationToken);
         var previous = periodLock.CutoffDate;

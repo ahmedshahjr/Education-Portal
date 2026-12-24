@@ -2,9 +2,12 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Commands.AccrueLateFines;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.SplitFeeInvoice;
+using EducationPortal.Application.Fees.Commands.VoidFeeInvoice;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
+using EducationPortal.Application.Fees.Queries.GetFeeInvoiceDetail;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
+using EducationPortal.Application.Fees.Queries.GetFeeInvoicesPdf;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,7 +22,10 @@ public class FeeInvoicesController(
     BillFeesCommandHandler billFees,
     SplitFeeInvoiceCommandHandler splitInvoice,
     AccrueLateFinesCommandHandler accrueLateFines,
-    GetFeeInvoicePdfQueryHandler getInvoicePdf) : ApiControllerBase
+    GetFeeInvoicePdfQueryHandler getInvoicePdf,
+    GetFeeInvoicesPdfQueryHandler getInvoicesPdf,
+    GetFeeInvoiceDetailQueryHandler getInvoiceDetail,
+    VoidFeeInvoiceCommandHandler voidInvoice) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List fee invoices")]
@@ -28,6 +34,27 @@ public class FeeInvoicesController(
     {
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getInvoices.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("Download the fee invoices of a campus and period as one PDF")]
+    [EndpointDescription("Returns one PDF with a page per invoice of the campus for the billing period, voided invoices left out. Needs the Fees module with the View right on that campus.")]
+    public async Task<IActionResult> GetFeeInvoicesPdf([FromQuery] GetFeeInvoicesPdfQuery query, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getInvoicesPdf.Handle(query, cancellationToken);
+        return File(content, "application/pdf", fileName);
+    }
+
+    [HttpGet("{id:guid}")]
+    [EndpointSummary("Get one fee invoice with its lines and receipts")]
+    [EndpointDescription("Returns the invoice header, its fee head lines and the receipts against it. Needs the Fees module with the View right on the invoice's campus.")]
+    public async Task<ActionResult<FeeInvoiceDetailDto>> GetFeeInvoice(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetFeeInvoiceDetailQuery { InvoiceId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getInvoiceDetail.Handle(query, cancellationToken));
     }
 
     [HttpGet("{id:guid}/pdf")]
@@ -73,5 +100,18 @@ public class FeeInvoicesController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await accrueLateFines.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/void")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Void a fee invoice")]
+    [EndpointDescription("Voids an invoice with a reason. The invoice is kept, its balance goes to zero, and a reversing ledger entry is posted if it was posted. An invoice with payments is refused until they are reversed. Needs the Fees module with the Approve right on the invoice's campus.")]
+    public async Task<IActionResult> VoidFeeInvoice(Guid id, VoidFeeInvoiceCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { InvoiceId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await voidInvoice.Handle(request, cancellationToken);
+        return NoContent();
     }
 }

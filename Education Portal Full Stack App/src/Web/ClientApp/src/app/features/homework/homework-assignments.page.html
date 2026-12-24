@@ -1,0 +1,287 @@
+<app-page-header
+  title="Homework"
+  i18n-title="@@homework.title"
+  subtitle="Publish homework to one of your courses and see what is already published to it."
+  i18n-subtitle="@@homework.subtitle"
+></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@homework.publishHeading">Publish homework</h2>
+    <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="publish()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colCourse">Course</mat-label>
+        <mat-select formControlName="courseId">
+          @for (course of lookups.courses(); track course.id) {
+            <mat-option [value]="course.id">{{ course.name }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.courseId.hasError('required')) {
+          <mat-error i18n="@@homework.required">This field is required.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colTitle">Title</mat-label>
+        <input matInput formControlName="title" [maxlength]="titleMax" />
+        @if (form.controls.title.hasError('required')) {
+          <mat-error i18n="@@homework.required">This field is required.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colInstructions">Instructions</mat-label>
+        <textarea matInput formControlName="instructions" rows="4" [maxlength]="instructionsMax"></textarea>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colDue">Due</mat-label>
+        <input matInput type="datetime-local" formControlName="dueAt" dir="ltr" />
+        @if (form.controls.dueAt.hasError('required')) {
+          <mat-error i18n="@@homework.required">This field is required.</mat-error>
+        }
+        @if (form.controls.dueAt.hasError('dueInPast')) {
+          <mat-error i18n="@@homework.dueInPast">The due date must be later than now.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colMode">Submission</mat-label>
+        <mat-select formControlName="submissionMode">
+          @for (mode of submissionModes; track mode) {
+            <mat-option [value]="mode">{{ modeLabel(mode) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@homework.colMaxMarks">Max marks</mat-label>
+        <input matInput type="number" min="0.01" step="0.5" formControlName="maxMarks" dir="ltr" />
+        <mat-hint i18n="@@homework.maxMarksHint">Leave empty for homework that is not scored.</mat-hint>
+        @if (form.controls.maxMarks.hasError('min')) {
+          <mat-error i18n="@@homework.maxMarksPositive">Max marks must be greater than zero.</mat-error>
+        }
+      </mat-form-field>
+
+      <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@homework.publish">Publish homework</button>
+    </form>
+
+    @if (formError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+  </mat-card-content>
+</mat-card>
+
+@if (form.controls.courseId.value) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-ac__heading" i18n="@@homework.listHeading">Published homework</h2>
+      @if (listError(); as message) {
+        <p class="mm-ac__error" role="alert">{{ message }}</p>
+      }
+      <div class="mm-hw__filters">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.filterStatus">Status</mat-label>
+          <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+            <mat-option value="all" i18n="@@homework.filterAll">All</mat-option>
+            <mat-option value="open" i18n="@@homework.statusOpen">Open</mat-option>
+            <mat-option value="closed" i18n="@@homework.statusClosed">Closed</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.filterDueFrom">Due from</mat-label>
+          <input matInput [matDatepicker]="dueFromPicker" [value]="toPickerDate(dueFrom())" (dateChange)="dueFrom.set(fromPickerDate($event.value))" dir="ltr" />
+          <mat-datepicker-toggle matIconSuffix [for]="dueFromPicker" />
+          <mat-datepicker #dueFromPicker />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.filterDueTo">Due to</mat-label>
+          <input matInput [matDatepicker]="dueToPicker" [value]="toPickerDate(dueTo())" (dateChange)="dueTo.set(fromPickerDate($event.value))" dir="ltr" />
+          <mat-datepicker-toggle matIconSuffix [for]="dueToPicker" />
+          <mat-datepicker #dueToPicker />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.filterCampus">Campus</mat-label>
+          <mat-select [value]="campusFilter()" (selectionChange)="campusFilter.set($event.value)">
+            <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
+            @for (campus of campusChoices(); track campus) {
+              <mat-option [value]="campus">{{ campus }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.filterGradeSection">Grade / Section</mat-label>
+          <mat-select [value]="gradeSectionFilter()" (selectionChange)="gradeSectionFilter.set($event.value)">
+            <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
+            @for (choice of gradeSectionChoices(); track choice) {
+              <mat-option [value]="choice">{{ choice }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.filterSubject">Subject</mat-label>
+          <mat-select [value]="subjectFilter()" (selectionChange)="subjectFilter.set($event.value)">
+            <mat-option value="" i18n="@@homework.filterAll">All</mat-option>
+            @for (subject of subjectChoices(); track subject) {
+              <mat-option [value]="subject">{{ subject }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <app-data-table
+        [data]="visibleRows()"
+        [columns]="columns"
+        [loading]="list() === null && !listError()"
+        searchPlaceholder="Search homework..."
+        i18n-searchPlaceholder="@@homework.search"
+        emptyTitle="No homework published yet"
+        i18n-emptyTitle="@@homework.emptyTitle"
+      ></app-data-table>
+
+      @if (list(); as rows) {
+        @if (rows.length > 0) {
+          <h3 class="mm-ac__heading" i18n="@@homework.gradeHeading">Grade a homework</h3>
+          <div class="mm-hw__picks">
+            @for (assignment of visibleRows(); track assignment.id) {
+              <button mat-stroked-button type="button" (click)="openGrading(assignment)">{{ assignment.title }}</button>
+              <button mat-button type="button" (click)="openEdit(assignment)" i18n="@@homework.edit">Edit</button>
+              <button mat-button type="button" [disabled]="assignment.isClosed" (click)="closeHomework(assignment)" i18n="@@homework.close">Close</button>
+              <button mat-button type="button" (click)="archiveHomework(assignment)" i18n="@@homework.archive">Archive</button>
+            }
+          </div>
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (editing(); as assignment) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-ac__heading" i18n="@@homework.editHeading">Edit homework</h2>
+      @if (editError(); as message) {
+        <p class="mm-ac__error" role="alert">{{ message }}</p>
+      }
+      <form class="mm-hw__form" [formGroup]="editForm" (ngSubmit)="saveEdit()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.colTitle">Title</mat-label>
+          <input matInput formControlName="title" [maxlength]="titleMax" />
+          @if (editForm.controls.title.hasError('required')) {
+            <mat-error i18n="@@homework.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.colInstructions">Instructions</mat-label>
+          <textarea matInput formControlName="instructions" rows="4" [maxlength]="instructionsMax"></textarea>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@homework.colDue">Due</mat-label>
+          <input matInput type="datetime-local" formControlName="dueAt" dir="ltr" />
+          @if (editForm.controls.dueAt.hasError('required')) {
+            <mat-error i18n="@@homework.required">This field is required.</mat-error>
+          }
+          @if (editForm.controls.dueAt.hasError('dueBeforePublished')) {
+            <mat-error i18n="@@homework.dueBeforePublished">The due date cannot be before the time the homework was published.</mat-error>
+          }
+        </mat-form-field>
+        <div class="mm-hw__actions">
+          <button mat-flat-button type="submit" [disabled]="editBusy() || editForm.invalid" i18n="@@homework.saveEdit">Save changes</button>
+          <button mat-button type="button" (click)="cancelEdit()" i18n="@@homework.cancel">Cancel</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (graded(); as assignment) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="mm-ac__heading">{{ assignment.title }}</h2>
+      @if (assignment.instructions) {
+        <h3 class="mm-ac__heading" i18n="@@homework.colInstructions">Instructions</h3>
+        <p class="mm-hw__instructions">{{ assignment.instructions }}</p>
+      }
+      @if (assignment.maxMarks) {
+        <p class="mm-ac__muted" i18n="@@homework.gradeMaxMarks">Max marks: {{ assignment.maxMarks }}</p>
+      } @else {
+        <p class="mm-ac__muted" role="status" i18n="@@homework.notScoredGrade">This homework is not scored, so it cannot be graded.</p>
+      }
+
+      @if (rosterError(); as message) {
+        <p class="mm-ac__error" role="alert">{{ message }}</p>
+      }
+
+      @if (roster(); as rows) {
+        @if (rows.length === 0) {
+          <p class="mm-ac__muted" i18n="@@homework.noStudents">No students are enrolled in this class yet.</p>
+        } @else {
+          <table class="mm-hw__table">
+            <thead>
+              <tr>
+                <th i18n="@@homework.colRollNumber">Roll #</th>
+                <th i18n="@@homework.colStudent">Student</th>
+                <th i18n="@@homework.colSubmitted">Handed in</th>
+                <th i18n="@@homework.colFile">File</th>
+                <th i18n="@@homework.colScore">Score</th>
+                <th i18n="@@homework.colFeedback">Feedback</th>
+                <th><span class="mm-ac__muted" i18n="@@homework.colSave">Save</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows; track row.studentId) {
+                <tr>
+                  <td dir="ltr">{{ row.rollNumber ?? '—' }}</td>
+                  <td>{{ row.firstName }} {{ row.lastName }}</td>
+                  <td>{{ submittedLabel(row) }}</td>
+                  <td>
+                    @for (file of row.files; track file.id) {
+                      <button mat-stroked-button type="button" (click)="downloadSubmission(assignment, row, file)">{{ file.fileName }}</button>
+                    } @empty {
+                      <span class="mm-ac__muted" i18n="@@homework.noFile">No file</span>
+                    }
+                  </td>
+                  <td>
+                    <input
+                      class="mm-hw__input"
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      dir="ltr"
+                      [attr.max]="assignment.maxMarks"
+                      [value]="draftOf(row.studentId).score ?? ''"
+                      (input)="setScore(row.studentId, $any($event.target).value)"
+                      [attr.aria-label]="row.firstName + ' ' + row.lastName"
+                    />
+                  </td>
+                  <td>
+                    <textarea
+                      class="mm-hw__feedback"
+                      rows="2"
+                      [attr.maxlength]="feedbackMax"
+                      [value]="draftOf(row.studentId).feedback"
+                      (input)="setFeedback(row.studentId, $any($event.target).value)"
+                      [attr.aria-label]="row.firstName + ' ' + row.lastName"
+                    ></textarea>
+                  </td>
+                  <td>
+                    <button
+                      mat-flat-button
+                      type="button"
+                      [disabled]="!assignment.maxMarks || rowError(row.studentId) !== null || draftOf(row.studentId).score === null"
+                      (click)="saveGrade(row)"
+                      i18n="@@homework.saveGrade"
+                    >Save grade</button>
+                    @if (rowError(row.studentId); as message) {
+                      <p class="mm-hw__row-error" role="alert">{{ message }}</p>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+}

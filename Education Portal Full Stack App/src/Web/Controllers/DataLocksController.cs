@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Commands.BulkSetPeriodCutoff;
 using EducationPortal.Application.DataLocks.Commands.GrantPeriodUnlock;
 using EducationPortal.Application.DataLocks.Commands.RelockPeriod;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
@@ -19,6 +20,7 @@ public class DataLocksController(
     GetPeriodLocksQueryHandler getLocks,
     GetPeriodLockHistoryQueryHandler getHistory,
     SetPeriodCutoffCommandHandler setCutoff,
+    BulkSetPeriodCutoffCommandHandler bulkSetCutoff,
     GrantPeriodUnlockCommandHandler grantUnlock,
     RelockPeriodCommandHandler relock) : ApiControllerBase
 {
@@ -53,6 +55,17 @@ public class DataLocksController(
         await rules.CheckAsync(request, cancellationToken);
         await setCutoff.Handle(request, cancellationToken);
         return NoContent();
+    }
+
+    [HttpPut("cutoff/group")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Set the cutoff of a whole module group")]
+    [EndpointDescription("Sets the same last closed day on every section of a module group on a campus, for example all fees sections. Not in the future. A backward move needs a reason. Returns how many sections changed.")]
+    public async Task<ActionResult<int>> SetGroupCutoff(Guid? schoolId, BulkSetPeriodCutoffCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await bulkSetCutoff.Handle(request, cancellationToken));
     }
 
     [HttpPost("unlock")]

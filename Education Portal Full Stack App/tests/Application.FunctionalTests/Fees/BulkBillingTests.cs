@@ -1,5 +1,5 @@
+﻿using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
-using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Fees.Commands.AccrueLateFines;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.CreateFeeHead;
@@ -8,16 +8,26 @@ using EducationPortal.Application.Fees.Commands.DecideFeeConcession;
 using EducationPortal.Application.Fees.Commands.ProposeFeeConcession;
 using EducationPortal.Application.Fees.Commands.SplitFeeInvoice;
 using EducationPortal.Application.Fees.Common;
+using EducationPortal.Application.Fees.Queries.GetFeeHeads;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
+using EducationPortal.Application.Transport.Commands.AddRouteStop;
+using EducationPortal.Application.Transport.Commands.AllocateStudentToStop;
+using EducationPortal.Application.Transport.Commands.AssignRouteVehicle;
+using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
+using EducationPortal.Application.Transport.Commands.CreateVehicle;
+using EducationPortal.Application.Transport.Commands.EndStudentSeat;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
-using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -106,6 +116,151 @@ public class BulkBillingTests : TestBase
     }
 
     [Test]
+    public async Task ShouldApplyAConcessionOnlyToTheFeeHeadsItNames()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Bill Heads", "bill-heads.localhost");
+        var student = await AdmitAsync("Ali", "Khan", "+15555550450", "Class 1", campus);
+        var tuition = await FeeHeadIdAsync("TUITION");
+        var transport = await AddTransportScheduleAsync(campus);
+        var onTuition = await ProposePercentAsync(student, campus, 20m, [tuition]);
+        var onTransport = await ProposeAmountAsync(student, campus, 100m, [transport]);
+        await ApproveAsync(school, "bill-heads.localhost", onTuition, onTransport);
+
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" })).Single();
+        invoice.Gross.ShouldBe(1300m);
+        invoice.Discount.ShouldBe(300m);
+        invoice.Net.ShouldBe(1000m);
+    }
+
+    [Test]
+    public async Task ShouldApplyAConcessionThatNamesNoFeeHeadToEveryFeeHead()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Bill All Heads", "bill-all-heads.localhost");
+        var student = await AdmitAsync("Ali", "Khan", "+15555550460", "Class 1", campus);
+        await AddTransportScheduleAsync(campus);
+        var everything = await ProposePercentAsync(student, campus, 10m, []);
+        await ApproveAsync(school, "bill-all-heads.localhost", everything);
+
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" })).Single();
+        invoice.Gross.ShouldBe(1300m);
+        invoice.Discount.ShouldBe(130m);
+        invoice.Net.ShouldBe(1170m);
+    }
+
+    [Test]
+    public async Task ShouldBillATransportSeatAtItsStopFeeUntilTheSeatEnds()
+    {
+        var (_, campus) = await SetUpSchoolAsync("Bill Seat", "bill-seat.localhost", ModuleCode.Transport);
+        var seated = await AdmitAsync("Ali", "Khan", "+15555550470", "Class 1", campus);
+        await AdmitAsync("Sara", "Malik", "+15555550471", "Class 1", campus);
+        var vehicle = await TestApp.SendAsync<Guid>(new CreateVehicleCommand
+        {
+            CampusId = campus,
+            PlateNumber = "BUS-SEAT-1",
+            SeatCapacity = 2,
+            FitnessExpiry = new DateOnly(2027, 6, 30),
+            InsuranceExpiry = new DateOnly(2027, 3, 31),
+        });
+        var route = await TestApp.SendAsync<Guid>(new CreateTransportRouteCommand { CampusId = campus, Name = "Seat loop" });
+        var stop = await TestApp.SendAsync<Guid>(new AddRouteStopCommand { RouteId = route, Name = "Main gate", PickupTime = new TimeOnly(7, 10), Sequence = 1, MonthlyFee = 150m });
+        await TestApp.SendAsync(new AssignRouteVehicleCommand { RouteId = route, VehicleId = vehicle });
+        var seat = await TestApp.SendAsync<Guid>(new AllocateStudentToStopCommand { RouteId = route, StopId = stop, StudentId = seated });
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var period = today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        var billed = await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = period });
+
+        // Both students get the tuition of the campus; only the seated one also gets the stop's monthly fee on top.
+        billed.Created.ShouldBe(2);
+        var invoices = await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = period });
+        invoices.Count(i => i.Gross == 1150m).ShouldBe(1);
+        invoices.Count(i => i.Gross == 1000m).ShouldBe(1);
+
+        // Ending the seat stops the transport charge from the next period on.
+        await TestApp.SendAsync(new EndStudentSeatCommand { RouteId = route, AllocationId = seat });
+        var nextPeriod = today.AddMonths(1).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = nextPeriod });
+        var next = await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = nextPeriod });
+        next.Count.ShouldBe(2);
+        next.ShouldAllBe(i => i.Gross == 1000m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseEndingASeatWhenTheTransportModuleIsOff()
+    {
+        await SetUpSchoolAsync("Seat Module Off", "seat-module-off.localhost");
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(
+            new EndStudentSeatCommand { RouteId = Guid.NewGuid(), AllocationId = Guid.NewGuid() }));
+    }
+
+    private static async Task<Guid> FeeHeadIdAsync(string code) =>
+        (await TestApp.SendAsync<IReadOnlyList<FeeHeadDto>>(new GetFeeHeadsQuery())).Single(h => h.Code == code).Id;
+
+    /// <summary>A second fee head, TRANSPORT, with a Class 1 schedule of 300 in the campus for the same year.</summary>
+    private static async Task<Guid> AddTransportScheduleAsync(Guid campus)
+    {
+        var transport = await TestApp.SendAsync<Guid>(new CreateFeeHeadCommand { Code = "TRANSPORT", Name = "Transport", TaxClassification = FeeTaxClassification.ZeroRated });
+        await TestApp.SendAsync<Guid>(new CreateFeeScheduleCommand
+        {
+            CampusId = campus,
+            AcademicYear = "2026-27",
+            Level = ClassLevel.Class1,
+            FeeHeadId = transport,
+            Amount = 300m,
+            DueDay = 5,
+            LateFeePerDay = 2m,
+            LateFeeCap = 50m,
+            SiblingDiscountPercent = 0m,
+        });
+        return transport;
+    }
+
+    private static async Task<Guid> ProposePercentAsync(Guid student, Guid campus, decimal percent, IReadOnlyList<Guid> feeHeads) =>
+        await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Merit,
+            DiscountType = FeeDiscountType.Percent,
+            Value = percent,
+            ValidFrom = new DateOnly(2026, 4, 1),
+            ValidTo = new DateOnly(2026, 6, 30),
+            AcademicYear = "2026-27",
+            Reason = "Merit list 2026",
+            FeeHeadIds = feeHeads,
+        });
+
+    private static async Task<Guid> ProposeAmountAsync(Guid student, Guid campus, decimal amount, IReadOnlyList<Guid> feeHeads) =>
+        await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
+        {
+            StudentId = student,
+            CampusId = campus,
+            Kind = FeeConcessionKind.Need,
+            DiscountType = FeeDiscountType.Amount,
+            Value = amount,
+            ValidFrom = new DateOnly(2026, 4, 1),
+            ValidTo = new DateOnly(2026, 4, 30),
+            AcademicYear = "2026-27",
+            Reason = "Need assessment",
+            FeeHeadIds = feeHeads,
+        });
+
+    /// <summary>Approves concessions as another account than their proposer (the proposer cannot decide them).</summary>
+    private static async Task ApproveAsync(EntityIds school, string domain, params Guid[] concessions)
+    {
+        await TestApp.RunAsUserAsync(school.Id, $"principal@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
+        foreach (var concession in concessions)
+        {
+            await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = concession, Decision = FeeConcessionDecision.Approve, Reason = "Approved" });
+        }
+    }
+
+    [Test]
     public async Task ShouldRefuseBillingWhenTheFeesModuleIsOff()
     {
         var school = await TestApp.AddSchoolAsync("Bill Module Off", "bill-module-off.localhost");
@@ -130,6 +285,7 @@ public class BulkBillingTests : TestBase
             Value = 20m,
             ValidFrom = new DateOnly(2026, 4, 1),
             ValidTo = new DateOnly(2026, 6, 30),
+            AcademicYear = "2026-27",
             Reason = "Merit list 2026",
         });
         var amount = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
@@ -141,6 +297,7 @@ public class BulkBillingTests : TestBase
             Value = 100m,
             ValidFrom = new DateOnly(2026, 4, 1),
             ValidTo = new DateOnly(2026, 4, 30),
+            AcademicYear = "2026-27",
             Reason = "Need assessment",
         });
         var expired = await TestApp.SendAsync<Guid>(new ProposeFeeConcessionCommand
@@ -152,6 +309,7 @@ public class BulkBillingTests : TestBase
             Value = 50m,
             ValidFrom = new DateOnly(2026, 1, 1),
             ValidTo = new DateOnly(2026, 2, 28),
+            AcademicYear = "2026-27",
             Reason = "Winter waiver",
         });
         await TestApp.RunAsUserAsync(school.Id, "principal@bill-concession.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
@@ -190,12 +348,54 @@ public class BulkBillingTests : TestBase
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<(byte[] Content, string FileName)>(new GetFeeInvoicePdfQuery { InvoiceId = Guid.NewGuid() }));
     }
 
-    private static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(string name, string domain)
+    [Test]
+    public async Task ShouldRefuseAPdfToAUserWithoutAccessToTheInvoicesCampus()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Invoice Pdf Campus", "invoice-pdf-campus.localhost");
+        await AdmitAsync("Ali", "Khan", "+15555550531", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-08" });
+        var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-08" })).Single();
+
+        var userId = await TestApp.RunAsUserAsync(school.Id, "clerk@invoice-pdf-campus.localhost", TestApp.AdministratorPassword, []);
+        await GiveFeesViewWithoutCampusAsync(school.Id, userId);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<(byte[] Content, string FileName)>(new GetFeeInvoicePdfQuery { InvoiceId = invoice.Id }));
+    }
+
+    /// <summary>Gives the account the Fees View right on every campus, but makes it a person with no campus assigned.</summary>
+    private static async Task GiveFeesViewWithoutCampusAsync(int schoolId, string userId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var role = SchoolRole.Create(schoolId, "Fees viewer");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Fees);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, false, false, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+
+        var person = UserDetails.Create(schoolId, "Fees", null, "Clerk", UserType.Staff, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(string name, string domain, params ModuleCode[] extraModules)
     {
         await TestApp.RunAsAdministratorAsync();
         var country = await TestApp.AddCountryAsync("AE", name, ["en"], "en", "Asia/Dubai", "AED");
         var school = await TestApp.AddSchoolAsync(name, domain, country.Id);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, ModuleCode.UsersRoles]);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, ModuleCode.UsersRoles, .. extraModules]);
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         var campus = await CampusOfAsync(school.Id);
         var head = await TestApp.SendAsync<Guid>(new CreateFeeHeadCommand { Code = "TUITION", Name = "Tuition", TaxClassification = FeeTaxClassification.ZeroRated });

@@ -13,6 +13,8 @@ export interface PersonChanges {
   readonly identityNumber?: string;
   /** Removes the stored identity document of an existing person. */
   readonly clearIdentityDocument?: boolean;
+  /** Why a verified identity number is changed or removed (EDP-27). Sent only with such a change. */
+  readonly identityOverrideReason?: string;
 }
 
 /** The raw values of the modal's form, as the controls hold them. */
@@ -28,6 +30,8 @@ export interface PersonFormValue {
   readonly identityNumber: string;
   /** True when an existing person's identity document was emptied on purpose, so it is removed. */
   readonly clearIdentityDocument: boolean;
+  /** The reason of a verified identity number's change, when the form asks for one (EDP-27). */
+  readonly identityOverrideReason?: string;
 }
 
 /**
@@ -51,7 +55,11 @@ export function buildPersonChanges(value: PersonFormValue, adding: boolean): Per
   if (adding) {
     return { ...base, ...identity, email: value.email.trim(), oneTimePassword: value.oneTimePassword };
   }
-  return value.clearIdentityDocument ? { ...base, clearIdentityDocument: true } : { ...base, ...identity };
+  const reason = value.identityOverrideReason?.trim() ?? '';
+  const override = reason === '' ? {} : { identityOverrideReason: reason };
+  return value.clearIdentityDocument
+    ? { ...base, clearIdentityDocument: true, ...override }
+    : { ...base, ...identity, ...override };
 }
 
 /** A student's record is completed in Admissions (date of birth, father's name, class), so the modal says so. */

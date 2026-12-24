@@ -1,0 +1,68 @@
+<app-page-header
+  title="My results"
+  i18n-title="@@studentResults.title"
+  subtitle="Your approved marks in published exam terms."
+  i18n-subtitle="@@studentResults.subtitle"
+/>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Your results could not be loaded"
+    i18n-title="@@studentResults.loadError"
+    [description]="message"
+    actionLabel="Try again"
+    i18n-actionLabel="@@common.tryAgain"
+    (action)="load()"
+  />
+} @else if (terms(); as items) {
+  @if (items.length === 0) {
+    <app-empty-state
+      icon="check-square"
+      title="No published results yet"
+      i18n-title="@@studentResults.empty"
+      description="Results appear here once the school publishes the exam term."
+      i18n-description="@@studentResults.emptyDescription"
+    />
+  } @else {
+    @for (term of items; track term.examTermId) {
+      <mat-card class="mm-card mm-elevated">
+        <mat-card-content>
+          <h2 class="student-results__term">{{ term.examTermName }} · {{ term.academicYear }}</h2>
+          <table class="student-results__table">
+            <caption class="student-results__caption" i18n="@@studentResults.tableCaption">Subject results</caption>
+            <thead>
+              <tr>
+                <th scope="col" i18n="@@studentResults.subject">Subject</th>
+                <th scope="col" i18n="@@studentResults.marks">Marks</th>
+                <th scope="col" i18n="@@studentResults.result">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (subject of term.subjects; track subject.subject) {
+                <tr>
+                  <td>{{ subject.subject }}</td>
+                  <td>{{ subject.obtained }} / {{ subject.maximum }}</td>
+                  <td>
+                    @if (subject.passed) {
+                      <span i18n="@@studentResults.passed">Passed</span>
+                    } @else {
+                      <span i18n="@@studentResults.notPassed">Not passed</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="student-results__total" i18n="@@studentResults.total">Total {{ term.total }} / {{ term.maximum }} ({{ percentage(term.percentage) }})</p>
+          <button mat-stroked-button type="button" (click)="downloadResult(term)" i18n="@@studentResults.downloadResult">Download report card PDF</button>
+        </mat-card-content>
+      </mat-card>
+    }
+    @if (pdfError(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
+  }
+} @else {
+  <app-loading-state />
+}

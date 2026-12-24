@@ -10,4 +10,5 @@ public sealed record StudentImportBatchDto(
     int TotalRows,
     int ImportedCount,
     int ErrorCount,
-    StudentImportOutcome Outcome);
+    StudentImportOutcome Outcome,
+    string? UploadedBy);

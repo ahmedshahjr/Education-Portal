@@ -25,7 +25,7 @@
 }
 
 .data-locks__error {
-  color: var(--mat-sys-error, #b3261e);
+  color: var(--mat-sys-error);
 }
 
 .data-locks__history {
@@ -38,4 +38,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+}
+
+.data-locks__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-3);
 }

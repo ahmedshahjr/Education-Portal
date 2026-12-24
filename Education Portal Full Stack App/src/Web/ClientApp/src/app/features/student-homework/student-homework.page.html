@@ -1,0 +1,106 @@
+<app-page-header
+  title="My homework"
+  i18n-title="@@studentHomework.title"
+  subtitle="Assignments for your classes."
+  i18n-subtitle="@@studentHomework.subtitle"
+/>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Your homework could not be loaded"
+    i18n-title="@@studentHomework.loadError"
+    [description]="message"
+    actionLabel="Try again"
+    i18n-actionLabel="@@common.tryAgain"
+    (action)="load()"
+  />
+} @else if (assignments(); as items) {
+  @if (items.length === 0) {
+    <app-empty-state
+      icon="file-text"
+      title="No homework yet"
+      i18n-title="@@studentHomework.empty"
+      description="Homework appears here once a teacher publishes it for your class."
+      i18n-description="@@studentHomework.emptyDescription"
+    />
+  } @else {
+    @if (handInError(); as message) {
+      <p class="student-homework__error" role="alert">{{ message }}</p>
+    }
+    @if (fileError(); as message) {
+      <p class="student-homework__error" role="alert">{{ message }}</p>
+    }
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <table class="student-homework__table">
+          <caption class="student-homework__caption" i18n="@@studentHomework.tableCaption">Homework by course</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@studentHomework.assignment">Assignment</th>
+              <th scope="col" i18n="@@studentHomework.course">Course</th>
+              <th scope="col" i18n="@@studentHomework.due">Due</th>
+              <th scope="col" i18n="@@studentHomework.howToSubmit">How to submit</th>
+              <th scope="col" i18n="@@studentHomework.status">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track item.id) {
+              <tr>
+                <td>
+                  <span class="student-homework__title">{{ item.title }}</span>
+                  @if (item.instructions) {
+                    <span class="student-homework__instructions">{{ item.instructions }}</span>
+                  }
+                </td>
+                <td>{{ item.courseName }}</td>
+                <td>{{ item.dueAt | localDate }}</td>
+                <td>
+                  @if (item.submissionMode === submissionMode.DigitalUpload) {
+                    <span i18n="@@studentHomework.modeDigital">Upload online</span>
+                    <div class="student-homework__file">
+                      <input
+                        type="file"
+                        class="student-homework__file-input"
+                        [accept]="fileAccept"
+                        [disabled]="uploadingId() === item.id || filesOf(item.id).length >= maxFiles"
+                        (change)="chooseFile(item, $event)"
+                        i18n-aria-label="@@studentHomework.chooseFileLabel"
+                        aria-label="Choose a file to upload for this homework"
+                      />
+                      @if (uploadingId() === item.id) {
+                        <span class="student-homework__uploading" i18n="@@studentHomework.uploading">Uploading…</span>
+                      }
+                      @for (file of filesOf(item.id); track file.id) {
+                        <button mat-stroked-button type="button" [disabled]="downloadingId() === item.id" (click)="downloadFile(item, file)">{{ file.fileName }}</button>
+                      } @empty {
+                        <span class="student-homework__uploading" i18n="@@studentHomework.noFileYet">No file uploaded yet.</span>
+                      }
+                    </div>
+                  } @else {
+                    <span i18n="@@studentHomework.modePhysical">Written in notebook</span>
+                  }
+                </td>
+                <td>
+                  @if (item.submittedAt; as handedIn) {
+                    <span i18n="@@studentHomework.handedIn">Handed in on {{ handedIn | localDate }}</span>
+                  } @else {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [disabled]="handingIn() === item.id"
+                      (click)="handIn(item)"
+                      i18n="@@studentHomework.markHandedIn"
+                    >Mark as handed in</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </mat-card-content>
+    </mat-card>
+  }
+} @else {
+  <app-loading-state />
+}

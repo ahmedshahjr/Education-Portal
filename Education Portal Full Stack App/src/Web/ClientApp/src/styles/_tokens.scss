@@ -69,6 +69,17 @@ $bp-xs: 480px;
   --mm-error-rgb: 255, 102, 146;
   --mm-on-error: #ffffff;
 
+  // Neutral surface and outline tokens used by the page styles (ENG-UI-09: no hex fallbacks in components).
+  --mm-surface: #ffffff;
+  --mm-surface-variant: #eeeeee;
+  --mm-secondary-container: #e8def8;
+  --mm-on-surface: #1b1b1f;
+  --mm-on-surface-variant: #49454f;
+  --mm-on-accent: #ffffff;
+  --mm-outline: #dddddd;
+  --mm-outline-variant: #cac4d0;
+  --mm-border: #e0e0e0;
+
   --mm-pink-surface-rgb: 247, 68, 86;
   --mm-info: #539bff;
   --mm-info-rgb: 83, 155, 255;

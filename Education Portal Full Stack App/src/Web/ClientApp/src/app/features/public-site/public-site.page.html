@@ -1,0 +1,222 @@
+<div class="mm-public-shell">
+  <header class="mm-public-topbar">
+    <app-language-menu />
+    <a mat-button routerLink="/login" class="mm-public-signin" i18n="@@publicSite.signIn">Sign in</a>
+  </header>
+
+  @if (store.site(); as site) {
+    <section class="mm-public-hero">
+      <h1 class="mm-public-name">{{ site.schoolName }}</h1>
+      @if (site.tagline) {
+        <p class="mm-public-tagline">{{ site.tagline }}</p>
+      }
+      <a mat-flat-button href="#apply" class="mm-public-cta" i18n="@@publicSite.applyNow">Apply now</a>
+    </section>
+
+    <main class="mm-public-main">
+      <mat-card class="mm-card mm-public-section">
+        <mat-card-content>
+          <h2 i18n="@@publicSite.aboutHeading">About us</h2>
+          @if (site.about) {
+            <p class="mm-public-about">{{ site.about }}</p>
+          }
+          <dl class="mm-public-facts">
+            @if (site.establishedYear) {
+              <dt i18n="@@publicSite.established">Established</dt>
+              <dd>{{ site.establishedYear }}</dd>
+            }
+            <dt i18n="@@publicSite.genderPolicy">Students</dt>
+            <dd>{{ genderPolicyLabel(site.genderPolicy) }}</dd>
+            @if (site.visitingHours) {
+              <dt i18n="@@publicSite.visitingHours">Visiting hours</dt>
+              <dd>{{ site.visitingHours }}</dd>
+            }
+          </dl>
+          @if (site.virtualTourUrl) {
+            <a mat-button [href]="site.virtualTourUrl" target="_blank" rel="noopener noreferrer" i18n="@@publicSite.tour">Take the virtual tour</a>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      @if (site.campuses.length) {
+        <mat-card class="mm-card mm-public-section">
+          <mat-card-content>
+            <h2 i18n="@@publicSite.campusesHeading">Our campuses</h2>
+            <ul class="mm-public-list">
+              @for (campus of site.campuses; track campus.id) {
+                <li>
+                  <strong>{{ campus.name }}</strong>
+                  @if (campus.address) {
+                    <span>{{ campus.address }}</span>
+                  }
+                  @if (campus.website) {
+                    <a [href]="campus.website" target="_blank" rel="noopener noreferrer">{{ campus.website }}</a>
+                  }
+                </li>
+              }
+            </ul>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      @if (site.curricula.length) {
+        <mat-card class="mm-card mm-public-section">
+          <mat-card-content>
+            <h2 i18n="@@publicSite.curriculaHeading">Curricula</h2>
+            <ul class="mm-public-list">
+              @for (kind of site.curricula; track kind) {
+                <li>{{ curriculumLabel(kind) }}</li>
+              }
+            </ul>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      @if (site.facilities.length) {
+        <mat-card class="mm-card mm-public-section">
+          <mat-card-content>
+            <h2 i18n="@@publicSite.facilitiesHeading">Facilities</h2>
+            <ul class="mm-public-list">
+              @for (facility of site.facilities; track facility.kind) {
+                <li>
+                  <strong>{{ facilityLabel(facility.kind) }}</strong>
+                  @if (facility.description) {
+                    <span>{{ facility.description }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      @if (site.photos.length) {
+        <mat-card class="mm-card mm-public-section">
+          <mat-card-content>
+            <h2 i18n="@@publicSite.galleryHeading">Gallery</h2>
+            <div class="mm-public-gallery">
+              @for (photo of site.photos; track photo.id) {
+                <img [src]="photoUrl(photo.id)" [alt]="photo.caption || photoAltText" loading="lazy" />
+              }
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      @if (site.classOfferings.length) {
+        <mat-card class="mm-card mm-public-section">
+          <mat-card-content>
+            <h2 i18n="@@publicSite.classesHeading">Classes</h2>
+            <ul class="mm-public-list">
+              @for (offering of site.classOfferings; track offering.id) {
+                <li>
+                  <strong>{{ classLevelLabel(offering.level) }}</strong>
+                  <span>{{ offering.academicYear }} · {{ campusName(offering.campusId) }} · {{ admissionStatusLabel(offering.status) }}</span>
+                  @if (offering.monthlyFee !== null && offering.monthlyFee !== undefined) {
+                    <span i18n="@@publicSite.monthlyFee">Monthly fee {{ offering.monthlyFee }} {{ offering.currencyCode }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </mat-card-content>
+        </mat-card>
+      }
+
+      <mat-card class="mm-card mm-public-section" id="apply">
+        <mat-card-content>
+          <h2 i18n="@@publicSite.applyHeading">Apply now</h2>
+          @if (reference(); as ref) {
+            <p class="mm-auth-success" role="status" i18n="@@publicSite.sent">
+              Thank you. We have your enquiry. Please keep this reference: {{ ref }}
+            </p>
+          } @else {
+            <form [formGroup]="form" (ngSubmit)="submit()" class="mm-auth-form" novalidate>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label i18n="@@publicSite.campus">Campus</mat-label>
+                <mat-select formControlName="campusId" id="campusId">
+                  @for (campus of site.campuses; track campus.id) {
+                    <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label i18n="@@publicSite.level">Class</mat-label>
+                <mat-select formControlName="level" id="level">
+                  <mat-option [value]="null" i18n="@@publicSite.anyLevel">Not sure yet</mat-option>
+                  @for (level of levels; track level) {
+                    <mat-option [value]="level">{{ classLevelLabel(level) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <app-form-input
+                label="Child's name"
+                i18n-label="@@publicSite.childName"
+                fieldId="childName"
+                [control]="form.controls.childName"
+              />
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label i18n="@@admission.dateOfBirth">Date of birth</mat-label>
+                <input matInput [matDatepicker]="birthPicker" [max]="today" formControlName="dateOfBirth" id="dateOfBirth" />
+                <mat-datepicker-toggle matIconSuffix [for]="birthPicker" />
+                <mat-datepicker #birthPicker />
+                @if (form.controls.dateOfBirth.hasError('required')) {
+                  <mat-error i18n="@@admission.required">This field is required.</mat-error>
+                } @else if (form.controls.dateOfBirth.hasError('childAge')) {
+                  <mat-error i18n="@@publicSite.childAge">The child must be 3 to 30 years old when the form is sent.</mat-error>
+                }
+              </mat-form-field>
+
+              <app-form-input
+                label="Parent or guardian name"
+                i18n-label="@@publicSite.parentName"
+                fieldId="parentName"
+                autocomplete="name"
+                [control]="form.controls.parentName"
+              />
+              <app-form-input
+                label="Phone"
+                i18n-label="@@publicSite.phone"
+                type="tel"
+                fieldId="phone"
+                autocomplete="tel"
+                [control]="form.controls.phone"
+              />
+              <app-form-input
+                label="Email (optional)"
+                i18n-label="@@publicSite.email"
+                type="email"
+                fieldId="email"
+                autocomplete="email"
+                [control]="form.controls.email"
+              />
+              <app-form-input
+                label="Message (optional)"
+                i18n-label="@@publicSite.message"
+                fieldId="message"
+                [control]="form.controls.message"
+              />
+
+              <mat-checkbox formControlName="consent" id="consent">
+                <span i18n="@@publicSite.consent">I agree that the school may store these details and contact me about this enquiry.</span>
+              </mat-checkbox>
+
+              @if (error(); as message) {
+                <p id="enquiry-error" class="mm-auth-error" role="alert">{{ message }}</p>
+              }
+
+              <button mat-flat-button type="submit" class="mm-auth-submit" [disabled]="busy()" i18n="@@publicSite.submit">
+                Send enquiry
+              </button>
+            </form>
+          }
+        </mat-card-content>
+      </mat-card>
+    </main>
+  } @else {
+    <main class="mm-public-main">
+      <p i18n="@@publicSite.unavailable">This page is not available.</p>
+    </main>
+  }
+</div>

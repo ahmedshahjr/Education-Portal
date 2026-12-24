@@ -10,9 +10,63 @@
       <p class="mm-adm__hint" i18n="@@admissions.pickCampus">Choose a campus to see its enquiries.</p>
     }
 
+    <h2 class="mm-adm__heading" i18n="@@admissions.provisionalHeading">Provisional children</h2>
+    <app-data-table
+      [data]="provisional()"
+      [columns]="provisionalColumns"
+      searchPlaceholder="Search provisional children..."
+      i18n-searchPlaceholder="@@admissions.searchProvisional"
+      emptyTitle="No provisional children"
+      i18n-emptyTitle="@@admissions.provisionalEmpty"
+      emptyDescription="A child enrolled with a missing document shows here until the document arrives."
+      i18n-emptyDescription="@@admissions.provisionalEmptyDescription"
+    />
+
+    <form class="mm-adm__filters" [formGroup]="filterForm" (ngSubmit)="loadEnquiries()" aria-label="Filter enquiries" i18n-aria-label="@@admissions.filtersLabel">
+      <mat-form-field>
+        <mat-label i18n="@@admissions.filterGrade">Grade</mat-label>
+        <mat-select formControlName="level" (selectionChange)="loadEnquiries()">
+          <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
+          @for (level of levels; track level) {
+            <mat-option [value]="level">{{ level }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@admissions.filterStatus">Status</mat-label>
+        <mat-select formControlName="status" (selectionChange)="loadEnquiries()">
+          <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
+          @for (status of statuses; track status) {
+            <mat-option [value]="status">{{ status }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@admissions.filterChannel">Channel</mat-label>
+        <mat-select formControlName="channel" (selectionChange)="loadEnquiries()">
+          <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
+          @for (channel of channels; track channel) {
+            <mat-option [value]="channel">{{ channel }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@admissions.filterFrom">Submitted from</mat-label>
+        <input matInput type="date" formControlName="from" (change)="loadEnquiries()" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@admissions.filterTo">Submitted to</mat-label>
+        <input matInput type="date" formControlName="to" (change)="loadEnquiries()" />
+        @if (rangeInvalid()) {
+          <mat-error i18n="@@admissions.rangeInvalid">The end date must be on or after the start date.</mat-error>
+        }
+      </mat-form-field>
+      <button mat-stroked-button type="button" (click)="clearFilters()" i18n="@@admissions.clearFilters">Clear filters</button>
+    </form>
+
     <app-data-table
       [data]="rows()"
-      [columns]="columns"
+      [columns]="columns()"
       searchPlaceholder="Search enquiries..."
       i18n-searchPlaceholder="@@admissions.search"
       emptyTitle="No enquiries yet"
@@ -24,11 +78,32 @@
         @if (!adding() && !enrolling() && campusScope.selectedId()) {
           <button mat-flat-button type="button" (click)="startAdd()" i18n="@@admissions.add">Record enquiry</button>
         }
-        @if (!adding() && !enrolling() && openEnquiries().length) {
+        @if (!adding() && !enrolling() && !rejecting() && openEnquiries().length) {
           <button mat-stroked-button type="button" (click)="startEnrol()" i18n="@@admissions.enrol">Approve and enrol</button>
+          <button mat-stroked-button type="button" (click)="startReject()" i18n="@@admissions.reject">Close enquiry</button>
         }
       </div>
     </app-data-table>
+
+    <ng-template #nextCell let-row>
+      @if (row.nextFollowUpAt) {
+        {{ row.nextFollowUpAt | localDate: 'dateTime' }}
+      }
+    </ng-template>
+
+    <ng-template #detailCell let-row>
+      <button mat-stroked-button type="button" (click)="openDetail(row)" i18n="@@admissions.openDetail">Details</button>
+    </ng-template>
+
+    @for (enquiry of selectedList(); track enquiry.id) {
+      <app-enquiry-detail [enquiry]="enquiry" />
+    }
+
+    <ng-template #offerCell let-row>
+      @if (isEnrolled(row)) {
+        <button mat-stroked-button type="button" (click)="downloadOfferLetter(row)" i18n="@@admissions.offerLetter">Offer letter</button>
+      }
+    </ng-template>
   </mat-card-content>
 </mat-card>
 
@@ -94,64 +169,130 @@
   </mat-card>
 }
 
-@if (enrolling()) {
+@if (enrolling() || rejecting()) {
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
-      <h2 class="mm-adm__heading" i18n="@@admissions.enrolHeading">Approve and enrol</h2>
+      @if (rejecting()) {
+        <h2 class="mm-adm__heading" i18n="@@admissions.rejectHeading">Close an enquiry</h2>
+      } @else {
+        <h2 class="mm-adm__heading" i18n="@@admissions.enrolHeading">Approve and enrol</h2>
+      }
 
-      @if (enrolErrors().length) {
+      @if (panelErrors().length) {
         <div class="mm-adm__error" role="alert">
-          @for (message of enrolErrors(); track message) {
+          @for (message of panelErrors(); track message) {
             <p>{{ message }}</p>
           }
         </div>
       }
 
-      <form class="mm-adm__form" [formGroup]="enrolForm" (ngSubmit)="enrol()" novalidate>
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@admissions.enrolEnquiry">Enquiry</mat-label>
-          <mat-select formControlName="enquiryId" (selectionChange)="pickEnquiry($event.value)">
-            @for (enquiry of openEnquiries(); track enquiry.id) {
-              <mat-option [value]="enquiry.id" i18n="@@admissions.enrolEnquiryOption">{{ enquiry.childName }} ({{ enquiry.parentName }})</mat-option>
+      @if (rejecting()) {
+        <form class="mm-adm__form" [formGroup]="rejectForm" (ngSubmit)="reject()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.rejectEnquiry">Enquiry</mat-label>
+            <mat-select formControlName="enquiryId">
+              @for (enquiry of openEnquiries(); track enquiry.id) {
+                <mat-option [value]="enquiry.id" i18n="@@admissions.enrolEnquiryOption">{{ enquiry.childName }} ({{ enquiry.parentName }})</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.rejectReason">Reason</mat-label>
+            <textarea matInput formControlName="reason" [maxlength]="rejectMax" rows="3"></textarea>
+            @if (rejectForm.controls.reason.hasError('required')) {
+              <mat-error i18n="@@admissions.rejectReasonRequired">Give a reason for closing the enquiry.</mat-error>
             }
-          </mat-select>
-        </mat-form-field>
+          </mat-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@admissions.enrolClass">Class</mat-label>
-          <mat-select formControlName="classOfferingId">
-            @for (offering of offerings(); track offering.id) {
-              <mat-option [value]="offering.id" i18n="@@admissions.enrolClassOption">{{ offering.academicYear }} ({{ offering.seatsAvailable }} seats left)</mat-option>
+          <div class="mm-adm__actions">
+            <button mat-button type="button" (click)="cancelPanel()" i18n="@@admissions.cancel">Cancel</button>
+            <button mat-flat-button type="submit" [disabled]="rejectBusy()" i18n="@@admissions.rejectSubmit">Close enquiry</button>
+          </div>
+        </form>
+      } @else {
+        <form class="mm-adm__form" [formGroup]="enrolForm" (ngSubmit)="enrol()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolEnquiry">Enquiry</mat-label>
+            <mat-select formControlName="enquiryId" (selectionChange)="pickEnquiry($event.value)">
+              @for (enquiry of openEnquiries(); track enquiry.id) {
+                <mat-option [value]="enquiry.id" i18n="@@admissions.enrolEnquiryOption">{{ enquiry.childName }} ({{ enquiry.parentName }})</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolClass">Class</mat-label>
+            <mat-select formControlName="classOfferingId">
+              @for (offering of offerings(); track offering.id) {
+                <mat-option [value]="offering.id" i18n="@@admissions.enrolClassOption">{{ offering.academicYear }} ({{ offering.seatsAvailable }} seats left)</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          @if (fullOfferings().length) {
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@admissions.waitlistClass">Full class</mat-label>
+              <mat-select formControlName="waitlistClassId" (selectionChange)="pickWaitlistClass($event.value)">
+                @for (offering of fullOfferings(); track offering.id) {
+                  <mat-option [value]="offering.id" i18n="@@admissions.waitlistClassOption">{{ offering.academicYear }} (full)</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            @if (waitlist().length) {
+              <ol class="mm-adm__hint" aria-label="Waiting children, in line order" i18n-aria-label="@@admissions.waitlistHeading">
+                @for (entry of waitlist(); track entry.enquiryId) {
+                  <li i18n="@@admissions.waitlistEntry">{{ entry.position }}. {{ entry.childName }} ({{ entry.parentName }})</li>
+                }
+              </ol>
             }
-          </mat-select>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@admissions.enrolFirst">First name</mat-label>
-          <input matInput formControlName="firstName" [maxlength]="nameMax" autocomplete="off" />
-          @if (enrolForm.controls.firstName.hasError('required')) {
-            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
           }
-        </mat-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@admissions.enrolMiddle">Middle name</mat-label>
-          <input matInput formControlName="middleName" [maxlength]="nameMax" autocomplete="off" />
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@admissions.enrolLast">Last name</mat-label>
-          <input matInput formControlName="lastName" [maxlength]="nameMax" autocomplete="off" />
-          @if (enrolForm.controls.lastName.hasError('required')) {
-            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          @if (provisionalRequired()) {
+            <p class="mm-adm__hint" i18n="@@admissions.stillMissing">Still missing: {{ missingOptional().join(', ') }}</p>
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@admissions.provisionalUntil">Documents due by</mat-label>
+              <input matInput type="date" formControlName="provisionalUntil" [min]="minDeadline" />
+              <mat-hint i18n="@@admissions.provisionalHint">The child is enrolled as provisional until this date.</mat-hint>
+              @if (enrolForm.controls.provisionalUntil.hasError('required')) {
+                <mat-error i18n="@@admissions.provisionalRequired">Set the date by which the missing documents must arrive.</mat-error>
+              }
+              @if (enrolForm.controls.provisionalUntil.hasError('past')) {
+                <mat-error i18n="@@admissions.provisionalPast">The date must be after today.</mat-error>
+              }
+            </mat-form-field>
           }
-        </mat-form-field>
 
-        <div class="mm-adm__actions">
-          <button mat-button type="button" (click)="cancelEnrol()" i18n="@@admissions.cancel">Cancel</button>
-          <button mat-flat-button type="submit" [disabled]="enrolBusy()" i18n="@@admissions.enrolSubmit">Enrol student</button>
-        </div>
-      </form>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolFirst">First name</mat-label>
+            <input matInput formControlName="firstName" [maxlength]="nameMax" autocomplete="off" />
+            @if (enrolForm.controls.firstName.hasError('required')) {
+              <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolMiddle">Middle name</mat-label>
+            <input matInput formControlName="middleName" [maxlength]="nameMax" autocomplete="off" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolLast">Last name</mat-label>
+            <input matInput formControlName="lastName" [maxlength]="nameMax" autocomplete="off" />
+            @if (enrolForm.controls.lastName.hasError('required')) {
+              <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="mm-adm__actions">
+            <button mat-button type="button" (click)="cancelPanel()" i18n="@@admissions.cancel">Cancel</button>
+            @if (fullOfferings().length) {
+              <button mat-stroked-button type="button" (click)="joinWaitlist()" [disabled]="enrolBusy() || !enrolForm.controls.enquiryId.value || !enrolForm.controls.waitlistClassId.value" i18n="@@admissions.joinWaitlist">Join waitlist</button>
+            }
+            <button mat-flat-button type="submit" [disabled]="enrolBusy()" i18n="@@admissions.enrolSubmit">Enrol student</button>
+          </div>
+        </form>
+      }
     </mat-card-content>
   </mat-card>
 }

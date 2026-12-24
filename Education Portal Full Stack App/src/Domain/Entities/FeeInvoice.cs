@@ -12,6 +12,7 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
     public const int NumberMaxLength = 20;
     public const int AcademicYearMaxLength = 9;
     public const int BillingPeriodLength = 7;
+    public const int VoidReasonMaxLength = 200;
 
     private readonly List<FeeInvoiceLine> _lines = [];
 
@@ -99,7 +100,85 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
 
     public FeeInvoiceStatus Status { get; private set; }
 
+    /// <summary>Why the invoice was voided (EDP-41). Null until it is voided. Never holds personal data.</summary>
+    public string? VoidReason { get; private set; }
+
     public IReadOnlyList<FeeInvoiceLine> Lines => _lines.AsReadOnly();
+
+    /// <summary>
+    /// Takes a counter payment against the balance. It can not exceed the balance, and a voided invoice takes none. The
+    /// status becomes Paid at zero balance; an overdue invoice stays overdue until it is cleared.
+    /// </summary>
+    public void ApplyPayment(decimal amount)
+    {
+        if (Status == FeeInvoiceStatus.Voided)
+        {
+            throw new InvalidOperationException("A voided invoice takes no payment.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
+        if (amount > Balance)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), "A payment can not exceed the balance.");
+        }
+
+        Paid += amount;
+        Balance -= amount;
+        Status = Balance == 0m
+            ? FeeInvoiceStatus.Paid
+            : Status == FeeInvoiceStatus.Overdue ? FeeInvoiceStatus.Overdue : FeeInvoiceStatus.PartiallyPaid;
+    }
+
+    /// <summary>
+    /// Gives back a counter payment that was reversed. The balance grows by the amount; the status follows the paid amount and
+    /// keeps Overdue while the invoice is overdue.
+    /// </summary>
+    public void ReverseReceipt(decimal amount)
+    {
+        if (Status == FeeInvoiceStatus.Voided)
+        {
+            throw new InvalidOperationException("A voided invoice has no payment to reverse.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
+        if (amount > Paid)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), "A reversal can not exceed the amount paid.");
+        }
+
+        Paid -= amount;
+        Balance += amount;
+        Status = Status == FeeInvoiceStatus.Overdue
+            ? FeeInvoiceStatus.Overdue
+            : Paid == 0m ? FeeInvoiceStatus.Issued : FeeInvoiceStatus.PartiallyPaid;
+    }
+
+    /// <summary>
+    /// Voids an invoice that has no payment against it (EDP-41). The invoice is kept, never deleted: its status becomes
+    /// Voided, its balance goes to zero, and the reason is kept. An invoice with payments is refused until they are reversed.
+    /// </summary>
+    public void Void(string reason)
+    {
+        if (Status == FeeInvoiceStatus.Voided)
+        {
+            throw new InvalidOperationException("The invoice is already voided.");
+        }
+
+        if (Paid != 0m)
+        {
+            throw new InvalidOperationException("An invoice with payments can not be voided until they are reversed.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (reason.Length > VoidReasonMaxLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason), "The void reason is too long.");
+        }
+
+        Status = FeeInvoiceStatus.Voided;
+        Balance = 0m;
+        VoidReason = reason;
+    }
 
     /// <summary>
     /// Accrues the late fines of an unpaid invoice that is past its due date: each line adds its own capped fine for the days

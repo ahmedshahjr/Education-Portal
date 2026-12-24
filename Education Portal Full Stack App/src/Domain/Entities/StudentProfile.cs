@@ -26,6 +26,8 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     /// <summary>The encrypted number: base64 of a 12-byte nonce, a 16-byte tag and the number.</summary>
     public const int IdentityNumberEncryptedMaxLength = 128;
 
+    public const int IdentityNumberMaskedMaxLength = 32;
+
     /// <summary>The youngest and oldest age, in whole years on the admission date, that the portal accepts.</summary>
     public const int MinimumAgeYears = 3;
     public const int MaximumAgeYears = 30;
@@ -238,6 +240,18 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     /// <summary>The identity number, encrypted with AES-256-GCM (EDP-4). Never returned by the API.</summary>
     public string? IdentityNumberEncrypted { get; private set; }
 
+    /// <summary>The number as readers without the Unmask right see it (EDP-27), for example <c>******1234</c>.</summary>
+    public string? IdentityNumberMasked { get; private set; }
+
+    /// <summary>When the identity number was checked against the document (UTC). Null when it is not verified (EDP-27).</summary>
+    public DateTimeOffset? IdentityVerifiedAt { get; private set; }
+
+    /// <summary>The id of the user who verified the number. Never the number itself.</summary>
+    public string? IdentityVerifiedBy { get; private set; }
+
+    /// <summary>True once a user has verified the stored number. A verified number is read-only (EDP-27).</summary>
+    public bool IsIdentityNumberVerified => IdentityVerifiedAt is not null;
+
     /// <summary>The household the student belongs to, when linked (EDP-31). At most one.</summary>
     public int? HouseholdId { get; private set; }
 
@@ -281,11 +295,41 @@ public class StudentProfile : BaseAuditableEntity, ITenantOwned
     }
 
     /// <summary>Records the identity document with its number already encrypted by the caller.</summary>
-    public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber)
+    public void RecordIdentityDocument(IdentityDocumentType document, string encryptedNumber, string maskedNumber)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(encryptedNumber);
         IdentityDocument = document;
         IdentityNumberEncrypted = encryptedNumber;
+        IdentityNumberMasked = maskedNumber;
+        ClearIdentityVerification();
+    }
+
+    /// <summary>Removes the identity document of the student, and its verification with it (EDP-27).</summary>
+    public void ClearIdentityDocument()
+    {
+        IdentityDocument = null;
+        IdentityNumberEncrypted = null;
+        IdentityNumberMasked = null;
+        ClearIdentityVerification();
+    }
+
+    /// <summary>Marks the stored identity number as verified by the given user, at the given UTC time (EDP-27).</summary>
+    public void VerifyIdentityNumber(string verifiedBy, DateTimeOffset verifiedAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(verifiedBy);
+        if (IdentityNumberEncrypted is null)
+        {
+            throw new InvalidOperationException("The student has no identity number to verify.");
+        }
+
+        IdentityVerifiedAt = verifiedAt;
+        IdentityVerifiedBy = verifiedBy;
+    }
+
+    private void ClearIdentityVerification()
+    {
+        IdentityVerifiedAt = null;
+        IdentityVerifiedBy = null;
     }
 }
 

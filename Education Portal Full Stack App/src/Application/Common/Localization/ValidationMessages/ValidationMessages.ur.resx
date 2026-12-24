@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -357,6 +357,9 @@
   <data name="LongitudeInvalid" xml:space="preserve">
     <value>طول البلد -180 اور 180 کے درمیان ہونا چاہیے۔</value>
   </data>
+  <data name="PasswordResetTokenInvalid" xml:space="preserve">
+    <value>یہ ری سیٹ لنک غلط ہے یا اس کی مدت ختم ہو چکی ہے۔ نیا لنک طلب کریں۔</value>
+  </data>
   <data name="SignInIdentifierInvalid" xml:space="preserve">
     <value>ای میل پتہ درج کریں، یا ملک کے کوڈ کے ساتھ فون نمبر، جیسے +92 300 1234567۔</value>
   </data>
@@ -459,11 +462,29 @@
   <data name="EmailInvalid" xml:space="preserve">
     <value>ای میل پتہ درست نہیں ہے۔</value>
   </data>
+  <data name="SectionStudentNotEnrolled" xml:space="preserve">
+    <value>یہ طالب علم اس سیکشن کی کلاس میں فعال طالب علم نہیں ہے۔</value>
+  </data>
   <data name="PersonIsNotTeacher" xml:space="preserve">
     <value>منتخب شخص استاد نہیں ہے۔</value>
   </data>
   <data name="StudentAlreadyEnrolled" xml:space="preserve">
     <value>یہ طالب علم اس کلاس میں پہلے ہی داخل ہے۔</value>
+  </data>
+  <data name="PromotionTargetSameCampus" xml:space="preserve">
+    <value>اگلے سال کی کلاس اسی کیمپس میں ہونی چاہیے جس کیمپس سے منتقلی ہو رہی ہے۔</value>
+  </data>
+  <data name="PromotionTargetYearMustDiffer" xml:space="preserve">
+    <value>اگلے سال کی کلاس کا تعلیمی سال موجودہ کلاس سے مختلف ہونا چاہیے۔</value>
+  </data>
+  <data name="PromotionStudentNotActive" xml:space="preserve">
+    <value>یہ طالب علم اس کلاس میں فعال نہیں ہے جس سے منتقلی ہو رہی ہے۔</value>
+  </data>
+  <data name="PromotionNotEnoughSeats" xml:space="preserve">
+    <value>اس کلاس میں ان طلباء کے لیے کافی خالی نشستیں نہیں ہیں۔</value>
+  </data>
+  <data name="PromotionRepeatClassRequired" xml:space="preserve">
+    <value>اگر کوئی طالب علم دہرائی کرے تو اس کلاس کا انتخاب ضروری ہے۔</value>
   </data>
   <data name="AssessmentWeightsTooHigh" xml:space="preserve">
     <value>کورس کے جائزوں کے وزن کا مجموعہ 100 سے زیادہ نہیں ہو سکتا۔</value>
@@ -486,8 +507,26 @@
   <data name="TimetableClassClash" xml:space="preserve">
     <value>کلاس کا اس وقت پہلے ہی ایک پیریڈ ہے (پیریڈ {0})۔</value>
   </data>
+  <data name="HomeworkNotScored" xml:space="preserve">
+    <value>یہ اسائنمنٹ نمبروں سے جانچی نہیں جاتی۔</value>
+  </data>
+  <data name="HomeworkStudentNotInClass" xml:space="preserve">
+    <value>یہ طالب علم اس کورس کی کلاس میں نہیں ہے۔</value>
+  </data>
+  <data name="HomeworkScoreAboveMax" xml:space="preserve">
+    <value>نمبر زیادہ سے زیادہ نمبروں سے زیادہ ہیں۔</value>
+  </data>
+  <data name="RollNumberTaken" xml:space="preserve">
+    <value>یہ رول نمبر اس کلاس میں پہلے سے استعمال ہو رہا ہے۔</value>
+  </data>
+  <data name="HomeworkDueBeforePublished" xml:space="preserve">
+    <value>اسائنمنٹ کی آخری تاریخ اس کی اشاعت سے پہلے نہیں ہو سکتی۔</value>
+  </data>
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>پیریڈ شروع ہونے کے بعد ختم ہوتا ہے۔</value>
+  </data>
+  <data name="SubstituteRangeTooLong" xml:space="preserve">
+    <value>مدت زیادہ سے زیادہ {0} دن ہو سکتی ہے۔</value>
   </data>
   <data name="SectionFull" xml:space="preserve">
     <value>اس کلاس میں کوئی خالی نشست نہیں ہے۔</value>
@@ -495,8 +534,38 @@
   <data name="EnquiryClosedCannotEnrol" xml:space="preserve">
     <value>بند استفسار میں داخلہ نہیں دیا جا سکتا۔</value>
   </data>
+  <data name="EnquiryClosingReasonRequired" xml:space="preserve">
+    <value>بند کرنے کی وجہ لکھیں۔</value>
+  </data>
   <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
     <value>یہاں صرف فون کال یا ذاتی ملاقات ریکارڈ کی جاتی ہے۔</value>
+  </data>
+  <data name="EnquiryDuplicateOpen" xml:space="preserve">
+    <value>اسی بچے اور والد/والدہ کے فون نمبر کے ساتھ ایک کھلا استفسار پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="EnquiryDateOfBirthRequired" xml:space="preserve">
+    <value>بچے کی تاریخ پیدائش درج کریں۔</value>
+  </data>
+  <data name="EnquiryChildAgeOutOfRange" xml:space="preserve">
+    <value>استفسار جمع کرتے وقت بچے کی عمر 3 سے 30 سال کے درمیان ہونی چاہیے۔</value>
+  </data>
+  <data name="EnquiryCodesUsedUp" xml:space="preserve">
+    <value>اس اسکول کے استفسار نمبر ختم ہو چکے ہیں۔</value>
+  </data>
+  <data name="ClassHasFreeSeat" xml:space="preserve">
+    <value>اس کلاس میں خالی نشست ہے۔ بچے کا اندراج کریں۔</value>
+  </data>
+  <data name="AdmissionNumbersUsedUp" xml:space="preserve">
+    <value>اس کیمپس کے اس سال کے داخلہ نمبر ختم ہو چکے ہیں۔</value>
+  </data>
+  <data name="EnquiryOfficerNotStaff" xml:space="preserve">
+    <value>افسر کسی عملے کا رکن، استاد یا پرنسپل ہونا چاہیے۔</value>
+  </data>
+  <data name="EnquiryOfficerNotOnCampus" xml:space="preserve">
+    <value>افسر کو استفسار کے کیمپس پر تعینات ہونا چاہیے۔</value>
+  </data>
+  <data name="PublicEnquiryConsentRequired" xml:space="preserve">
+    <value>بھیجنے سے پہلے براہِ کرم رازداری اور ڈیٹا کے نوٹس سے اتفاق کی تصدیق کریں۔</value>
   </data>
   <data name="EventEndsAfterStart" xml:space="preserve">
     <value>تقریب شروع ہونے کے بعد ختم ہوتی ہے۔</value>
@@ -561,6 +630,9 @@
   <data name="StudentImportNoRows" xml:space="preserve">
     <value>فائل میں طالب علم کی کوئی قطار نہیں ہے۔</value>
   </data>
+  <data name="StudentImportFormulaCell" xml:space="preserve">
+    <value>یہ خانہ فارمولا کے حرف (=، @، + یا -) سے شروع ہوتا ہے، اس لیے قطار مسترد کی جاتی ہے۔</value>
+  </data>
   <data name="StudentImportRequired" xml:space="preserve">
     <value>یہ خانہ ضروری ہے۔</value>
   </data>
@@ -596,6 +668,9 @@
   </data>
   <data name="StudentHasNoAdmissionForm" xml:space="preserve">
     <value>اس طالب علم کا ابھی داخلہ فارم نہیں ہے، اس لیے وہ خاندان میں شامل نہیں ہو سکتا۔</value>
+  </data>
+  <data name="StudentStatusItemsOutstanding" xml:space="preserve">
+    <value>جس طالب علم کے پاس لائبریری کی کتاب یا اسکول کا اثاثہ ابھی موجود ہے وہ منتقل یا خارج نہیں ہو سکتا۔ پہلے واپس کروائیں۔</value>
   </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>طالب علم کو اس حیثیت میں منتقل نہیں کیا جا سکتا۔</value>
@@ -636,6 +711,9 @@
   <data name="ExitAlreadyCompleted" xml:space="preserve">
     <value>یہ اخراج پہلے ہی مکمل ہو چکا ہے۔</value>
   </data>
+  <data name="PayslipRunNotApproved" xml:space="preserve">
+    <value>پے سلپ صرف اس وقت دستیاب ہے جب پے رول رن منظور ہو جائے۔</value>
+  </data>
   <data name="ExitDepartmentsNotCleared" xml:space="preserve">
     <value>اخراج مکمل کرنے سے پہلے تینوں محکموں کو کلیئر کرنا ہوگا۔</value>
   </data>
@@ -662,6 +740,9 @@
   </data>
   <data name="ClearanceAlreadyRecorded" xml:space="preserve">
     <value>اس شخص کا یہ کلیئرنس پہلے سے درج ہے۔</value>
+  </data>
+  <data name="BoardingAlreadyLogged" xml:space="preserve">
+    <value>اس طالب علم نے آج اس گاڑی میں سوار ہونا یا اترنا پہلے ہی درج کر دیا ہے۔</value>
   </data>
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>تصدیق شدہ کلیئرنس کو آج کے بعد کی میعاد ختم ہونے کی تاریخ درکار ہے۔</value>
@@ -705,14 +786,59 @@
   <data name="FeeHeadCodeTaken" xml:space="preserve">
     <value>اس کوڈ کی فیس کی قسم اسکول میں پہلے سے موجود ہے۔</value>
   </data>
+  <data name="FeePaymentExceedsBalance" xml:space="preserve">
+    <value>ادائیگی اس رقم سے زیادہ ہے جو انوائس پر ابھی باقی ہے۔</value>
+  </data>
+  <data name="FeeInvoiceNotPayable" xml:space="preserve">
+    <value>یہ انوائس منسوخ ہے اور اس پر کوئی ادائیگی قبول نہیں ہوتی۔</value>
+  </data>
+  <data name="FeeAmountTwoDecimals" xml:space="preserve">
+    <value>رقم میں زیادہ سے زیادہ دو اعشاریہ ہو سکتے ہیں۔</value>
+  </data>
+  <data name="SyncBatchSize" xml:space="preserve">
+    <value>دفعے میں 1 سے 100 کارروائیاں ہونی چاہئیں۔</value>
+  </data>
+  <data name="SyncOperationIdsNotUnique" xml:space="preserve">
+    <value>دفعے کی ہر کارروائی کا اپنا کلائنٹ کارروائی شناخت کنندہ ہونا چاہیے۔</value>
+  </data>
+  <data name="SyncConflictAlreadyResolved" xml:space="preserve">
+    <value>یہ تنازع پہلے ہی حل ہو چکا ہے۔</value>
+  </data>
+  <data name="SyncIdRequired" xml:space="preserve">
+    <value>دفعے، کارروائی اور انوائس میں سے ہر ایک کو شناخت کنندہ درکار ہے۔</value>
+  </data>
+  <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
+    <value>یہ رسید پہلے ہی منسوخ ہو چکی ہے۔</value>
+  </data>
+  <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
+    <value>یہ انوائس پہلے ہی منسوخ ہو چکی ہے۔</value>
+  </data>
+  <data name="FeeInvoiceHasPayments" xml:space="preserve">
+    <value>اس انوائس پر ادائیگیاں ہیں۔ منسوخ کرنے سے پہلے انہیں واپس کریں۔</value>
+  </data>
+  <data name="FeeInvoiceAccountsMissing" xml:space="preserve">
+    <value>اس اسکول کے چارٹ آف اکاؤنٹس میں وصولی یا فیس آمدنی کا اکاؤنٹ موجود نہیں۔</value>
+  </data>
+  <data name="BankPayoutReferenceExists" xml:space="preserve">
+    <value>اس حوالہ نمبر کی ادائیگی اسکول کے لیے پہلے سے درج ہے۔</value>
+  </data>
   <data name="FeeScheduleExists" xml:space="preserve">
     <value>اس فیس کی قسم، جماعت اور سال کے لیے کیمپس میں پہلے سے جدول موجود ہے۔</value>
   </data>
   <data name="FeeHeadInactive" xml:space="preserve">
     <value>یہ فیس کی قسم غیر فعال ہے۔ جدول مقرر کرنے سے پہلے اسے فعال کریں۔</value>
   </data>
+  <data name="FeeConcessionHeadsRepeated" xml:space="preserve">
+    <value>ہر فیس ہیڈ صرف ایک بار شامل کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="FeeHeadLedgerAccountInactive" xml:space="preserve">
+    <value>یہ لیجر اکاؤنٹ غیر فعال ہے۔ کوئی فعال اکاؤنٹ منتخب کریں۔</value>
+  </data>
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>فیس مقرر کرنے سے پہلے اسکول کا ملک منتخب کرنا ضروری ہے۔</value>
+  </data>
+  <data name="StaffCheckTimeRequired" xml:space="preserve">
+    <value>حاضری یا روانگی کا وقت درج کریں۔</value>
   </data>
   <data name="AttendanceDateInFuture" xml:space="preserve">
     <value>مستقبل کی تاریخ کی حاضری درج نہیں کی جا سکتی۔</value>
@@ -813,5 +939,140 @@
   </data>
   <data name="ExamTermHasNoPapers" xml:space="preserve">
     <value>دور شائع کرنے سے پہلے کم از کم ایک پرچہ شامل کریں۔</value>
+  </data>
+  <data name="LibraryNoFineDue" xml:space="preserve">
+    <value>اس نسخے پر کوئی غیر ادا شدہ جرمانہ نہیں ہے۔</value>
+  </data>
+  <data name="TransportPlateTaken" xml:space="preserve">
+    <value>اس برانچ میں اس نمبر پلیٹ کی گاڑی پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="TransportRouteNameTaken" xml:space="preserve">
+    <value>اس برانچ میں اس نام کا روٹ پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="TransportStopOrderTaken" xml:space="preserve">
+    <value>اس روٹ پر اس ترتیب کا اسٹاپ پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="TransportVehicleInUse" xml:space="preserve">
+    <value>جو گاڑی کسی روٹ کو تفویض ہو اسے حذف نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="TransportRouteHasNoVehicle" xml:space="preserve">
+    <value>طلباء کو مختص کرنے سے پہلے روٹ کو گاڑی تفویض کریں۔</value>
+  </data>
+  <data name="TransportNoSeatsLeft" xml:space="preserve">
+    <value>اس روٹ پر کوئی خالی سیٹ باقی نہیں ہے۔</value>
+  </data>
+  <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
+    <value>طالب علم کی پہلے سے ایک کھلی ٹرانسپورٹ مختص ہے۔</value>
+  </data>
+  <data name="TransportStudentNotOnCampus" xml:space="preserve">
+    <value>طالب علم اس برانچ کو تفویض نہیں ہے۔</value>
+  </data>
+  <data name="TransportVehicleNotOnCampus" xml:space="preserve">
+    <value>گاڑی کسی اور برانچ میں ہے۔</value>
+  </data>
+  <data name="ClubNameTaken" xml:space="preserve">
+    <value>اس برانچ میں اس نام کا کلب پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="ClubFull" xml:space="preserve">
+    <value>اس کلب میں اب کوئی خالی نشست نہیں ہے۔</value>
+  </data>
+  <data name="ClubInactive" xml:space="preserve">
+    <value>یہ کلب غیر فعال ہے اور نئے ارکان نہیں لیتا۔</value>
+  </data>
+  <data name="HomeroomSectionTaken" xml:space="preserve">
+    <value>اس ہوم روم سیکشن پر پہلے سے ایک اور استاد مقرر ہے۔</value>
+  </data>
+  <data name="HomeroomClassNotOnCampus" xml:space="preserve">
+    <value>یہ کلاس منتخب کیے گئے کیمپس میں پیش نہیں کی جاتی۔</value>
+  </data>
+  <data name="HomeroomTeacherNotTeacher" xml:space="preserve">
+    <value>ہوم روم استاد اسکول کا استاد ہونا چاہیے۔</value>
+  </data>
+  <data name="StudentAlreadyInClub" xml:space="preserve">
+    <value>یہ طالب علم پہلے ہی کلب کی فہرست میں ہے۔</value>
+  </data>
+  <data name="StudentNotOnClubCampus" xml:space="preserve">
+    <value>یہ طالب علم کلب کے برانچ کو تفویض نہیں ہے۔</value>
+  </data>
+  <data name="ClubCapacityBelowMembers" xml:space="preserve">
+    <value>نشستوں کی تعداد ارکان کی تعداد سے کم نہیں ہو سکتی۔</value>
+  </data>
+  <data name="ClubOnAnotherCampus" xml:space="preserve">
+    <value>کلب کسی اور برانچ سے تعلق رکھتا ہے۔</value>
+  </data>
+  <data name="HomeworkFileTooLarge" xml:space="preserve">
+    <value>فائل 10 MB سے بڑی ہے۔</value>
+  </data>
+  <data name="HomeworkFileType" xml:space="preserve">
+    <value>فائل PDF، Word (docx)، PNG، JPEG یا WebP ہونی چاہیے۔</value>
+  </data>
+  <data name="HomeworkFileInfected" xml:space="preserve">
+    <value>فائل مالویئر چیک پاس نہیں کر سکی، اس لیے محفوظ نہیں کی گئی۔</value>
+  </data>
+  <data name="HomeworkNotUploadable" xml:space="preserve">
+    <value>یہ ہوم ورک کاغذ پر جمع ہوتا ہے، اس لیے فائل اپ لوڈ نہیں کی جاتی۔</value>
+  </data>
+  <data name="HomeworkFileLimit" xml:space="preserve">
+    <value>ہوم ورک میں زیادہ سے زیادہ تین فائلیں ہو سکتی ہیں۔ دوسری فائل اپ لوڈ کرنے سے پہلے ایک فائل ہٹائیں۔</value>
+  </data>
+  <data name="IdentityOverrideReasonRequired" xml:space="preserve">
+    <value>تصدیق شدہ شناختی نمبر تبدیل کرنے کی وجہ لکھیں۔</value>
+  </data>
+  <data name="IdentityNumberNotSet" xml:space="preserve">
+    <value>اس شخص کا کوئی شناختی نمبر نہیں ہے جس کی تصدیق کی جائے۔</value>
+  </data>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>پے رول رن صرف منظور ہونے کے بعد ہی ادا شدہ کے طور پر نشان زد ہو سکتا ہے۔</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>یہ پے رول رن پہلے ہی ادا شدہ ہے۔</value>
+  </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>اس کیمپس میں اسی نام کی ہاسٹل عمارت پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>اس عمارت میں اسی نمبر کا کمرہ پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="HostelBuildingHasBoarders" xml:space="preserve">
+    <value>اس عمارت کے کمروں میں طلبہ رہ رہے ہیں، اس لیے اسے حذف نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="HostelRoomHasBoarders" xml:space="preserve">
+    <value>اس کمرے میں طلبہ یا پچھلی بستر کی تفویض موجود ہے، اس لیے اسے حذف نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="HostelCapacityBelowOccupied" xml:space="preserve">
+    <value>بستروں کی گنجائش استعمال میں بستروں سے کم نہیں ہو سکتی۔</value>
+  </data>
+  <data name="HostelRoomFull" xml:space="preserve">
+    <value>کمرے میں کوئی خالی بستر نہیں ہے۔</value>
+  </data>
+  <data name="HostelStudentAlreadyBoarding" xml:space="preserve">
+    <value>اس طالب علم کے پاس ہاسٹل میں پہلے سے بستر ہے۔</value>
+  </data>
+  <data name="HostelStudentNotActive" xml:space="preserve">
+    <value>صرف فعال طالب علم کو بستر دیا جا سکتا ہے۔</value>
+  </data>
+  <data name="HostelStudentNotOnCampus" xml:space="preserve">
+    <value>طالب علم اس کیمپس میں داخل نہیں ہے۔</value>
+  </data>
+  <data name="HostelBedTransferSameRoom" xml:space="preserve">
+    <value>طالب علم کا اس کمرے میں پہلے سے بستر ہے۔</value>
+  </data>
+  <data name="HostelBedDateBeforeStart" xml:space="preserve">
+    <value>تاریخ بستر دیے جانے سے پہلے کی نہیں ہو سکتی۔</value>
+  </data>
+  <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
+    <value>یہ شخص پہلے سے اس عمارت کا وارڈن ہے۔</value>
+  </data>
+  <data name="SchoolDocumentNameTaken" xml:space="preserve">
+    <value>اس نام کی دستاویز پہلے سے فہرست میں ہے۔</value>
+  </data>
+  <data name="CriticalDocumentMissing" xml:space="preserve">
+    <value>ایک ضروری دستاویز موجود نہیں ہے۔ دستاویز ملنے تک بچے کا داخلہ نہیں ہو سکتا۔</value>
+  </data>
+  <data name="ProvisionalDeadlineRequired" xml:space="preserve">
+    <value>وہ تاریخ مقرر کریں جس تک غائب دستاویزات پہنچنی ہوں۔</value>
+  </data>
+  <data name="ProvisionalDeadlineInPast" xml:space="preserve">
+    <value>عارضی آخری تاریخ مستقبل کی تاریخ ہونی چاہیے۔</value>
   </data>
 </root>

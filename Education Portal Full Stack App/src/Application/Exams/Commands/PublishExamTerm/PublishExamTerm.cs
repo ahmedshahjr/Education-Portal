@@ -3,8 +3,10 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Communication.Common;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Exams.Commands.PublishExamTerm;
 
@@ -32,13 +34,15 @@ public class PublishExamTermCommandHandler
     private readonly IApplicationDbContext _context;
     private readonly IUser _user;
     private readonly TimeProvider _clock;
+    private readonly IIdentityService _identityService;
 
-    public PublishExamTermCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, IUser user, TimeProvider clock)
+    public PublishExamTermCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, IUser user, TimeProvider clock, IIdentityService identityService)
     {
         _context = context;
         _campusAccess = campusAccess;
         _user = user;
         _clock = clock;
+        _identityService = identityService;
     }
 
     public async Task Handle(PublishExamTermCommand request, CancellationToken cancellationToken)
@@ -78,7 +82,36 @@ public class PublishExamTermCommandHandler
             throw new EducationPortal.Application.Common.Exceptions.ForbiddenAccessException();
         }
 
-        term.Publish(accountId, _clock.GetUtcNow());
+        var now = _clock.GetUtcNow();
+        term.Publish(accountId, now);
+        await QueueResultNoticesAsync(term, now, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Tells each guardian with academic notices on, of a student enrolled on the term's campus, that the results are published (EDP-13).
+    /// The message carries no score: the guardian opens the exams section to see it.
+    /// </summary>
+    private async Task QueueResultNoticesAsync(EducationPortal.Domain.Entities.ExamTerm term, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var students = await (
+            from uc in _context.UserCampuses.AsNoTracking()
+            join p in _context.StudentProfiles.AsNoTracking() on uc.UserDetailsId equals p.UserDetailsId
+            where uc.CampusId == term.CampusId && p.Status == EducationPortal.Domain.Enums.StudentStatus.Active
+            select p.UserDetailsId)
+            .ToListAsync(cancellationToken);
+        var links = await GuardianMessages.GuardianLinksAsync(_context, term.SchoolId, students, GuardianMessages.Notice.Academic, cancellationToken);
+        if (links.Count == 0)
+        {
+            return;
+        }
+
+        var language = await GuardianNoticeMessage.SchoolLanguageAsync(_context, term.SchoolId, cancellationToken);
+        var (subject, body) = GuardianNoticeMessage.ExamResults(language);
+        foreach (var guardianId in links.Select(l => l.GuardianUserDetailsId).Distinct())
+        {
+            await GuardianMessages.QueueForGuardianAsync(
+                _context, _identityService, term.SchoolId, guardianId, subject, body, $"exam-results:{term.PublicId:N}:{guardianId}", now, cancellationToken);
+        }
     }
 }

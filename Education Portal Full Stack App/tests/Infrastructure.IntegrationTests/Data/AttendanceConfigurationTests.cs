@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data.Configurations;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -13,9 +13,19 @@ namespace EducationPortal.Infrastructure.IntegrationTests.Data;
 public class AttendanceConfigurationTests
 {
     [Test]
-    public void ShouldAllowOneRegisterPerCourseAndDay()
+    public void ShouldAllowOneRegisterPerSectionAndDay()
     {
-        var index = RegisterIndex();
+        var index = RegisterIndex(nameof(AttendanceRegister.SectionId));
+
+        index.IsUnique.ShouldBeTrue();
+        index.Properties.Select(p => p.Name).ShouldBe([nameof(AttendanceRegister.SchoolId), nameof(AttendanceRegister.SectionId), nameof(AttendanceRegister.Date)]);
+        index.GetFilter().ShouldBe("\"SectionId\" IS NOT NULL");
+    }
+
+    [Test]
+    public void ShouldKeepOneRegisterPerCourseAndDayForRegistersSavedBeforeSections()
+    {
+        var index = RegisterIndex(nameof(AttendanceRegister.CourseId));
 
         index.IsUnique.ShouldBeTrue();
         index.Properties.Select(p => p.Name).ShouldBe([nameof(AttendanceRegister.SchoolId), nameof(AttendanceRegister.CourseId), nameof(AttendanceRegister.Date)]);
@@ -54,10 +64,11 @@ public class AttendanceConfigurationTests
         index.IsUnique.ShouldBeTrue();
     }
 
-    private static Microsoft.EntityFrameworkCore.Metadata.IMutableIndex RegisterIndex()
+    private static Microsoft.EntityFrameworkCore.Metadata.IMutableIndex RegisterIndex(string leadingKey)
     {
         var builder = new ModelBuilder();
         builder.ApplyConfiguration(new AttendanceRegisterConfiguration());
-        return builder.Model.FindEntityType(typeof(AttendanceRegister))!.GetIndexes().Single();
+        return builder.Model.FindEntityType(typeof(AttendanceRegister))!.GetIndexes()
+            .Single(i => i.Properties.Any(p => p.Name == leadingKey));
     }
 }

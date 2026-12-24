@@ -1,0 +1,51 @@
+.mm-clubs__form,
+.mm-clubs__roster-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+.mm-clubs__heading {
+  margin: 0 0 0.75rem;
+}
+
+.mm-clubs__actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  grid-column: 1 / -1;
+}
+
+.mm-clubs__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mm-clubs__list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--mm-outline-variant);
+}
+
+.mm-clubs__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.mm-clubs__table th,
+.mm-clubs__table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--mm-outline-variant);
+  vertical-align: middle;
+}
+
+.mm-clubs__error {
+  color: var(--mm-error);
+  grid-column: 1 / -1;
+}

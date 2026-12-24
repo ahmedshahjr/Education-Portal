@@ -47,6 +47,18 @@ public class GetJournalVoucherQueryHandler
             ? await _context.JournalEntries.AsNoTracking().Where(e => e.Id == reversedId).Select(e => (Guid?)e.PublicId).SingleAsync(cancellationToken)
             : null;
 
+        var reversal = await _context.JournalEntries
+            .AsNoTracking()
+            .Where(e => e.ReversesId == entry.Id)
+            .Select(e => new { e.PublicId, e.Number, e.Created })
+            .FirstOrDefaultAsync(cancellationToken);
+        var audit = new VoucherAuditDto(
+            entry.Created,
+            entry.ReversalReason,
+            reversal?.PublicId,
+            reversal?.Number,
+            reversal?.Created);
+
         var accountIds = entry.Lines.Select(l => l.LedgerAccountId).ToList();
         var accounts = await _context.LedgerAccounts
             .AsNoTracking()
@@ -70,6 +82,6 @@ public class GetJournalVoucherQueryHandler
             .Select(l => new JournalVoucherLineDto(accounts[l.LedgerAccountId].PublicId, accounts[l.LedgerAccountId].Code, accounts[l.LedgerAccountId].Name, l.Debit, l.Credit))
             .ToList();
 
-        return new JournalVoucherDetailDto(voucher, lines);
+        return new JournalVoucherDetailDto(voucher, lines, audit);
     }
 }

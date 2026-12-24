@@ -17,10 +17,16 @@ public class DeliveryLogsController(
 {
     [HttpGet]
     [EndpointSummary("List the delivery log")]
-    [EndpointDescription("Returns the newest outgoing messages of the school, optionally for one status. Needs the Parent communication module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<DeliveryLogDto>>> GetDeliveryLogs([FromQuery] OutboxStatus? status, CancellationToken cancellationToken)
+    [EndpointDescription("Returns the newest outgoing messages of the school, optionally for one status, one channel, one campus and a date range (both days included). Needs the Parent communication module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<DeliveryLogDto>>> GetDeliveryLogs(
+        [FromQuery] OutboxStatus? status,
+        [FromQuery] OutboxChannel? channel,
+        [FromQuery] DateOnly? from,
+        [FromQuery] DateOnly? to,
+        [FromQuery] Guid? campusId,
+        CancellationToken cancellationToken)
     {
-        var query = new GetDeliveryLogsQuery { Status = status };
+        var query = new GetDeliveryLogsQuery { Status = status, Channel = channel, From = from, To = to, CampusId = campusId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getDeliveryLogs.Handle(query, cancellationToken));
     }

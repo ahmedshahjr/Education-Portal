@@ -69,6 +69,24 @@ public interface IIdentityService
     Task<PasswordSignInResult> PasswordSignInAsync(int schoolId, bool hostIsMaster, string identifier, string password);
 
     /// <summary>
+    /// The account of the school that a password-reset identifier (an email or an E.164 phone) names, with the address to
+    /// send the link to. Null when no account of this school matches, so a reset cannot reach another school's account (EDP-51).
+    /// </summary>
+    Task<PasswordResetAccount?> FindPasswordResetAccountAsync(int schoolId, string identifier);
+
+    /// <summary>A single-use reset token for the account, valid for a short time (ADR-004).</summary>
+    Task<string> GeneratePasswordResetTokenAsync(string userId);
+
+    /// <summary>True when the token is a current reset token of the account (it ends when the password changes).</summary>
+    Task<bool> IsPasswordResetTokenValidAsync(string userId, string token);
+
+    /// <summary>
+    /// Sets the new password with a valid reset token, checked against the password policy. Ends every session of the
+    /// account (SEC-AUTHN-07), clears its failed attempts and ends any one-time-password block.
+    /// </summary>
+    Task<Result> ResetPasswordAsync(string userId, string token, string newPassword);
+
+    /// <summary>
     /// Signs the user out and ends every session they have, not only the current browser's (SEC-AUTHN-07).
     /// </summary>
     Task SignOutAsync(string userId);

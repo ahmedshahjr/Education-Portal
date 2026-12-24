@@ -9,6 +9,32 @@
       </mat-select>
     </mat-form-field>
 
+    <mat-form-field appearance="outline" class="fee-invoices__status">
+      <mat-label i18n="@@fees.filter.status">Status</mat-label>
+      <mat-select [value]="statusFilter()" (selectionChange)="selectStatus($event.value)">
+        <mat-option [value]="null" i18n="@@fees.filter.allStatuses">All statuses</mat-option>
+        @for (status of statusOptions; track status) {
+          <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="fee-invoices__period">
+      <mat-label i18n="@@fees.filter.period">Billing period</mat-label>
+      <input matInput [formControl]="periodFilter" placeholder="2026-09" (blur)="selectBillingPeriod()" (keyup.enter)="selectBillingPeriod()" />
+      <mat-error i18n="@@fees.billingPeriodError">Use the form YYYY-MM, such as 2026-09.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="fee-invoices__section">
+      <mat-label i18n="@@fees.filter.section">Section</mat-label>
+      <input matInput [formControl]="sectionFilter" placeholder="A" (blur)="selectSection()" (keyup.enter)="selectSection()" />
+      <mat-error i18n="@@fees.filter.sectionError">Use up to 50 characters.</mat-error>
+    </mat-form-field>
+
+    <mat-checkbox class="fee-invoices__overdue" [checked]="overdueOnly()" (change)="selectOverdueOnly($event.checked)" i18n="@@fees.filter.overdue">
+      Overdue only
+    </mat-checkbox>
+
     @if (campusId() === null) {
       <app-empty-state
         icon="receipt"
@@ -27,7 +53,7 @@
     } @else {
       <app-data-table
         [data]="rows() ?? []"
-        [columns]="columns"
+        [columns]="columns()"
         [loading]="rows() === null"
         searchPlaceholder="Search invoices..."
         i18n-searchPlaceholder="@@fees.search"
@@ -36,6 +62,76 @@
         emptyDescription="Bill a period below to create the invoices of a campus."
         i18n-emptyDescription="@@fees.noInvoicesDescription"
       />
+
+      @if (detailError(); as message) {
+        <p class="mm-error" role="alert">{{ message }}</p>
+      }
+      @if (detail(); as d) {
+        <section class="fee-invoice-detail" aria-labelledby="fee-invoice-detail-title">
+          <h3 id="fee-invoice-detail-title"><span i18n="@@fees.detail.title">Invoice</span> {{ d.number }}</h3>
+          <p>{{ d.studentName }} · {{ d.billingPeriod }} · <span i18n="@@fees.detail.balance">Balance</span>: {{ d.balance.toFixed(2) }}</p>
+          <app-data-table
+            [data]="d.lines"
+            [columns]="detailLineColumns"
+            emptyTitle="No lines"
+            i18n-emptyTitle="@@fees.detail.noLines"
+          />
+          <app-data-table
+            [data]="d.receipts"
+            [columns]="detailReceiptColumns"
+            emptyTitle="No receipts"
+            i18n-emptyTitle="@@fees.detail.noReceipts"
+          />
+        </section>
+      }
+
+      <button mat-stroked-button type="button" [disabled]="campusId() === null" (click)="downloadBatchPdf()" i18n="@@fees.batchPdf.action">Download invoices PDF for the billing period</button>
+
+      <h2 class="fee-invoices__heading" i18n="@@fees.split.heading">Split an invoice into installments</h2>
+      <form class="fee-invoices__form" [formGroup]="splitForm" (ngSubmit)="splitInvoice()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.split.invoice">Invoice</mat-label>
+          <mat-select formControlName="invoiceId" required>
+            @for (invoice of splittable(); track invoice.id) {
+              <mat-option [value]="invoice.id">{{ invoice.number }}</mat-option>
+            }
+          </mat-select>
+          <mat-error i18n="@@fees.split.invoiceError">Choose an issued invoice.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.split.count">Installments</mat-label>
+          <mat-select formControlName="count" required>
+            @for (count of installmentCounts; track count) {
+              <mat-option [value]="count">{{ count }}</mat-option>
+            }
+          </mat-select>
+          <mat-error i18n="@@fees.split.countError">Choose 2 to 6 installments.</mat-error>
+        </mat-form-field>
+        <button mat-stroked-button type="submit" [disabled]="saving()" i18n="@@fees.split.submit">Split invoice</button>
+      </form>
+
+      <h2 class="fee-invoices__heading" i18n="@@fees.void.heading">Void an invoice</h2>
+      <form class="fee-invoices__form" [formGroup]="voidForm" (ngSubmit)="voidInvoice()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.void.invoice">Invoice</mat-label>
+          <mat-select formControlName="invoiceId" required>
+            @for (invoice of voidable(); track invoice.id) {
+              <mat-option [value]="invoice.id">{{ invoice.number }}</mat-option>
+            }
+          </mat-select>
+          <mat-error i18n="@@fees.void.invoiceError">Choose an invoice that has no payment.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="fee-invoices__reason">
+          <mat-label i18n="@@fees.void.reason">Reason</mat-label>
+          <input matInput formControlName="reason" [maxlength]="maxVoidReason" required />
+          <mat-error i18n="@@fees.void.reasonError">Enter a reason, up to 200 characters.</mat-error>
+        </mat-form-field>
+        <button mat-stroked-button type="submit" [disabled]="saving()" i18n="@@fees.void.submit">Void invoice</button>
+      </form>
+
+      @if (documentTerms().length) {
+        <p class="fee-invoices__terms" i18n="@@fees.documentTerms">Documents this school issues: {{ documentTerms().join(', ') }}</p>
+      }
 
       <h2 class="fee-invoices__heading" i18n="@@fees.billHeading">Bill a period</h2>
       <form class="fee-invoices__form" [formGroup]="billForm" (ngSubmit)="bill()">
@@ -55,3 +151,17 @@
     }
   </mat-card-content>
 </mat-card>
+
+<ng-template #collectCell let-invoice>
+  @if (canCollect(invoice)) {
+    <button mat-stroked-button type="button" (click)="collect(invoice)" i18n="@@fees.collect.action">Collect</button>
+  }
+</ng-template>
+
+<ng-template #viewCell let-invoice>
+  <button mat-stroked-button type="button" (click)="openDetail(invoice)" i18n="@@fees.view.action">Details</button>
+</ng-template>
+
+<ng-template #pdfCell let-invoice>
+  <button mat-stroked-button type="button" (click)="downloadPdf(invoice)" i18n="@@fees.pdf.download">Download PDF</button>
+</ng-template>

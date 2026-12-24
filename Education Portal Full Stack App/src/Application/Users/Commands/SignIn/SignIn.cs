@@ -2,8 +2,8 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Modules.Common;
+using EducationPortal.Application.Users.Common;
 using EducationPortal.Domain.Enums;
-using EducationPortal.Domain.ValueObjects;
 
 namespace EducationPortal.Application.Users.Commands.SignIn;
 
@@ -23,15 +23,6 @@ public record SignInCommand
 
 public class SignInCommandValidator : AbstractValidator<SignInCommand>
 {
-    /// <summary>An email address (it contains @), or a phone number in +country form (ContactRules.NormalizeE164).</summary>
-    private static bool IsEmailOrInternationalPhone(string identifier)
-    {
-        var trimmed = identifier.Trim();
-        return trimmed.Contains('@')
-            ? ContactRules.IsValidEmail(trimmed)
-            : ContactRules.NormalizeE164(trimmed) is not null;
-    }
-
     public SignInCommandValidator()
     {
         // An email or a phone in +country form. The format is checked before any password, which says nothing about whether an
@@ -39,7 +30,7 @@ public class SignInCommandValidator : AbstractValidator<SignInCommand>
         RuleFor(c => c.Identifier)
             .NotEmpty()
             .MaximumLength(256)
-            .Must(IsEmailOrInternationalPhone)
+            .Must(LoginIdentifier.IsValid)
             .WithMessage(_ => ValidationMessages.SignInIdentifierInvalid);
 
         RuleFor(c => c.Password)

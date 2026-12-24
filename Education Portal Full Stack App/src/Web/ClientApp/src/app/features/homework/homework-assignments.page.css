@@ -1,0 +1,50 @@
+.mm-hw__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mm-hw__table th,
+.mm-hw__table td {
+  padding: 8px;
+  text-align: start;
+  vertical-align: top;
+}
+
+.mm-hw__input {
+  width: 96px;
+}
+
+.mm-hw__feedback {
+  width: 100%;
+  min-width: 200px;
+}
+
+.mm-hw__row-error {
+  color: var(--mm-error);
+  margin: 4px 0 0;
+}
+
+.mm-hw__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.mm-hw__form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-inline-size: 640px;
+}
+
+.mm-hw__actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.mm-hw__instructions {
+  white-space: pre-wrap;
+  text-align: start;
+}

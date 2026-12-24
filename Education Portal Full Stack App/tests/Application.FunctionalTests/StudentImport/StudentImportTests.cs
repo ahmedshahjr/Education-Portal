@@ -1,5 +1,10 @@
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Households.Commands.CreateHousehold;
+using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
+using EducationPortal.Application.Households.Common;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
@@ -10,6 +15,7 @@ using EducationPortal.Application.StudentImport.Queries.GetStudentImportBatches;
 using EducationPortal.Application.StudentImport.Queries.GetStudentImportErrorReport;
 using EducationPortal.Application.StudentImport.Queries.GetStudentImportTemplate;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
 using ClosedXML.Excel;
@@ -78,6 +84,38 @@ public class StudentImportTests : TestBase
 
         await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file }));
         (await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery())).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheImportWhenTheStudentJoiningPeriodIsLocked()
+    {
+        var school = await SetUpSchoolAsync("Import Locked", "import-locked.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.StudentsJoining, CutoffDate = DataLockRules.Today(TimeProvider.System) });
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"));
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new CommitStudentImportCommand { CampusId = campus, Content = file }));
+
+        var directory = await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery());
+        directory.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseACellThatStartsLikeAFormulaAndSaveNothing()
+    {
+        var school = await SetUpSchoolAsync("Import Formula", "import-formula.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var badRow = TestWorkbook.ValidRow("=HYPERLINK(\"http://example.invalid\")", "Farooq");
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"), badRow);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file }));
+
+        var directory = await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery());
+        directory.ShouldBeEmpty();
     }
 
     [Test]
@@ -189,6 +227,44 @@ public class StudentImportTests : TestBase
     }
 
     [Test]
+    public async Task ShouldFilterTheHistoryByOutcomeAndImportDate()
+    {
+        var school = await SetUpSchoolAsync("History Filters", "history-filters.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan")) });
+        var badRow = TestWorkbook.ValidRow("Omar", "Farooq");
+        badRow[StudentImportColumns.DateOfBirth] = "15/09/2015";
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(badRow) }));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var refused = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { Outcome = StudentImportOutcome.Refused });
+        refused.ShouldHaveSingleItem().Outcome.ShouldBe(StudentImportOutcome.Refused);
+
+        var today2 = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { ImportedFrom = today, ImportedTo = today });
+        today2.Count.ShouldBe(2);
+
+        var tomorrow = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { ImportedFrom = today.AddDays(1) });
+        tomorrow.ShouldBeEmpty();
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { ImportedFrom = today.AddDays(1), ImportedTo = today }));
+    }
+
+    [Test]
+    public async Task ShouldNameTheUserWhoUploadedEachImport()
+    {
+        var school = await SetUpSchoolAsync("History Uploader", "history-uploader.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan")) });
+
+        var history = await TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery());
+        history.ShouldHaveSingleItem().UploadedBy.ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Test]
     public async Task ShouldHideAnotherSchoolsImportsAndReports()
     {
         var one = await SetUpSchoolAsync("History Isolation One", "history-iso-one.localhost");
@@ -214,6 +290,51 @@ public class StudentImportTests : TestBase
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { CampusId = campus }));
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<byte[]>(new GetStudentImportErrorReportQuery { BatchId = Guid.NewGuid() }));
+    }
+
+    [Test]
+    public async Task ShouldLinkAnImportedStudentToASiblingsHouseholdWhenThePhoneMatches()
+    {
+        var school = await SetUpSchoolAsync("Import Sibling", "import-sibling.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand
+        {
+            CampusId = campus,
+            Content = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan")),
+        });
+        var ali = await PublicIdOfAsync("Ali");
+        var household = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-IMP1" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = household, StudentId = ali, Reason = "Siblings" });
+
+        var result = await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand
+        {
+            CampusId = campus,
+            Content = TestWorkbook.Create(TestWorkbook.ValidRow("Sara", "Khan")),
+        });
+
+        result.HouseholdsLinked.ShouldBe(1);
+        result.EnrolmentsCreated.ShouldBe(1);
+        var sara = await PublicIdOfAsync("Sara");
+        var linked = await HouseholdLinkOfAsync(school.Id, sara);
+        linked.HouseholdId.ShouldNotBeNull();
+        linked.HouseholdLinkReason.ShouldBe(SiblingHouseholdFinder.AutoLinkReason);
+    }
+
+    private static async Task<Guid> PublicIdOfAsync(string firstName)
+    {
+        var directory = await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery());
+        return directory.Single(s => s.FirstName == firstName).Id;
+    }
+
+    private static async Task<StudentProfile> HouseholdLinkOfAsync(int schoolId, Guid studentPublicId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId, isMaster: false));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var person = await context.UserDetails.AsNoTracking().SingleAsync(u => u.PublicId == studentPublicId);
+        return await context.StudentProfiles.AsNoTracking().SingleAsync(s => s.UserDetailsId == person.Id);
     }
 
     private static async Task SwitchModuleAsync(ModuleCode code, bool active)

@@ -57,6 +57,30 @@
         >
           Show report
         </button>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="exportCsv()"
+          i18n="@@reports.exportCsv"
+        >
+          Export CSV
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="exportPdf()"
+          i18n="@@reports.exportPdf"
+        >
+          Export PDF
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="exportExcel()"
+          i18n="@@reports.exportExcel"
+        >
+          Export Excel
+        </button>
       </div>
     </form>
   </mat-card>

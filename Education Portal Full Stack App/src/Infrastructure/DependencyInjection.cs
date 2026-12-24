@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.DevelopmentData.Common;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Infrastructure.Data;
@@ -10,6 +10,7 @@ using EducationPortal.Infrastructure.Identity;
 using EducationPortal.Infrastructure.Security;
 using EducationPortal.Infrastructure.Localization;
 using EducationPortal.Infrastructure.Email;
+using EducationPortal.Infrastructure.Messaging;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -34,7 +35,25 @@ public static class DependencyInjection
         // Excel reading and writing for the bulk student import (EDP-32). Stateless, so one instance serves every request.
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IStudentWorkbook, EducationPortal.Infrastructure.StudentImport.ClosedXmlStudentWorkbook>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.INoDuesCertificateRenderer, EducationPortal.Infrastructure.Documents.PdfSharpNoDuesCertificateRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IOfferLetterRenderer, EducationPortal.Infrastructure.Documents.PdfSharpOfferLetterRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPayslipRenderer, EducationPortal.Infrastructure.Documents.PdfPayslipRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeInvoicePdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeInvoiceRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IRouteRosterPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpRouteRosterRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeReceiptPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeReceiptRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPublishedResultRenderer, EducationPortal.Infrastructure.Documents.PdfSharpPublishedResultRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFinancialStatementPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFinancialStatementRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFinancialStatementExcelWriter, EducationPortal.Infrastructure.StudentImport.ClosedXmlFinancialStatementWorkbook>();
+
+        // Homework files are scanned by ClamAV when it is configured; otherwise uploads are refused (fail closed, EDP-61).
+        builder.Services.Configure<EducationPortal.Infrastructure.Scanning.ClamAvOptions>(builder.Configuration.GetSection(EducationPortal.Infrastructure.Scanning.ClamAvOptions.SectionName));
+        if (!string.IsNullOrWhiteSpace(builder.Configuration[$"{EducationPortal.Infrastructure.Scanning.ClamAvOptions.SectionName}:Host"]))
+        {
+            builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IHomeworkFileScanner, EducationPortal.Infrastructure.Scanning.ClamAvHomeworkFileScanner>();
+        }
+        else
+        {
+            builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IHomeworkFileScanner, EducationPortal.Infrastructure.Scanning.NotConfiguredHomeworkFileScanner>();
+        }
 
         builder.Services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
         // Every commercial change with its old and new values, in the same save (ADR-016).
@@ -66,11 +85,14 @@ public static class DependencyInjection
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddMemoryCache();
         builder.Services.AddSingleton<IModuleEntitlementStore, ModuleEntitlementStore>();
+        builder.Services.AddSingleton<ISchoolCountryPackStore, SchoolCountryPackStore>();
+        builder.Services.AddScoped<IReceiptNumberSequence, ReceiptNumberSequence>();
 
         AddIdentity(builder.Services);
         ConfigureSessions(builder.Services);
 
         builder.Services.AddTransient<IIdentityService, IdentityService>();
+        builder.Services.AddScoped<IRequestOrigin, RequestOrigin>();
         builder.Services.AddScoped<ISecurityAuditLog, SecurityAuditLog>();
         builder.Services.AddScoped<IFieldEncryptor, AeadFieldEncryptor>();
         builder.Services.AddScoped<IBlindIndexHasher, BlindIndexHasher>();
@@ -83,6 +105,9 @@ public static class DependencyInjection
         // Outgoing email (T-011.1). Without an SMTP host nothing is sent and the outbox records each failure.
         builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
         builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+        builder.Services.AddOptions<WhatsAppOptions>().BindConfiguration(WhatsAppOptions.SectionName);
+        builder.Services.AddHttpClient<IWhatsAppSender, WhatsAppCloudSender>();
+        builder.Services.AddTransient<ISmsSender, NotConfiguredSmsSender>();
     }
 
     private static void AddIdentity(IServiceCollection services)
@@ -123,6 +148,9 @@ public static class DependencyInjection
             .AddSignInManager()
             .AddDefaultTokenProviders()
             .AddPasswordValidator<PasswordPolicyValidator>();
+
+        // A password reset link works for 30 minutes (EDP-51). The default is a day.
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromMinutes(30));
     }
 
     private static void ConfigureSessions(IServiceCollection services)

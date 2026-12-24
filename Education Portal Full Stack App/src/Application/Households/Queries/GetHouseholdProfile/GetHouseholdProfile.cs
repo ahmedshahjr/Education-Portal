@@ -25,10 +25,12 @@ public class GetHouseholdProfileQueryValidator : AbstractValidator<GetHouseholdP
 public class GetHouseholdProfileQueryHandler
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICampusAccess _campusAccess;
 
-    public GetHouseholdProfileQueryHandler(IApplicationDbContext context)
+    public GetHouseholdProfileQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess)
     {
         _context = context;
+        _campusAccess = campusAccess;
     }
 
     public async Task<HouseholdProfileDto> Handle(GetHouseholdProfileQuery request, CancellationToken cancellationToken)
@@ -42,10 +44,40 @@ public class GetHouseholdProfileQueryHandler
             where profile.HouseholdId == householdId
             join person in _context.UserDetails.AsNoTracking() on profile.UserDetailsId equals person.Id
             orderby person.FirstName, person.LastName
-            select new { person.Id, person.PublicId, person.FirstName, person.LastName, profile.ClassApplied })
+            select new { person.Id, person.PublicId, person.FirstName, person.LastName, profile.ClassApplied, profile.Status })
             .ToListAsync(cancellationToken);
 
         var studentIds = students.Select(s => s.Id).ToList();
+
+        // Each student's current class level (from the active enrolment) and the campuses they belong to that the user may see.
+        var levels = await (
+            from enrolment in _context.Enrolments.AsNoTracking()
+            where studentIds.Contains(enrolment.StudentUserDetailsId) && enrolment.Status == EnrolmentStatus.Active
+            join offering in _context.ClassOfferings.AsNoTracking() on enrolment.ClassOfferingId equals offering.Id
+            select new { enrolment.StudentUserDetailsId, offering.Level })
+            .ToListAsync(cancellationToken);
+        var levelByStudent = levels.GroupBy(l => l.StudentUserDetailsId).ToDictionary(g => g.Key, g => (ClassLevel?)g.First().Level);
+
+        // Each student's section from the class roster (the section they are in).
+        var sections = await (
+            from roster in _context.SectionStudents.AsNoTracking()
+            where studentIds.Contains(roster.StudentUserDetailsId)
+            join section in _context.Sections.AsNoTracking() on roster.SectionId equals section.Id
+            select new { roster.StudentUserDetailsId, section.Name })
+            .ToListAsync(cancellationToken);
+        var sectionByStudent = sections.GroupBy(s => s.StudentUserDetailsId).ToDictionary(g => g.Key, g => g.First().Name);
+
+        var allowedCampuses = await _campusAccess.GetAllowedCampusIdsAsync(cancellationToken);
+        var memberships = await (
+            from membership in _context.UserCampuses.AsNoTracking()
+            where studentIds.Contains(membership.UserDetailsId)
+            join campus in _context.Campuses.AsNoTracking() on membership.CampusId equals campus.Id
+            select new { membership.UserDetailsId, membership.CampusId, campus.Name })
+            .ToListAsync(cancellationToken);
+        var campusesByStudent = memberships
+            .Where(m => allowedCampuses is null || allowedCampuses.Contains(m.CampusId))
+            .GroupBy(m => m.UserDetailsId)
+            .ToDictionary(g => g.Key, g => g.Select(m => m.Name).Order().ToList());
 
         // Each guardian's link to each student, with the guardian's name and phone.
         var links = await (
@@ -88,7 +120,15 @@ public class GetHouseholdProfileQueryHandler
             .ToList();
 
         var siblings = students
-            .Select(s => new HouseholdSiblingDto(s.PublicId, s.FirstName, s.LastName, s.ClassApplied))
+            .Select(s => new HouseholdSiblingDto(
+                s.PublicId,
+                s.FirstName,
+                s.LastName,
+                s.ClassApplied,
+                levelByStudent.TryGetValue(s.Id, out var level) ? level : null,
+                sectionByStudent.TryGetValue(s.Id, out var section) ? section : null,
+                s.Status,
+                campusesByStudent.TryGetValue(s.Id, out var names) ? names : []))
             .ToList();
 
         return new HouseholdProfileDto(household.PublicId, household.Code, guardians, siblings);

@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffAttendance;
 using EducationPortal.Application.HrPayroll.Common;
@@ -93,6 +94,25 @@ public class StaffAttendanceTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseAStaffMarkOnAClosedDayOfThePeriodLockAndAcceptALaterDay()
+    {
+        var school = await SetUpSchoolAsync("Attendance Locked", "attendance-locked.localhost", ModuleCode.DataLocks);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Omar", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand
+        {
+            CampusId = campus,
+            Section = DataLockSection.HrStaffAttendanceAndLeaves,
+            CutoffDate = Today.AddDays(-3),
+        });
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = campus, Date = Today.AddDays(-3), Status = StaffAttendanceStatus.Absent }));
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = campus, Date = Today.AddDays(-2), Status = StaffAttendanceStatus.Present });
+    }
+
+    [Test]
     public async Task ShouldRefuseACampusTheUserIsNotAssignedTo()
     {
         var school = await SetUpSchoolAsync("Attendance Campus", "attendance-campus.localhost");
@@ -115,10 +135,10 @@ public class StaffAttendanceTests : TestBase
     }
 
     /// <summary>Creates a school with the HR and payroll module and an administrator.</summary>
-    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
+    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain, params ModuleCode[] extraModules)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll, .. extraModules]);
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         return school;
     }
@@ -135,5 +155,21 @@ public class StaffAttendanceTests : TestBase
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
+    }
+
+    private static async Task<int> MainCampusIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.Id).SingleAsync();
+    }
+
+    private static async Task<int> UserIdAsync(int schoolId, Guid publicId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.UserDetails.Where(u => u.SchoolId == schoolId && u.PublicId == publicId).Select(u => u.Id).SingleAsync();
     }
 }

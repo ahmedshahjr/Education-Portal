@@ -67,6 +67,14 @@ public class ProblemDetailsExceptionHandler(
                 Title = localizer["The request is not valid."],
                 Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
             }),
+            // A person with no identity number on file (EDP-27): 404 with a code, so the client can say so.
+            IdentityNumberNotRecordedException => (StatusCodes.Status404NotFound, new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                Title = localizer["The specified resource was not found."],
+                Extensions = { ["code"] = IdentityNumberNotRecordedException.ErrorCode },
+            }),
             ModuleNotEnabledException notEnabled => (StatusCodes.Status403Forbidden, new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,
@@ -87,6 +95,28 @@ public class ProblemDetailsExceptionHandler(
                 {
                     ["code"] = RegionFeatureNotEnabledException.ErrorCode,
                     ["feature"] = regionRefused.Feature,
+                },
+            }),
+            // A verified identity number is read-only (EDP-27). 409: the request conflicts with the stored state.
+            IdentityNumberVerifiedException verified => (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = localizer["The identity number is verified and cannot be changed."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                Extensions =
+                {
+                    ["code"] = IdentityNumberVerifiedException.ErrorCode,
+                },
+            }),
+            // Another request is recording the same offline operation (EDP-69). 409: send the batch again.
+            SyncOperationInProgressException syncBusy => (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = localizer["The operation is being applied by another request. Send the batch again."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                Extensions =
+                {
+                    ["code"] = SyncOperationInProgressException.ErrorCode,
                 },
             }),
             // A write inside a closed period (EDP-6). 422: the request is well formed but the period is locked.

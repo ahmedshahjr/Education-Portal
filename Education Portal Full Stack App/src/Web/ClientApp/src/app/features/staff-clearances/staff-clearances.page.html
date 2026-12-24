@@ -1,0 +1,105 @@
+<h1 i18n="@@staffClearances.title">Staff clearances</h1>
+
+<mat-card>
+  <form class="staff-clearances__form" [formGroup]="view">
+    <mat-form-field>
+      <mat-label i18n="@@staffClearances.view.campus">Campus</mat-label>
+      <mat-select formControlName="campusId">
+        @for (c of campusList(); track c.id) {
+          <mat-option [value]="c.id">{{ c.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@staffClearances.view.type">Clearance</mat-label>
+      <mat-select formControlName="type">
+        <mat-option value="" i18n="@@staffClearances.view.all">All clearances</mat-option>
+        @for (t of types; track t) {
+          <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </form>
+</mat-card>
+
+@if (canRecord()) {
+  <mat-card>
+    <form class="staff-clearances__form" [formGroup]="form" (ngSubmit)="record()">
+      <mat-form-field>
+        <mat-label i18n="@@staffClearances.form.staff">Staff member</mat-label>
+        <mat-select formControlName="staffId">
+          @for (p of staffList(); track p.id) {
+            <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@staffClearances.form.type">Clearance</mat-label>
+        <mat-select formControlName="type">
+          @for (t of types; track t) {
+            <mat-option [value]="t">{{ typeLabel(t) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffClearances.form.record">Record clearance</button>
+    </form>
+  </mat-card>
+}
+
+@if (canEdit() && selected(); as row) {
+  <mat-card>
+    <h2 i18n="@@staffClearances.update.title">Update a clearance</h2>
+    <p>{{ row.staffName }} · {{ typeLabel(row.type) }}</p>
+    <form class="staff-clearances__form" [formGroup]="update" (ngSubmit)="save()">
+      <mat-form-field>
+        <mat-label i18n="@@staffClearances.update.status">Status</mat-label>
+        <mat-select formControlName="status">
+          @for (s of statusChoices(); track s) {
+            <mat-option [value]="s">{{ statusLabel(s) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@staffClearances.update.expiry">Expiry date</mat-label>
+        <input matInput [matDatepicker]="expiryPicker" [formControl]="pickerControl(update.controls.expiry)" [errorStateMatcher]="pickerErrorState(update.controls.expiry)" />
+        <mat-datepicker-toggle matIconSuffix [for]="expiryPicker" />
+        <mat-datepicker #expiryPicker />
+        @if (expiryMissing) {
+          <mat-error i18n="@@staffClearances.update.expiryRequired">Enter an expiry date after today to verify a clearance.</mat-error>
+        }
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="busy() || expiryMissing" i18n="@@staffClearances.update.save">Save status</button>
+    </form>
+  </mat-card>
+}
+
+<mat-card>
+  <table class="staff-clearances__table">
+    <thead>
+      <tr>
+        <th i18n="@@staffClearances.col.staff">Staff member</th>
+        <th i18n="@@staffClearances.col.type">Clearance</th>
+        <th i18n="@@staffClearances.col.status">Status</th>
+        <th i18n="@@staffClearances.col.standing">Standing</th>
+        <th i18n="@@staffClearances.col.expiry">Expiry</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of clearances(); track row.id) {
+        <tr>
+          <td>{{ row.staffName }}</td>
+          <td>{{ typeLabel(row.type) }}</td>
+          <td>{{ statusLabel(row.status) }}</td>
+          <td>{{ standingLabel(row.standing) }}</td>
+          <td>{{ row.expiryDate | calendarDate }}</td>
+          <td>
+            @if (canEdit()) {
+              <button mat-button type="button" (click)="select(row)" i18n="@@staffClearances.col.update">Update</button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</mat-card>

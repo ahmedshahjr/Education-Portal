@@ -1,0 +1,379 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { API_BASE_URL, AssignmentDto, AssignmentSubmissionMode } from '../../web-api-client';
+import { HomeworkAssignmentsPage } from './homework-assignments.page';
+
+const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+const COURSE = '0190f3a0-0000-7000-8000-000000000001';
+const OFFERING = '0190f3a0-0000-7000-8000-000000000002';
+const CAMPUS = '0190f3a0-0000-7000-8000-000000000003';
+const HOMEWORK = '0190f3a0-0000-7000-8000-000000000020';
+const ALI = '0190f3a0-0000-7000-8000-000000000011';
+const SARA = '0190f3a0-0000-7000-8000-000000000012';
+
+const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
+/** A value for the datetime-local input, in local time (the form reads it the same way). */
+const tomorrowLocal = (() => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${TOMORROW.getFullYear()}-${pad(TOMORROW.getMonth() + 1)}-${pad(TOMORROW.getDate())}T09:00`;
+})();
+
+interface Host {
+  form: { setValue(value: unknown): void; patchValue(value: unknown): void; markAllAsTouched(): void; valid: boolean };
+}
+
+async function render() {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+  });
+  const fixture = TestBed.createComponent(HomeworkAssignmentsPage);
+  const http = TestBed.inject(HttpTestingController);
+  fixture.detectChanges();
+  http.expectOne((r) => r.url.startsWith('/api/Courses')).flush(blob([{ id: COURSE, name: 'Math', classOfferingId: OFFERING, teacherId: 't' }]));
+  http.expectOne((r) => r.url.startsWith('/api/ClassOfferings')).flush(blob([{ id: OFFERING, campusId: CAMPUS, level: 'Class1', academicYear: '2026-27', monthlyFee: 0, currencyCode: 'PKR', seatsTotal: 10, seatsAvailable: 10, status: 'Open', showFee: false }]));
+  await settle(fixture, () => {
+    const page = fixture.componentInstance as unknown as Host & { lookups: { courses(): unknown[]; offerings(): unknown[] } };
+    expect(page.lookups.courses()).toHaveLength(1);
+    expect(page.lookups.offerings()).toHaveLength(1);
+  });
+  return { fixture, http, element: fixture.nativeElement as HTMLElement, host: fixture.componentInstance as unknown as Host };
+}
+
+/** Blob bodies are read asynchronously, so the answers reach the signals a moment after the flush. */
+async function settle(fixture: { detectChanges(): void }, check: () => void) {
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    check();
+  });
+}
+
+function publishButton(element: HTMLElement): HTMLButtonElement {
+  return [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Publish homework')) as HTMLButtonElement;
+}
+
+describe('HomeworkAssignmentsPage', () => {
+  it('lists the homework already published to the chosen course', async () => {
+    const ctx = await render();
+    ctx.host.form.patchValue({ courseId: COURSE });
+    ctx.fixture.detectChanges();
+
+    const list = ctx.http.expectOne((r) => r.url === `/api/Assignments?courseId=${COURSE}`);
+    list.flush(
+      blob([
+        {
+          id: '0190f3a0-0000-7000-8000-000000000020',
+          courseId: COURSE,
+          campusId: CAMPUS,
+          title: 'Fractions worksheet',
+          instructions: null,
+          publishedAt: new Date().toISOString(),
+          dueAt: TOMORROW.toISOString(),
+          submissionMode: 'DigitalUpload',
+          maxMarks: 10,
+        },
+      ])
+    );
+    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Fractions worksheet'));
+  });
+
+  it('publishes the form with the campus of the course class and sends no request for a past due date', async () => {
+    const ctx = await render();
+    ctx.host.form.patchValue({ courseId: COURSE, title: 'Read chapter 3', dueAt: '2001-01-01T09:00', submissionMode: AssignmentSubmissionMode.DigitalUpload });
+    ctx.host.form.markAllAsTouched();
+    ctx.fixture.detectChanges();
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).forEach((request) => request.flush(blob([])));
+
+    expect(ctx.host.form.valid).toBe(false);
+    expect(publishButton(ctx.element).disabled).toBe(true);
+    ctx.http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('sends the publish command when the form is valid, with the campus, title and due date', async () => {
+    const ctx = await render();
+    ctx.host.form.patchValue({
+      courseId: COURSE,
+      title: '  Read chapter 3  ',
+      instructions: '',
+      dueAt: tomorrowLocal,
+      submissionMode: AssignmentSubmissionMode.DigitalUpload,
+      maxMarks: 10,
+    });
+    ctx.fixture.detectChanges();
+    ctx.fixture.componentInstance['publish']();
+    ctx.fixture.detectChanges();
+
+    ctx.http.expectOne((r) => r.url === `/api/Assignments?courseId=${COURSE}`).flush(blob([]));
+    const post = ctx.http.expectOne((r) => r.method === 'POST' && r.url === '/api/Assignments');
+    const sent = JSON.parse(post.request.body as string) as Record<string, unknown>;
+    expect(sent['campusId']).toBe(CAMPUS);
+    expect(sent['courseId']).toBe(COURSE);
+    expect(sent['title']).toBe('Read chapter 3');
+    expect(sent['maxMarks']).toBe(10);
+    expect(sent['instructions']).toBeUndefined();
+    post.flush(blob('0190f3a0-0000-7000-8000-000000000021'));
+    const page = ctx.fixture.componentInstance as unknown as { busy(): boolean };
+    await vi.waitFor(() => expect(page.busy()).toBe(false));
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).forEach((request) => request.flush(blob([])));
+  });
+  describe('grading', () => {
+    const homework = () =>
+      new AssignmentDto({
+        id: HOMEWORK,
+        courseId: COURSE,
+        campusId: CAMPUS,
+        title: 'Fractions worksheet',
+        instructions: undefined,
+        publishedAt: new Date(),
+        dueAt: new Date(Date.now() + 86_400_000),
+        submissionMode: AssignmentSubmissionMode.DigitalUpload,
+        maxMarks: 10,
+        submittedCount: 1,
+        rosterCount: 2,
+        isClosed: false,
+        courseName: 'Math',
+        classLevel: 'Class1',
+        sectionNames: 'A',
+        campusName: 'Main campus',
+        teacherName: 'Sara Teacher',
+      });
+
+    const roster = [
+      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', rollNumber: '12A', score: 7, feedback: 'Good', submittedAt: new Date('2026-12-22T10:00:00Z'), files: [{ id: 'f1', fileName: 'ali.pdf', contentType: 'application/pdf', sizeBytes: 10 }] },
+      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', rollNumber: undefined, score: undefined, feedback: undefined, submittedAt: undefined, files: [] },
+    ];
+
+    async function openRoster() {
+      const ctx = await render();
+      (ctx.fixture.componentInstance as unknown as { openGrading(a: AssignmentDto): void }).openGrading(homework());
+      ctx.http.expectOne(`/api/Assignments/${HOMEWORK}/submissions`).flush(blob(roster));
+      await vi.waitFor(() => {
+        ctx.fixture.detectChanges();
+        expect(ctx.element.textContent).toContain('Sara Ahmed');
+      });
+      return ctx;
+    }
+
+    function rowOf(element: HTMLElement, name: string): HTMLElement {
+      return [...element.querySelectorAll('tbody tr')].find((tr) => tr.textContent?.includes(name)) as HTMLElement;
+    }
+
+    /** The file download buttons of a roster row, leaving out the grade button. */
+    function fileButtons(row: HTMLElement): HTMLButtonElement[] {
+      return [...row.querySelectorAll('button')].filter((b) => b.textContent?.trim() !== 'Save grade');
+    }
+
+    it('shows every student of the class with the grade already saved', async () => {
+      const ctx = await openRoster();
+
+      expect(rowOf(ctx.element, 'Ali Khan').querySelector('input')?.value).toBe('7');
+      expect(rowOf(ctx.element, 'Sara Ahmed').querySelector('input')?.value).toBe('');
+    });
+
+    it('shows the roll number of each student, or a dash when none is given', async () => {
+      const ctx = await openRoster();
+
+      expect(rowOf(ctx.element, 'Ali Khan').querySelector('td')?.textContent?.trim()).toBe('12A');
+      expect(rowOf(ctx.element, 'Sara Ahmed').querySelector('td')?.textContent?.trim()).toBe('—');
+    });
+
+    it('shows when each student handed in and offers the file only where one was uploaded', async () => {
+      const ctx = await openRoster();
+
+      const ali = rowOf(ctx.element, 'Ali Khan');
+      expect(ali.textContent).not.toContain('Not handed in');
+      expect(ali.textContent).toContain('ali.pdf');
+      const sara = rowOf(ctx.element, 'Sara Ahmed');
+      expect(sara.textContent).toContain('Not handed in');
+      expect(fileButtons(sara).length).toBe(0);
+      expect(sara.textContent).toContain('No file');
+      expect(fileButtons(ali).map((b) => b.textContent?.trim())).toEqual(['ali.pdf']);
+    });
+
+    it('saves a score within the maximum marks and sends the grade to the server', async () => {
+      const ctx = await openRoster();
+      const input = rowOf(ctx.element, 'Sara Ahmed').querySelector('input') as HTMLInputElement;
+      input.value = '8';
+      input.dispatchEvent(new Event('input'));
+      ctx.fixture.detectChanges();
+
+      (rowOf(ctx.element, 'Sara Ahmed').querySelector('button') as HTMLButtonElement).click();
+
+      const put = ctx.http.expectOne((r) => r.method === 'PUT' && r.url === '/api/Assignments/grade');
+      const sent = JSON.parse(put.request.body as string) as Record<string, unknown>;
+      expect(sent['assignmentId']).toBe(HOMEWORK);
+      expect(sent['studentId']).toBe(SARA);
+      expect(sent['score']).toBe(8);
+      put.flush(null, { status: 204, statusText: 'No Content' });
+    });
+
+    it('refuses a score above the maximum marks before any request is sent', async () => {
+      const ctx = await openRoster();
+      const input = rowOf(ctx.element, 'Sara Ahmed').querySelector('input') as HTMLInputElement;
+      input.value = '11';
+      input.dispatchEvent(new Event('input'));
+      ctx.fixture.detectChanges();
+
+      expect(rowOf(ctx.element, 'Sara Ahmed').textContent).toContain('The score is between zero and the maximum marks.');
+      expect((rowOf(ctx.element, 'Sara Ahmed').querySelector('button') as HTMLButtonElement).disabled).toBe(true);
+      ctx.http.expectNone((r) => r.method === 'PUT');
+    });
+  });
+});
+
+/** One published homework as the list returns it. */
+function published(overrides: Partial<Record<string, unknown>> = {}) {
+  return {
+    id: HOMEWORK,
+    courseId: COURSE,
+    campusId: CAMPUS,
+    title: 'Fractions worksheet',
+    instructions: 'Solve questions 1 to 10.',
+    publishedAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+    dueAt: TOMORROW.toISOString(),
+    submissionMode: 'DigitalUpload',
+    maxMarks: 10,
+    submittedCount: 0,
+    rosterCount: 2,
+    isClosed: false,
+    courseName: 'Math',
+    classLevel: 'Class1',
+    sectionNames: 'A, B',
+    campusName: 'Main campus',
+    teacherName: 'Sara Teacher',
+    ...overrides,
+  };
+}
+
+function buttonWithText(element: HTMLElement, text: string): HTMLButtonElement {
+  return [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as HTMLButtonElement;
+}
+
+/** Shows the list of one course with the given homework rows, and returns the context. */
+async function renderListOf(rows: unknown[]) {
+  const ctx = await render();
+  ctx.host.form.patchValue({ courseId: COURSE });
+  ctx.fixture.detectChanges();
+  ctx.http.expectOne((r) => r.url === `/api/Assignments?courseId=${COURSE}`).flush(blob(rows));
+  await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Fractions worksheet'));
+  return ctx;
+}
+
+describe('HomeworkAssignmentsPage list filters and edit', () => {
+  it('filters the list by status and by the due-date range', async () => {
+    const closed = published({ id: '0190f3a0-0000-7000-8000-000000000021', title: 'Closed worksheet', isClosed: true, dueAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString() });
+    const ctx = await renderListOf([published(), closed]);
+    const page = ctx.fixture.componentInstance as unknown as { statusFilter: { set(v: string): void }; dueTo: { set(v: string): void } };
+
+    page.statusFilter.set('open');
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Fractions worksheet');
+      expect(ctx.element.textContent).not.toContain('Closed worksheet');
+    });
+
+    page.statusFilter.set('all');
+    page.dueTo.set(TOMORROW.toISOString().slice(0, 10));
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Fractions worksheet');
+      expect(ctx.element.textContent).not.toContain('Closed worksheet');
+    });
+  });
+
+  it('filters the list by campus, grade and section, and subject', async () => {
+    const other = published({ id: '0190f3a0-0000-7000-8000-000000000022', title: 'Science lab', courseName: 'Science', classLevel: 'Class2', sectionNames: 'C', campusName: 'North campus' });
+    const ctx = await renderListOf([published(), other]);
+    const page = ctx.fixture.componentInstance as unknown as {
+      campusFilter: { set(v: string): void };
+      gradeSectionFilter: { set(v: string): void };
+      subjectFilter: { set(v: string): void };
+    };
+
+    page.campusFilter.set('North campus');
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Science lab');
+      expect(ctx.element.textContent).not.toContain('Fractions worksheet');
+    });
+
+    page.campusFilter.set('');
+    page.gradeSectionFilter.set('Class1 / A, B');
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Fractions worksheet');
+      expect(ctx.element.textContent).not.toContain('Science lab');
+    });
+
+    page.gradeSectionFilter.set('');
+    page.subjectFilter.set('Science');
+    await settle(ctx.fixture, () => {
+      expect(ctx.element.textContent).toContain('Science lab');
+      expect(ctx.element.textContent).not.toContain('Fractions worksheet');
+    });
+  });
+
+  it('shows the subject, grade and sections, teacher and campus on every row', async () => {
+    const ctx = await renderListOf([published()]);
+
+    const row = ctx.element.querySelector('tbody tr') as HTMLElement;
+    expect(row.textContent).toContain('Math');
+    expect(row.textContent).toContain('Class1 / A, B');
+    expect(row.textContent).toContain('Sara Teacher');
+    expect(row.textContent).toContain('Main campus');
+  });
+
+  it('shows the status and the publish time of each homework in the list', async () => {
+    const ctx = await renderListOf([published({ isClosed: true })]);
+
+    expect(ctx.element.textContent).toContain('Closed');
+    expect(ctx.element.textContent).toContain('Published');
+  });
+
+  it('refuses an edited due date before the publish time, before any request is sent', async () => {
+    const ctx = await renderListOf([published()]);
+    buttonWithText(ctx.element, 'Edit').click();
+    ctx.fixture.detectChanges();
+
+    const yesterday = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const due = ctx.element.querySelector<HTMLInputElement>('.mm-hw__form input[formcontrolname="dueAt"]') as HTMLInputElement;
+    due.value = `${yesterday.getFullYear()}-${pad(yesterday.getMonth() + 1)}-${pad(yesterday.getDate())}T09:00`;
+    due.dispatchEvent(new Event('input'));
+    due.dispatchEvent(new Event('blur'));
+    ctx.fixture.detectChanges();
+
+    expect(ctx.element.textContent).toContain('cannot be before the time the homework was published');
+    expect(buttonWithText(ctx.element, 'Save changes').disabled).toBe(true);
+    ctx.http.match((r) => r.method === 'POST').forEach((r) => expect(r.request.url).not.toBe('/api/Assignments/update'));
+  });
+
+  it('sends the edited title, instructions and due time to the update endpoint, then shows the list again', async () => {
+    const ctx = await renderListOf([published()]);
+    buttonWithText(ctx.element, 'Edit').click();
+    ctx.fixture.detectChanges();
+
+    const title = ctx.element.querySelector<HTMLInputElement>('.mm-hw__form input[formcontrolname="title"]') as HTMLInputElement;
+    title.value = 'Fractions worksheet, part 2';
+    title.dispatchEvent(new Event('input'));
+    ctx.fixture.detectChanges();
+    buttonWithText(ctx.element, 'Save changes').click();
+
+    const update = ctx.http.expectOne('/api/Assignments/update');
+    expect(update.request.method).toBe('POST');
+    const sent = JSON.parse(update.request.body as string) as Record<string, unknown>;
+    expect(sent['assignmentId']).toBe(HOMEWORK);
+    expect(sent['title']).toBe('Fractions worksheet, part 2');
+    expect(sent['instructions']).toBe('Solve questions 1 to 10.');
+    update.flush(null);
+
+    ctx.http.expectOne((r) => r.url === `/api/Assignments?courseId=${COURSE}`).flush(blob([published({ title: 'Fractions worksheet, part 2' })]));
+    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Fractions worksheet, part 2'));
+  });
+
+  it('shows the assignment instructions on the grading screen', async () => {
+    const ctx = await renderListOf([published()]);
+    (ctx.fixture.componentInstance as unknown as { openGrading(a: AssignmentDto): void }).openGrading(published() as unknown as AssignmentDto);
+    ctx.http.expectOne(`/api/Assignments/${HOMEWORK}/submissions`).flush(blob([]));
+
+    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Solve questions 1 to 10.'));
+  });
+});

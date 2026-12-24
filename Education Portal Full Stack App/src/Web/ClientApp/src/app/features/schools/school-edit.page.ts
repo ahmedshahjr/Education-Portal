@@ -12,36 +12,8 @@ import { SchoolEditComponent } from './school-edit.component';
   selector: 'app-school-edit-page',
   imports: [RouterLink, MatButtonModule, SchoolEditComponent, EmptyStateComponent, LoadingStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <a mat-button routerLink="/schools" class="mm-school-page__back" i18n="@@schoolPage.back">Back to schools</a>
-    @if (loadError(); as message) {
-      <app-empty-state
-        icon="alert-triangle"
-        title="The school could not be loaded"
-        i18n-title="@@schoolPage.loadError"
-        [description]="message"
-        actionLabel="Try again"
-        i18n-actionLabel="@@common.tryAgain"
-        (action)="load()"
-      />
-    } @else if (school(); as current) {
-      <h2 class="mm-school-page__title">{{ current.name }}</h2>
-      <app-school-edit [school]="current" (saved)="school.set($event)" />
-    } @else {
-      <app-loading-state />
-    }
-  `,
-  styles: `
-    .mm-school-page__back {
-      margin-bottom: var(--mm-space-3);
-    }
-
-    .mm-school-page__title {
-      margin: 0 0 var(--mm-space-4);
-      font-size: var(--mm-text-lg);
-      font-weight: 600;
-    }
-  `,
+  templateUrl: './school-edit.page.html',
+  styleUrl: './school-edit.page.css',
 })
 export class SchoolEditPage {
   private readonly route = inject(ActivatedRoute);

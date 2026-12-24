@@ -1,7 +1,7 @@
 <app-page-header
   title="Attendance register"
   i18n-title="@@attendance.title"
-  subtitle="Open the roll of a course for a day. Every student starts as present; mark the exceptions and save."
+  subtitle="Open the roll of a section for a day. Every student starts as present; mark the exceptions and save."
   i18n-subtitle="@@attendance.subtitle"
 ></app-page-header>
 
@@ -9,20 +9,22 @@
   <mat-card-content>
     <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="open()" novalidate>
       <mat-form-field appearance="outline">
-        <mat-label i18n="@@attendance.colCourse">Course</mat-label>
-        <mat-select formControlName="courseId">
-          @for (course of lookups.courses(); track course.id) {
-            <mat-option [value]="course.id">{{ course.name }}</mat-option>
+        <mat-label i18n="@@attendance.colSection">Section</mat-label>
+        <mat-select formControlName="sectionId">
+          @for (section of sections(); track section.sectionId) {
+            <mat-option [value]="section.sectionId">{{ section.name }}</mat-option>
           }
         </mat-select>
-        @if (form.controls.courseId.hasError('required')) {
+        @if (form.controls.sectionId.hasError('required')) {
           <mat-error i18n="@@attendance.required">This field is required.</mat-error>
         }
       </mat-form-field>
 
       <mat-form-field appearance="outline">
         <mat-label i18n="@@attendance.colDate">Date</mat-label>
-        <input matInput type="date" formControlName="date" [max]="today" dir="ltr" />
+        <input matInput [matDatepicker]="datePicker" [max]="maxDate" [formControl]="pickerControl(form.controls.date)" [errorStateMatcher]="pickerErrorState(form.controls.date)" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+        <mat-datepicker #datePicker />
         @if (form.controls.date.hasError('futureDate')) {
           <mat-error i18n="@@attendance.dateInFuture">Attendance cannot be marked for a future date.</mat-error>
         }
@@ -41,7 +43,7 @@
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
       <h2 class="mm-ac__heading">
-        {{ current.courseName }}
+        {{ current.sectionName }}
         @if (current.saved) {
           <span i18n="@@attendance.statusSaved">(saved)</span>
         } @else {
@@ -51,6 +53,12 @@
 
       @if (locked()) {
         <p class="mm-ac__error" role="status" i18n="@@attendance.locked">This day is closed for attendance. Ask the principal to unlock it before changing the register.</p>
+      }
+
+      @if (current.holidayTitle) {
+        <p class="mm-ac__muted" role="status">
+          <span i18n="@@attendance.holidayNotice">This day is a holiday: {{ current.holidayTitle }}.</span>
+        </p>
       }
 
       @if (registerLocked()) {
@@ -73,6 +81,7 @@
       <table class="mm-ac__table">
         <thead>
           <tr>
+            <th scope="col" i18n="@@attendance.colRoll">Roll no.</th>
             <th scope="col" i18n="@@attendance.colStudent">Student</th>
             <th scope="col" i18n="@@attendance.colStatus">Status</th>
             <th scope="col" i18n="@@attendance.colRemarks">Remarks</th>
@@ -81,7 +90,13 @@
         <tbody>
           @for (row of rows(); track row.studentId) {
             <tr>
-              <td>{{ row.name }}</td>
+              <td>{{ row.rollNumber ?? '' }}</td>
+              <td>
+                {{ row.name }}
+                @if (row.onApprovedLeave) {
+                  <span class="mm-ac__muted" i18n="@@attendance.onApprovedLeave">(on approved leave)</span>
+                }
+              </td>
               <td>
                 <mat-form-field appearance="outline">
                   <mat-label i18n="@@attendance.colStatus">Status</mat-label>
@@ -113,7 +128,14 @@
 
       <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()" i18n="@@attendance.save">Save register</button>
       @if (current.saved && current.registerId) {
-        <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggleLock()">
+        @if (registerLocked()) {
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@attendance.unlockReasonLabel">Reason for the unlock</mat-label>
+            <input matInput [value]="unlockReason()" [attr.maxlength]="correctionMax" (input)="unlockReason.set($any($event.target).value)" />
+            <mat-hint i18n="@@attendance.unlockReasonHint">Required. It is kept in the register's lock history.</mat-hint>
+          </mat-form-field>
+        }
+        <button mat-stroked-button type="button" [disabled]="busy() || (registerLocked() && unlockReason().trim() === '')" (click)="toggleLock()">
           @if (registerLocked()) {
             <span i18n="@@attendance.unlock">Unlock register</span>
           } @else {
@@ -128,6 +150,39 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     <h2 class="mm-ac__heading" i18n="@@attendance.correctionsHeading">Correction log</h2>
+    <div class="mm-ac__filters">
+      <app-campus-filter [campuses]="campusOptions()" (selected)="setCorrectionCampus($event)" />
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterStudent">Student</mat-label>
+        <mat-select [value]="correctionStudentId()" (selectionChange)="setCorrectionStudent($event.value)">
+          <mat-option [value]="null" i18n="@@attendance.filterAllStudents">All students</mat-option>
+          @for (student of studentOptions(); track student.id) {
+            <mat-option [value]="student.id">{{ student.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterChangedBy">Changed by</mat-label>
+        <mat-select [value]="correctionChangedById()" (selectionChange)="setCorrectionChangedBy($event.value)">
+          <mat-option [value]="null" i18n="@@attendance.filterAnyone">Anyone</mat-option>
+          @for (person of changerOptions(); track person.id) {
+            <mat-option [value]="person.id">{{ person.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterFrom">From</mat-label>
+        <input matInput [matDatepicker]="correctionFromPicker" [value]="toPickerDate(correctionFrom())" (dateChange)="setCorrectionDate('from', fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="correctionFromPicker" />
+        <mat-datepicker #correctionFromPicker />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterTo">To</mat-label>
+        <input matInput [matDatepicker]="correctionToPicker" [value]="toPickerDate(correctionTo())" (dateChange)="setCorrectionDate('to', fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="correctionToPicker" />
+        <mat-datepicker #correctionToPicker />
+      </mat-form-field>
+    </div>
     <app-data-table
       [data]="corrections() ?? []"
       [columns]="correctionColumns"
@@ -139,12 +194,47 @@
       emptyDescription="A changed status of a saved register appears here."
       i18n-emptyDescription="@@attendance.emptyCorrectionsDescription"
     ></app-data-table>
+
+    <h2 class="mm-ac__heading" i18n="@@attendance.lockHistoryHeading">Lock history</h2>
+    <app-data-table
+      [data]="lockHistory() ?? []"
+      [columns]="lockColumns"
+      [loading]="lockHistory() === null"
+      searchPlaceholder="Search lock history..."
+      i18n-searchPlaceholder="@@attendance.searchLockHistory"
+      emptyTitle="No lock changes yet"
+      i18n-emptyTitle="@@attendance.emptyLockHistory"
+      emptyDescription="A locked or unlocked register appears here, with the unlock reason."
+      i18n-emptyDescription="@@attendance.emptyLockHistoryDescription"
+    ></app-data-table>
   </mat-card-content>
 </mat-card>
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     <h2 class="mm-ac__heading" i18n="@@attendance.historyHeading">Saved registers</h2>
+    <div class="mm-ac__filters">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.colLockState">State</mat-label>
+        <mat-select [value]="historyLocked() === null ? 'all' : historyLocked() ? 'locked' : 'open'" (selectionChange)="setHistoryLocked($event.value)">
+          <mat-option value="all" i18n="@@attendance.filterAllRegisters">All registers</mat-option>
+          <mat-option value="locked" i18n="@@attendance.stateLocked">Locked</mat-option>
+          <mat-option value="open" i18n="@@attendance.stateOpen">Open</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterFrom">From</mat-label>
+        <input matInput [matDatepicker]="historyFromPicker" [value]="toPickerDate(historyFrom())" (dateChange)="setHistoryDate('from', fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="historyFromPicker" />
+        <mat-datepicker #historyFromPicker />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterTo">To</mat-label>
+        <input matInput [matDatepicker]="historyToPicker" [value]="toPickerDate(historyTo())" (dateChange)="setHistoryDate('to', fromPickerDate($event.value))" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="historyToPicker" />
+        <mat-datepicker #historyToPicker />
+      </mat-form-field>
+    </div>
     <app-data-table
       [data]="history() ?? []"
       [columns]="historyColumns"
@@ -158,3 +248,27 @@
     ></app-data-table>
   </mat-card-content>
 </mat-card>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@attendance.notYetMarkedHeading">Not yet marked</h2>
+    <app-data-table
+      [data]="unmarked() ?? []"
+      [columns]="unmarkedColumns"
+      [loading]="unmarked() === null"
+      emptyTitle="Every section is marked"
+      i18n-emptyTitle="@@attendance.emptyNotYetMarked"
+      emptyDescription="No section is waiting for its register on this day."
+      i18n-emptyDescription="@@attendance.emptyNotYetMarkedDescription"
+      (rowClick)="openListed($event)"
+    ></app-data-table>
+  </mat-card-content>
+</mat-card>
+
+<ng-template #openSavedAction let-row>
+  <button mat-stroked-button type="button" (click)="$event.stopPropagation(); openListed(row)" i18n="@@attendance.openRow">Open</button>
+</ng-template>
+
+<ng-template #openUnmarkedAction let-row>
+  <button mat-stroked-button type="button" (click)="$event.stopPropagation(); openListed(row)" i18n="@@attendance.openRow">Open</button>
+</ng-template>

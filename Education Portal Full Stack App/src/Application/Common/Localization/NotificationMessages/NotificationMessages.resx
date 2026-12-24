@@ -9,4 +9,18 @@
   <data name="BroadcastFooter" xml:space="preserve"><value>Sent by your school through the Education Portal.</value><comment>Added under every broadcast, in the school's language.</comment></data>
   <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>A staff clearance expires soon</value></data>
   <data name="StaffClearanceAlertBody" xml:space="preserve"><value>A staff clearance at your school expires on {0}. Open the staff clearances list to renew it before then.</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
+  <data name="PayslipReadySubject" xml:space="preserve"><value>Your payslip is ready</value></data>
+  <data name="PayslipReadyBody" xml:space="preserve"><value>Your payslip for {0} is ready. Open the payroll section of the portal to see it.</value><comment>{0} is the billing month, formatted in the school’s culture.</comment></data>
+  <data name="FeeInvoiceSubject" xml:space="preserve"><value>A fee invoice was issued</value></data>
+  <data name="FeeInvoiceBody" xml:space="preserve"><value>A fee invoice {0} was issued for your child. It is due on {1}. Open the fees section of the portal for the details.</value></data>
+  <data name="FeeReceiptSubject" xml:space="preserve"><value>A fee payment was received</value></data>
+  <data name="FeeReceiptBody" xml:space="preserve"><value>We received a fee payment for your child. Receipt number {0}. Thank you.</value></data>
+  <data name="ExamResultsSubject" xml:space="preserve"><value>Exam results are published</value></data>
+  <data name="ExamResultsBody" xml:space="preserve"><value>The exam results for your child are now published. Open the exams section of the portal to see them.</value></data>
+  <data name="AbsenceAlertSubject" xml:space="preserve"><value>Your child was marked absent</value></data>
+  <data name="AbsenceAlertBody" xml:space="preserve"><value>Your child was marked absent on {0}. Contact the school if this is not correct.</value></data>
+  <data name="TransportDelaySubject" xml:space="preserve"><value>A route delay on your child's bus</value></data>
+  <data name="TransportDelayBody" xml:space="preserve"><value>The {0} route is running about {1} minutes late. Check the transport section of the portal for updates.</value><comment>{0} is the route name and {1} the delay in minutes.</comment></data>
+  <data name="ProvisionalDeadlineSubject" xml:space="preserve"><value>A provisional admission deadline is near</value></data>
+  <data name="ProvisionalDeadlineBody" xml:space="preserve"><value>{0} was admitted provisionally. The missing document is due by {1}. Ask the family for it before then.</value><comment>{0} is the child's name. {1} is the deadline, formatted in the school's culture and time zone.</comment></data>
 </root>

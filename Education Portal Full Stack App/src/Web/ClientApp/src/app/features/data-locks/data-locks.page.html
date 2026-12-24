@@ -20,6 +20,29 @@
         </mat-select>
       </mat-form-field>
 
+      @if (campusId() !== null) {
+        <div class="data-locks__filters">
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@dataLocks.filterGroup">Module group</mat-label>
+            <mat-select [value]="groupFilter()" (selectionChange)="groupFilter.set($event.value)">
+              <mat-option [value]="null" i18n="@@dataLocks.allGroups">All groups</mat-option>
+              @for (group of groupOptions(); track group) {
+                <mat-option [value]="group">{{ group }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@dataLocks.filterState">State</mat-label>
+            <mat-select [value]="stateFilter()" (selectionChange)="stateFilter.set($event.value)">
+              <mat-option value="all" i18n="@@dataLocks.stateAll">All</mat-option>
+              <mat-option value="locked" i18n="@@dataLocks.stateLocked">Locked</mat-option>
+              <mat-option value="unlocked" i18n="@@dataLocks.stateUnlocked">Unlocked</mat-option>
+              <mat-option value="open" i18n="@@dataLocks.stateOpen">Temp unlocked</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      }
+
       @if (campusId() === null) {
         <app-empty-state
           icon="lock"
@@ -42,6 +65,8 @@
         />
       }
 
+      <ng-template #updatedAtCell let-row>{{ row.lastUpdatedAt | localDate: 'dateTime' }}</ng-template>
+
       <ng-template #actionsCell let-row>
         <button mat-button type="button" (click)="startCutoff(row)" i18n="@@dataLocks.setCutoff">Set cutoff</button>
         <button mat-button type="button" (click)="startUnlock(row)" i18n="@@dataLocks.openForTime">Open for a time</button>
@@ -52,6 +77,46 @@
     </mat-card-content>
   </mat-card>
 
+  @if (campusId() !== null) {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <h2 class="data-locks__heading" i18n="@@dataLocks.groupHeading">Lock a whole module group</h2>
+        <form class="data-locks__form" [formGroup]="groupForm" (ngSubmit)="lockGroup()" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@dataLocks.groupField">Module group</mat-label>
+            <mat-select formControlName="group">
+              @for (group of groups; track group) {
+                <mat-option [value]="group">{{ groupName(group) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@dataLocks.cutoffDate">Last closed day</mat-label>
+            <input matInput [matDatepicker]="groupPicker" [formControl]="pickerControl(groupForm.controls.cutoffDate)" [errorStateMatcher]="pickerErrorState(groupForm.controls.cutoffDate)" dir="ltr" />
+            <mat-datepicker-toggle matIconSuffix [for]="groupPicker" />
+            <mat-datepicker #groupPicker />
+            @if (groupForm.controls.cutoffDate.hasError('future')) {
+              <mat-error i18n="@@dataLocks.futureCutoff">A cutoff date cannot be in the future.</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@dataLocks.reason">Reason (needed when moving the date back)</mat-label>
+            <input matInput formControlName="reason" [attr.maxlength]="maxReason" autocomplete="off" />
+            @if (groupForm.controls.reason.hasError('required')) {
+              <mat-error i18n="@@dataLocks.reasonRequired">Give a reason for this change.</mat-error>
+            }
+          </mat-form-field>
+          <div class="data-locks__actions">
+            <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@dataLocks.lockGroup">Lock group</button>
+          </div>
+        </form>
+        @for (message of groupErrors(); track message) {
+          <p class="data-locks__error" role="alert">{{ message }}</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+
   @if (editing(); as open) {
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
@@ -60,7 +125,9 @@
           <form class="data-locks__form" [formGroup]="cutoffForm" (ngSubmit)="saveCutoff()" novalidate>
             <mat-form-field appearance="outline">
               <mat-label i18n="@@dataLocks.cutoffDate">Last closed day</mat-label>
-              <input matInput type="date" formControlName="cutoffDate" dir="ltr" />
+              <input matInput [matDatepicker]="cutoffPicker" [formControl]="pickerControl(cutoffForm.controls.cutoffDate)" [errorStateMatcher]="pickerErrorState(cutoffForm.controls.cutoffDate)" dir="ltr" />
+              <mat-datepicker-toggle matIconSuffix [for]="cutoffPicker" />
+              <mat-datepicker #cutoffPicker />
               @if (cutoffForm.controls.cutoffDate.hasError('future')) {
                 <mat-error i18n="@@dataLocks.futureCutoff">A cutoff date cannot be in the future.</mat-error>
               }

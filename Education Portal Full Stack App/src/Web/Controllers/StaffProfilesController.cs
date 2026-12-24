@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 using EducationPortal.Application.StaffProfiles.Commands.DecideSalaryChange;
 using EducationPortal.Application.StaffProfiles.Commands.RequestSalaryChange;
+using EducationPortal.Application.StaffProfiles.Commands.SetStaffAllowance;
 using EducationPortal.Application.StaffProfiles.Commands.SetStaffSecureDetails;
 using EducationPortal.Application.StaffProfiles.Dtos;
 using EducationPortal.Application.StaffProfiles.Queries.GetStaffProfile;
@@ -22,6 +23,7 @@ public class StaffProfilesController(
     GetStaffProfilesQueryHandler getStaffProfiles,
     GetStaffProfileQueryHandler getStaffProfile,
     SetStaffSecureDetailsCommandHandler setSecureDetails,
+    SetStaffAllowanceCommandHandler setAllowance,
     RequestSalaryChangeCommandHandler requestSalaryChange,
     DecideSalaryChangeCommandHandler decideSalaryChange,
     GetSalaryChangesQueryHandler getSalaryChanges) : ApiControllerBase
@@ -65,6 +67,18 @@ public class StaffProfilesController(
         var command = body with { Id = id };
         await rules.CheckAsync(command, cancellationToken);
         await setSecureDetails.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("{id:guid}/allowance")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Set a staff member's monthly allowance")]
+    [EndpointDescription("Sets the monthly allowance added to basic pay in payroll runs prepared after the change. Zero removes it. Needs the HR & Payroll module and the Edit right on the member's campus.")]
+    public async Task<IActionResult> SetAllowance(Guid id, [FromBody] SetStaffAllowanceCommand body, CancellationToken cancellationToken)
+    {
+        var command = body with { Id = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await setAllowance.Handle(command, cancellationToken);
         return NoContent();
     }
 

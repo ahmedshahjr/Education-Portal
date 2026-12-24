@@ -171,7 +171,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -sSfL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          curl -sSfL --proto '=https' --tlsv1.2 https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
           bash dotnet-install.sh --jsonfile "$SOLUTION_DIR/global.json" --install-dir "$HOME/.dotnet"
           echo "$HOME/.dotnet" >> "$GITHUB_PATH"
           echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
@@ -197,11 +197,121 @@ jobs:
         working-directory: ${{ env.SOLUTION_DIR }}
         run: dotnet build --no-restore
 
-      - name: Integration and functional tests
+      - name: Integration tests
         shell: bash
         working-directory: ${{ env.SOLUTION_DIR }}
+        run: dotnet test tests/Infrastructure.IntegrationTests --no-build
+
+  angular-tests:
+    # The Angular specs run beside the .NET jobs and need no database. The client is generated from the API build first,
+    # because the generated client is not tracked in git. Node is the version the Angular 22 CLI needs (AGENTS.md section 5).
+    name: Angular specs (ng test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_VERSION: 24.15.0
+    steps:
+      - name: Fetch repository
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for p in tests/Infrastructure.IntegrationTests tests/Application.FunctionalTests; do
-            dotnet test "$p" --no-build
-          done
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --no-tags origin "+$GITHUB_REF:refs/remotes/target"
+          if [ -n "${GITHUB_BASE_REF:-}" ]; then
+            git -c http.extraheader="$auth" fetch -q --no-tags origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF"
+          fi
+          git checkout -q --detach refs/remotes/target
+
+      - name: Install .NET SDK from global.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL --proto '=https' --tlsv1.2 https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          bash dotnet-install.sh --jsonfile "$SOLUTION_DIR/global.json" --install-dir "$HOME/.dotnet"
+          echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
+
+      - name: Install Node.js (pinned, checksum verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://nodejs.org/dist/v$NODE_VERSION"
+          archive="node-v$NODE_VERSION-linux-x64.tar.xz"
+          curl -sSfL --proto '=https' --tlsv1.2 "$base/$archive" -o "$archive"
+          curl -sSfL --proto '=https' --tlsv1.2 "$base/SHASUMS256.txt" -o SHASUMS256.txt
+          grep " $archive\$" SHASUMS256.txt | sha256sum -c -
+          mkdir -p "$HOME/node"
+          tar -xJf "$archive" -C "$HOME/node" --strip-components=1
+          echo "$HOME/node/bin" >> "$GITHUB_PATH"
+
+      - name: Build the API (writes the OpenAPI document)
+        working-directory: ${{ env.SOLUTION_DIR }}
+        run: dotnet build src/Web
+
+      - name: Generate the API client and install packages
+        working-directory: ${{ env.SOLUTION_DIR }}/src/Web/ClientApp
+        run: |
+          set -euo pipefail
+          npm ci --legacy-peer-deps --ignore-scripts
+          npm run generate-api
+
+      - name: Angular specs
+        working-directory: ${{ env.SOLUTION_DIR }}/src/Web/ClientApp
+        run: ./node_modules/.bin/ng test --watch=false
+
+  functional-tests:
+    # The functional suite shares one database and runs its tests one after another, so it is split into shards that
+    # run side by side, each with its own PostgreSQL. The filters are exhaustive: shard 3 takes every namespace that
+    # shards 1 and 2 do not name, so a new test folder is run without any edit here.
+    name: Functional tests (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            filter: "FullyQualifiedName~.Schools.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Campuses.|FullyQualifiedName~.Localization.|FullyQualifiedName~.Locations.|FullyQualifiedName~.Countries.|FullyQualifiedName~.Branding.|FullyQualifiedName~.Identifiers."
+          - shard: 2
+            filter: "FullyQualifiedName~.Modules.|FullyQualifiedName~.SchoolRoles.|FullyQualifiedName~.Subscriptions.|FullyQualifiedName~.Billing.|FullyQualifiedName~.Users.|FullyQualifiedName~.Parents.|FullyQualifiedName~.Hosting.|FullyQualifiedName~.Pricing.|FullyQualifiedName~.SchoolRequests.|FullyQualifiedName~.Audit.|FullyQualifiedName~.SchoolPublicPage.|FullyQualifiedName~.People."
+          - shard: 3
+            filter: "FullyQualifiedName!~.Schools. & FullyQualifiedName!~.Tenancy. & FullyQualifiedName!~.Campuses. & FullyQualifiedName!~.Localization. & FullyQualifiedName!~.Locations. & FullyQualifiedName!~.Countries. & FullyQualifiedName!~.Branding. & FullyQualifiedName!~.Identifiers. & FullyQualifiedName!~.Modules. & FullyQualifiedName!~.SchoolRoles. & FullyQualifiedName!~.Subscriptions. & FullyQualifiedName!~.Billing. & FullyQualifiedName!~.Users. & FullyQualifiedName!~.Parents. & FullyQualifiedName!~.Hosting. & FullyQualifiedName!~.Pricing. & FullyQualifiedName!~.SchoolRequests. & FullyQualifiedName!~.Audit. & FullyQualifiedName!~.SchoolPublicPage. & FullyQualifiedName!~.People."
+    steps:
+      - name: Fetch repository
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --no-tags origin "+$GITHUB_REF:refs/remotes/target"
+          if [ -n "${GITHUB_BASE_REF:-}" ]; then
+            git -c http.extraheader="$auth" fetch -q --no-tags origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF"
+          fi
+          git checkout -q --detach refs/remotes/target
+
+      - name: Install .NET SDK from global.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL --proto '=https' --tlsv1.2 https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          bash dotnet-install.sh --jsonfile "$SOLUTION_DIR/global.json" --install-dir "$HOME/.dotnet"
+          echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
+
+      - name: Build the functional tests (warnings are errors)
+        working-directory: ${{ env.SOLUTION_DIR }}
+        run: dotnet build tests/Application.FunctionalTests
+
+      - name: Functional tests, shard ${{ matrix.shard }}
+        shell: bash
+        working-directory: ${{ env.SOLUTION_DIR }}
+        env:
+          FILTER: ${{ matrix.filter }}
+        run: dotnet test tests/Application.FunctionalTests --no-build --filter "$FILTER"

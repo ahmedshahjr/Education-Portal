@@ -1,0 +1,86 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <mat-form-field appearance="outline" class="transport__campus">
+      <mat-label i18n="@@transport.campus">Campus</mat-label>
+      <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+        @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (campusId() === null) {
+      <app-empty-state
+        icon="map-pin"
+        title="Choose a campus"
+        i18n-title="@@transport.chooseCampus"
+        description="Transport is kept per campus. Choose one to see its vehicles and routes."
+        i18n-description="@@transport.chooseCampusDescription"
+      />
+    } @else if (loadError(); as message) {
+      <app-empty-state
+        icon="alert-triangle"
+        title="Transport could not be loaded"
+        i18n-title="@@transport.loadError"
+        [description]="message"
+      />
+    } @else {
+      <section class="transport__section" aria-labelledby="transport-vehicles">
+        <div class="transport__heading">
+          <h2 id="transport-vehicles" i18n="@@transport.vehiclesHeading">Vehicles</h2>
+          <div class="transport__actions">
+            <button mat-stroked-button type="button" [disabled]="vehicles().length === 0" (click)="openDriverDialog()" i18n="@@transport.assignDriver">Assign a driver</button>
+            <button mat-stroked-button type="button" [disabled]="vehicles().length === 0" (click)="openDriverDialog('conductor')" i18n="@@transport.assignConductor">Assign a conductor</button>
+            <button mat-flat-button type="button" (click)="openForm('vehicle')" i18n="@@transport.addVehicle">Add vehicle</button>
+          </div>
+        </div>
+        <app-data-table
+          [data]="vehicles()"
+          [columns]="vehicleColumns"
+          [loading]="loading()"
+          [paginated]="false"
+          [searchable]="false"
+          emptyTitle="No vehicles yet"
+          i18n-emptyTitle="@@transport.noVehicles"
+          emptyDescription="Add a vehicle to put it on a route."
+          i18n-emptyDescription="@@transport.noVehiclesDescription"
+        />
+      </section>
+
+      <section class="transport__section" aria-labelledby="transport-routes">
+        <div class="transport__heading">
+          <h2 id="transport-routes" i18n="@@transport.routesHeading">Routes</h2>
+          <button mat-flat-button type="button" (click)="openForm('route')" i18n="@@transport.addRoute">Add route</button>
+        </div>
+        <app-data-table
+          [data]="routes()"
+          [columns]="routeColumns"
+          [loading]="loading()"
+          [paginated]="false"
+          [searchable]="false"
+          (rowClick)="openRoute($event)"
+          emptyTitle="No routes yet"
+          i18n-emptyTitle="@@transport.noRoutes"
+          emptyDescription="Add a route, then its stops and vehicle."
+          i18n-emptyDescription="@@transport.noRoutesDescription"
+        />
+
+        @if (routes().length > 0) {
+          <div class="transport__route-actions">
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@transport.routePicker">Route</mat-label>
+              <mat-select [value]="routeId()" (selectionChange)="selectRoute($event.value)">
+                @for (route of routes(); track route.id) {
+                  <mat-option [value]="route.id">{{ route.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button mat-stroked-button type="button" [disabled]="!selectedRoute()" (click)="openForm('stop')" i18n="@@transport.addStop">Add stop</button>
+            <button mat-stroked-button type="button" [disabled]="!selectedRoute()" (click)="openForm('assignVehicle')" i18n="@@transport.assignVehicle">Put a vehicle on the route</button>
+            <button mat-stroked-button type="button" [disabled]="!selectedRoute()" (click)="openForm('delay')" i18n="@@transport.reportDelay">Report a delay</button>
+          </div>
+        }
+      </section>
+    }
+  </mat-card-content>
+</mat-card>

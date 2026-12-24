@@ -40,6 +40,7 @@ public class GetStaffProfileQueryHandler
         return new StaffProfileDto
         {
             Id = staff.PublicId,
+            PersonId = person.PublicId,
             EmployeeCode = staff.EmployeeCode,
             FirstName = person.FirstName,
             LastName = person.LastName,
@@ -52,12 +53,15 @@ public class GetStaffProfileQueryHandler
             HighestQualification = staff.HighestQualification,
             MaxWeeklyPeriods = staff.MaxWeeklyPeriods,
             SubstituteEligible = staff.SubstituteEligible,
+            EligibleGradeLevels = staff.EligibleGradeLevels.ToList(),
+            SubjectSpecialisations = staff.SubjectSpecialisations.ToList(),
             Department = staff.Department,
             Designation = staff.Designation,
             ShiftRoster = staff.ShiftRoster,
             RegionalStaffIdLast4 = staff.RegionalStaffIdLast4,
             IbanLast4 = staff.IbanLast4,
             MonthlySalary = staff.MonthlySalary,
+            MonthlyAllowance = staff.MonthlyAllowance,
         };
     }
 }

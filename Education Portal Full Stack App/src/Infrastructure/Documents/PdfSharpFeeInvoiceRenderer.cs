@@ -1,7 +1,9 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
+using System.Globalization;
 using PdfSharpCore.Drawing;
 using PdfSharpCore.Pdf;
+using static EducationPortal.Infrastructure.Documents.FeePdfLayout;
 
 namespace EducationPortal.Infrastructure.Documents;
 
@@ -11,52 +13,48 @@ namespace EducationPortal.Infrastructure.Documents;
 /// </summary>
 public sealed class PdfSharpFeeInvoiceRenderer : IFeeInvoicePdfRenderer
 {
-    private const double Left = 40;
-    private const double Width = 515;
+    public byte[] Render(FeeInvoicePdfModel invoice) => RenderMany([invoice]);
 
-    public byte[] Render(FeeInvoicePdfModel invoice)
+    /// <summary>One PDF with one page per invoice, in the order given (EDP-41 batch PDF).</summary>
+    public byte[] RenderMany(IReadOnlyList<FeeInvoicePdfModel> invoices)
     {
         using var document = new PdfDocument();
-        document.Info.Title = invoice.Number;
-        var page = document.AddPage();
-        page.Size = PdfSharpCore.PageSize.A4;
-        using var gfx = XGraphics.FromPdfPage(page);
-
-        var title = new XFont("Helvetica", 18, XFontStyle.Bold);
-        var body = new XFont("Helvetica", 11, XFontStyle.Regular);
-        var bold = new XFont("Helvetica", 11, XFontStyle.Bold);
-
-        double y = 50;
-        gfx.DrawString(invoice.SchoolName, bold, XBrushes.Black, new XRect(Left, y, Width, 20), XStringFormats.TopLeft);
-        y += 28;
-        gfx.DrawString($"Fee invoice {invoice.Number}", title, XBrushes.Black, new XRect(Left, y, Width, 26), XStringFormats.TopLeft);
-        y += 36;
-
-        foreach (var (label, value) in new[]
-                 {
-                     ("Academic year", invoice.AcademicYear),
-                     ("Billing period", invoice.BillingPeriod),
-                     ("Due date", invoice.DueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)),
-                     ("Status", invoice.Status.ToString()),
-                 })
+        document.Info.Title = invoices.Count == 1 ? invoices[0].Number : "Fee invoices";
+        foreach (var invoice in invoices)
         {
-            gfx.DrawString($"{label}: {value}", body, XBrushes.Black, new XRect(Left, y, Width, 16), XStringFormats.TopLeft);
-            y += 18;
+            DrawInvoice(document, invoice);
         }
 
+        return Save(document);
+    }
+
+    private static void DrawInvoice(PdfDocument document, FeeInvoicePdfModel invoice)
+    {
+        var page = NewPage(document);
+        using var gfx = XGraphics.FromPdfPage(page);
+
+        double y = DrawHeader(gfx, invoice.SchoolName, $"Fee invoice {invoice.Number}");
+        y = DrawRows(gfx, y, new[]
+        {
+            ("Academic year", invoice.AcademicYear),
+            ("Billing period", invoice.BillingPeriod),
+            ("Due date", invoice.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            ("Status", invoice.Status.ToString()),
+        });
+
         y += 14;
-        gfx.DrawString("Fee head", bold, XBrushes.Black, new XRect(Left, y, 280, 16), XStringFormats.TopLeft);
-        gfx.DrawString("Amount", bold, XBrushes.Black, new XRect(Left + 290, y, 70, 16), XStringFormats.TopRight);
-        gfx.DrawString("Discount", bold, XBrushes.Black, new XRect(Left + 365, y, 70, 16), XStringFormats.TopRight);
-        gfx.DrawString("Net", bold, XBrushes.Black, new XRect(Left + 440, y, 75, 16), XStringFormats.TopRight);
+        gfx.DrawString("Fee head", Bold, XBrushes.Black, new XRect(Left, y, 280, 16), XStringFormats.TopLeft);
+        gfx.DrawString("Amount", Bold, XBrushes.Black, new XRect(Left + 290, y, 70, 16), XStringFormats.TopRight);
+        gfx.DrawString("Discount", Bold, XBrushes.Black, new XRect(Left + 365, y, 70, 16), XStringFormats.TopRight);
+        gfx.DrawString("Net", Bold, XBrushes.Black, new XRect(Left + 440, y, 75, 16), XStringFormats.TopRight);
         y += 20;
 
         foreach (var line in invoice.Lines)
         {
-            gfx.DrawString(line.FeeHeadName, body, XBrushes.Black, new XRect(Left, y, 280, 16), XStringFormats.TopLeft);
-            gfx.DrawString(Money(line.Amount), body, XBrushes.Black, new XRect(Left + 290, y, 70, 16), XStringFormats.TopRight);
-            gfx.DrawString(Money(line.Discount), body, XBrushes.Black, new XRect(Left + 365, y, 70, 16), XStringFormats.TopRight);
-            gfx.DrawString(Money(line.Net), body, XBrushes.Black, new XRect(Left + 440, y, 75, 16), XStringFormats.TopRight);
+            gfx.DrawString(line.FeeHeadName, Body, XBrushes.Black, new XRect(Left, y, 280, 16), XStringFormats.TopLeft);
+            gfx.DrawString(Money(line.Amount), Body, XBrushes.Black, new XRect(Left + 290, y, 70, 16), XStringFormats.TopRight);
+            gfx.DrawString(Money(line.Discount), Body, XBrushes.Black, new XRect(Left + 365, y, 70, 16), XStringFormats.TopRight);
+            gfx.DrawString(Money(line.Net), Body, XBrushes.Black, new XRect(Left + 440, y, 75, 16), XStringFormats.TopRight);
             y += 18;
         }
 
@@ -71,15 +69,10 @@ public sealed class PdfSharpFeeInvoiceRenderer : IFeeInvoicePdfRenderer
                      ("Balance", invoice.Balance),
                  })
         {
-            gfx.DrawString(label, bold, XBrushes.Black, new XRect(Left + 300, y, 140, 16), XStringFormats.TopLeft);
-            gfx.DrawString(Money(value), body, XBrushes.Black, new XRect(Left + 440, y, 75, 16), XStringFormats.TopRight);
+            gfx.DrawString(label, Bold, XBrushes.Black, new XRect(Left + 300, y, 140, 16), XStringFormats.TopLeft);
+            gfx.DrawString(Money(value), Body, XBrushes.Black, new XRect(Left + 440, y, 75, 16), XStringFormats.TopRight);
             y += 18;
         }
 
-        using var stream = new MemoryStream();
-        document.Save(stream, false);
-        return stream.ToArray();
     }
-
-    private static string Money(decimal value) => value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 }

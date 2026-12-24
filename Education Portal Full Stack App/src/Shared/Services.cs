@@ -41,6 +41,9 @@ public static class Services
     /// </summary>
     public const string Vault = "vault";
 
+    /// <summary>The local ClamAV virus scanner for homework files (development only). The API scans uploads with it (EDP-61).</summary>
+    public const string ClamAv = "clamav";
+
     /// <summary>The name of the Aspire parameter that holds the local Vault's root token (development only).</summary>
     public const string VaultDevToken = "vault-dev-token";
 

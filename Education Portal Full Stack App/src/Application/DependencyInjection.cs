@@ -23,6 +23,7 @@ public static class DependencyInjection
             .ValidateOnStart();
         builder.Services.AddScoped<EducationPortal.Application.Subscriptions.Lifecycle.SubscriptionLifecycle>();
         builder.Services.AddScoped<EducationPortal.Application.Communication.Common.AudienceRecipients>();
+        builder.Services.AddScoped<EducationPortal.Application.Households.Common.SiblingHouseholdFinder>();
 
 
         // Every use case is a plain service named ...Handler (ADR-025). Each is registered here so a controller can inject it.

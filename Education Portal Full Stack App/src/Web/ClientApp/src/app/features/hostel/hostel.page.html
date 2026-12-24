@@ -1,0 +1,63 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <mat-form-field appearance="outline" class="hostel__campus">
+      <mat-label i18n="@@hostel.campus">Campus</mat-label>
+      <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+        @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (campusId() === null) {
+      <app-empty-state
+        icon="bed-double"
+        title="Choose a campus"
+        i18n-title="@@hostel.chooseCampus"
+        description="Hostel buildings are kept per campus. Choose one to see its buildings and rooms."
+        i18n-description="@@hostel.chooseCampusDescription"
+      />
+    } @else if (loadError(); as message) {
+      <app-empty-state
+        icon="alert-triangle"
+        title="Hostel could not be loaded"
+        i18n-title="@@hostel.loadError"
+        [description]="message"
+      />
+    } @else {
+      <section class="hostel__section" aria-labelledby="hostel-buildings">
+        <div class="hostel__heading">
+          <h2 id="hostel-buildings" i18n="@@hostel.buildingsHeading">Buildings</h2>
+          <button mat-flat-button type="button" (click)="openBuildingForm(null)" i18n="@@hostel.addBuilding">Add building</button>
+        </div>
+        <app-data-table
+          [data]="buildings()"
+          [columns]="buildingColumns"
+          [loading]="loading()"
+          (rowClick)="selectBuilding($event.id)"
+        >
+        </app-data-table>
+      </section>
+
+      @if (selectedBuilding(); as building) {
+        <section class="hostel__section" aria-labelledby="hostel-rooms">
+          <div class="hostel__heading">
+            <h2 id="hostel-rooms" i18n="@@hostel.roomsHeading">Rooms of {{ building.name }}</h2>
+            <button mat-flat-button type="button" (click)="openRoomForm(null)" i18n="@@hostel.addRoom">Add room</button>
+          </div>
+          <app-data-table [data]="rooms()" [columns]="roomColumns" />
+        </section>
+      }
+    }
+  </mat-card-content>
+</mat-card>
+
+<!-- Action cells of the tables above. They sit outside the @if blocks so the page can read them at start-up. -->
+<ng-template #buildingActions let-building>
+  <button mat-button type="button" (click)="openBuildingForm(building)" i18n="@@hostel.editBuilding">Edit</button>
+  <button mat-button type="button" (click)="deleteBuilding(building)" i18n="@@hostel.deleteBuildingAction">Delete</button>
+</ng-template>
+<ng-template #roomActions let-room>
+  <button mat-button type="button" (click)="openRoomForm(room)" i18n="@@hostel.editRoom">Edit</button>
+  <button mat-button type="button" (click)="deleteRoom(room)" i18n="@@hostel.deleteRoomAction">Delete</button>
+</ng-template>

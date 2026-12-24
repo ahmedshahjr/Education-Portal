@@ -39,6 +39,7 @@ public class OnboardStaffTests : TestBase
 
         var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
         profile.Track.ShouldBe(StaffTrack.Teaching);
+        profile.PersonId.ShouldBe(teacher);
         profile.EmployeeCode.ShouldBe($"EMP-{campusCode}-0001");
         profile.HighestQualification.ShouldBe("MSc Mathematics");
         profile.MaxWeeklyPeriods.ShouldBe(24);
@@ -263,5 +264,89 @@ public class OnboardStaffTests : TestBase
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll, ModuleCode.Staff]);
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         return school;
+    }
+
+    [Test]
+    public async Task ShouldStoreTheEligibleGradeLevelsOfATeacher()
+    {
+        var school = await SetUpSchoolAsync("Teacher Grades", "teacher-grades.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var teacher = await AddPersonAsync("Sana", "Malik", UserType.Teacher);
+
+        var command = TeachingCommand(teacher, campusId) with
+        {
+            EligibleGradeLevels = [ClassLevel.Prep, ClassLevel.Class1, ClassLevel.Prep],
+        };
+        var id = await TestApp.SendAsync<Guid>(command);
+
+        var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
+        profile.EligibleGradeLevels.ShouldBe([ClassLevel.Prep, ClassLevel.Class1]);
+    }
+
+    [Test]
+    public async Task ShouldStoreTheSubjectSpecialisationsOfATeacherOnceEach()
+    {
+        var school = await SetUpSchoolAsync("Teacher Subjects", "teacher-subjects.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var teacher = await AddPersonAsync("Ayesha", "Rafi", UserType.Teacher);
+
+        var command = TeachingCommand(teacher, campusId) with
+        {
+            SubjectSpecialisations = [TeachingSubject.Physics, TeachingSubject.Mathematics, TeachingSubject.Physics],
+        };
+        var id = await TestApp.SendAsync<Guid>(command);
+
+        var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
+        profile.SubjectSpecialisations.ShouldBe([TeachingSubject.Physics, TeachingSubject.Mathematics]);
+    }
+
+    [Test]
+    public async Task ShouldRefuseSubjectSpecialisationsOnANonTeachingProfile()
+    {
+        var school = await SetUpSchoolAsync("Subjects Non Teaching", "subjects-non-teaching.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var clerk = await AddPersonAsync("Hamza", "Iqbal", UserType.Staff);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync<Guid>(new OnboardStaffCommand
+            {
+                UserDetailsId = clerk,
+                CampusId = campusId,
+                Track = StaffTrack.NonTeaching,
+                ContractType = StaffContractType.Contractual,
+                DateOfBirth = Dob,
+                JoiningDate = Joining,
+                Department = NonTeachingDepartment.Admin,
+                Designation = "Clerk",
+                ShiftRoster = ShiftRoster.Morning,
+                SubjectSpecialisations = [TeachingSubject.Art],
+            }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseEligibleGradeLevelsOnANonTeachingProfile()
+    {
+        var school = await SetUpSchoolAsync("Grades Non Teaching", "grades-non-teaching.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var clerk = await AddPersonAsync("Omar", "Qureshi", UserType.Staff);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync<Guid>(new OnboardStaffCommand
+            {
+                UserDetailsId = clerk,
+                CampusId = campusId,
+                Track = StaffTrack.NonTeaching,
+                ContractType = StaffContractType.Contractual,
+                DateOfBirth = Dob,
+                JoiningDate = Joining,
+                Department = NonTeachingDepartment.Admin,
+                Designation = "Clerk",
+                ShiftRoster = ShiftRoster.Morning,
+                EligibleGradeLevels = [ClassLevel.Prep],
+            }));
     }
 }

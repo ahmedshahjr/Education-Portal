@@ -27,11 +27,448 @@
           i18n-description="@@myChildren.emptyDescription"
         />
       } @else {
-        <ul class="mm-my-children__list" aria-label="Your children" i18n-aria-label="@@myChildren.listLabel">
-          @for (child of items; track child.id) {
-            <li class="mm-my-children__row">{{ fullName(child) }}</li>
+        @if (selectedSummary(); as household) {
+          <section class="mm-my-children__household" aria-label="Household" i18n-aria-label="@@myChildren.householdLabel">
+            <strong>{{ household.firstName }}{{ household.lastName ? ' ' + household.lastName : '' }}</strong>
+            @if (household.classLevel) {
+              <span class="mm-my-children__meta">{{ levelLabel(household.classLevel) }}</span>
+            }
+            @if (household.campusName) {
+              <span class="mm-my-children__meta" i18n="@@myChildren.householdCampus">Campus {{ household.campusName }}</span>
+            }
+          </section>
+        }
+        <mat-form-field appearance="outline" class="mm-my-children__switcher">
+          <mat-label i18n="@@myChildren.childLabel">Child</mat-label>
+          <mat-select [value]="selectedId()" (selectionChange)="select($event.value)">
+            @for (child of items; track child.id) {
+              <mat-option [value]="child.id">{{ fullName(child) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        @if (downloadError(); as message) {
+          <p role="alert" class="mm-my-children__meta">{{ message }}</p>
+        }
+        <mat-tab-group animationDuration="0ms">
+          <mat-tab label="Attendance" i18n-label="@@myChildren.tabAttendance">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (attendanceError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Attendance could not be loaded"
+                    i18n-title="@@myChildren.attendanceError"
+                    [description]="message"
+                  />
+                } @else if (attendance(); as rows) {
+                  @if (rows.length === 0) {
+                    <app-empty-state
+                      icon="calendar"
+                      title="No attendance recorded yet"
+                      i18n-title="@@myChildren.attendanceEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Attendance per section" i18n-aria-label="@@myChildren.attendanceLabel">
+                      @for (row of rows; track row.sectionId) {
+                        <li class="mm-my-children__row">
+                          <span>{{ row.sectionName }}</span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.attendanceCounts">Present {{ row.counts.present }}, Absent {{ row.counts.absent }}, Late {{ row.counts.late }}, Excused {{ row.counts.excused }}, {{ percentage(row.counts.percentage) }}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+
+          <mat-tab label="Report cards" i18n-label="@@myChildren.tabResults">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (resultsError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Report cards could not be loaded"
+                    i18n-title="@@myChildren.resultsError"
+                    [description]="message"
+                  />
+                } @else if (results(); as terms) {
+                  @if (terms.length === 0) {
+                    <app-empty-state
+                      icon="file-text"
+                      title="No published report cards yet"
+                      i18n-title="@@myChildren.resultsEmpty"
+                      description="Marks appear here once the school publishes the exam term."
+                      i18n-description="@@myChildren.resultsEmptyDescription"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Report cards" i18n-aria-label="@@myChildren.resultsLabel">
+                      @for (term of terms; track term.examTermId) {
+                        <li class="mm-my-children__row">
+                          <span>{{ term.examTermName }} <span class="mm-my-children__meta">({{ term.academicYear }})</span></span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.resultsTotal">Total {{ term.total }} of {{ term.maximum }}, {{ percentage(term.percentage) }}</span>
+                          <button mat-stroked-button type="button" (click)="downloadResult(term)" i18n="@@myChildren.downloadResult">Download report card PDF</button>
+                        </li>
+                        @for (subject of term.subjects; track subject.subject) {
+                          <li class="mm-my-children__row mm-my-children__row--sub">
+                            <span>{{ subject.subject }}</span>
+                            <span class="mm-my-children__meta">{{ subject.obtained }} / {{ subject.maximum }}</span>
+                          </li>
+                        }
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+
+          <mat-tab label="Timetable" i18n-label="@@myChildren.tabTimetable">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (timetableError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Timetable could not be loaded"
+                    i18n-title="@@myChildren.timetableError"
+                    [description]="message"
+                  />
+                } @else if (timetable(); as lessons) {
+                  @if (lessons.length === 0) {
+                    <app-empty-state
+                      icon="calendar"
+                      title="No lessons today"
+                      i18n-title="@@myChildren.timetableEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Today's lessons" i18n-aria-label="@@myChildren.timetableLabel">
+                      @for (lesson of lessons; track lesson.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ lesson.courseName }}</span>
+                          <span class="mm-my-children__meta">{{ clock(lesson.start) }} to {{ clock(lesson.end) }}@if (lesson.room) {, {{ lesson.room }}}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+
+          <mat-tab label="Homework" i18n-label="@@myChildren.tabHomework">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (homeworkError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Homework could not be loaded"
+                    i18n-title="@@myChildren.homeworkError"
+                    [description]="message"
+                  />
+                } @else if (homework(); as rows) {
+                  @if (rows.length === 0) {
+                    <app-empty-state
+                      icon="book-open"
+                      title="No homework published"
+                      i18n-title="@@myChildren.homeworkEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Homework" i18n-aria-label="@@myChildren.homeworkLabel">
+                      @for (item of rows; track item.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ item.title }} <span class="mm-my-children__meta">({{ item.courseName }})</span></span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.homeworkDue">Due {{ item.dueAt | localDate }}</span>
+                          @if (item.submissionMode === 'DigitalUpload') {
+                            <button mat-stroked-button type="button" (click)="downloadHomeworkFile(item)" i18n="@@myChildren.downloadHomeworkFile">Download homework file</button>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+          @if (feesEnabled()) {
+          <mat-tab label="Fees" i18n-label="@@myChildren.tabFees">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (feesError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Fees could not be loaded"
+                    i18n-title="@@myChildren.feesError"
+                    [description]="message"
+                  />
+                } @else if (fees(); as data) {
+                  @if (pdfError(); as message) {
+                    <app-empty-state icon="alert-triangle" title="The invoice could not be downloaded" i18n-title="@@myChildren.pdfError" [description]="message" />
+                  }
+                  <section class="mm-my-children__summary" aria-label="Balance summary" i18n-aria-label="@@myChildren.summaryLabel">
+                    <div class="mm-my-children__stat">
+                      <span class="mm-my-children__meta" i18n="@@myChildren.totalDue">Total due</span>
+                      <strong>{{ data.totalDue | number: '1.2-2' }} {{ data.currencyCode }}</strong>
+                    </div>
+                    <div class="mm-my-children__stat">
+                      <span class="mm-my-children__meta" i18n="@@myChildren.overdue">Overdue</span>
+                      <strong>{{ data.overdue | number: '1.2-2' }} {{ data.currencyCode }}</strong>
+                    </div>
+                    <div class="mm-my-children__stat">
+                      <span class="mm-my-children__meta" i18n="@@myChildren.paidThisYear">Paid this year</span>
+                      <strong>{{ data.paidThisYear | number: '1.2-2' }} {{ data.currencyCode }}</strong>
+                    </div>
+                  </section>
+                  <h3 class="mm-my-children__heading" i18n="@@myChildren.invoicesHeading">Invoices</h3>
+                  <div class="mm-my-children__filters">
+                    <mat-form-field appearance="outline">
+                      <mat-label i18n="@@myChildren.filterYear">Academic year</mat-label>
+                      <mat-select [value]="academicYearFilter()" (valueChange)="academicYearFilter.set($event)">
+                        <mat-option value="" i18n="@@myChildren.filterAllYears">All years</mat-option>
+                        @for (year of academicYears(); track year) {
+                          <mat-option [value]="year">{{ year }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label i18n="@@myChildren.filterStatus">Status</mat-label>
+                      <mat-select [value]="statusFilter()" (valueChange)="statusFilter.set($event)">
+                        <mat-option value="all" i18n="@@myChildren.filterAllStatuses">All</mat-option>
+                        <mat-option value="open" i18n="@@myChildren.filterOpen">Open</mat-option>
+                        <mat-option value="paid" i18n="@@myChildren.filterPaid">Paid</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+                  @if (data.invoices.length === 0) {
+                    <app-empty-state icon="receipt" title="No invoices yet" i18n-title="@@myChildren.invoicesEmpty" />
+                  } @else if (filteredInvoices().length === 0) {
+                    <app-empty-state icon="receipt" title="No invoices match these filters" i18n-title="@@myChildren.invoicesNoMatch" />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Invoices" i18n-aria-label="@@myChildren.invoicesLabel">
+                      @for (invoice of filteredInvoices(); track invoice.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ invoice.number }} <span class="mm-my-children__meta">({{ invoice.billingPeriod }})</span></span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.invoiceSummary">Amount {{ invoice.net | number: '1.2-2' }} {{ data.currencyCode }}, Balance {{ invoice.balance | number: '1.2-2' }}, due {{ invoice.dueDate | calendarDate }}</span>
+                          <span [class]="statusClass(invoice)">{{ statusLabel(invoice) }}</span>
+                          <button mat-stroked-button type="button" (click)="openInvoice(selectedId()!, invoice)" i18n="@@myChildren.viewInvoice">View details</button>
+                          <button mat-stroked-button type="button" (click)="downloadInvoice(invoice)" i18n="@@myChildren.downloadInvoice">Download PDF</button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (invoiceError(); as message) {
+                    <app-empty-state icon="alert-triangle" title="The invoice could not be opened" i18n-title="@@myChildren.invoiceError" [description]="message" />
+                  }
+                  @if (selectedInvoice(); as detail) {
+                    <section class="mm-my-children__detail" aria-labelledby="invoice-detail-heading">
+                      <h3 id="invoice-detail-heading" class="mm-my-children__heading" i18n="@@myChildren.invoiceDetailHeading">Invoice {{ detail.invoice.number }}</h3>
+                      <ul class="mm-my-children__list" aria-label="Invoice lines" i18n-aria-label="@@myChildren.linesLabel">
+                        @for (line of detail.lines; track line.code) {
+                          <li class="mm-my-children__row mm-my-children__row--sub">
+                            <span>{{ line.name }}</span>
+                            <span class="mm-my-children__meta" i18n="@@myChildren.lineAmounts">Amount {{ line.amount | number: '1.2-2' }}, discount {{ line.discount | number: '1.2-2' }}, net {{ line.net | number: '1.2-2' }}</span>
+                          </li>
+                        }
+                      </ul>
+                      <h4 class="mm-my-children__heading" i18n="@@myChildren.allocationsHeading">Payments against this invoice</h4>
+                      @if (detail.payments.length === 0) {
+                        <p class="mm-my-children__meta" i18n="@@myChildren.allocationsEmpty">No payments have been made yet</p>
+                      } @else {
+                        <ul class="mm-my-children__list" aria-label="Payments" i18n-aria-label="@@myChildren.allocationsLabel">
+                          @for (payment of detail.payments; track payment.id) {
+                            <li class="mm-my-children__row mm-my-children__row--sub">
+                              <span>{{ payment.number }}</span>
+                              <span class="mm-my-children__meta" i18n="@@myChildren.allocationSummary">{{ payment.amount | number: '1.2-2' }} {{ data.currencyCode }}, {{ payment.receivedOn | calendarDate }}, {{ methodLabel(payment.method) }}</span>
+                            </li>
+                          }
+                        </ul>
+                      }
+                      <button mat-stroked-button type="button" (click)="closeInvoice()" i18n="@@myChildren.closeInvoice">Close details</button>
+                    </section>
+                  }
+                  <h3 class="mm-my-children__heading" i18n="@@myChildren.receiptsHeading">Receipts</h3>
+                  @if (receiptPdfError(); as message) {
+                    <app-empty-state icon="alert-triangle" title="The receipt could not be downloaded" i18n-title="@@myChildren.receiptPdfError" [description]="message" />
+                  }
+                  @if (data.receipts.length === 0) {
+                    <app-empty-state icon="receipt" title="No payments received yet" i18n-title="@@myChildren.receiptsEmpty" />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Receipts" i18n-aria-label="@@myChildren.receiptsLabel">
+                      @for (receipt of data.receipts; track receipt.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ receipt.number }} <span class="mm-my-children__meta">({{ receipt.invoiceNumber }})</span></span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.receiptSummary">{{ receipt.amount | number: '1.2-2' }} {{ data.currencyCode }}, {{ receipt.receivedOn | calendarDate }}, {{ methodLabel(receipt.method) }}</span>
+                          <button mat-stroked-button type="button" (click)="openReceipt(selectedId()!, receipt)" i18n="@@myChildren.viewReceipt">View receipt</button>
+                          <button mat-stroked-button type="button" (click)="downloadReceipt(receipt)" i18n="@@myChildren.downloadReceipt">Download receipt PDF</button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (receiptError(); as message) {
+                    <app-empty-state icon="alert-triangle" title="The receipt could not be opened" i18n-title="@@myChildren.receiptError" [description]="message" />
+                  }
+                  @if (selectedReceipt(); as receipt) {
+                    <section class="mm-my-children__detail" aria-labelledby="receipt-detail-heading">
+                      <h3 id="receipt-detail-heading" class="mm-my-children__heading" i18n="@@myChildren.receiptDetailHeading">Receipt {{ receipt.number }}</h3>
+                      <ul class="mm-my-children__list" aria-label="Receipt details" i18n-aria-label="@@myChildren.receiptDetailLabel">
+                        <li class="mm-my-children__row mm-my-children__row--sub">
+                          <span i18n="@@myChildren.receiptInvoice">Invoice</span>
+                          <span>{{ receipt.invoiceNumber }}</span>
+                        </li>
+                        <li class="mm-my-children__row mm-my-children__row--sub">
+                          <span i18n="@@myChildren.receiptAmount">Amount</span>
+                          <span>{{ receipt.amount | number: '1.2-2' }} {{ data.currencyCode }}</span>
+                        </li>
+                        <li class="mm-my-children__row mm-my-children__row--sub">
+                          <span i18n="@@myChildren.receiptDate">Received on</span>
+                          <span>{{ receipt.receivedOn | calendarDate }}</span>
+                        </li>
+                        <li class="mm-my-children__row mm-my-children__row--sub">
+                          <span i18n="@@myChildren.receiptMethod">Method</span>
+                          <span>{{ methodLabel(receipt.method) }}</span>
+                        </li>
+                        @if (receipt.reference) {
+                          <li class="mm-my-children__row mm-my-children__row--sub">
+                            <span i18n="@@myChildren.receiptReference">Reference</span>
+                            <span>{{ receipt.reference }}</span>
+                          </li>
+                        }
+                        <li class="mm-my-children__row mm-my-children__row--sub">
+                          <span i18n="@@myChildren.receiptStatus">Status</span>
+                          <span>{{ receiptStatusLabel(receipt) }}</span>
+                        </li>
+                      </ul>
+                      <button mat-stroked-button type="button" (click)="closeReceipt()" i18n="@@myChildren.closeReceipt">Close receipt</button>
+                    </section>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
           }
-        </ul>
+          <mat-tab label="Leave requests" i18n-label="@@myChildren.tabLeave">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                <form class="mm-my-children__leave" [formGroup]="leaveForm" (ngSubmit)="sendLeave(selectedId()!)" novalidate>
+                  <h3 class="mm-my-children__heading" i18n="@@myChildren.leaveHeading">Send a leave request</h3>
+                  <mat-form-field appearance="outline">
+                    <mat-label i18n="@@myChildren.leaveStart">First day</mat-label>
+                    <input matInput [matDatepicker]="startPicker" [formControl]="pickerControl(leaveForm.controls.startDate)" [errorStateMatcher]="pickerErrorState(leaveForm.controls.startDate)" dir="ltr" />
+                    <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+                    <mat-datepicker #startPicker />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label i18n="@@myChildren.leaveEnd">Last day</mat-label>
+                    <input matInput [matDatepicker]="endPicker" [formControl]="pickerControl(leaveForm.controls.endDate)" [errorStateMatcher]="pickerErrorState(leaveForm.controls.endDate)" dir="ltr" />
+                    <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+                    <mat-datepicker #endPicker />
+                    @if (leaveForm.controls.endDate.hasError('notBeforeStart')) {
+                      <mat-error i18n="@@myChildren.leaveEndBeforeStart">The last day cannot be before the first day</mat-error>
+                    }
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label i18n="@@myChildren.leaveReason">Reason</mat-label>
+                    <textarea matInput formControlName="reason" rows="3" maxlength="500"></textarea>
+                    @if (leaveForm.controls.reason.hasError('maxlength')) {
+                      <mat-error i18n="@@myChildren.leaveReasonLength">The reason can be at most 500 characters</mat-error>
+                    }
+                  </mat-form-field>
+                  @if (leaveSaveError(); as message) {
+                    <p class="mm-my-children__error" role="alert">{{ message }}</p>
+                  }
+                  @if (leaveSent()) {
+                    <p class="mm-my-children__sent" role="status" i18n="@@myChildren.leaveSent">The leave request was sent</p>
+                  }
+                  <button mat-flat-button type="submit" [disabled]="leaveSaving()" i18n="@@myChildren.leaveSubmit">Send request</button>
+                </form>
+
+                @if (leavesError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Leave requests could not be loaded"
+                    i18n-title="@@myChildren.leavesLoadError"
+                    [description]="message"
+                  />
+                } @else if (leaves(); as rows) {
+                  @if (rows.length === 0) {
+                    <app-empty-state
+                      icon="calendar"
+                      title="No leave requests yet"
+                      i18n-title="@@myChildren.leavesEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="Leave requests" i18n-aria-label="@@myChildren.leavesLabel">
+                      @for (row of rows; track row.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ row.startDate | calendarDate }} – {{ row.endDate | calendarDate }}</span>
+                          <span class="mm-my-children__row--sub">{{ row.reason }}</span>
+                          <span class="mm-my-children__row--sub">{{ leaveStatusLabel(row.status) }}</span>
+                          @if (row.decidedAt) {
+                            <span class="mm-my-children__row--sub" i18n="@@myChildren.leaveDecidedOn">Decided {{ row.decidedAt | localDate }}</span>
+                          }
+                          @if (row.decisionRemarks) {
+                            <span class="mm-my-children__row--sub" i18n="@@myChildren.leaveRemark">Remark: {{ row.decisionRemarks }}</span>
+                          }
+                          @if (canCancelLeave(row)) {
+                            <button mat-stroked-button type="button" (click)="cancelLeave(row, selectedId()!)" i18n="@@myChildren.leaveCancel">Cancel request</button>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+          <mat-tab label="Notices" i18n-label="@@myChildren.tabNotices">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (noticesError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Notices could not be loaded"
+                    i18n-title="@@myChildren.noticesLoadError"
+                    [description]="message"
+                  />
+                } @else if (notices(); as rows) {
+                  @if (rows.length === 0) {
+                    <app-empty-state
+                      icon="bell"
+                      title="No notices yet"
+                      i18n-title="@@myChildren.noticesEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="School notices" i18n-aria-label="@@myChildren.noticesLabel">
+                      @for (notice of rows; track notice.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ notice.title }}</span>
+                          <span class="mm-my-children__row--sub">{{ notice.sentAt | localDate }}</span>
+                          @if (notice.body) {
+                            <span class="mm-my-children__row--sub">{{ notice.body }}</span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+        </mat-tab-group>
       }
     } @else {
       <app-loading-state />
