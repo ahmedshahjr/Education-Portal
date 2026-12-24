@@ -837,6 +837,9 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>The school needs a country before it can set fees.</value>
   </data>
+  <data name="StaffCheckTimeRequired" xml:space="preserve">
+    <value>Enter a check-in or a check-out time.</value>
+  </data>
   <data name="AttendanceDateInFuture" xml:space="preserve">
     <value>Attendance cannot be marked for a future date.</value>
   </data>

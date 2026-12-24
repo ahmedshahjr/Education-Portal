@@ -43,6 +43,9 @@ public record OnboardStaffCommand
     /// <summary>The grade levels a teacher may be assigned to. Optional; teaching profiles only.</summary>
     public IReadOnlyList<ClassLevel>? EligibleGradeLevels { get; init; }
 
+    /// <summary>The subjects a teacher specialises in, chosen from the fixed catalogue. Optional; teaching profiles only.</summary>
+    public IReadOnlyList<TeachingSubject>? SubjectSpecialisations { get; init; }
+
     /// <summary>Non-teaching track: required.</summary>
     public NonTeachingDepartment? Department { get; init; }
 
@@ -80,6 +83,7 @@ public class OnboardStaffCommandValidator : AbstractValidator<OnboardStaffComman
                 .When(c => c.MaxWeeklyPeriods is not null);
             RuleFor(c => c.SubstituteEligible).NotNull().WithMessage(_ => ValidationMessages.StaffTeachingFieldsRequired);
             RuleForEach(c => c.EligibleGradeLevels).IsInEnum();
+            RuleForEach(c => c.SubjectSpecialisations).IsInEnum();
             RuleFor(c => c.Department).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
             RuleFor(c => c.Designation).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
             RuleFor(c => c.ShiftRoster).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
@@ -100,6 +104,7 @@ public class OnboardStaffCommandValidator : AbstractValidator<OnboardStaffComman
             RuleFor(c => c.MaxWeeklyPeriods).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
             RuleFor(c => c.SubstituteEligible).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
             RuleFor(c => c.EligibleGradeLevels).Must(levels => levels is null || levels.Count == 0).WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
+            RuleFor(c => c.SubjectSpecialisations).Must(subjects => subjects is null || subjects.Count == 0).WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
         });
     }
 }
@@ -148,7 +153,8 @@ public class OnboardStaffCommandHandler
             ? StaffProfile.CreateTeaching(
                 _tenant.SchoolId, personId, campusId, employeeCode, request.ContractType, request.DateOfBirth, request.JoiningDate, today,
                 request.HighestQualification!, request.MaxWeeklyPeriods!.Value, request.SubstituteEligible!.Value,
-                request.EligibleGradeLevels?.Distinct().ToList())
+                request.EligibleGradeLevels?.Distinct().ToList(),
+                request.SubjectSpecialisations?.Distinct().ToList())
             : StaffProfile.CreateNonTeaching(
                 _tenant.SchoolId, personId, campusId, employeeCode, request.ContractType, request.DateOfBirth, request.JoiningDate, today,
                 request.Department!.Value, request.Designation!, request.ShiftRoster!.Value);

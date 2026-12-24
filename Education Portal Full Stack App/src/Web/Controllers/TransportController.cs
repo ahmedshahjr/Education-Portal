@@ -16,6 +16,7 @@ using EducationPortal.Application.Transport.Commands.UpdateTransportRoute;
 using EducationPortal.Application.Transport.Common;
 using EducationPortal.Application.Transport.Queries.GetTransportRouteDetail;
 using EducationPortal.Application.Transport.Queries.GetTransportRoutes;
+using EducationPortal.Application.Transport.Queries.GetTransportAllocations;
 using EducationPortal.Application.Transport.Queries.GetVehicles;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Web.Filters;
@@ -42,11 +43,23 @@ public class TransportController(
     DeleteVehicleCommandHandler deleteVehicle,
     EndStudentSeatCommandHandler endStudentSeat,
     GetRouteAllocationsQueryHandler getRouteAllocations,
+    GetTransportAllocationsQueryHandler getTransportAllocations,
     GetRouteRosterPdfQueryHandler getRouteRosterPdf,
     RecordBoardingCommandHandler recordBoarding,
     GetRouteBoardingsQueryHandler getRouteBoardings,
     ReportRouteDelayCommandHandler reportDelay) : ApiControllerBase
 {
+    [HttpGet("allocations")]
+    [EndpointSummary("List student seats")]
+    [EndpointDescription("Returns the student seats of the school's campuses, filtered by campus, route, vehicle and state (all, active or ended). Needs the Transport module.")]
+    public async Task<ActionResult<IReadOnlyList<TransportAllocationDto>>> GetAllocations(
+        Guid? schoolId, Guid? campusId, Guid? routeId, Guid? vehicleId, AllocationState state, CancellationToken cancellationToken)
+    {
+        var query = new GetTransportAllocationsQuery { SchoolId = schoolId, CampusId = campusId, RouteId = routeId, VehicleId = vehicleId, State = state };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getTransportAllocations.Handle(query, cancellationToken));
+    }
+
     [HttpGet("vehicles")]
     [EndpointSummary("List vehicles")]
     [EndpointDescription("Returns the vehicles of the school's campuses, or of one campus, by plate. Needs the Transport module.")]

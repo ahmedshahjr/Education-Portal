@@ -50,5 +50,20 @@ public class StaffProfileConfiguration : IEntityTypeConfiguration<StaffProfile>
                     levels => levels.Aggregate(0, (hash, level) => HashCode.Combine(hash, level)),
                     levels => levels.ToList()))
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        // Stored as the enum numbers in an integer array, like the eligible grade levels (ADR-008).
+        builder.Property<List<TeachingSubject>>("_subjectSpecialisations")
+            .HasColumnName("SubjectSpecialisations")
+            .HasColumnType("integer[]")
+            .HasDefaultValueSql("'{}'::integer[]")
+            .HasConversion(
+                new ValueConverter<List<TeachingSubject>, int[]>(
+                    subjects => subjects.Select(l => (int)l).ToArray(),
+                    values => values.Select(v => (TeachingSubject)v).ToList()),
+                new ValueComparer<List<TeachingSubject>>(
+                    (a, b) => a!.SequenceEqual(b!),
+                    subjects => subjects.Aggregate(0, (hash, subject) => HashCode.Combine(hash, subject)),
+                    subjects => subjects.ToList()))
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

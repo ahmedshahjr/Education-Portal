@@ -1,0 +1,125 @@
+<section class="mm-enq-detail" aria-labelledby="enquiry-detail-heading">
+  <h2 id="enquiry-detail-heading" class="mm-enq-detail__heading" i18n="@@enquiryDetail.heading">Enquiry {{ enquiry().code }}</h2>
+  <p class="mm-enq-detail__meta" i18n="@@enquiryDetail.summary">{{ enquiry().childName }}, parent {{ enquiry().parentName }}, {{ enquiry().phone }}</p>
+
+  @if (loadError(); as message) {
+    <p class="mm-enq-detail__error" role="alert">{{ message }}</p>
+  }
+
+  <mat-tab-group>
+    <mat-tab label="Follow-ups" i18n-label="@@enquiryDetail.tabFollowUps">
+      <ul class="mm-enq-detail__list" aria-label="Follow-up timeline" i18n-aria-label="@@enquiryDetail.followUpsLabel">
+        @for (item of followUps(); track $index) {
+          <li>
+            <span>{{ item.kind }}</span>
+            <span>{{ item.note }}</span>
+            <span class="mm-enq-detail__meta">{{ item.occurredAt | localDate: 'dateTime' }}</span>
+          </li>
+        } @empty {
+          <li class="mm-enq-detail__meta" i18n="@@enquiryDetail.followUpsEmpty">No follow-ups yet</li>
+        }
+      </ul>
+      <form class="mm-enq-detail__form" [formGroup]="followUpForm" (ngSubmit)="addFollowUp()">
+        <mat-form-field>
+          <mat-label i18n="@@enquiryDetail.kind">Kind</mat-label>
+          <mat-select formControlName="kind">
+            @for (kind of followUpKinds; track kind) {
+              <mat-option [value]="kind">{{ kind }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label i18n="@@enquiryDetail.note">Note</mat-label>
+          <input matInput formControlName="note" [maxlength]="noteMax" />
+          <mat-error i18n="@@enquiryDetail.noteRequired">Write a note.</mat-error>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@enquiryDetail.addFollowUp">Add follow-up</button>
+      </form>
+    </mat-tab>
+
+    <mat-tab label="Campus visits" i18n-label="@@enquiryDetail.tabVisits">
+      <ul class="mm-enq-detail__list" aria-label="Campus visits" i18n-aria-label="@@enquiryDetail.visitsLabel">
+        @for (visit of visits(); track $index) {
+          <li>
+            <span>{{ visit.scheduledAt | localDate: 'dateTime' }}</span>
+            <span>{{ visit.status }}</span>
+          </li>
+        } @empty {
+          <li class="mm-enq-detail__meta" i18n="@@enquiryDetail.visitsEmpty">No campus visits yet</li>
+        }
+      </ul>
+      <form class="mm-enq-detail__form" [formGroup]="visitForm" (ngSubmit)="requestVisit()">
+        <mat-form-field>
+          <mat-label i18n="@@enquiryDetail.visitAt">Visit date and time</mat-label>
+          <input matInput type="datetime-local" formControlName="scheduledAt" />
+          <mat-error i18n="@@enquiryDetail.visitRequired">Choose a date and time.</mat-error>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@enquiryDetail.requestVisit">Request visit</button>
+      </form>
+    </mat-tab>
+
+    <mat-tab label="Assessment" i18n-label="@@enquiryDetail.tabAssessment">
+      <ul class="mm-enq-detail__list" aria-label="Entrance assessments" i18n-aria-label="@@enquiryDetail.assessmentsLabel">
+        @for (item of assessments(); track item.id) {
+          <li>
+            <span>{{ item.kind }}</span>
+            <span>{{ item.scheduledAt | localDate: 'dateTime' }}</span>
+            <span>{{ item.status }}</span>
+            @if (item.score !== undefined && item.score !== null) {
+              <span>{{ item.score }} / {{ item.maxMarks }}</span>
+            }
+          </li>
+        } @empty {
+          <li class="mm-enq-detail__meta" i18n="@@enquiryDetail.assessmentsEmpty">No assessments yet</li>
+        }
+      </ul>
+
+      <form class="mm-enq-detail__form" [formGroup]="assessmentForm" (ngSubmit)="scheduleAssessment()">
+        <mat-form-field>
+          <mat-label i18n="@@enquiryDetail.assessmentKind">Assessment</mat-label>
+          <mat-select formControlName="kind">
+            @for (kind of assessmentKinds; track kind) {
+              <mat-option [value]="kind">{{ kind }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label i18n="@@enquiryDetail.assessmentAt">Date and time</mat-label>
+          <input matInput type="datetime-local" formControlName="scheduledAt" />
+          <mat-error i18n="@@enquiryDetail.assessmentRequired">Choose a date and time.</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label i18n="@@enquiryDetail.maxMarks">Maximum marks</mat-label>
+          <input matInput type="number" formControlName="maxMarks" min="0.01" step="any" />
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@enquiryDetail.scheduleAssessment">Schedule assessment</button>
+      </form>
+
+      @if (scheduled().length > 0) {
+        <form class="mm-enq-detail__form" [formGroup]="resultForm" (ngSubmit)="recordResult()">
+          <mat-form-field>
+            <mat-label i18n="@@enquiryDetail.resultFor">Assessment</mat-label>
+            <mat-select formControlName="assessmentId">
+              @for (item of scheduled(); track item.id) {
+                <mat-option [value]="item.id">{{ item.kind }}, {{ item.maxMarks }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label i18n="@@enquiryDetail.score">Score</mat-label>
+            <input matInput type="number" formControlName="score" min="0" step="any" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label i18n="@@enquiryDetail.remarks">Interviewer remarks</mat-label>
+            <input matInput formControlName="remarks" [maxlength]="remarksMax" />
+          </mat-form-field>
+          <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@enquiryDetail.recordResult">Record result</button>
+        </form>
+      }
+    </mat-tab>
+  </mat-tab-group>
+
+  @for (message of errors(); track $index) {
+    <p class="mm-enq-detail__error" role="alert">{{ message }}</p>
+  }
+</section>

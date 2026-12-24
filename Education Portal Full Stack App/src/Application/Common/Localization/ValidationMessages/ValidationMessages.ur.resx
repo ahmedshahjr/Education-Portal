@@ -837,6 +837,9 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>فیس مقرر کرنے سے پہلے اسکول کا ملک منتخب کرنا ضروری ہے۔</value>
   </data>
+  <data name="StaffCheckTimeRequired" xml:space="preserve">
+    <value>حاضری یا روانگی کا وقت درج کریں۔</value>
+  </data>
   <data name="AttendanceDateInFuture" xml:space="preserve">
     <value>مستقبل کی تاریخ کی حاضری درج نہیں کی جا سکتی۔</value>
   </data>
