@@ -3725,5 +3725,20 @@
     "clearance.fees": "باقی فیس: {$INTERPOLATION}",
     "clearance.heading": "جانے سے پہلے کلیئرنس",
     "students.leavingBlocked": "یہ طالب علم ابھی نہیں جا سکتا۔ پہلے لائبریری کی کتابیں، اسکول کی اشیا اور فیس کلیئر کریں۔"
-  }
+  },
+  "mySelfService.attendance.heading": "میری حاضری، گزشتہ 30 دن",
+  "mySelfService.attendance.empty": "گزشتہ 30 دنوں میں آپ کی کوئی حاضری درج نہیں ہے۔",
+  "mySelfService.attendance.caption": "آپ کی روزانہ حاضری، تازہ ترین پہلے",
+  "mySelfService.attendance.col.date": "تاریخ",
+  "mySelfService.attendance.col.status": "حیثیت",
+  "mySelfService.attendance.col.remarks": "ملاحظات",
+  "mySelfService.leave.heading": "میری چھٹیوں کی تاریخچہ",
+  "mySelfService.leave.empty": "آپ کی کوئی چھٹی کی درخواست نہیں ہے۔",
+  "mySelfService.leave.caption": "آپ کی چھٹی کی درخواستیں، تازہ ترین پہلے",
+  "mySelfService.leave.col.type": "چھٹی کی قسم",
+  "mySelfService.leave.col.from": "از",
+  "mySelfService.leave.col.to": "تک",
+  "mySelfService.leave.col.days": "دن",
+  "mySelfService.leave.col.status": "حیثیت",
+  "mySelfService.payslips": "میری تنخواہ کی پرچیاں دیکھیں"
 }

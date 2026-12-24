@@ -3741,5 +3741,20 @@
     "clearance.fees": "Fees owed: {$INTERPOLATION}",
     "clearance.heading": "Clearance before leaving",
     "students.leavingBlocked": "This student cannot leave yet. Clear the library books, school assets and fees first."
-  }
+  },
+  "mySelfService.attendance.heading": "My attendance, last 30 days",
+  "mySelfService.attendance.empty": "No attendance is recorded for you in the last 30 days.",
+  "mySelfService.attendance.caption": "Your attendance day by day, newest first",
+  "mySelfService.attendance.col.date": "Date",
+  "mySelfService.attendance.col.status": "Status",
+  "mySelfService.attendance.col.remarks": "Remarks",
+  "mySelfService.leave.heading": "My leave history",
+  "mySelfService.leave.empty": "You have no leave applications.",
+  "mySelfService.leave.caption": "Your leave applications, newest first",
+  "mySelfService.leave.col.type": "Leave type",
+  "mySelfService.leave.col.from": "From",
+  "mySelfService.leave.col.to": "To",
+  "mySelfService.leave.col.days": "Days",
+  "mySelfService.leave.col.status": "Status",
+  "mySelfService.payslips": "View my payslips"
 }

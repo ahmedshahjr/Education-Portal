@@ -3725,5 +3725,20 @@
     "clearance.fees": "الرسوم المستحقة: {$INTERPOLATION}",
     "clearance.heading": "الإخلاء قبل المغادرة",
     "students.leavingBlocked": "لا يمكن أن يغادر الطالب بعد. أعد كتب المكتبة والأجهزة المدرسية وسدِّد الرسوم أولاً."
-  }
+  },
+  "mySelfService.attendance.heading": "حضوري، آخر 30 يومًا",
+  "mySelfService.attendance.empty": "لا يوجد سجل حضور لك خلال آخر 30 يومًا.",
+  "mySelfService.attendance.caption": "حضورك يومًا بيوم، الأحدث أولًا",
+  "mySelfService.attendance.col.date": "التاريخ",
+  "mySelfService.attendance.col.status": "الحالة",
+  "mySelfService.attendance.col.remarks": "ملاحظات",
+  "mySelfService.leave.heading": "سجل إجازاتي",
+  "mySelfService.leave.empty": "ليس لديك طلبات إجازة.",
+  "mySelfService.leave.caption": "طلبات إجازاتك، الأحدث أولًا",
+  "mySelfService.leave.col.type": "نوع الإجازة",
+  "mySelfService.leave.col.from": "من",
+  "mySelfService.leave.col.to": "إلى",
+  "mySelfService.leave.col.days": "الأيام",
+  "mySelfService.leave.col.status": "الحالة",
+  "mySelfService.payslips": "عرض كشوف رواتبي"
 }
