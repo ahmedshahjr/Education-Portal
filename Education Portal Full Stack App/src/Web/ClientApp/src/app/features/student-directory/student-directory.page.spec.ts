@@ -41,7 +41,17 @@ const profile = {
   previousSchool: undefined,
   guardianPhone: '+923001234567',
   admissionDate: '2026-12-17',
-  enrolments: [{ classOfferingId: 'co-1', campusId: 'campus-1', level: 'Class1', academicYear: '2026-27' }],
+  enrolments: [{ classOfferingId: 'co-1', campusId: 'campus-1', level: 'Class1', academicYear: '2026-27', status: 'Active', previousLevel: undefined, previousAcademicYear: undefined }],
+  householdCode: null,
+  guardians: [],
+  statusHistory: [],
+  documents: [],
+};
+
+/** Answers the clearance and certificate requests that opening a student sends, with nothing blocking and no certificate. */
+const answerLeaving = (http: HttpTestingController) => {
+  http.match((r) => r.url.endsWith('/leaving-clearance')).forEach((r) => r.flush(json({ openLibraryLoans: 0, heldAssets: 0, feesOutstanding: 0, canLeave: true })));
+  http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
 };
 
 const setup = (campusId = 'campus-1') => {
@@ -73,6 +83,66 @@ describe('StudentDirectoryPage', () => {
       expect(fixture.nativeElement.textContent).toContain('Ali Khan');
       expect(fixture.nativeElement.textContent).toContain('Class 1');
     });
+    answerLeaving(http);
+    http.verify();
+  });
+
+  it('shows the enrolment history oldest first, with the class a promoted student came from', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+    const promoted = {
+      ...profile,
+      enrolments: [
+        { classOfferingId: 'co-2', campusId: 'campus-1', level: 'Class2', academicYear: '2026-27', status: 'Active', previousLevel: 'Class1', previousAcademicYear: '2025-26' },
+        { classOfferingId: 'co-1', campusId: 'campus-1', level: 'Class1', academicYear: '2025-26', status: 'Completed', previousLevel: undefined, previousAcademicYear: undefined },
+      ],
+    };
+
+    fixture.componentInstance['open']({ id: 'stu-1', name: 'Ali Khan', classApplied: 'Class 1', admissionDate: '2026-12-17', guardianPhone: '+923001234567' });
+    http.expectOne('/api/Students/stu-1').flush(json(promoted));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const items = fixture.nativeElement.querySelectorAll('.mm-students__timeline li');
+      expect(items.length).toBe(2);
+      expect(items[0].textContent).toContain('2025-26');
+      expect(items[0].textContent).toContain('Moved on');
+      expect(items[1].textContent).toContain('2026-27');
+      expect(items[1].textContent).toContain('Continued from Class1 (2025-26)');
+    });
+    answerLeaving(http);
+    http.verify();
+  });
+
+  it('lists the admission checklist with the documents that were received and the ones still missing', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+    const withDocuments = {
+      ...profile,
+      documents: [
+        { name: 'Birth certificate', isCritical: true, receivedAt: '2026-12-20T09:00:00Z' },
+        { name: 'Transfer certificate', isCritical: false, receivedAt: null },
+      ],
+    };
+
+    fixture.componentInstance['open']({ id: 'stu-1', name: 'Ali Khan', classApplied: 'Class 1', admissionDate: '2026-12-17', guardianPhone: '+923001234567' });
+    http.expectOne('/api/Students/stu-1').flush(json(withDocuments));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('Birth certificate');
+      expect(text).toContain('Required');
+      expect(text).toContain('Received');
+      expect(text).toContain('Transfer certificate');
+      expect(text).toContain('Optional');
+      expect(text).toContain('Missing');
+    });
+    answerLeaving(http);
     http.verify();
   });
 
@@ -96,6 +166,7 @@ describe('StudentDirectoryPage', () => {
       expect(fixture.nativeElement.textContent).toContain('Imran Khan');
       expect(fixture.nativeElement.textContent).toContain('2026-27');
     });
+    answerLeaving(http);
     http.verify();
   });
 
@@ -124,6 +195,7 @@ describe('StudentDirectoryPage', () => {
 
       expect(page['allowedTargets']()).toEqual(['Suspended', 'Withdrawn', 'TransferredOut']);
       expect(page['hasLeft']()).toBe(false);
+      answerLeaving(http);
       http.verify();
     });
 
@@ -134,6 +206,7 @@ describe('StudentDirectoryPage', () => {
       page['changeStatus']();
 
       expect(page['statusForm'].invalid).toBe(true);
+      answerLeaving(http);
       http.verify();
     });
 
@@ -145,6 +218,24 @@ describe('StudentDirectoryPage', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.textContent).toContain('cannot take effect before the admission date');
+      answerLeaving(http);
+      http.verify();
+    });
+
+    it('blocks a withdrawal while the student still owes fees and sends nothing', async () => {
+      const { page, http, fixture } = await openActiveStudent();
+      http.expectOne('/api/Students/stu-1/leaving-clearance').flush(json({ openLibraryLoans: 0, heldAssets: 0, feesOutstanding: 500, canLeave: false }));
+      await vi.waitFor(() => expect(page['clearance']()).not.toBeNull());
+      page['statusForm'].patchValue({ status: 'Withdrawn', reason: 'Moving away', effectiveDate: new Date(2026, 11, 20) });
+      fixture.detectChanges();
+
+      expect(page['blockedFromLeaving']()).toBe(true);
+      page['changeStatus']();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('cannot leave yet');
+      expect(http.match((r) => r.method === 'POST')).toHaveLength(0);
+      http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
       http.verify();
     });
 
@@ -168,8 +259,55 @@ describe('StudentDirectoryPage', () => {
       http
         .match((r) => r.url.startsWith('/api/Students'))
         .forEach((r) => r.flush(json(r.request.url === '/api/Students/stu-1' ? profile : [student])));
+      answerLeaving(http);
       http.verify();
     });
+  });
+
+  it('shows the household, the guardians with their flags and the status history', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+
+    fixture.componentInstance['open']({
+      id: 'stu-1',
+      name: 'Ali Khan',
+      classApplied: 'Class 1',
+      admissionDate: '2026-12-17',
+      guardianPhone: '+923001234567',
+    });
+    http.expectOne('/api/Students/stu-1').flush(
+      json({
+        ...profile,
+        householdCode: 'HH-360',
+        guardians: [
+          {
+            guardianId: 'par-1',
+            name: 'Hina Khan',
+            phone: '+15555550111',
+            hasLegalCustody: true,
+            canCollectStudent: false,
+            receivesAcademicNotices: true,
+            receivesFinancialNotices: true,
+          },
+        ],
+        statusHistory: [{ from: 'Active', to: 'Suspended', reason: 'Fee dispute', effectiveDate: '2026-12-20' }],
+      }),
+    );
+
+    http.match((r) => r.url.endsWith('/leaving-clearance')).forEach((r) => r.flush(json({ openLibraryLoans: 0, heldAssets: 0, feesOutstanding: 0, canLeave: true })));
+    http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text: string = fixture.nativeElement.textContent;
+      expect(text).toContain('HH-360');
+      expect(text).toContain('Hina Khan');
+      expect(text).toContain('Fee dispute');
+    });
+    http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+    http.verify();
   });
 
   it('selects the campus that the dashboard drill-down names', () => {

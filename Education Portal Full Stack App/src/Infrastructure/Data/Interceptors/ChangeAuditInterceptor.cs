@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using EducationPortal.Application.Common.Interfaces;
@@ -25,6 +25,7 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
         typeof(Subscription),
         typeof(LedgerAccount),
         typeof(JournalEntry),
+        typeof(HostelOutPass),
         typeof(DualPaymentConflict),
         typeof(JournalLine),
         typeof(Household),
@@ -158,6 +159,14 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
     }
 
     /// <summary>The changed values of one row: every value when added or removed, the changed ones when modified.</summary>
+    /// <summary>
+    /// Personal data that the history never records as values: a person's names and phone numbers (SEC-PII-02), and the reason
+    /// text of a hostel out-pass (EDP-89), which says why a child left the school. The history says that the field changed only.
+    /// </summary>
+    private static bool IsPersonalData(EntityEntry entry, string name) =>
+        entry.Entity is UserDetails && PersonalDataProperties.Contains(name)
+        || entry.Entity is HostelOutPass && name == nameof(HostelOutPass.Reason);
+
     public static List<PropertyChange> Describe(EntityEntry entry)
     {
         var changes = new List<PropertyChange>();
@@ -170,7 +179,7 @@ public sealed class ChangeAuditInterceptor : SaveChangesInterceptor
                 continue;
             }
 
-            if (entry.Entity is UserDetails && PersonalDataProperties.Contains(name))
+            if (IsPersonalData(entry, name))
             {
                 if (entry.State == EntityState.Modified && property.IsModified && !Equals(property.OriginalValue, property.CurrentValue))
                 {

@@ -170,7 +170,7 @@ public class ClassWaitlistTests : TestBase
             EnquiryId = enquiry,
             ClassOfferingId = offering,
             FirstName = "Test",
-            LastName = "Child",
+            LastName = "Child", DateOfBirth = new DateOnly(2015, 4, 1), Gender = Gender.Female, FatherName = "Test Father", Nationality = "Pakistani", Address = "1 Test Road", City = "Lahore", GuardianPhone = "+923001234567",
         });
 
         await WithContextAsync(async context =>

@@ -22,6 +22,9 @@ public record GetAdmissionEnquiriesQuery
     public ClassLevel? Level { get; init; }
     public EnquiryStatus? Status { get; init; }
     public EnquiryChannel? Channel { get; init; }
+
+    /// <summary>The staff member the enquiry is assigned to (EDP-28), by public id.</summary>
+    public Guid? OfficerId { get; init; }
     public DateOnly? SubmittedFrom { get; init; }
     public DateOnly? SubmittedTo { get; init; }
 }
@@ -83,6 +86,12 @@ public class GetAdmissionEnquiriesQueryHandler
             query = query.Where(e => e.Channel == channel);
         }
 
+        if (request.OfficerId is { } officerPublicId)
+        {
+            var officerId = await _context.UserDetails.ResolveIdAsync(officerPublicId, cancellationToken);
+            query = query.Where(e => e.AssignedToUserDetailsId == officerId);
+        }
+
         if (request.SubmittedFrom is { } from)
         {
             var start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
@@ -130,6 +139,10 @@ public class GetAdmissionEnquiriesQueryHandler
                 _context.UserDetails
                     .Where(u => u.Id == e.AssignedToUserDetailsId)
                     .Select(u => (Guid?)u.PublicId)
+                    .FirstOrDefault(),
+                _context.UserDetails
+                    .Where(u => u.Id == e.AssignedToUserDetailsId)
+                    .Select(u => u.FirstName + " " + u.LastName)
                     .FirstOrDefault(),
                 _context.EnquiryFollowUps
                     .Where(f => f.EnquiryId == e.Id && f.ScheduledFor != null && f.ScheduledFor >= now)

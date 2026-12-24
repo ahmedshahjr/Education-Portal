@@ -1,0 +1,56 @@
+.my-self__heading {
+  font: var(--mat-sys-title-medium);
+  margin-block: 16px 8px;
+}
+
+.my-self__caption {
+  caption-side: top;
+  text-align: start;
+  margin-block-end: 8px;
+}
+
+.my-self__error {
+  color: var(--mat-sys-error);
+}
+
+.my-self__payslips {
+  margin-block-start: 16px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 6px 8px;
+  text-align: start;
+}
+
+.my-self__request {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-end;
+}
+
+.my-self__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.my-self__field--wide {
+  flex: 1 1 100%;
+}
+
+.my-self__field textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.my-self__sent {
+  color: var(--mat-sys-primary);
+  flex: 1 1 100%;
+}

@@ -263,7 +263,7 @@ describe('PayrollRunsPage (integration)', () => {
 
     const link = Array.from(element.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'GL posting voucher');
     expect(link).toBeDefined();
-    expect(link!.getAttribute('href')).toBe('/journal-vouchers');
+    expect(link!.getAttribute('href')).toBe('/journal-vouchers?voucher=voucher-1');
     expect(element.textContent).not.toContain('Not posted yet');
   });
 

@@ -672,6 +672,9 @@
   <data name="StudentStatusItemsOutstanding" xml:space="preserve">
     <value>جس طالب علم کے پاس لائبریری کی کتاب یا اسکول کا اثاثہ ابھی موجود ہے وہ منتقل یا خارج نہیں ہو سکتا۔ پہلے واپس کروائیں۔</value>
   </data>
+  <data name="StudentStatusFeesOutstanding" xml:space="preserve">
+    <value>جس طالب علم کی فیس باقی ہے وہ اسکول نہیں چھوڑ سکتا۔ پہلے فیس کا بقایا ادا کریں۔</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>طالب علم کو اس حیثیت میں منتقل نہیں کیا جا سکتا۔</value>
   </data>
@@ -1077,5 +1080,29 @@
   </data>
   <data name="ProvisionalDeadlineInPast" xml:space="preserve">
     <value>عارضی آخری تاریخ مستقبل کی تاریخ ہونی چاہیے۔</value>
+  </data>
+  <data name="StaffAttendanceRangeTooLong" xml:space="preserve">
+    <value>مدت زیادہ سے زیادہ 62 دن ہو سکتی ہے۔</value>
+  </data>
+  <data name="HostelStudentNotBoarding" xml:space="preserve">
+    <value>اجازت نامہ صرف بورڈنگ کے طالب علم کے لیے بن سکتا ہے۔</value>
+  </data>
+  <data name="HostelOutPassConsentRequired" xml:space="preserve">
+    <value>طالب علم کے باہر جانے سے پہلے سرپرست کی رضامندی درج کرنا ضروری ہے۔</value>
+  </data>
+  <data name="HostelOutPassNotRequested" xml:space="preserve">
+    <value>صرف درخواست شدہ اجازت نامہ منظور کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="HostelOutPassNotAuthorized" xml:space="preserve">
+    <value>صرف منظور شدہ اجازت نامہ بند کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="TextMustNotBeBlank" xml:space="preserve">
+    <value>کچھ متن لکھیں، صرف خالی جگہ نہیں۔</value>
+  </data>
+  <data name="DateRequired" xml:space="preserve">
+    <value>تاریخ لکھیں۔</value>
+  </data>
+  <data name="LeaveRequestNotPending" xml:space="preserve">
+    <value>صرف زیرِ التوا رخصت کی درخواست منسوخ ہو سکتی ہے۔</value>
   </data>
 </root>

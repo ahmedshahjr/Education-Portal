@@ -77,7 +77,7 @@ public static class HostelBeds
             .ToListAsync(cancellationToken);
         foreach (var allocation in open)
         {
-            allocation.End(endedOn < allocation.StartedOn ? allocation.StartedOn : endedOn);
+            allocation.End(endedOn < allocation.StartedOn ? allocation.StartedOn : endedOn, HostelBedEndReason.CheckedOut);
         }
     }
 }

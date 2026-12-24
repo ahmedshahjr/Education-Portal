@@ -1,8 +1,10 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using FluentValidation.Results;
 
 namespace EducationPortal.Application.Parents.Commands.CancelStudentLeave;
 
@@ -30,6 +32,12 @@ public class CancelStudentLeaveCommandHandler(IApplicationDbContext context, IId
         if (leave.RequestedByUserDetailsId != parentId)
         {
             throw new ForbiddenAccessException();
+        }
+
+        // A decided request is final: refuse it with a message the form can show, not a server error.
+        if (leave.Status != LeaveStatus.Pending)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.LeaveRequestId), ValidationMessages.LeaveRequestNotPending)]);
         }
 
         leave.Cancel(parentId);

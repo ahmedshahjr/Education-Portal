@@ -60,7 +60,7 @@ public class ProvisionalDeadlineReminderTests : TestBase
         var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
         await TestApp.SendAsync<Guid>(new RecordEnquiryDocumentCommand { EnquiryId = enquiry, DocumentId = report });
         var offering = await ClassOfferingAsync(school.Id, campus);
-        await TestApp.SendAsync<Guid>(new ApproveAndEnrolEnquiryCommand { EnquiryId = enquiry, ClassOfferingId = offering, FirstName = "Test", LastName = "Child" });
+        await TestApp.SendAsync<Guid>(new ApproveAndEnrolEnquiryCommand { EnquiryId = enquiry, ClassOfferingId = offering, FirstName = "Test", LastName = "Child", DateOfBirth = new DateOnly(2015, 4, 1), Gender = Gender.Female, FatherName = "Test Father", Nationality = "Pakistani", Address = "1 Test Road", City = "Lahore", GuardianPhone = "+923001234567" });
 
         await RunJobAsync();
 
@@ -121,7 +121,7 @@ public class ProvisionalDeadlineReminderTests : TestBase
             EnquiryId = enquiry,
             ClassOfferingId = offering,
             FirstName = "Test",
-            LastName = "Child",
+            LastName = "Child", DateOfBirth = new DateOnly(2015, 4, 1), Gender = Gender.Female, FatherName = "Test Father", Nationality = "Pakistani", Address = "1 Test Road", City = "Lahore", GuardianPhone = "+923001234567",
             ProvisionalUntil = until,
         });
         return (document, enquiry);

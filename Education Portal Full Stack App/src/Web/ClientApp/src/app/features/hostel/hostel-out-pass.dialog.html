@@ -1,0 +1,63 @@
+<h2 mat-dialog-title i18n="@@hostel.outPass.requestTitle">Request an out-pass</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()" class="hostel-out-pass" novalidate>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@hostel.outPass.student">Boarder</mat-label>
+      <mat-select formControlName="studentId" (selectionChange)="onStudentPicked($event.value)">
+        @for (student of data.students; track student.id) {
+          <mat-option [value]="student.id">{{ student.name }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.studentId.hasError('required') && form.controls.studentId.touched) {
+        <mat-error i18n="@@hostel.outPass.studentRequired">Choose a boarder.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@hostel.outPass.guardian">Guardian who collects</mat-label>
+      <mat-select formControlName="guardianId">
+        @for (guardian of guardians(); track guardian.guardianId) {
+          <mat-option [value]="guardian.guardianId">{{ guardian.name }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.studentId.value && guardians().length === 0) {
+        <mat-hint i18n="@@hostel.outPass.noGuardian">No guardian of this boarder may collect them.</mat-hint>
+      }
+      @if (form.controls.guardianId.hasError('required') && form.controls.guardianId.touched) {
+        <mat-error i18n="@@hostel.outPass.guardianRequired">Choose a guardian who may collect the boarder.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@hostel.outPass.reason">Reason</mat-label>
+      <input matInput formControlName="reason" [maxlength]="reasonMaxLength" />
+      @if (form.controls.reason.hasError('required') && form.controls.reason.touched) {
+        <mat-error i18n="@@hostel.outPass.reasonRequired">Give a reason.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@hostel.outPass.outAt">Leaves at</mat-label>
+      <input matInput type="datetime-local" formControlName="outAt" />
+      @if (form.controls.outAt.hasError('required') && form.controls.outAt.touched) {
+        <mat-error i18n="@@hostel.outPass.outAtRequired">Choose when the boarder leaves.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@hostel.outPass.expectedReturnAt">Expected back at</mat-label>
+      <input matInput type="datetime-local" formControlName="expectedReturnAt" />
+      @if (form.controls.expectedReturnAt.hasError('required') && form.controls.expectedReturnAt.touched) {
+        <mat-error i18n="@@hostel.outPass.returnRequired">Choose when the boarder is expected back.</mat-error>
+      } @else if (returnOrderWrong) {
+        <mat-error i18n="@@hostel.outPass.returnOrder">The return must be after the time the boarder leaves.</mat-error>
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="dialogRef.close(false)" i18n="@@hostel.form.cancel">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@hostel.outPass.save">Request</button>
+  </mat-dialog-actions>
+</form>

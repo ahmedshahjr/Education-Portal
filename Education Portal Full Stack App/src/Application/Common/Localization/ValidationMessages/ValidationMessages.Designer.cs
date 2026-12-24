@@ -121,6 +121,33 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Give a date..
+        /// </summary>
+        internal static string DateRequired {
+            get {
+                return ResourceManager.GetString("DateRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter some text, not only spaces..
+        /// </summary>
+        internal static string TextMustNotBeBlank {
+            get {
+                return ResourceManager.GetString("TextMustNotBeBlank", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only a pending leave request can be cancelled..
+        /// </summary>
+        internal static string LeaveRequestNotPending {
+            get {
+                return ResourceManager.GetString("LeaveRequestNotPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to When the campus code prefix is on, give the prefix..
         /// </summary>
         internal static string CampusPrefixRequired {
@@ -666,6 +693,15 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string SubscriptionNeedsPlanOrModule {
             get {
                 return ResourceManager.GetString("SubscriptionNeedsPlanOrModule", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The range is at most 62 days..
+        /// </summary>
+        internal static string StaffAttendanceRangeTooLong {
+            get {
+                return ResourceManager.GetString("StaffAttendanceRangeTooLong", resourceCulture);
             }
         }
         
@@ -2443,6 +2479,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A student who still owes fees cannot leave. Settle the fee balance first.
+        /// </summary>
+        internal static string StudentStatusFeesOutstanding {
+            get {
+                return ResourceManager.GetString("StudentStatusFeesOutstanding", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A student with a library book or a school asset still out cannot leave. Return them first.
         /// </summary>
         internal static string StudentStatusItemsOutstanding {
@@ -2868,6 +2913,30 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string HostelStudentAlreadyBoarding {
             get {
                 return ResourceManager.GetString("HostelStudentAlreadyBoarding", resourceCulture);
+            }
+        }
+
+        internal static string HostelStudentNotBoarding {
+            get {
+                return ResourceManager.GetString("HostelStudentNotBoarding", resourceCulture);
+            }
+        }
+
+        internal static string HostelOutPassConsentRequired {
+            get {
+                return ResourceManager.GetString("HostelOutPassConsentRequired", resourceCulture);
+            }
+        }
+
+        internal static string HostelOutPassNotRequested {
+            get {
+                return ResourceManager.GetString("HostelOutPassNotRequested", resourceCulture);
+            }
+        }
+
+        internal static string HostelOutPassNotAuthorized {
+            get {
+                return ResourceManager.GetString("HostelOutPassNotAuthorized", resourceCulture);
             }
         }
 

@@ -140,7 +140,7 @@
         <div class="mm-payroll__posting">
           <span i18n="@@payrollRuns.posting.label">Ledger posting</span>
           @if (run.glVoucherId) {
-            <a mat-stroked-button routerLink="/journal-vouchers" i18n="@@payrollRuns.posting.voucher">GL posting voucher</a>
+            <a mat-stroked-button routerLink="/journal-vouchers" [queryParams]="{ voucher: run.glVoucherId }" i18n="@@payrollRuns.posting.voucher">GL posting voucher</a>
           } @else {
             <span class="mm-payroll__hint" i18n="@@payrollRuns.posting.notPosted">Not posted yet</span>
           }

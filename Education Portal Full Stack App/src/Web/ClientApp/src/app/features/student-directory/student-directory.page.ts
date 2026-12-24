@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -14,11 +15,18 @@ import { ActivatedRoute } from '@angular/router';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { StudentLeavingClearanceComponent } from './student-leaving-clearance/student-leaving-clearance.component';
+import { StudentTransferCertificatesComponent } from './student-transfer-certificates/student-transfer-certificates.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import {
   ChangeStudentStatusCommand,
+  EnrolmentStatus,
   StudentDirectoryItemDto,
+  StudentDocumentDto,
   StudentEnrolmentDto,
+  StudentGuardianDto,
+  StudentLeavingBlockersDto,
+  StudentLeavingClient,
   StudentProfileDto,
   StudentsClient,
   StudentStatus,
@@ -57,6 +65,8 @@ export const fullName = (first: string, middle: string | null | undefined, last:
     DataTableComponent,
     PageHeaderComponent,
     CalendarDatePipe,
+    StudentLeavingClearanceComponent,
+    StudentTransferCertificatesComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +76,7 @@ export const fullName = (first: string, middle: string | null | undefined, last:
 export class StudentDirectoryPage {
   private readonly client = inject(StudentsClient);
   private readonly toast = inject(ToastService);
+  private readonly leaving = inject(StudentLeavingClient);
   protected readonly campusScope = inject(CampusScopeService);
 
   protected readonly reasonMax = STATUS_REASON_MAX_LENGTH;
@@ -75,6 +86,18 @@ export class StudentDirectoryPage {
     effectiveDate: [null as Date | null, Validators.required],
   });
   protected readonly statusErrors = signal<readonly string[]>([]);
+  /** The status the form has chosen, read as a signal so the clearance check follows the choice. */
+  private readonly chosenStatus = toSignal(this.statusForm.controls.status.valueChanges, { initialValue: this.statusForm.controls.status.value });
+  /** What blocks the student from leaving, read before a withdrawal (EDP-30). Null while it loads. */
+  protected readonly clearance = signal<StudentLeavingBlockersDto | null>(null);
+  protected readonly clearanceError = signal<string | null>(null);
+  /** True when the chosen change is a withdrawal or transfer out and the student still has something to clear. */
+  protected readonly blockedFromLeaving = computed(() => {
+    const status = this.chosenStatus();
+    const leaving = status === StudentStatus.Withdrawn || status === StudentStatus.TransferredOut;
+    const blockers = this.clearance();
+    return leaving && !!blockers && !blockers.canLeave;
+  });
   protected readonly statusBusy = signal(false);
 
   /** The moves the server allows from the student's current status (Student.CanMoveTo), so the form offers only those. */
@@ -132,6 +155,35 @@ export class StudentDirectoryPage {
     { key: 'level', header: $localize`:@@students.colLevel:Level`, valueFn: (e) => e.level },
   ];
 
+  /** The student's enrolments in school-year order, oldest first, for the history timeline. */
+  protected readonly timeline = computed(() =>
+    [...(this.profile()?.enrolments ?? [])].sort((a, b) => a.academicYear.localeCompare(b.academicYear)),
+  );
+
+  /** The admission checklist of the student's admission (EDP-29): each document, whether it is required, and whether it was received. */
+  protected readonly documentColumns: DataTableColumn<StudentDocumentDto>[] = [
+    { key: 'name', header: $localize`:@@students.colDocument:Document`, valueFn: (d) => d.name },
+    {
+      key: 'requirement',
+      header: $localize`:@@students.colRequirement:Requirement`,
+      valueFn: (d) => (d.isCritical ? $localize`:@@students.requirementCritical:Required` : $localize`:@@students.requirementOptional:Optional`),
+    },
+    {
+      key: 'status',
+      header: $localize`:@@students.colDocumentStatus:Status`,
+      valueFn: (d) => (d.receivedAt ? $localize`:@@students.documentReceived:Received` : $localize`:@@students.documentMissing:Missing`),
+    },
+  ];
+
+  protected readonly guardianColumns: DataTableColumn<StudentGuardianDto>[] = [
+    { key: 'name', header: $localize`:@@students.colGuardian:Guardian`, valueFn: (g) => g.name },
+    { key: 'phone', header: $localize`:@@students.colPhone:Phone`, valueFn: (g) => g.phone },
+    { key: 'custody', header: $localize`:@@students.colCustody:Legal custody`, valueFn: (g) => this.yesNo(g.hasLegalCustody) },
+    { key: 'collect', header: $localize`:@@students.colCollect:Can collect`, valueFn: (g) => this.yesNo(g.canCollectStudent) },
+    { key: 'academic', header: $localize`:@@students.colAcademicNotices:Academic notices`, valueFn: (g) => this.yesNo(g.receivesAcademicNotices) },
+    { key: 'financial', header: $localize`:@@students.colFinancialNotices:Financial notices`, valueFn: (g) => this.yesNo(g.receivesFinancialNotices) },
+  ];
+
   constructor() {
     // A dashboard drill-down names the campus to show; the server still checks it on every request.
     const requested = inject(ActivatedRoute).snapshot.queryParamMap.get('campusId');
@@ -158,13 +210,35 @@ export class StudentDirectoryPage {
     this.profileError.set(null);
     this.statusErrors.set([]);
     this.statusForm.reset({ status: StudentStatus.Suspended, reason: '', effectiveDate: null });
+    this.clearance.set(null);
+    this.clearanceError.set(null);
     this.client.getProfile(row.id).subscribe({
       next: (p) => this.profile.set(p),
       error: (err) => this.profileError.set(problemMessages(err)[0] ?? ''),
     });
+    this.leaving.getLeavingClearance(row.id).subscribe({
+      next: (blockers) => this.clearance.set(blockers),
+      error: (err) => this.clearanceError.set(problemMessages(err)[0] ?? ''),
+    });
   }
 
   /** The status name shown in a select, translated (the enum names are sent by the API). */
+  protected yesNo(value: boolean): string {
+    return value ? $localize`:@@students.flagYes:Yes` : $localize`:@@students.flagNo:No`;
+  }
+
+  /** The enrolment's place in its school year, shown in the enrolment history (EDP-38 statuses). */
+  protected enrolmentStatusLabel(status: EnrolmentStatus): string {
+    switch (status) {
+      case EnrolmentStatus.Active:
+        return $localize`:@@students.enrolmentActive:In class`;
+      case EnrolmentStatus.Completed:
+        return $localize`:@@students.enrolmentCompleted:Moved on`;
+      case EnrolmentStatus.Graduated:
+        return $localize`:@@students.enrolmentGraduated:Graduated`;
+    }
+  }
+
   protected statusLabel(status: StudentStatus): string {
     switch (status) {
       case StudentStatus.Active:
@@ -190,6 +264,11 @@ export class StudentDirectoryPage {
     const effective = value.effectiveDate;
     if (effective && effective < fromApiDate(p.admissionDate)) {
       this.statusErrors.set([$localize`:@@students.dateBeforeAdmission:The change cannot take effect before the admission date.`]);
+      return;
+    }
+
+    if (this.blockedFromLeaving()) {
+      this.statusErrors.set([$localize`:@@students.leavingBlocked:This student cannot leave yet. Clear the library books, school assets and fees first.`]);
       return;
     }
 
