@@ -245,6 +245,29 @@ describe('AttendanceRegisterPage', () => {
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
   });
 
+  it('lists each saved register with its Half day and Excused counts', async () => {
+    const ctx = await render();
+    ctx.host.form.setValue({ sectionId: SECTION, date: todayKey() });
+    ctx.fixture.detectChanges();
+    button(ctx.element, 'Open register').click();
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET').flush(dailyRegister());
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([
+      {
+        registerId: 'reg-1',
+        sectionId: SECTION,
+        sectionName: 'Grade 5 - A',
+        campusId: CAMPUS,
+        date: todayKey(),
+        counts: { present: 5, absent: 1, late: 0, excused: 2, halfDay: 3, percentage: 80 },
+      },
+    ]);
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Half day');
+    });
+    expect(ctx.element.textContent).toContain('Excused');
+  });
+
   it('shows the lock history with the reason of each unlock', async () => {
     const ctx = await render();
     await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));
