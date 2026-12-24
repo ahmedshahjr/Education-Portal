@@ -139,6 +139,45 @@ public class AttendanceRegisterTests : TestBase
         notices.Count.ShouldBe(1);
     }
 
+    [Test]
+    public async Task ShouldShowTheHolidayAndMarkTheStudentWithApprovedLeaveOnTheRoll()
+    {
+        var setUp = await SetUpClassAsync("Register Holiday Leave", "register-holiday-leave.localhost");
+        await AddHolidayAndApprovedLeaveAsync(setUp, Today, setUp.Sara);
+
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+
+        register.HolidayTitle.ShouldBe("Founders Day");
+        register.Students.Single(s => s.Name == "Sara Khan").OnApprovedLeave.ShouldBeTrue();
+        register.Students.Single(s => s.Name == "Ali Khan").OnApprovedLeave.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldNotShowAHolidayOrLeaveOutsideTheirDates()
+    {
+        var setUp = await SetUpClassAsync("Register Holiday Dates", "register-holiday-dates.localhost");
+        await AddHolidayAndApprovedLeaveAsync(setUp, Today.AddDays(1), setUp.Sara);
+
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+
+        register.HolidayTitle.ShouldBeNull();
+        register.Students.ShouldAllBe(s => !s.OnApprovedLeave);
+    }
+
+    /// <summary>Adds a one-day holiday for the class's campus on a day, and an approved leave of one student on the same day.</summary>
+    private static async Task AddHolidayAndApprovedLeaveAsync(Class setUp, DateOnly day, Guid student)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        context.Holidays.Add(Holiday.Create(setUp.School.Id, setUp.CampusId, "Founders Day", day, day, HolidayType.School, HolidayAudience.Students, isTentative: false));
+        var studentId = await context.UserDetails.Where(u => u.PublicId == student).Select(u => u.Id).SingleAsync();
+        var leave = StudentLeaveRequest.Create(setUp.School.Id, setUp.CampusId, studentId, setUp.Teacher.PersonId, day, day, "Family visit");
+        leave.Approve(setUp.Teacher.PersonId, DateTimeOffset.UtcNow, null);
+        context.StudentLeaveRequests.Add(leave);
+        await context.SaveChangesAsync();
+    }
+
     /// <summary>Runs again as the school's administrator, after a guardian account was created in the test.</summary>
     private static async Task RunAsAdministratorAgainAsync(int schoolId, string domain)
     {

@@ -55,6 +55,12 @@
         <p class="mm-ac__error" role="status" i18n="@@attendance.locked">This day is closed for attendance. Ask the principal to unlock it before changing the register.</p>
       }
 
+      @if (current.holidayTitle) {
+        <p class="mm-ac__muted" role="status">
+          <span i18n="@@attendance.holidayNotice">This day is a holiday: {{ current.holidayTitle }}.</span>
+        </p>
+      }
+
       @if (registerLocked()) {
         <p class="mm-ac__error" role="status" i18n="@@attendance.registerLockedNotice">This register is locked by the principal. Ask them to unlock it.</p>
       }
@@ -83,7 +89,12 @@
         <tbody>
           @for (row of rows(); track row.studentId) {
             <tr>
-              <td>{{ row.name }}</td>
+              <td>
+                {{ row.name }}
+                @if (row.onApprovedLeave) {
+                  <span class="mm-ac__muted" i18n="@@attendance.onApprovedLeave">(on approved leave)</span>
+                }
+              </td>
               <td>
                 <mat-form-field appearance="outline">
                   <mat-label i18n="@@attendance.colStatus">Status</mat-label>

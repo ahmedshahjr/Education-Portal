@@ -32,6 +32,8 @@ import {
 interface RollRow {
   readonly studentId: string;
   readonly name: string;
+  /** True when an approved leave covers the day, so the teacher sees why the student may be away. */
+  readonly onApprovedLeave: boolean;
   /** The status as saved (or Present when unsaved); a different status is a correction that needs a reason (EDP-34). */
   readonly savedStatus: AttendanceStatus;
   status: AttendanceStatus;
@@ -219,6 +221,7 @@ export class AttendanceRegisterPage implements OnInit {
           register.students.map((student) => ({
             studentId: student.studentId,
             name: student.name,
+            onApprovedLeave: student.onApprovedLeave,
             savedStatus: student.status,
             status: student.status,
             remarks: student.remarks ?? '',

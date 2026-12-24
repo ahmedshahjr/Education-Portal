@@ -300,6 +300,8 @@
     "attendance.locked": "اس دن کی حاضری بند ہے۔ رجسٹر بدلنے سے پہلے پرنسپل سے اسے کھلوائیں۔",
     "attendance.lockedToast": "رجسٹر لاک ہو گیا۔",
     "attendance.open": "رجسٹر کھولیں",
+    "attendance.holidayNotice": "یہ دن تعطیل ہے: {$INTERPOLATION}۔",
+    "attendance.onApprovedLeave": "(منظور شدہ چھٹی پر)",
     "attendance.percentage": " · حاضری {$INTERPOLATION}%",
     "attendance.reasonHint": "محفوظ شدہ حالت بدلنے پر درکار ہے۔ یہ تصحیحات کے ریکارڈ میں محفوظ ہوگی۔",
     "attendance.reasonLabel": "تبدیلی کی وجہ",

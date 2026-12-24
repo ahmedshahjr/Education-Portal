@@ -269,6 +269,26 @@ describe('AttendanceRegisterPage', () => {
     expect(ctx.element.textContent).toContain('Excused');
   });
 
+  it('shows the holiday banner and marks a student on approved leave in the roll', async () => {
+    const ctx = await render();
+
+    await openRegister(
+      ctx,
+      dailyRegister({
+        holidayTitle: 'Founders Day',
+        students: [
+          { studentId: ALI, name: 'Ali Khan', status: 'Present', remarks: null, onApprovedLeave: false },
+          { studentId: SARA, name: 'Sara Khan', status: 'Present', remarks: null, onApprovedLeave: true },
+        ],
+      })
+    );
+
+    const text = ctx.element.textContent ?? '';
+    expect(text).toContain('This day is a holiday: Founders Day.');
+    expect(text).toContain('(on approved leave)');
+    expect(text.split('(on approved leave)')).toHaveLength(2);
+  });
+
   it('shows the lock history with the reason of each unlock', async () => {
     const ctx = await render();
     await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));
