@@ -17,6 +17,22 @@ const LESSON = '0190f3a0-0000-7000-8000-000000000011';
 const COURSE = '0190f3a0-0000-7000-8000-000000000012';
 
 /** Loads the school's enabled modules before the page is created, as the app does at start-up. */
+/** Sets up the screen with these modules enabled, before the page is created. Returns the HTTP mock. */
+async function enableModules(enabled: string[]) {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
+  });
+  const modules = TestBed.inject(ModulesService);
+  const http = TestBed.inject(HttpTestingController);
+  modules.load().subscribe();
+  http
+    .expectOne((r) => r.url.endsWith('/api/Modules/enabled'))
+    .flush(new Blob([JSON.stringify(enabled)], { type: 'application/json' }));
+  // The generated client reads the body asynchronously, so wait until the module list is in.
+  await vi.waitFor(() => expect(modules.enabled().size).toBe(enabled.length));
+  return http;
+}
+
 async function renderWithModules(enabled: string[]) {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
@@ -167,17 +183,7 @@ describe('MyTeachingDayPage', () => {
   });
 
   it('lists my mark sheets with their status and any return remarks, when the Exams module is on', async () => {
-    TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
-    });
-    const modules = TestBed.inject(ModulesService);
-    const http = TestBed.inject(HttpTestingController);
-    modules.load().subscribe();
-    http
-      .expectOne((r) => r.url.endsWith('/api/Modules/enabled'))
-      .flush(new Blob([JSON.stringify(['Exams', 'Timetable'])], { type: 'application/json' }));
-    // The generated client reads the body asynchronously, so wait until the module list is in.
-    await vi.waitFor(() => expect(modules.isEnabled(MODULE_CODES.exams)).toBe(true));
+    const http = await enableModules(['Exams', 'Timetable']);
     const fixture = TestBed.createComponent(MyTeachingDayPage);
     fixture.detectChanges();
     http.expectOne((r) => r.url.startsWith('/api/TeacherPortal/my-day')).flush(json([]));
@@ -240,16 +246,7 @@ describe('MyTeachingDayPage', () => {
   });
 
   it('opens each mark sheet in its entry grid, when I may view exams', async () => {
-    TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
-    });
-    const modules = TestBed.inject(ModulesService);
-    const http = TestBed.inject(HttpTestingController);
-    modules.load().subscribe();
-    http
-      .expectOne((r) => r.url.endsWith('/api/Modules/enabled'))
-      .flush(new Blob([JSON.stringify(['Exams', 'Timetable'])], { type: 'application/json' }));
-    await vi.waitFor(() => expect(modules.isEnabled(MODULE_CODES.exams)).toBe(true));
+    const http = await enableModules(['Exams', 'Timetable']);
     const rights = TestBed.inject(RightsService);
     rights.load().subscribe();
     http.expectOne('/api/Users/me/rights').flush(new Blob([JSON.stringify(moduleRights('Exams', 'View'))], { type: 'application/json' }));
