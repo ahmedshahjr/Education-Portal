@@ -1603,6 +1603,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This class has a free seat. Enrol the child instead.
+        /// </summary>
+        internal static string ClassHasFreeSeat {
+            get {
+                return ResourceManager.GetString("ClassHasFreeSeat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This school has no enquiry numbers left.
         /// </summary>
         internal static string EnquiryCodesUsedUp {

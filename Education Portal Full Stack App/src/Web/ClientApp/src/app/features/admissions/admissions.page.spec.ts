@@ -146,6 +146,38 @@ describe('AdmissionsPage', () => {
     http.verify();
   });
 
+  it('puts the child on the waitlist of a full class on the same campus', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
+
+    const page = fixture.componentInstance;
+    await vi.waitFor(() => expect(page['openEnquiries']().map((e: { id: string }) => e.id)).toEqual(['e-1']));
+
+    page['startEnrol']();
+    page['pickEnquiry']('e-1');
+    http
+      .expectOne((req) => req.url.startsWith('/api/ClassOfferings'))
+      .flush(
+        json([
+          { id: 'o-2', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 0 },
+          { id: 'o-3', campusId: 'campus-2', academicYear: '2026-27', seatsAvailable: 0 },
+        ]),
+      );
+
+    // Only the enquiry's campus is offered, and only classes with no seat left.
+    await vi.waitFor(() => expect(page['fullOfferings']().map((o: { id: string }) => o.id)).toEqual(['o-2']));
+
+    page['enrolForm'].patchValue({ waitlistClassId: 'o-2' });
+    page['joinWaitlist']();
+
+    const post = http.expectOne({ method: 'POST', url: '/api/Admissions/enquiries/e-1/waitlist' });
+    expect(JSON.parse(post.request.body as string)).toMatchObject({ enquiryId: 'e-1', classOfferingId: 'o-2' });
+    post.flush(json(null));
+    await vi.waitFor(() => http.expectOne('/api/Admissions/enquiries').flush(json([])));
+    http.verify();
+  });
+
   it('does not send a close request without a reason', () => {
     const { fixture, http } = setupWithEnquiry();
 

@@ -2,6 +2,7 @@ using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
 using EducationPortal.Application.Admissions.Commands.AssignEnquiryOfficer;
 using EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry;
 using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
+using EducationPortal.Application.Admissions.Commands.JoinClassWaitlist;
 using EducationPortal.Application.Admissions.Commands.RecordEnquiryAssessmentResult;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Commands.RequestCampusVisit;
@@ -28,6 +29,7 @@ public class AdmissionsController(
     GetEnquiryVisitsQueryHandler getVisits,
     CreateAdmissionEnquiryCommandHandler createEnquiry,
     ChangeEnquiryStatusCommandHandler changeStatus,
+    JoinClassWaitlistCommandHandler joinWaitlist,
     AddEnquiryFollowUpCommandHandler addFollowUp,
     RequestCampusVisitCommandHandler requestVisit,
     ApproveAndEnrolEnquiryCommandHandler approveAndEnrol,
@@ -96,6 +98,19 @@ public class AdmissionsController(
         var request = command with { EnquiryId = id };
         await rules.CheckAsync(request, cancellationToken);
         await changeStatus.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("enquiries/{id:guid}/waitlist")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Put the child of an enquiry on the waitlist of a full class")]
+    public async Task<IActionResult> JoinWaitlist(Guid id, JoinClassWaitlistCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the enquiry; an id in the body is ignored.
+        var request = command with { EnquiryId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await joinWaitlist.Handle(request, cancellationToken);
         return NoContent();
     }
 

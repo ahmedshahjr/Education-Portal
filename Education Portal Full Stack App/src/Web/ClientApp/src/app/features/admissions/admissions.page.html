@@ -156,6 +156,17 @@
             </mat-select>
           </mat-form-field>
 
+          @if (fullOfferings().length) {
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@admissions.waitlistClass">Full class</mat-label>
+              <mat-select formControlName="waitlistClassId">
+                @for (offering of fullOfferings(); track offering.id) {
+                  <mat-option [value]="offering.id" i18n="@@admissions.waitlistClassOption">{{ offering.academicYear }} (full)</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+
           <mat-form-field appearance="outline">
             <mat-label i18n="@@admissions.enrolFirst">First name</mat-label>
             <input matInput formControlName="firstName" [maxlength]="nameMax" autocomplete="off" />
@@ -179,6 +190,9 @@
 
           <div class="mm-adm__actions">
             <button mat-button type="button" (click)="cancelPanel()" i18n="@@admissions.cancel">Cancel</button>
+            @if (fullOfferings().length) {
+              <button mat-stroked-button type="button" (click)="joinWaitlist()" [disabled]="enrolBusy() || !enrolForm.controls.enquiryId.value || !enrolForm.controls.waitlistClassId.value" i18n="@@admissions.joinWaitlist">Join waitlist</button>
+            }
             <button mat-flat-button type="submit" [disabled]="enrolBusy()" i18n="@@admissions.enrolSubmit">Enrol student</button>
           </div>
         </form>

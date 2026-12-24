@@ -95,6 +95,7 @@ public static class DatabaseSchemas
         [typeof(EnquiryFollowUp)] = Admissions,
         [typeof(CampusVisit)] = Admissions,
         [typeof(EnquiryAssessment)] = Admissions,
+        [typeof(ClassWaitlistEntry)] = Admissions,
 
         [typeof(FeeConcession)] = Fees,
         [typeof(FeeConcessionFeeHead)] = Fees,

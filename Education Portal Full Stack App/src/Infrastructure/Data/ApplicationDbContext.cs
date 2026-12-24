@@ -148,6 +148,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<EnquiryFollowUp> EnquiryFollowUps => Set<EnquiryFollowUp>();
 
+    public DbSet<ClassWaitlistEntry> ClassWaitlistEntries => Set<ClassWaitlistEntry>();
+
     public DbSet<CampusVisit> CampusVisits => Set<CampusVisit>();
 
     public DbSet<EnquiryAssessment> EnquiryAssessments => Set<EnquiryAssessment>();
