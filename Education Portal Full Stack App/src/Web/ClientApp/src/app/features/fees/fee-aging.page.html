@@ -15,6 +15,20 @@
         <input matInput [value]="sectionName()" [attr.maxlength]="maxSection" (change)="selectSection($any($event.target).value)" />
       </mat-form-field>
 
+      <mat-form-field appearance="outline" class="fee-aging__date">
+        <mat-label i18n="@@fees.aging.dueFrom">Due from</mat-label>
+        <input matInput [matDatepicker]="fromPicker" [value]="fromDate()" (dateChange)="fromDate.set($event.value); selectDates()" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker"></mat-datepicker-toggle>
+        <mat-datepicker #fromPicker></mat-datepicker>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="fee-aging__date">
+        <mat-label i18n="@@fees.aging.dueTo">Due to</mat-label>
+        <input matInput [matDatepicker]="toPicker" [value]="toDate()" (dateChange)="toDate.set($event.value); selectDates()" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker"></mat-datepicker-toggle>
+        <mat-datepicker #toPicker></mat-datepicker>
+      </mat-form-field>
+
       <mat-form-field appearance="outline" class="fee-aging__bucket-filter">
         <mat-label i18n="@@fees.aging.bucket">Bucket</mat-label>
         <mat-select [value]="bucket()" (selectionChange)="selectBucket($event.value)">

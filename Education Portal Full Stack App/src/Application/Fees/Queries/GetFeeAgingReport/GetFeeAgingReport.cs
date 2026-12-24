@@ -22,6 +22,12 @@ public record GetFeeAgingReportQuery
 
     /// <summary>Only the balances in this aging bucket code.</summary>
     public string? Bucket { get; init; }
+
+    /// <summary>Only invoices due on or after this UTC day.</summary>
+    public DateTimeOffset? DueFrom { get; init; }
+
+    /// <summary>Only invoices due on or before this UTC day.</summary>
+    public DateTimeOffset? DueTo { get; init; }
 }
 
 public class GetFeeAgingReportQueryHandler
@@ -48,7 +54,7 @@ public class GetFeeAgingReportQueryHandler
             _context,
             allowed,
             campusId,
-            new FeeAgingFilter(request.Section, request.Bucket),
+            new FeeAgingFilter(request.Section, request.Bucket, request.DueFrom, request.DueTo),
             DataLockRules.Today(_clock),
             cancellationToken);
     }

@@ -2621,6 +2621,8 @@
     "fees.aging.col61Plus": "61 يومًا أو أكثر",
     "fees.aging.total": "إجمالي المستحق",
     "fees.aging.allBuckets": "كل الشرائح",
+    "fees.aging.dueFrom": "الاستحقاق من",
+    "fees.aging.dueTo": "الاستحقاق حتى",
     "countryPackDetail.back": "العودة إلى حزم الدول",
     "countryPackDetail.gatewaySection": "بوابات الدفع المفعلة",
     "countryPackDetail.identitySection": "مخططات الهوية والوثائق",

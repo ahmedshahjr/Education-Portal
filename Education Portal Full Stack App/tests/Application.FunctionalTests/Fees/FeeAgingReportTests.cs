@@ -152,4 +152,30 @@ public class FeeAgingReportTests : TestBase
         current.Rows.ShouldHaveSingleItem().Current.ShouldBe(1000m);
         current.Rows[0].Overdue61Plus.ShouldBe(0m);
     }
+
+    [Test]
+    public async Task ShouldKeepOnlyInvoicesDueInTheChosenWindow()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Aging Window", "aging-window.localhost");
+        var student = await CollectFeePaymentTests.AdmitAsync("Ayaan", "Qureshi", "+15555550901", "Class 1", campus);
+        await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2027-06");
+
+        var dueIn2027 = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery
+        {
+            CampusId = campus,
+            DueFrom = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero),
+        });
+        var dueIn2026 = await TestApp.SendAsync<FeeAgingReportDto>(new GetFeeAgingReportQuery
+        {
+            CampusId = campus,
+            DueTo = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.Zero),
+        });
+
+        dueIn2027.Rows.ShouldHaveSingleItem().StudentId.ShouldBe(student);
+        dueIn2027.Rows[0].Current.ShouldBe(1000m);
+        dueIn2027.Rows[0].Overdue61Plus.ShouldBe(0m);
+        dueIn2026.Rows.ShouldHaveSingleItem().Overdue61Plus.ShouldBe(1000m);
+        dueIn2026.Rows[0].Current.ShouldBe(0m);
+    }
 }

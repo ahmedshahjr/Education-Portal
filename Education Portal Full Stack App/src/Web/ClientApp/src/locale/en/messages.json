@@ -2641,6 +2641,8 @@
     "fees.aging.col61Plus": "61 days or more",
     "fees.aging.total": "Total outstanding",
     "fees.aging.allBuckets": "All buckets",
+    "fees.aging.dueFrom": "Due from",
+    "fees.aging.dueTo": "Due to",
     "countryPackDetail.back": "Back to country packs",
     "countryPackDetail.gatewaySection": "Enabled payment gateways",
     "countryPackDetail.identitySection": "Identity and document schemas",
