@@ -5,3 +5,9 @@ public sealed record VehicleDto(Guid Id, Guid CampusId, string PlateNumber, int 
 
 /// <summary>A transport route of a campus. Ids are public ids (ENG-ID-02).</summary>
 public sealed record TransportRouteDto(Guid Id, Guid CampusId, string Name);
+
+/// <summary>A stop of a route, in pickup order. Ids are public ids (ENG-ID-02).</summary>
+public sealed record RouteStopDto(Guid Id, string Name, TimeOnly PickupTime, int Sequence);
+
+/// <summary>A route with its stops in order. Ids are public ids (ENG-ID-02).</summary>
+public sealed record TransportRouteDetailDto(Guid Id, Guid CampusId, string Name, IReadOnlyList<RouteStopDto> Stops);

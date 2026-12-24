@@ -85,6 +85,36 @@ public class TransportTests : TestBase
         (await admin.PostAsync("/api/Transport/routes", new { campusId = campus, name = "East" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
+    [Test]
+    public async Task ShouldReadARouteWithItsStopsInPickupOrderAndHideItFromAnotherSchool()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var one = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        var two = await TestApp.AddSchoolAsync("School Two", OtherSchoolDomain);
+        await TestApp.SubscribeAsync(one.Id, [ModuleCode.Transport]);
+        await TestApp.SubscribeAsync(two.Id, [ModuleCode.Transport]);
+        using var adminOne = await SignInToSchoolAsync(one.Id, SchoolDomain, AdminEmail);
+        using var adminTwo = await SignInToSchoolAsync(two.Id, OtherSchoolDomain, OtherAdminEmail);
+        var campus = await MainCampusAsync(adminOne);
+
+        var route = await CreateAsync(adminOne, "/api/Transport/routes", new { campusId = campus, name = "Model Town loop" });
+        await CreateAsync(adminOne, $"/api/Transport/routes/{route}/stops", new { name = "South gate", pickupTime = "07:40:00", sequence = 2 });
+        await CreateAsync(adminOne, $"/api/Transport/routes/{route}/stops", new { name = "North gate", pickupTime = "07:10:00", sequence = 1 });
+
+        var detail = await ReadJsonAsync(adminOne, $"/api/Transport/routes/{route}");
+        detail.GetProperty("id").GetGuid().ShouldBe(route);
+        detail.GetProperty("campusId").GetGuid().ShouldBe(campus);
+        detail.GetProperty("name").GetString().ShouldBe("Model Town loop");
+        var stops = detail.GetProperty("stops").EnumerateArray().ToList();
+        stops.Select(stop => stop.GetProperty("name").GetString()).ShouldBe(["North gate", "South gate"]);
+        stops[0].GetProperty("pickupTime").GetString().ShouldBe("07:10:00");
+        stops[0].GetProperty("sequence").GetInt32().ShouldBe(1);
+
+        // Another school's row is a 404, never a 403 that would confirm the route exists.
+        (await adminTwo.GetAsync($"/api/Transport/routes/{route}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await adminOne.GetAsync($"/api/Transport/routes/{Guid.NewGuid()}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     private static object Vehicle(string plate, Guid campus, int seats) => new
     {
         campusId = campus,

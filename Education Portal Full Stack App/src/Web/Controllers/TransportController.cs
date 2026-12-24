@@ -6,6 +6,7 @@ using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
 using EducationPortal.Application.Transport.Commands.ReportRouteDelay;
 using EducationPortal.Application.Transport.Common;
+using EducationPortal.Application.Transport.Queries.GetTransportRouteDetail;
 using EducationPortal.Application.Transport.Queries.GetTransportRoutes;
 using EducationPortal.Application.Transport.Queries.GetVehicles;
 using EducationPortal.Application.Common.Security;
@@ -22,6 +23,7 @@ public class TransportController(
     GetVehiclesQueryHandler getVehicles,
     CreateVehicleCommandHandler createVehicle,
     GetTransportRoutesQueryHandler getRoutes,
+    GetTransportRouteDetailQueryHandler getRouteDetail,
     CreateTransportRouteCommandHandler createRoute,
     AddRouteStopCommandHandler addRouteStop,
     AssignRouteVehicleCommandHandler assignRouteVehicle,
@@ -58,6 +60,16 @@ public class TransportController(
         var query = new GetTransportRoutesQuery { SchoolId = schoolId, CampusId = campusId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getRoutes.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("routes/{id:guid}")]
+    [EndpointSummary("Read a route")]
+    [EndpointDescription("Returns one route of the school with its stops in pickup order. Needs the Transport module and the View right on its campus.")]
+    public async Task<ActionResult<TransportRouteDetailDto>> GetRoute(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetTransportRouteDetailQuery { SchoolId = schoolId, RouteId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getRouteDetail.Handle(query, cancellationToken));
     }
 
     [HttpPost("routes")]
