@@ -42,6 +42,18 @@ public class TeacherSectionAssignmentConfiguration : IEntityTypeConfiguration<Te
     }
 }
 
+public class SectionStudentConfiguration : IEntityTypeConfiguration<SectionStudent>
+{
+    public void Configure(EntityTypeBuilder<SectionStudent> builder)
+    {
+        builder.HasOne<Section>().WithMany().HasForeignKey(s => s.SectionId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(s => s.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // A student is in a section once.
+        builder.HasIndex(s => new { s.SchoolId, s.SectionId, s.StudentUserDetailsId }).IsUnique();
+    }
+}
+
 public class EnrolmentConfiguration : IEntityTypeConfiguration<Enrolment>
 {
     public void Configure(EntityTypeBuilder<Enrolment> builder)

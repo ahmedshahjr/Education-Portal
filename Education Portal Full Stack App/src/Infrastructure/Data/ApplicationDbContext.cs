@@ -229,6 +229,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<TeacherSectionAssignment> TeacherSectionAssignments => Set<TeacherSectionAssignment>();
 
+    public DbSet<SectionStudent> SectionStudents => Set<SectionStudent>();
+
     public DbSet<Enrolment> Enrolments => Set<Enrolment>();
 
     public DbSet<Assessment> Assessments => Set<Assessment>();

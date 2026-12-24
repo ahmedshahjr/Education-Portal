@@ -1306,6 +1306,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This student is not an active student of this section's class.
+        /// </summary>
+        internal static string SectionStudentNotEnrolled {
+            get {
+                return ResourceManager.GetString("SectionStudentNotEnrolled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The chosen person is not a teacher.
         /// </summary>
         internal static string PersonIsNotTeacher {

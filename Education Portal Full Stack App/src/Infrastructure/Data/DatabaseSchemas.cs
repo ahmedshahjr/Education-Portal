@@ -152,6 +152,7 @@ public static class DatabaseSchemas
         [typeof(Course)] = Academics,
         [typeof(Section)] = Academics,
         [typeof(TeacherSectionAssignment)] = Academics,
+        [typeof(SectionStudent)] = Academics,
         [typeof(Enrolment)] = Academics,
         [typeof(Assessment)] = Academics,
         [typeof(Score)] = Academics,
