@@ -70,7 +70,7 @@
     <form class="my-self__request" aria-labelledby="my-request-heading" (submit)="$event.preventDefault(); submitRequest()">
       <div class="my-self__field">
         <label for="my-request-type" i18n="@@mySelfService.request.type">Leave type</label>
-        <select id="my-request-type" [value]="requestType()" (change)="requestType.set(+$any($event.target).value)">
+        <select id="my-request-type" [value]="requestType()" (change)="requestType.set($any($event.target).value)">
           @for (type of requestTypes; track type) {
             <option [value]="type">{{ typeLabel(type) }}</option>
           }

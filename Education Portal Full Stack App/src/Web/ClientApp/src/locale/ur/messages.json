@@ -2425,7 +2425,7 @@
     "studentAttendance.colDate": "تاریخ",
     "studentAttendance.colSection": "سیکشن",
     "studentAttendance.colStatus": "حیثیت",
-    "studentAttendance.empty": "اس مہینے کی کوئی حاضری درج نہیں",
+    "studentAttendance.empty": "ابھی تک حاضری درج نہیں ہوئی",
     "studentAttendance.emptyDescription": "حاضری یہاں اُس وقت ظاہر ہوگی جب استاد روزانہ رجسٹر محفوظ کرے گا۔",
     "studentAttendance.excused": "رخصت یافتہ",
     "studentAttendance.halfDay": "آدھا دن",
@@ -2435,8 +2435,8 @@
     "studentAttendance.nextMonth": "اگلا مہینہ",
     "studentAttendance.present": "حاضر",
     "studentAttendance.previousMonth": "پچھلا مہینہ",
-    "studentAttendance.subtitle": "مہینے کے ہر دن کی آپ کی حاضری۔",
-    "studentAttendance.tableCaption": "اس مہینے کے دن",
+    "studentAttendance.subtitle": "ہر سیکشن میں آپ کی حاضری۔",
+    "studentAttendance.tableCaption": "سیکشن کے لحاظ سے حاضری",
     "studentAttendance.title": "میری حاضری",
     "studentClubs.about": "تفصیل",
     "studentClubs.club": "کلب",
@@ -3913,7 +3913,15 @@
     "students.colStatus": "حیثیت",
     "students.genderFemale": "خاتون",
     "students.genderMale": "مرد",
-    "students.genderOther": "دیگر"
+    "students.genderOther": "دیگر",
+    "studentAttendance.percentage": "حاضری فیصد",
+    "studentDashboard.homeworkHeading": "آنے والا ہوم ورک",
+    "studentDashboard.homeworkEmpty": "جلد کوئی ہوم ورک نہیں۔",
+    "studentDashboard.handedIn": "جمع کرایا گیا",
+    "studentDashboard.toDo": "باقی ہے",
+    "studentDashboard.attendanceHeading": "سیکشن کے مطابق حاضری",
+    "studentDashboard.attendanceEmpty": "ابھی تک حاضری درج نہیں ہوئی۔",
+    "studentDashboard.resultsHeading": "شائع شدہ نتائج"
   },
   "mySelfService.attendance.heading": "میری حاضری، گزشتہ 30 دن",
   "mySelfService.attendance.empty": "گزشتہ 30 دنوں میں آپ کی کوئی حاضری درج نہیں ہے۔",
@@ -3956,7 +3964,5 @@
   "myHomework.status.needsGrading": "جانچ باقی",
   "myHomework.status.graded": "جانچ مکمل",
   "myHomework.status.open": "کھلا",
-  "myDay.filter.day": "دن",
-  "myDay.filter.examTerm": "امتحانی دور",
-  "myDay.filter.allTerms": "تمام دور"
+  "myDay.filter.day": "دن"
 }

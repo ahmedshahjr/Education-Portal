@@ -2425,7 +2425,7 @@
     "studentAttendance.colDate": "التاريخ",
     "studentAttendance.colSection": "الشعبة",
     "studentAttendance.colStatus": "الحالة",
-    "studentAttendance.empty": "لم يُسجَّل حضور هذا الشهر",
+    "studentAttendance.empty": "لم يُسجَّل حضور بعد",
     "studentAttendance.emptyDescription": "يظهر الحضور هنا بعد أن يحفظ المعلم سجل الحضور اليومي.",
     "studentAttendance.excused": "بعذر",
     "studentAttendance.halfDay": "نصف يوم",
@@ -2435,8 +2435,8 @@
     "studentAttendance.nextMonth": "الشهر التالي",
     "studentAttendance.present": "حاضر",
     "studentAttendance.previousMonth": "الشهر السابق",
-    "studentAttendance.subtitle": "حضورك في كل يوم من الشهر.",
-    "studentAttendance.tableCaption": "أيام هذا الشهر",
+    "studentAttendance.subtitle": "حضورك في كل شعبة.",
+    "studentAttendance.tableCaption": "الحضور حسب الشعبة",
     "studentAttendance.title": "حضوري",
     "studentClubs.about": "نبذة",
     "studentClubs.club": "النادي",
@@ -3913,7 +3913,15 @@
     "students.colStatus": "الحالة",
     "students.genderFemale": "أنثى",
     "students.genderMale": "ذكر",
-    "students.genderOther": "أخرى"
+    "students.genderOther": "أخرى",
+    "studentAttendance.percentage": "نسبة الحضور",
+    "studentDashboard.homeworkHeading": "الواجبات القادمة",
+    "studentDashboard.homeworkEmpty": "لا توجد واجبات مستحقة قريبا.",
+    "studentDashboard.handedIn": "تم التسليم",
+    "studentDashboard.toDo": "لم يُسلَّم",
+    "studentDashboard.attendanceHeading": "الحضور حسب الشعبة",
+    "studentDashboard.attendanceEmpty": "لم يُسجَّل حضور بعد.",
+    "studentDashboard.resultsHeading": "النتائج المنشورة"
   },
   "mySelfService.attendance.heading": "حضوري، آخر 30 يومًا",
   "mySelfService.attendance.empty": "لا يوجد سجل حضور لك خلال آخر 30 يومًا.",
@@ -3956,7 +3964,5 @@
   "myHomework.status.needsGrading": "بانتظار التصحيح",
   "myHomework.status.graded": "مصحّح",
   "myHomework.status.open": "مفتوح",
-  "myDay.filter.day": "اليوم",
-  "myDay.filter.examTerm": "فترة الامتحان",
-  "myDay.filter.allTerms": "كل الفترات"
+  "myDay.filter.day": "اليوم"
 }

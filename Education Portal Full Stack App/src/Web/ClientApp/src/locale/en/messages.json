@@ -2445,7 +2445,7 @@
     "studentAttendance.colDate": "Date",
     "studentAttendance.colSection": "Section",
     "studentAttendance.colStatus": "Status",
-    "studentAttendance.empty": "No attendance recorded this month",
+    "studentAttendance.empty": "No attendance recorded yet",
     "studentAttendance.emptyDescription": "Attendance appears here once a teacher saves the daily register.",
     "studentAttendance.excused": "Excused",
     "studentAttendance.halfDay": "Half day",
@@ -2455,8 +2455,8 @@
     "studentAttendance.nextMonth": "Next month",
     "studentAttendance.present": "Present",
     "studentAttendance.previousMonth": "Previous month",
-    "studentAttendance.subtitle": "Your attendance for each day of the month.",
-    "studentAttendance.tableCaption": "Days in this month",
+    "studentAttendance.subtitle": "Your attendance in each section.",
+    "studentAttendance.tableCaption": "Attendance by section",
     "studentAttendance.title": "My attendance",
     "studentClubs.about": "About",
     "studentClubs.club": "Club",
@@ -3929,7 +3929,15 @@
     "students.colStatus": "Status",
     "students.genderFemale": "Female",
     "students.genderMale": "Male",
-    "students.genderOther": "Other"
+    "students.genderOther": "Other",
+    "studentAttendance.percentage": "Attendance",
+    "studentDashboard.homeworkHeading": "Upcoming homework",
+    "studentDashboard.homeworkEmpty": "No homework due soon.",
+    "studentDashboard.handedIn": "Handed in",
+    "studentDashboard.toDo": "To do",
+    "studentDashboard.attendanceHeading": "Attendance by section",
+    "studentDashboard.attendanceEmpty": "No attendance recorded yet.",
+    "studentDashboard.resultsHeading": "Published results"
   },
   "mySelfService.attendance.heading": "My attendance, last 30 days",
   "mySelfService.attendance.empty": "No attendance is recorded for you in the last 30 days.",
@@ -3972,7 +3980,5 @@
   "myHomework.status.needsGrading": "Needs grading",
   "myHomework.status.graded": "Graded",
   "myHomework.status.open": "Open",
-  "myDay.filter.day": "Day",
-  "myDay.filter.examTerm": "Exam term",
-  "myDay.filter.allTerms": "All terms"
+  "myDay.filter.day": "Day"
 }
