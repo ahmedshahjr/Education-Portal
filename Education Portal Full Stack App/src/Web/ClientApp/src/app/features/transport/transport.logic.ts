@@ -46,6 +46,11 @@ export function conductorStatusText(status: DriverCompliance): string {
   return status === DriverCompliance.NoDriver ? $localize`:@@transport.conductor.none:No conductor set` : driverStatusText(status);
 }
 
+/** A seat's state in words: active while it is open, ended once it has been closed (EDP-71). */
+export function seatStateText(active: boolean): string {
+  return active ? $localize`:@@transport.seat.active:Active` : $localize`:@@transport.seat.ended:Ended`;
+}
+
 export function driverStatusText(status: DriverCompliance): string {
   switch (status) {
     case DriverCompliance.NoDriver:
