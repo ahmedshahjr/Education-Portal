@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PaymentMethod } from '../../web-api-client';
 import { FeeReceiptsPage } from './fee-receipts.page';
 import { REVERSAL_REASON_MAX_LENGTH } from './fee-receipts.logic';
 
@@ -38,6 +39,34 @@ describe('FeeReceiptsPage (integration)', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('asks the server for the receipts of the chosen payment mode and section', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')).flush(json([])));
+
+    fixture.componentInstance.selectMethod(PaymentMethod.Cash);
+    fixture.componentInstance.sectionFilter.setValue('A');
+    fixture.componentInstance.selectSection();
+
+    // Each filter reloads the list, so flush every open receipts request; the last one carries both filters.
+    const requests = http.match((r) => r.url.startsWith('/api/FeeReceipts'));
+    requests.forEach((r) => r.flush(json([])));
+    expect(requests.at(-1)?.request.urlWithParams).toContain('Method=Cash');
+    expect(requests.at(-1)?.request.urlWithParams).toContain('Section=A');
+  });
+
+  it('refuses a section name longer than the server limit before any request is sent', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')).flush(json([])));
+
+    fixture.componentInstance.sectionFilter.setValue('x'.repeat(51));
+    fixture.componentInstance.selectSection();
+
+    expect(fixture.componentInstance.sectionFilter.invalid).toBe(true);
+    http.expectNone((r) => r.urlWithParams.includes('Section='));
+  });
 
   it('shows reversed receipts as reversed and offers only the active ones to reverse', async () => {
     fixture.detectChanges();
