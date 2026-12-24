@@ -228,6 +228,8 @@ describe('MyTeachingDayPage', () => {
       expect(element.textContent).toContain('My leave balance');
       expect(element.textContent).toContain('17');
     });
+    // The homeroom leave card asks for its requests too.
+    http.match((r) => r.url === '/api/StudentLeaveRequests/homeroom').forEach((r) => r.flush(new Blob(['[]'], { type: 'application/json' })));
     http.verify();
   });
 
@@ -236,6 +238,8 @@ describe('MyTeachingDayPage', () => {
     http.expectOne((r) => r.url.startsWith('/api/TeacherPortal/my-day')).flush(json([]));
 
     expect(http.match((r) => r.url.startsWith('/api/Leave/my-balance'))).toHaveLength(0);
+    // The homeroom leave card asks for its requests too.
+    http.match((r) => r.url === '/api/StudentLeaveRequests/homeroom').forEach((r) => r.flush(new Blob(['[]'], { type: 'application/json' })));
     http.verify();
   });
 
