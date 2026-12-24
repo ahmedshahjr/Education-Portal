@@ -201,6 +201,9 @@ describe('DashboardKpisComponent', () => {
 
     const attendance = showOneCard('Principal', { key: 'attendance-rate', module: 'Attendance', value: 67, byCampus: [] }, false);
     expect(attendance).toEqual({ label: 'Attendance today (%)', drill: '/attendance' });
+
+    const staffAttendance = showOneCard('HrManager', { key: 'staff-attendance-rate', module: 'HrPayroll', value: 90, byCampus: [] }, false);
+    expect(staffAttendance).toEqual({ label: 'Staff attendance today (%)', drill: '/staff-attendance' });
   });
 
   it('asks the server for the chosen card set and shows only that set', async () => {

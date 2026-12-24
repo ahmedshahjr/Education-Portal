@@ -148,6 +148,8 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.todaysAbsences:Absences today`;
       case 'attendance-rate':
         return $localize`:@@dashboard.kpi.attendanceRate:Attendance today (%)`;
+      case 'staff-attendance-rate':
+        return $localize`:@@dashboard.kpi.staffAttendanceRate:Staff attendance today (%)`;
       default:
         return '';
     }
@@ -202,6 +204,8 @@ export class DashboardKpisComponent {
       case 'todays-absences':
       case 'attendance-rate':
         return '/attendance';
+      case 'staff-attendance-rate':
+        return '/staff-attendance';
       case 'open-enquiries':
         return '/admissions';
       default:

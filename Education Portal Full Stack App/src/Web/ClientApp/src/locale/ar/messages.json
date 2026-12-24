@@ -715,6 +715,7 @@
     "dashboard.kpi.feesBilled": "الرسوم المفوترة",
     "dashboard.kpi.cashBankPosition": "النقد والرصيد البنكي",
     "dashboard.kpi.profitAndLoss": "الربح للفترة",
+    "dashboard.kpi.staffAttendanceRate": "حضور الموظفين اليوم (%)",
     "dashboard.kpi.attendanceRate": "الحضور اليوم (%)",
     "dashboard.kpi.periodFrom": "من",
     "dashboard.kpi.periodTo": "إلى",
