@@ -73,14 +73,6 @@
           </div>
           <app-data-table [data]="wardens()" [columns]="wardenColumns" />
         </section>
-
-        <section class="hostel__section" aria-labelledby="hostel-wardens">
-          <div class="hostel__heading">
-            <h2 id="hostel-wardens" i18n="@@hostel.wardensHeading">Wardens of {{ building.name }}</h2>
-            <button mat-flat-button type="button" (click)="openWardenDialog()" i18n="@@hostel.addWarden">Name a warden</button>
-          </div>
-          <app-data-table [data]="wardens()" [columns]="wardenColumns" />
-        </section>
       }
     }
   </mat-card-content>

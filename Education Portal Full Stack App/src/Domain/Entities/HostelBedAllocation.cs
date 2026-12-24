@@ -1,5 +1,7 @@
 using EducationPortal.Domain.Common;
 
+using EducationPortal.Domain.Enums;
+
 namespace EducationPortal.Domain.Entities;
 
 /// <summary>
@@ -34,7 +36,7 @@ public class HostelBedAllocation : BaseAuditableEntity, ITenantOwned
     }
 
     /// <summary>Closes the bed on the given day. A bed closes once, and not before it started.</summary>
-    public void End(DateOnly endedOn)
+    public void End(DateOnly endedOn, HostelBedEndReason reason)
     {
         if (EndedOn is not null)
         {
@@ -47,6 +49,7 @@ public class HostelBedAllocation : BaseAuditableEntity, ITenantOwned
         }
 
         EndedOn = endedOn;
+        EndReason = reason;
     }
 
     public bool IsActive => EndedOn is null;
@@ -62,4 +65,7 @@ public class HostelBedAllocation : BaseAuditableEntity, ITenantOwned
     public DateOnly StartedOn { get; private set; }
 
     public DateOnly? EndedOn { get; private set; }
+
+    /// <summary>Why the bed ended. Null while the bed is open, and for beds that ended before the reason was recorded.</summary>
+    public HostelBedEndReason? EndReason { get; private set; }
 }

@@ -220,6 +220,17 @@
           </div>
         </form>
       } @else {
+        @if (householdPreview(); as preview) {
+          <div class="mm-adm__hint" role="status">
+            @if (preview.matchedHouseholdCount === 0) {
+              <p i18n="@@admissions.householdNone">No sibling has this guardian phone, so no household is linked.</p>
+            } @else if (preview.matchedHouseholdCount === 1) {
+              <p i18n="@@admissions.householdOne">The child joins household {{ preview.householdCode }}, which already has {{ preview.childrenInHousehold }} child(ren) in it.</p>
+            } @else {
+              <p i18n="@@admissions.householdMany">{{ preview.matchedHouseholdCount }} households match this guardian phone. The child is not linked automatically; link it by hand afterwards.</p>
+            }
+          </div>
+        }
         <form class="mm-adm__form" [formGroup]="enrolForm" (ngSubmit)="enrol()" novalidate>
           <mat-form-field appearance="outline">
             <mat-label i18n="@@admissions.enrolEnquiry">Enquiry</mat-label>
