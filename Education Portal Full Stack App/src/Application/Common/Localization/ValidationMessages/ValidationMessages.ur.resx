@@ -1081,4 +1081,16 @@
   <data name="ProvisionalDeadlineInPast" xml:space="preserve">
     <value>عارضی آخری تاریخ مستقبل کی تاریخ ہونی چاہیے۔</value>
   </data>
+  <data name="HostelStudentNotBoarding" xml:space="preserve">
+    <value>اجازت نامہ صرف بورڈنگ کے طالب علم کے لیے بن سکتا ہے۔</value>
+  </data>
+  <data name="HostelOutPassConsentRequired" xml:space="preserve">
+    <value>طالب علم کے باہر جانے سے پہلے سرپرست کی رضامندی درج کرنا ضروری ہے۔</value>
+  </data>
+  <data name="HostelOutPassNotRequested" xml:space="preserve">
+    <value>صرف درخواست شدہ اجازت نامہ منظور کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="HostelOutPassNotAuthorized" xml:space="preserve">
+    <value>صرف منظور شدہ اجازت نامہ بند کیا جا سکتا ہے۔</value>
+  </data>
 </root>

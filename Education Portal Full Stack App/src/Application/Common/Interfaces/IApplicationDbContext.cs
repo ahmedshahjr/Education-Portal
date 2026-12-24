@@ -132,6 +132,8 @@ public interface IApplicationDbContext
 
     DbSet<HostelBedAllocation> HostelBedAllocations { get; }
 
+    DbSet<HostelOutPass> HostelOutPasses { get; }
+
     DbSet<HostelBuildingWarden> HostelBuildingWardens { get; }
 
     DbSet<Assignment> Assignments { get; }
