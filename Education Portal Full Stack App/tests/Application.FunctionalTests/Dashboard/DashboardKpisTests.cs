@@ -176,11 +176,30 @@ public class DashboardKpisTests : TestBase
 
         var accountant = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
         accountant.Cards.ShouldBeEmpty();
-        accountant.MoneyCards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.FeesCollectedKey]);
+        accountant.MoneyCards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.FeesCollectedKey, GetDashboardKpisQueryHandler.DefaultersKey]);
 
         var all = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
         all.Cards.Count.ShouldBe(5);
-        all.MoneyCards.Count.ShouldBe(1);
+        all.MoneyCards.Count.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task ShouldTotalTheBalanceMoreThan60DaysOverdueInTheAccountantsView()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Defaulters Card", "defaulters-card.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Sana", "Iqbal", "+15555550805", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+
+        var before = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        var defaultersBefore = before.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.DefaultersKey);
+        defaultersBefore.Module.ShouldBe(ModuleCode.Fees);
+        defaultersBefore.Totals.ShouldHaveSingleItem().CurrencyCode.ShouldBe("AED");
+        defaultersBefore.Totals.Single().Amount.ShouldBe(1000m);
+
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+
+        var after = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        after.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.DefaultersKey).Totals.Single().Amount.ShouldBe(600m);
     }
 
     [Test]

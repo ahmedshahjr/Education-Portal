@@ -106,6 +106,8 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.activeStaff:Active staff`;
       case 'fees-collected':
         return $localize`:@@dashboard.kpi.feesCollected:Fees collected`;
+      case 'fees-overdue':
+        return $localize`:@@dashboard.kpi.defaulters61Plus:Fees over 60 days overdue`;
       case 'open-enquiries':
         return $localize`:@@dashboard.kpi.openEnquiries:Open enquiries`;
       case 'teaching-staff':
@@ -157,6 +159,8 @@ export class DashboardKpisComponent {
         return '/staff';
       case 'fees-collected':
         return '/fees/receipts';
+      case 'fees-overdue':
+        return '/fees/aging';
       case 'pending-leaves':
         return '/staff-leave';
       case 'active-enrolments':
