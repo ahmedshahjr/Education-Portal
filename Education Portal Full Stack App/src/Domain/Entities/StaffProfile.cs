@@ -56,7 +56,8 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         string highestQualification,
         int maxWeeklyPeriods,
         bool substituteEligible,
-        IEnumerable<ClassLevel>? eligibleGradeLevels = null)
+        IEnumerable<ClassLevel>? eligibleGradeLevels = null,
+        IEnumerable<TeachingSubject>? subjectSpecialisations = null)
     {
         var profile = Create(schoolId, userDetailsId, campusId, employeeCode, StaffTrack.Teaching, contractType, dateOfBirth, joiningDate, today);
         ArgumentException.ThrowIfNullOrWhiteSpace(highestQualification);
@@ -68,6 +69,7 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         profile.MaxWeeklyPeriods = maxWeeklyPeriods;
         profile.SubstituteEligible = substituteEligible;
         profile.SetEligibleGradeLevels(eligibleGradeLevels ?? []);
+        profile.SetSubjectSpecialisations(subjectSpecialisations ?? []);
         return profile;
     }
 
@@ -93,6 +95,30 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
 
         _eligibleGradeLevels.Clear();
         _eligibleGradeLevels.AddRange(list);
+    }
+
+    /// <summary>Replaces the subject specialisations of a teaching profile. Each subject may appear once and must be a catalogue subject.</summary>
+    public void SetSubjectSpecialisations(IEnumerable<TeachingSubject> subjects)
+    {
+        ArgumentNullException.ThrowIfNull(subjects);
+        if (Track != StaffTrack.Teaching)
+        {
+            throw new InvalidOperationException("Only a teaching profile has subject specialisations.");
+        }
+
+        var list = subjects.ToList();
+        if (list.Distinct().Count() != list.Count)
+        {
+            throw new ArgumentException("A subject can be listed only once.", nameof(subjects));
+        }
+
+        foreach (var subject in list)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(Enum.IsDefined(subject), true, nameof(subjects));
+        }
+
+        _subjectSpecialisations.Clear();
+        _subjectSpecialisations.AddRange(list);
     }
 
     /// <summary>Creates a non-teaching profile. The person must be at least 18 on <paramref name="today"/>.</summary>
@@ -186,6 +212,11 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
     public bool? SubstituteEligible { get; private set; }
 
     private readonly List<ClassLevel> _eligibleGradeLevels = [];
+
+    private readonly List<TeachingSubject> _subjectSpecialisations = [];
+
+    /// <summary>The subjects a teacher specialises in (teaching profiles only; each subject once).</summary>
+    public IReadOnlyList<TeachingSubject> SubjectSpecialisations => _subjectSpecialisations.AsReadOnly();
 
     /// <summary>The grade levels a teacher may be assigned to (teaching profiles only; each level once).</summary>
     public IReadOnlyList<ClassLevel> EligibleGradeLevels => _eligibleGradeLevels.AsReadOnly();

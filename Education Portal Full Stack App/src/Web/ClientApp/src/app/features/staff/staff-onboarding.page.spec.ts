@@ -98,6 +98,7 @@ describe('StaffOnboardingPage', () => {
       maxWeeklyPeriods: 24,
       substituteEligible: true,
       eligibleGradeLevels: ['Prep', 'Class1'] as never,
+      subjectSpecialisations: ['Physics', 'Mathematics'] as never,
     });
 
     fixture.componentInstance.save();
@@ -105,6 +106,7 @@ describe('StaffOnboardingPage', () => {
     const request = http.expectOne((r) => r.method === 'POST' && r.url === '/api/StaffProfiles');
     const body = JSON.parse(request.request.body as string) as Record<string, unknown>;
     expect(body['eligibleGradeLevels']).toEqual(['Prep', 'Class1']);
+    expect(body['subjectSpecialisations']).toEqual(['Physics', 'Mathematics']);
     request.flush(json('staff-1'));
   });
 });

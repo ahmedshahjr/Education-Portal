@@ -25,10 +25,10 @@ public class HouseholdsController(
 {
     [HttpGet]
     [EndpointSummary("List the households")]
-    [EndpointDescription("Returns the school's households with the primary guardian (the first with legal custody), their phone and the number of linked students. Optional search (code, guardian name or phone) and multiSiblingsOnly. Needs the Students module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<HouseholdListItemDto>>> GetHouseholds([FromQuery] string? search, [FromQuery] bool multiSiblingsOnly, CancellationToken cancellationToken)
+    [EndpointDescription("Returns the school's households with the primary guardian (the first with legal custody), their phone and the number of linked students. Optional search (code, guardian name or phone, or student name), multiSiblingsOnly, and campusId for the households with a student on that campus. Needs the Students module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HouseholdListItemDto>>> GetHouseholds([FromQuery] string? search, [FromQuery] bool multiSiblingsOnly, [FromQuery] Guid? campusId, CancellationToken cancellationToken)
     {
-        var query = new GetHouseholdsQuery { Search = search, MultiSiblingsOnly = multiSiblingsOnly };
+        var query = new GetHouseholdsQuery { Search = search, MultiSiblingsOnly = multiSiblingsOnly, CampusId = campusId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getHouseholds.Handle(query, cancellationToken));
     }

@@ -11,11 +11,11 @@ import { provideNativeDateAdapter } from '@angular/material/core';
 import { RouterLink } from '@angular/router';
 import { CampusFilterComponent, CampusOption } from '../../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../../shared/components/campus-filter/load-campus-options';
-import { CampusesClient, DashboardKpisDto, KpiCardDto, KpiMoneyCardDto } from '../../../web-api-client';
+import { AcademicYearDto, AcademicYearsClient, CampusesClient, DashboardKpisDto, KpiCardDto, KpiMoneyCardDto } from '../../../web-api-client';
 import { DashboardKpisApi, DashboardViewName } from './dashboard-kpis.api';
 import { kpiCardsToCsv, kpiRows } from './kpi-csv';
 import { kpiRowsToPdf } from './kpi-pdf';
-import { dateKey } from '../../academic-calendar/academic-calendar.logic';
+import { dateKey, fromApiDate } from '../../academic-calendar/academic-calendar.logic';
 
 /**
  * The live KPI cards of the school dashboard (EDP-50). The server decides which cards the user may see and filters every number
@@ -33,6 +33,7 @@ import { dateKey } from '../../academic-calendar/academic-calendar.logic';
 export class DashboardKpisComponent {
   private readonly dashboard = inject(DashboardKpisApi);
   private readonly campusesClient = inject(CampusesClient);
+  private readonly yearsClient = inject(AcademicYearsClient);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly cards = signal<KpiCardDto[] | null>(null);
@@ -42,6 +43,8 @@ export class DashboardKpisComponent {
   protected readonly selectedCampus = signal<string | null>(null);
   protected readonly from = signal<Date | null>(null);
   protected readonly to = signal<Date | null>(null);
+  protected readonly years = signal<readonly AcademicYearDto[]>([]);
+  protected readonly selectedYear = signal<string | null>(null);
   protected readonly view = signal<DashboardViewName>('All');
   protected readonly viewOptions: readonly DashboardViewName[] = ['All', 'Principal', 'Accountant', 'HrManager', 'AcademicCoordinator', 'Admissions'];
 
@@ -57,6 +60,22 @@ export class DashboardKpisComponent {
   constructor() {
     this.load();
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.choose(id));
+    this.yearsClient
+      .getAcademicYears(undefined)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (years) => this.years.set(years), error: () => this.years.set([]) });
+  }
+
+  /** Sets the period to an academic year's first and last day, or clears the period for `null`. */
+  protected chooseYear(yearId: string | null): void {
+    const year = this.years().find((y) => y.id === yearId);
+    if (!year) {
+      this.choosePeriod(null, null);
+      this.selectedYear.set(null);
+      return;
+    }
+    this.choosePeriod(fromApiDate(year.startDate), fromApiDate(year.endDate));
+    this.selectedYear.set(yearId);
   }
 
   /** Filters every card to one campus, or to all campuses for `null`. */
@@ -73,6 +92,7 @@ export class DashboardKpisComponent {
 
   /** Sets the first and last day of the period and reloads the cards. An incomplete or reversed period is not sent. */
   protected choosePeriod(from: Date | null, to: Date | null): void {
+    this.selectedYear.set(null);
     this.from.set(from);
     this.to.set(to);
     if (this.periodValid()) {
@@ -110,6 +130,10 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.defaulters61Plus:Fees over 60 days overdue`;
       case 'fees-billed':
         return $localize`:@@dashboard.kpi.feesBilled:Fees billed`;
+      case 'cash-bank-position':
+        return $localize`:@@dashboard.kpi.cashBankPosition:Cash and bank position`;
+      case 'profit-and-loss':
+        return $localize`:@@dashboard.kpi.profitAndLoss:Profit for the period`;
       case 'open-enquiries':
         return $localize`:@@dashboard.kpi.openEnquiries:Open enquiries`;
       case 'teaching-staff':
@@ -167,6 +191,10 @@ export class DashboardKpisComponent {
         return '/fees/aging';
       case 'fees-billed':
         return '/fees/invoices';
+      case 'cash-bank-position':
+        return '/bank-reconciliation';
+      case 'profit-and-loss':
+        return '/financial-reports';
       case 'pending-leaves':
         return '/staff-leave';
       case 'active-enrolments':

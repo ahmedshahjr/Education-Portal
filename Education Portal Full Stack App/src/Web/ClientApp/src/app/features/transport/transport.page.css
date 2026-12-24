@@ -31,3 +31,14 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+.transport__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-end: 8px;
+}
+
+.transport__filter {
+  min-inline-size: 200px;
+}

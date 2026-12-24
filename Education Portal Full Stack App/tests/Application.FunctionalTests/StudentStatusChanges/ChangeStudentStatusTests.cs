@@ -29,7 +29,7 @@ namespace EducationPortal.Application.FunctionalTests.StudentStatusChanges;
 /// </summary>
 public class ChangeStudentStatusTests : TestBase
 {
-    private static readonly DateOnly Admitted = new(2026, 4, 1);
+    internal static readonly DateOnly Admitted = new(2026, 4, 1);
 
     [Test]
     public async Task ShouldSuspendAndReinstateAStudentAndKeepTheHistory()
@@ -166,7 +166,7 @@ public class ChangeStudentStatusTests : TestBase
         left.TransferCertificateNumber.ShouldNotBeNull();
     }
 
-    private static ChangeStudentStatusCommand Change(Guid student, StudentStatus status, string reason, DateOnly? effective = null) =>
+    internal static ChangeStudentStatusCommand Change(Guid student, StudentStatus status, string reason, DateOnly? effective = null) =>
         new() { StudentId = student, Status = status, Reason = reason, EffectiveDate = effective ?? Admitted.AddDays(30) };
 
     private static async Task<StudentStatus> ProfileStatusAsync(int schoolId, Guid student)
@@ -190,7 +190,7 @@ public class ChangeStudentStatusTests : TestBase
             .ToListAsync();
     }
 
-    private static async Task<Guid> AdmitAndEnrolAsync(Guid offering, string firstName, string lastName)
+    internal static async Task<Guid> AdmitAndEnrolAsync(Guid offering, string firstName, string lastName)
     {
         var student = await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
         {
@@ -210,7 +210,7 @@ public class ChangeStudentStatusTests : TestBase
         return student;
     }
 
-    private static async Task<Guid> ClassOfferingAsync(Guid campus) =>
+    internal static async Task<Guid> ClassOfferingAsync(Guid campus) =>
         await TestApp.SendAsync<Guid>(new CreateClassOfferingCommand
         {
             CampusId = campus,
@@ -224,7 +224,7 @@ public class ChangeStudentStatusTests : TestBase
             ShowFee = true,
         });
 
-    private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
+    internal static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.AcademicSetup]);
@@ -232,7 +232,7 @@ public class ChangeStudentStatusTests : TestBase
         return school;
     }
 
-    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
+    internal static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
@@ -240,7 +240,7 @@ public class ChangeStudentStatusTests : TestBase
         return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
     }
 
-    private static async Task GiveRightsAsync(int schoolId, string userId, ModuleCode code, bool view, bool edit, bool approve, bool assignMainCampus)
+    internal static async Task GiveRightsAsync(int schoolId, string userId, ModuleCode code, bool view, bool edit, bool approve, bool assignMainCampus)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));

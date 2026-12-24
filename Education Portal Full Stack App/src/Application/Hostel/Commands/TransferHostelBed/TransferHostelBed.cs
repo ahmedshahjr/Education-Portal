@@ -84,6 +84,8 @@ public class TransferHostelBedCommandHandler
         }
 
         await HostelBeds.EnsureEligibleAsync(_context, profile, target.CampusId, cancellationToken);
+        var targetBuilding = await _context.HostelBuildings.FirstAsync(b => b.Id == target.BuildingId, cancellationToken);
+        HostelBeds.EnsureGenderAllowed(profile, targetBuilding.GenderPolicy);
 
         return await _context.ExecuteInTransactionAsync(async ct =>
         {

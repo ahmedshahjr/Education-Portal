@@ -265,6 +265,16 @@
   </mat-card-content>
 </mat-card>
 
+<ng-template #lockSavedAction let-row>
+  @if (!row.locked) {
+    <button mat-button type="button" (click)="$event.stopPropagation(); lockRow(row)" i18n="@@attendance.lockRow">Lock</button>
+  }
+</ng-template>
+
+<ng-template #auditSavedAction let-row>
+  <button mat-button type="button" (click)="$event.stopPropagation(); viewAudit(row)" i18n="@@attendance.viewAudit">View audit</button>
+</ng-template>
+
 <ng-template #openSavedAction let-row>
   <button mat-stroked-button type="button" (click)="$event.stopPropagation(); openListed(row)" i18n="@@attendance.openRow">Open</button>
 </ng-template>

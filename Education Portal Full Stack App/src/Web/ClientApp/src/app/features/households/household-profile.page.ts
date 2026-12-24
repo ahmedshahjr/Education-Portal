@@ -79,6 +79,10 @@ export class HouseholdProfilePage implements OnInit {
   protected readonly siblingColumns = computed<DataTableColumn<HouseholdSiblingDto>[]>(() => [
     { key: 'name', header: $localize`:@@households.sColName:Name`, valueFn: (s) => `${s.firstName} ${s.lastName}` },
     { key: 'classApplied', header: $localize`:@@households.sColClass:Class applied`, valueFn: (s) => s.classApplied },
+    { key: 'currentLevel', header: $localize`:@@households.sColLevel:Current class`, valueFn: (s) => String(s.currentLevel ?? '') },
+    { key: 'section', header: $localize`:@@households.sColSection:Section`, valueFn: (s) => s.section ?? '' },
+    { key: 'status', header: $localize`:@@households.sColStatus:Status`, valueFn: (s) => String(s.status) },
+    { key: 'campuses', header: $localize`:@@households.sColCampuses:Campuses`, sortable: false, valueFn: (s) => s.campuses.join(', ') },
     { key: 'find', header: $localize`:@@households.sColFind:Siblings`, sortable: false, valueFn: () => '', cell: this.findCell() },
   ]);
 

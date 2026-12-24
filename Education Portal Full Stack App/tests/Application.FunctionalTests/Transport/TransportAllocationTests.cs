@@ -251,6 +251,53 @@ public class TransportAllocationTests : TestBase
         other.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    [Test]
+    public async Task ShouldListStudentSeatsFilteredByRouteVehicleAndState()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Transport, ModuleCode.Students, ModuleCode.AcademicSetup]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+
+        var vehicle = await CreateAsync(admin, "/api/Transport/vehicles", new
+        {
+            campusId = campus,
+            plateNumber = "LST-100",
+            seatCapacity = 4,
+            fitnessExpiry = "2027-06-30",
+            insuranceExpiry = "2027-03-31",
+        });
+        var route = await CreateAsync(admin, "/api/Transport/routes", new { campusId = campus, name = "Listing loop" });
+        var otherRoute = await CreateAsync(admin, "/api/Transport/routes", new { campusId = campus, name = "Empty loop" });
+        var stop = await CreateAsync(admin, $"/api/Transport/routes/{route}/stops", new { name = "Gate", pickupTime = "07:10:00", sequence = 1, monthlyFee = 150 });
+        (await admin.PutAsync($"/api/Transport/routes/{route}/vehicle", new { vehicleId = vehicle })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var active = await CreateStudentOnCampusAsync(admin, campus, "Hira", "Malik");
+        var ended = await CreateStudentOnCampusAsync(admin, campus, "Omar", "Qureshi");
+        await CreateAsync(admin, $"/api/Transport/routes/{route}/allocations", new { stopId = stop, studentId = active });
+        var endedSeat = await CreateAsync(admin, $"/api/Transport/routes/{route}/allocations", new { stopId = stop, studentId = ended });
+        (await admin.DeleteAsync($"/api/Transport/routes/{route}/allocations/{endedSeat}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        static int CountOf(JsonElement list) => list.GetArrayLength();
+        var all = await ReadJsonAsync(admin, $"/api/Transport/allocations?campusId={campus}");
+        CountOf(all).ShouldBe(2);
+
+        var activeOnly = await ReadJsonAsync(admin, $"/api/Transport/allocations?campusId={campus}&state=Active");
+        CountOf(activeOnly).ShouldBe(1);
+        activeOnly[0].GetProperty("isActive").GetBoolean().ShouldBeTrue();
+        activeOnly[0].GetProperty("studentName").GetString().ShouldBe("Hira Malik");
+        activeOnly[0].GetProperty("monthlyFee").GetDecimal().ShouldBe(150m);
+
+        var endedOnly = await ReadJsonAsync(admin, $"/api/Transport/allocations?campusId={campus}&state=Ended");
+        CountOf(endedOnly).ShouldBe(1);
+        endedOnly[0].GetProperty("isActive").GetBoolean().ShouldBeFalse();
+
+        CountOf(await ReadJsonAsync(admin, $"/api/Transport/allocations?campusId={campus}&routeId={route}")).ShouldBe(2);
+        CountOf(await ReadJsonAsync(admin, $"/api/Transport/allocations?campusId={campus}&routeId={otherRoute}")).ShouldBe(0);
+        CountOf(await ReadJsonAsync(admin, $"/api/Transport/allocations?campusId={campus}&vehicleId={vehicle}")).ShouldBe(2);
+    }
+
     private static Task<HttpResponseMessage> CreateAllocationAsync(HttpSession admin, Guid route, Guid stop, Guid student) =>
         admin.PostAsync($"/api/Transport/routes/{route}/allocations", new { stopId = stop, studentId = student });
 

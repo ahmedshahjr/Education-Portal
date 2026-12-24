@@ -672,6 +672,9 @@
   <data name="StudentStatusItemsOutstanding" xml:space="preserve">
     <value>لا يمكن لطالب لديه كتاب من المكتبة أو أصل مدرسي لم يُعَد أن يغادر. يُرجى إعادته أولاً.</value>
   </data>
+  <data name="StudentStatusFeesOutstanding" xml:space="preserve">
+    <value>لا يمكن أن يغادر الطالب وعليه رسوم غير مسددة. سدِّد الرصيد أولاً.</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>لا يمكن نقل الطالب إلى هذه الحالة.</value>
   </data>
@@ -836,6 +839,9 @@
   </data>
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>يجب تحديد دولة للمدرسة قبل تحديد الرسوم.</value>
+  </data>
+  <data name="StaffCheckTimeRequired" xml:space="preserve">
+    <value>أدخل وقت حضور أو وقت انصراف.</value>
   </data>
   <data name="AttendanceDateInFuture" xml:space="preserve">
     <value>لا يمكن تسجيل الحضور لتاريخ في المستقبل.</value>
@@ -1030,6 +1036,18 @@
   <data name="HostelRoomNumberTaken" xml:space="preserve">
     <value>يوجد في هذا المبنى غرفة بهذا الرقم بالفعل.</value>
   </data>
+  <data name="HostelBuildingHasBoarders" xml:space="preserve">
+    <value>لا يمكن حذف المبنى لأن غرفه بها نزلاء.</value>
+  </data>
+  <data name="HostelRoomHasBoarders" xml:space="preserve">
+    <value>لا يمكن حذف الغرفة لأن بها نزلاء أو تخصيصات أسرّة سابقة.</value>
+  </data>
+  <data name="HostelCapacityBelowOccupied" xml:space="preserve">
+    <value>لا يمكن أن تكون سعة الأسرّة أقل من الأسرّة المستخدمة.</value>
+  </data>
+  <data name="HostelGenderNotAllowed" xml:space="preserve">
+    <value>جنس الطالب لا يطابق سياسة الجنس في المبنى.</value>
+  </data>
   <data name="HostelRoomFull" xml:space="preserve">
     <value>لا يوجد سرير شاغر في الغرفة.</value>
   </data>
@@ -1062,5 +1080,8 @@
   </data>
   <data name="ProvisionalDeadlineInPast" xml:space="preserve">
     <value>يجب أن يكون الموعد النهائي المؤقت تاريخًا مستقبلاً.</value>
+  </data>
+  <data name="StaffAttendanceRangeTooLong" xml:space="preserve">
+    <value>يجب ألا تتجاوز الفترة 62 يومًا.</value>
   </data>
 </root>

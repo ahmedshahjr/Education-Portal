@@ -1,3 +1,7 @@
+using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
+using EducationPortal.Application.Accounting.Commands.PostFeeReceiptPostings;
+using EducationPortal.Application.Accounting.Commands.PostJournalVoucher;
+using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
 using EducationPortal.Application.FunctionalTests.Attendance;
@@ -14,6 +18,9 @@ using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace EducationPortal.Application.FunctionalTests.Dashboard;
@@ -165,6 +172,71 @@ public class DashboardKpisTests : TestBase
     }
 
     [Test]
+    public async Task ShouldShowTheCashPositionFromThePostedLedgerAndTheProfitForThePeriod()
+    {
+        var (school, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Ledger Cards", "ledger-cards.localhost");
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await CollectFeePaymentTests.AdmitAsync("Omar", "Javed", "+15555550810", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+        var receipts = await TestApp.SendAsync<PostFeeReceiptPostingsResult>(new PostFeeReceiptPostingsCommand { Now = DateTimeOffset.UtcNow });
+        receipts.Posted.ShouldBe(1);
+
+        // Tuition of 500 earned and 200 spent in April, both posted to the ledger: the cash is 400 + 500 - 200.
+        await PostAsync(campus, new DateOnly(2026, 4, 10), "Tuition", [Line(await PublicIdAsync(school.Id, "1101"), debit: 500), Line(await PublicIdAsync(school.Id, "4101"), credit: 500)]);
+        await PostAsync(campus, new DateOnly(2026, 4, 12), "Supplies", [Line(await PublicIdAsync(school.Id, "5101"), debit: 200), Line(await PublicIdAsync(school.Id, "1101"), credit: 200)]);
+
+        await TestApp.RunAsUserAsync(school.Id, "accountant@ledger-cards.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var dto = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant, FromDate = new DateOnly(2026, 4, 1), ToDate = new DateOnly(2026, 4, 30) });
+
+        dto.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.ProfitAndLossKey).Totals.Single().Amount.ShouldBe(300m);
+
+        // The cash position is the balance at the end of the chosen period, or today when no end is given: the receipt is dated
+        // today, so it is counted only without an end date.
+        var cash = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        cash.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.CashBankKey).Totals.Single().Amount.ShouldBe(700m);
+
+        var otherMonth = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { FromDate = new DateOnly(2026, 5, 1), ToDate = new DateOnly(2026, 5, 31) });
+        otherMonth.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.ProfitAndLossKey).Totals.Single().Amount.ShouldBe(0m);
+    }
+
+    [Test]
+    public async Task ShouldLeaveTheCashAndProfitCardsOutForAUserWithoutTheAccountingViewRight()
+    {
+        var (school, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Ledger Denied", "ledger-denied.localhost");
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await PostAsync(campus, new DateOnly(2026, 4, 10), "Tuition", [Line(await PublicIdAsync(school.Id, "1101"), debit: 500), Line(await PublicIdAsync(school.Id, "4101"), credit: 500)]);
+
+        await TestApp.RunAsUserAsync(school.Id, "clerk@ledger-denied.localhost", TestApp.AdministratorPassword, []);
+        var dto = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+
+        dto.MoneyCards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.CashBankKey);
+        dto.MoneyCards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.ProfitAndLossKey);
+    }
+
+    private static async Task PostAsync(Guid campus, DateOnly date, string narration, IReadOnlyList<JournalLineInput> lines)
+    {
+        await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = date,
+            Narration = narration,
+            Lines = lines,
+        });
+    }
+
+    private static JournalLineInput Line(Guid account, decimal debit = 0, decimal credit = 0) => new(account, debit, credit);
+
+    private static async Task<Guid> PublicIdAsync(int schoolId, string code)
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.LedgerAccounts.Where(a => a.SchoolId == schoolId && a.Code == code).Select(a => a.PublicId).SingleAsync();
+    }
+
+    [Test]
     public async Task ShouldShowOnlyTheCardsOfTheChosenViewAndNeverWiderThanTheRights()
     {
         var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Dashboard Views", "dashboard-views.localhost");
@@ -178,11 +250,11 @@ public class DashboardKpisTests : TestBase
 
         var accountant = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
         accountant.Cards.ShouldBeEmpty();
-        accountant.MoneyCards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.FeesCollectedKey, GetDashboardKpisQueryHandler.DefaultersKey, GetDashboardKpisQueryHandler.FeesBilledKey]);
+        accountant.MoneyCards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.FeesCollectedKey, GetDashboardKpisQueryHandler.DefaultersKey, GetDashboardKpisQueryHandler.FeesBilledKey, GetDashboardKpisQueryHandler.CashBankKey, GetDashboardKpisQueryHandler.ProfitAndLossKey]);
 
         var all = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
         all.Cards.Count.ShouldBe(5);
-        all.MoneyCards.Count.ShouldBe(3);
+        all.MoneyCards.Count.ShouldBe(5);
     }
 
     [Test]

@@ -672,6 +672,9 @@
   <data name="StudentStatusItemsOutstanding" xml:space="preserve">
     <value>جس طالب علم کے پاس لائبریری کی کتاب یا اسکول کا اثاثہ ابھی موجود ہے وہ منتقل یا خارج نہیں ہو سکتا۔ پہلے واپس کروائیں۔</value>
   </data>
+  <data name="StudentStatusFeesOutstanding" xml:space="preserve">
+    <value>جس طالب علم کی فیس باقی ہے وہ اسکول نہیں چھوڑ سکتا۔ پہلے فیس کا بقایا ادا کریں۔</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>طالب علم کو اس حیثیت میں منتقل نہیں کیا جا سکتا۔</value>
   </data>
@@ -836,6 +839,9 @@
   </data>
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>فیس مقرر کرنے سے پہلے اسکول کا ملک منتخب کرنا ضروری ہے۔</value>
+  </data>
+  <data name="StaffCheckTimeRequired" xml:space="preserve">
+    <value>حاضری یا روانگی کا وقت درج کریں۔</value>
   </data>
   <data name="AttendanceDateInFuture" xml:space="preserve">
     <value>مستقبل کی تاریخ کی حاضری درج نہیں کی جا سکتی۔</value>
@@ -1030,6 +1036,18 @@
   <data name="HostelRoomNumberTaken" xml:space="preserve">
     <value>اس عمارت میں اسی نمبر کا کمرہ پہلے سے موجود ہے۔</value>
   </data>
+  <data name="HostelBuildingHasBoarders" xml:space="preserve">
+    <value>اس عمارت کے کمروں میں طلبہ رہ رہے ہیں، اس لیے اسے حذف نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="HostelRoomHasBoarders" xml:space="preserve">
+    <value>اس کمرے میں طلبہ یا پچھلی بستر کی تفویض موجود ہے، اس لیے اسے حذف نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="HostelCapacityBelowOccupied" xml:space="preserve">
+    <value>بستروں کی گنجائش استعمال میں بستروں سے کم نہیں ہو سکتی۔</value>
+  </data>
+  <data name="HostelGenderNotAllowed" xml:space="preserve">
+    <value>طالب علم کی جنس عمارت کی صنفی پالیسی سے مطابقت نہیں رکھتی۔</value>
+  </data>
   <data name="HostelRoomFull" xml:space="preserve">
     <value>کمرے میں کوئی خالی بستر نہیں ہے۔</value>
   </data>
@@ -1062,5 +1080,8 @@
   </data>
   <data name="ProvisionalDeadlineInPast" xml:space="preserve">
     <value>عارضی آخری تاریخ مستقبل کی تاریخ ہونی چاہیے۔</value>
+  </data>
+  <data name="StaffAttendanceRangeTooLong" xml:space="preserve">
+    <value>مدت زیادہ سے زیادہ 62 دن ہو سکتی ہے۔</value>
   </data>
 </root>

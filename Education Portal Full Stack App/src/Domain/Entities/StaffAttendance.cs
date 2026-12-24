@@ -69,6 +69,43 @@ public class StaffAttendance : BaseAuditableEntity, ITenantOwned
 
     public string? Remarks { get; private set; }
 
+    /// <summary>The time the person checked in on the day, or null when they did not check in (EDP-56).</summary>
+    public TimeOnly? CheckInTime { get; private set; }
+
+    /// <summary>The time the person checked out on the day, or null when they did not check out (EDP-56).</summary>
+    public TimeOnly? CheckOutTime { get; private set; }
+
+    /// <summary>Marks a present day as late, after a check-in past the shift start (EDP-56). Other statuses are left as they are.</summary>
+    public void MarkLateFromCheckIn()
+    {
+        if (Status == StaffAttendanceStatus.Present)
+        {
+            Status = StaffAttendanceStatus.Late;
+        }
+    }
+
+    /// <summary>Records the check-in time of the day. A check-out already recorded must not come before it.</summary>
+    public void RecordCheckIn(TimeOnly time)
+    {
+        if (CheckOutTime is { } checkOut && time > checkOut)
+        {
+            throw new ArgumentOutOfRangeException(nameof(time), time, "The check-in cannot be after the check-out.");
+        }
+
+        CheckInTime = time;
+    }
+
+    /// <summary>Records the check-out time of the day. It cannot come before the check-in.</summary>
+    public void RecordCheckOut(TimeOnly time)
+    {
+        if (CheckInTime is { } checkIn && time < checkIn)
+        {
+            throw new ArgumentOutOfRangeException(nameof(time), time, "The check-out cannot be before the check-in.");
+        }
+
+        CheckOutTime = time;
+    }
+
     /// <summary>Changes the status of a recorded day (an audited correction, EDP-56).</summary>
     public void ChangeStatus(StaffAttendanceStatus status, string? remarks)
     {

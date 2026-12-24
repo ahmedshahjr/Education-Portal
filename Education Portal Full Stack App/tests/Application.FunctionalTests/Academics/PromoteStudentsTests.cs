@@ -1,4 +1,12 @@
+using EducationPortal.Application.Academics.Commands.CreateCourse;
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
+using EducationPortal.Application.Academics.Commands.RecordScore;
+using EducationPortal.Application.Exams.Commands.CreateExamPaper;
+using EducationPortal.Application.Exams.Commands.CreateExamTerm;
+using EducationPortal.Application.Exams.Commands.ReviewMarkSheet;
+using EducationPortal.Application.Exams.Commands.SubmitMarkSheet;
+using EducationPortal.Application.Exams.Common;
+using EducationPortal.Application.Exams.Queries.GetMarkSheet;
 using EducationPortal.Application.Academics.Commands.PromoteStudents;
 using EducationPortal.Application.Academics.Queries.GetClassEnrolments;
 using EducationPortal.Application.Common.Exceptions;
@@ -6,6 +14,7 @@ using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Academics;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
@@ -196,6 +205,93 @@ public class PromoteStudentsTests : TestBase
         {
             await SwitchModuleAsync(ModuleCode.Exams, active: true);
         }
+    }
+
+    [Test]
+    public async Task ShouldShowEachStudentsResultOverTheApprovedPapersOfTheClass()
+    {
+        var school = await SetUpSchoolAsync("Promote Results", "promote-results.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var ali = await AdmitAsync("Ali", "Khan");
+        var sara = await AdmitAsync("Sara", "Ahmed");
+        var omar = await AdmitAsync("Omar", "Malik");
+        var thisYear = await ClassOfferingAsync(campus, ClassLevel.Class1, "2026-27", seats: 30);
+        await EnrolAsync(ali, thisYear);
+        await EnrolAsync(sara, thisYear);
+        await EnrolAsync(omar, thisYear);
+
+        var teacher = UserDetails.Create(school.Id, "Tara", null, "Teacher", UserType.Teacher, null);
+        await TestApp.AddAsync(teacher);
+        var scale = GradingScale.Create(school.Id, "Standard", [new GradeBand(0m, 39.99m, "F", 0m), new GradeBand(40m, 100m, "A", 4m)]);
+        await TestApp.AddAsync(scale);
+        var course = await TestApp.SendAsync<Guid>(new CreateCourseCommand { ClassOfferingId = thisYear, Name = "Math", TeacherId = teacher.PublicId });
+        var submitter = await TestApp.RunAsUserAsync(school.Id, $"teacher@promote-results.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var principal = await TestApp.RunAsUserAsync(school.Id, $"principal@promote-results.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+
+        var term = await TestApp.SendAsync<Guid>(new CreateExamTermCommand { CampusId = campus, Name = "Mid Term", AcademicYear = "2026-27", GradingScaleId = scale.PublicId });
+        var paper = await TestApp.SendAsync<Guid>(new CreateExamPaperCommand
+        {
+            ExamTermId = term,
+            CourseId = course,
+            PaperDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            MaximumMarks = 100m,
+            PassingMarks = 40m,
+            Weight = 20m,
+        });
+        var assessment = (await TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = paper })).AssessmentId;
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessment, StudentId = ali, Value = 80m });
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessment, StudentId = sara, Value = 30m });
+        TestApp.RunAsExistingUser(school.Id, submitter, [Roles.Administrator]);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paper });
+        TestApp.RunAsExistingUser(school.Id, principal, [Roles.Administrator]);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paper });
+
+        var list = await TestApp.SendAsync<IReadOnlyList<ClassEnrolmentDto>>(new GetClassEnrolmentsQuery { ClassOfferingId = thisYear });
+
+        // Ali is above the passing marks, Sara is below them, and Omar has no score in the approved paper yet.
+        list.Select(e => (e.StudentId, e.FinalResult)).ShouldBe([(ali, FinalExamResult.Pass), (omar, FinalExamResult.Pending), (sara, FinalExamResult.Fail)]);
+    }
+
+    [Test]
+    public async Task ShouldCloseTheSourceYearOnlyWhenAskedToAndLeaveItOpenOtherwise()
+    {
+        var school = await SetUpSchoolAsync("Promote Close", "promote-close.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var ali = await AdmitAsync("Ali", "Khan");
+        var sara = await AdmitAsync("Sara", "Ahmed");
+        var thisYear = await ClassOfferingAsync(campus, ClassLevel.Class1, "2026-27", seats: 30);
+        var nextYear = await ClassOfferingAsync(campus, ClassLevel.Class2, "2027-28", seats: 30);
+        await EnrolAsync(ali, thisYear);
+        await EnrolAsync(sara, thisYear);
+        var year = AcademicYear.Create(school.Id, "2026-27", new DateOnly(2026, 4, 1), new DateOnly(2027, 3, 31));
+        await TestApp.AddAsync(year);
+
+        await TestApp.SendAsync<PromotionResultDto>(new PromoteStudentsCommand
+        {
+            SourceClassOfferingId = thisYear,
+            PromoteToClassOfferingId = nextYear,
+            Decisions = [new PromotionDecisionItem { StudentId = ali, Decision = PromotionDecision.Promote }],
+        });
+        (await ReadAcademicYearStatusAsync(school.Id, "2026-27")).ShouldNotBe(AcademicYearStatus.Closed);
+
+        await TestApp.SendAsync<PromotionResultDto>(new PromoteStudentsCommand
+        {
+            SourceClassOfferingId = thisYear,
+            PromoteToClassOfferingId = nextYear,
+            Decisions = [new PromotionDecisionItem { StudentId = sara, Decision = PromotionDecision.Promote }],
+            CloseSourceYear = true,
+        });
+        (await ReadAcademicYearStatusAsync(school.Id, "2026-27")).ShouldBe(AcademicYearStatus.Closed);
+    }
+
+    private static async Task<AcademicYearStatus> ReadAcademicYearStatusAsync(int schoolId, string name)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.AcademicYears.Where(y => y.SchoolId == schoolId && y.Name == name).Select(y => y.Status).SingleAsync();
     }
 
     private static async Task SwitchModuleAsync(ModuleCode code, bool active)

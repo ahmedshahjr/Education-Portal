@@ -34,8 +34,17 @@
             <button mat-flat-button type="button" (click)="openForm('vehicle')" i18n="@@transport.addVehicle">Add vehicle</button>
           </div>
         </div>
+        <mat-form-field appearance="outline" class="transport__filter">
+          <mat-label i18n="@@transport.complianceFilter">Compliance status</mat-label>
+          <mat-select [value]="complianceFilter()" (selectionChange)="selectCompliance($event.value)">
+            <mat-option [value]="null" i18n="@@transport.allStatuses">All statuses</mat-option>
+            @for (option of complianceOptions; track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
         <app-data-table
-          [data]="vehicles()"
+          [data]="filteredVehicles()"
           [columns]="vehicleColumns"
           [loading]="loading()"
           [paginated]="false"
@@ -80,6 +89,51 @@
             <button mat-stroked-button type="button" [disabled]="!selectedRoute()" (click)="openForm('delay')" i18n="@@transport.reportDelay">Report a delay</button>
           </div>
         }
+      </section>
+
+      <section class="transport__section" aria-labelledby="transport-seats">
+        <div class="transport__heading">
+          <h2 id="transport-seats" i18n="@@transport.seatsHeading">Student seats</h2>
+        </div>
+        <div class="transport__filters">
+          <mat-form-field appearance="outline" class="transport__filter">
+            <mat-label i18n="@@transport.seatFilter.route">Route</mat-label>
+            <mat-select [value]="seatRouteFilter()" (selectionChange)="selectSeatRoute($event.value)">
+              <mat-option [value]="null" i18n="@@transport.allRoutes">All routes</mat-option>
+              @for (route of routes(); track route.id) {
+                <mat-option [value]="route.id">{{ route.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="transport__filter">
+            <mat-label i18n="@@transport.seatFilter.vehicle">Vehicle</mat-label>
+            <mat-select [value]="seatVehicleFilter()" (selectionChange)="selectSeatVehicle($event.value)">
+              <mat-option [value]="null" i18n="@@transport.allVehicles">All vehicles</mat-option>
+              @for (vehicle of vehicles(); track vehicle.id) {
+                <mat-option [value]="vehicle.id">{{ vehicle.plateNumber }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="transport__filter">
+            <mat-label i18n="@@transport.seatFilter.state">Seat status</mat-label>
+            <mat-select [value]="seatState()" (selectionChange)="selectSeatState($event.value)">
+              @for (option of seatStateOptions; track option.value) {
+                <mat-option [value]="option.value">{{ option.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <app-data-table
+          [data]="seats()"
+          [columns]="seatColumns"
+          [loading]="loading()"
+          [paginated]="false"
+          [searchable]="false"
+          emptyTitle="No student seats yet"
+          i18n-emptyTitle="@@transport.noSeats"
+          emptyDescription="Put a student on a stop of a route to see the seat here."
+          i18n-emptyDescription="@@transport.noSeatsDescription"
+        />
       </section>
     }
   </mat-card-content>

@@ -6,6 +6,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { LeaveApplicationDto, LeaveClient, LeaveStatus, LeaveType, MyStaffAttendanceDayDto, StaffAttendanceClient, StaffAttendanceStatus } from '../../web-api-client';
+import { leaveStatusLabel, leaveTypeLabel, staffAttendanceLabel } from '../../shared/labels/hr-labels';
 
 /** Days of attendance the teacher sees on the Self-Service card. */
 const ATTENDANCE_DAYS = 30;
@@ -60,47 +61,16 @@ export class MySelfServiceComponent implements OnInit {
 
   /** The attendance state of one day, with the labels the staff attendance register uses. */
   protected attendanceLabel(status: StaffAttendanceStatus): string {
-    switch (status) {
-      case StaffAttendanceStatus.Present:
-        return $localize`:@@staffAttendance.status.present:Present`;
-      case StaffAttendanceStatus.Absent:
-        return $localize`:@@staffAttendance.status.absent:Absent`;
-      case StaffAttendanceStatus.Late:
-        return $localize`:@@staffAttendance.status.late:Late`;
-      case StaffAttendanceStatus.HalfDay:
-        return $localize`:@@staffAttendance.status.halfDay:Half day`;
-      case StaffAttendanceStatus.OnLeave:
-        return $localize`:@@staffAttendance.status.onLeave:On leave`;
-    }
+    return staffAttendanceLabel(status);
   }
 
   /** The leave type's name, with the same translations as the HR leave page. */
   protected typeLabel(type: LeaveType): string {
-    switch (type) {
-      case LeaveType.Annual:
-        return $localize`:@@staffLeave.type.annual:Annual`;
-      case LeaveType.Sick:
-        return $localize`:@@staffLeave.type.sick:Sick`;
-      case LeaveType.Casual:
-        return $localize`:@@staffLeave.type.casual:Casual`;
-      case LeaveType.Parental:
-        return $localize`:@@staffLeave.type.parental:Parental`;
-      case LeaveType.Unpaid:
-        return $localize`:@@staffLeave.type.unpaid:Unpaid`;
-    }
+    return leaveTypeLabel(type);
   }
 
   /** The leave application's state, with the same translations as the HR leave page. */
   protected leaveStatusLabel(status: LeaveStatus): string {
-    switch (status) {
-      case LeaveStatus.Pending:
-        return $localize`:@@staffLeave.status.pending:Pending`;
-      case LeaveStatus.Approved:
-        return $localize`:@@staffLeave.status.approved:Approved`;
-      case LeaveStatus.Rejected:
-        return $localize`:@@staffLeave.status.rejected:Rejected`;
-      case LeaveStatus.Cancelled:
-        return $localize`:@@staffLeave.status.cancelled:Cancelled`;
-    }
+    return leaveStatusLabel(status);
   }
 }

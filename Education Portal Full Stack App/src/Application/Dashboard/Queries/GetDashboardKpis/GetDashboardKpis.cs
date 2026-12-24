@@ -1,3 +1,4 @@
+using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Campuses.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
@@ -74,6 +75,12 @@ public class GetDashboardKpisQueryHandler
     public const string DefaultersKey = "fees-overdue";
     public const string FeesBilledKey = "fees-billed";
     public const string AttendanceRateKey = "attendance-rate";
+    public const string CashBankKey = "cash-bank-position";
+    public const string ProfitAndLossKey = "profit-and-loss";
+
+    /// <summary>The ledger codes of the cash and bank accounts, from the default chart of accounts.</summary>
+    private const string CashCode = "1101";
+    private const string BankCode = "1102";
 
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
@@ -187,6 +194,18 @@ public class GetDashboardKpisQueryHandler
             moneyCards.Add(billed);
         }
 
+        var cashBank = await CashBankCardAsync(schoolId, campusId, request.ToDate, cancellationToken);
+        if (cashBank is not null)
+        {
+            moneyCards.Add(cashBank);
+        }
+
+        var profitAndLoss = await ProfitAndLossCardAsync(schoolId, campusId, request.FromDate, request.ToDate, cancellationToken);
+        if (profitAndLoss is not null)
+        {
+            moneyCards.Add(profitAndLoss);
+        }
+
         return new DashboardKpisDto(
             cards.Where(c => InView(request.View, c.Key)).ToList(),
             moneyCards.Where(c => InView(request.View, c.Key)).ToList());
@@ -199,7 +218,7 @@ public class GetDashboardKpisQueryHandler
     public static bool InView(DashboardView view, string key) => view switch
     {
         DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey or AttendanceRateKey,
-        DashboardView.Accountant => key is FeesCollectedKey or DefaultersKey or FeesBilledKey,
+        DashboardView.Accountant => key is FeesCollectedKey or DefaultersKey or FeesBilledKey or CashBankKey or ProfitAndLossKey,
         DashboardView.HrManager => key is ActiveStaffKey or TeachingStaffKey or NonTeachingStaffKey or PendingLeavesKey,
         DashboardView.AcademicCoordinator => key is ActiveEnrolmentsKey or TodaysAbsencesKey,
         DashboardView.Admissions => key == OpenEnquiriesKey,
@@ -409,6 +428,103 @@ public class GetDashboardKpisQueryHandler
     /// Net fees billed on every invoice that is not voided (net of discounts, plus late fines), in the school currency, in the
     /// campuses the user may view. Not limited to a period, so it is not compared to the collected card's period on screen.
     /// </summary>
+    /// <summary>
+    /// The cash and bank balance at the end of the period (or today when no end is given), from the posted ledger of the campuses the
+    /// user may view. Null when the Accounting module is off, the user has no View right there, or the school has no currency.
+    /// </summary>
+    private async Task<KpiMoneyCardDto?> CashBankCardAsync(int schoolId, int? campusId, DateOnly? to, CancellationToken cancellationToken)
+    {
+        var allowed = await AccountingViewAsync(schoolId, campusId, cancellationToken);
+        if (allowed is null)
+        {
+            return null;
+        }
+
+        var currency = (await _locale.GetAsync(cancellationToken)).CurrencyCode;
+        if (currency is null)
+        {
+            return null;
+        }
+
+        var entries = LedgerScope.PostedEntries(_context, schoolId, allowed.Campuses, campusId);
+        if (to is { } end)
+        {
+            entries = entries.Where(e => e.EntryDate <= end);
+        }
+
+        var amount = await (from l in _context.JournalLines.AsNoTracking()
+                            join e in entries on l.JournalEntryId equals e.Id
+                            join a in _context.LedgerAccounts.AsNoTracking() on l.LedgerAccountId equals a.Id
+                            where l.SchoolId == schoolId && (a.Code == CashCode || a.Code == BankCode)
+                            select l.Debit - l.Credit)
+            .SumAsync(cancellationToken);
+
+        return new KpiMoneyCardDto(CashBankKey, ModuleCode.Accounting, [new KpiCurrencyTotalDto(currency, amount)]);
+    }
+
+    /// <summary>
+    /// The net profit for the period: income less expenses, as the financial statement shows it, from the posted ledger of the
+    /// campuses the user may view. Null under the same conditions as the cash and bank card.
+    /// </summary>
+    private async Task<KpiMoneyCardDto?> ProfitAndLossCardAsync(int schoolId, int? campusId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
+    {
+        var allowed = await AccountingViewAsync(schoolId, campusId, cancellationToken);
+        if (allowed is null)
+        {
+            return null;
+        }
+
+        var currency = (await _locale.GetAsync(cancellationToken)).CurrencyCode;
+        if (currency is null)
+        {
+            return null;
+        }
+
+        var entries = LedgerScope.PostedEntries(_context, schoolId, allowed.Campuses, campusId);
+        if (from is { } start)
+        {
+            entries = entries.Where(e => e.EntryDate >= start);
+        }
+
+        if (to is { } end)
+        {
+            entries = entries.Where(e => e.EntryDate <= end);
+        }
+
+        // Income rows and expense rows: an income account's natural balance is credit minus debit, an expense's is debit minus
+        // credit, so the profit is the sum of credit minus debit over both kinds of account.
+        var profit = await (from l in _context.JournalLines.AsNoTracking()
+                            join e in entries on l.JournalEntryId equals e.Id
+                            join a in _context.LedgerAccounts.AsNoTracking() on l.LedgerAccountId equals a.Id
+                            where l.SchoolId == schoolId && (a.Type == AccountType.Income || a.Type == AccountType.Expense)
+                            select l.Credit - l.Debit)
+            .SumAsync(cancellationToken);
+
+        return new KpiMoneyCardDto(ProfitAndLossKey, ModuleCode.Accounting, [new KpiCurrencyTotalDto(currency, profit)]);
+    }
+
+    /// <summary>
+    /// The campuses the Accounting module's View right covers for this request, or null when the module is off for the school or
+    /// the user has no View right in any campus. Its Campuses are null when every campus is allowed.
+    /// </summary>
+    private async Task<AccountingScope?> AccountingViewAsync(int schoolId, int? campusId, CancellationToken cancellationToken)
+    {
+        if (!await _moduleAccess.HasModuleAsync(schoolId, ModuleCode.Accounting, campusId, cancellationToken))
+        {
+            return null;
+        }
+
+        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Accounting, AccessRight.View, cancellationToken))?.ToList();
+        if (allowed is { Count: 0 })
+        {
+            return null;
+        }
+
+        return new AccountingScope(allowed);
+    }
+
+    private sealed record AccountingScope(IReadOnlyCollection<int>? Campuses);
+
     private async Task<KpiMoneyCardDto?> FeesBilledCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken)
     {
         if (!await _moduleAccess.HasModuleAsync(schoolId, ModuleCode.Fees, campusId, cancellationToken))

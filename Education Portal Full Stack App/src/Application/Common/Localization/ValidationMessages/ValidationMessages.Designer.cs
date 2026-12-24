@@ -670,6 +670,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The range is at most 62 days..
+        /// </summary>
+        internal static string StaffAttendanceRangeTooLong {
+            get {
+                return ResourceManager.GetString("StaffAttendanceRangeTooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The tax rate is a percentage from 0 to 100 with at most two decimals..
         /// </summary>
         internal static string TaxRateRange {
@@ -1944,6 +1953,15 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         /// <summary>
+        ///   Looks up a localized string similar to Enter a check-in or a check-out time..
+        /// </summary>
+        internal static string StaffCheckTimeRequired {
+            get {
+                return ResourceManager.GetString("StaffCheckTimeRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Attendance cannot be marked for a future date..
         /// </summary>
         internal static string AttendanceDateInFuture {
@@ -2434,6 +2452,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A student who still owes fees cannot leave. Settle the fee balance first.
+        /// </summary>
+        internal static string StudentStatusFeesOutstanding {
+            get {
+                return ResourceManager.GetString("StudentStatusFeesOutstanding", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A student with a library book or a school asset still out cannot leave. Return them first.
         /// </summary>
         internal static string StudentStatusItemsOutstanding {
@@ -2823,6 +2850,30 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string HostelRoomNumberTaken {
             get {
                 return ResourceManager.GetString("HostelRoomNumberTaken", resourceCulture);
+            }
+        }
+
+        internal static string HostelBuildingHasBoarders {
+            get {
+                return ResourceManager.GetString("HostelBuildingHasBoarders", resourceCulture);
+            }
+        }
+
+        internal static string HostelRoomHasBoarders {
+            get {
+                return ResourceManager.GetString("HostelRoomHasBoarders", resourceCulture);
+            }
+        }
+
+        internal static string HostelCapacityBelowOccupied {
+            get {
+                return ResourceManager.GetString("HostelCapacityBelowOccupied", resourceCulture);
+            }
+        }
+
+        internal static string HostelGenderNotAllowed {
+            get {
+                return ResourceManager.GetString("HostelGenderNotAllowed", resourceCulture);
             }
         }
 
