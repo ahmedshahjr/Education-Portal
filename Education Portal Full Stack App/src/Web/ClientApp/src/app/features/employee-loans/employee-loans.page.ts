@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -34,7 +35,7 @@ const REASON_MAX_LENGTH = 500;
  */
 @Component({
   selector: 'app-employee-loans-page',
-  imports: [CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [CalendarDatePipe, NgTemplateOutlet, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './employee-loans.page.html',
   styleUrl: './employee-loans.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
