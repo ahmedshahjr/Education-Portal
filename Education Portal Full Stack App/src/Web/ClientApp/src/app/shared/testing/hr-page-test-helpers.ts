@@ -42,7 +42,7 @@ export async function renderHrPage<T>(page: Type<T>, grants: string[], listUrlPr
  * Answers the request the page makes once it has run its start-up code. A fixed wait is not enough under a loaded test run,
  * so this waits until the request exists, then flushes it with the body.
  */
-async function answerWhenRequested(http: HttpTestingController, match: (req: HttpRequest<unknown>) => boolean, body: unknown): Promise<void> {
+export async function answerWhenRequested(http: HttpTestingController, match: (req: HttpRequest<unknown>) => boolean, body: unknown): Promise<void> {
   await vi.waitFor(() => {
     const requests = http.match(match);
     if (requests.length === 0) {

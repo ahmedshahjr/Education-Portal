@@ -199,6 +199,8 @@ public interface IApplicationDbContext
     DbSet<ClassWaitlistEntry> ClassWaitlistEntries { get; }
 
     DbSet<SchoolDocument> SchoolDocuments { get; }
+
+    DbSet<EnquiryDocument> EnquiryDocuments { get; }
     DbSet<CampusVisit> CampusVisits { get; }
     DbSet<EnquiryAssessment> EnquiryAssessments { get; }
     DbSet<SchoolReview> SchoolReviews { get; }

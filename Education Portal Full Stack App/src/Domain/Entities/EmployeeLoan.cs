@@ -14,6 +14,7 @@ public class EmployeeLoan : BaseAuditableEntity, ITenantOwned
     public const int MaxPrincipal = 10_000_000;
     public const int MaxInstallments = 120;
     public const int ReasonMaxLength = 500;
+    public const int LoanNumberMaxLength = 20;
 
     private readonly List<EmployeeLoanInstallment> _installments = [];
 
@@ -21,6 +22,7 @@ public class EmployeeLoan : BaseAuditableEntity, ITenantOwned
     {
         // For EF Core.
         Reason = string.Empty;
+        LoanNumber = string.Empty;
     }
 
     private EmployeeLoan(
@@ -31,6 +33,7 @@ public class EmployeeLoan : BaseAuditableEntity, ITenantOwned
         int installmentCount,
         DateOnly startRecoveryMonth,
         string reason,
+        string loanNumber,
         int currencyDecimals)
     {
         SchoolId = schoolId;
@@ -40,6 +43,7 @@ public class EmployeeLoan : BaseAuditableEntity, ITenantOwned
         InstallmentCount = installmentCount;
         StartRecoveryMonth = new DateOnly(startRecoveryMonth.Year, startRecoveryMonth.Month, 1);
         Reason = reason;
+        LoanNumber = loanNumber;
         CurrencyDecimals = currencyDecimals;
         Status = EmployeeLoanStatus.Pending;
     }
@@ -56,8 +60,10 @@ public class EmployeeLoan : BaseAuditableEntity, ITenantOwned
         int installmentCount,
         DateOnly startRecoveryMonth,
         string reason,
+        string loanNumber,
         int currencyDecimals)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(loanNumber);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userDetailsId);
@@ -84,7 +90,7 @@ public class EmployeeLoan : BaseAuditableEntity, ITenantOwned
 
         ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, ReasonMaxLength, nameof(reason));
 
-        return new EmployeeLoan(schoolId, campusId, userDetailsId, rounded, installmentCount, startRecoveryMonth, trimmed, currencyDecimals);
+        return new EmployeeLoan(schoolId, campusId, userDetailsId, rounded, installmentCount, startRecoveryMonth, trimmed, loanNumber, currencyDecimals);
     }
 
     public int SchoolId { get; private set; }
@@ -105,6 +111,9 @@ public class EmployeeLoan : BaseAuditableEntity, ITenantOwned
     public DateOnly StartRecoveryMonth { get; private set; }
 
     public string Reason { get; private set; }
+
+    /// <summary>The school's loan number, for example LN-NORTH-0001. Unique within the school (EDP-58).</summary>
+    public string LoanNumber { get; private set; }
 
     public EmployeeLoanStatus Status { get; private set; }
 
