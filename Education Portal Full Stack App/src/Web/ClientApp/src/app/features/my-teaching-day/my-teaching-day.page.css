@@ -35,3 +35,17 @@
   color: var(--mm-on-surface-variant, inherit);
   font-style: italic;
 }
+
+.day-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-end;
+  margin-block-end: 12px;
+}
+
+.day-filters__day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
