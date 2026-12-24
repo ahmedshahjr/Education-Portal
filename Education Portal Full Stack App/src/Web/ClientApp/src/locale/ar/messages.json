@@ -3335,6 +3335,12 @@
     "transport.seat.stop": "المحطة",
     "transport.seat.stopRequired": "اختر محطة.",
     "transport.saved.seat": "حصل الطالب على مقعد في المسار.",
-    "transport.assignDriver": "عيّن سائقًا"
+    "transport.assignDriver": "عيّن سائقًا",
+    "communication.fieldCampus": "الحرم الجامعي",
+    "communication.fieldGrade": "المستوى الدراسي",
+    "communication.fieldRole": "الدور",
+    "communication.allCampuses": "جميع الحرم",
+    "communication.anyGrade": "أي مستوى دراسي",
+    "communication.anyRole": "أي دور"
   }
 }
