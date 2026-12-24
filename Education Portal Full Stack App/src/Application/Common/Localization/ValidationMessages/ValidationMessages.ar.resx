@@ -1042,6 +1042,9 @@
   <data name="HostelCapacityBelowOccupied" xml:space="preserve">
     <value>لا يمكن أن تكون سعة الأسرّة أقل من الأسرّة المستخدمة.</value>
   </data>
+  <data name="HostelGenderNotAllowed" xml:space="preserve">
+    <value>جنس الطالب لا يطابق سياسة الجنس في المبنى.</value>
+  </data>
   <data name="HostelRoomFull" xml:space="preserve">
     <value>لا يوجد سرير شاغر في الغرفة.</value>
   </data>

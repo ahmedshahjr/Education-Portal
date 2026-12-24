@@ -15,7 +15,7 @@ namespace EducationPortal.Application.Hostel.Commands.AllocateHostelBed;
 /// <summary>
 /// Gives a student a bed in a room. The student must be active and enrolled at the room's campus, the room must have a free bed
 /// and the student may hold only one open bed. The Create right is checked on the room's campus. Needs the Hostel module.
-/// The gender match with the building is not checked yet (EDP-89).
+/// The student's gender must match a single-gender building's policy.
 /// </summary>
 [Authorize(Module = ModuleCode.Hostel, Right = AccessRight.Create)]
 public record AllocateHostelBedCommand
@@ -66,6 +66,8 @@ public class AllocateHostelBedCommandHandler
             .FirstOrDefaultAsync(s => s.SchoolId == schoolId && s.UserDetails.PublicId == request.StudentId, cancellationToken)
             ?? throw new NotFoundException(request.StudentId.ToString(), nameof(StudentProfile));
         await HostelBeds.EnsureEligibleAsync(_context, profile, room.CampusId, cancellationToken);
+        var building = await _context.HostelBuildings.FirstAsync(b => b.Id == room.BuildingId, cancellationToken);
+        HostelBeds.EnsureGenderAllowed(profile, building.GenderPolicy);
 
         return await _context.ExecuteInTransactionAsync(async ct =>
         {
