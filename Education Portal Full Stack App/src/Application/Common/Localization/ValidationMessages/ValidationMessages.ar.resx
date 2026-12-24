@@ -1075,4 +1075,16 @@
   <data name="ProvisionalDeadlineInPast" xml:space="preserve">
     <value>يجب أن يكون الموعد النهائي المؤقت تاريخًا مستقبلاً.</value>
   </data>
+  <data name="HostelStudentNotBoarding" xml:space="preserve">
+    <value>لا يمكن إصدار إذن خروج إلا للطالب المقيم في السكن.</value>
+  </data>
+  <data name="HostelOutPassConsentRequired" xml:space="preserve">
+    <value>يجب تسجيل موافقة ولي الأمر قبل خروج الطالب.</value>
+  </data>
+  <data name="HostelOutPassNotRequested" xml:space="preserve">
+    <value>لا يمكن الموافقة إلا على إذن خروج مطلوب.</value>
+  </data>
+  <data name="HostelOutPassNotAuthorized" xml:space="preserve">
+    <value>لا يمكن إغلاق إلا إذن خروج تمت الموافقة عليه.</value>
+  </data>
 </root>

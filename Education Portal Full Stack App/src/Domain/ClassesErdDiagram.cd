@@ -1958,5 +1958,19 @@
     </TypeIdentifier>
   </Class>
 >>>>>>> origin/development
+  <Class Name="EducationPortal.Domain.Entities.HostelOutPass" Collapsed="true">
+    <Position X="0.5" Y="181.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\HostelOutPass.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.OutPassStatus" Collapsed="true">
+    <Position X="2.75" Y="181.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\OutPassStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>
