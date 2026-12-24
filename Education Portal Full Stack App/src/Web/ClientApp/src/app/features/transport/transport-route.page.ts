@@ -10,8 +10,11 @@ import { ToastService } from '../../shared/services/toast.service';
 import {
   API_BASE_URL,
   ChangeAuditAction,
+  BoardingKind,
   ChangeAuditClient,
   ChangeAuditDto,
+  RecordBoardingCommand,
+  RouteBoardingDto,
   RouteAllocationDto,
   RouteStopDto,
   TransportClient,
@@ -55,6 +58,9 @@ export class TransportRoutePage implements OnInit {
   readonly loadError = signal<string | null>(null);
   readonly loading = signal(false);
   readonly seats = signal<readonly RouteAllocationDto[]>([]);
+  /** Today's logged boardings and drop-offs of this route, oldest first (EDP-71). */
+  readonly boardings = signal<readonly RouteBoardingDto[]>([]);
+  protected readonly boardingKind = BoardingKind;
   /** The route's own recorded changes, newest first (ADR-016). Null until they load. */
   readonly history = signal<readonly ChangeAuditDto[] | null>(null);
 
@@ -66,11 +72,14 @@ export class TransportRoutePage implements OnInit {
 
   /** The "End seat" button of each passenger row, from the template below. */
   private readonly endSeatCell = viewChild<TemplateRef<DataTableCellContext<RouteAllocationDto>>>('endSeatCell');
+  /** The Board and Drop buttons of each passenger row, from the template below. */
+  private readonly boardingCell = viewChild<TemplateRef<DataTableCellContext<RouteAllocationDto>>>('boardingCell');
 
   readonly seatColumns = computed<DataTableColumn<RouteAllocationDto>[]>(() => [
     { key: 'student', header: $localize`:@@transport.route.column.student:Student`, valueFn: (s) => s.studentName, sortable: true },
     { key: 'stop', header: $localize`:@@transport.route.column.seatStop:Stop`, valueFn: (s) => s.stopName },
     { key: 'since', header: $localize`:@@transport.route.column.since:Seat since`, valueFn: (s) => calendarDateText(s.startedOn) },
+    { key: 'boarding', header: $localize`:@@transport.route.column.boarding:Today`, sortable: false, cell: this.boardingCell() },
     { key: 'end', header: $localize`:@@transport.route.column.seatAction:Seat`, sortable: false, cell: this.endSeatCell() },
   ]);
 
@@ -87,6 +96,7 @@ export class TransportRoutePage implements OnInit {
         this.loading.set(false);
         this.loadSeats();
         this.loadHistory();
+        this.loadBoardings();
       },
       error: () => {
         this.route.set(null);
@@ -134,6 +144,34 @@ export class TransportRoutePage implements OnInit {
       case ChangeAuditAction.Removed:
         return $localize`:@@transport.route.historyRemoved:Removed`;
     }
+  }
+
+  /** Logs that the student of this seat got on (Boarded) or off (Dropped) the vehicle now (EDP-71). */
+  logBoarding(seat: RouteAllocationDto, kind: BoardingKind): void {
+    this.transport.recordBoarding(undefined, this.routeId(), new RecordBoardingCommand({ allocationId: seat.id, kind })).subscribe({
+      next: () => {
+        this.toast.success($localize`:@@transport.route.boardingLogged:The boarding has been logged.`);
+        this.loadBoardings();
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /** The words for one logged boarding, in the reader's language. */
+  protected boardingText(kind: BoardingKind): string {
+    return kind === BoardingKind.Boarded
+      ? $localize`:@@transport.route.boardedText:Got on`
+      : $localize`:@@transport.route.droppedText:Got off`;
+  }
+
+  private loadBoardings(): void {
+    this.transport.getRouteBoardings(undefined, this.routeId(), undefined).subscribe({
+      next: (entries) => this.boardings.set(entries),
+      error: (error: unknown) => {
+        this.boardings.set([]);
+        this.toast.error(error);
+      },
+    });
   }
 
   private loadHistory(): void {

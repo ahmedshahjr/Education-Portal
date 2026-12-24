@@ -344,6 +344,24 @@ describe('AttendanceRegisterPage', () => {
     expect(ctx.element.textContent).toContain('Locked');
   });
 
+  it('shows each student\'s roll number on the roll', async () => {
+    const ctx = await render();
+
+    await openRegister(
+      ctx,
+      dailyRegister({
+        students: [
+          { studentId: ALI, name: 'Ali Khan', status: 'Present', remarks: null, onApprovedLeave: false, rollNumber: '7' },
+          { studentId: SARA, name: 'Sara Khan', status: 'Present', remarks: null, onApprovedLeave: false, rollNumber: null },
+        ],
+      })
+    );
+
+    const rows = Array.from((ctx.element as HTMLElement).querySelectorAll('tbody tr'));
+    expect(rows[0].querySelector('td')?.textContent?.trim()).toBe('7');
+    expect(rows[1].querySelector('td')?.textContent?.trim()).toBe('');
+  });
+
   it('shows the lock history with the reason of each unlock', async () => {
     const ctx = await render();
     await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));
