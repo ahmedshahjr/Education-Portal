@@ -1,0 +1,31 @@
+<mat-card appearance="outlined" class="roll-call">
+  <h3 class="roll-call__title" i18n="@@hostel.rollCall.title">Tonight's roll call</h3>
+
+  @if (rows().length === 0) {
+    <p class="roll-call__empty" i18n="@@hostel.rollCall.empty">No boarder holds a bed in this room.</p>
+  } @else {
+    <ul class="roll-call__list">
+      @for (row of rows(); track row.allocationId) {
+        <li class="roll-call__row">
+          <mat-checkbox
+            [checked]="isPresent(row.allocationId)"
+            [disabled]="recorded() || saving()"
+            (change)="setPresent(row.allocationId, $event.checked)"
+          >
+            {{ row.studentName }}
+          </mat-checkbox>
+        </li>
+      }
+    </ul>
+
+    <div class="roll-call__actions">
+      @if (recorded()) {
+        <span class="roll-call__recorded" i18n="@@hostel.rollCall.recorded">The roll call for today is recorded.</span>
+      } @else {
+        <button mat-flat-button type="button" [disabled]="saving()" (click)="record()" i18n="@@hostel.rollCall.record">
+          Record roll call
+        </button>
+      }
+    </div>
+  }
+</mat-card>

@@ -99,6 +99,8 @@ describe('StaffLeavePage (integration)', () => {
     detail.flush(json({ leave: approved, calendarDays: 2, weekendDays: 0, holidayDays: 0, sandwichedDays: 0, cancellationReason: null }));
     await settle(fixture);
     expect(fixture.nativeElement.textContent).toContain('Calendar days');
+    expect(fixture.nativeElement.textContent).toContain('Unpaid days');
+    expect(fixture.nativeElement.textContent).toContain('Decided by');
 
     page.cancelReason.setValue('   ');
     page.cancel(approved);

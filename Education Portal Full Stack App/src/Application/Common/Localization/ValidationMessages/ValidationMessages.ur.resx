@@ -747,6 +747,12 @@
   <data name="BoardingAlreadyLogged" xml:space="preserve">
     <value>اس طالب علم نے آج اس گاڑی میں سوار ہونا یا اترنا پہلے ہی درج کر دیا ہے۔</value>
   </data>
+  <data name="RollCallMarkedOnce" xml:space="preserve">
+    <value>ہر طالب علم کو ایک بار ہی نشان زد کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="RollCallAlreadyRecorded" xml:space="preserve">
+    <value>اس کمرے کی آج کی حاضری پہلے سے درج ہے۔</value>
+  </data>
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>تصدیق شدہ کلیئرنس کو آج کے بعد کی میعاد ختم ہونے کی تاریخ درکار ہے۔</value>
   </data>
@@ -1101,5 +1107,8 @@
   </data>
   <data name="DateRequired" xml:space="preserve">
     <value>تاریخ لکھیں۔</value>
+  </data>
+  <data name="LeaveRequestNotPending" xml:space="preserve">
+    <value>صرف زیرِ التوا رخصت کی درخواست منسوخ ہو سکتی ہے۔</value>
   </data>
 </root>

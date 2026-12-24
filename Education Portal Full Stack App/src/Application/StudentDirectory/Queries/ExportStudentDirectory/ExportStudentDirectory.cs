@@ -20,6 +20,15 @@ public record ExportStudentDirectoryQuery
 
     /// <summary>Only students enrolled on this campus. Optional.</summary>
     public Guid? CampusId { get; init; }
+
+    /// <summary>Only students with this status. Optional.</summary>
+    public StudentStatus? Status { get; init; }
+
+    /// <summary>Only students of this gender. Optional.</summary>
+    public Gender? Gender { get; init; }
+
+    /// <summary>Only students enrolled in a class of this academic year. Optional.</summary>
+    public string? AcademicYear { get; init; }
 }
 
 public class ExportStudentDirectoryQueryValidator : AbstractValidator<ExportStudentDirectoryQuery>
@@ -28,6 +37,9 @@ public class ExportStudentDirectoryQueryValidator : AbstractValidator<ExportStud
     {
         RuleFor(q => q.Search).MaximumLength(UserDetails.NameMaxLength);
         RuleFor(q => q.CampusId).NotEqual(Guid.Empty).When(q => q.CampusId is not null);
+        RuleFor(q => q.Status).IsInEnum().When(q => q.Status is not null);
+        RuleFor(q => q.Gender).IsInEnum().When(q => q.Gender is not null);
+        RuleFor(q => q.AcademicYear).MaximumLength(ClassOffering.AcademicYearMaxLength).When(q => !string.IsNullOrWhiteSpace(q.AcademicYear));
     }
 }
 
@@ -46,7 +58,16 @@ public class ExportStudentDirectoryQueryHandler
 
     public async Task<StudentDirectoryExportDto> Handle(ExportStudentDirectoryQuery request, CancellationToken cancellationToken)
     {
-        var rows = await _directory.Handle(new GetStudentDirectoryQuery { Search = request.Search, CampusId = request.CampusId }, cancellationToken);
+        var rows = await _directory.Handle(
+            new GetStudentDirectoryQuery
+            {
+                Search = request.Search,
+                CampusId = request.CampusId,
+                Status = request.Status,
+                Gender = request.Gender,
+                AcademicYear = request.AcademicYear,
+            },
+            cancellationToken);
 
         await _auditLog.WriteAsync(
             SecurityAuditEventType.StudentDirectoryExported,

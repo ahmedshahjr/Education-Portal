@@ -48,6 +48,41 @@ public class HouseholdLinkTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseOnlyOneOfTwoSimultaneousCreatesWithTheSameCode()
+    {
+        var school = await SetUpSchoolAsync("Households Race", "households-race.localhost");
+        TestApp.UseTenant(school.Id);
+
+        var attempts = Enumerable.Range(0, 8)
+            .Select(_ => TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-RACE" }))
+            .ToList();
+        var results = await Task.WhenAll(attempts.Select(a => AwaitOutcomeAsync(a)));
+
+        results.Count(r => r == Outcome.Created).ShouldBe(1);
+        results.Count(r => r == Outcome.CodeTaken).ShouldBe(results.Length - 1);
+        results.ShouldNotContain(Outcome.DatabaseError);
+    }
+
+    private enum Outcome { Created, CodeTaken, DatabaseError }
+
+    private static async Task<Outcome> AwaitOutcomeAsync(Task<Guid> attempt)
+    {
+        try
+        {
+            await attempt;
+            return Outcome.Created;
+        }
+        catch (ValidationException)
+        {
+            return Outcome.CodeTaken;
+        }
+        catch (DbUpdateException)
+        {
+            return Outcome.DatabaseError;
+        }
+    }
+
+    [Test]
     public async Task ShouldRefuseALinkWithoutAReason()
     {
         var school = await SetUpSchoolAsync("Households Reason", "households-reason.localhost");

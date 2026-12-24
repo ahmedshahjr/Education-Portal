@@ -1,4 +1,4 @@
-using EducationPortal.Application.Accounting.Common;
+﻿using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
@@ -84,22 +84,49 @@ public class ReverseJournalVoucherCommandHandler
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
         await DataLockRules.EnsureOpenAsync(_context, _timeProvider, original.CampusId, DataLockSection.AccountingVouchers, today, cancellationToken);
 
-        var number = await JournalRules.NextNumberAsync(_context, schoolId, VoucherType.Journal, today.Year, cancellationToken);
-        var reversal = JournalEntry.Post(
-            schoolId,
-            original.CampusId,
-            VoucherType.Journal,
-            number,
-            today,
-            $"Reversal of {original.Number}",
-            JournalSource.Manual,
-            original.Lines.Select(l => (l.LedgerAccountId, l.Credit, l.Debit)).ToList(),
-            reversesId: original.Id,
-            reversalReason: request.Reason.Trim());
+        JournalEntry reversal;
+        try
+        {
+            reversal = await JournalRules.SaveWithFreshNumberAsync(
+                _context,
+                schoolId,
+                VoucherType.Journal,
+                today.Year,
+                number =>
+                {
+                    // A retried attempt finds the original already reversed in memory, and must not mark it twice.
+                    if (original.Status == JournalStatus.Posted)
+                    {
+                        original.MarkReversed();
+                    }
 
-        original.MarkReversed();
-        _context.JournalEntries.Add(reversal);
-        await _context.SaveChangesAsync(cancellationToken);
+                    return JournalEntry.Post(
+                        schoolId,
+                        original.CampusId,
+                        VoucherType.Journal,
+                        number,
+                        today,
+                        $"Reversal of {original.Number}",
+                        JournalSource.Manual,
+                        original.Lines.Select(l => (l.LedgerAccountId, l.Credit, l.Debit)).ToList(),
+                        reversesId: original.Id,
+                        reversalReason: request.Reason.Trim());
+                },
+                cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Two reversals of this voucher raced: the unique reversing link refused this one. Say so, not a database error.
+            var reversedBySomeoneElse = await _context.JournalEntries
+                .AsNoTracking()
+                .AnyAsync(e => e.SchoolId == schoolId && e.ReversesId == original.Id, cancellationToken);
+            if (reversedBySomeoneElse)
+            {
+                throw CalendarRules.Invalid("VoucherId", ValidationMessages.JournalAlreadyReversed);
+            }
+
+            throw;
+        }
 
         return reversal.PublicId;
     }

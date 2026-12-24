@@ -139,6 +139,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Only a pending leave request can be cancelled..
+        /// </summary>
+        internal static string LeaveRequestNotPending {
+            get {
+                return ResourceManager.GetString("LeaveRequestNotPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to When the campus code prefix is on, give the prefix..
         /// </summary>
         internal static string CampusPrefixRequired {
@@ -2174,6 +2183,24 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string BoardingAlreadyLogged {
             get {
                 return ResourceManager.GetString("BoardingAlreadyLogged", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The roll call for this room is already recorded today..
+        /// </summary>
+        /// <summary>
+        ///   Looks up a localized string similar to Each boarder can be marked once..
+        /// </summary>
+        internal static string RollCallMarkedOnce {
+            get {
+                return ResourceManager.GetString("RollCallMarkedOnce", resourceCulture);
+            }
+        }
+
+        internal static string RollCallAlreadyRecorded {
+            get {
+                return ResourceManager.GetString("RollCallAlreadyRecorded", resourceCulture);
             }
         }
         

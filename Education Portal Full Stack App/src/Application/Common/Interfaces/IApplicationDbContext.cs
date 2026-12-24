@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 
 namespace EducationPortal.Application.Common.Interfaces;
 
@@ -132,6 +132,7 @@ public interface IApplicationDbContext
 
     DbSet<HostelBedAllocation> HostelBedAllocations { get; }
 
+    DbSet<HostelRollCallEntry> HostelRollCallEntries { get; }
     DbSet<HostelOutPass> HostelOutPasses { get; }
 
     DbSet<HostelBuildingWarden> HostelBuildingWardens { get; }
