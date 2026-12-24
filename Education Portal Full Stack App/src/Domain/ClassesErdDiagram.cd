@@ -1912,5 +1912,19 @@
       <FileName>Entities\ReceiptSequence.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Class Name="EducationPortal.Domain.Entities.SyncBatchLog" Collapsed="true">
+    <Position X="0.5" Y="174.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\SyncBatchLog.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.SyncDirection" Collapsed="true">
+    <Position X="2.75" Y="174.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\SyncDirection.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

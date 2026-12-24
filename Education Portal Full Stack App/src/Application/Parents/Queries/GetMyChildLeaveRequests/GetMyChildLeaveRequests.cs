@@ -15,7 +15,15 @@ public record GetMyChildLeaveRequestsQuery
     public Guid StudentId { get; init; }
 }
 
-public record MyChildLeaveRequestDto(Guid Id, DateOnly StartDate, DateOnly EndDate, string Reason, LeaveStatus Status);
+/// <summary>One leave request for a linked child. The decision fields stay empty while it is pending or cancelled.</summary>
+public record MyChildLeaveRequestDto(
+    Guid Id,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    string Reason,
+    LeaveStatus Status,
+    DateTimeOffset? DecidedAt,
+    string? DecisionRemarks);
 
 public class GetMyChildLeaveRequestsQueryHandler
 {
@@ -42,7 +50,7 @@ public class GetMyChildLeaveRequestsQueryHandler
             .Where(r => r.StudentUserDetailsId == studentId)
             .OrderByDescending(r => r.StartDate)
             .ThenByDescending(r => r.Id)
-            .Select(r => new MyChildLeaveRequestDto(r.PublicId, r.StartDate, r.EndDate, r.Reason, r.Status))
+            .Select(r => new MyChildLeaveRequestDto(r.PublicId, r.StartDate, r.EndDate, r.Reason, r.Status, r.DecidedAt, r.DecisionRemarks))
             .ToListAsync(cancellationToken);
     }
 }

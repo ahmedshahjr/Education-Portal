@@ -3,10 +3,14 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.FunctionalTests.StudentPortal;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
+using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Parents.Commands.LinkStudent;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
 using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomework;
+using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkFile;
+using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkFiles;
+using EducationPortal.Application.StudentPortal.Commands.UploadMyHomeworkFile;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Domain.Academics;
@@ -91,15 +95,50 @@ public class ParentChildPortalTests : TestBase
         refused.ModuleCode.ShouldBe(ModuleCode.Lms);
     }
 
-    private static PublishAssignmentCommand Publish(Guid courseId, Guid campusId, string title, DateTimeOffset dueAt) => new()
+    [Test]
+    public async Task ShouldLetTheParentListAndDownloadTheHomeworkFileTheLinkedChildUploaded()
     {
-        CourseId = courseId,
-        CampusId = campusId,
-        Title = title,
-        Instructions = "Solve the questions.",
-        PublishedAt = Published,
-        DueAt = dueAt,
-        SubmissionMode = AssignmentSubmissionMode.DigitalUpload,
-    };
+        var setUp = await ParentFixtures.SetUpAsync("Parent Homework File", "parent-homework-file.localhost");
+        var assignmentId = await PublishEssayAsync(setUp);
+        await UploadAsChildAsync(setUp, "parent-homework-file.localhost", setUp.AliId, "ali", assignmentId, "essay.pdf");
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var files = await TestApp.SendAsync<IReadOnlyList<HomeworkFileInfoDto>>(new GetMyChildHomeworkFilesQuery { StudentId = setUp.AliId, AssignmentId = assignmentId });
+        var listed = files.ShouldHaveSingleItem();
+        listed.FileName.ShouldBe("essay.pdf");
+
+        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyChildHomeworkFileQuery { StudentId = setUp.AliId, AssignmentId = assignmentId, FileId = listed.Id });
+        file.FileName.ShouldBe("essay.pdf");
+        file.Content.ShouldBe(PdfBytes);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheHomeworkFileOfAChildNotLinkedToTheParent()
+    {
+        var setUp = await ParentFixtures.SetUpAsync("Parent Homework File Refused", "parent-homework-file-refused.localhost");
+        var assignmentId = await PublishEssayAsync(setUp);
+        await UploadAsChildAsync(setUp, "parent-homework-file-refused.localhost", setUp.ZaraId, "zara", assignmentId, "zara.pdf");
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<IReadOnlyList<HomeworkFileInfoDto>>(new GetMyChildHomeworkFilesQuery { StudentId = setUp.ZaraId, AssignmentId = assignmentId }));
+    }
+
+    private static readonly byte[] PdfBytes = [.. "%PDF-1.4\n%parent homework\n"u8];
+
+    /// <summary>Publishes the "Essay" homework in the Math course, as the school's submitter.</summary>
+    private static Task<Guid> PublishEssayAsync(ParentSetup setUp) =>
+        TestApp.SendAsync<Guid>(Publish(setUp.MathCourseId, setUp.CampusId, "Essay", Published.AddDays(3)));
+
+    /// <summary>Uploads one PDF for the homework as the given child, then returns to the school's submitter.</summary>
+    private static async Task UploadAsChildAsync(ParentSetup setUp, string domain, Guid childId, string login, Guid assignmentId, string fileName)
+    {
+        var childAccountId = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, domain, login, childId);
+        TestApp.RunAsExistingUser(setUp.School.Id, childAccountId, [Roles.Administrator]);
+        await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = fileName, Content = PdfBytes });
+    }
+
+    private static PublishAssignmentCommand Publish(Guid courseId, Guid campusId, string title, DateTimeOffset dueAt) =>
+        StudentPortalFixtures.PublishDigitalHomework(courseId, campusId, title, Published, dueAt);
 
 }

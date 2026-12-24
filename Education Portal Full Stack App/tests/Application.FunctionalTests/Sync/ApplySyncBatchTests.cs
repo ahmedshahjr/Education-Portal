@@ -185,19 +185,20 @@ public class ApplySyncBatchTests : TestBase
         var operation = Operation(invoice.Id, 200m);
 
         // Two pushes of the same operation. One may be refused as busy, which the client answers by sending the batch again.
-        var outcomes = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
+        var results = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
         {
             try
             {
-                return (await TestApp.SendAsync<ApplySyncBatchResult>(Batch(operation))).Results.Single().Outcome;
+                return (await TestApp.SendAsync<ApplySyncBatchResult>(Batch(operation))).Results.Single();
             }
             catch (SyncOperationInProgressException)
             {
-                return (SyncOutcome?)null;
+                return null;
             }
         }));
 
-        outcomes.Count(o => o == SyncOutcome.Applied).ShouldBe(1);
+        // A request that lost the race may also get the stored outcome back as a replay; only a new application counts.
+        results.Count(r => r is { Outcome: SyncOutcome.Applied, Replayed: false }).ShouldBe(1);
         (await CollectFeePaymentTests.InvoiceAsync(invoice.Id)).Paid.ShouldBe(200m);
     }
 

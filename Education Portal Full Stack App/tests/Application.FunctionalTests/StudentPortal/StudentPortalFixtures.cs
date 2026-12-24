@@ -1,5 +1,6 @@
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Infrastructure.Data;
 using EducationPortal.Infrastructure.Identity;
@@ -13,6 +14,18 @@ namespace EducationPortal.Application.FunctionalTests.StudentPortal;
 /// <summary>Shared test data for the student portal tests (EDP-64): a student's sign-in account, admission and enrolment.</summary>
 internal static class StudentPortalFixtures
 {
+    /// <summary>A digital-upload homework for a course, published at the given time and due at the given time.</summary>
+    public static PublishAssignmentCommand PublishDigitalHomework(Guid courseId, Guid campusId, string title, DateTimeOffset publishedAt, DateTimeOffset dueAt) => new()
+    {
+        CourseId = courseId,
+        CampusId = campusId,
+        Title = title,
+        Instructions = "Solve the questions.",
+        PublishedAt = publishedAt,
+        DueAt = dueAt,
+        SubmissionMode = AssignmentSubmissionMode.DigitalUpload,
+    };
+
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     /// <summary>Creates a sign-in account for a student and links it to the student's person, as a student would sign in.</summary>

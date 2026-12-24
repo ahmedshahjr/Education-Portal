@@ -1,6 +1,9 @@
 using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace EducationPortal.Infrastructure.Data.Configurations;
 
@@ -32,5 +35,20 @@ public class StaffProfileConfiguration : IEntityTypeConfiguration<StaffProfile>
         // One profile per person, and one employee code per school (another school may use the same code).
         builder.HasIndex(s => new { s.SchoolId, s.UserDetailsId }).IsUnique();
         builder.HasIndex(s => new { s.SchoolId, s.EmployeeCode }).IsUnique();
+
+        // Stored as the enum numbers in an integer array (ADR-008).
+        builder.Property<List<ClassLevel>>("_eligibleGradeLevels")
+            .HasColumnName("EligibleGradeLevels")
+            .HasColumnType("integer[]")
+            .HasDefaultValueSql("'{}'::integer[]")
+            .HasConversion(
+                new ValueConverter<List<ClassLevel>, int[]>(
+                    levels => levels.Select(l => (int)l).ToArray(),
+                    values => values.Select(v => (ClassLevel)v).ToList()),
+                new ValueComparer<List<ClassLevel>>(
+                    (a, b) => a!.SequenceEqual(b!),
+                    levels => levels.Aggregate(0, (hash, level) => HashCode.Combine(hash, level)),
+                    levels => levels.ToList()))
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

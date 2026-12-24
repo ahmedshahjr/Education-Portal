@@ -157,7 +157,41 @@ public class ApplySyncBatchCommandHandler
             results.Add(await ApplyNewOperationAsync(request.BatchId, operation, invoice, cancellationToken));
         }
 
+        await RecordBatchLogsAsync(request.BatchId, ordered, invoices, results, cancellationToken);
+
         return new ApplySyncBatchResult(request.BatchId, results);
+    }
+
+    /// <summary>
+    /// Writes one batch line per campus of the batch. The line follows the operations, so a failure here leaves them applied;
+    /// a retry is answered from the ledger and writes nothing twice.
+    /// </summary>
+    private async Task RecordBatchLogsAsync(
+        Guid batchId,
+        IReadOnlyList<SyncFeePaymentOperation> ordered,
+        IReadOnlyDictionary<Guid, FeeInvoice> invoices,
+        IReadOnlyList<SyncOperationResult> results,
+        CancellationToken cancellationToken)
+    {
+        // The results are in the same order as the ordered operations.
+        var perCampus = ordered
+            .Select((operation, index) => (Invoice: invoices[operation.InvoiceId], Outcome: results[index].Outcome))
+            .GroupBy(x => (x.Invoice.SchoolId, x.Invoice.CampusId));
+
+        foreach (var campus in perCampus)
+        {
+            var outcomes = campus.Select(x => x.Outcome).ToList();
+            _context.SyncBatchLogs.Add(SyncBatchLog.RecordPush(
+                campus.Key.SchoolId,
+                campus.Key.CampusId,
+                batchId,
+                outcomes.Count,
+                outcomes.Count(o => o == SyncOutcome.Applied),
+                outcomes.Count(o => o == SyncOutcome.Conflict),
+                outcomes.Count(o => o == SyncOutcome.Rejected)));
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>

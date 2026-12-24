@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Communication.Outbox.DispatchOutbox;
+using EducationPortal.Application.Communication.Outbox.QueueProvisionalDeadlineReminders;
 using EducationPortal.Application.Communication.Outbox.QueueRenewalReminders;
 using EducationPortal.Application.Communication.Outbox.QueueStaffClearanceAlerts;
 using EducationPortal.Web.Services;
@@ -77,6 +78,10 @@ public sealed class OutboxDispatchJob : IJob
         // Staff clearance expiry alerts (EDP-53) become outbox messages the same way.
         var clearanceAlerts = services.GetRequiredService<QueueStaffClearanceAlertsCommandHandler>();
         await clearanceAlerts.Handle(new QueueStaffClearanceAlertsCommand { Now = now }, cancellationToken);
+
+        // Provisional admission deadlines (EDP-29) become in-app reminders to the school's administrators the same way.
+        var provisionalReminders = services.GetRequiredService<QueueProvisionalDeadlineRemindersCommandHandler>();
+        await provisionalReminders.Handle(new QueueProvisionalDeadlineRemindersCommand { Now = now }, cancellationToken);
 
         var handler = services.GetRequiredService<DispatchOutboxCommandHandler>();
         return await handler.Handle(new DispatchOutboxCommand { Now = now }, cancellationToken);

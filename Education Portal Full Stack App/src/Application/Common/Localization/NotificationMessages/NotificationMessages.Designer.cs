@@ -76,6 +76,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to A provisional admission deadline is near.
+        /// </summary>
+        internal static string ProvisionalDeadlineSubject {
+            get {
+                return ResourceManager.GetString("ProvisionalDeadlineSubject", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} was admitted provisionally. The missing document is due by {1}. Ask the family for it before then..
+        /// </summary>
+        internal static string ProvisionalDeadlineBody {
+            get {
+                return ResourceManager.GetString("ProvisionalDeadlineBody", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A staff clearance expires soon.
         /// </summary>
         internal static string StaffClearanceAlertSubject {

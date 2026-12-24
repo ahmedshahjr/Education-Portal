@@ -157,6 +157,26 @@ public class AttendanceRegisterTests : TestBase
     }
 
     [Test]
+    public async Task ShouldPreMarkAStudentOnApprovedLeaveAsExcusedUntilTheTeacherMarksThem()
+    {
+        var setUp = await SetUpClassAsync("Register Leave Excused", "register-leave-excused.localhost");
+        await AddHolidayAndApprovedLeaveAsync(setUp, Today, setUp.Sara);
+
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+        register.Students.Single(s => s.Name == "Sara Khan").Status.ShouldBe(AttendanceStatus.Excused);
+        register.Students.Single(s => s.Name == "Ali Khan").Status.ShouldBe(AttendanceStatus.Present);
+
+        await SaveMarksAsync(setUp, Today,
+        [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+        ]);
+        register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+        register.Students.Single(s => s.Name == "Sara Khan").Status.ShouldBe(AttendanceStatus.Present);
+    }
+
+    [Test]
     public async Task ShouldNotShowAHolidayOrLeaveOutsideTheirDates()
     {
         var setUp = await SetUpClassAsync("Register Holiday Dates", "register-holiday-dates.localhost");

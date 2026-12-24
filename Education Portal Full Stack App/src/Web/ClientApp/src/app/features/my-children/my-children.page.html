@@ -47,6 +47,9 @@
           </mat-select>
         </mat-form-field>
 
+        @if (downloadError(); as message) {
+          <p role="alert" class="mm-my-children__meta">{{ message }}</p>
+        }
         <mat-tab-group animationDuration="0ms">
           <mat-tab label="Attendance" i18n-label="@@myChildren.tabAttendance">
             <ng-template matTabContent>
@@ -117,9 +120,6 @@
                         }
                       }
                     </ul>
-                    @if (resultPdfError(); as message) {
-                      <p role="alert" class="mm-my-children__meta">{{ message }}</p>
-                    }
                   }
                 } @else {
                   <app-loading-state />
@@ -185,6 +185,9 @@
                         <li class="mm-my-children__row">
                           <span>{{ item.title }} <span class="mm-my-children__meta">({{ item.courseName }})</span></span>
                           <span class="mm-my-children__meta" i18n="@@myChildren.homeworkDue">Due {{ item.dueAt | localDate }}</span>
+                          @if (item.submissionMode === 'DigitalUpload') {
+                            <button mat-stroked-button type="button" (click)="downloadHomeworkFile(item)" i18n="@@myChildren.downloadHomeworkFile">Download homework file</button>
+                          }
                         </li>
                       }
                     </ul>
@@ -410,6 +413,51 @@
                           <span>{{ row.startDate | calendarDate }} – {{ row.endDate | calendarDate }}</span>
                           <span class="mm-my-children__row--sub">{{ row.reason }}</span>
                           <span class="mm-my-children__row--sub">{{ leaveStatusLabel(row.status) }}</span>
+                          @if (row.decidedAt) {
+                            <span class="mm-my-children__row--sub" i18n="@@myChildren.leaveDecidedOn">Decided {{ row.decidedAt | localDate }}</span>
+                          }
+                          @if (row.decisionRemarks) {
+                            <span class="mm-my-children__row--sub" i18n="@@myChildren.leaveRemark">Remark: {{ row.decisionRemarks }}</span>
+                          }
+                          @if (canCancelLeave(row)) {
+                            <button mat-stroked-button type="button" (click)="cancelLeave(row, selectedId()!)" i18n="@@myChildren.leaveCancel">Cancel request</button>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+          <mat-tab label="Notices" i18n-label="@@myChildren.tabNotices">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (noticesError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Notices could not be loaded"
+                    i18n-title="@@myChildren.noticesLoadError"
+                    [description]="message"
+                  />
+                } @else if (notices(); as rows) {
+                  @if (rows.length === 0) {
+                    <app-empty-state
+                      icon="bell"
+                      title="No notices yet"
+                      i18n-title="@@myChildren.noticesEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="School notices" i18n-aria-label="@@myChildren.noticesLabel">
+                      @for (notice of rows; track notice.id) {
+                        <li class="mm-my-children__row">
+                          <span>{{ notice.title }}</span>
+                          <span class="mm-my-children__row--sub">{{ notice.sentAt | localDate }}</span>
+                          @if (notice.body) {
+                            <span class="mm-my-children__row--sub">{{ notice.body }}</span>
+                          }
                         </li>
                       }
                     </ul>

@@ -55,7 +55,8 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         DateOnly today,
         string highestQualification,
         int maxWeeklyPeriods,
-        bool substituteEligible)
+        bool substituteEligible,
+        IEnumerable<ClassLevel>? eligibleGradeLevels = null)
     {
         var profile = Create(schoolId, userDetailsId, campusId, employeeCode, StaffTrack.Teaching, contractType, dateOfBirth, joiningDate, today);
         ArgumentException.ThrowIfNullOrWhiteSpace(highestQualification);
@@ -66,7 +67,32 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         profile.HighestQualification = highestQualification.Trim();
         profile.MaxWeeklyPeriods = maxWeeklyPeriods;
         profile.SubstituteEligible = substituteEligible;
+        profile.SetEligibleGradeLevels(eligibleGradeLevels ?? []);
         return profile;
+    }
+
+    /// <summary>Replaces the eligible grade levels of a teaching profile. Each level may appear once and must be a defined level.</summary>
+    public void SetEligibleGradeLevels(IEnumerable<ClassLevel> levels)
+    {
+        ArgumentNullException.ThrowIfNull(levels);
+        if (Track != StaffTrack.Teaching)
+        {
+            throw new InvalidOperationException("Only a teaching profile has eligible grade levels.");
+        }
+
+        var list = levels.ToList();
+        if (list.Distinct().Count() != list.Count)
+        {
+            throw new ArgumentException("A grade level can be listed only once.", nameof(levels));
+        }
+
+        foreach (var level in list)
+        {
+            ArgumentOutOfRangeException.ThrowIfNotEqual(Enum.IsDefined(level), true, nameof(levels));
+        }
+
+        _eligibleGradeLevels.Clear();
+        _eligibleGradeLevels.AddRange(list);
     }
 
     /// <summary>Creates a non-teaching profile. The person must be at least 18 on <paramref name="today"/>.</summary>
@@ -158,6 +184,11 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
 
     /// <summary>Teaching track: whether the teacher can cover for absent colleagues.</summary>
     public bool? SubstituteEligible { get; private set; }
+
+    private readonly List<ClassLevel> _eligibleGradeLevels = [];
+
+    /// <summary>The grade levels a teacher may be assigned to (teaching profiles only; each level once).</summary>
+    public IReadOnlyList<ClassLevel> EligibleGradeLevels => _eligibleGradeLevels.AsReadOnly();
 
     /// <summary>Non-teaching track: the department.</summary>
     public NonTeachingDepartment? Department { get; private set; }

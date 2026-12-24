@@ -1,4 +1,6 @@
 ﻿using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.FunctionalTests.Fees;
+using EducationPortal.Application.Sync.Queries.GetSyncChanges;
 using EducationPortal.Domain.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data;
@@ -168,6 +170,27 @@ public class TenantRowLevelSecurityTests : TestBase
         error.SqlState.ShouldBe("42501");
     }
 
+    [Test]
+    public async Task ShouldShowNoOtherTenantsSyncBatchLogsThroughTheDatabase()
+    {
+        var (schoolOne, campusOne) = await CollectFeePaymentTests.SetUpSchoolAsync("RLS Sync One", "rls-sync-one.localhost");
+        var (schoolTwo, campusTwo) = await CollectFeePaymentTests.SetUpSchoolAsync("RLS Sync Two", "rls-sync-two.localhost", "SA", "SAR", "Asia/Riyadh");
+        TestApp.UseTenant(schoolOne.Id);
+        await TestApp.SendAsync<SyncChangesDto>(new GetSyncChangesQuery { CampusId = campusOne });
+        TestApp.UseTenant(schoolTwo.Id);
+        await TestApp.SendAsync<SyncChangesDto>(new GetSyncChangesQuery { CampusId = campusTwo });
+
+        // The positive control: the role sees its own school's log line, so a zero below is row-level security, not a missing grant.
+        await using var connection = await OpenAsAppAsync(TenantOf(schoolOne));
+        await using (var own = new NpgsqlCommand($"SELECT count(*) FROM sync.\"SyncBatchLogs\" WHERE \"SchoolId\" = {schoolOne.Id}", connection))
+        {
+            ((long)(await own.ExecuteScalarAsync())!).ShouldBeGreaterThan(0);
+        }
+
+        await using var other = new NpgsqlCommand($"SELECT count(*) FROM sync.\"SyncBatchLogs\" WHERE \"SchoolId\" = {schoolTwo.Id}", connection);
+        ((long)(await other.ExecuteScalarAsync())!).ShouldBe(0);
+    }
+
     private static async Task<(EntityIds One, EntityIds Two)> TwoSchoolsAsync()
     {
         var one = await TestApp.AddSchoolAsync("RLS School One", "rls-one.localhost");
@@ -254,9 +277,9 @@ public class TenantRowLevelSecurityTests : TestBase
                     CREATE ROLE {AppRole} LOGIN PASSWORD '{AppRolePassword}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
                 END IF;
             END $$;
-            GRANT USAGE ON SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees TO {AppRole};
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees TO {AppRole};
-            GRANT USAGE ON ALL SEQUENCES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees TO {AppRole};
+            GRANT USAGE ON SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees, sync TO {AppRole};
+            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees, sync TO {AppRole};
+            GRANT USAGE ON ALL SEQUENCES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees, sync TO {AppRole};
             """,
             connection);
         await command.ExecuteNonQueryAsync();

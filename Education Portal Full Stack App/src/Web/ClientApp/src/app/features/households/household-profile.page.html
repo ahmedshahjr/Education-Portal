@@ -4,6 +4,10 @@
   <p class="mm-households__error" role="alert">{{ message }}</p>
 }
 
+<ng-template #findCell let-row>
+  <button mat-stroked-button type="button" [disabled]="busy()" (click)="findSiblings(row.studentId)" i18n="@@households.findSiblingsButton">Find siblings</button>
+</ng-template>
+
 @if (profile(); as p) {
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
@@ -24,7 +28,7 @@
       <h3 class="mm-households__subheading" i18n="@@households.students">Students</h3>
       <app-data-table
         [data]="p.siblings"
-        [columns]="siblingColumns"
+        [columns]="siblingColumns()"
         searchPlaceholder="Search students..."
         i18n-searchPlaceholder="@@households.searchStudents"
         emptyTitle="No students yet"
@@ -32,6 +36,52 @@
         emptyDescription="Place a student in this household to see them here."
         i18n-emptyDescription="@@households.noStudentsDescription"
       />
+
+      @if (actionErrors(); as errors) {
+        @for (message of errors; track message) {
+          <p class="mm-households__error" role="alert">{{ message }}</p>
+        }
+      }
+
+      <h3 class="mm-households__subheading" i18n="@@households.addStudent">Add a student to this household</h3>
+      <form class="mm-households__form" [formGroup]="addForm" (ngSubmit)="addStudent()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@households.pickStudent">Student</mat-label>
+          <mat-select formControlName="studentId">
+            @for (s of candidates(); track s.id) {
+              <mat-option [value]="s.id">{{ s.firstName }} {{ s.lastName }} ({{ s.classApplied }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@households.linkReason">Reason</mat-label>
+          <input matInput formControlName="reason" [maxlength]="reasonMax" autocomplete="off" />
+          @if (addForm.controls.reason.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@households.addStudentSubmit">Add to household</button>
+      </form>
+
+      <h3 class="mm-households__subheading" i18n="@@households.removeStudent">Remove a student from this household</h3>
+      <form class="mm-households__form" [formGroup]="removeForm" (ngSubmit)="removeStudent()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@households.pickHouseholdStudent">Student</mat-label>
+          <mat-select formControlName="studentId">
+            @for (s of p.siblings; track s.studentId) {
+              <mat-option [value]="s.studentId">{{ s.firstName }} {{ s.lastName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@households.unlinkReason">Reason</mat-label>
+          <input matInput formControlName="reason" [maxlength]="reasonMax" autocomplete="off" />
+          @if (removeForm.controls.reason.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+        <button mat-stroked-button type="submit" [disabled]="busy()" i18n="@@households.removeStudentSubmit">Remove from household</button>
+      </form>
     </mat-card-content>
   </mat-card>
 }
