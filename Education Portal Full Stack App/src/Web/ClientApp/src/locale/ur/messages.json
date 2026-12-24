@@ -3506,6 +3506,7 @@
     "postingQueue.lastError": "آخری خرابی",
     "postingQueue.noPersonalData": "اس خلاصے میں کوئی ذاتی ڈیٹا نہیں: طالب علم اور انوائس یہاں نہیں دکھائے جاتے۔",
     "postingQueue.retryResult": "{$INTERPOLATION} پوسٹ ہوئیں اور {$INTERPOLATION_1} ناکام رہیں۔",
+    "accounting.periodOrder": "اختتامی تاریخ آغازی تاریخ کے دن یا اس کے بعد ہونی چاہیے۔",
     "accounting.noPostingsForAccount": "اس مدت میں اس اکاؤنٹ کے کوئی مرحّلہ واؤچر نہیں ہیں۔",
     "accounting.closeDetails": "بند کریں",
     "accounting.detailHeading": "کھاتے کی تفصیلات",

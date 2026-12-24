@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { utcDay } from './financial-reports.logic';
+import { isPeriodOrdered, utcDay } from './financial-reports.logic';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -104,6 +104,12 @@ export class FinancialReportsPage {
       this.form.markAllAsTouched();
       return;
     }
+    if (!isPeriodOrdered(value.from, value.to)) {
+      this.errors.set([
+        $localize`:@@accounting.periodOrder:The end date must be on or after the start date.`,
+      ]);
+      return;
+    }
 
     this.loading.set(true);
     this.statements
@@ -150,6 +156,12 @@ export class FinancialReportsPage {
       this.form.markAllAsTouched();
       return;
     }
+    if (!isPeriodOrdered(value.from, value.to)) {
+      this.errors.set([
+        $localize`:@@accounting.periodOrder:The end date must be on or after the start date.`,
+      ]);
+      return;
+    }
     const args = [undefined, value.campusId || undefined, value.kind, utcDay(value.from), utcDay(value.to)] as const;
     const request =
       format === 'csv'
@@ -157,7 +169,8 @@ export class FinancialReportsPage {
         : format === 'pdf'
           ? this.statements.exportStatementPdf(...args)
           : this.statements.exportStatementExcel(...args);
-    const day = value.from.toISOString().slice(0, 10);
+    // The file name uses the same UTC day as the request, so a zone east of UTC does not name the day before.
+    const day = utcDay(value.from).toISOString().slice(0, 10);
     request.subscribe({
       next: (file) => saveFile(this.document, file.data, `${value.kind}-${day}.${format}`),
       error: (error: unknown) => this.errors.set(problemMessages(error)),

@@ -3522,6 +3522,7 @@
     "postingQueue.lastError": "Last error",
     "postingQueue.noPersonalData": "This summary holds no personal data: the student and the invoice are not shown here.",
     "postingQueue.retryResult": "Posted {$INTERPOLATION} and failed {$INTERPOLATION_1}.",
+    "accounting.periodOrder": "The end date must be on or after the start date.",
     "accounting.noPostingsForAccount": "This account has no posted vouchers in this period.",
     "accounting.closeDetails": "Close",
     "accounting.detailHeading": "Account details",
