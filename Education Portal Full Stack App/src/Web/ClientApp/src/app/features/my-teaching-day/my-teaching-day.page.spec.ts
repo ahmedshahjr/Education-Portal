@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
@@ -45,6 +45,15 @@ function answerCampuses(http: HttpTestingController, campuses: { id: string; nam
   http
     .match((r) => r.url === '/api/TeacherPortal/my-campuses')
     .forEach((request) => request.flush(new Blob([JSON.stringify(campuses)], { type: 'application/json' })));
+}
+
+/** Waits until the exam term filter is on the page, and returns its select. */
+async function termSelect(fixture: ComponentFixture<MyTeachingDayPage>): Promise<HTMLSelectElement> {
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('select')).not.toBeNull();
+  });
+  return fixture.nativeElement.querySelector('select') as HTMLSelectElement;
 }
 
 /** Picks an exam term in the filter, as the teacher does, and fires its change event (an empty value is All terms). */
@@ -171,16 +180,11 @@ describe('MyTeachingDayPage', () => {
   });
 
   it('asks for the mark sheets of the exam term I choose, and lists every term when I clear it', async () => {
-    const { element, http, fixture } = await renderWithModules(['Exams']);
+    const { fixture, http } = await renderWithModules(['Exams']);
     answerLessons(http, []);
     answerExamTerms(http, [{ id: 'term-1', name: 'Midterm' }]);
     http.expectOne('/api/TeacherPortal/my-mark-sheets').flush(json([]));
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.querySelector('select')).not.toBeNull();
-    });
-
-    const select = element.querySelector('select') as HTMLSelectElement;
+    const select = await termSelect(fixture);
     pickExamTerm(select, 'term-1');
     http
       .expectOne((r) => r.url === '/api/TeacherPortal/my-mark-sheets' && r.params.get('examTermId') === 'term-1')
