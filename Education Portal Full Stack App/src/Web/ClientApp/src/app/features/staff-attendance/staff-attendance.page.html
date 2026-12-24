@@ -99,7 +99,7 @@
       <tbody>
         @for (day of monthRows(); track day.id) {
           <tr>
-            <td>{{ day.date | date: 'mediumDate' : 'UTC' }}</td>
+            <td>{{ day.date | calendarDate }}</td>
             <td>{{ statusLabel(day.status) }}</td>
             <td>{{ day.remarks }}</td>
           </tr>
