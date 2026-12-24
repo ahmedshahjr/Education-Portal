@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -25,6 +26,8 @@ import {
   EnquiryChannel,
   EnquiryDocumentsClient,
   EnquiryDocumentStatusDto,
+  ProvisionalEnrolmentDto,
+  ProvisionalEnrolmentsClient,
   EnquiryStatus,
   JoinClassWaitlistCommand,
 } from '../../web-api-client';
@@ -71,6 +74,7 @@ export class AdmissionsPage implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly offeringsClient = inject(ClassOfferingsClient);
   private readonly documentsClient = inject(EnquiryDocumentsClient);
+  private readonly provisionalClient = inject(ProvisionalEnrolmentsClient);
   protected readonly campusScope = inject(CampusScopeService);
 
   protected readonly childMax = ENQUIRY_NAME_MAX_LENGTH;
@@ -180,8 +184,35 @@ export class AdmissionsPage implements OnInit {
     this.load();
   }
 
+  /** The children admitted provisionally on the selected campus, with the date by which their documents must arrive (EDP-29). */
+  protected readonly provisional = signal<readonly ProvisionalEnrolmentDto[]>([]);
+  protected readonly provisionalColumns: DataTableColumn<ProvisionalEnrolmentDto>[] = [
+    { key: 'child', header: $localize`:@@admissions.provisionalChild:Child`, valueFn: (r) => r.studentName },
+    { key: 'class', header: $localize`:@@admissions.provisionalClass:Class`, valueFn: (r) => r.academicYear },
+    { key: 'due', header: $localize`:@@admissions.provisionalDue:Documents due by`, valueFn: (r) => dateKey(fromApiDate(r.provisionalUntil)) },
+    {
+      key: 'status',
+      header: $localize`:@@admissions.provisionalStatus:Status`,
+      valueFn: (r) => (r.isOverdue ? $localize`:@@admissions.provisionalOverdue:Overdue` : $localize`:@@admissions.provisionalOpen:Open`),
+    },
+  ];
+
+  /** The provisional list of the selected campus. A campus that is not chosen shows none. */
+  private loadProvisional(): void {
+    const campusId = this.campusScope.selectedId();
+    if (!campusId) {
+      this.provisional.set([]);
+      return;
+    }
+    this.provisionalClient.getProvisional(campusId).subscribe({
+      next: (list) => this.provisional.set(list),
+      error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
+    });
+  }
+
   protected load(): void {
     this.loadError.set(null);
+    this.loadProvisional();
     // No filter yet: the list shows every enquiry the school can see (the filter screen is a separate ticket).
     this.client.getEnquiries(undefined, undefined, undefined, undefined, undefined, undefined, undefined).subscribe({
       next: (list) => this.enquiries.set(list),
