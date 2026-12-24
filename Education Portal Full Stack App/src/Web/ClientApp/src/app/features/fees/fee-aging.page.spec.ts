@@ -15,13 +15,14 @@ const report = {
   ],
   rows: [
     {
-      invoiceId: 'invoice-1',
-      invoiceNumber: 'INV-1',
-      campusId: 'campus-1',
-      dueDate: '2026-04-30',
-      daysPastDue: 236,
-      balance: 1000,
-      bucket: '61+',
+      studentId: 'student-1',
+      studentNumber: 'A-1001',
+      section: 'Grade 1 A',
+      current: 0,
+      overdue1To30: 0,
+      overdue31To60: 0,
+      overdue61Plus: 1000,
+      total: 1000,
     },
   ],
 };
@@ -41,7 +42,7 @@ describe('FeeAgingPage (integration)', () => {
 
   afterEach(() => http.verify());
 
-  it('shows the four buckets, the overdue invoices and an export link for the chosen campus', async () => {
+  it('shows the four buckets, one row per student and an export link for the chosen campus', async () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
     const request = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeAgingReport')));
@@ -51,7 +52,8 @@ describe('FeeAgingPage (integration)', () => {
       fixture.detectChanges();
       const element = fixture.nativeElement as HTMLElement;
       expect(element.textContent).toContain('61 days or more overdue');
-      expect(element.textContent).toContain('INV-1');
+      expect(element.textContent).toContain('A-1001');
+      expect(element.textContent).toContain('Grade 1 A');
       expect(fixture.componentInstance.report()?.buckets.length).toBe(4);
       const link = element.querySelector('a[download]') as HTMLAnchorElement | null;
       expect(link?.getAttribute('href')).toBe('/api/FeeAgingReport/export?campusId=campus-1');

@@ -8,7 +8,7 @@ import { CampusOption } from '../../shared/components/campus-filter/campus-filte
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { CampusesClient, FeeAgingBucketDto, FeeAgingReportClient, FeeAgingReportDto, FeeAgingRowDto } from '../../web-api-client';
+import { CampusesClient, FeeAgingBucketDto, FeeAgingReportClient, FeeAgingReportDto, FeeAgingStudentRowDto } from '../../web-api-client';
 import { agingBucketLabel, agingExportUrl } from './fee-aging.logic';
 
 /**
@@ -31,12 +31,14 @@ export class FeeAgingPage {
   readonly report = signal<FeeAgingReportDto | null>(null);
   protected readonly loadError = signal<string | null>(null);
 
-  protected readonly columns: DataTableColumn<FeeAgingRowDto>[] = [
-    { key: 'invoice', header: $localize`:@@fees.aging.invoice:Invoice`, valueFn: (r) => r.invoiceNumber, sortable: true },
-    { key: 'due', header: $localize`:@@fees.aging.dueDate:Due date`, valueFn: (r) => r.dueDate.toISOString().slice(0, 10), sortable: true },
-    { key: 'days', header: $localize`:@@fees.aging.daysPastDue:Days past due`, valueFn: (r) => String(r.daysPastDue), sortable: true },
-    { key: 'bucket', header: $localize`:@@fees.aging.bucket:Bucket`, valueFn: (r) => agingBucketLabel(r.bucket) },
-    { key: 'balance', header: $localize`:@@fees.aging.balance:Balance`, valueFn: (r) => String(r.balance), sortable: true },
+  protected readonly columns: DataTableColumn<FeeAgingStudentRowDto>[] = [
+    { key: 'student', header: $localize`:@@fees.aging.studentNumber:Student number`, valueFn: (r) => r.studentNumber ?? '', sortable: true },
+    { key: 'section', header: $localize`:@@fees.aging.section:Section`, valueFn: (r) => r.section ?? '', sortable: true },
+    { key: 'current', header: $localize`:@@fees.aging.colCurrent:Current`, valueFn: (r) => String(r.current), sortable: true },
+    { key: '1-30', header: $localize`:@@fees.aging.col1To30:1 to 30 days`, valueFn: (r) => String(r.overdue1To30), sortable: true },
+    { key: '31-60', header: $localize`:@@fees.aging.col31To60:31 to 60 days`, valueFn: (r) => String(r.overdue31To60), sortable: true },
+    { key: '61-plus', header: $localize`:@@fees.aging.col61Plus:61 days or more`, valueFn: (r) => String(r.overdue61Plus), sortable: true },
+    { key: 'total', header: $localize`:@@fees.aging.total:Total outstanding`, valueFn: (r) => String(r.total), sortable: true },
   ];
 
   constructor() {
