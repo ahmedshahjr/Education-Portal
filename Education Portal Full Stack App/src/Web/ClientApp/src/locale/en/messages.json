@@ -270,6 +270,8 @@
     "admissions.enrolMiddle": "Middle name",
     "admissions.enrolSubmit": "Enrol student",
     "admissions.enrolled": "Student enrolled.",
+    "admissions.colOffer": "Offer letter",
+    "admissions.offerLetter": "Offer letter",
     "admissions.waitlistClass": "Full class",
     "admissions.waitlistClassOption": "{$INTERPOLATION} (full)",
     "admissions.joinWaitlist": "Join waitlist",
