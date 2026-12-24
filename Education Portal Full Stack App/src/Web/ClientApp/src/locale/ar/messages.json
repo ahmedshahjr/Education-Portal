@@ -3335,6 +3335,7 @@
     "transport.seat.stop": "المحطة",
     "transport.seat.stopRequired": "اختر محطة.",
     "transport.saved.seat": "حصل الطالب على مقعد في المسار.",
-    "transport.assignDriver": "عيّن سائقًا"
+    "transport.assignDriver": "عيّن سائقًا",
+    "employeeLoans.schedule.payroll": "شهر الرواتب"
   }
 }
