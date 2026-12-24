@@ -193,17 +193,35 @@ const midTerm = {
   percentage: 80,
 };
 
-const flushChildPage = async (http: HttpTestingController, results: unknown[]) => {
+const flushChildPage = async (http: HttpTestingController, results: unknown[], leaves: unknown[] = []) => {
   (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
   (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
   (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
   (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
   (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json(results));
   (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
-  (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json([]));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(json(leaves));
 };
 
 const flushChildPageEmpty = (http: HttpTestingController) => flushChildPage(http, []);
+
+/** Fills in the leave form with the two days and the reason, and submits it. */
+const submitLeaveForm = (fixture: ComponentFixture<MyChildrenPage>, element: HTMLElement, firstDay: string, lastDay: string, reason: string) => {
+  typeDate(element, 'First day', firstDay);
+  typeDate(element, 'Last day', lastDay);
+  typeInto(element, 'reason', reason);
+  fixture.detectChanges();
+  element.querySelector('form')!.dispatchEvent(new Event('submit'));
+};
+
+/** Answers the requests a parent's page makes for the first child, with her fees. */
+const flushAliPageWithFees = async (http: HttpTestingController) => {
+  (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+  (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+  (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+};
 
 /** Sets the modules the school has on, before the page reads them (the Fees tab and its request depend on the Fees module). */
 const setup = (modules: ModuleCode[] = [ModuleCode.Students, ModuleCode.Fees]) => {
@@ -216,15 +234,19 @@ const setup = (modules: ModuleCode[] = [ModuleCode.Students, ModuleCode.Fees]) =
   return { fixture, http: TestBed.inject(HttpTestingController), element: fixture.nativeElement as HTMLElement };
 };
 
+/** Waits until the page has settled, then runs the expectations, retrying until they pass. */
+const waitForPage = (fixture: ComponentFixture<MyChildrenPage>, check: () => Promise<void>) =>
+  vi.waitFor(async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await check();
+  });
+
 describe('MyChildrenPage', () => {
   it('shows the first linked child attendance and homework', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    await flushAliPageWithFees(http);
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -316,11 +338,7 @@ describe('MyChildrenPage', () => {
   it('shows the linked child fees with the balance, the receipt and the download button', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
-    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
-    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
-    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    await flushAliPageWithFees(http);
 
     await vi.waitFor(async () => {
       await fixture.whenStable();
@@ -597,12 +615,7 @@ describe('MyChildrenPage receipts', () => {
     await flushChildPageEmpty(http);
 
     await openLeaveTab(fixture, element);
-    typeDate(element, 'First day', '2027-01-10');
-    typeDate(element, 'Last day', '2027-01-12');
-    typeInto(element, 'reason', 'Family wedding');
-    fixture.detectChanges();
-
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    submitLeaveForm(fixture, element, '2027-01-10', '2027-01-12', 'Family wedding');
     const post = await expectRequest(http, '/api/Parents/me/leave-requests');
     expect(post.request.method).toBe('POST');
     expect(JSON.parse(post.request.body as string)).toMatchObject({ studentId: 'c-1', reason: 'Family wedding' });
@@ -619,18 +632,57 @@ describe('MyChildrenPage receipts', () => {
     });
   });
 
+  it('shows the remark of a decided leave request and cancels a pending one', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    await flushChildPage(http, [], [
+      { id: 'l-1', startDate: '2027-01-10', endDate: '2027-01-12', reason: 'Family wedding', status: 'Pending', decidedAt: null, decisionRemarks: null },
+      { id: 'l-2', startDate: '2026-12-20', endDate: '2026-12-21', reason: 'Sick', status: 'Approved', decidedAt: '2026-12-19T08:00:00Z', decisionRemarks: 'Get well soon' },
+    ]);
+    await openLeaveTab(fixture, element);
+
+    await waitForPage(fixture, async () => {
+      expect(element.textContent ?? '').toContain('Remark: Get well soon');
+    });
+
+    const cancelButtons = [...element.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.textContent?.includes('Cancel request'));
+    expect(cancelButtons).toHaveLength(1);
+    cancelButtons[0].click();
+
+    const post = await expectRequest(http, '/api/Parents/me/leave-requests/l-1/cancel');
+    expect(post.request.method).toBe('POST');
+    post.flush(null);
+    (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(
+      json([{ id: 'l-1', startDate: '2027-01-10', endDate: '2027-01-12', reason: 'Family wedding', status: 'Cancelled', decidedAt: null, decisionRemarks: null }]),
+    );
+    await waitForPage(fixture, async () => {
+      expect(element.textContent ?? '').toContain('Cancelled');
+    });
+  });
+
+  it('lists the school notices sent to the parent on the Notices tab', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    await flushChildPageEmpty(http);
+    (await expectRequest(http, '/api/Parents/me/notices')).flush(
+      json([{ id: 'n-1', title: 'Sports day', body: 'Friday at nine', sentAt: '2026-12-23T08:00:00Z' }]),
+    );
+
+    const tab = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Notices'));
+    tab?.click();
+    await waitForPage(fixture, async () => {
+      expect(element.textContent ?? '').toContain('Sports day');
+      expect(element.textContent ?? '').toContain('Friday at nine');
+    });
+  });
+
   it('does not send a leave request whose last day is before its first day', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
     await flushChildPageEmpty(http);
 
     await openLeaveTab(fixture, element);
-    typeDate(element, 'First day', '2027-01-12');
-    typeDate(element, 'Last day', '2027-01-10');
-    typeInto(element, 'reason', 'Family wedding');
-    fixture.detectChanges();
-
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    submitLeaveForm(fixture, element, '2027-01-12', '2027-01-10', 'Family wedding');
     fixture.detectChanges();
     expect(element.textContent ?? '').toContain('The last day cannot be before the first day');
     expect(http.match((request) => request.method === 'POST')).toHaveLength(0);

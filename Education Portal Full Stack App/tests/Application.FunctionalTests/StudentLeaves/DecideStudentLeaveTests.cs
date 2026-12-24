@@ -24,23 +24,11 @@ namespace EducationPortal.Application.FunctionalTests.StudentLeaves;
 /// </summary>
 public class DecideStudentLeaveTests : TestBase
 {
-    private static readonly ModuleCode[] ModulesWithParentCommunication =
-    [
-        ModuleCode.Lms, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.ParentCommunication,
-    ];
-
     /// <summary>Sets up a school whose linked parent has applied for leave for Ali, and returns the request's public id.</summary>
     private static async Task<(ParentSetup SetUp, Guid LeaveId)> ApplyLeaveAsync(string name, string domain)
     {
-        var setUp = await ParentFixtures.SetUpAsync(name, domain, ModulesWithParentCommunication);
-        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
-        await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = setUp.AliId, CampusIds = [setUp.CampusId] });
-
-        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
-        var leaveId = await TestApp.SendAsync<Guid>(new ApplyStudentLeaveCommand
-        {
-            StudentId = setUp.AliId, StartDate = new DateOnly(2027, 1, 10), EndDate = new DateOnly(2027, 1, 12), Reason = "Family wedding",
-        });
+        var setUp = await ParentFixtures.SetUpAsync(name, domain, ParentFixtures.ModulesWithParentCommunication);
+        var leaveId = await ParentFixtures.ApplyLeaveForAliAsync(setUp);
 
         await LinkAccountToPersonAsync(setUp.School.Id, setUp.SubmitterId, "Decider");
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
@@ -96,7 +84,7 @@ public class DecideStudentLeaveTests : TestBase
     public async Task ShouldRefuseALeaveOfAnotherSchool()
     {
         var (_, leaveId) = await ApplyLeaveAsync("Leave Owner", "leave-owner.localhost");
-        var other = await ParentFixtures.SetUpAsync("Leave Other", "leave-other.localhost", ModulesWithParentCommunication);
+        var other = await ParentFixtures.SetUpAsync("Leave Other", "leave-other.localhost", ParentFixtures.ModulesWithParentCommunication);
         await LinkAccountToPersonAsync(other.School.Id, other.SubmitterId, "Other");
         TestApp.RunAsExistingUser(other.School.Id, other.SubmitterId, [Roles.Administrator]);
 

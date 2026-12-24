@@ -2,6 +2,8 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Web.Filters;
 using EducationPortal.Application.Parents.Commands.ApplyStudentLeave;
+using EducationPortal.Application.Parents.Commands.CancelStudentLeave;
+using EducationPortal.Application.Parents.Queries.GetMyNotices;
 using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
 using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
 using EducationPortal.Application.Parents.Queries.GetMyChildPublishedResults;
@@ -42,7 +44,9 @@ public class ParentsController(
     GetMyChildResultPdfQueryHandler getMyChildResultPdf,
     GetMyChildTimetableQueryHandler getMyChildTimetable,
     ApplyStudentLeaveCommandHandler applyStudentLeave,
-    GetMyChildLeaveRequestsQueryHandler getMyChildLeaveRequests) : ApiControllerBase
+    CancelStudentLeaveCommandHandler cancelStudentLeave,
+    GetMyChildLeaveRequestsQueryHandler getMyChildLeaveRequests,
+    GetMyNoticesQueryHandler getMyNotices) : ApiControllerBase
 {
     [HttpGet("me/children")]
     [EndpointSummary("List my children")]
@@ -180,6 +184,16 @@ public class ParentsController(
         return Ok(await getMyChildLeaveRequests.Handle(query, cancellationToken));
     }
 
+    [HttpGet("me/notices")]
+    [EndpointSummary("My school notices")]
+    [EndpointDescription("Returns the school notices (broadcasts) sent to the signed-in parent, newest first, up to 100. Read only. Needs the Parent communication module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyNoticeDto>>> GetMyNotices(CancellationToken cancellationToken)
+    {
+        var query = new GetMyNoticesQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyNotices.Handle(query, cancellationToken));
+    }
+
     [HttpPost("me/leave-requests")]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Send a leave request for my child")]
@@ -188,5 +202,17 @@ public class ParentsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await applyStudentLeave.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("me/leave-requests/{id:guid}/cancel")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Cancel my leave request")]
+    [EndpointDescription("The parent who sent a leave request withdraws it while it is pending. A decided request is refused. Another parent's request is refused with 403. Needs the Parent communication module and the Create right.")]
+    public async Task<IActionResult> CancelStudentLeave(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new CancelStudentLeaveCommand { LeaveRequestId = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await cancelStudentLeave.Handle(command, cancellationToken);
+        return NoContent();
     }
 }
