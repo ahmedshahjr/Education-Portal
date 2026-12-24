@@ -2162,6 +2162,15 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to The roll call for this room is already recorded today..
         /// </summary>
+        /// <summary>
+        ///   Looks up a localized string similar to Each boarder can be marked once..
+        /// </summary>
+        internal static string RollCallMarkedOnce {
+            get {
+                return ResourceManager.GetString("RollCallMarkedOnce", resourceCulture);
+            }
+        }
+
         internal static string RollCallAlreadyRecorded {
             get {
                 return ResourceManager.GetString("RollCallAlreadyRecorded", resourceCulture);

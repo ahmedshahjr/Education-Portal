@@ -39,7 +39,7 @@ public class RecordHostelRollCallCommandValidator : AbstractValidator<RecordHost
         RuleFor(c => c.RoomId).NotEmpty();
         RuleFor(c => c.Marks).NotEmpty();
         RuleFor(c => c.Marks).Must(m => m.Select(x => x.AllocationId).Distinct().Count() == m.Count)
-            .WithMessage("Each boarder can be marked once.");
+            .WithMessage(_ => ValidationMessages.RollCallMarkedOnce);
         RuleForEach(c => c.Marks).ChildRules(m => m.RuleFor(x => x.AllocationId).NotEmpty());
     }
 }
