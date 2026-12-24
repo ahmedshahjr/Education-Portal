@@ -29,6 +29,9 @@ public record PromoteStudentsCommand
     public Guid? RepeatInClassOfferingId { get; init; }
 
     public IReadOnlyList<PromotionDecisionItem> Decisions { get; init; } = [];
+
+    /// <summary>Closes the source academic year when the promotion is saved, so it becomes read only. Off by default (EDP-38).</summary>
+    public bool CloseSourceYear { get; init; }
 }
 
 public record PromotionDecisionItem
@@ -177,8 +180,20 @@ public class PromoteStudentsCommandHandler
                 : result with { Promoted = result.Promoted + 1 };
         }
 
+        if (request.CloseSourceYear)
+        {
+            await CloseSourceYearAsync(source, cancellationToken);
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
         return result;
+    }
+
+    private async Task CloseSourceYearAsync(ClassOffering source, CancellationToken cancellationToken)
+    {
+        var year = await _context.AcademicYears.SingleOrDefaultAsync(y => y.Name == source.AcademicYear, cancellationToken)
+            ?? throw new NotFoundException(source.AcademicYear, nameof(AcademicYear));
+        year.SetStatus(AcademicYearStatus.Closed);
     }
 
     private static void EnsureSameCampusAndAnotherYear(ClassOffering source, ClassOffering target, string field)

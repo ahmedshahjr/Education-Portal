@@ -47,6 +47,12 @@ const profile = {
   statusHistory: [],
 };
 
+/** Answers the clearance and certificate requests that opening a student sends, with nothing blocking and no certificate. */
+const answerLeaving = (http: HttpTestingController) => {
+  http.match((r) => r.url.endsWith('/leaving-clearance')).forEach((r) => r.flush(json({ openLibraryLoans: 0, heldAssets: 0, feesOutstanding: 0, canLeave: true })));
+  http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+};
+
 const setup = (campusId = 'campus-1') => {
   TestBed.configureTestingModule({
     imports: [StudentDirectoryPage],
@@ -76,6 +82,7 @@ describe('StudentDirectoryPage', () => {
       expect(fixture.nativeElement.textContent).toContain('Ali Khan');
       expect(fixture.nativeElement.textContent).toContain('Class 1');
     });
+    answerLeaving(http);
     http.verify();
   });
 
@@ -99,6 +106,7 @@ describe('StudentDirectoryPage', () => {
       expect(fixture.nativeElement.textContent).toContain('Imran Khan');
       expect(fixture.nativeElement.textContent).toContain('2026-27');
     });
+    answerLeaving(http);
     http.verify();
   });
 
@@ -127,6 +135,7 @@ describe('StudentDirectoryPage', () => {
 
       expect(page['allowedTargets']()).toEqual(['Suspended', 'Withdrawn', 'TransferredOut']);
       expect(page['hasLeft']()).toBe(false);
+      answerLeaving(http);
       http.verify();
     });
 
@@ -137,6 +146,7 @@ describe('StudentDirectoryPage', () => {
       page['changeStatus']();
 
       expect(page['statusForm'].invalid).toBe(true);
+      answerLeaving(http);
       http.verify();
     });
 
@@ -148,6 +158,24 @@ describe('StudentDirectoryPage', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.textContent).toContain('cannot take effect before the admission date');
+      answerLeaving(http);
+      http.verify();
+    });
+
+    it('blocks a withdrawal while the student still owes fees and sends nothing', async () => {
+      const { page, http, fixture } = await openActiveStudent();
+      http.expectOne('/api/Students/stu-1/leaving-clearance').flush(json({ openLibraryLoans: 0, heldAssets: 0, feesOutstanding: 500, canLeave: false }));
+      await vi.waitFor(() => expect(page['clearance']()).not.toBeNull());
+      page['statusForm'].patchValue({ status: 'Withdrawn', reason: 'Moving away', effectiveDate: new Date(2026, 11, 20) });
+      fixture.detectChanges();
+
+      expect(page['blockedFromLeaving']()).toBe(true);
+      page['changeStatus']();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('cannot leave yet');
+      expect(http.match((r) => r.method === 'POST')).toHaveLength(0);
+      http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
       http.verify();
     });
 
@@ -171,6 +199,7 @@ describe('StudentDirectoryPage', () => {
       http
         .match((r) => r.url.startsWith('/api/Students'))
         .forEach((r) => r.flush(json(r.request.url === '/api/Students/stu-1' ? profile : [student])));
+      answerLeaving(http);
       http.verify();
     });
   });
@@ -206,6 +235,9 @@ describe('StudentDirectoryPage', () => {
       }),
     );
 
+    http.match((r) => r.url.endsWith('/leaving-clearance')).forEach((r) => r.flush(json({ openLibraryLoans: 0, heldAssets: 0, feesOutstanding: 0, canLeave: true })));
+    http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+
     await vi.waitFor(async () => {
       await fixture.whenStable();
       fixture.detectChanges();
@@ -214,6 +246,7 @@ describe('StudentDirectoryPage', () => {
       expect(text).toContain('Hina Khan');
       expect(text).toContain('Fee dispute');
     });
+    http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
     http.verify();
   });
 

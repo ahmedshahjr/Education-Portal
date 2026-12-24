@@ -160,7 +160,8 @@ export class StaffAttendancePage {
   protected readonly pickerErrorState = pickerErrorState;
   protected readonly pickerControl = pickerControl;
   protected readonly view = this.fb.nonNullable.group({
-    campusId: ['', [Validators.required]],
+    /** An empty campus is every campus the user can see (EDP-56). Recording and shift hours need one campus. */
+    campusId: [''],
     date: [new Date().toISOString().slice(0, 10), [Validators.required]],
     to: [new Date().toISOString().slice(0, 10), [Validators.required]],
   });
@@ -175,8 +176,11 @@ export class StaffAttendancePage {
     this.campuses.getCampuses().subscribe({
       next: (list) => {
         this.campusList.set(list);
+        this.campusesLoaded = true;
         if (list.length > 0 && !this.view.controls.campusId.value) {
           this.view.controls.campusId.setValue(list[0].id);
+        } else {
+          this.load();
         }
       },
       error: (error: unknown) => this.toast.error(error),
@@ -189,10 +193,13 @@ export class StaffAttendancePage {
     this.load();
   }
 
+  /** False until the campuses have loaded, so the first register request names the campus (EDP-56). */
+  private campusesLoaded = false;
+
   /** Loads the register from the Date to the To date (EDP-56). Recording uses the Date only. */
   protected load(): void {
     const { campusId, date, to } = this.view.getRawValue();
-    if (!campusId || !date || !to) {
+    if (!this.campusesLoaded || !date || !to) {
       this.register.set([]);
       this.rangeError.set(false);
       return;
@@ -204,7 +211,7 @@ export class StaffAttendancePage {
     }
     this.rangeError.set(false);
     this.loadShiftHours();
-    this.attendance.getRegister(undefined, campusId, new Date(date), new Date(to), null, null).subscribe({
+    this.attendance.getRegister(undefined, campusId || undefined, new Date(date), new Date(to), null, null).subscribe({
       next: (rows) => this.register.set(rows),
       error: (error: unknown) => this.toast.error(error),
     });
@@ -278,7 +285,7 @@ export class StaffAttendancePage {
   /** Shows one staff member's marks for the whole month of the chosen date (EDP-56 monthly view). */
   protected viewMonth(row: StaffAttendanceDto): void {
     const { campusId, date } = this.view.getRawValue();
-    if (!campusId || !date) {
+    if (!date) {
       return;
     }
     const [year, month] = date.split('-').map(Number);
@@ -286,7 +293,7 @@ export class StaffAttendancePage {
     const last = new Date(Date.UTC(year, month, 0));
     this.monthStaffName.set(row.staffName);
     this.monthKey.set(date.slice(0, 7));
-    this.attendance.getRegister(undefined, campusId, first, last, null, null).subscribe({
+    this.attendance.getRegister(undefined, campusId || undefined, first, last, null, null).subscribe({
       next: (rows) => this.monthRows.set(rows.filter((mark) => mark.staffId === row.staffId)),
       error: (error: unknown) => this.toast.error(error),
     });
@@ -307,12 +314,74 @@ export class StaffAttendancePage {
     }
   }
 
+  /** The translated name of a track; the enum name is kept for a value the page does not know. */
+  protected trackLabel(value: unknown): string {
+    const track = asText(value);
+    switch (track) {
+      case StaffTrack.Teaching:
+        return $localize`:@@staffAttendance.track.teaching:Teaching`;
+      case StaffTrack.NonTeaching:
+        return $localize`:@@staffAttendance.track.nonTeaching:Non-teaching`;
+      default:
+        return track ?? '';
+    }
+  }
+
+  /** The translated name of a non-teaching department. */
+  protected departmentLabel(value: unknown): string {
+    const department = asText(value);
+    switch (department) {
+      case NonTeachingDepartment.Admin:
+        return $localize`:@@staffAttendance.dept.admin:Administration`;
+      case NonTeachingDepartment.Accounts:
+        return $localize`:@@staffAttendance.dept.accounts:Accounts`;
+      case NonTeachingDepartment.FrontDesk:
+        return $localize`:@@staffAttendance.dept.frontDesk:Front desk`;
+      case NonTeachingDepartment.Library:
+        return $localize`:@@staffAttendance.dept.library:Library`;
+      case NonTeachingDepartment.Lab:
+        return $localize`:@@staffAttendance.dept.lab:Laboratory`;
+      case NonTeachingDepartment.It:
+        return $localize`:@@staffAttendance.dept.it:IT`;
+      case NonTeachingDepartment.Transport:
+        return $localize`:@@staffAttendance.dept.transport:Transport`;
+      case NonTeachingDepartment.Hostel:
+        return $localize`:@@staffAttendance.dept.hostel:Hostel`;
+      case NonTeachingDepartment.Security:
+        return $localize`:@@staffAttendance.dept.security:Security`;
+      case NonTeachingDepartment.Maintenance:
+        return $localize`:@@staffAttendance.dept.maintenance:Maintenance`;
+      default:
+        return department ?? '';
+    }
+  }
+
+  /** The translated name of a shift roster. */
+  protected shiftLabel(value: unknown): string {
+    const shift = asText(value);
+    switch (shift) {
+      case ShiftRoster.Morning:
+        return $localize`:@@staffAttendance.shiftName.morning:Morning`;
+      case ShiftRoster.Afternoon:
+        return $localize`:@@staffAttendance.shiftName.afternoon:Afternoon`;
+      case ShiftRoster.Night:
+        return $localize`:@@staffAttendance.shiftName.night:Night`;
+      case ShiftRoster.Rotating:
+        return $localize`:@@staffAttendance.shiftName.rotating:Rotating`;
+      default:
+        return shift ?? '';
+    }
+  }
+
   protected record(): void {
     if (this.form.invalid || this.view.invalid || this.busy()) {
       this.form.markAllAsTouched();
       return;
     }
     const { campusId, date } = this.view.getRawValue();
+    if (!campusId) {
+      return;
+    }
     const value = this.form.getRawValue();
     this.busy.set(true);
     this.attendance

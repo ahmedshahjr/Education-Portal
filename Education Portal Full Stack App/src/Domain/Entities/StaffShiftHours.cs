@@ -54,6 +54,12 @@ public class StaffShiftHours : BaseAuditableEntity, ITenantOwned
         EndTime = endTime;
     }
 
+    /// <summary>
+    /// True when a check-in is after the shift starts. There is no grace period. For an overnight shift the check-in after
+    /// midnight is early in the shift, so it is not late (EDP-56).
+    /// </summary>
+    public bool IsLate(TimeOnly checkIn) => checkIn > StartTime;
+
     public int SchoolId { get; private set; }
 
     public int CampusId { get; private set; }

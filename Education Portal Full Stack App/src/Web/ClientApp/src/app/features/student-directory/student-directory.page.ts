@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -14,12 +15,16 @@ import { ActivatedRoute } from '@angular/router';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { StudentLeavingClearanceComponent } from './student-leaving-clearance/student-leaving-clearance.component';
+import { StudentTransferCertificatesComponent } from './student-transfer-certificates/student-transfer-certificates.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import {
   ChangeStudentStatusCommand,
   StudentDirectoryItemDto,
   StudentEnrolmentDto,
   StudentGuardianDto,
+  StudentLeavingBlockersDto,
+  StudentLeavingClient,
   StudentProfileDto,
   StudentsClient,
   StudentStatus,
@@ -58,6 +63,8 @@ export const fullName = (first: string, middle: string | null | undefined, last:
     DataTableComponent,
     PageHeaderComponent,
     CalendarDatePipe,
+    StudentLeavingClearanceComponent,
+    StudentTransferCertificatesComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +74,7 @@ export const fullName = (first: string, middle: string | null | undefined, last:
 export class StudentDirectoryPage {
   private readonly client = inject(StudentsClient);
   private readonly toast = inject(ToastService);
+  private readonly leaving = inject(StudentLeavingClient);
   protected readonly campusScope = inject(CampusScopeService);
 
   protected readonly reasonMax = STATUS_REASON_MAX_LENGTH;
@@ -76,6 +84,18 @@ export class StudentDirectoryPage {
     effectiveDate: [null as Date | null, Validators.required],
   });
   protected readonly statusErrors = signal<readonly string[]>([]);
+  /** The status the form has chosen, read as a signal so the clearance check follows the choice. */
+  private readonly chosenStatus = toSignal(this.statusForm.controls.status.valueChanges, { initialValue: this.statusForm.controls.status.value });
+  /** What blocks the student from leaving, read before a withdrawal (EDP-30). Null while it loads. */
+  protected readonly clearance = signal<StudentLeavingBlockersDto | null>(null);
+  protected readonly clearanceError = signal<string | null>(null);
+  /** True when the chosen change is a withdrawal or transfer out and the student still has something to clear. */
+  protected readonly blockedFromLeaving = computed(() => {
+    const status = this.chosenStatus();
+    const leaving = status === StudentStatus.Withdrawn || status === StudentStatus.TransferredOut;
+    const blockers = this.clearance();
+    return leaving && !!blockers && !blockers.canLeave;
+  });
   protected readonly statusBusy = signal(false);
 
   /** The moves the server allows from the student's current status (Student.CanMoveTo), so the form offers only those. */
@@ -168,9 +188,15 @@ export class StudentDirectoryPage {
     this.profileError.set(null);
     this.statusErrors.set([]);
     this.statusForm.reset({ status: StudentStatus.Suspended, reason: '', effectiveDate: null });
+    this.clearance.set(null);
+    this.clearanceError.set(null);
     this.client.getProfile(row.id).subscribe({
       next: (p) => this.profile.set(p),
       error: (err) => this.profileError.set(problemMessages(err)[0] ?? ''),
+    });
+    this.leaving.getLeavingClearance(row.id).subscribe({
+      next: (blockers) => this.clearance.set(blockers),
+      error: (err) => this.clearanceError.set(problemMessages(err)[0] ?? ''),
     });
   }
 
@@ -204,6 +230,11 @@ export class StudentDirectoryPage {
     const effective = value.effectiveDate;
     if (effective && effective < fromApiDate(p.admissionDate)) {
       this.statusErrors.set([$localize`:@@students.dateBeforeAdmission:The change cannot take effect before the admission date.`]);
+      return;
+    }
+
+    if (this.blockedFromLeaving()) {
+      this.statusErrors.set([$localize`:@@students.leavingBlocked:This student cannot leave yet. Clear the library books, school assets and fees first.`]);
       return;
     }
 

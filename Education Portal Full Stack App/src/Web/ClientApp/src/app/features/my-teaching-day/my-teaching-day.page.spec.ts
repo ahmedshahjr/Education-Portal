@@ -5,12 +5,27 @@ import { describe, expect, it, vi } from 'vitest';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { MyTeachingDayPage } from './my-teaching-day.page';
+import { answerWhenRequested } from '../../shared/testing/hr-page-test-helpers';
 
 /** The JSON body of a fake response. */
 const json = (body: unknown) => body as object;
 
 const LESSON = '0190f3a0-0000-7000-8000-000000000011';
 const COURSE = '0190f3a0-0000-7000-8000-000000000012';
+
+/** Loads the school's enabled modules before the page is created, as the app does at start-up. */
+async function renderWithModules(enabled: string[]) {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+  });
+  const http = TestBed.inject(HttpTestingController);
+  TestBed.inject(ModulesService).load().subscribe();
+  http.expectOne('/api/Modules/enabled').flush(new Blob([JSON.stringify(enabled)], { type: 'application/json' }));
+  await vi.waitFor(() => expect(TestBed.inject(ModulesService).enabled().size).toBe(enabled.length));
+  const fixture = TestBed.createComponent(MyTeachingDayPage);
+  fixture.detectChanges();
+  return { fixture, http, element: fixture.nativeElement as HTMLElement };
+}
 
 function render() {
   TestBed.configureTestingModule({
@@ -175,5 +190,27 @@ describe('MyTeachingDayPage', () => {
 
     const rows = [...element.querySelectorAll('li')].map((li) => li.textContent ?? '');
     expect(rows.some((row) => row.includes('Class1') && row.includes('2026-27') && row.includes('section A'))).toBe(true);
+  });
+  it('shows the signed-in teacher’s own leave balance when the HR and payroll module is on', async () => {
+    const { http, fixture, element } = await renderWithModules(['HrPayroll']);
+    http.expectOne('/api/TeacherPortal/my-day').flush(json([]));
+    http.expectOne((r) => r.url.startsWith('/api/Leave/my-balance')).flush(new Blob([JSON.stringify([
+      { type: 'Annual', allowance: 20, used: 3, remaining: 17 },
+      { type: 'Sick', allowance: null, used: 0, remaining: null },
+    ])], { type: 'application/json' }));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('My leave balance');
+      expect(element.textContent).toContain('17');
+    });
+    http.verify();
+  });
+
+  it('does not ask for the leave balance when the HR and payroll module is off', async () => {
+    const { http } = await renderWithModules([]);
+    http.expectOne('/api/TeacherPortal/my-day').flush(json([]));
+
+    expect(http.match((r) => r.url.startsWith('/api/Leave/my-balance'))).toHaveLength(0);
+    http.verify();
   });
 });

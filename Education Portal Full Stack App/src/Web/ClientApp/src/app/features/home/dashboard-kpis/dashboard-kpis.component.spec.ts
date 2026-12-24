@@ -45,6 +45,7 @@ describe('DashboardKpisComponent', () => {
 
   /** Answers the campus list the filter loads with one campus, so the page is not held open by it. */
   function answerCampuses(campuses: unknown[] = []) {
+    http.expectOne((r) => r.url.startsWith('/api/AcademicYears')).flush(json([]));
     http.expectOne((r) => r.url.startsWith('/api/Campuses')).flush(json(campuses));
   }
 
@@ -151,6 +152,24 @@ describe('DashboardKpisComponent', () => {
     return { label, drill: fixture.componentInstance['drillDown'](card) };
   };
 
+  it('sets the period to the chosen academic year and asks the server for that period', async () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [], moneyCards: [] });
+    http.expectOne((r) => r.url.startsWith('/api/Campuses')).flush(json([]));
+    http.expectOne((r) => r.url.startsWith('/api/AcademicYears')).flush(
+      json([{ id: 'y1', name: '2026-27', startDate: '2026-04-01', endDate: '2027-03-31', isCurrent: true, status: 'Active', terms: [] }]),
+    );
+
+    await vi.waitFor(() => expect(fixture.componentInstance['years']()).toHaveLength(1));
+    fixture.componentInstance['chooseYear']('y1');
+
+    const sent = http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis'));
+    expect(sent.request.params.get('fromDate')).toBe('2026-04-01');
+    expect(sent.request.params.get('toDate')).toBe('2027-03-31');
+    sent.flush({ cards: [], moneyCards: [] });
+  });
+
   it('shows the three money and attendance cards with their labels and drill-downs', () => {
     const overdue = showOneCard(
       'Accountant',
@@ -182,6 +201,9 @@ describe('DashboardKpisComponent', () => {
 
     const attendance = showOneCard('Principal', { key: 'attendance-rate', module: 'Attendance', value: 67, byCampus: [] }, false);
     expect(attendance).toEqual({ label: 'Attendance today (%)', drill: '/attendance' });
+
+    const staffAttendance = showOneCard('HrManager', { key: 'staff-attendance-rate', module: 'HrPayroll', value: 90, byCampus: [] }, false);
+    expect(staffAttendance).toEqual({ label: 'Staff attendance today (%)', drill: '/staff-attendance' });
   });
 
   it('asks the server for the chosen card set and shows only that set', async () => {

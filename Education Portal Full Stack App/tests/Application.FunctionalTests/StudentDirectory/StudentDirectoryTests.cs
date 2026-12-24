@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Academics.Commands.AssignTeacherToSection;
+﻿﻿using EducationPortal.Application.Academics.Commands.AssignTeacherToSection;
 using EducationPortal.Application.Academics.Commands.CreateSection;
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.SetSectionRoster;
