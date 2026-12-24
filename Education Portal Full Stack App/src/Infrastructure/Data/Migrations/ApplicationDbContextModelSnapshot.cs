@@ -2404,6 +2404,65 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EducationPortal.Domain.Entities.EnquiryDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CampusId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<int>("EnquiryId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SchoolDocumentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("PublicId");
+
+                    b.HasIndex("CampusId");
+
+                    b.HasIndex("SchoolDocumentId");
+
+                    b.HasIndex("SchoolId");
+
+                    b.HasIndex("EnquiryId", "SchoolDocumentId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "SchoolId");
+
+                    b.ToTable("EnquiryDocuments", "admissions");
+                });
+
             modelBuilder.Entity("EducationPortal.Domain.Entities.EnquiryFollowUp", b =>
                 {
                     b.Property<int>("Id")
@@ -13906,6 +13965,43 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Enquiry");
+                });
+
+            modelBuilder.Entity("EducationPortal.Domain.Entities.EnquiryDocument", b =>
+                {
+                    b.HasOne("EducationPortal.Domain.Entities.Campus", null)
+                        .WithMany()
+                        .HasForeignKey("CampusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.AdmissionEnquiry", "Enquiry")
+                        .WithMany()
+                        .HasForeignKey("EnquiryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.SchoolDocument", "SchoolDocument")
+                        .WithMany()
+                        .HasForeignKey("SchoolDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Enquiry");
+
+                    b.Navigation("SchoolDocument");
                 });
 
             modelBuilder.Entity("EducationPortal.Domain.Entities.EnquiryFollowUp", b =>
