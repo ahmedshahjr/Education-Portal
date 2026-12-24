@@ -1,3 +1,4 @@
+using EducationPortal.Application.FunctionalTests.HrPayroll;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.FunctionalTests.Users;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
@@ -32,7 +33,7 @@ public class MyHomeworkQueueTests : TestBase
         TestApp.UseTenant(school.Id);
 
         var campusId = await TestApp.MainCampusIdAsync(school.Id);
-        var campusPublic = await MainCampusPublicIdAsync(school.Id);
+        var campusPublic = await StaffRecordLookup.MainCampusPublicIdAsync(school.Id);
         var offering = ClassOffering.Create(school.Id, campusId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
         await TestApp.AddAsync(offering);
 
@@ -137,13 +138,5 @@ public class MyHomeworkQueueTests : TestBase
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         return await context.Assignments.Where(a => a.PublicId == assignmentPublicId).Select(a => a.Id).SingleAsync();
-    }
-
-    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
-    {
-        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
-        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
     }
 }
