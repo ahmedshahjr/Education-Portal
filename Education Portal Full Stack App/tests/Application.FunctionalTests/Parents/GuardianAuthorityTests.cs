@@ -78,6 +78,47 @@ public class GuardianAuthorityTests : TestBase
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [Test]
+    public async Task ShouldRefuseRemovingTheLastGuardianWhoReceivesFinancialNotices()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var session = await SetUpSchoolAsync("Guardians Finance", SchoolDomain, "admin@guardians-finance.local");
+        var parent = await AddPersonAsync(session, "Hina", "Parent");
+        var student = await AddPersonAsync(session, "Zain", "Student");
+        (await session.PostAsync($"/api/UserDetails/{parent}/children", new { studentId = student })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await SetAuthorityAsync(session, parent, student, custody: true, pickup: false, academic: false, financial: true)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        using var response = await SetAuthorityAsync(session, parent, student, custody: true, pickup: false, academic: false, financial: false);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task ShouldReturnNotFoundForAGuardianIdThatDoesNotExist()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var session = await SetUpSchoolAsync("Guardians Missing", SchoolDomain, "admin@guardians-missing.local");
+        var student = await AddPersonAsync(session, "Zain", "Student");
+
+        using var response = await SetAuthorityAsync(session, Guid.NewGuid(), student, custody: true, pickup: true, academic: true, financial: true);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task ShouldReturnNotFoundForAStudentOfAnotherSchool()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var session = await SetUpSchoolAsync("Guardians Own", SchoolDomain, "admin@guardians-own.local");
+        var parent = await AddPersonAsync(session, "Hina", "Parent");
+        var otherSession = await SetUpSchoolAsync("Guardians Other", "guardians-other.localhost", "admin@guardians-other.local");
+        var otherStudent = await AddPersonAsync(otherSession, "Zain", "Student");
+
+        using var response = await SetAuthorityAsync(session, parent, otherStudent, custody: true, pickup: true, academic: true, financial: true);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     private static Task<HttpResponseMessage> SetAuthorityAsync(HttpSession session, Guid parent, Guid student, bool custody, bool pickup, bool academic, bool financial) =>
         session.PutAsync($"/api/UserDetails/{parent}/children/{student}/authority", new
         {

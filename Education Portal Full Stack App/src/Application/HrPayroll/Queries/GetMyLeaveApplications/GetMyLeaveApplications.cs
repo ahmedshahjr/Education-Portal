@@ -49,6 +49,7 @@ public class GetMyLeaveApplicationsQueryHandler
                 l.Reason,
                 l.Status,
                 l.DecisionRemarks,
+                l.UnpaidDays,
             })
             .ToListAsync(cancellationToken);
 
@@ -80,7 +81,7 @@ public class GetMyLeaveApplicationsQueryHandler
                 r.DecisionRemarks,
                 // The self-service list does not show the track, which is HR data.
                 null,
-                r.Type == LeaveType.Unpaid ? r.BillableDays : 0))
+                r.Type == LeaveType.Unpaid ? r.BillableDays : r.UnpaidDays))
             .ToList();
     }
 }
