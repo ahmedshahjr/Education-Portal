@@ -64,6 +64,19 @@ async function settle(
   });
 }
 
+/** Opens the chart with an empty account list loaded, ready for the add form. */
+async function openEmptyChart(
+  http: HttpTestingController,
+): Promise<ComponentFixture<ChartOfAccountsPage>> {
+  const fixture = TestBed.createComponent(ChartOfAccountsPage);
+  fixture.detectChanges();
+  (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) =>
+    r.flush(json([])),
+  );
+  fixture.detectChanges();
+  return fixture;
+}
+
 describe('ChartOfAccountsPage', () => {
   let http: HttpTestingController;
 
@@ -112,12 +125,7 @@ describe('ChartOfAccountsPage', () => {
   });
 
   it('refuses a number that is not 4 to 8 digits before sending the form', async () => {
-    const fixture = TestBed.createComponent(ChartOfAccountsPage);
-    fixture.detectChanges();
-    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) =>
-      r.flush(json([])),
-    );
-    fixture.detectChanges();
+    const fixture = await openEmptyChart(http);
 
     const component = fixture.componentInstance;
     component['form'].controls.code.setValue('12');
@@ -132,12 +140,7 @@ describe('ChartOfAccountsPage', () => {
   });
 
   it('shows the name message when the name is blank', async () => {
-    const fixture = TestBed.createComponent(ChartOfAccountsPage);
-    fixture.detectChanges();
-    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) =>
-      r.flush(json([])),
-    );
-    fixture.detectChanges();
+    const fixture = await openEmptyChart(http);
 
     const component = fixture.componentInstance;
     component['form'].controls.code.setValue('1000');
@@ -150,12 +153,7 @@ describe('ChartOfAccountsPage', () => {
   });
 
   it('posts a valid account and reloads the list', async () => {
-    const fixture = TestBed.createComponent(ChartOfAccountsPage);
-    fixture.detectChanges();
-    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) =>
-      r.flush(json([])),
-    );
-    fixture.detectChanges();
+    const fixture = await openEmptyChart(http);
 
     const component = fixture.componentInstance;
     component['form'].setValue({
