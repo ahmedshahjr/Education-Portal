@@ -1,6 +1,7 @@
-import { provideHttpClient } from '@angular/common/http';
+﻿import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL, AssignmentDto, AssignmentSubmissionMode } from '../../web-api-client';
 import { HomeworkAssignmentsPage } from './homework-assignments.page';
@@ -25,9 +26,14 @@ interface Host {
   form: { setValue(value: unknown): void; patchValue(value: unknown): void; markAllAsTouched(): void; valid: boolean };
 }
 
-async function render() {
+async function render(query: Record<string, string> = {}) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: API_BASE_URL, useValue: '' },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
+    ],
   });
   const fixture = TestBed.createComponent(HomeworkAssignmentsPage);
   const http = TestBed.inject(HttpTestingController);
@@ -55,6 +61,14 @@ function publishButton(element: HTMLElement): HTMLButtonElement {
 }
 
 describe('HomeworkAssignmentsPage', () => {
+  it('chooses the course of the lesson it is opened from, and lists its homework', async () => {
+    const ctx = await render({ courseId: 'course-9' });
+
+    const asked = ctx.http.match((r) => r.url.includes('course-9'));
+    expect(asked.length).toBeGreaterThan(0);
+    asked.forEach((request) => request.flush(new Blob([JSON.stringify([])], { type: 'application/json' })));
+  });
+
   it('lists the homework already published to the chosen course', async () => {
     const ctx = await render();
     ctx.host.form.patchValue({ courseId: COURSE });
@@ -367,6 +381,39 @@ describe('HomeworkAssignmentsPage list filters and edit', () => {
 
     ctx.http.expectOne((r) => r.url === `/api/Assignments?courseId=${COURSE}`).flush(blob([published({ title: 'Fractions worksheet, part 2' })]));
     await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Fractions worksheet, part 2'));
+  });
+
+  it('lists the worksheets of the homework and sends an attached PDF to the worksheet endpoint', async () => {
+    const ctx = await renderListOf([published()]);
+    (ctx.fixture.componentInstance as unknown as { openGrading(a: AssignmentDto): void }).openGrading(published() as unknown as AssignmentDto);
+    ctx.http.expectOne(`/api/Assignments/${HOMEWORK}/submissions`).flush(blob([]));
+    ctx.http
+      .expectOne(`/api/Assignments/${HOMEWORK}/worksheets`)
+      .flush(blob([{ id: 'w1', fileName: 'Fractions sheet.pdf', contentType: 'application/pdf', sizeBytes: 10 }]));
+    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Fractions sheet.pdf'));
+
+    const input = ctx.element.querySelector('input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [new File(['%PDF-1.4 sheet'], 'sheet.pdf', { type: 'application/pdf' })], configurable: true });
+    input.dispatchEvent(new Event('change'));
+
+    const post = await vi.waitFor(() => ctx.http.expectOne((r) => r.method === 'POST' && r.url === `/api/Assignments/${HOMEWORK}/worksheets`));
+    expect(post.request.body).toBeInstanceOf(FormData);
+    post.flush(null);
+  });
+
+  it('refuses a worksheet that is not a PDF, Word, PNG, JPEG or WebP file, before any request is sent', async () => {
+    const ctx = await renderListOf([published()]);
+    (ctx.fixture.componentInstance as unknown as { openGrading(a: AssignmentDto): void }).openGrading(published() as unknown as AssignmentDto);
+    ctx.http.expectOne(`/api/Assignments/${HOMEWORK}/submissions`).flush(blob([]));
+    ctx.http.expectOne(`/api/Assignments/${HOMEWORK}/worksheets`).flush(blob([]));
+    await settle(ctx.fixture, () => expect(ctx.element.querySelector('input[type="file"]')).not.toBeNull());
+
+    const input = ctx.element.querySelector('input[type="file"]') as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [new File(['plain text'], 'notes.txt', { type: 'text/plain' })], configurable: true });
+    input.dispatchEvent(new Event('change'));
+
+    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Attach a PDF, Word (.docx), PNG, JPEG or WebP file.'));
+    expect(ctx.http.match((r) => r.method === 'POST')).toHaveLength(0);
   });
 
   it('shows the assignment instructions on the grading screen', async () => {

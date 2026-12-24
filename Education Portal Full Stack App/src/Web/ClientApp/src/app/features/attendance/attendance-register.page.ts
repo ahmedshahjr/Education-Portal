@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -18,6 +19,13 @@ import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.log
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import { AttendanceMarkRequest, AttendanceRegisterApi } from './attendance-register.api';
+import { MyTeachingDayApi } from '../my-teaching-day/my-teaching-day.api';
+
+/** A section choice in the register picker. */
+interface PickerSection {
+  readonly sectionId: string;
+  readonly name: string;
+}
 import {
   ATTENDANCE_STATUSES,
   attendanceStatusLabel,
@@ -75,6 +83,8 @@ export class AttendanceRegisterPage implements OnInit {
   private readonly peopleClient = inject(UserDetailsClient);
   private readonly sectionsClient = inject(SectionsClient);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly teachingDay = inject(MyTeachingDayApi);
 
   protected readonly statuses = ATTENDANCE_STATUSES;
   protected readonly statusLabel = attendanceStatusLabel;
@@ -94,6 +104,13 @@ export class AttendanceRegisterPage implements OnInit {
 
   /** The sections the signed-in user may take a register for (EDP-33). */
   protected readonly sections = signal<readonly SectionListItemDto[]>([]);
+  /** The signed-in teacher's own sections, listed when the register is opened from My Teaching Day (EDP-63). */
+  private readonly ownSections = signal<readonly PickerSection[]>([]);
+  private mineOnly = false;
+  /** The section choices in the picker: every section, or only the teacher's own when opened from My Teaching Day. */
+  protected readonly pickerSections = computed<readonly PickerSection[]>(() =>
+    this.mineOnly ? this.ownSections() : this.sections().map((section) => ({ sectionId: section.sectionId, name: section.name })),
+  );
 
   /** The register opened, or null before one is opened. */
   protected readonly register = signal<DailyRegisterDto | null>(null);
@@ -227,6 +244,29 @@ export class AttendanceRegisterPage implements OnInit {
   }
 
   ngOnInit(): void {
+    // A link from My Teaching Day opens one section's register for a day (EDP-63, one-click homeroom attendance).
+    const link = this.route.snapshot.queryParamMap;
+    const linkedSection = link.get('sectionId');
+    if (linkedSection) {
+      this.form.patchValue({ sectionId: linkedSection, date: link.get('date') ?? dateKey(new Date()) });
+      this.open();
+    }
+    // Opened from a lesson (mine=1): the picker lists the teacher's own sections, and opens directly when there is one.
+    this.mineOnly = link.get('mine') === '1';
+    if (this.mineOnly) {
+      const date = link.get('date') ?? dateKey(new Date());
+      this.form.patchValue({ date });
+      this.teachingDay.listRegisters().subscribe({
+        next: (rows) => {
+          this.ownSections.set(rows.map((row) => ({ sectionId: row.sectionId, name: row.sectionName })));
+          if (rows.length === 1) {
+            this.form.patchValue({ sectionId: rows[0].sectionId });
+            this.open();
+          }
+        },
+        error: (error: unknown) => this.errors.set(problemMessages(error)),
+      });
+    }
     this.historyColumns.push({ key: 'audit', header: $localize`:@@attendance.colAudit:Audit`, sortable: false, cell: this.auditSavedAction });
     this.historyColumns.push({ key: 'lock', header: $localize`:@@attendance.colLock:Lock`, sortable: false, cell: this.lockSavedAction });
     this.historyColumns.push({ key: 'open', header: $localize`:@@attendance.colAction:Action`, sortable: false, cell: this.openSavedAction });

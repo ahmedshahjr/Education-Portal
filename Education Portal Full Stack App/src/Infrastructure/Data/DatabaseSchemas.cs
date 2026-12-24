@@ -170,6 +170,7 @@ public static class DatabaseSchemas
         [typeof(Assignment)] = Lms,
         [typeof(AssignmentSubmission)] = Lms,
         [typeof(AssignmentSubmissionFile)] = Lms,
+        [typeof(AssignmentWorksheet)] = Lms,
         [typeof(AttendanceRegister)] = Attendance,
         [typeof(ExamTerm)] = Exams,
         [typeof(ExamPaper)] = Exams,

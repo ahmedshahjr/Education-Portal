@@ -148,7 +148,11 @@ export class VouchersPage {
   protected openById(id: string): void {
     this.vouchersClient.getVoucher(undefined, id).subscribe({
       next: (detail) => this.detail.set(detail),
-      error: (error: unknown) => this.errors.set(problemMessages(error)),
+      error: (error: unknown) => {
+        // A voucher that did not load must not stay on screen as if it were the one asked for.
+        this.detail.set(null);
+        this.errors.set(problemMessages(error));
+      },
     });
   }
 
@@ -312,6 +316,10 @@ export class VouchersPage {
         next: () => {
           this.saving.set(false);
           this.load();
+          // The open voucher now has a reversal and a new status; reload it so the details are not stale.
+          if (this.detail()?.voucher.id === voucher.id) {
+            this.openById(voucher.id);
+          }
         },
         error: (error: unknown) => {
           this.saving.set(false);

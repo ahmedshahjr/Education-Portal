@@ -12,6 +12,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { AssignmentSubmissionMode, HomeworkFileInfoDto, HomeworkStatus, MyHomeworkDto, StudentPortalClient } from '../../web-api-client';
 import { HOMEWORK_FILE_ACCEPT, HOMEWORK_FILE_MAX_COUNT, homeworkFileProblem, HomeworkFileProblem } from './homework-file.rules';
 import { downloadFileName, HomeworkFileApi, saveDownload } from './homework-file.api';
+import { WorksheetApi } from '../homework/worksheet.api';
 
 /**
  * The homework published to the signed-in student's classes (EDP-64). The server returns only the classes the student is enrolled
@@ -37,6 +38,7 @@ import { downloadFileName, HomeworkFileApi, saveDownload } from './homework-file
 export class StudentHomeworkPage {
   private readonly studentPortal = inject(StudentPortalClient);
   private readonly homeworkFiles = inject(HomeworkFileApi);
+  private readonly worksheetFiles = inject(WorksheetApi);
 
   protected readonly assignments = signal<readonly MyHomeworkDto[] | null>(null);
   /** The course the list is filtered to; an empty string shows every subject (EDP-64). */
@@ -61,6 +63,8 @@ export class StudentHomeworkPage {
   /** The files the student uploaded for each homework, by assignment id, oldest first. */
   protected readonly files = signal<Readonly<Record<string, readonly HomeworkFileInfoDto[]>>>({});
   protected readonly maxFiles = HOMEWORK_FILE_MAX_COUNT;
+  /** The teacher's worksheets for each homework, by assignment id, loaded when its detail view opens (EDP-64). */
+  protected readonly worksheetsByAssignment = signal<Readonly<Record<string, readonly HomeworkFileInfoDto[]>>>({});
 
   protected readonly submissionMode = AssignmentSubmissionMode;
   protected readonly fileAccept = HOMEWORK_FILE_ACCEPT;
@@ -82,6 +86,32 @@ export class StudentHomeworkPage {
 
   protected openDetail(item: MyHomeworkDto): void {
     this.selectedId.set(item.id);
+    this.loadWorksheets(item.id);
+  }
+
+  /** The teacher's worksheets for one homework, shown in its detail view. */
+  protected worksheetsOf(assignmentId: string): readonly HomeworkFileInfoDto[] {
+    return this.worksheetsByAssignment()[assignmentId] ?? [];
+  }
+
+  private loadWorksheets(assignmentId: string): void {
+    this.studentPortal.getMyHomeworkWorksheets(assignmentId).subscribe({
+      next: (list) => this.worksheetsByAssignment.update((all) => ({ ...all, [assignmentId]: list })),
+      error: (error: unknown) => this.fileError.set(problemMessages(error)[0]),
+    });
+  }
+
+  /** Downloads one of the teacher's worksheets for the homework (EDP-64). */
+  protected downloadWorksheet(item: MyHomeworkDto, sheet: HomeworkFileInfoDto): void {
+    this.fileError.set(null);
+    this.worksheetFiles.download(item.id, sheet.id).subscribe({
+      next: (response) => {
+        if (response.body) {
+          saveDownload(response.body, downloadFileName(response));
+        }
+      },
+      error: (error: unknown) => this.fileError.set(problemMessages(error)[0]),
+    });
   }
 
   protected closeDetail(): void {

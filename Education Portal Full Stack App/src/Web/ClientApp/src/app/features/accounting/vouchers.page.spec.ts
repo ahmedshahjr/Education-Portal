@@ -174,6 +174,63 @@ describe('VouchersPage', () => {
     );
   });
 
+  it('clears the open voucher when another voucher fails to load', async () => {
+    await answerInitialLoad(http, VOUCHERS);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    });
+    // A voucher is open; opening a different one fails, so the old one must not stay on screen.
+    fixture.componentInstance['detail'].set({
+      voucher: VOUCHERS[0],
+      lines: [],
+      audit: { postedAt: '2026-12-10T08:00:00Z', reversalReason: null, reversedByVoucherId: null },
+    } as never);
+
+    fixture.componentInstance['openById']('v-missing');
+    (await requestsTo(http, '/api/JournalVouchers/v-missing')).forEach((r) =>
+      r.flush(json({ title: 'Not found' }), { status: 404, statusText: 'Not Found' }),
+    );
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.componentInstance['errors']().length).toBeGreaterThan(0);
+    });
+    expect(fixture.componentInstance['detail']()).toBeNull();
+  });
+
+  it('reloads the open voucher after it is reversed, so its details are not stale', async () => {
+    await answerInitialLoad(http, VOUCHERS);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    });
+    // Open the voucher's details directly, so the test starts from the open state.
+    fixture.componentInstance['detail'].set({
+      voucher: VOUCHERS[0],
+      lines: [],
+      audit: { postedAt: '2026-12-10T08:00:00Z', reversalReason: null, reversedByVoucherId: null },
+    } as never);
+
+    fixture.componentInstance['setReason']('v-1', 'Wrong account');
+    fixture.componentInstance['reverse'](VOUCHERS[0] as never);
+    http
+      .expectOne((r) => r.method === 'POST' && r.url.startsWith('/api/JournalVouchers/v-1/reverse'))
+      .flush(json({}));
+
+    // After the reversal the page reloads the open voucher, so the reversal shows at once.
+    await vi.waitFor(() => {
+      const reloads = http.match((r) => r.method === 'GET' && r.url.startsWith('/api/JournalVouchers/v-1'));
+      expect(reloads.length).toBe(1);
+      reloads.forEach((r) =>
+        r.flush(json({ voucher: VOUCHERS[0], lines: [], audit: { postedAt: '2026-12-10T08:00:00Z', reversalReason: 'Wrong account', reversedByVoucherId: 'v-9' } })),
+      );
+    });
+
+    // The reversal also reloads the list, which the test answers too.
+    await answerInitialLoad(http, VOUCHERS);
+  });
+
   it('opens a voucher with its lines and totals', async () => {
     await answerInitialLoad(http, VOUCHERS);
 

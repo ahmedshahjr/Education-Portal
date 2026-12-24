@@ -1,13 +1,16 @@
-using EducationPortal.Application.Common.Security;
+﻿using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Application.Homework.Commands.ArchiveAssignment;
 using EducationPortal.Application.Homework.Commands.CloseAssignment;
 using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Commands.UpdateAssignment;
+using EducationPortal.Application.Homework.Commands.UploadWorksheet;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignments;
 using EducationPortal.Application.Homework.Queries.GetMyHomeworkQueue;
 using EducationPortal.Application.Homework.Queries.GetAssignmentSubmissions;
+using EducationPortal.Application.Homework.Queries.GetAssignmentWorksheets;
 using EducationPortal.Application.Homework.Queries.GetSubmissionFile;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -27,7 +30,9 @@ public class AssignmentsController(
     GetSubmissionFileQueryHandler getSubmissionFile,
     CloseAssignmentCommandHandler closeAssignment,
     ArchiveAssignmentCommandHandler archiveAssignment,
-    UpdateAssignmentCommandHandler updateAssignment) : ApiControllerBase
+    UpdateAssignmentCommandHandler updateAssignment,
+    UploadWorksheetCommandHandler uploadWorksheet,
+    GetAssignmentWorksheetsQueryHandler getAssignmentWorksheets) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the assignments of a course")]
@@ -127,5 +132,43 @@ public class AssignmentsController(
         var query = new GetMyHomeworkQueueQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyQueue.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("{assignmentId:guid}/worksheets")]
+    [EndpointSummary("List the worksheets of a homework")]
+    [EndpointDescription("Lists the worksheets a teacher attached to a homework. Only the course's teacher or an administrator, for a campus the user is assigned to. Needs the LMS module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HomeworkFileInfoDto>>> GetWorksheets(Guid assignmentId, CancellationToken cancellationToken)
+    {
+        var query = new GetAssignmentWorksheetsQuery { AssignmentId = assignmentId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getAssignmentWorksheets.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("{assignmentId:guid}/worksheets")]
+    [RequestSizeLimit(HomeworkFileRules.MaxBytes + 64 * 1024)]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Attach a worksheet to a homework")]
+    [EndpointDescription("Stores a PDF, Word (.docx), PNG, JPEG or WebP worksheet of at most 10 MB for a homework, after a malware scan. A homework takes at most three worksheets. Only the course's teacher or an administrator. Needs the LMS module and the Edit right.")]
+    public async Task<IActionResult> UploadWorksheet(Guid assignmentId, [FromForm] HomeworkFileForm form, CancellationToken cancellationToken)
+    {
+        if (form.File is null)
+        {
+            return BadRequest();
+        }
+
+        // Read at most one byte past the limit, so an oversized file is refused without being held in memory.
+        await using var stream = form.File.OpenReadStream();
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, HomeworkFileRules.MaxBytes + 1, cancellationToken);
+
+        var command = new UploadWorksheetCommand
+        {
+            AssignmentId = assignmentId,
+            FileName = form.File.FileName,
+            Content = buffer.ToArray(),
+        };
+        await rules.CheckAsync(command, cancellationToken);
+        await uploadWorksheet.Handle(command, cancellationToken);
+        return NoContent();
     }
 }
