@@ -15,6 +15,7 @@ import { CampusesClient, HostelBedAllocationDto, HostelBuildingDto, HostelClient
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { HostelBedData, HostelBedDialog, HostelStudentOption } from './hostel-bed.dialog';
 import { HostelFormData, HostelFormDialog } from './hostel-form.dialog';
+import { HostelRollCallComponent } from './hostel-roll-call.component';
 import { genderPolicyText } from './hostel.logic';
 
 /** A room row with the number of beds in use, counted from its open allocations. */
@@ -40,7 +41,7 @@ export interface HostelBedRow {
  */
 @Component({
   selector: 'app-hostel-page',
-  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent],
+  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent, HostelRollCallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hostel.page.html',
   styleUrl: './hostel.page.css',
