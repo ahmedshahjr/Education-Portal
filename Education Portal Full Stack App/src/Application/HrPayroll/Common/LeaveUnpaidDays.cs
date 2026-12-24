@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Domain.Leave;
 
 namespace EducationPortal.Application.HrPayroll.Common;
 
@@ -27,5 +28,40 @@ public static class LeaveUnpaidDays
 
         var paidLeft = Math.Max(0, balance.Remaining ?? 0);
         return Math.Max(0, leave.BillableDays - paidLeft);
+    }
+
+    /// <summary>
+    /// The first day of the unpaid tail of an approved leave: from this day to its last day, the billable days left are the
+    /// unpaid days (EDP-59). The paid balance covers the days before it. Payroll deducts the working days of the tail in each
+    /// billing month, so a leave that crosses a month is split by month and each day is deducted once.
+    /// </summary>
+    public static async Task<DateOnly> UnpaidTailStartAsync(IApplicationDbContext context, LeaveApplication leave, CancellationToken cancellationToken)
+    {
+        if (leave.UnpaidDays == 0)
+        {
+            return leave.EndDate.AddDays(1);
+        }
+
+        var weekendDays = await LeaveCalendar.WeekendDaysAsync(context, leave.SchoolId, cancellationToken);
+        var holidays = await LeaveCalendar.HolidayDaysAsync(context, leave.CampusId, leave.StartDate, leave.EndDate, cancellationToken);
+
+        // The billable days from a start day to the end fall as the start moves later, so search for the earliest start whose
+        // days are no more than the unpaid days.
+        var low = leave.StartDate;
+        var high = leave.EndDate;
+        while (low < high)
+        {
+            var middle = low.AddDays((high.DayNumber - low.DayNumber) / 2);
+            if (LeaveDayCounter.Count(middle, leave.EndDate, weekendDays, holidays) <= leave.UnpaidDays)
+            {
+                high = middle;
+            }
+            else
+            {
+                low = middle.AddDays(1);
+            }
+        }
+
+        return low;
     }
 }

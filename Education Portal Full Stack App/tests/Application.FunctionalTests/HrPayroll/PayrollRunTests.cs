@@ -9,6 +9,7 @@ using EducationPortal.Application.HrPayroll.Commands.DecideEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Commands.DisbursePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.PostPayrollPostings;
 using EducationPortal.Application.HrPayroll.Commands.PreparePayrollRun;
+using EducationPortal.Application.HrPayroll.Commands.SetLeaveAllowance;
 using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Queries.GetEmployeeLoans;
@@ -912,6 +913,28 @@ public class PayrollRunTests : TestBase
         }
 
         await context.SaveChangesAsync();
+    }
+
+    [Test]
+    public async Task ShouldDeductOnlyTheFebruaryPartOfAPaidLeaveBeyondTheBalanceThatCrossesAMonth()
+    {
+        var school = await SetUpSchoolAsync("Payroll Tail", "payroll-tail.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var hina = await PaidStaffAsync(school, campus, "Hina", 1000m);
+        await PaidStaffAsync(school, campus, "Bilal", 500m);
+        AsAdmin(school);
+        await TestApp.SendAsync(new SetLeaveAllowanceCommand { StaffId = hina, CampusId = campus, Type = LeaveType.Annual, Year = 2027, Days = 2 });
+
+        // 25 January to 2 February 2027: 7 working days and 2 weekend days in between, 9 billable days. The allowance covers the
+        // first 2 billable days, so the unpaid tail starts on 27 January. February has 2 working days of it (1 and 2 February).
+        var leave = await ApplyLeaveAsync(school, campus, hina, LeaveType.Annual, new DateOnly(2027, 1, 25), new DateOnly(2027, 2, 2));
+        await ApproveLeaveAsync(school, leave);
+
+        var run = await PrepareAsync(campus, RunMonth);
+
+        // 2 of 20 working days in February at a basic of 1000: 100.00. The January days are not in this billing month.
+        var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
+        draft.Lines.Single(l => l.StaffName == "Hina Staff").UnpaidLeave.ShouldBe(100m);
     }
 
     private static async Task<Guid> PaidStaffAsync(PayrollSchool school, Guid campus, string firstName, decimal salary)
