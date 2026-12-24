@@ -1102,4 +1102,7 @@
   <data name="DateRequired" xml:space="preserve">
     <value>تاریخ لکھیں۔</value>
   </data>
+  <data name="LeaveRequestNotPending" xml:space="preserve">
+    <value>صرف زیرِ التوا رخصت کی درخواست منسوخ ہو سکتی ہے۔</value>
+  </data>
 </root>
