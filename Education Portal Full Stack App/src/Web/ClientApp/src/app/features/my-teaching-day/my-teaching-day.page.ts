@@ -10,6 +10,7 @@ import { DayLessonsComponent } from './day-lessons.component';
 import { MySelfServiceComponent } from './my-self-service.component';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { MyDailyRegisterRow, MyTeachingDayApi } from './my-teaching-day.api';
+import { leaveTypeLabel } from '../../shared/labels/hr-labels';
 
 /**
  * The teacher's own day (EDP-18): today's lessons, in time order. The server limits the list to the signed-in teacher's
@@ -75,18 +76,7 @@ export class MyTeachingDayPage {
 
   /** The leave type's name, with the same translations as the HR leave page. */
   protected typeLabel(type: LeaveType): string {
-    switch (type) {
-      case LeaveType.Annual:
-        return $localize`:@@staffLeave.type.annual:Annual`;
-      case LeaveType.Sick:
-        return $localize`:@@staffLeave.type.sick:Sick`;
-      case LeaveType.Casual:
-        return $localize`:@@staffLeave.type.casual:Casual`;
-      case LeaveType.Parental:
-        return $localize`:@@staffLeave.type.parental:Parental`;
-      case LeaveType.Unpaid:
-        return $localize`:@@staffLeave.type.unpaid:Unpaid`;
-    }
+    return leaveTypeLabel(type);
   }
 
   protected loadHomerooms(): void {

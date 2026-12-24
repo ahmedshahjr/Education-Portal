@@ -31,12 +31,12 @@ public class MySelfServiceTests : TestBase
         var school = await TestApp.AddSchoolAsync("My Attendance", "my-attendance.localhost");
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
         var adminId = await TestApp.RunAsUserAsync(school.Id, "admin@my-attendance.localhost", Password, [Roles.Administrator]);
-        var campus = await MainCampusPublicIdAsync(school.Id);
+        var campus = await StaffRecordLookup.MainCampusPublicIdAsync(school.Id);
 
         var teacherA = await PersonAccountFixtures.AddPersonAsync(school.Id, "Alia", "+923001230100");
         var teacherB = await PersonAccountFixtures.AddPersonAsync(school.Id, "Bilal", "+923001230101");
-        var teacherAPublic = await PublicIdAsync(school.Id, teacherA);
-        var teacherBPublic = await PublicIdAsync(school.Id, teacherB);
+        var teacherAPublic = await StaffRecordLookup.PublicIdAsync(school.Id, teacherA);
+        var teacherBPublic = await StaffRecordLookup.PublicIdAsync(school.Id, teacherB);
         var aliaId = await TestApp.RunAsUserAsync(school.Id, "alia@my-attendance.localhost", Password, []);
         await PersonAccountFixtures.LinkAccountAsync("alia@my-attendance.localhost", teacherA);
         await TestApp.RunAsUserAsync(school.Id, "bilal@my-attendance.localhost", Password, []);
@@ -58,12 +58,12 @@ public class MySelfServiceTests : TestBase
         var school = await TestApp.AddSchoolAsync("My Leave History", "my-leave-history.localhost");
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
         var adminId = await TestApp.RunAsUserAsync(school.Id, "admin@my-leave-history.localhost", Password, [Roles.Administrator]);
-        var campus = await MainCampusPublicIdAsync(school.Id);
+        var campus = await StaffRecordLookup.MainCampusPublicIdAsync(school.Id);
 
         var teacherA = await PersonAccountFixtures.AddPersonAsync(school.Id, "Hina", "+923001230110");
         var teacherB = await PersonAccountFixtures.AddPersonAsync(school.Id, "Nida", "+923001230111");
-        var teacherAPublic = await PublicIdAsync(school.Id, teacherA);
-        var teacherBPublic = await PublicIdAsync(school.Id, teacherB);
+        var teacherAPublic = await StaffRecordLookup.PublicIdAsync(school.Id, teacherA);
+        var teacherBPublic = await StaffRecordLookup.PublicIdAsync(school.Id, teacherB);
         var hinaId = await TestApp.RunAsUserAsync(school.Id, "hina@my-leave-history.localhost", Password, []);
         await PersonAccountFixtures.LinkAccountAsync("hina@my-leave-history.localhost", teacherA);
         await TestApp.RunAsUserAsync(school.Id, "nida@my-leave-history.localhost", Password, []);
@@ -92,21 +92,5 @@ public class MySelfServiceTests : TestBase
         TestApp.UseTenant(school.Id);
         (await TestApp.SendAsync<IReadOnlyList<MyStaffAttendanceDayDto>>(new GetMyStaffAttendanceQuery { From = Today.AddDays(-7), To = Today })).ShouldBeEmpty();
         (await TestApp.SendAsync<IReadOnlyList<LeaveApplicationDto>>(new GetMyLeaveApplicationsQuery())).ShouldBeEmpty();
-    }
-
-    private static async Task<Guid> PublicIdAsync(int schoolId, int personId)
-    {
-        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
-        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        return await context.UserDetails.Where(u => u.SchoolId == schoolId && u.Id == personId).Select(u => u.PublicId).SingleAsync();
-    }
-
-    private static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
-    {
-        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
-        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
     }
 }
