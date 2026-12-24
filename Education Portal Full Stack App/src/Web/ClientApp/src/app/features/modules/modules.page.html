@@ -1,0 +1,72 @@
+    <app-page-header
+      title="Modules"
+      i18n-title="@@modules.title"
+      subtitle="Master portal: the modules the platform sells. Core modules are in every subscription and always on; paid modules are on only for the schools that get them. An inactive module is off for every school."
+      i18n-subtitle="@@modules.subtitle"
+    />
+
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        @if (loadError(); as message) {
+          <app-empty-state
+            icon="alert-triangle"
+            title="Modules could not be loaded"
+            i18n-title="@@modules.loadError"
+            [description]="message"
+            actionLabel="Try again"
+            i18n-actionLabel="@@common.tryAgain"
+            (action)="load()"
+          />
+        } @else if (modules(); as modules) {
+          <table mat-table [dataSource]="modules" class="mm-modules__table">
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef i18n="@@modules.module">Module</th>
+              <td mat-cell *matCellDef="let module">
+                <div class="mm-modules__name">{{ module | moduleText }} <code class="mm-modules__code">{{ module.code }}</code></div>
+                <div class="mm-modules__description">{{ module | moduleText: 'description' }}</div>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="kind">
+              <th mat-header-cell *matHeaderCellDef i18n="@@modules.kind">Kind</th>
+              <td mat-cell *matCellDef="let module">
+                @if (module.isCore) {
+                  <app-status-badge tone="success" i18n="@@modules.core">Core</app-status-badge>
+                } @else {
+                  <app-status-badge tone="warning" i18n="@@modules.paid">Paid</app-status-badge>
+                }
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="requires">
+              <th mat-header-cell *matHeaderCellDef i18n="@@modules.requires">Requires</th>
+              <td mat-cell *matCellDef="let module">
+                @for (code of module.requires; track code; let last = $last) {
+                  {{ nameOf(code) }}@if (!last) {, }
+                } @empty {
+                  <span class="mm-modules__description" i18n="@@modules.requiresNothing">Nothing</span>
+                }
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="isActive">
+              <th mat-header-cell *matHeaderCellDef i18n="@@modules.active">Active</th>
+              <td mat-cell *matCellDef="let module">
+                <mat-slide-toggle
+                  [checked]="module.isActive"
+                  [disabled]="module.isCore || saving() === module.code"
+                  (change)="setActive(module, $event.checked)"
+                  aria-label="{{ module | moduleText }} is active"
+                  i18n-aria-label="@@modules.activeOf"
+                />
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="columns"></tr>
+            <tr mat-row *matRowDef="let row; columns: columns"></tr>
+          </table>
+        } @else {
+          <app-loading-state />
+        }
+      </mat-card-content>
+    </mat-card>

@@ -1,0 +1,27 @@
+    <a mat-button routerLink="/schools" class="mm-school-page__back" i18n="@@schoolPage.back">Back to schools</a>
+    @if (loadError(); as message) {
+      <app-empty-state
+        icon="alert-triangle"
+        title="The school could not be loaded"
+        i18n-title="@@schoolPage.loadError"
+        [description]="message"
+        actionLabel="Try again"
+        i18n-actionLabel="@@common.tryAgain"
+        (action)="load()"
+      />
+    } @else if (school(); as current) {
+      <h2 class="mm-school-page__title" i18n="@@schools.brandingOf">Branding of {{ current.name }}</h2>
+      @if (branding(); as value) {
+        <app-branding-editor
+          [branding]="value"
+          [imagesBase]="'api/Schools/' + current.id + '/branding/images'"
+          [saving]="saving()"
+          [errors]="errors()"
+          (save)="save(current, $event)"
+        />
+      } @else {
+        <app-loading-state />
+      }
+    } @else {
+      <app-loading-state />
+    }
