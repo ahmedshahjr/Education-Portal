@@ -201,9 +201,9 @@ describe('VouchersPage', () => {
       expect(text).toContain('4101 Fees');
       expect(text).toContain('Totals');
       expect(text).toContain('250.00');
-      expect(text).toContain('Posted');
-      expect(text).toContain('Reversed by');
-      expect(text).toContain('JV-2026-0009');
+      for (const label of ['Posted', 'Reversed by', 'JV-2026-0009']) {
+        expect(text).toContain(label);
+      }
     });
   });
 });
