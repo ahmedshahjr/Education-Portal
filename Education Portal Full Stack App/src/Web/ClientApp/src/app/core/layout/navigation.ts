@@ -60,6 +60,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'student-import-history', label: $localize`:@@nav.studentImportHistory:Import history`, icon: 'file-text', route: '/student-import/history', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.View },
       { id: 'staff', label: $localize`:@@nav.staff:Staff`, icon: 'users', route: '/staff', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'staff-onboard', label: $localize`:@@nav.staffOnboard:Onboard staff`, icon: 'user-plus', route: '/staff/onboard', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.Create },
+      { id: 'my-payslips', label: $localize`:@@nav.myPayslips:My payslips`, icon: 'file-text', route: '/my-payslips', access: 'school-user', module: MODULE_CODES.hrPayroll },
       { id: 'staff-attendance', label: $localize`:@@nav.staffAttendance:Staff attendance`, icon: 'check-square', route: '/staff-attendance', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'staff-leave', label: $localize`:@@nav.staffLeave:Staff leave`, icon: 'calendar', route: '/staff-leave', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       { id: 'staff-clearances', label: $localize`:@@nav.staffClearances:Staff clearances`, icon: 'shield-check', route: '/staff-clearances', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
