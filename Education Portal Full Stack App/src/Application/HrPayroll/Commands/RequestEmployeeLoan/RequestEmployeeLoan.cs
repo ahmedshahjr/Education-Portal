@@ -74,6 +74,10 @@ public class RequestEmployeeLoanCommandHandler
             throw new InvalidOperationException("This staff member already has a loan that is pending or active.");
         }
 
+        var campus = await _context.Campuses.AsNoTracking().FirstAsync(c => c.Id == campusId, cancellationToken);
+        var sequence = await _context.EmployeeLoans.CountAsync(l => l.SchoolId == schoolId, cancellationToken) + 1;
+        var loanNumber = $"LN-{campus.Code}-{sequence:D4}";
+
         var currencyDecimals = await CurrencyDecimalsAsync(schoolId, cancellationToken);
         var loan = EmployeeLoan.Request(
             schoolId,
@@ -83,6 +87,7 @@ public class RequestEmployeeLoanCommandHandler
             request.InstallmentCount,
             request.StartRecoveryMonth,
             request.Reason,
+            loanNumber,
             currencyDecimals);
 
         _context.EmployeeLoans.Add(loan);

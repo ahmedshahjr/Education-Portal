@@ -282,4 +282,32 @@ public class EmployeeLoanTests : TestBase
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
     }
+
+    [Test]
+    public async Task ShouldNumberEachLoanByItsCampusCodeAndTheSchoolSequence()
+    {
+        var school = await SetUpSchoolAsync("Loan Numbers", "loan-numbers.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var first = await AddStaffAsync(school.Id, "Ayesha", "Teacher");
+        var second = await AddStaffAsync(school.Id, "Bilal", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        foreach (var staff in new[] { first, second })
+        {
+            await TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand
+            {
+                StaffId = staff,
+                CampusId = campus,
+                Principal = 500m,
+                InstallmentCount = 2,
+                StartRecoveryMonth = StartMonth,
+                Reason = "Advance for rent.",
+            });
+        }
+
+        var rows = await TestApp.SendAsync<IReadOnlyList<EmployeeLoanDto>>(new GetEmployeeLoansQuery { CampusId = campus });
+        rows.Count.ShouldBe(2);
+        rows.All(r => r.LoanNumber.StartsWith("LN-", StringComparison.Ordinal)).ShouldBeTrue();
+        rows.Select(r => r.LoanNumber.Substring(r.LoanNumber.LastIndexOf('-') + 1)).Order().ShouldBe(["0001", "0002"]);
+    }
 }

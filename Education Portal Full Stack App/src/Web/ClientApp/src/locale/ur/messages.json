@@ -3388,6 +3388,7 @@
     "communication.anyRole": "کوئی بھی کردار",
     "communication.fieldCampus": "کیمپس",
     "communication.allCampuses": "تمام کیمپس",
-    "communication.fieldRole": "کردار"
+    "communication.fieldRole": "کردار",
+    "employeeLoans.col.number": "قرض نمبر"
   }
 }

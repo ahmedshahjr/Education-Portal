@@ -2214,6 +2214,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<string>("LastModifiedBy")
                         .HasColumnType("text");
 
+                    b.Property<string>("LoanNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<decimal>("Principal")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)");
@@ -2253,6 +2258,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasFilter("\"Status\" IN (1, 2)");
 
                     b.HasIndex("CampusId", "Status");
+
+                    b.HasIndex("SchoolId", "LoanNumber")
+                        .IsUnique();
 
                     b.HasIndex("TenantId", "SchoolId");
 
