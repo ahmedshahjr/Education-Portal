@@ -8,6 +8,7 @@ using EducationPortal.Application.Transport.Commands.ReportRouteDelay;
 using EducationPortal.Application.Transport.Commands.DeleteVehicle;
 using EducationPortal.Application.Transport.Commands.EndStudentSeat;
 using EducationPortal.Application.Transport.Queries.GetRouteAllocations;
+using EducationPortal.Application.Transport.Queries.GetRouteRosterPdf;
 using EducationPortal.Application.Transport.Commands.UpdateTransportRoute;
 using EducationPortal.Application.Transport.Common;
 using EducationPortal.Application.Transport.Queries.GetTransportRouteDetail;
@@ -37,6 +38,7 @@ public class TransportController(
     DeleteVehicleCommandHandler deleteVehicle,
     EndStudentSeatCommandHandler endStudentSeat,
     GetRouteAllocationsQueryHandler getRouteAllocations,
+    GetRouteRosterPdfQueryHandler getRouteRosterPdf,
     ReportRouteDelayCommandHandler reportDelay) : ApiControllerBase
 {
     [HttpGet("vehicles")]
@@ -148,6 +150,18 @@ public class TransportController(
         var query = new GetRouteAllocationsQuery { SchoolId = schoolId, RouteId = id };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getRouteAllocations.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("routes/{id:guid}/roster.pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("Download a route's passenger roster")]
+    [EndpointDescription("Returns the open seats of a route, in stop order, as one PDF. Needs the Transport module and the View right on the route's campus.")]
+    public async Task<IActionResult> GetRouteRosterPdf(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetRouteRosterPdfQuery { SchoolId = schoolId, RouteId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getRouteRosterPdf.Handle(query, cancellationToken);
+        return File(content, "application/pdf", fileName);
     }
 
     [HttpPost("routes/{id:guid}/allocations")]

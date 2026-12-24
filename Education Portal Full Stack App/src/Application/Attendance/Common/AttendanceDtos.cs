@@ -44,4 +44,5 @@ public sealed record AttendanceRegisterSummaryDto(
     DateOnly Date,
     AttendanceCountsDto Counts,
     bool Locked = false,
-    string? MarkedBy = null);
+    string? MarkedBy = null,
+    string CampusName = "");

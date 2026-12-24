@@ -110,6 +110,26 @@ describe('TransportRoutePage (integration)', () => {
     expect(element.textContent).toContain('This route could not be found.');
   });
 
+  it('links to the roster PDF of the route', async () => {
+    const { element } = await render();
+
+    const link = Array.from(element.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'Download roster');
+    expect(link?.getAttribute('href')).toBe(`/api/Transport/routes/${ROUTE}/roster.pdf`);
+  });
+
+  it('lists who changed the route and when, from the change audit', async () => {
+    const { element } = await render();
+    const http = TestBed.inject(HttpTestingController);
+
+    http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/ChangeAudit') && r.url.includes(`entityId=${ROUTE}`)).flush(
+      blob([{ occurredAt: '2026-12-01T08:00:00Z', actorUserId: 'u1', actorName: 'Ahmed Shah', entityType: 'TransportRoute', entityId: ROUTE, action: 'Added', changes: '[]' }]),
+    );
+    await vi.waitFor(() => {
+      expect(element.textContent).toContain('Created');
+      expect(element.textContent).toContain('Ahmed Shah');
+    });
+  });
+
   it('trims the server seconds from a pickup time', () => {
     expect(pickupTimeText('07:10:00')).toBe('07:10');
   });

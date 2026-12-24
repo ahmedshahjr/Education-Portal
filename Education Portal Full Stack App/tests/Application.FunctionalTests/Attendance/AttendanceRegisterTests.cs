@@ -73,7 +73,9 @@ public class AttendanceRegisterTests : TestBase
         register.Counts.Percentage.ShouldBe(66.7m);
 
         var list = await TestApp.SendAsync<IReadOnlyList<AttendanceRegisterSummaryDto>>(new GetAttendanceRegistersQuery { SectionId = setUp.SectionId });
-        list.ShouldHaveSingleItem().Counts.Percentage.ShouldBe(66.7m);
+        var saved = list.ShouldHaveSingleItem();
+        saved.Counts.Percentage.ShouldBe(66.7m);
+        saved.CampusName.ShouldNotBeEmpty();
     }
 
     [Test]

@@ -290,6 +290,34 @@ describe('AttendanceRegisterPage', () => {
     expect(text.split('(on approved leave)')).toHaveLength(2);
   });
 
+  it('shows the campus and section of each correction', async () => {
+    const ctx = await render();
+
+    await openRegister(ctx);
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections' && r.method === 'GET').flush([
+      {
+        changedAt: '2026-12-24T08:00:00Z',
+        campusId: CAMPUS,
+        campusName: 'Main Campus',
+        sectionId: SECTION,
+        sectionName: 'Grade 5 - A',
+        date: todayKey(),
+        studentId: ALI,
+        studentName: 'Ali Khan',
+        oldStatus: 'Present',
+        newStatus: 'Late',
+        reason: 'Late bus',
+        changedBy: 'Hina Khan',
+      },
+    ]);
+
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Main Campus');
+    });
+    expect(ctx.element.textContent).toContain('Grade 5 - A');
+  });
+
   it('lists each saved register with its state and who marked it', async () => {
     const ctx = await render();
 
@@ -303,6 +331,7 @@ describe('AttendanceRegisterPage', () => {
         counts: { present: 2, absent: 0, late: 0, excused: 0, halfDay: 0, percentage: 100 },
         locked: true,
         markedBy: 'Hina Khan',
+        campusName: 'Main Campus',
       },
     ]);
 
@@ -310,6 +339,7 @@ describe('AttendanceRegisterPage', () => {
       ctx.fixture.detectChanges();
       expect(ctx.element.textContent).toContain('Hina Khan');
     });
+    expect(ctx.element.textContent).toContain('Main Campus');
     expect(ctx.element.textContent).toContain('Marked by');
     expect(ctx.element.textContent).toContain('Locked');
   });

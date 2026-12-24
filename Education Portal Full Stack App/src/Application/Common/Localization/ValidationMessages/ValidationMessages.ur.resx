@@ -1048,4 +1048,7 @@
   <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
     <value>یہ شخص پہلے سے اس عمارت کا وارڈن ہے۔</value>
   </data>
+  <data name="SchoolDocumentNameTaken" xml:space="preserve">
+    <value>اس نام کی دستاویز پہلے سے فہرست میں ہے۔</value>
+  </data>
 </root>

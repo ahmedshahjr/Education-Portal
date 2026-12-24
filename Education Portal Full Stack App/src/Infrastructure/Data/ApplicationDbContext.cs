@@ -151,6 +151,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<ClassWaitlistEntry> ClassWaitlistEntries => Set<ClassWaitlistEntry>();
 
+    public DbSet<SchoolDocument> SchoolDocuments => Set<SchoolDocument>();
+
     public DbSet<CampusVisit> CampusVisits => Set<CampusVisit>();
 
     public DbSet<EnquiryAssessment> EnquiryAssessments => Set<EnquiryAssessment>();
