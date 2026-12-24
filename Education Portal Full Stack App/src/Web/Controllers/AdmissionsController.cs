@@ -13,6 +13,8 @@ using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryAssessments;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryFollowUps;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryVisits;
+using EducationPortal.Application.Admissions.Queries.GetOfferLetter;
+using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
@@ -38,7 +40,9 @@ public class AdmissionsController(
     ScheduleEnquiryAssessmentCommandHandler scheduleAssessment,
     RecordEnquiryAssessmentResultCommandHandler recordAssessmentResult,
     GetEnquiryAssessmentsQueryHandler getAssessments,
-    AssignEnquiryOfficerCommandHandler assignOfficer) : ApiControllerBase
+    AssignEnquiryOfficerCommandHandler assignOfficer,
+    GetOfferLetterQueryHandler getOfferLetter,
+    IOfferLetterRenderer offerLetterRenderer) : ApiControllerBase
 {
     [HttpGet("enquiries")]
     [EndpointSummary("List admission enquiries")]
@@ -218,5 +222,17 @@ public class AdmissionsController(
         var query = new GetEnquiryVisitsQuery { EnquiryId = id };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getVisits.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("enquiries/{id:guid}/offer-letter")]
+    [Produces("application/pdf")]
+    [EndpointSummary("The admission offer letter of an enrolled enquiry")]
+    [EndpointDescription("The PDF offer letter of a child who has been enrolled from the enquiry. Not found for an enquiry that is not enrolled. Needs the Admissions module and the View right on the enquiry's campus.")]
+    public async Task<IActionResult> GetOfferLetter(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetOfferLetterQuery { EnquiryId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        var letter = await getOfferLetter.Handle(query, cancellationToken);
+        return File(offerLetterRenderer.Render(letter), "application/pdf", "offer-letter.pdf");
     }
 }
