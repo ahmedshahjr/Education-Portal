@@ -95,6 +95,7 @@ public class HostelBedTests : TestBase
         var beds = await TestApp.SendAsync<IReadOnlyList<HostelBedAllocationDto>>(new GetHostelBedAllocationsQuery());
         var closed = beds.Single(b => b.RoomId == from);
         closed.EndedOn.ShouldBe(new DateOnly(2026, 5, 20));
+        closed.EndReason.ShouldBe(HostelBedEndReason.Transferred);
         var open = beds.Single(b => b.RoomId == to);
         open.EndedOn.ShouldBeNull();
         open.StartedOn.ShouldBe(new DateOnly(2026, 5, 20));
@@ -144,6 +145,7 @@ public class HostelBedTests : TestBase
 
         var beds = await TestApp.SendAsync<IReadOnlyList<HostelBedAllocationDto>>(new GetHostelBedAllocationsQuery { RoomId = room });
         beds.Single().EndedOn.ShouldBe(new DateOnly(2026, 6, 15));
+        beds.Single().EndReason.ShouldBe(HostelBedEndReason.CheckedOut);
 
         // The freed bed can be given to someone else.
         var next = await AdmitAndEnrolAsync(offering, "Sara", "Ahmed");

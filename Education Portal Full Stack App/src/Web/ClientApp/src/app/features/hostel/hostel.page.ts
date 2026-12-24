@@ -11,7 +11,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/componen
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { CampusesClient, HostelBedAllocationDto, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, SchoolGenderPolicy, StudentsClient } from '../../web-api-client';
+import { CampusesClient, HostelBedAllocationDto, HostelBedEndReason, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, SchoolGenderPolicy, StudentsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { HostelBedData, HostelBedDialog, HostelStudentOption } from './hostel-bed.dialog';
 import { HostelFormData, HostelFormDialog } from './hostel-form.dialog';
@@ -27,6 +27,21 @@ export interface HostelRoomRow {
   readonly occupied: number;
 }
 
+/** The status of a bed in the boarders list: active, transferred, checked out, or ended before the reason was recorded. */
+export function bedStatusText(bed: Pick<HostelBedRow, 'endedOn' | 'endReason'>): string {
+  if (bed.endedOn === null) {
+    return $localize`:@@hostel.status.active:Active`;
+  }
+  switch (bed.endReason) {
+    case HostelBedEndReason.Transferred:
+      return $localize`:@@hostel.status.transferred:Transferred`;
+    case HostelBedEndReason.CheckedOut:
+      return $localize`:@@hostel.status.checkedOut:Checked out`;
+    default:
+      return $localize`:@@hostel.status.ended:Ended`;
+  }
+}
+
 /** An open bed of the picked room, with the student's name. */
 export interface HostelBedRow {
   readonly id: string;
@@ -35,6 +50,8 @@ export interface HostelBedRow {
   readonly startedOn: string;
   /** Null while the bed is open; the day it ended otherwise. */
   readonly endedOn: string | null;
+  /** Why the bed ended. Null while open, and for beds that ended before the reason was recorded. */
+  readonly endReason: string | null;
 }
 
 /**
@@ -123,7 +140,7 @@ export class HostelPage implements OnInit {
       { key: 'student', header: $localize`:@@hostel.column.student:Student`, valueFn: (b) => b.studentName, sortable: true },
       { key: 'since', header: $localize`:@@hostel.column.since:Since`, valueFn: (b) => b.startedOn },
       { key: 'until', header: $localize`:@@hostel.column.endedOn:Ended on`, valueFn: (b) => b.endedOn ?? '' },
-      { key: 'status', header: $localize`:@@hostel.column.status:Status`, valueFn: (b) => (b.endedOn === null ? $localize`:@@hostel.status.active:Active` : $localize`:@@hostel.status.ended:Ended`) },
+      { key: 'status', header: $localize`:@@hostel.column.status:Status`, valueFn: (b) => bedStatusText(b) },
       { key: 'actions', header: '', cell: this.bedActions() },
     ];
   }
@@ -310,6 +327,8 @@ export class HostelPage implements OnInit {
               studentName: this.studentOptions().find((option) => option.id === allocation.studentId)?.name ?? '',
               startedOn: dateKey(fromApiDate(allocation.startedOn)),
               endedOn: allocation.endedOn ? dateKey(fromApiDate(allocation.endedOn)) : null,
+              // The client types the nullable enum as a wrapper class, but the JSON value is the enum name (a string).
+              endReason: (allocation.endReason as unknown as string | null | undefined) ?? null,
             })),
         );
       },
