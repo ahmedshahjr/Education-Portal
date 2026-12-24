@@ -6,6 +6,7 @@ using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
 using EducationPortal.Application.Transport.Commands.ReportRouteDelay;
 using EducationPortal.Application.Transport.Commands.DeleteVehicle;
+using EducationPortal.Application.Transport.Queries.GetRouteAllocations;
 using EducationPortal.Application.Transport.Commands.UpdateTransportRoute;
 using EducationPortal.Application.Transport.Common;
 using EducationPortal.Application.Transport.Queries.GetTransportRouteDetail;
@@ -33,6 +34,7 @@ public class TransportController(
     AssignVehicleDriverCommandHandler assignDriver,
     UpdateTransportRouteCommandHandler updateRoute,
     DeleteVehicleCommandHandler deleteVehicle,
+    GetRouteAllocationsQueryHandler getRouteAllocations,
     ReportRouteDelayCommandHandler reportDelay) : ApiControllerBase
 {
     [HttpGet("vehicles")]
@@ -134,6 +136,16 @@ public class TransportController(
         await rules.CheckAsync(request, cancellationToken);
         await assignRouteVehicle.Handle(request, cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("routes/{id:guid}/allocations")]
+    [EndpointSummary("List a route's seats")]
+    [EndpointDescription("Returns the students with an open seat on a route, in stop order. Needs the Transport module and the View right on its campus.")]
+    public async Task<ActionResult<IReadOnlyList<RouteAllocationDto>>> GetRouteAllocations(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetRouteAllocationsQuery { SchoolId = schoolId, RouteId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getRouteAllocations.Handle(query, cancellationToken));
     }
 
     [HttpPost("routes/{id:guid}/allocations")]
