@@ -2586,6 +2586,8 @@
     "publicSite.campusesHeading": "Our campuses",
     "publicSite.curriculaHeading": "Curricula",
     "publicSite.facilitiesHeading": "Facilities",
+    "publicSite.galleryHeading": "Gallery",
+    "publicSite.photoAlt": "School photo",
     "publicSite.classesHeading": "Classes",
     "publicSite.monthlyFee": "Monthly fee {$INTERPOLATION} {$INTERPOLATION_1}",
     "publicSite.applyHeading": "Apply now",

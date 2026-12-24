@@ -17,10 +17,17 @@ public sealed record PublicSiteDto(
     IReadOnlyList<PublicCampusDto> Campuses,
     IReadOnlyList<CurriculumKind> Curricula,
     IReadOnlyList<PublicFacilityDto> Facilities,
-    IReadOnlyList<PublicClassOfferingDto> ClassOfferings);
+    IReadOnlyList<PublicClassOfferingDto> ClassOfferings,
+    IReadOnlyList<PublicPhotoDto> Photos);
 
 /// <summary>A campus on the public page. <see cref="Id"/> is the campus's public id, which the enquiry form sends back.</summary>
 public sealed record PublicCampusDto(Guid Id, string Name, string? Address, string? Website);
+
+/// <summary>
+/// A gallery photo on the public page, without its bytes. The visitor fetches the image from the public photo route with
+/// <see cref="Id"/>; <see cref="Version"/> is its cache key.
+/// </summary>
+public sealed record PublicPhotoDto(Guid Id, PhotoKind Kind, string? Caption, string ContentType, string Version);
 
 /// <summary>A facility on the public page with its note.</summary>
 public sealed record PublicFacilityDto(FacilityKind Kind, string? Description);

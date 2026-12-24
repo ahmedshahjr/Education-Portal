@@ -74,6 +74,13 @@ export class PublicSitePage {
   protected readonly genderPolicyLabel = genderPolicyLabel;
   protected readonly classLevelLabel = classLevelLabel;
   protected readonly admissionStatusLabel = admissionStatusLabel;
+  /** The text alternative of a gallery photo that has no caption. */
+  protected readonly photoAltText = $localize`:@@publicSite.photoAlt:School photo`;
+
+  /** The address of a gallery photo's image: the anonymous public photo route, on the same domain as the page. */
+  protected photoUrl(id: string): string {
+    return `/api/PublicSite/photos/${id}`;
+  }
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     campusId: ['', [Validators.required]],

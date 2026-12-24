@@ -18,6 +18,7 @@ const SITE = {
   curricula: ['Cambridge'],
   facilities: [{ kind: 'Transport', description: 'Buses cover 12 routes' }],
   classOfferings: [],
+  photos: [],
 };
 
 describe('PublicSitePage', () => {
@@ -39,6 +40,23 @@ describe('PublicSitePage', () => {
     expect(element.textContent).toContain('Main campus');
     expect(element.textContent).toContain('Buses cover 12 routes');
     expect(element.querySelector('#apply')).not.toBeNull();
+  });
+
+  it('shows the gallery photos, each with its caption as the text alternative', () => {
+    const { element } = setup({
+      ...SITE,
+      photos: [{ id: 'photo-1', kind: 'Campus', caption: 'Front gate', contentType: 'image/png', version: 'v1' }],
+    });
+
+    const image = element.querySelector<HTMLImageElement>('.mm-public-gallery img');
+    expect(image?.getAttribute('src')).toBe('/api/PublicSite/photos/photo-1');
+    expect(image?.getAttribute('alt')).toBe('Front gate');
+  });
+
+  it('shows no gallery when the school has no photos', () => {
+    const { element } = setup(SITE);
+
+    expect(element.querySelector('.mm-public-gallery')).toBeNull();
   });
 
   it('says the page is unavailable when the school has not published', () => {

@@ -2566,6 +2566,8 @@
     "publicSite.campusesHeading": "ہمارے کیمپس",
     "publicSite.curriculaHeading": "نصاب",
     "publicSite.facilitiesHeading": "سہولیات",
+    "publicSite.galleryHeading": "گیلری",
+    "publicSite.photoAlt": "سکول کی تصویر",
     "publicSite.classesHeading": "کلاسیں",
     "publicSite.monthlyFee": "ماہانہ فیس {$INTERPOLATION} {$INTERPOLATION_1}",
     "publicSite.applyHeading": "ابھی درخواست دیں",

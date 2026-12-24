@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
@@ -122,6 +123,61 @@ public class PublicSiteTests : TestBase
         (await anonymousOne.PostAsync("/api/PublicSite/enquiries", Enquiry(campusOfTwo, consent: true))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         (await ReadJsonAsync(adminOne, "/api/Admissions/enquiries")).GetArrayLength().ShouldBe(0);
+    }
+
+    [Test]
+    public async Task ShouldShowTheGalleryOfThePublishedPageAndServeItsImagesToAVisitor()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var one = await TestApp.AddSchoolAsync("Public One", SchoolDomain);
+        await TestApp.AddSchoolAsync("Public Two", OtherSchoolDomain);
+        using var admin = await SignInToSchoolAsync(one.Id, SchoolDomain, AdminEmail);
+        (await admin.PutAsync("/api/SchoolProfile", ValidProfile)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var photo = await UploadPhotoAsync(admin, TestImages.Png, "Front gate");
+        (await admin.PostAsync("/api/SchoolProfile/publish")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var site = await ReadSiteAsync(SchoolDomain);
+        var listed = site.GetProperty("photos").EnumerateArray().Single();
+        listed.GetProperty("id").GetGuid().ShouldBe(photo);
+        listed.GetProperty("caption").GetString().ShouldBe("Front gate");
+        listed.TryGetProperty("content", out _).ShouldBeFalse("the public page never carries the image bytes");
+
+        var visitor = TestHttp.CreateDevelopmentSession(SchoolDomain);
+        var image = await visitor.GetAsync($"/api/PublicSite/photos/{photo}");
+        image.StatusCode.ShouldBe(HttpStatusCode.OK);
+        image.Content.Headers.ContentType!.MediaType.ShouldBe("image/png");
+        (await image.Content.ReadAsByteArrayAsync()).ShouldBe(TestImages.Png);
+
+        // Another school's domain never serves this school's photo, even with the right id.
+        (await TestHttp.CreateDevelopmentSession(OtherSchoolDomain).GetAsync($"/api/PublicSite/photos/{photo}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task ShouldNotServeAPhotoWhileThePageIsADraft()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Public One", SchoolDomain);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        (await admin.PutAsync("/api/SchoolProfile", ValidProfile)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var photo = await UploadPhotoAsync(admin, TestImages.Png, "Front gate");
+
+        (await TestHttp.CreateDevelopmentSession(SchoolDomain).GetAsync($"/api/PublicSite/photos/{photo}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    private static async Task<Guid> UploadPhotoAsync(HttpSession admin, byte[] image, string caption)
+    {
+        var form = new MultipartFormDataContent
+        {
+            { new StringContent("Campus"), "kind" },
+            { new StringContent("1"), "sortOrder" },
+            { new StringContent(caption), "caption" },
+        };
+        var file = new ByteArrayContent(image);
+        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(file, "file", "photo.png");
+        using var response = await admin.PostFormAsync("/api/SchoolPhotos", form);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetGuid();
     }
 
     private static async Task<JsonElement> ReadSiteAsync(string domain)
