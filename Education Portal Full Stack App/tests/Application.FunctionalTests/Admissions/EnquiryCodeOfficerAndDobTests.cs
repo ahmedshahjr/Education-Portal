@@ -1,9 +1,13 @@
-using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
+﻿using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
 using EducationPortal.Application.Admissions.Commands.AssignEnquiryOfficer;
 using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
+using EducationPortal.Application.Admissions.Queries.GetEnrolmentPreview;
+using EducationPortal.Application.Households.Commands.CreateHousehold;
+using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
+using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
@@ -139,6 +143,82 @@ public class EnquiryCodeOfficerAndDobTests : TestBase
         await TestApp.SendAsync(new AssignEnquiryOfficerCommand { EnquiryId = id, OfficerId = teacher.PublicId });
 
         (await ListedAsync(id)).AssignedOfficerId.ShouldBe(teacher.PublicId);
+    }
+
+    [Test]
+    public async Task ShouldPreviewTheSiblingsHouseholdBeforeApproval()
+    {
+        var school = await SetUpSchoolAsync("Preview Household", "preview-household.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var sibling = await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
+        {
+            FirstName = "Sara",
+            LastName = "Khan",
+            DateOfBirth = new DateOnly(2014, 2, 2),
+            Gender = Gender.Female,
+            FatherName = "Test Father",
+            Nationality = "Pakistani",
+            Address = "1 Test Road",
+            City = "Lahore",
+            ClassApplied = "Class 1",
+            GuardianPhone = "+923001234567",
+            AdmissionDate = DateOnly.FromDateTime(DateTime.UtcNow),
+        });
+        var family = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-PREVIEW" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = family, StudentId = sibling, Reason = "Registration" });
+        var enquiry = await TestApp.SendAsync<Guid>(Enquiry(campus, "New Child", "+923001234567"));
+
+        var preview = await TestApp.SendAsync<EnrolmentPreviewDto>(new GetEnrolmentPreviewQuery { EnquiryId = enquiry });
+
+        preview.MatchedHouseholdCount.ShouldBe(1);
+        preview.HouseholdCode.ShouldBe("HH-PREVIEW");
+        preview.ChildrenInHousehold.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldPreviewNoHouseholdWhenNoSiblingMatchesThePhone()
+    {
+        var school = await SetUpSchoolAsync("Preview Alone", "preview-alone.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(Enquiry(campus, "Only Child", "+15555556021"));
+
+        var preview = await TestApp.SendAsync<EnrolmentPreviewDto>(new GetEnrolmentPreviewQuery { EnquiryId = enquiry });
+
+        preview.MatchedHouseholdCount.ShouldBe(0);
+        preview.HouseholdCode.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheEnrolmentPreviewOfAnotherSchoolsEnquiry()
+    {
+        var two = await SetUpSchoolAsync("Preview Two", "preview-two.localhost");
+        var campusTwo = await MainCampusPublicIdAsync(two.Id);
+        TestApp.UseTenant(two.Id);
+        var enquiryOfTwo = await TestApp.SendAsync<Guid>(Enquiry(campusTwo, "Other Child", "+15555556022"));
+        var one = await SetUpSchoolAsync("Preview One", "preview-one.localhost");
+        TestApp.UseTenant(one.Id);
+
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<EnrolmentPreviewDto>(new GetEnrolmentPreviewQuery { EnquiryId = enquiryOfTwo }));
+    }
+
+    [Test]
+    public async Task ShouldFilterEnquiriesByOfficerAndShowTheOfficersName()
+    {
+        var school = await SetUpSchoolAsync("Officer Filter", "officer-filter.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var first = await TestApp.SendAsync<Guid>(Enquiry(campus, "Hamza Iqbal", "+15555556011"));
+        var second = await TestApp.SendAsync<Guid>(Enquiry(campus, "Maryam Iqbal", "+15555556012"));
+        var officer = await AddStaffAsync(school.Id, UserType.Teacher, await MainCampusIdAsync(school.Id));
+        await TestApp.SendAsync(new AssignEnquiryOfficerCommand { EnquiryId = first, OfficerId = officer.PublicId });
+
+        var mine = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { OfficerId = officer.PublicId });
+
+        mine.Select(e => e.Id).ShouldBe([first]);
+        mine.Single().AssignedOfficerName.ShouldNotBeNullOrWhiteSpace();
+        (await ListedAsync(second)).AssignedOfficerName.ShouldBeNull();
     }
 
     [Test]

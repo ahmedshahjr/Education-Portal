@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentLeaves.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -67,21 +68,6 @@ public class DecideStudentLeaveCommandHandler
 
         await _campusAccess.EnsureCampusAsync(leave.CampusId, ModuleCode.ParentCommunication, AccessRight.Approve, cancellationToken);
 
-        var decidedAt = _clock.GetUtcNow();
-        if (request.Approve)
-        {
-            leave.Approve(deciderId, decidedAt, request.Remarks);
-        }
-        else
-        {
-            leave.Reject(deciderId, decidedAt, request.Remarks);
-        }
-
-        await _context.SaveChangesAsync(cancellationToken);
-        await _auditLog.WriteAsync(
-            SecurityAuditEventType.LeaveDecided,
-            SecurityAuditOutcome.Success,
-            targetType: nameof(StudentLeaveRequest),
-            targetId: leave.PublicId.ToString());
+        await StudentLeaveDecisionWriter.RecordAsync(_context, _auditLog, _clock, leave, deciderId, request.Approve, request.Remarks, cancellationToken);
     }
 }

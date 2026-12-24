@@ -6,6 +6,9 @@ using EducationPortal.Application.ExitClearances.Commands.CompleteExitClearance;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.ExitClearances.Queries.GetExitClearances;
 using EducationPortal.Application.ExitClearances.Queries.GetNoDuesCertificate;
+using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
+using EducationPortal.Application.StaffProfiles.Dtos;
+using EducationPortal.Application.StaffProfiles.Queries.GetStaffProfile;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.Academics.Commands.CreateCourse;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
@@ -60,6 +63,34 @@ public class ExitClearanceTests : TestBase
         // A completed exit is final: no more sign-offs and no second completion.
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new ClearExitDepartmentCommand { ExitId = exit, Department = ExitDepartment.Library }));
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new CompleteExitClearanceCommand { ExitId = exit }));
+    }
+
+    [Test]
+    public async Task ShouldListTheLeaversEmployeeCodeFromTheirStaffProfile()
+    {
+        var school = await SetUpSchoolAsync("Exit Code", "exit-code.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var clerk = await StaffAsync(school.Id, "Hina", "Clerk");
+        var profileId = await TestApp.SendAsync<Guid>(new OnboardStaffCommand
+        {
+            UserDetailsId = clerk,
+            CampusId = campus,
+            Track = StaffTrack.NonTeaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = new DateOnly(1990, 5, 1),
+            JoiningDate = new DateOnly(2026, 8, 1),
+            Department = NonTeachingDepartment.Accounts,
+            Designation = "Accounts Clerk",
+            ShiftRoster = ShiftRoster.Morning,
+        });
+        var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = profileId });
+        await TestApp.SendAsync<Guid>(Start(campus, clerk));
+
+        var listed = (await ListAsync(campus)).Single();
+
+        listed.EmployeeCode.ShouldBe(profile.EmployeeCode);
+        listed.EmployeeCode.ShouldNotBeEmpty();
     }
 
     [Test]

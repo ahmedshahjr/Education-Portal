@@ -1,13 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
+import { map } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
-import { HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto } from '../../web-api-client';
+import { HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto, TeacherPortalClient } from '../../web-api-client';
+import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { DayLessonsComponent } from './day-lessons.component';
+import { HomeroomLeaveComponent } from './homeroom-leave/homeroom-leave.component';
 import { MySelfServiceComponent } from './my-self-service.component';
+import { MyHomeworkQueueComponent } from './my-homework-queue.component';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { MyDailyRegisterRow, MyTeachingDayApi } from './my-teaching-day.api';
 import { leaveTypeLabel } from '../../shared/labels/hr-labels';
@@ -18,7 +22,7 @@ import { leaveTypeLabel } from '../../shared/labels/hr-labels';
  */
 @Component({
   selector: 'app-my-teaching-day-page',
-  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent],
+  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent, MyHomeworkQueueComponent, CampusFilterComponent, HomeroomLeaveComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-teaching-day.page.html',
   styleUrl: './my-teaching-day.page.css',
@@ -27,7 +31,22 @@ export class MyTeachingDayPage {
   private readonly api = inject(MyTeachingDayApi);
 
   /** The lessons of today, shown by the lessons list. */
-  protected readonly loadLessons = () => this.api.listLessons(null);
+  /** The day shown by the lessons list (EDP-18 filter). Starts on today's local date. */
+  protected readonly day = signal(dateKey(new Date()));
+  /** The campus the lessons are filtered to, or null for every campus. */
+  protected readonly campusId = signal<string | null>(null);
+  /** The teacher's own campuses, for the campus filter (shown only when there is more than one). */
+  protected readonly campusOptions = signal<readonly CampusOption[]>([]);
+  private readonly teacherPortal = inject(TeacherPortalClient);
+
+  /** The lessons of the chosen day and campus. The server limits them to the teacher's own courses. */
+  protected readonly loadLessons = () =>
+    this.api.listLessons(this.day()).pipe(
+      map((rows) => (this.campusId() ? rows.filter((row) => row.campusId === this.campusId()) : rows))
+    );
+
+  /** The key that makes the lessons list load again when the day or the campus changes. */
+  protected readonly lessonsKey = computed(() => `${this.day()}|${this.campusId() ?? ''}`);
 
   private readonly modules = inject(ModulesService);
   /** Whether the school has the Exams module, so the mark sheets section is shown. */
@@ -47,12 +66,16 @@ export class MyTeachingDayPage {
 
   /** Whether the school has the HR and payroll module, so the self-service leave balance is shown. */
   protected readonly hrOn = this.modules.isEnabled(MODULE_CODES.hrPayroll);
+
+  /** Whether the school has the LMS module, so the homework queue is shown (EDP-18). */
+  protected readonly lmsOn = this.modules.isEnabled(MODULE_CODES.lms);
   private readonly leave = inject(LeaveClient);
   /** The signed-in teacher's own leave balance for the current year (EDP-63, Self-Service). */
   protected readonly balance = signal<readonly LeaveBalanceDto[] | null>(null);
   protected readonly balanceError = signal<string | null>(null);
 
   constructor() {
+    this.loadCampusOptions();
     if (this.examsOn) {
       this.loadSheets();
     }
@@ -63,6 +86,13 @@ export class MyTeachingDayPage {
     if (this.hrOn) {
       this.loadBalance();
     }
+  }
+
+  protected loadCampusOptions(): void {
+    this.teacherPortal.getMyCampuses().subscribe({
+      next: (rows) => this.campusOptions.set(rows.map((row) => ({ id: row.id, name: row.name }))),
+      error: () => this.campusOptions.set([]),
+    });
   }
 
   protected loadBalance(): void {

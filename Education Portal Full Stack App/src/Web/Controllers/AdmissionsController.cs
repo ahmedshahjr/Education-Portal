@@ -13,6 +13,7 @@ using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryAssessments;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryFollowUps;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryVisits;
+using EducationPortal.Application.Admissions.Queries.GetEnrolmentPreview;
 using EducationPortal.Application.Admissions.Queries.GetOfferLetter;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
@@ -42,6 +43,7 @@ public class AdmissionsController(
     GetEnquiryAssessmentsQueryHandler getAssessments,
     AssignEnquiryOfficerCommandHandler assignOfficer,
     GetOfferLetterQueryHandler getOfferLetter,
+    GetEnrolmentPreviewQueryHandler getEnrolmentPreview,
     IOfferLetterRenderer offerLetterRenderer) : ApiControllerBase
 {
     [HttpGet("enquiries")]
@@ -53,6 +55,7 @@ public class AdmissionsController(
         [FromQuery] ClassLevel? level,
         [FromQuery] EnquiryStatus? status,
         [FromQuery] EnquiryChannel? channel,
+        [FromQuery] Guid? officerId,
         [FromQuery] DateOnly? submittedFrom,
         [FromQuery] DateOnly? submittedTo,
         CancellationToken cancellationToken)
@@ -64,6 +67,7 @@ public class AdmissionsController(
             Level = level,
             Status = status,
             Channel = channel,
+            OfficerId = officerId,
             SubmittedFrom = submittedFrom,
             SubmittedTo = submittedTo,
         };
@@ -222,6 +226,16 @@ public class AdmissionsController(
         var query = new GetEnquiryVisitsQuery { EnquiryId = id };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getVisits.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("enquiries/{id:guid}/enrolment-preview")]
+    [EndpointSummary("Household match for approving an enquiry")]
+    [EndpointDescription("The household the child would join if the enquiry were approved, read from the guardian phone: its code and how many children it holds, or the number of matching households when it is not exactly one. Needs the Admissions module and the View right on the enquiry's campus.")]
+    public async Task<ActionResult<EnrolmentPreviewDto>> GetEnrolmentPreview(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetEnrolmentPreviewQuery { EnquiryId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getEnrolmentPreview.Handle(query, cancellationToken));
     }
 
     [HttpGet("enquiries/{id:guid}/offer-letter")]

@@ -1,4 +1,4 @@
-using EducationPortal.Application.Accounting.Commands.CreateLedgerAccount;
+﻿using EducationPortal.Application.Accounting.Commands.CreateLedgerAccount;
 using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
 using EducationPortal.Application.Accounting.Commands.PostJournalVoucher;
 using EducationPortal.Application.Accounting.Commands.ReverseJournalVoucher;
@@ -253,6 +253,109 @@ public class JournalVoucherTests : TestBase
             Narration = "Not allowed",
             Lines = [Line(accounts["5101"], debit: 10), Line(accounts["1101"], credit: 10)],
         }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseABlankNarrationBlankReversalReasonAndAnUnsetEntryDate()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Blanks", "journal-blanks.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+        var lines = new[] { Line(accounts["5101"], debit: 500), Line(accounts["1101"], credit: 500) };
+
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus, Type = VoucherType.Journal, EntryDate = VoucherDate, Narration = "   ", Lines = lines,
+        }))).Errors.ShouldContainKey("Narration");
+
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus, Type = VoucherType.Journal, EntryDate = default, Narration = "Fees", Lines = lines,
+        }))).Errors.ShouldContainKey("EntryDate");
+
+        var posted = await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus, Type = VoucherType.Journal, EntryDate = VoucherDate, Narration = "Fees", Lines = lines,
+        });
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new ReverseJournalVoucherCommand
+        {
+            VoucherId = posted, Reason = "   ",
+        }))).Errors.ShouldContainKey("Reason");
+    }
+
+    [Test]
+    public async Task ShouldLetOnlyOneOfTwoConcurrentReversalsThrough()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Race Reverse", "journal-race-reverse.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+        var original = await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = VoucherDate,
+            Narration = "Wrong amount",
+            Lines = [Line(accounts["5101"], debit: 300), Line(accounts["1101"], credit: 300)],
+        });
+        var approverId = await TestApp.RunAsUserAsync(school.Id, "approver@journal-race-reverse.local", TestApp.AdministratorPassword, []);
+        await GiveRightAsync(school.Id, approverId, approve: true);
+        TestApp.UseTenant(school.Id);
+
+        // Two reversals of the same voucher at the same time: exactly one may succeed, the other is refused cleanly.
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
+        {
+            try
+            {
+                await TestApp.SendAsync<Guid>(new ReverseJournalVoucherCommand { VoucherId = original, Reason = "Typing error" });
+                return (Exception?)null;
+            }
+            catch (Exception error)
+            {
+                return error;
+            }
+        }));
+
+        outcomes.Count(o => o is null).ShouldBe(1);
+        outcomes.Count(o => o is ValidationException).ShouldBe(1);
+        (await TestApp.SendAsync<JournalVoucherDetailDto>(new GetJournalVoucherQuery { VoucherId = original })).Audit.ReversedByVoucherId.ShouldNotBeNull();
+    }
+
+    [Test]
+    public async Task ShouldGiveTwoConcurrentPostingsDifferentNumbers()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Race Post", "journal-race-post.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+
+        // Two postings take the next number at the same time: each must end with its own number, never a database error.
+        var ids = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus,
+            Type = VoucherType.Journal,
+            EntryDate = VoucherDate,
+            Narration = "Fees",
+            Lines = [Line(accounts["5101"], debit: 100), Line(accounts["1101"], credit: 100)],
+        })));
+
+        var numbers = new List<string>();
+        foreach (var id in ids)
+        {
+            numbers.Add((await TestApp.SendAsync<JournalVoucherDetailDto>(new GetJournalVoucherQuery { VoucherId = id })).Voucher.Number);
+        }
+
+        numbers.Distinct().Count().ShouldBe(2);
     }
 
     private static JournalLineInput Line(Guid account, decimal debit = 0, decimal credit = 0) => new(account, debit, credit);

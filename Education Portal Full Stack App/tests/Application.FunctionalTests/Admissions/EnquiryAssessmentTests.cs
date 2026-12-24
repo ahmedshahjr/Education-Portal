@@ -156,7 +156,7 @@ public class EnquiryAssessmentTests : TestBase
             EnquiryId = enquiry,
             ClassOfferingId = offering.PublicId,
             FirstName = "Test",
-            LastName = "Child",
+            LastName = "Child", DateOfBirth = new DateOnly(2015, 4, 1), Gender = Gender.Female, FatherName = "Test Father", Nationality = "Pakistani", Address = "1 Test Road", City = "Lahore", GuardianPhone = "+923001234567",
         });
 
         await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(Schedule(enquiry, AssessmentKind.Interview, maxMarks: 50)));

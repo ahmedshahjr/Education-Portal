@@ -1,6 +1,11 @@
-﻿﻿using EducationPortal.Application.Academics.Commands.AssignTeacherToSection;
-using EducationPortal.Application.Academics.Commands.CreateSection;
+﻿using EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry;
+using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
+using EducationPortal.Application.Admissions.Commands.CreateSchoolDocument;
+using EducationPortal.Application.Admissions.Commands.RecordEnquiryDocument;
+using EducationPortal.Application.Academics.Commands.PromoteStudents;
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
+using EducationPortal.Application.Academics.Commands.AssignTeacherToSection;
+using EducationPortal.Application.Academics.Commands.CreateSection;
 using EducationPortal.Application.Academics.Commands.SetSectionRoster;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Exceptions;
@@ -318,6 +323,89 @@ public class StudentDirectoryTests : TestBase
         change.Reason.ShouldBe("Fee dispute");
     }
 
+    [Test]
+    public async Task ShouldShowTheEnrolmentHistoryWithTheClassAPromotedStudentContinuedFrom()
+    {
+        // The promotion needs the Exams module too, so this school is subscribed to all three in one subscription.
+        var school = await TestApp.AddSchoolAsync("Directory History", "directory-history.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.Exams]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@directory-history.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await AdmitAsync("Ali", "Khan");
+        var lastYear = await ClassOfferingAsync(campus, ClassLevel.Class1, "2025-26");
+        await EnrolAsync(student, lastYear);
+        var thisYear = await ClassOfferingAsync(campus, ClassLevel.Class2, "2026-27");
+        await TestApp.SendAsync<PromotionResultDto>(new PromoteStudentsCommand
+        {
+            SourceClassOfferingId = lastYear,
+            PromoteToClassOfferingId = thisYear,
+            Decisions = [new PromotionDecisionItem { StudentId = student, Decision = PromotionDecision.Promote }],
+        });
+
+        var profile = await TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(student));
+
+        profile.Enrolments.Count.ShouldBe(2);
+        profile.Enrolments[0].ShouldSatisfyAllConditions(
+            e => e.AcademicYear.ShouldBe("2026-27"),
+            e => e.Level.ShouldBe(ClassLevel.Class2),
+            e => e.Status.ShouldBe(EnrolmentStatus.Active),
+            e => e.PreviousLevel.ShouldBe(ClassLevel.Class1),
+            e => e.PreviousAcademicYear.ShouldBe("2025-26"));
+        profile.Enrolments[1].ShouldSatisfyAllConditions(
+            e => e.AcademicYear.ShouldBe("2025-26"),
+            e => e.Status.ShouldBe(EnrolmentStatus.Completed),
+            e => e.PreviousLevel.ShouldBeNull(),
+            e => e.PreviousAcademicYear.ShouldBeNull());
+    }
+
+    [Test]
+    public async Task ShouldShowTheDocumentsOfTheAdmissionWithTheMissingOnesMarked()
+    {
+        var school = await TestApp.AddSchoolAsync("Directory Documents", "directory-documents.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.Admissions]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@directory-documents.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var birth = await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Birth certificate", IsCritical = true });
+        var report = await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Previous school report", IsCritical = false });
+        await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Transfer certificate", IsCritical = false });
+        var enquiry = await TestApp.SendAsync<Guid>(new CreateAdmissionEnquiryCommand
+        {
+            CampusId = campus,
+            Level = ClassLevel.Class1,
+            Channel = EnquiryChannel.Phone,
+            DateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-8),
+            ChildName = "Sara Ali",
+            ParentName = "Test Parent",
+            Phone = "+923001112233",
+        });
+        await TestApp.SendAsync<Guid>(new RecordEnquiryDocumentCommand { EnquiryId = enquiry, DocumentId = birth });
+        await TestApp.SendAsync<Guid>(new RecordEnquiryDocumentCommand { EnquiryId = enquiry, DocumentId = report });
+        var student = await TestApp.SendAsync<Guid>(new ApproveAndEnrolEnquiryCommand
+        {
+            EnquiryId = enquiry,
+            ClassOfferingId = await ClassOfferingAsync(campus),
+            FirstName = "Sara",
+            LastName = "Ali",
+            DateOfBirth = new DateOnly(2015, 4, 1),
+            Gender = Gender.Female,
+            FatherName = "Test Father",
+            Nationality = "Pakistani",
+            Address = "1 Test Road",
+            City = "Lahore",
+            GuardianPhone = "+923001112233",
+            ProvisionalUntil = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30),
+        });
+
+        var profile = await TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(student));
+
+        profile.Documents.Count.ShouldBe(3);
+        profile.Documents[0].ShouldSatisfyAllConditions(d => d.Name.ShouldBe("Birth certificate"), d => d.IsCritical.ShouldBeTrue(), d => d.ReceivedAt.ShouldNotBeNull());
+        profile.Documents[1].ShouldSatisfyAllConditions(d => d.Name.ShouldBe("Previous school report"), d => d.ReceivedAt.ShouldNotBeNull());
+        profile.Documents[2].ShouldSatisfyAllConditions(d => d.Name.ShouldBe("Transfer certificate"), d => d.ReceivedAt.ShouldBeNull());
+    }
+
     private static async Task<Guid> AdmitAsync(string firstName, string lastName) =>
         await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
         {
@@ -337,12 +425,12 @@ public class StudentDirectoryTests : TestBase
     private static async Task EnrolAsync(Guid student, Guid classOffering) =>
         await TestApp.SendAsync<Guid>(new EnrolStudentCommand { StudentId = student, ClassOfferingId = classOffering });
 
-    private static async Task<Guid> ClassOfferingAsync(Guid campus) =>
+    private static async Task<Guid> ClassOfferingAsync(Guid campus, ClassLevel level = ClassLevel.Class1, string academicYear = "2026-27") =>
         await TestApp.SendAsync<Guid>(new CreateClassOfferingCommand
         {
             CampusId = campus,
-            Level = ClassLevel.Class1,
-            AcademicYear = "2026-27",
+            Level = level,
+            AcademicYear = academicYear,
             MonthlyFee = 1000,
             CurrencyCode = "USD",
             SeatsTotal = 30,

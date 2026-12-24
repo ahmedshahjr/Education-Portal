@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,6 +15,7 @@ import {
   AdmissionsClient,
   AssessmentKind,
   AssessmentStatus,
+  AssignEnquiryOfficerCommand,
   CampusVisitDto,
   EnquiryAssessmentDto,
   EnquiryFollowUpDto,
@@ -22,6 +23,7 @@ import {
   RecordEnquiryAssessmentResultCommand,
   RequestCampusVisitCommand,
   ScheduleEnquiryAssessmentCommand,
+  StaffProfileListItemDto,
 } from '../../../web-api-client';
 
 /** The limits the server checks on a follow-up note and an interviewer's remarks, repeated here (EnquiryFollowUp, EnquiryAssessment). */
@@ -41,6 +43,10 @@ export const ASSESSMENT_REMARKS_MAX_LENGTH = 1000;
 })
 export class EnquiryDetailComponent implements OnInit {
   readonly enquiry = input.required<AdmissionEnquiryDto>();
+  /** The staff the officer picker offers, loaded by the page (EDP-28). */
+  readonly staff = input<readonly StaffProfileListItemDto[]>([]);
+  /** Tells the page the officer changed, so its list shows the new officer (EDP-28). */
+  readonly officerChanged = output<void>();
 
   private readonly client = inject(AdmissionsClient);
   private readonly toast = inject(ToastService);
@@ -79,11 +85,29 @@ export class EnquiryDetailComponent implements OnInit {
     remarks: ['', Validators.maxLength(ASSESSMENT_REMARKS_MAX_LENGTH)],
   });
 
+  protected readonly officerForm = this.fb.nonNullable.group({
+    officerId: ['', Validators.required],
+  });
+
   /** The assessments still waiting for a result, which a result can be recorded for. */
   protected readonly scheduled = computed(() => this.assessments().filter((a) => a.status === AssessmentStatus.Scheduled));
 
   ngOnInit(): void {
+    this.officerForm.reset({ officerId: this.enquiry().assignedOfficerId ?? '' });
     this.load();
+  }
+
+  protected assignOfficer(): void {
+    if (this.officerForm.invalid) {
+      this.officerForm.markAllAsTouched();
+      return;
+    }
+    const enquiryId = this.enquiry().id;
+    const command = new AssignEnquiryOfficerCommand({ enquiryId, officerId: this.officerForm.getRawValue().officerId });
+    this.send(this.client.assignOfficer(enquiryId, command), () => {
+      this.toast.success($localize`:@@enquiryDetail.officerSaved:Officer saved`);
+      this.officerChanged.emit();
+    });
   }
 
   protected addFollowUp(): void {

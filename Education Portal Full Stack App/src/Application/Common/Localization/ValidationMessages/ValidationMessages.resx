@@ -1102,4 +1102,13 @@
   <data name="HostelOutPassNotAuthorized" xml:space="preserve">
     <value>Only an authorized out-pass can be closed.</value>
   </data>
+  <data name="TextMustNotBeBlank" xml:space="preserve">
+    <value>Enter some text, not only spaces.</value>
+  </data>
+  <data name="DateRequired" xml:space="preserve">
+    <value>Give a date.</value>
+  </data>
+  <data name="LeaveRequestNotPending" xml:space="preserve">
+    <value>Only a pending leave request can be cancelled.</value>
+  </data>
 </root>
