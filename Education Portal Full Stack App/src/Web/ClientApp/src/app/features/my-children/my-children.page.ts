@@ -4,10 +4,13 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { saveDownload } from '../../shared/files/save-file';
@@ -47,6 +50,7 @@ import {
     LocalDatePipe,
     MatButtonModule,
     MatCardModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -56,6 +60,7 @@ import {
     LoadingStateComponent,
     EmptyStateComponent,
   ],
+  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-children.page.html',
   styleUrl: './my-children.page.css',
@@ -127,6 +132,10 @@ export class MyChildrenPage {
   protected readonly leaveSaving = signal(false);
 
   /** Client mirror of the server's rules for a leave request (EDP-65): both days, the last not before the first, a reason of at most 500 characters. */
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
+  protected readonly pickerErrorState = pickerErrorState;
+  protected readonly pickerControl = pickerControl;
   protected readonly leaveForm = inject(FormBuilder).nonNullable.group({
     startDate: ['', Validators.required],
     endDate: ['', [Validators.required, notBeforeStart]],

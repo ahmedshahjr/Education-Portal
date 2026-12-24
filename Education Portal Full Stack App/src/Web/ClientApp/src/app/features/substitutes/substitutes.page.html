@@ -10,12 +10,16 @@
     <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="search()" novalidate>
       <mat-form-field appearance="outline">
         <mat-label i18n="@@substitutes.from">From</mat-label>
-        <input matInput type="date" formControlName="from" />
+        <input matInput [matDatepicker]="fromPicker" [formControl]="pickerControl(form.controls.from)" [errorStateMatcher]="pickerErrorState(form.controls.from)" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+        <mat-datepicker #fromPicker />
       </mat-form-field>
 
       <mat-form-field appearance="outline">
         <mat-label i18n="@@substitutes.to">To</mat-label>
-        <input matInput type="date" formControlName="to" />
+        <input matInput [matDatepicker]="toPicker" [formControl]="pickerControl(form.controls.to)" [errorStateMatcher]="pickerErrorState(form.controls.to)" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+        <mat-datepicker #toPicker />
       </mat-form-field>
 
       <mat-form-field appearance="outline">
