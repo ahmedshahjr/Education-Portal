@@ -3351,6 +3351,11 @@
     "transport.seat.stop": "Stop",
     "transport.seat.stopRequired": "Choose a stop.",
     "transport.saved.seat": "The student has a seat on the route.",
-    "transport.assignDriver": "Assign a driver"
+    "transport.assignDriver": "Assign a driver",
+    "transport.driver.none": "No driver set",
+    "transport.driver.cleared": "Cleared",
+    "transport.driver.expiringSoon": "Expiring soon",
+    "transport.driver.expired": "Clearance expired: blocked",
+    "transport.column.driver": "Driver clearance"
   }
 }
