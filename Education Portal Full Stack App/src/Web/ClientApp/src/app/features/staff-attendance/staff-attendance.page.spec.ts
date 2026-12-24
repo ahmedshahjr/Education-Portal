@@ -149,6 +149,20 @@ describe('StaffAttendancePage (integration)', () => {
     expect(text()).not.toContain('Bus delay');
   });
 
+  it('shows the chosen staff member\'s month as a calendar with each day\'s status', async () => {
+    const { fixture, http } = await render(['View']);
+    const page = fixture.componentInstance as unknown as { viewMonth(row: unknown): void };
+
+    page.viewMonth(mark);
+    http.expectOne((r) => r.url.startsWith('/api/StaffAttendance')).flush(json([mark]));
+    await settle(fixture, 'Late: 1');
+    const cells = fixture.nativeElement.querySelectorAll('.staff-attendance__cell:not(.staff-attendance__cell--blank)');
+    expect(cells.length).toBe(31);
+    expect(cells[20].textContent).toContain('21');
+    expect(cells[20].textContent).toContain('Late');
+    expect(cells[0].textContent).not.toContain('Late');
+  });
+
   it('loads the register from the Date to the To date', async () => {
     const { fixture, http } = await render(['View']);
 

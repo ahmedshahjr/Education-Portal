@@ -37,6 +37,18 @@ export const ATTENDANCE_STATUSES: readonly StaffAttendanceStatus[] = [
   StaffAttendanceStatus.OnLeave,
 ];
 
+/** One day of the month grid; a blank cell has no day (EDP-56). */
+export interface MonthCell {
+  readonly day: number | null;
+  readonly status: StaffAttendanceStatus | null;
+}
+
+/** The day of the month a register row falls on. The client gives the date as a string or a Date. */
+function dayOf(date: unknown): number {
+  const iso = date instanceof Date ? date.toISOString() : String(date);
+  return Number(iso.slice(8, 10));
+}
+
 /**
  * The generated client types the nullable enum columns of the register as untyped classes, but the values are the enum
  * names as strings, so the filters compare text.
@@ -96,6 +108,24 @@ export class StaffAttendancePage {
   /** The staff member whose month is shown below the register, and that month's marks (EDP-56). */
   protected readonly monthStaffName = signal<string | null>(null);
   protected readonly monthRows = signal<readonly StaffAttendanceDto[]>([]);
+
+  /** The month shown below the register as yyyy-mm, for the calendar grid (EDP-56). */
+  protected readonly monthKey = signal<string | null>(null);
+
+  /** One cell per day of the shown month, after the blanks that line the first day up with its weekday (EDP-56). */
+  protected readonly monthGrid = computed<readonly MonthCell[]>(() => {
+    const key = this.monthKey();
+    if (key === null) {
+      return [];
+    }
+    const [year, month] = key.split('-').map(Number);
+    const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+    const byDay = new Map(this.monthRows().map((row) => [dayOf(row.date), row.status]));
+    const blanks: MonthCell[] = Array.from({ length: firstWeekday }, () => ({ day: null, status: null }));
+    const cells: MonthCell[] = Array.from({ length: days }, (_, index) => ({ day: index + 1, status: byDay.get(index + 1) ?? null }));
+    return [...blanks, ...cells];
+  });
 
   /** How many days of the shown month have each status. */
   protected readonly monthTotals = computed(() =>
@@ -172,6 +202,7 @@ export class StaffAttendancePage {
     const first = new Date(`${year}-${String(month).padStart(2, '0')}-01`);
     const last = new Date(Date.UTC(year, month, 0));
     this.monthStaffName.set(row.staffName);
+    this.monthKey.set(date.slice(0, 7));
     this.attendance.getRegister(undefined, campusId, first, last, null, null).subscribe({
       next: (rows) => this.monthRows.set(rows.filter((mark) => mark.staffId === row.staffId)),
       error: (error: unknown) => this.toast.error(error),

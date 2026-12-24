@@ -123,6 +123,18 @@
 @if (monthStaffName() !== null) {
   <mat-card>
     <h2 i18n="@@staffAttendance.month.title">Monthly attendance: {{ monthStaffName() }}</h2>
+    <div class="staff-attendance__grid" role="grid" aria-label="Monthly calendar" i18n-aria-label="@@staffAttendance.month.grid">
+      @for (cell of monthGrid(); track $index) {
+        <div class="staff-attendance__cell" [class.staff-attendance__cell--blank]="cell.day === null" role="gridcell">
+          @if (cell.day !== null) {
+            <span class="staff-attendance__day">{{ cell.day }}</span>
+            @if (cell.status !== null) {
+              <span>{{ statusLabel(cell.status) }}</span>
+            }
+          }
+        </div>
+      }
+    </div>
     <p class="staff-attendance__totals">
       @for (total of monthTotals(); track total.status) {
         <span>{{ statusLabel(total.status) }}: {{ total.count }}</span>
