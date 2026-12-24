@@ -137,6 +137,15 @@ describe('YearEndPromotionsPage', () => {
     const post = http.expectOne('/api/Enrolments/promotions');
     expect(JSON.parse(post.request.body as string).closeSourceYear).toBe(true);
     post.flush(json({ promoted: 2, repeated: 0, graduated: 0, skipped: 0 }));
-    http.match(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).forEach(r => r.flush(json([])));
+    // Let the screen read the class again and show the result before the test ends, as the test above does.
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      http.match(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).forEach(r => r.flush(json([])));
+    });
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Promoted 2, repeated 0, graduated 0, skipped 0.');
+    });
   });
 });
