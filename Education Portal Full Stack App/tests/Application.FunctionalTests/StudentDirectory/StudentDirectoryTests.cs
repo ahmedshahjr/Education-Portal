@@ -1,3 +1,4 @@
+﻿using EducationPortal.Application.Academics.Commands.PromoteStudents;
 ﻿using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -224,6 +225,42 @@ public class StudentDirectoryTests : TestBase
         change.Reason.ShouldBe("Fee dispute");
     }
 
+    [Test]
+    public async Task ShouldShowTheEnrolmentHistoryWithTheClassAPromotedStudentContinuedFrom()
+    {
+        // The promotion needs the Exams module too, so this school is subscribed to all three in one subscription.
+        var school = await TestApp.AddSchoolAsync("Directory History", "directory-history.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.Exams]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@directory-history.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await AdmitAsync("Ali", "Khan");
+        var lastYear = await ClassOfferingAsync(campus, ClassLevel.Class1, "2025-26");
+        await EnrolAsync(student, lastYear);
+        var thisYear = await ClassOfferingAsync(campus, ClassLevel.Class2, "2026-27");
+        await TestApp.SendAsync<PromotionResultDto>(new PromoteStudentsCommand
+        {
+            SourceClassOfferingId = lastYear,
+            PromoteToClassOfferingId = thisYear,
+            Decisions = [new PromotionDecisionItem { StudentId = student, Decision = PromotionDecision.Promote }],
+        });
+
+        var profile = await TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(student));
+
+        profile.Enrolments.Count.ShouldBe(2);
+        profile.Enrolments[0].ShouldSatisfyAllConditions(
+            e => e.AcademicYear.ShouldBe("2026-27"),
+            e => e.Level.ShouldBe(ClassLevel.Class2),
+            e => e.Status.ShouldBe(EnrolmentStatus.Active),
+            e => e.PreviousLevel.ShouldBe(ClassLevel.Class1),
+            e => e.PreviousAcademicYear.ShouldBe("2025-26"));
+        profile.Enrolments[1].ShouldSatisfyAllConditions(
+            e => e.AcademicYear.ShouldBe("2025-26"),
+            e => e.Status.ShouldBe(EnrolmentStatus.Completed),
+            e => e.PreviousLevel.ShouldBeNull(),
+            e => e.PreviousAcademicYear.ShouldBeNull());
+    }
+
     private static async Task<Guid> AdmitAsync(string firstName, string lastName) =>
         await TestApp.SendAsync<Guid>(new CreateStudentAdmissionCommand
         {
@@ -243,12 +280,12 @@ public class StudentDirectoryTests : TestBase
     private static async Task EnrolAsync(Guid student, Guid classOffering) =>
         await TestApp.SendAsync<Guid>(new EnrolStudentCommand { StudentId = student, ClassOfferingId = classOffering });
 
-    private static async Task<Guid> ClassOfferingAsync(Guid campus) =>
+    private static async Task<Guid> ClassOfferingAsync(Guid campus, ClassLevel level = ClassLevel.Class1, string academicYear = "2026-27") =>
         await TestApp.SendAsync<Guid>(new CreateClassOfferingCommand
         {
             CampusId = campus,
-            Level = ClassLevel.Class1,
-            AcademicYear = "2026-27",
+            Level = level,
+            AcademicYear = academicYear,
             MonthlyFee = 1000,
             CurrencyCode = "USD",
             SeatsTotal = 30,
