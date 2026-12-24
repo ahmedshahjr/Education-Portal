@@ -68,6 +68,18 @@ public class GetPublicSiteQueryHandler(IApplicationDbContext context, ICurrentTe
 
         var campusIds = await CampusPublicIds.ForSchoolAsync(context, schoolId, cancellationToken);
 
+        // The gallery: a whole-school photo is stored once per campus and shown once. The bytes are not loaded here.
+        var photos = (await context.SchoolPhotos
+            .AsNoTracking()
+            .Where(p => p.SchoolId == schoolId)
+            .OrderBy(p => p.SortOrder)
+            .ThenBy(p => p.Id)
+            .Select(p => new { p.PublicId, p.WholeSchoolKey, p.Kind, p.Caption, p.ContentType, p.Version })
+            .ToListAsync(cancellationToken))
+            .DistinctBy(p => p.WholeSchoolKey ?? p.PublicId)
+            .Select(p => new PublicPhotoDto(p.PublicId, p.Kind, p.Caption, p.ContentType, p.Version))
+            .ToList();
+
         return new PublicSiteDto(
             schoolName,
             profile.Tagline,
@@ -89,6 +101,7 @@ public class GetPublicSiteQueryHandler(IApplicationDbContext context, ICurrentTe
                     o.Status,
                     o.ShowFee ? o.MonthlyFee : null,
                     o.CurrencyCode))
-                .ToList());
+                .ToList(),
+            photos);
     }
 }

@@ -2562,6 +2562,8 @@
     "publicSite.campusesHeading": "فروعنا",
     "publicSite.curriculaHeading": "المناهج",
     "publicSite.facilitiesHeading": "المرافق",
+    "publicSite.galleryHeading": "المعرض",
+    "publicSite.photoAlt": "صورة من المدرسة",
     "publicSite.classesHeading": "الصفوف",
     "publicSite.monthlyFee": "الرسوم الشهرية {$INTERPOLATION} {$INTERPOLATION_1}",
     "publicSite.applyHeading": "قدّم الآن",

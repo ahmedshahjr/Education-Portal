@@ -90,6 +90,19 @@
         </mat-card>
       }
 
+      @if (site.photos.length) {
+        <mat-card class="mm-card mm-public-section">
+          <mat-card-content>
+            <h2 i18n="@@publicSite.galleryHeading">Gallery</h2>
+            <div class="mm-public-gallery">
+              @for (photo of site.photos; track photo.id) {
+                <img [src]="photoUrl(photo.id)" [alt]="photo.caption || photoAltText" loading="lazy" />
+              }
+            </div>
+          </mat-card-content>
+        </mat-card>
+      }
+
       @if (site.classOfferings.length) {
         <mat-card class="mm-card mm-public-section">
           <mat-card-content>
