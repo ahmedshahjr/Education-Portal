@@ -27,11 +27,11 @@
   padding-block: 0.5rem;
   padding-inline: 0.75rem;
   text-align: start;
-  border-block-end: 1px solid var(--mm-outline-variant, #d8d8d8);
+  border-block-end: 1px solid var(--mm-outline-variant);
 }
 
 .mm-staff__error {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .mm-staff__facts {
@@ -42,7 +42,7 @@
 }
 
 .mm-staff__facts dt {
-  color: var(--mm-on-surface-variant, #49454f);
+  color: var(--mm-on-surface-variant);
 }
 
 .mm-staff__facts dd {

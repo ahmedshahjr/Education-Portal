@@ -26,7 +26,7 @@
 }
 
 .mm-payroll__meta {
-  color: var(--mm-text-secondary, #5f6368);
+  color: var(--mm-text-secondary);
 }
 
 .mm-payroll__actions {
@@ -45,7 +45,7 @@
 }
 
 .mm-payroll__hint {
-  color: var(--mm-text-secondary, #5f6368);
+  color: var(--mm-text-secondary);
 }
 
 .mm-payroll__table {
@@ -78,7 +78,7 @@
 
 .mm-payroll__caption {
   text-align: start;
-  color: var(--mm-text-secondary, #5f6368);
+  color: var(--mm-text-secondary);
 }
 
 .mm-payroll__status {

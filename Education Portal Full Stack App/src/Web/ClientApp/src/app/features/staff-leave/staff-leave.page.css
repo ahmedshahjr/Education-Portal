@@ -19,5 +19,5 @@
 .staff-leave__table td {
   padding: 8px;
   text-align: start;
-  border-bottom: 1px solid var(--mm-outline, #ddd);
+  border-bottom: 1px solid var(--mm-outline);
 }
