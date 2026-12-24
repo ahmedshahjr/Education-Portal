@@ -15,6 +15,7 @@ public class EmployeeLoanConfiguration : IEntityTypeConfiguration<EmployeeLoan>
         builder.Property(l => l.Principal).HasPrecision(18, 4).IsRequired();
         builder.Property(l => l.Reason).HasMaxLength(EmployeeLoan.ReasonMaxLength).IsRequired();
         builder.Property(l => l.DecidedBy).HasMaxLength(450);
+        builder.Property(l => l.LoanNumber).HasMaxLength(EmployeeLoan.LoanNumberMaxLength).IsRequired();
 
         builder.Ignore(l => l.Installments);
         builder.HasMany<EmployeeLoanInstallment>("_installments").WithOne().HasForeignKey(i => i.LoanId).OnDelete(DeleteBehavior.Cascade);
@@ -30,5 +31,6 @@ public class EmployeeLoanConfiguration : IEntityTypeConfiguration<EmployeeLoan>
         builder.HasIndex(l => l.UserDetailsId).IsUnique().HasFilter("\"Status\" IN (1, 2)").HasDatabaseName("IX_EmployeeLoans_OneOpenPerStaff");
         builder.HasIndex(l => new { l.CampusId, l.Status });
         builder.HasIndex(l => new { l.SchoolId, l.UserDetailsId, l.Status });
+        builder.HasIndex(l => new { l.SchoolId, l.LoanNumber }).IsUnique();
     }
 }

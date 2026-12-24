@@ -3404,6 +3404,7 @@
     "communication.anyRole": "Any role",
     "communication.fieldCampus": "Campus",
     "communication.allCampuses": "All campuses",
-    "communication.fieldRole": "Role"
+    "communication.fieldRole": "Role",
+    "employeeLoans.col.number": "Loan #"
   }
 }

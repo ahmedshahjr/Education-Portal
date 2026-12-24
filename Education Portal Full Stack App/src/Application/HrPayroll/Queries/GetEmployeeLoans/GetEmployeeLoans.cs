@@ -70,6 +70,7 @@ public class GetEmployeeLoansQueryHandler
                 .ToList();
             return new EmployeeLoanDto(
                 loan.PublicId,
+                loan.LoanNumber,
                 person?.PublicId ?? Guid.Empty,
                 person is null ? string.Empty : $"{person.FirstName} {person.LastName}",
                 request.CampusId,

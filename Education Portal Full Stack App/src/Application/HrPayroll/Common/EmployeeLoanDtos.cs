@@ -12,6 +12,7 @@ public record EmployeeLoanInstallmentDto(int Number, DateOnly DueMonth, decimal 
 /// <summary>One employee loan with its schedule and the balance still to recover (EDP-58).</summary>
 public record EmployeeLoanDto(
     Guid Id,
+    string LoanNumber,
     Guid StaffId,
     string StaffName,
     Guid CampusId,
