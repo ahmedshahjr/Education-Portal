@@ -40,7 +40,7 @@ public class ProvisionalEnrolmentListTests : TestBase
             EnquiryId = enquiry,
             ClassOfferingId = offering.PublicId,
             FirstName = "Test",
-            LastName = "Child",
+            LastName = "Child", DateOfBirth = new DateOnly(2015, 4, 1), Gender = Gender.Female, FatherName = "Test Father", Nationality = "Pakistani", Address = "1 Test Road", City = "Lahore", GuardianPhone = "+923001234567",
             ProvisionalUntil = until,
         });
 
@@ -62,7 +62,7 @@ public class ProvisionalEnrolmentListTests : TestBase
         var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
         await TestApp.SendAsync<Guid>(new RecordEnquiryDocumentCommand { EnquiryId = enquiry, DocumentId = report });
         var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
-        await TestApp.SendAsync<Guid>(new ApproveAndEnrolEnquiryCommand { EnquiryId = enquiry, ClassOfferingId = offering.PublicId, FirstName = "Test", LastName = "Child" });
+        await TestApp.SendAsync<Guid>(new ApproveAndEnrolEnquiryCommand { EnquiryId = enquiry, ClassOfferingId = offering.PublicId, FirstName = "Test", LastName = "Child", DateOfBirth = new DateOnly(2015, 4, 1), Gender = Gender.Female, FatherName = "Test Father", Nationality = "Pakistani", Address = "1 Test Road", City = "Lahore", GuardianPhone = "+923001234567" });
 
         var list = await TestApp.SendAsync<List<ProvisionalEnrolmentDto>>(new GetProvisionalEnrolmentsQuery { CampusId = campus });
 
@@ -119,7 +119,7 @@ public class ProvisionalEnrolmentListTests : TestBase
             EnquiryId = enquiry,
             ClassOfferingId = offering.PublicId,
             FirstName = "Test",
-            LastName = "Child",
+            LastName = "Child", DateOfBirth = new DateOnly(2015, 4, 1), Gender = Gender.Female, FatherName = "Test Father", Nationality = "Pakistani", Address = "1 Test Road", City = "Lahore", GuardianPhone = "+923001234567",
             ProvisionalUntil = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30),
         });
         (await TestApp.SendAsync<List<ProvisionalEnrolmentDto>>(new GetProvisionalEnrolmentsQuery { CampusId = campus })).Count.ShouldBe(1);

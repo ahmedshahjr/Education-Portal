@@ -1,4 +1,4 @@
-using EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry;
+﻿using EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry;
 using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Common;
@@ -10,6 +10,10 @@ using EducationPortal.Application.Admissions.Commands.RecordEnquiryDocument;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Households.Commands.CreateHousehold;
+using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
+using EducationPortal.Application.StudentDirectory.Dtos;
+using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -52,6 +56,25 @@ public class ApproveAndEnrolEnquiryTests : TestBase
             (await context.Enrolments.CountAsync(e => e.StudentUserDetailsId == student.Id && e.ClassOfferingId == offering.Id)).ShouldBe(1);
             (await context.ClassOfferings.SingleAsync(o => o.Id == offering.Id)).SeatsAvailable.ShouldBe(1);
         });
+    }
+
+    [Test]
+    public async Task ShouldCreateTheStudentProfileOnApprovalSoAHouseholdCanLinkTheChild()
+    {
+        var school = await SetUpSchoolAsync("Enrol Profile", "enrol-profile.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+        var studentId = await TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering));
+
+        var profile = await TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(studentId));
+        profile.FatherName.ShouldBe("Test Father");
+        profile.GuardianPhone.ShouldBe("+923001234567");
+        profile.ClassApplied.ShouldBe(ClassLevel.Class1.ToString());
+
+        var family = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-APPROVED" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = family, StudentId = studentId, Reason = "Registration" });
     }
 
     [Test]
@@ -166,7 +189,7 @@ public class ApproveAndEnrolEnquiryTests : TestBase
             EnquiryId = enquiry,
             ClassOfferingId = Guid.NewGuid(),
             FirstName = "Test",
-            LastName = "Child",
+            LastName = "Child", DateOfBirth = new DateOnly(2015, 4, 1), Gender = Gender.Female, FatherName = "Test Father", Nationality = "Pakistani", Address = "1 Test Road", City = "Lahore", GuardianPhone = "+923001234567",
         }));
     }
 
@@ -223,7 +246,7 @@ public class ApproveAndEnrolEnquiryTests : TestBase
             EnquiryId = Guid.NewGuid(),
             ClassOfferingId = Guid.NewGuid(),
             FirstName = "Test",
-            LastName = "Child",
+            LastName = "Child", DateOfBirth = new DateOnly(2015, 4, 1), Gender = Gender.Female, FatherName = "Test Father", Nationality = "Pakistani", Address = "1 Test Road", City = "Lahore", GuardianPhone = "+923001234567",
         }));
     }
 
@@ -408,6 +431,13 @@ public class ApproveAndEnrolEnquiryTests : TestBase
         FirstName = "Test",
         MiddleName = "Ahmed",
         LastName = "Child",
+        DateOfBirth = new DateOnly(2015, 4, 1),
+        Gender = Gender.Female,
+        FatherName = "Test Father",
+        Nationality = "Pakistani",
+        Address = "1 Test Road",
+        City = "Lahore",
+        GuardianPhone = "+923001234567",
     };
 
     private static CreateAdmissionEnquiryCommand PhoneEnquiry(Guid campus) => new()

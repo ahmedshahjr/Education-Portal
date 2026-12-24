@@ -284,6 +284,74 @@
             }
           </mat-form-field>
 
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolDob">Date of birth</mat-label>
+            <input matInput type="date" formControlName="dateOfBirth" />
+            @if (enrolForm.controls.dateOfBirth.hasError('required')) {
+              <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolGender">Gender</mat-label>
+            <mat-select formControlName="gender">
+              @for (g of genders; track g) {
+                <mat-option [value]="g">{{ genderLabel(g) }}</mat-option>
+              }
+            </mat-select>
+            @if (enrolForm.controls.gender.hasError('required')) {
+              <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolFather">Father's name</mat-label>
+            <input matInput formControlName="fatherName" [maxlength]="fatherMax" autocomplete="off" />
+            @if (enrolForm.controls.fatherName.hasError('required')) {
+              <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolNationality">Nationality</mat-label>
+            <input matInput formControlName="nationality" [maxlength]="nationalityMax" autocomplete="off" />
+            @if (enrolForm.controls.nationality.hasError('required')) {
+              <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolAddress">Address</mat-label>
+            <input matInput formControlName="address" [maxlength]="addressMax" autocomplete="off" />
+            @if (enrolForm.controls.address.hasError('required')) {
+              <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolCity">City</mat-label>
+            <input matInput formControlName="city" [maxlength]="cityMax" autocomplete="off" />
+            @if (enrolForm.controls.city.hasError('required')) {
+              <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolPrevious">Previous school</mat-label>
+            <input matInput formControlName="previousSchool" [maxlength]="previousMax" autocomplete="off" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.enrolGuardianPhone">Guardian phone</mat-label>
+            <input matInput formControlName="guardianPhone" autocomplete="off" />
+            @if (enrolForm.controls.guardianPhone.hasError('required')) {
+              <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+            }
+            @if (enrolForm.controls.guardianPhone.hasError('phone')) {
+              <mat-error i18n="@@admission.phoneInvalid">Use digits with an optional leading +, spaces, hyphens or brackets: 7 to 15 digits.</mat-error>
+            }
+          </mat-form-field>
+
           <div class="mm-adm__actions">
             <button mat-button type="button" (click)="cancelPanel()" i18n="@@admissions.cancel">Cancel</button>
             @if (fullOfferings().length) {

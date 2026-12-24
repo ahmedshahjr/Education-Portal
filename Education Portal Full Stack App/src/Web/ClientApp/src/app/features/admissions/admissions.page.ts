@@ -15,11 +15,20 @@ import { DataTableColumn, DataTableComponent } from '../../shared/components/dat
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { saveDownload } from '../../shared/files/save-file';
 import { phoneValidator, PHONE_MAX_LENGTH } from '../../shared/validation/contact-validators';
+import {
+  ADDRESS_MAX_LENGTH,
+  CITY_MAX_LENGTH,
+  FATHER_NAME_MAX_LENGTH,
+  genderLabel,
+  NATIONALITY_MAX_LENGTH,
+  PREVIOUS_SCHOOL_MAX_LENGTH,
+} from '../academics/student-admission.page';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AdmissionEnquiryDto,
   AdmissionsClient,
   ClassLevel,
+  Gender,
   ApproveAndEnrolEnquiryCommand,
   ChangeEnquiryStatusCommand,
   ClassOfferingDto,
@@ -105,6 +114,15 @@ export class AdmissionsPage implements OnInit {
     firstName: ['', [Validators.required, Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
     middleName: ['', [Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
     lastName: ['', [Validators.required, Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
+    /** The admission form (EDP-29): the student profile is created with the enrolment. */
+    gender: ['', Validators.required],
+    dateOfBirth: ['', Validators.required],
+    fatherName: ['', [Validators.required, Validators.maxLength(FATHER_NAME_MAX_LENGTH)]],
+    nationality: ['', [Validators.required, Validators.maxLength(NATIONALITY_MAX_LENGTH)]],
+    address: ['', [Validators.required, Validators.maxLength(ADDRESS_MAX_LENGTH)]],
+    city: ['', [Validators.required, Validators.maxLength(CITY_MAX_LENGTH)]],
+    previousSchool: ['', Validators.maxLength(PREVIOUS_SCHOOL_MAX_LENGTH)],
+    guardianPhone: ['', [Validators.required, phoneValidator]],
     /** The deadline for missing non-critical documents, as yyyy-MM-dd. Required only while such a document is missing (EDP-29). */
     provisionalUntil: [''],
   });
@@ -120,6 +138,13 @@ export class AdmissionsPage implements OnInit {
   protected readonly minDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   protected readonly enquiries = signal<readonly AdmissionEnquiryDto[]>([]);
+  protected readonly genders = Object.values(Gender);
+  protected readonly fatherMax = FATHER_NAME_MAX_LENGTH;
+  protected readonly nationalityMax = NATIONALITY_MAX_LENGTH;
+  protected readonly addressMax = ADDRESS_MAX_LENGTH;
+  protected readonly cityMax = CITY_MAX_LENGTH;
+  protected readonly previousMax = PREVIOUS_SCHOOL_MAX_LENGTH;
+  protected readonly genderLabel = genderLabel;
   /** Enquiries that can still be approved: not yet enrolled and not closed. */
   protected readonly openEnquiries = computed(() =>
     this.enquiries().filter((e) => e.status !== EnquiryStatus.Enrolled && e.status !== EnquiryStatus.Closed),
@@ -343,7 +368,15 @@ export class AdmissionsPage implements OnInit {
     }
 
     const [first = '', ...rest] = enquiry.childName.trim().split(/\s+/);
-    this.enrolForm.patchValue({ enquiryId, classOfferingId: '', firstName: first, middleName: '', lastName: rest.join(' ') });
+    this.enrolForm.patchValue({
+      enquiryId,
+      classOfferingId: '',
+      firstName: first,
+      middleName: '',
+      lastName: rest.join(' '),
+      fatherName: enquiry.parentName,
+      guardianPhone: enquiry.phone,
+    });
     this.documentsClient.getDocuments(enquiryId).subscribe({
       next: (documents) => this.applyChecklist(documents),
       error: (err) => this.enrolErrors.set(problemMessages(err)),
@@ -398,6 +431,14 @@ export class AdmissionsPage implements OnInit {
           firstName: value.firstName.trim(),
           middleName: value.middleName.trim() || undefined,
           lastName: value.lastName.trim(),
+          dateOfBirth: localDate(value.dateOfBirth),
+          gender: value.gender as Gender,
+          fatherName: value.fatherName.trim(),
+          nationality: value.nationality.trim(),
+          address: value.address.trim(),
+          city: value.city.trim(),
+          previousSchool: value.previousSchool.trim() || undefined,
+          guardianPhone: value.guardianPhone.trim(),
           provisionalUntil: value.provisionalUntil ? localDate(value.provisionalUntil) : undefined,
         }),
       )

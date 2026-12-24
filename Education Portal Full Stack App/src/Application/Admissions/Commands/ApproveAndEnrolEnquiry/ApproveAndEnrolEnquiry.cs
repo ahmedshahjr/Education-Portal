@@ -1,3 +1,4 @@
+using System.Globalization;
 using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
@@ -5,6 +6,7 @@ using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
+using EducationPortal.Domain.ValueObjects;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -42,17 +44,46 @@ public record ApproveAndEnrolEnquiryCommand
     /// document is missing; the child is then enrolled as provisional (EDP-29). Ignored when nothing is missing.
     /// </summary>
     public DateOnly? ProvisionalUntil { get; init; }
+
+    // The admission form (EDP-29): the child's student profile is created with the enrolment, so the household can link the child.
+    public DateOnly DateOfBirth { get; init; }
+    public Gender Gender { get; init; }
+    public string FatherName { get; init; } = string.Empty;
+    public string Nationality { get; init; } = string.Empty;
+    public string Address { get; init; } = string.Empty;
+    public string City { get; init; } = string.Empty;
+    /// <summary>Optional.</summary>
+    public string? PreviousSchool { get; init; }
+    public string GuardianPhone { get; init; } = string.Empty;
 }
 
 public class ApproveAndEnrolEnquiryCommandValidator : AbstractValidator<ApproveAndEnrolEnquiryCommand>
 {
-    public ApproveAndEnrolEnquiryCommandValidator()
+    public ApproveAndEnrolEnquiryCommandValidator(TimeProvider timeProvider)
     {
+        DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+
         RuleFor(c => c.EnquiryId).NotEmpty();
         RuleFor(c => c.ClassOfferingId).NotEmpty();
         RuleFor(c => c.FirstName).NotEmpty().MaximumLength(UserDetails.NameMaxLength);
         RuleFor(c => c.MiddleName).MaximumLength(UserDetails.NameMaxLength);
         RuleFor(c => c.LastName).NotEmpty().MaximumLength(UserDetails.NameMaxLength);
+        RuleFor(c => c.Gender).IsInEnum();
+        RuleFor(c => c.DateOfBirth)
+            .Must(dateOfBirth => dateOfBirth <= Today())
+            .WithMessage(_ => ValidationMessages.StudentBirthDateInFuture);
+        RuleFor(c => c.DateOfBirth)
+            .Must(dateOfBirth => StudentProfile.AgeOn(dateOfBirth, Today()) is >= StudentProfile.MinimumAgeYears and <= StudentProfile.MaximumAgeYears)
+            .When(c => c.DateOfBirth <= Today())
+            .WithMessage(_ => string.Format(CultureInfo.CurrentCulture, ValidationMessages.StudentAgeOutOfRange, StudentProfile.MinimumAgeYears, StudentProfile.MaximumAgeYears));
+        RuleFor(c => c.FatherName).NotEmpty().MaximumLength(StudentProfile.FatherNameMaxLength);
+        RuleFor(c => c.Nationality).NotEmpty().MaximumLength(StudentProfile.NationalityMaxLength);
+        RuleFor(c => c.Address).NotEmpty().MaximumLength(StudentProfile.AddressMaxLength);
+        RuleFor(c => c.City).NotEmpty().MaximumLength(StudentProfile.CityMaxLength);
+        RuleFor(c => c.PreviousSchool).MaximumLength(StudentProfile.PreviousSchoolMaxLength);
+        RuleFor(c => c.GuardianPhone).NotEmpty().MaximumLength(ContactRules.PhoneMaxLength)
+            .Must(value => !string.IsNullOrWhiteSpace(value) && ContactRules.IsValidPhone(value.Trim()))
+            .WithMessage(_ => ValidationMessages.PhoneInvalid);
     }
 }
 
@@ -151,6 +182,22 @@ public class ApproveAndEnrolEnquiryCommandHandler
                 student.AssignAdmissionNumber(await StudentAdmissionNumberIssuer.NextAsync(_context, schoolId, enquiry.CampusId, now.UtcDateTime.Year, ct));
                 _context.UserDetails.Add(student);
                 await _context.SaveChangesAsync(ct);
+
+                var profile = StudentProfile.Create(
+                    student,
+                    new StudentAdmissionDetails(
+                        request.DateOfBirth,
+                        request.Gender,
+                        request.FatherName,
+                        request.Nationality,
+                        request.Address,
+                        request.City,
+                        offering.Level.ToString(),
+                        request.PreviousSchool,
+                        request.GuardianPhone,
+                        today),
+                    today);
+                _context.StudentProfiles.Add(profile);
 
                 var enrolment = Enrolment.Create(schoolId, student.Id, offering.Id);
                 if (provisional && request.ProvisionalUntil is { } until)
