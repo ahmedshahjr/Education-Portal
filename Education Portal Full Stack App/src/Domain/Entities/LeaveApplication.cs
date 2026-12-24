@@ -95,14 +95,36 @@ public class LeaveApplication : BaseAuditableEntity, ITenantOwned
     /// <summary>Why an approved leave was cancelled (EDP-57). Null until it is cancelled.</summary>
     public string? CancellationReason { get; private set; }
 
-    /// <summary>Approves a pending request. A decided request cannot be decided again.</summary>
-    public void Approve(string? remarks) => Decide(LeaveStatus.Approved, remarks);
+    /// <summary>The billable days that are beyond the staff member's paid balance when the leave is approved (EDP-57).</summary>
+    public int UnpaidDays { get; private set; }
+
+    /// <summary>The account that approved or rejected the request. Null while it is pending.</summary>
+    public string? DecidedBy { get; private set; }
+
+    public DateTimeOffset? DecidedAt { get; private set; }
+
+    /// <summary>The account that cancelled the leave. Null unless it is cancelled.</summary>
+    public string? CancelledBy { get; private set; }
+
+    public DateTimeOffset? CancelledAt { get; private set; }
+
+    /// <summary>
+    /// Approves a pending request. A decided request cannot be decided again. <paramref name="unpaidDays"/> is the part of the
+    /// billable days the paid balance does not cover; the caller works it out from the allowance.
+    /// </summary>
+    public void Approve(string? remarks, int unpaidDays, string decidedBy, DateTimeOffset decidedAt)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(unpaidDays);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(unpaidDays, BillableDays, nameof(unpaidDays));
+        Decide(LeaveStatus.Approved, remarks, decidedBy, decidedAt);
+        UnpaidDays = unpaidDays;
+    }
 
     /// <summary>Rejects a pending request. A decided request cannot be decided again.</summary>
-    public void Reject(string? remarks) => Decide(LeaveStatus.Rejected, remarks);
+    public void Reject(string? remarks, string decidedBy, DateTimeOffset decidedAt) => Decide(LeaveStatus.Rejected, remarks, decidedBy, decidedAt);
 
     /// <summary>Cancels an approved leave with a reason (EDP-57). The record and its days stay; nothing is deleted.</summary>
-    public void Cancel(string reason)
+    public void Cancel(string reason, string cancelledBy, DateTimeOffset cancelledAt)
     {
         if (Status != LeaveStatus.Approved)
         {
@@ -118,9 +140,11 @@ public class LeaveApplication : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, DecisionRemarksMaxLength, nameof(reason));
         Status = LeaveStatus.Cancelled;
         CancellationReason = trimmed;
+        CancelledBy = cancelledBy;
+        CancelledAt = cancelledAt;
     }
 
-    private void Decide(LeaveStatus status, string? remarks)
+    private void Decide(LeaveStatus status, string? remarks, string decidedBy, DateTimeOffset decidedAt)
     {
         if (Status != LeaveStatus.Pending)
         {
@@ -131,5 +155,7 @@ public class LeaveApplication : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed?.Length ?? 0, DecisionRemarksMaxLength, nameof(remarks));
         Status = status;
         DecisionRemarks = trimmed;
+        DecidedBy = decidedBy;
+        DecidedAt = decidedAt;
     }
 }

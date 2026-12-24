@@ -8,6 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { RightsService } from '../../core/rights/rights.service';
 import { staffTrackLabel } from '../hr-shared/hr-labels';
@@ -64,7 +65,7 @@ function endsOnOrAfterStart(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-staff-leave-page',
-  imports: [CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-leave.page.html',
   styleUrl: './staff-leave.page.css',
@@ -80,6 +81,7 @@ export class StaffLeavePage {
 
   protected readonly types = LEAVE_TYPES;
   protected readonly maxLength = TEXT_MAX_LENGTH;
+  protected readonly decidedByNoStaffRecord = $localize`:@@staffLeave.detail.noStaffRecord:Account without a staff record`;
   protected readonly campusList = signal<readonly CampusDto[]>([]);
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly applications = signal<readonly LeaveApplicationDto[]>([]);

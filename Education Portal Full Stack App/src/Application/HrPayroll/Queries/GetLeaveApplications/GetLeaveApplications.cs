@@ -72,6 +72,7 @@ public class GetLeaveApplicationsQueryHandler
                 l.Reason,
                 l.Status,
                 l.DecisionRemarks,
+                l.UnpaidDays,
                 Track = _context.StaffProfiles.Where(p => p.UserDetailsId == l.UserDetailsId).Select(p => (StaffTrack?)p.Track).FirstOrDefault(),
             })
             .ToListAsync(cancellationToken);
@@ -99,7 +100,7 @@ public class GetLeaveApplicationsQueryHandler
                 r.Status,
                 r.DecisionRemarks,
                 r.Track,
-                r.Type == LeaveType.Unpaid ? r.BillableDays : 0);
+                r.Type == LeaveType.Unpaid ? r.BillableDays : r.UnpaidDays);
         }).ToList();
     }
 }
