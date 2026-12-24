@@ -3293,6 +3293,8 @@
     "employeeLoans.schedule.amount": "رقم",
     "employeeLoans.schedule.state": "حالت",
     "employeeLoans.schedule.recovered": "وصول شدہ",
-    "employeeLoans.schedule.pending": "زیر التوار"
+    "employeeLoans.schedule.pending": "زیر التوار",
+    "employeeLoans.view.employee": "ملازم",
+    "employeeLoans.view.allEmployees": "سب"
   }
 }

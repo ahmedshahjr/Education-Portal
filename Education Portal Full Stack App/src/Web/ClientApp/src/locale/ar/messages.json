@@ -3293,6 +3293,8 @@
     "employeeLoans.schedule.amount": "المبلغ",
     "employeeLoans.schedule.state": "الحالة",
     "employeeLoans.schedule.recovered": "مسترد",
-    "employeeLoans.schedule.pending": "قيد الانتظار"
+    "employeeLoans.schedule.pending": "قيد الانتظار",
+    "employeeLoans.view.employee": "الموظف",
+    "employeeLoans.view.allEmployees": "الكل"
   }
 }

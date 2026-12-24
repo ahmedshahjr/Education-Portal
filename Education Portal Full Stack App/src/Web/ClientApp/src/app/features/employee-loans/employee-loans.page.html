@@ -11,6 +11,15 @@
       </mat-select>
     </mat-form-field>
     <mat-form-field>
+      <mat-label i18n="@@employeeLoans.view.employee">Employee</mat-label>
+      <mat-select formControlName="staffId">
+        <mat-option value="" i18n="@@employeeLoans.view.allEmployees">All</mat-option>
+        @for (p of staffList(); track p.id) {
+          <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
       <mat-label i18n="@@employeeLoans.view.status">Status</mat-label>
       <mat-select formControlName="status">
         <mat-option value="" i18n="@@employeeLoans.view.allStatuses">All</mat-option>
@@ -74,7 +83,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (row of rows(); track row.id) {
+      @for (row of visibleRows(); track row.id) {
         <tr>
           <td>{{ row.staffName }}</td>
           <td>{{ row.principal }}</td>

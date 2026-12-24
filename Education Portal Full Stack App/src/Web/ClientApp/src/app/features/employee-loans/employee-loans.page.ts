@@ -54,6 +54,11 @@ export class EmployeeLoansPage {
   protected readonly campusList = signal<readonly CampusDto[]>([]);
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly rows = signal<readonly EmployeeLoanDto[]>([]);
+  protected readonly staffFilter = signal('');
+  protected readonly visibleRows = computed(() => {
+    const staffId = this.staffFilter();
+    return staffId ? this.rows().filter((r) => r.staffId === staffId) : this.rows();
+  });
   protected readonly openSchedule = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly canRequest = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
@@ -62,6 +67,7 @@ export class EmployeeLoansPage {
   protected readonly view = this.fb.nonNullable.group({
     campusId: ['', [Validators.required]],
     status: [''],
+    staffId: [''],
   });
 
   protected readonly form = this.fb.nonNullable.group({
@@ -86,7 +92,9 @@ export class EmployeeLoansPage {
       next: (list) => this.staffList.set(list),
       error: (error: unknown) => this.toast.error(error),
     });
-    this.view.valueChanges.subscribe(() => this.load());
+    this.view.controls.campusId.valueChanges.subscribe(() => this.load());
+    this.view.controls.status.valueChanges.subscribe(() => this.load());
+    this.view.controls.staffId.valueChanges.subscribe((id) => this.staffFilter.set(id));
     this.load();
   }
 
