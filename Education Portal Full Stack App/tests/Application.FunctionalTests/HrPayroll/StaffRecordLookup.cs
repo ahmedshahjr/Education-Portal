@@ -17,6 +17,14 @@ internal static class StaffRecordLookup
         return await context.UserDetails.Where(u => u.SchoolId == schoolId && u.Id == personId).Select(u => u.PublicId).SingleAsync();
     }
 
+    public static async Task<string> MainCampusNameAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.Name).SingleAsync();
+    }
+
     public static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();

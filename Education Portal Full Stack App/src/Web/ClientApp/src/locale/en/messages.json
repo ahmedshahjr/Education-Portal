@@ -3772,5 +3772,6 @@
   "myHomework.col.status": "Status",
   "myHomework.status.needsGrading": "Needs grading",
   "myHomework.status.graded": "Graded",
-  "myHomework.status.open": "Open"
+  "myHomework.status.open": "Open",
+  "myDay.filter.day": "Day"
 }

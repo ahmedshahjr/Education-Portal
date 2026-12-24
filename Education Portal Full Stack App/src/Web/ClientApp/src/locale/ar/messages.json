@@ -3756,5 +3756,6 @@
   "myHomework.col.status": "الحالة",
   "myHomework.status.needsGrading": "بانتظار التصحيح",
   "myHomework.status.graded": "مصحّح",
-  "myHomework.status.open": "مفتوح"
+  "myHomework.status.open": "مفتوح",
+  "myDay.filter.day": "اليوم"
 }

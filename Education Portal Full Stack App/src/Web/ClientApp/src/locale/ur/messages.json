@@ -3756,5 +3756,6 @@
   "myHomework.col.status": "حیثیت",
   "myHomework.status.needsGrading": "جانچ باقی",
   "myHomework.status.graded": "جانچ مکمل",
-  "myHomework.status.open": "کھلا"
+  "myHomework.status.open": "کھلا",
+  "myDay.filter.day": "دن"
 }
