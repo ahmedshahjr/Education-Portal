@@ -58,6 +58,9 @@ const setup = async () => {
   await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/follow-ups`, [followUp]);
   await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/visits`, []);
   await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/assessments`, [assessment]);
+  // The Overview tab opens first, so the follow-ups are read from their own tab.
+  const followUpsTab = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('[role="tab"]')).find((t) => t.textContent?.includes('Follow-ups'));
+  followUpsTab?.click();
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Asked about the fee plan');
@@ -88,6 +91,24 @@ describe('EnquiryDetailComponent', () => {
     post.flush(null);
 
     await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/follow-ups`, [followUp]);
+  });
+
+  it('saves the staff member the enquiry is given to, and tells the page to reload', async () => {
+    const { fixture, http } = await setup();
+    const changed = vi.fn();
+    fixture.componentRef.setInput('staff', [{ id: 'staff-1', firstName: 'Hina', lastName: 'Ali' }]);
+    fixture.componentInstance.officerChanged.subscribe(changed);
+    const component = fixture.componentInstance as unknown as {
+      officerForm: { setValue: (v: { officerId: string }) => void };
+      assignOfficer: () => void;
+    };
+    component.officerForm.setValue({ officerId: 'staff-1' });
+    component.assignOfficer();
+
+    const post = http.expectOne((r) => r.method === 'PUT' && r.url === `${ENQUIRY}/officer`);
+    expect(JSON.parse(post.request.body as string)).toMatchObject({ enquiryId: 'e-1', officerId: 'staff-1' });
+    post.flush(null);
+    await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce());
   });
 
   it('refuses a score above the maximum marks without sending it', async () => {
