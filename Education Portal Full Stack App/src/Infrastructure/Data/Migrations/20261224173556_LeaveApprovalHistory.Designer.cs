@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261224165000_LeaveApprovalHistory")]
+    [Migration("20261224173556_LeaveApprovalHistory")]
     partial class LeaveApprovalHistory
     {
         /// <inheritdoc />
@@ -4202,6 +4202,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<string>("LastModifiedBy")
                         .HasColumnType("text");
+
+                    b.Property<decimal?>("MonthlyRate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
@@ -12695,6 +12699,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 84,
                             Name = "IdentityNumberOverridden"
+                        },
+                        new
+                        {
+                            Id = 85,
+                            Name = "StudentDirectoryExported"
+                        },
+                        new
+                        {
+                            Id = 86,
+                            Name = "HostelOutPassRefused"
                         });
                 });
 

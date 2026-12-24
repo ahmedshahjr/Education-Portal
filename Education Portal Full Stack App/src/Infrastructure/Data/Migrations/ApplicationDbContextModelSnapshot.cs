@@ -12701,6 +12701,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 85,
                             Name = "StudentDirectoryExported"
+                        },
+                        new
+                        {
+                            Id = 86,
+                            Name = "HostelOutPassRefused"
                         });
                 });
 
