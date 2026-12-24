@@ -5,7 +5,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
-import { HomeroomsClient, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto } from '../../web-api-client';
+import { HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto } from '../../web-api-client';
 import { DayLessonsComponent } from './day-lessons.component';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { MyDailyRegisterRow, MyTeachingDayApi } from './my-teaching-day.api';
@@ -43,6 +43,13 @@ export class MyTeachingDayPage {
   protected readonly homerooms = signal<readonly MyHomeroomSectionDto[] | null>(null);
   protected readonly homeroomsError = signal<string | null>(null);
 
+  /** Whether the school has the HR and payroll module, so the self-service leave balance is shown. */
+  protected readonly hrOn = this.modules.isEnabled(MODULE_CODES.hrPayroll);
+  private readonly leave = inject(LeaveClient);
+  /** The signed-in teacher's own leave balance for the current year (EDP-63, Self-Service). */
+  protected readonly balance = signal<readonly LeaveBalanceDto[] | null>(null);
+  protected readonly balanceError = signal<string | null>(null);
+
   constructor() {
     if (this.examsOn) {
       this.loadSheets();
@@ -50,6 +57,34 @@ export class MyTeachingDayPage {
     if (this.attendanceOn) {
       this.loadRegisters();
       this.loadHomerooms();
+    }
+    if (this.hrOn) {
+      this.loadBalance();
+    }
+  }
+
+  protected loadBalance(): void {
+    this.balanceError.set(null);
+    this.balance.set(null);
+    this.leave.getMyBalance(new Date().getFullYear()).subscribe({
+      next: (rows) => this.balance.set(rows),
+      error: (error: unknown) => this.balanceError.set(problemMessages(error)[0]),
+    });
+  }
+
+  /** The leave type's name, with the same translations as the HR leave page. */
+  protected typeLabel(type: LeaveType): string {
+    switch (type) {
+      case LeaveType.Annual:
+        return $localize`:@@staffLeave.type.annual:Annual`;
+      case LeaveType.Sick:
+        return $localize`:@@staffLeave.type.sick:Sick`;
+      case LeaveType.Casual:
+        return $localize`:@@staffLeave.type.casual:Casual`;
+      case LeaveType.Parental:
+        return $localize`:@@staffLeave.type.parental:Parental`;
+      case LeaveType.Unpaid:
+        return $localize`:@@staffLeave.type.unpaid:Unpaid`;
     }
   }
 
