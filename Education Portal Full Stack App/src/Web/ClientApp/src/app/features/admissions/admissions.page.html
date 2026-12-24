@@ -12,7 +12,7 @@
 
     <app-data-table
       [data]="rows()"
-      [columns]="columns"
+      [columns]="columns()"
       searchPlaceholder="Search enquiries..."
       i18n-searchPlaceholder="@@admissions.search"
       emptyTitle="No enquiries yet"
@@ -30,6 +30,12 @@
         }
       </div>
     </app-data-table>
+
+    <ng-template #offerCell let-row>
+      @if (isEnrolled(row)) {
+        <button mat-stroked-button type="button" (click)="downloadOfferLetter(row)" i18n="@@admissions.offerLetter">Offer letter</button>
+      }
+    </ng-template>
   </mat-card-content>
 </mat-card>
 

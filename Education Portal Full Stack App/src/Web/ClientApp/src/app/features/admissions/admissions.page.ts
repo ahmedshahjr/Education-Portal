@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -9,6 +10,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { saveDownload } from '../../shared/files/save-file';
 import { phoneValidator, PHONE_MAX_LENGTH } from '../../shared/validation/contact-validators';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -126,12 +128,32 @@ export class AdmissionsPage implements OnInit {
     })),
   );
 
-  protected readonly columns: DataTableColumn<EnquiryRow>[] = [
+  /** The button template of the offer letter column, defined in the page's template (EDP-29). */
+  private readonly offerCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('offerCell');
+  private readonly document = inject(DOCUMENT);
+
+  protected readonly columns = computed<DataTableColumn<EnquiryRow>[]>(() => [
     { key: 'child', header: $localize`:@@admissions.colChild:Child`, valueFn: (r) => r.child },
     { key: 'parent', header: $localize`:@@admissions.colParent:Parent`, valueFn: (r) => r.parent },
     { key: 'phone', header: $localize`:@@admissions.colPhone:Phone`, valueFn: (r) => r.phone },
     { key: 'status', header: $localize`:@@admissions.colStatus:Status`, valueFn: (r) => r.status },
-  ];
+    { key: 'offer', header: $localize`:@@admissions.colOffer:Offer letter`, sortable: false, cell: this.offerCell() },
+  ]);
+
+  /** Only an enrolled child has an offer letter (the server answers not found for any other enquiry). */
+  protected isEnrolled(row: EnquiryRow): boolean {
+    return row.status === EnquiryStatus.Enrolled;
+  }
+
+  /** Saves the offer letter of an enrolled child as a PDF. A failed request shows its message. */
+  protected downloadOfferLetter(row: EnquiryRow): void {
+    saveDownload(
+      this.document,
+      this.client.getOfferLetter(row.id),
+      `offer-letter-${row.child.replace(/\s+/g, '-').toLowerCase()}.pdf`,
+      (error) => this.toast.error(error),
+    );
+  }
 
   ngOnInit(): void {
     this.load();

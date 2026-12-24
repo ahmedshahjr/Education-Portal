@@ -254,6 +254,8 @@
     "admissions.enrolMiddle": "الاسم الأوسط",
     "admissions.enrolSubmit": "تسجيل الطالب",
     "admissions.enrolled": "تم تسجيل الطالب.",
+    "admissions.colOffer": "خطاب القبول",
+    "admissions.offerLetter": "خطاب القبول",
     "admissions.waitlistClass": "الصف الممتلئ",
     "admissions.waitlistClassOption": "{$INTERPOLATION} (ممتلئ)",
     "admissions.joinWaitlist": "إضافة إلى قائمة الانتظار",

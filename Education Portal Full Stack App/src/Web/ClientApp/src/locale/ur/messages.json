@@ -254,6 +254,8 @@
     "admissions.enrolMiddle": "درمیانی نام",
     "admissions.enrolSubmit": "طالب علم کا اندراج",
     "admissions.enrolled": "طالب علم کا اندراج ہو گیا۔",
+    "admissions.colOffer": "داخلہ کا خط",
+    "admissions.offerLetter": "داخلہ کا خط",
     "admissions.waitlistClass": "بھرا ہوا کلاس",
     "admissions.waitlistClassOption": "{$INTERPOLATION} (بھرا ہوا)",
     "admissions.joinWaitlist": "انتظار کی فہرست میں شامل کریں",
