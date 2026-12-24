@@ -16,19 +16,54 @@
     (action)="load()"
   />
 } @else if (terms(); as items) {
+  @if (subjectOptions().length > 0 || termOptions().length > 0) {
+    <div class="student-results__filters">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@studentResults.subject">Subject</mat-label>
+        <mat-select [value]="subjectFilter()" (valueChange)="onSubjectChange($event)">
+          <mat-option value="" i18n="@@studentResults.allSubjects">All subjects</mat-option>
+          @for (subject of subjectOptions(); track subject) {
+            <mat-option [value]="subject">{{ subject }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@studentResults.examTerm">Exam term</mat-label>
+        <mat-select [value]="termFilter()" (valueChange)="onTermChange($event)">
+          <mat-option value="" i18n="@@studentResults.allTerms">All exam terms</mat-option>
+          @for (term of termOptions(); track term.id) {
+            <mat-option [value]="term.id">{{ term.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+  }
   @if (items.length === 0) {
-    <app-empty-state
-      icon="check-square"
-      title="No published results yet"
-      i18n-title="@@studentResults.empty"
-      description="Results appear here once the school publishes the exam term."
-      i18n-description="@@studentResults.emptyDescription"
-    />
+    @if (filtered()) {
+      <app-empty-state
+        icon="search"
+        title="No results match these filters"
+        i18n-title="@@studentResults.noMatch"
+        description="Change or clear the filters to see other results."
+        i18n-description="@@studentResults.noMatchDescription"
+      />
+    } @else {
+      <app-empty-state
+        icon="check-square"
+        title="No published results yet"
+        i18n-title="@@studentResults.empty"
+        description="Results appear here once the school publishes the exam term."
+        i18n-description="@@studentResults.emptyDescription"
+      />
+    }
   } @else {
     @for (term of items; track term.examTermId) {
       <mat-card class="mm-card mm-elevated">
         <mat-card-content>
           <h2 class="student-results__term">{{ term.examTermName }} · {{ term.academicYear }}</h2>
+          @if (term.publishedAt) {
+            <p class="student-results__published" i18n="@@studentResults.published">Published {{ term.publishedAt | localDate }}</p>
+          }
           <table class="student-results__table">
             <caption class="student-results__caption" i18n="@@studentResults.tableCaption">Subject results</caption>
             <thead>

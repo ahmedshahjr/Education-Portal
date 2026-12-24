@@ -53,7 +53,7 @@ public class GetMyChildResultPdfQueryHandler
         var studentId = await _context.UserDetails.ResolveIdAsync(request.StudentId, cancellationToken);
         await ParentChildren.RequireAcademicLinkAsync(_context, parentId, studentId, cancellationToken);
 
-        var term = (await PublishedResultsReader.ReadAsync(_context, studentId, allowedCampusIds: null, cancellationToken))
+        var term = (await PublishedResultsReader.ReadAsync(_context, studentId, allowedCampusIds: null, subject: null, examTermId: null, cancellationToken))
             .SingleOrDefault(t => t.ExamTermId == request.ExamTermId)
             ?? throw new NotFoundException(request.ExamTermId.ToString(), "PublishedResult");
 

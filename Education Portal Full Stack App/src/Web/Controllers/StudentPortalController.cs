@@ -37,10 +37,13 @@ public class StudentPortalController(
 {
     [HttpGet("me/results")]
     [EndpointSummary("List my published results")]
-    [EndpointDescription("Returns the signed-in student's approved marks in published exam terms, per term with total and percentage. Needs the Exams module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<MyTermResultDto>>> GetMyPublishedResults(CancellationToken cancellationToken)
+    [EndpointDescription("Returns the signed-in student's approved marks in published exam terms, per term with total, percentage and the publish date. Optional filters: subject and exam term. Needs the Exams module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyTermResultDto>>> GetMyPublishedResults(
+        [FromQuery] string? subject,
+        [FromQuery] Guid? examTermId,
+        CancellationToken cancellationToken)
     {
-        var query = new GetMyPublishedResultsQuery();
+        var query = new GetMyPublishedResultsQuery { Subject = subject, ExamTermId = examTermId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyPublishedResults.Handle(query, cancellationToken));
     }
