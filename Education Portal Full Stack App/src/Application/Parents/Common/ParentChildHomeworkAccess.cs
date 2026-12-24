@@ -1,0 +1,38 @@
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Models;
+
+namespace EducationPortal.Application.Parents.Common;
+
+/// <summary>
+/// The check behind a parent's view of one homework file of a linked child (EDP-64, safe defaults: parents may see a student's
+/// homework file). The parent must be linked to the child with academic notices on, and the child must be enrolled in the
+/// homework's class; anything else is refused with 403 or not found.
+/// </summary>
+internal static class ParentChildHomeworkAccess
+{
+    public static async Task<(int StudentId, int AssignmentId)> RequireChildHomeworkAsync(
+        IApplicationDbContext context,
+        int parentId,
+        Guid studentPublicId,
+        Guid assignmentPublicId,
+        CancellationToken cancellationToken)
+    {
+        var studentId = await context.UserDetails.ResolveIdAsync(studentPublicId, cancellationToken);
+        await ParentChildren.RequireAcademicLinkAsync(context, parentId, studentId, cancellationToken);
+
+        var assignmentId = await context.Assignments.ResolveIdAsync(assignmentPublicId, cancellationToken);
+        var classOfferingId = await context.Assignments
+            .Where(a => a.Id == assignmentId)
+            .Join(context.Courses, a => a.CourseId, c => c.Id, (a, c) => c.ClassOfferingId)
+            .SingleAsync(cancellationToken);
+        var enrolled = await context.Enrolments.AnyAsync(
+            e => e.StudentUserDetailsId == studentId && e.ClassOfferingId == classOfferingId, cancellationToken);
+        if (!enrolled)
+        {
+            throw new ForbiddenAccessException();
+        }
+
+        return (studentId, assignmentId);
+    }
+}

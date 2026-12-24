@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Web.Filters;
+using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Parents.Commands.ApplyStudentLeave;
 using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
 using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
@@ -13,6 +14,8 @@ using EducationPortal.Application.Parents.Queries.GetMyChildFeeReceipt;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeReceiptPdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildFees;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomework;
+using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkFile;
+using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkFiles;
 using EducationPortal.Application.Parents.Queries.GetMyChildren;
 using EducationPortal.Application.Parents.Queries.GetMyChildSummaries;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
@@ -33,6 +36,8 @@ public class ParentsController(
     GetMyChildSummariesQueryHandler getMyChildSummaries,
     GetMyChildAttendanceQueryHandler getMyChildAttendance,
     GetMyChildHomeworkQueryHandler getMyChildHomework,
+    GetMyChildHomeworkFilesQueryHandler getMyChildHomeworkFiles,
+    GetMyChildHomeworkFileQueryHandler getMyChildHomeworkFile,
     GetMyChildFeesQueryHandler getMyChildFees,
     GetMyChildFeeInvoicePdfQueryHandler getMyChildFeeInvoicePdf,
     GetMyChildFeeInvoiceQueryHandler getMyChildFeeInvoice,
@@ -82,6 +87,31 @@ public class ParentsController(
         var query = new GetMyChildHomeworkQuery { StudentId = studentId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyChildHomework.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/children/{studentId:guid}/homework/{assignmentId:guid}/files")]
+    [EndpointSummary("My child's homework files")]
+    [EndpointDescription("Lists the files one linked child uploaded for one homework, oldest first. Refused with 403 unless the parent is linked to the child with academic notices on and the child is in the class. Read only. Needs the LMS module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HomeworkFileInfoDto>>> GetMyChildHomeworkFiles(Guid studentId, Guid assignmentId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildHomeworkFilesQuery { StudentId = studentId, AssignmentId = assignmentId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyChildHomeworkFiles.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/children/{studentId:guid}/homework/{assignmentId:guid}/files/{fileId:guid}")]
+    [Produces("application/octet-stream")]
+    [EndpointSummary("Download one of my child's homework files")]
+    [EndpointDescription("Returns one homework file of a linked child as an attachment. Refused with 403 unless the parent is linked to the child with academic notices on and the child is in the class; another child's file is not found. Read only. Needs the LMS module and the View right.")]
+    public async Task<IActionResult> GetMyChildHomeworkFile(Guid studentId, Guid assignmentId, Guid fileId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildHomeworkFileQuery { StudentId = studentId, AssignmentId = assignmentId, FileId = fileId };
+        await rules.CheckAsync(query, cancellationToken);
+        var file = await getMyChildHomeworkFile.Handle(query, cancellationToken);
+        // Always an attachment, never inline, with nosniff: a browser must not render a student's file as a page (SEC-WEB).
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers.CacheControl = "no-store";
+        return File(file.Content, file.ContentType, file.FileName);
     }
 
     [HttpGet("me/children/{studentId:guid}/fees")]

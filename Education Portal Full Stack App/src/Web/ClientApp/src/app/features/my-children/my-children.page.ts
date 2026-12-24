@@ -90,6 +90,7 @@ export class MyChildrenPage {
   protected readonly results = signal<readonly MyTermResultDto[] | null>(null);
   protected readonly resultsError = signal<string | null>(null);
   protected readonly resultPdfError = signal<string | null>(null);
+  protected readonly homeworkFileError = signal<string | null>(null);
   protected readonly timetable = signal<readonly TimetableSlotDto[] | null>(null);
   protected readonly timetableError = signal<string | null>(null);
   protected readonly fees = signal<MyChildFeesDto | null>(null);
@@ -360,6 +361,31 @@ export class MyChildrenPage {
       `report-card-${term.examTermName}.pdf`,
       (error: unknown) => this.resultPdfError.set(problemMessages(error)[0]),
     );
+  }
+
+  /** Downloads the newest file the selected child uploaded for a homework (EDP-64). The server refuses a child not linked to the parent. */
+  protected downloadHomeworkFile(item: MyHomeworkDto): void {
+    const childId = this.selectedId();
+    if (!childId) {
+      return;
+    }
+    this.homeworkFileError.set(null);
+    this.parents.getMyChildHomeworkFiles(childId, item.id).subscribe({
+      next: (files) => {
+        const newest = files[files.length - 1];
+        if (!newest) {
+          this.homeworkFileError.set($localize`:@@myChildren.homeworkFileEmpty:No file has been uploaded for this homework.`);
+          return;
+        }
+        saveDownload(
+          document,
+          this.parents.getMyChildHomeworkFile(childId, item.id, newest.id),
+          newest.fileName,
+          (error: unknown) => this.homeworkFileError.set(problemMessages(error)[0]),
+        );
+      },
+      error: (error: unknown) => this.homeworkFileError.set(problemMessages(error)[0]),
+    });
   }
 
   protected downloadReceipt(receipt: FeeReceiptDto): void {

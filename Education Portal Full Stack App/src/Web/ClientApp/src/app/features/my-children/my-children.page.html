@@ -185,9 +185,15 @@
                         <li class="mm-my-children__row">
                           <span>{{ item.title }} <span class="mm-my-children__meta">({{ item.courseName }})</span></span>
                           <span class="mm-my-children__meta" i18n="@@myChildren.homeworkDue">Due {{ item.dueAt | localDate }}</span>
+                          @if (item.submissionMode === 'DigitalUpload') {
+                            <button mat-stroked-button type="button" (click)="downloadHomeworkFile(item)" i18n="@@myChildren.downloadHomeworkFile">Download homework file</button>
+                          }
                         </li>
                       }
                     </ul>
+                    @if (homeworkFileError(); as message) {
+                      <p role="alert" class="mm-my-children__meta">{{ message }}</p>
+                    }
                   }
                 } @else {
                   <app-loading-state />

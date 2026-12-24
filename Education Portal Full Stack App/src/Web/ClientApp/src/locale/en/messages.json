@@ -2700,6 +2700,8 @@
     "myChildren.viewReceipt": "View receipt",
     "myChildren.downloadReceipt": "Download receipt PDF",
     "myChildren.downloadResult": "Download report card PDF",
+    "myChildren.downloadHomeworkFile": "Download homework file",
+    "myChildren.homeworkFileEmpty": "No file has been uploaded for this homework.",
     "myChildren.receiptError": "The receipt could not be opened",
     "myChildren.receiptDetailHeading": "Receipt {$INTERPOLATION}",
     "myChildren.receiptDetailLabel": "Receipt details",

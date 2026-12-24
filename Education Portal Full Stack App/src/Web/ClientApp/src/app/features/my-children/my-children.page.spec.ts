@@ -237,6 +237,38 @@ describe('MyChildrenPage', () => {
     });
   });
 
+  it('downloads the newest homework file of the selected child from the homework row', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json(attendanceAli));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:homework');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+    [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Homework'))?.click();
+    fixture.detectChanges();
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('Fractions worksheet');
+    });
+    [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Download homework file'))?.click();
+
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework/h-1/files')).flush(json([
+      { id: 'f-1', fileName: 'essay.pdf', contentType: 'application/pdf', sizeBytes: 10 },
+    ]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework/h-1/files/f-1')).flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+
+    await vi.waitFor(() => {
+      expect(click).toHaveBeenCalled();
+    });
+    click.mockRestore();
+  });
+
   it('shows the household header with the class and campus of the selected child', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
