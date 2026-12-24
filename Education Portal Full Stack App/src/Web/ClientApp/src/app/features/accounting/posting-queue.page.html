@@ -73,7 +73,7 @@
           <td>{{ campusName(posting.campusId) }}</td>
           <td>{{ posting.source }}</td>
           <td>{{ posting.eventType }}</td>
-          <td>{{ posting.createdAt | localDate: 'short' }}</td>
+          <td>{{ posting.createdAt | localDate: 'dateTime' }}</td>
           <td>{{ posting.status }}</td>
           <td>{{ posting.attempts }}</td>
           <td>{{ posting.voucherNumber ?? '—' }}</td>

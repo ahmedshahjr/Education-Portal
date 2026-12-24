@@ -21,6 +21,7 @@ import {
   CreateAdmissionEnquiryCommand,
   EnquiryChannel,
   EnquiryStatus,
+  JoinClassWaitlistCommand,
 } from '../../web-api-client';
 
 /** The limits the server checks (AdmissionEnquiry), repeated here so the form says what is wrong before it is sent. */
@@ -77,6 +78,7 @@ export class AdmissionsPage implements OnInit {
   protected readonly enrolForm = inject(FormBuilder).nonNullable.group({
     enquiryId: ['', Validators.required],
     classOfferingId: ['', Validators.required],
+    waitlistClassId: [''],
     firstName: ['', [Validators.required, Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
     middleName: ['', [Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
     lastName: ['', [Validators.required, Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
@@ -88,6 +90,8 @@ export class AdmissionsPage implements OnInit {
     this.enquiries().filter((e) => e.status !== EnquiryStatus.Enrolled && e.status !== EnquiryStatus.Closed),
   );
   protected readonly offerings = signal<readonly ClassOfferingDto[]>([]);
+  /** Full classes on the enquiry's campus, which a child can join the waitlist of (EDP-29). */
+  protected readonly fullOfferings = signal<readonly ClassOfferingDto[]>([]);
   protected readonly rejectMax = ENQUIRY_CLOSING_REASON_MAX_LENGTH;
 
   protected readonly rejectForm = inject(FormBuilder).nonNullable.group({
@@ -203,7 +207,11 @@ export class AdmissionsPage implements OnInit {
     const [first = '', ...rest] = enquiry.childName.trim().split(/\s+/);
     this.enrolForm.patchValue({ enquiryId, classOfferingId: '', firstName: first, middleName: '', lastName: rest.join(' ') });
     this.offeringsClient.getClassOfferings(undefined).subscribe({
-      next: (list) => this.offerings.set(list.filter((o) => o.campusId === enquiry.campusId && o.seatsAvailable > 0)),
+      next: (list) => {
+        const campusClasses = list.filter((o) => o.campusId === enquiry.campusId);
+        this.offerings.set(campusClasses.filter((o) => o.seatsAvailable > 0));
+        this.fullOfferings.set(campusClasses.filter((o) => o.seatsAvailable === 0));
+      },
       error: (err) => this.enrolErrors.set(problemMessages(err)),
     });
   }
@@ -233,6 +241,34 @@ export class AdmissionsPage implements OnInit {
           this.enrolBusy.set(false);
           this.enrolling.set(false);
           this.toast.success($localize`:@@admissions.enrolled:Student enrolled.`);
+          this.load();
+        },
+        error: (err) => {
+          this.enrolBusy.set(false);
+          this.enrolErrors.set(problemMessages(err));
+        },
+      });
+  }
+
+  /** Puts the child on the waitlist of a full class. The server refuses a class with a free seat. */
+  protected joinWaitlist(): void {
+    const value = this.enrolForm.getRawValue();
+    if (!value.enquiryId || !value.waitlistClassId) {
+      return;
+    }
+
+    this.enrolBusy.set(true);
+    this.enrolErrors.set([]);
+    this.client
+      .joinWaitlist(
+        value.enquiryId,
+        new JoinClassWaitlistCommand({ enquiryId: value.enquiryId, classOfferingId: value.waitlistClassId }),
+      )
+      .subscribe({
+        next: () => {
+          this.enrolBusy.set(false);
+          this.enrolling.set(false);
+          this.toast.success($localize`:@@admissions.waitlisted:Child added to the waitlist.`);
           this.load();
         },
         error: (err) => {

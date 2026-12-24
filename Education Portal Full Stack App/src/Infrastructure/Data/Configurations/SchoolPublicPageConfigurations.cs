@@ -128,6 +128,21 @@ public class AdmissionEnquiryConfiguration : IEntityTypeConfiguration<AdmissionE
     }
 }
 
+public class ClassWaitlistEntryConfiguration : IEntityTypeConfiguration<ClassWaitlistEntry>
+{
+    public void Configure(EntityTypeBuilder<ClassWaitlistEntry> builder)
+    {
+        builder.HasOne<School>().WithMany().HasForeignKey(w => w.SchoolId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(w => w.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(w => w.Enquiry).WithMany().HasForeignKey(w => w.EnquiryId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(w => w.ClassOffering).WithMany().HasForeignKey(w => w.ClassOfferingId).OnDelete(DeleteBehavior.Restrict);
+
+        // A child is on a class's waitlist once, and each place in the line is taken by one child.
+        builder.HasIndex(w => new { w.EnquiryId, w.ClassOfferingId }).IsUnique();
+        builder.HasIndex(w => new { w.ClassOfferingId, w.Position }).IsUnique();
+    }
+}
+
 public class EnquiryFollowUpConfiguration : IEntityTypeConfiguration<EnquiryFollowUp>
 {
     public void Configure(EntityTypeBuilder<EnquiryFollowUp> builder)
