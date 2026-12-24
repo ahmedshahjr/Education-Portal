@@ -77,7 +77,10 @@ public class GetMyLeaveApplicationsQueryHandler
                 r.BillableDays,
                 r.Reason,
                 r.Status,
-                r.DecisionRemarks))
+                r.DecisionRemarks,
+                // The self-service list does not show the track, which is HR data.
+                null,
+                r.Type == LeaveType.Unpaid ? r.BillableDays : 0))
             .ToList();
     }
 }
