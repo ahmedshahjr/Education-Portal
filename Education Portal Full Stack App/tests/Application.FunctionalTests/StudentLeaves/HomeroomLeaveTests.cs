@@ -2,6 +2,8 @@ using EducationPortal.Application.Academics.Commands.CreateSection;
 using EducationPortal.Application.Academics.Commands.SetSectionRoster;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.FunctionalTests.Parents;
 using EducationPortal.Application.Homerooms.Commands.AssignHomeroomTeacher;
@@ -62,6 +64,24 @@ public class HomeroomLeaveTests : TestBase
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
             TestApp.SendAsync(new DecideHomeroomLeaveCommand { LeaveId = leaveId, Approve = true }));
         (await TestApp.SendAsync<IReadOnlyList<StudentLeaveRequestDto>>(new GetHomeroomLeaveRequestsQuery())).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAHomeroomDecisionInALockedAttendanceLeavePeriod()
+    {
+        var (setUp, leaveId, teacherAccount) = await SetUpAsync("Homeroom Locked", "homeroom-locked.localhost", rosterHasAli: true);
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand
+        {
+            CampusId = setUp.CampusId,
+            Section = DataLockSection.AttendanceStudentLeaves,
+            CutoffDate = DataLockRules.Today(TimeProvider.System),
+        });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, teacherAccount, [Roles.Administrator]);
+        await Should.ThrowAsync<DataLockViolationException>(() =>
+            TestApp.SendAsync(new DecideHomeroomLeaveCommand { LeaveId = leaveId, Approve = true }));
+        (await TestApp.SendAsync<IReadOnlyList<StudentLeaveRequestDto>>(new GetHomeroomLeaveRequestsQuery())).Single().Status.ShouldBe(LeaveStatus.Pending);
     }
 
     /// <summary>
