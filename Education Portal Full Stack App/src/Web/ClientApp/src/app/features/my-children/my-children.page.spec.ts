@@ -619,6 +619,46 @@ describe('MyChildrenPage receipts', () => {
     });
   });
 
+  it('shows the remark of a decided leave request and cancels a pending one', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/attendance')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/results')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/timetable')).flush(json([]));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(
+      json([
+        { id: 'l-1', startDate: '2027-01-10', endDate: '2027-01-12', reason: 'Family wedding', status: 'Pending', decidedAt: null, decisionRemarks: null },
+        { id: 'l-2', startDate: '2026-12-20', endDate: '2026-12-21', reason: 'Sick', status: 'Approved', decidedAt: '2026-12-19T08:00:00Z', decisionRemarks: 'Get well soon' },
+      ]),
+    );
+    await openLeaveTab(fixture, element);
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('Remark: Get well soon');
+    });
+
+    const cancelButtons = [...element.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.textContent?.includes('Cancel request'));
+    expect(cancelButtons).toHaveLength(1);
+    cancelButtons[0].click();
+
+    const post = await expectRequest(http, '/api/Parents/me/leave-requests/l-1/cancel');
+    expect(post.request.method).toBe('POST');
+    post.flush(null);
+    (await expectRequest(http, '/api/Parents/me/children/c-1/leave-requests')).flush(
+      json([{ id: 'l-1', startDate: '2027-01-10', endDate: '2027-01-12', reason: 'Family wedding', status: 'Cancelled', decidedAt: null, decisionRemarks: null }]),
+    );
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent ?? '').toContain('Cancelled');
+    });
+  });
+
   it('does not send a leave request whose last day is before its first day', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();

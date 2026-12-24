@@ -42,7 +42,7 @@ public class DecideStudentLeaveTests : TestBase
             StudentId = setUp.AliId, StartDate = new DateOnly(2027, 1, 10), EndDate = new DateOnly(2027, 1, 12), Reason = "Family wedding",
         });
 
-        await LinkAccountToPersonAsync(setUp.School.Id, setUp.SubmitterId, "Decider");
+        await ParentFixtures.LinkAccountToPersonAsync(setUp.School.Id, setUp.SubmitterId, "Decider");
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
         return (setUp, leaveId);
     }
@@ -97,7 +97,7 @@ public class DecideStudentLeaveTests : TestBase
     {
         var (_, leaveId) = await ApplyLeaveAsync("Leave Owner", "leave-owner.localhost");
         var other = await ParentFixtures.SetUpAsync("Leave Other", "leave-other.localhost", ModulesWithParentCommunication);
-        await LinkAccountToPersonAsync(other.School.Id, other.SubmitterId, "Other");
+        await ParentFixtures.LinkAccountToPersonAsync(other.School.Id, other.SubmitterId, "Other");
         TestApp.RunAsExistingUser(other.School.Id, other.SubmitterId, [Roles.Administrator]);
 
         await Should.ThrowAsync<NotFoundException>(() =>
@@ -148,23 +148,7 @@ public class DecideStudentLeaveTests : TestBase
         context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canApprove: true, canExport: false, canViewHistory: false));
         context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
 
-        await LinkAccountToPersonAsync(schoolId, userId, "Office");
+        await ParentFixtures.LinkAccountToPersonAsync(schoolId, userId, "Office");
     }
 
-    /// <summary>Gives the account a staff person, the way a decision looks up who made it.</summary>
-    private static async Task LinkAccountToPersonAsync(int schoolId, string userId, string lastName)
-    {
-        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
-        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-
-        var person = UserDetails.Create(schoolId, "Staff", null, lastName, UserType.Staff, null);
-        context.UserDetails.Add(person);
-        await context.SaveChangesAsync();
-
-        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
-        user.UserDetailsId = person.Id;
-        await userManager.UpdateAsync(user);
-    }
 }

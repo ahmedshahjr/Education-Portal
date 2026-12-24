@@ -88,6 +88,22 @@ public class StudentLeaveRequest : BaseAuditableEntity, ITenantOwned
     /// <summary>The reviewer's remark, if any.</summary>
     public string? DecisionRemarks { get; private set; }
 
+    /// <summary>Withdraws a pending request. Only the parent who sent it may cancel, and only before the Principal decides.</summary>
+    public void Cancel(int requestedByUserDetailsId)
+    {
+        if (requestedByUserDetailsId != RequestedByUserDetailsId)
+        {
+            throw new InvalidOperationException("Only the parent who sent the leave request can cancel it.");
+        }
+
+        if (Status != LeaveStatus.Pending)
+        {
+            throw new InvalidOperationException("Only a pending leave request can be cancelled.");
+        }
+
+        Status = LeaveStatus.Cancelled;
+    }
+
     /// <summary>Approves a pending request. A decided request cannot be decided again.</summary>
     public void Approve(int decidedByUserDetailsId, DateTimeOffset decidedAt, string? remarks) =>
         Decide(LeaveStatus.Approved, decidedByUserDetailsId, decidedAt, remarks);

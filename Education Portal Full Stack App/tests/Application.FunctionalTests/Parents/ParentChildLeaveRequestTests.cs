@@ -1,7 +1,9 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Parents.Commands.ApplyStudentLeave;
+using EducationPortal.Application.Parents.Commands.CancelStudentLeave;
 using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
+using EducationPortal.Application.StudentLeaves.Commands.DecideStudentLeave;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
@@ -39,6 +41,45 @@ public class ParentChildLeaveRequestTests : TestBase
         request.EndDate.ShouldBe(new DateOnly(2027, 1, 12));
         request.Reason.ShouldBe("Family wedding");
         request.Status.ShouldBe(LeaveStatus.Pending);
+    }
+
+    [Test]
+    public async Task ShouldLetTheParentCancelTheirPendingLeaveRequest()
+    {
+        var setUp = await ParentFixtures.SetUpAsync("Parent Leave Cancel", "parent-leave-cancel.localhost", ModulesWithParentCommunication);
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = setUp.AliId, CampusIds = [setUp.CampusId] });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var leaveId = await ApplyAsync(setUp.AliId, new DateOnly(2027, 1, 10), new DateOnly(2027, 1, 12));
+        await TestApp.SendAsync(new CancelStudentLeaveCommand { LeaveRequestId = leaveId });
+
+        var request = (await TestApp.SendAsync<IReadOnlyList<MyChildLeaveRequestDto>>(new GetMyChildLeaveRequestsQuery { StudentId = setUp.AliId })).ShouldHaveSingleItem();
+        request.Status.ShouldBe(LeaveStatus.Cancelled);
+        request.DecidedAt.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldRefuseCancellingALeaveRequestThatTheStaffAlreadyDecided()
+    {
+        var setUp = await ParentFixtures.SetUpAsync("Parent Leave Decided", "parent-leave-decided.localhost", ModulesWithParentCommunication);
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = setUp.AliId, CampusIds = [setUp.CampusId] });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var leaveId = await ApplyAsync(setUp.AliId, new DateOnly(2027, 1, 10), new DateOnly(2027, 1, 12));
+
+        await ParentFixtures.LinkAccountToPersonAsync(setUp.School.Id, setUp.SubmitterId, "Decider");
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        await TestApp.SendAsync(new DecideStudentLeaveCommand { LeaveId = leaveId, Approve = true, Remarks = "Enjoy the trip" });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new CancelStudentLeaveCommand { LeaveRequestId = leaveId }));
+
+        var request = (await TestApp.SendAsync<IReadOnlyList<MyChildLeaveRequestDto>>(new GetMyChildLeaveRequestsQuery { StudentId = setUp.AliId })).ShouldHaveSingleItem();
+        request.Status.ShouldBe(LeaveStatus.Approved);
+        request.DecisionRemarks.ShouldBe("Enjoy the trip");
+        request.DecidedAt.ShouldNotBeNull();
     }
 
     [Test]

@@ -255,12 +255,28 @@ export class MyChildrenPage {
       });
   }
 
+  /** Only a pending request can be withdrawn; the server refuses a decided one (EDP-65). */
+  protected canCancelLeave(row: MyChildLeaveRequestDto): boolean {
+    return row.status === 'Pending';
+  }
+
+  /** Withdraws a pending leave request of the selected child, then lists the requests again. */
+  protected cancelLeave(row: MyChildLeaveRequestDto, childId: string): void {
+    this.leaveSaveError.set(null);
+    this.parents.cancelStudentLeave(row.id).subscribe({
+      next: () => this.loadLeaves(childId),
+      error: (error: unknown) => this.leaveSaveError.set(problemMessages(error)[0]),
+    });
+  }
+
   protected leaveStatusLabel(status: string): string {
     switch (status) {
       case 'Approved':
         return $localize`:@@myChildren.leaveStatusApproved:Approved`;
       case 'Rejected':
         return $localize`:@@myChildren.leaveStatusRejected:Rejected`;
+      case 'Cancelled':
+        return $localize`:@@myChildren.leaveStatusCancelled:Cancelled`;
       default:
         return $localize`:@@myChildren.leaveStatusPending:Waiting for the school`;
     }

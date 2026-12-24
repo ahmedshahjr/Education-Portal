@@ -410,6 +410,15 @@
                           <span>{{ row.startDate | calendarDate }} – {{ row.endDate | calendarDate }}</span>
                           <span class="mm-my-children__row--sub">{{ row.reason }}</span>
                           <span class="mm-my-children__row--sub">{{ leaveStatusLabel(row.status) }}</span>
+                          @if (row.decidedAt) {
+                            <span class="mm-my-children__row--sub" i18n="@@myChildren.leaveDecidedOn">Decided {{ row.decidedAt | localDate }}</span>
+                          }
+                          @if (row.decisionRemarks) {
+                            <span class="mm-my-children__row--sub" i18n="@@myChildren.leaveRemark">Remark: {{ row.decisionRemarks }}</span>
+                          }
+                          @if (canCancelLeave(row)) {
+                            <button mat-stroked-button type="button" (click)="cancelLeave(row, selectedId()!)" i18n="@@myChildren.leaveCancel">Cancel request</button>
+                          }
                         </li>
                       }
                     </ul>

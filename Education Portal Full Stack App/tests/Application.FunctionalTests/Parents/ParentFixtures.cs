@@ -7,7 +7,10 @@ using EducationPortal.Domain.Academics;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
-
+using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 namespace EducationPortal.Application.FunctionalTests.Parents;
 
 /// <summary>
@@ -58,5 +61,22 @@ internal static class ParentFixtures
         var parentAccountId = await StudentPortalFixtures.CreateStudentAccountAsync(school.Id, domain, "hina", parentPublicId);
         TestApp.RunAsExistingUser(school.Id, submitterId, [Roles.Administrator]);
         return new ParentSetup(school, parentAccountId, parentPublicId, ali, zara, math.PublicId, await StudentPortalFixtures.CampusPublicIdAsync(school.Id), submitterId, scale.PublicId, principalId);
+    }
+
+    /// <summary>Gives the account a staff person, the way a decision looks up who made it.</summary>
+    internal static async Task LinkAccountToPersonAsync(int schoolId, string userId, string lastName)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var person = UserDetails.Create(schoolId, "Staff", null, lastName, UserType.Staff, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
+        await userManager.UpdateAsync(user);
     }
 }

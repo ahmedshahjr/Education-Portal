@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Web.Filters;
 using EducationPortal.Application.Parents.Commands.ApplyStudentLeave;
+using EducationPortal.Application.Parents.Commands.CancelStudentLeave;
 using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
 using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
 using EducationPortal.Application.Parents.Queries.GetMyChildPublishedResults;
@@ -42,6 +43,7 @@ public class ParentsController(
     GetMyChildResultPdfQueryHandler getMyChildResultPdf,
     GetMyChildTimetableQueryHandler getMyChildTimetable,
     ApplyStudentLeaveCommandHandler applyStudentLeave,
+    CancelStudentLeaveCommandHandler cancelStudentLeave,
     GetMyChildLeaveRequestsQueryHandler getMyChildLeaveRequests) : ApiControllerBase
 {
     [HttpGet("me/children")]
@@ -188,5 +190,17 @@ public class ParentsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await applyStudentLeave.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("me/leave-requests/{id:guid}/cancel")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Cancel my leave request")]
+    [EndpointDescription("The parent who sent a leave request withdraws it while it is pending. A decided request is refused. Another parent's request is refused with 403. Needs the Parent communication module and the Create right.")]
+    public async Task<IActionResult> CancelStudentLeave(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new CancelStudentLeaveCommand { LeaveRequestId = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await cancelStudentLeave.Handle(command, cancellationToken);
+        return NoContent();
     }
 }
