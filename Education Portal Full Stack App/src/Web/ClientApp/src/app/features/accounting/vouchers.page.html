@@ -255,6 +255,16 @@
         <dt i18n="@@vouchers.reverses">Reverses</dt>
         <dd>{{ undone }}</dd>
         }
+        <dt i18n="@@vouchers.postedAt">Posted</dt>
+        <dd>{{ d.audit.postedAt | localDate }}</dd>
+        @if (d.audit.reversalReason; as reason) {
+        <dt i18n="@@vouchers.reversalReason">Reversal reason</dt>
+        <dd>{{ reason }}</dd>
+        }
+        @if (d.audit.reversedByNumber; as reversedBy) {
+        <dt i18n="@@vouchers.reversedBy">Reversed by</dt>
+        <dd>{{ reversedBy }}</dd>
+        }
       </dl>
       <table class="vouchers-page__table">
         <thead>

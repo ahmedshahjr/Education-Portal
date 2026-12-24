@@ -182,6 +182,13 @@ describe('VouchersPage', () => {
             { accountId: 'a-1', accountCode: '1101', accountName: 'Cash', debit: 250, credit: 0 },
             { accountId: 'a-2', accountCode: '4101', accountName: 'Fees', debit: 0, credit: 250 },
           ],
+          audit: {
+            postedAt: '2026-12-10T08:00:00Z',
+            reversalReason: null,
+            reversedByVoucherId: 'v-9',
+            reversedByNumber: 'JV-2026-0009',
+            reversedAt: '2026-12-11T08:00:00Z',
+          },
         }),
       ),
     );
@@ -194,6 +201,9 @@ describe('VouchersPage', () => {
       expect(text).toContain('4101 Fees');
       expect(text).toContain('Totals');
       expect(text).toContain('250.00');
+      for (const label of ['Posted', 'Reversed by', 'JV-2026-0009']) {
+        expect(text).toContain(label);
+      }
     });
   });
 });

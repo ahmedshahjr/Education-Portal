@@ -20,6 +20,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -54,6 +55,7 @@ import {
   selector: 'app-vouchers-page',
   imports: [
     DecimalPipe,
+    LocalDatePipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
