@@ -1102,4 +1102,7 @@
   <data name="DateRequired" xml:space="preserve">
     <value>أدخل تاريخاً.</value>
   </data>
+  <data name="LeaveRequestNotPending" xml:space="preserve">
+    <value>يمكن إلغاء طلب الإجازة المعلّق فقط.</value>
+  </data>
 </root>

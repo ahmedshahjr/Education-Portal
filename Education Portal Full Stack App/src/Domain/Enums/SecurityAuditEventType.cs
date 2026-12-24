@@ -251,4 +251,10 @@ public enum SecurityAuditEventType
 
     /// <summary>A hostel out-pass was refused because the guardian may not collect the boarder (EDP-89). Records the boarder's or the pass's id, never the guardian's name or the reason.</summary>
     HostelOutPassRefused = 86,
+
+    /// <summary>A student was put in a household by hand (EDP-31). Records the student's and the household's ids, never the reason.</summary>
+    HouseholdStudentLinked = 87,
+
+    /// <summary>A student was taken out of a household (EDP-31). Records the student's and the household's ids, never the reason.</summary>
+    HouseholdStudentUnlinked = 88,
 }

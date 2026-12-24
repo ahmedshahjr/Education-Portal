@@ -1102,4 +1102,7 @@
   <data name="DateRequired" xml:space="preserve">
     <value>Give a date.</value>
   </data>
+  <data name="LeaveRequestNotPending" xml:space="preserve">
+    <value>Only a pending leave request can be cancelled.</value>
+  </data>
 </root>

@@ -1975,5 +1975,12 @@
       <FileName>Leave\LeaveDayBreakdown.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Enum Name="EducationPortal.Domain.Enums.HostelBedEndReason" Collapsed="true">
+    <Position X="0.5" Y="189.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\HostelBedEndReason.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

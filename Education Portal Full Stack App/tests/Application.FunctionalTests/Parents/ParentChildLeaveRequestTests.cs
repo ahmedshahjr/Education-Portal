@@ -90,7 +90,7 @@ public class ParentChildLeaveRequestTests : TestBase
         await ApproveInDatabaseAsync(setUp, leaveId, "Enjoy the trip");
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new CancelStudentLeaveCommand { LeaveRequestId = leaveId }));
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new CancelStudentLeaveCommand { LeaveRequestId = leaveId }))).Errors.ShouldContainKey("LeaveRequestId");
 
         var request = (await TestApp.SendAsync<IReadOnlyList<MyChildLeaveRequestDto>>(new GetMyChildLeaveRequestsQuery { StudentId = setUp.AliId })).ShouldHaveSingleItem();
         request.Status.ShouldBe(LeaveStatus.Approved);
