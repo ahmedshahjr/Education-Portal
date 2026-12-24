@@ -1105,4 +1105,7 @@
   <data name="LeaveRequestNotPending" xml:space="preserve">
     <value>Only a pending leave request can be cancelled.</value>
   </data>
+  <data name="LeaveNotApproved" xml:space="preserve">
+    <value>Only an approved leave can be cancelled.</value>
+  </data>
 </root>

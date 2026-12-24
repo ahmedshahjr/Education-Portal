@@ -1105,4 +1105,7 @@
   <data name="LeaveRequestNotPending" xml:space="preserve">
     <value>يمكن إلغاء طلب الإجازة المعلّق فقط.</value>
   </data>
+  <data name="LeaveNotApproved" xml:space="preserve">
+    <value>يمكن إلغاء الإجازة المعتمدة فقط.</value>
+  </data>
 </root>

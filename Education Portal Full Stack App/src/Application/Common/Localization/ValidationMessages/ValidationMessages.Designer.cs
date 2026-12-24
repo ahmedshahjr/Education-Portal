@@ -148,6 +148,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Only an approved leave can be cancelled..
+        /// </summary>
+        internal static string LeaveNotApproved {
+            get {
+                return ResourceManager.GetString("LeaveNotApproved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to When the campus code prefix is on, give the prefix..
         /// </summary>
         internal static string CampusPrefixRequired {
