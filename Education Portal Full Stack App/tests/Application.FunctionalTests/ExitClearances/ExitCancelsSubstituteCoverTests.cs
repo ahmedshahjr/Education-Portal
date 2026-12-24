@@ -41,7 +41,7 @@ public class ExitCancelsSubstituteCoverTests : TestBase
         await TestApp.AddAsync(slot);
         var monday = NextMonday();
         var leave = LeaveApplication.Apply(school.Id, campus, absent.Id, LeaveType.Sick, monday, monday, 1, "Fever, doctor's note attached.");
-        leave.Approve(null);
+        leave.Approve(null, 0, "test-approver", DateTimeOffset.UtcNow);
         await TestApp.AddAsync(leave);
 
         var substitute = UserDetails.Create(school.Id, "Hina", null, "Teacher", UserType.Teacher, null);

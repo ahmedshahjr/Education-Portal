@@ -1,4 +1,4 @@
-using EducationPortal.Application.Accounting.Common;
+﻿using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -72,19 +72,21 @@ public class PostJournalVoucherCommandHandler
         JournalRules.EnsureLinesBalance(request.Lines);
         var accounts = await JournalRules.ResolvePostingAccountsAsync(_context, schoolId, request.Lines, cancellationToken);
 
-        var number = await JournalRules.NextNumberAsync(_context, schoolId, request.Type, request.EntryDate.Year, cancellationToken);
-        var entry = JournalEntry.Post(
+        var entry = await JournalRules.SaveWithFreshNumberAsync(
+            _context,
             schoolId,
-            campus.Id,
             request.Type,
-            number,
-            request.EntryDate,
-            request.Narration,
-            JournalSource.Manual,
-            request.Lines.Select(l => (accounts[l.AccountId].Id, l.Debit, l.Credit)).ToList());
-
-        _context.JournalEntries.Add(entry);
-        await _context.SaveChangesAsync(cancellationToken);
+            request.EntryDate.Year,
+            number => JournalEntry.Post(
+                schoolId,
+                campus.Id,
+                request.Type,
+                number,
+                request.EntryDate,
+                request.Narration,
+                JournalSource.Manual,
+                request.Lines.Select(l => (accounts[l.AccountId].Id, l.Debit, l.Credit)).ToList()),
+            cancellationToken);
 
         return entry.PublicId;
     }

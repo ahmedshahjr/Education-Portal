@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using System.Reflection;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Common;
@@ -216,6 +216,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<HostelBedAllocation> HostelBedAllocations => Set<HostelBedAllocation>();
 
+    public DbSet<HostelRollCallEntry> HostelRollCallEntries => Set<HostelRollCallEntry>();
     public DbSet<HostelOutPass> HostelOutPasses => Set<HostelOutPass>();
 
     public DbSet<HostelBuildingWarden> HostelBuildingWardens => Set<HostelBuildingWarden>();

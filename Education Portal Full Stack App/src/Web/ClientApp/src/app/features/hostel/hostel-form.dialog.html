@@ -33,6 +33,15 @@
           }
         </mat-select>
       </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@hostel.form.monthlyMessRate">Monthly meal rate per boarder</mat-label>
+        <input matInput type="number" formControlName="monthlyMessRate" [min]="rateMin" step="0.01" />
+        <mat-hint i18n="@@hostel.form.monthlyMessRateHint">Billed to each boarder every month as Mess through Fees. Leave empty to not bill meals.</mat-hint>
+        @if (form.controls.monthlyMessRate.hasError('min') && form.controls.monthlyMessRate.touched) {
+          <mat-error i18n="@@hostel.form.monthlyMessRateMin">The monthly meal rate cannot be negative.</mat-error>
+        }
+      </mat-form-field>
     } @else {
       <mat-form-field appearance="outline">
         <mat-label i18n="@@hostel.form.roomNumber">Room number</mat-label>
