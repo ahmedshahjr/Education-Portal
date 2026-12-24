@@ -99,6 +99,29 @@ public class LedgerAccountTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseABlankAccountNameOnCreateAndRename()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Ledger Blank Name", "ledger-blank-name.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new EnsureDefaultChartOfAccountsCommand());
+        var accounts = await TestApp.SendAsync<IReadOnlyList<LedgerAccountDto>>(new GetLedgerAccountsQuery());
+        var cash = accounts.Single(a => a.Code == "1101");
+        var parent = accounts.Single(a => a.Code == "5000");
+
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new CreateLedgerAccountCommand
+        {
+            ParentId = parent.Id, Code = "5198", Name = "  ", Type = AccountType.Expense,
+        }))).Errors.ShouldContainKey("Name");
+
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new UpdateLedgerAccountCommand
+        {
+            AccountId = cash.Id, Name = "   ", IsActive = true,
+        }))).Errors.ShouldContainKey("Name");
+    }
+
+    [Test]
     public async Task ShouldRenameAccountsButNeverDeactivateASystemControlAccount()
     {
         await TestApp.RunAsAdministratorAsync();

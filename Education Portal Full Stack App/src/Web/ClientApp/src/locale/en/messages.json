@@ -2720,6 +2720,7 @@
     "vouchers.decimals": "Amounts can have at most two decimal places.",
     "vouchers.empty": "No vouchers yet.",
     "vouchers.listTitle": "Vouchers",
+    "vouchers.narrationBlank": "Enter a narration.",
     "vouchers.narration": "Narration",
     "vouchers.post": "Post voucher",
     "vouchers.postTitle": "Post a voucher",

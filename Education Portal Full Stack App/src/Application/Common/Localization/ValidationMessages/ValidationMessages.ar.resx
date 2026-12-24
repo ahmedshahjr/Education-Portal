@@ -1093,4 +1093,10 @@
   <data name="HostelOutPassNotAuthorized" xml:space="preserve">
     <value>لا يمكن إغلاق إلا إذن خروج تمت الموافقة عليه.</value>
   </data>
+  <data name="TextMustNotBeBlank" xml:space="preserve">
+    <value>أدخل نصاً، لا مسافات فقط.</value>
+  </data>
+  <data name="DateRequired" xml:space="preserve">
+    <value>أدخل تاريخاً.</value>
+  </data>
 </root>
