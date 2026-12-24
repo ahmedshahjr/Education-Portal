@@ -3,10 +3,12 @@ using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Parents.Commands.ApplyStudentLeave;
 using EducationPortal.Application.Parents.Commands.CancelStudentLeave;
 using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
-using EducationPortal.Application.StudentLeaves.Commands.DecideStudentLeave;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace EducationPortal.Application.FunctionalTests.Parents;
@@ -38,6 +40,20 @@ public class ParentChildLeaveRequestTests : TestBase
         request.Status.ShouldBe(LeaveStatus.Pending);
     }
 
+    /// <summary>
+    /// Records an approval straight in the database, so a test reads a decided request without a staff account. The parent who
+    /// sent the request stands in as the decider, which keeps the foreign key valid.
+    /// </summary>
+    private static async Task ApproveInDatabaseAsync(ParentSetup setUp, Guid leaveId, string remarks)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(setUp.School.Id));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var leave = await context.StudentLeaveRequests.SingleAsync(r => r.PublicId == leaveId);
+        leave.Approve(leave.RequestedByUserDetailsId, DateTimeOffset.UtcNow, remarks);
+        await context.SaveChangesAsync();
+    }
+
     [Test]
     public async Task ShouldLetTheParentCancelTheirPendingLeaveRequest()
     {
@@ -56,9 +72,7 @@ public class ParentChildLeaveRequestTests : TestBase
         var setUp = await ParentFixtures.SetUpAsync("Parent Leave Decided", "parent-leave-decided.localhost", ParentFixtures.ModulesWithParentCommunication);
         var leaveId = await ParentFixtures.ApplyLeaveForAliAsync(setUp);
 
-        await ParentFixtures.LinkAccountToPersonAsync(setUp.School.Id, setUp.SubmitterId, "Decider");
-        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
-        await TestApp.SendAsync(new DecideStudentLeaveCommand { LeaveId = leaveId, Approve = true, Remarks = "Enjoy the trip" });
+        await ApproveInDatabaseAsync(setUp, leaveId, "Enjoy the trip");
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
         await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new CancelStudentLeaveCommand { LeaveRequestId = leaveId }));
