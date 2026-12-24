@@ -153,6 +153,37 @@ describe('FinancialReportsPage', () => {
     createObjectURL.mockRestore();
     revokeObjectURL.mockRestore();
   });
+
+  it.each([
+    ['exportPdf', 'export/pdf'],
+    ['exportExcel', 'export/excel'],
+  ] as const)('downloads the statement through %s from the %s route', async (method, route) => {
+    const page = fixture.componentInstance;
+    page['form'].patchValue({
+      kind: 'TrialBalance' as never,
+      from: new Date(2026, 11, 1),
+      to: new Date(2026, 11, 31),
+    });
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:file');
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+
+    page[method]();
+
+    let requests: TestRequest[] = [];
+    await vi.waitFor(() => {
+      requests = http.match((r) => r.url.startsWith(`/api/FinancialStatements/${route}`));
+      expect(requests.length).toBe(1);
+    });
+    const url = decodeURIComponent(requests[0].request.urlWithParams);
+    expect(url).toContain('kind=TrialBalance');
+    expect(url).toContain('from=2026-12-01T00:00:00.000Z');
+    requests[0].flush(new Blob(['%PDF-1.4'], { type: 'application/octet-stream' }));
+
+    await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:file');
+    createObjectURL.mockRestore();
+    revokeObjectURL.mockRestore();
+  });
 });
 
 describe('FinancialReportsPage opened from a chart account', () => {

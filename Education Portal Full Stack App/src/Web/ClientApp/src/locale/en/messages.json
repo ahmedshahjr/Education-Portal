@@ -1844,6 +1844,8 @@
     "reports.run": "Show report",
     "reports.title": "Financial reports",
     "reports.exportCsv": "Export CSV",
+    "reports.exportPdf": "Export PDF",
+    "reports.exportExcel": "Export Excel",
     "reports.to": "To",
     "reports.totals": "Totals",
     "requestSchool.backToLogin": "Back to sign in",

@@ -1825,6 +1825,8 @@
     "reports.run": "رپورٹ دکھائیں",
     "reports.title": "مالیاتی رپورٹس",
     "reports.exportCsv": "CSV برآمد کریں",
+    "reports.exportPdf": "PDF برآمد کریں",
+    "reports.exportExcel": "Excel برآمد کریں",
     "reports.to": "تک",
     "reports.totals": "کل",
     "requestSchool.backToLogin": "سائن ان پر واپس جائیں",
