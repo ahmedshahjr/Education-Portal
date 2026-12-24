@@ -306,6 +306,7 @@
     "attendance.filterAllRegisters": "تمام رجسٹر",
     "attendance.stateOpen": "کھلا",
     "attendance.colCampus": "کیمپس",
+    "attendance.colRoll": "رول نمبر",
     "attendance.percentage": " · حاضری {$INTERPOLATION}%",
     "attendance.reasonHint": "محفوظ شدہ حالت بدلنے پر درکار ہے۔ یہ تصحیحات کے ریکارڈ میں محفوظ ہوگی۔",
     "attendance.reasonLabel": "تبدیلی کی وجہ",

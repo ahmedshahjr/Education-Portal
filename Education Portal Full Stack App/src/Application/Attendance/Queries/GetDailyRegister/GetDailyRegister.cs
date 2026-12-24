@@ -56,7 +56,7 @@ public class GetDailyRegisterQueryHandler
         var sectionId = await _context.Sections.ResolveIdAsync(request.SectionId, cancellationToken);
         var section = await _context.Sections.AsNoTracking()
             .Where(s => s.Id == sectionId)
-            .Select(s => new { s.Name, s.CampusId, s.PublicId })
+            .Select(s => new { s.Name, s.CampusId, s.PublicId, s.ClassOfferingId })
             .SingleAsync(cancellationToken);
         await RegisterTeachingRules.EnsureCanRegisterAsync(_context, _identityService, _user, sectionId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(section.CampusId, ModuleCode.Attendance, AccessRight.View, cancellationToken);
@@ -81,10 +81,17 @@ public class GetDailyRegisterQueryHandler
                 .Select(l => l.StudentUserDetailsId)
                 .ToListAsync(cancellationToken))
             .ToHashSet();
+        // The roll number is the student's number in this class offering (EDP-33), read once for the whole roll.
+        var rollNumbers = (await _context.Enrolments.AsNoTracking()
+                .Where(e => e.ClassOfferingId == section.ClassOfferingId && e.RollNumber != null)
+                .Select(e => new { e.StudentUserDetailsId, e.RollNumber })
+                .ToListAsync(cancellationToken))
+            .GroupBy(e => e.StudentUserDetailsId)
+            .ToDictionary(g => g.Key, g => g.First().RollNumber);
         var rows = students
             .Select(s => marks.TryGetValue(s.Id, out var mark)
-                ? new RosterStudentDto(s.PublicId, s.Name, mark.Status, mark.Remarks, onLeave.Contains(s.Id))
-                : new RosterStudentDto(s.PublicId, s.Name, AttendanceStatus.Present, null, onLeave.Contains(s.Id)))
+                ? new RosterStudentDto(s.PublicId, s.Name, mark.Status, mark.Remarks, onLeave.Contains(s.Id), rollNumbers.GetValueOrDefault(s.Id))
+                : new RosterStudentDto(s.PublicId, s.Name, AttendanceStatus.Present, null, onLeave.Contains(s.Id), rollNumbers.GetValueOrDefault(s.Id)))
             .ToList();
 
         var holidayTitle = await _context.Holidays.AsNoTracking()

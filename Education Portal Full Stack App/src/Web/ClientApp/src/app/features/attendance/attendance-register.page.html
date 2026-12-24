@@ -81,6 +81,7 @@
       <table class="mm-ac__table">
         <thead>
           <tr>
+            <th scope="col" i18n="@@attendance.colRoll">Roll no.</th>
             <th scope="col" i18n="@@attendance.colStudent">Student</th>
             <th scope="col" i18n="@@attendance.colStatus">Status</th>
             <th scope="col" i18n="@@attendance.colRemarks">Remarks</th>
@@ -89,6 +90,7 @@
         <tbody>
           @for (row of rows(); track row.studentId) {
             <tr>
+              <td>{{ row.rollNumber ?? '' }}</td>
               <td>
                 {{ row.name }}
                 @if (row.onApprovedLeave) {
