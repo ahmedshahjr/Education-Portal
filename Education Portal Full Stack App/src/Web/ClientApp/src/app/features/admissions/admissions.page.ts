@@ -7,6 +7,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { EnquiryDetailComponent } from './enquiry-detail/enquiry-detail.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
@@ -17,6 +19,7 @@ import { ToastService } from '../../shared/services/toast.service';
 import {
   AdmissionEnquiryDto,
   AdmissionsClient,
+  ClassLevel,
   ApproveAndEnrolEnquiryCommand,
   ChangeEnquiryStatusCommand,
   ClassOfferingDto,
@@ -50,6 +53,10 @@ interface EnquiryRow {
   readonly phone: string;
   readonly channel: string;
   readonly status: string;
+  readonly code: string;
+  readonly level: string;
+  readonly nextFollowUpAt: Date | undefined;
+  readonly enquiry: AdmissionEnquiryDto;
 }
 
 /**
@@ -64,7 +71,7 @@ const localDate = (key: string): Date => {
 
 @Component({
   selector: 'app-admissions-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, EnquiryDetailComponent, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admissions.page.html',
   styleUrl: './admissions.css',
@@ -150,18 +157,49 @@ export class AdmissionsPage implements OnInit {
       phone: e.phone,
       channel: e.channel,
       status: e.status,
+      code: e.code,
+      level: e.level ? String(e.level) : '',
+      nextFollowUpAt: e.nextFollowUpAt,
+      enquiry: e,
     })),
   );
 
+  /** The enquiry whose detail is open below the table (EDP-28). */
+  protected readonly selected = signal<AdmissionEnquiryDto | null>(null);
+  /** The open detail as a list, so the detail component is rebuilt for each enquiry picked. */
+  protected readonly selectedList = computed(() => (this.selected() ? [this.selected()!] : []));
+
+  /** The filters of the enquiries table (EDP-28). Every filter is optional, and the server applies them together. */
+  protected readonly filterForm = inject(FormBuilder).nonNullable.group({
+    level: ['' as ClassLevel | ''],
+    status: ['' as EnquiryStatus | ''],
+    channel: ['' as EnquiryChannel | ''],
+    from: [''],
+    to: [''],
+  });
+  /** The end of the submitted-date range is before its start. The server refuses it, so the form says so first. */
+  protected readonly rangeInvalid = signal(false);
+  protected readonly levels = Object.values(ClassLevel);
+  protected readonly statuses = Object.values(EnquiryStatus);
+  protected readonly channels = Object.values(EnquiryChannel);
+
   /** The button template of the offer letter column, defined in the page's template (EDP-29). */
   private readonly offerCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('offerCell');
+  /** The next follow-up date and the Details button, defined in the page's template (EDP-28). */
+  private readonly nextCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('nextCell');
+  private readonly detailCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('detailCell');
   private readonly document = inject(DOCUMENT);
 
   protected readonly columns = computed<DataTableColumn<EnquiryRow>[]>(() => [
+    { key: 'code', header: $localize`:@@admissions.colCode:Enquiry code`, valueFn: (r) => r.code },
     { key: 'child', header: $localize`:@@admissions.colChild:Child`, valueFn: (r) => r.child },
+    { key: 'level', header: $localize`:@@admissions.colGrade:Grade`, valueFn: (r) => r.level },
     { key: 'parent', header: $localize`:@@admissions.colParent:Parent`, valueFn: (r) => r.parent },
     { key: 'phone', header: $localize`:@@admissions.colPhone:Phone`, valueFn: (r) => r.phone },
+    { key: 'channel', header: $localize`:@@admissions.colChannel:Channel`, valueFn: (r) => r.channel },
     { key: 'status', header: $localize`:@@admissions.colStatus:Status`, valueFn: (r) => r.status },
+    { key: 'next', header: $localize`:@@admissions.colNextFollowUp:Next follow-up`, sortable: false, cell: this.nextCell() },
+    { key: 'detail', header: $localize`:@@admissions.colDetail:Details`, sortable: false, cell: this.detailCell() },
     { key: 'offer', header: $localize`:@@admissions.colOffer:Offer letter`, sortable: false, cell: this.offerCell() },
   ]);
 
@@ -213,11 +251,33 @@ export class AdmissionsPage implements OnInit {
   protected load(): void {
     this.loadError.set(null);
     this.loadProvisional();
-    // No filter yet: the list shows every enquiry the school can see (the filter screen is a separate ticket).
-    this.client.getEnquiries(undefined, undefined, undefined, undefined, undefined, undefined, undefined).subscribe({
-      next: (list) => this.enquiries.set(list),
-      error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
-    });
+    this.loadEnquiries();
+  }
+
+  /** Loads the enquiries the filters choose. An empty filter is not sent. */
+  protected loadEnquiries(): void {
+    const value = this.filterForm.getRawValue();
+    const from = value.from ? new Date(value.from) : undefined;
+    const to = value.to ? new Date(value.to) : undefined;
+    this.rangeInvalid.set(!!from && !!to && to < from);
+    if (this.rangeInvalid()) {
+      return;
+    }
+    this.client
+      .getEnquiries(undefined, undefined, value.level || undefined, value.status || undefined, value.channel || undefined, from, to)
+      .subscribe({
+        next: (list) => this.enquiries.set(list),
+        error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
+      });
+  }
+
+  protected clearFilters(): void {
+    this.filterForm.reset({ level: '', status: '', channel: '', from: '', to: '' });
+    this.loadEnquiries();
+  }
+
+  protected openDetail(row: EnquiryRow): void {
+    this.selected.set(row.enquiry);
   }
 
   protected startAdd(): void {

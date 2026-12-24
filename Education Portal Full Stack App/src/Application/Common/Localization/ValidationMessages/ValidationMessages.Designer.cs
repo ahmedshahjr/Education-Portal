@@ -1944,6 +1944,15 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         /// <summary>
+        ///   Looks up a localized string similar to Enter a check-in or a check-out time..
+        /// </summary>
+        internal static string StaffCheckTimeRequired {
+            get {
+                return ResourceManager.GetString("StaffCheckTimeRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Attendance cannot be marked for a future date..
         /// </summary>
         internal static string AttendanceDateInFuture {

@@ -2,7 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
+import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { HouseholdsPage } from './households.page';
 
@@ -15,6 +17,7 @@ const household = {
   primaryGuardianName: 'Hina Khan',
   primaryGuardianPhone: '+923001234567',
   linkedStudentsCount: 2,
+  campuses: [],
 };
 
 const setup = () => {
@@ -56,6 +59,33 @@ describe('HouseholdsPage', () => {
     fixture.componentInstance.toggleMultiSiblings(true);
 
     http.expectOne((r) => r.urlWithParams === '/api/Households?multiSiblingsOnly=true').flush(json([]));
+  });
+
+  it('shows the campuses of each household and asks only for the campus chosen in the app', async () => {
+    const selected = signal('campus-1');
+    TestBed.configureTestingModule({
+      imports: [HouseholdsPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: API_BASE_URL, useValue: '' },
+        { provide: CampusScopeService, useValue: { selectedId: selected, select: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(HouseholdsPage);
+    const http = TestBed.inject(HttpTestingController);
+    const element = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    http
+      .expectOne((r) => r.urlWithParams === '/api/Households?campusId=campus-1')
+      .flush(json([{ ...household, campuses: ['Main campus', 'North campus'] }]));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Main campus, North campus');
+    });
   });
 
   it('shows the problem message when the list cannot load', async () => {

@@ -1912,6 +1912,13 @@
       <FileName>Entities\ReceiptSequence.cs</FileName>
     </TypeIdentifier>
   </Class>
+<<<<<<< HEAD
+  <Class Name="EducationPortal.Domain.Entities.StaffShiftHours" Collapsed="true">
+    <Position X="0.5" Y="174.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\StaffShiftHours.cs</FileName>
+=======
   <Class Name="EducationPortal.Domain.Entities.SyncBatchLog" Collapsed="true">
     <Position X="0.5" Y="174.25" Width="1.75" />
     <TypeIdentifier>
@@ -1940,6 +1947,14 @@
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\LeaveAllowance.cs</FileName>
+>>>>>>> origin/development
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.SyncBatchLog" Collapsed="true">
+    <Position X="0.5" Y="179.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\SyncBatchLog.cs</FileName>
     </TypeIdentifier>
   </Class>
 >>>>>>> origin/development

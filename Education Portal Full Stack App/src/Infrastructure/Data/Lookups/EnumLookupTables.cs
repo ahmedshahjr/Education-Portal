@@ -68,6 +68,7 @@ public static class EnumLookupTables
         Map<StaffProfile, StaffContractType>(builder, Tables[43], s => s.ContractType);
         Map<StaffProfile, NonTeachingDepartment?>(builder, Tables[44], s => s.Department);
         Map<StaffProfile, ShiftRoster?>(builder, Tables[45], s => s.ShiftRoster);
+        Reference<StaffShiftHours, ShiftRoster>(builder, h => h.Shift);
 
         Map<ExitClearance, ExitType>(builder, Tables[46], e => e.Type);
 

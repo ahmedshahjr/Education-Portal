@@ -837,6 +837,9 @@
   <data name="FeesNeedCountry" xml:space="preserve">
     <value>يجب تحديد دولة للمدرسة قبل تحديد الرسوم.</value>
   </data>
+  <data name="StaffCheckTimeRequired" xml:space="preserve">
+    <value>أدخل وقت حضور أو وقت انصراف.</value>
+  </data>
   <data name="AttendanceDateInFuture" xml:space="preserve">
     <value>لا يمكن تسجيل الحضور لتاريخ في المستقبل.</value>
   </data>
