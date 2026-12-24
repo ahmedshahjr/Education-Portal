@@ -89,6 +89,21 @@ async function openRegister(
   });
 }
 
+/** One saved, unlocked register of today in the list (EDP-33 row actions). */
+function unlockedSavedRow() {
+  return {
+    registerId: 'reg-1',
+    sectionId: SECTION,
+    sectionName: 'Grade 5 - A',
+    campusId: CAMPUS,
+    date: todayKey(),
+    counts: { present: 2, absent: 0, late: 0, excused: 0, halfDay: 0, percentage: 100 },
+    locked: false,
+    markedBy: 'Hina Khan',
+    campusName: 'Main Campus',
+  };
+}
+
 describe('AttendanceRegisterPage', () => {
   it('reloads the correction log for the chosen date range', async () => {
     const ctx = await render();
@@ -383,19 +398,7 @@ describe('AttendanceRegisterPage', () => {
 
   it('shows the correction log of one saved register from its View audit button', async () => {
     const ctx = await render();
-    await openRegister(ctx, dailyRegister(), todayKey(), [
-      {
-        registerId: 'reg-1',
-        sectionId: SECTION,
-        sectionName: 'Grade 5 - A',
-        campusId: CAMPUS,
-        date: todayKey(),
-        counts: { present: 2, absent: 0, late: 0, excused: 0, halfDay: 0, percentage: 100 },
-        locked: false,
-        markedBy: 'Hina Khan',
-        campusName: 'Main Campus',
-      },
-    ]);
+    await openRegister(ctx, dailyRegister(), todayKey(), [unlockedSavedRow()]);
     await vi.waitFor(() => {
       ctx.fixture.detectChanges();
       expect(ctx.element.textContent).toContain('Hina Khan');
@@ -409,19 +412,7 @@ describe('AttendanceRegisterPage', () => {
 
   it('locks a saved register from its row Lock button and reloads the list', async () => {
     const ctx = await render();
-    await openRegister(ctx, dailyRegister(), todayKey(), [
-      {
-        registerId: 'reg-1',
-        sectionId: SECTION,
-        sectionName: 'Grade 5 - A',
-        campusId: CAMPUS,
-        date: todayKey(),
-        counts: { present: 2, absent: 0, late: 0, excused: 0, halfDay: 0, percentage: 100 },
-        locked: false,
-        markedBy: 'Hina Khan',
-        campusName: 'Main Campus',
-      },
-    ]);
+    await openRegister(ctx, dailyRegister(), todayKey(), [unlockedSavedRow()]);
     await vi.waitFor(() => {
       ctx.fixture.detectChanges();
       expect(ctx.element.textContent).toContain('Hina Khan');
