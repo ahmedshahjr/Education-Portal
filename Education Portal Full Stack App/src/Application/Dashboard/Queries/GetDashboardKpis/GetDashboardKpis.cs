@@ -77,6 +77,8 @@ public class GetDashboardKpisQueryHandler
     public const string AttendanceRateKey = "attendance-rate";
     public const string CashBankKey = "cash-bank-position";
     public const string ProfitAndLossKey = "profit-and-loss";
+    public const string PendingMarkSheetsKey = "pending-mark-sheets";
+    public const string PendingConcessionsKey = "pending-concessions";
 
     /// <summary>The ledger codes of the cash and bank accounts, from the default chart of accounts.</summary>
     private const string CashCode = "1101";
@@ -157,6 +159,18 @@ public class GetDashboardKpisQueryHandler
             cards.Add(pendingLeaves);
         }
 
+        var pendingMarkSheets = await PendingMarkSheetsCardAsync(schoolId, campusId, cancellationToken);
+        if (pendingMarkSheets is not null)
+        {
+            cards.Add(pendingMarkSheets);
+        }
+
+        var pendingConcessions = await PendingConcessionsCardAsync(schoolId, campusId, cancellationToken);
+        if (pendingConcessions is not null)
+        {
+            cards.Add(pendingConcessions);
+        }
+
         var enrolments = await ActiveEnrolmentsCardAsync(schoolId, campusId, cancellationToken);
         if (enrolments is not null)
         {
@@ -217,7 +231,7 @@ public class GetDashboardKpisQueryHandler
     /// </summary>
     public static bool InView(DashboardView view, string key) => view switch
     {
-        DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey or AttendanceRateKey,
+        DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey or AttendanceRateKey or PendingMarkSheetsKey or PendingConcessionsKey,
         DashboardView.Accountant => key is FeesCollectedKey or DefaultersKey or FeesBilledKey or CashBankKey or ProfitAndLossKey,
         DashboardView.HrManager => key is ActiveStaffKey or TeachingStaffKey or NonTeachingStaffKey or PendingLeavesKey,
         DashboardView.AcademicCoordinator => key is ActiveEnrolmentsKey or TodaysAbsencesKey,
@@ -354,6 +368,30 @@ public class GetDashboardKpisQueryHandler
             allowed => from l in _context.LeaveApplications.AsNoTracking()
                        where l.Status == LeaveStatus.Pending && (allowed == null || allowed.Contains(l.CampusId))
                        select l.CampusId,
+            cancellationToken);
+
+    /// <summary>Mark sheets submitted and waiting for the Principal's approval, per campus (EDP-50 approvals queue). Null when the Exams module is off or the user has no View right.</summary>
+    private Task<KpiCardDto?> PendingMarkSheetsCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken) =>
+        CampusCountCardAsync(
+            PendingMarkSheetsKey,
+            ModuleCode.Exams,
+            schoolId,
+            campusId,
+            allowed => from m in _context.MarkSheets.AsNoTracking()
+                       where m.Status == MarkSheetStatus.Submitted && (allowed == null || allowed.Contains(m.CampusId))
+                       select m.CampusId,
+            cancellationToken);
+
+    /// <summary>Fee concessions waiting for a decision, per campus (EDP-50 approvals queue). Null when the Fees module is off or the user has no View right.</summary>
+    private Task<KpiCardDto?> PendingConcessionsCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken) =>
+        CampusCountCardAsync(
+            PendingConcessionsKey,
+            ModuleCode.Fees,
+            schoolId,
+            campusId,
+            allowed => from c in _context.FeeConcessions.AsNoTracking()
+                       where c.Status == FeeConcessionStatus.Pending && (allowed == null || allowed.Contains(c.CampusId))
+                       select c.CampusId,
             cancellationToken);
 
     /// <summary>

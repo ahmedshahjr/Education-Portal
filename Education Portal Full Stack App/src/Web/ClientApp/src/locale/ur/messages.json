@@ -703,6 +703,8 @@
     "dashboard.kpi.viewPrincipal": "پرنسپل",
     "dashboard.kpi.viewAccountant": "اکاؤنٹنٹ",
     "dashboard.kpi.pendingLeaves": "چھٹی کی درخواستیں منتظر",
+    "dashboard.kpi.pendingMarkSheets": "نمبروں کی شیٹیں جنہیں منظور کرنا ہے",
+    "dashboard.kpi.pendingConcessions": "فیس رعایتیں جن پر فیصلہ کرنا ہے",
     "dashboard.kpi.viewHrManager": "ایچ آر مینیجر",
     "dashboard.kpi.activeEnrolments": "فعال اندراجات",
     "dashboard.kpi.todaysAbsences": "آج کی غیر حاضری",

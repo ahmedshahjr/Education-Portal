@@ -719,6 +719,8 @@
     "dashboard.kpi.viewPrincipal": "Principal",
     "dashboard.kpi.viewAccountant": "Accountant",
     "dashboard.kpi.pendingLeaves": "Leave requests waiting",
+    "dashboard.kpi.pendingMarkSheets": "Mark sheets to approve",
+    "dashboard.kpi.pendingConcessions": "Fee concessions to decide",
     "dashboard.kpi.viewHrManager": "HR manager",
     "dashboard.kpi.activeEnrolments": "Active enrolments",
     "dashboard.kpi.todaysAbsences": "Absences today",
