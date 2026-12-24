@@ -274,6 +274,8 @@
     "admissions.waitlistClassOption": "{$INTERPOLATION} (full)",
     "admissions.joinWaitlist": "Join waitlist",
     "admissions.waitlisted": "Child added to the waitlist.",
+    "admissions.waitlistHeading": "Waiting children",
+    "admissions.waitlistEntry": "{$INTERPOLATION}. {$INTERPOLATION_1} ({$INTERPOLATION_2})",
     "admissions.reject": "Close enquiry",
     "admissions.rejectHeading": "Close an enquiry",
     "admissions.rejectEnquiry": "Enquiry",
