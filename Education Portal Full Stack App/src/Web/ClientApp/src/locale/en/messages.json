@@ -3801,5 +3801,21 @@
   "mySelfService.leave.col.to": "To",
   "mySelfService.leave.col.days": "Days",
   "mySelfService.leave.col.status": "Status",
-  "mySelfService.payslips": "View my payslips"
+  "mySelfService.payslips": "View my payslips",
+  "myHomework.heading": "Homework queue",
+  "myHomework.caption": "Your assignments, ungraded work first",
+  "myHomework.filter.label": "Show",
+  "myHomework.filter.all": "All",
+  "myHomework.filter.needsGrading": "Needs grading",
+  "myHomework.filter.graded": "Graded",
+  "myHomework.filter.open": "Open",
+  "myHomework.empty": "No homework matches this filter.",
+  "myHomework.col.title": "Assignment",
+  "myHomework.col.course": "Subject",
+  "myHomework.col.due": "Due",
+  "myHomework.col.submitted": "Submitted",
+  "myHomework.col.status": "Status",
+  "myHomework.status.needsGrading": "Needs grading",
+  "myHomework.status.graded": "Graded",
+  "myHomework.status.open": "Open"
 }

@@ -6,6 +6,7 @@ using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Commands.UpdateAssignment;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignments;
+using EducationPortal.Application.Homework.Queries.GetMyHomeworkQueue;
 using EducationPortal.Application.Homework.Queries.GetAssignmentSubmissions;
 using EducationPortal.Application.Homework.Queries.GetSubmissionFile;
 using EducationPortal.Web.Filters;
@@ -20,6 +21,7 @@ public class AssignmentsController(
     IRequestRules rules,
     PublishAssignmentCommandHandler publishAssignment,
     GetAssignmentsQueryHandler getAssignments,
+    GetMyHomeworkQueueQueryHandler getMyQueue,
     GradeAssignmentCommandHandler gradeAssignment,
     GetAssignmentSubmissionsQueryHandler getAssignmentSubmissions,
     GetSubmissionFileQueryHandler getSubmissionFile,
@@ -115,5 +117,15 @@ public class AssignmentsController(
         await rules.CheckAsync(command, cancellationToken);
         await updateAssignment.Handle(command, cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("my-queue")]
+    [EndpointSummary("Read my homework queue")]
+    [EndpointDescription("Returns the assignments of the signed-in teacher's own courses with submitted, ungraded and total counts, the ungraded ones first. Needs the LMS module.")]
+    public async Task<ActionResult<IReadOnlyList<HomeworkQueueItemDto>>> GetMyQueue(CancellationToken cancellationToken)
+    {
+        var query = new GetMyHomeworkQueueQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyQueue.Handle(query, cancellationToken));
     }
 }

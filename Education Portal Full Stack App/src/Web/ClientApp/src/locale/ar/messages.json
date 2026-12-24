@@ -3785,5 +3785,21 @@
   "mySelfService.leave.col.to": "إلى",
   "mySelfService.leave.col.days": "الأيام",
   "mySelfService.leave.col.status": "الحالة",
-  "mySelfService.payslips": "عرض كشوف رواتبي"
+  "mySelfService.payslips": "عرض كشوف رواتبي",
+  "myHomework.heading": "طابور الواجبات",
+  "myHomework.caption": "واجباتك، والأعمال غير المصححة أولًا",
+  "myHomework.filter.label": "عرض",
+  "myHomework.filter.all": "الكل",
+  "myHomework.filter.needsGrading": "بانتظار التصحيح",
+  "myHomework.filter.graded": "مصحّح",
+  "myHomework.filter.open": "مفتوح",
+  "myHomework.empty": "لا يوجد واجب يطابق هذا الفلتر.",
+  "myHomework.col.title": "الواجب",
+  "myHomework.col.course": "المادة",
+  "myHomework.col.due": "موعد التسليم",
+  "myHomework.col.submitted": "سُلّم",
+  "myHomework.col.status": "الحالة",
+  "myHomework.status.needsGrading": "بانتظار التصحيح",
+  "myHomework.status.graded": "مصحّح",
+  "myHomework.status.open": "مفتوح"
 }

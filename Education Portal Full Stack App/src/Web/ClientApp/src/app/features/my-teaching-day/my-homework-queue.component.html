@@ -1,0 +1,49 @@
+<mat-card>
+  <mat-card-content>
+    <div class="hw__bar">
+      <h2 class="hw__heading" i18n="@@myHomework.heading">Homework queue</h2>
+      <label class="hw__filter">
+        <span i18n="@@myHomework.filter.label">Show</span>
+        <select (change)="onFilterChange($event)">
+          <option value="all" i18n="@@myHomework.filter.all">All</option>
+          <option value="needsGrading" i18n="@@myHomework.filter.needsGrading">Needs grading</option>
+          <option value="graded" i18n="@@myHomework.filter.graded">Graded</option>
+          <option value="open" i18n="@@myHomework.filter.open">Open</option>
+        </select>
+      </label>
+    </div>
+    @if (error(); as message) {
+      <p class="hw__error" role="alert">{{ message }}</p>
+    } @else if (items()) {
+      @if (visible().length === 0) {
+        <p i18n="@@myHomework.empty">No homework matches this filter.</p>
+      } @else {
+        <table aria-describedby="my-homework-caption">
+          <caption id="my-homework-caption" class="hw__caption" i18n="@@myHomework.caption">Your assignments, ungraded work first</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@myHomework.col.title">Assignment</th>
+              <th scope="col" i18n="@@myHomework.col.course">Subject</th>
+              <th scope="col" i18n="@@myHomework.col.due">Due</th>
+              <th scope="col" i18n="@@myHomework.col.submitted">Submitted</th>
+              <th scope="col" i18n="@@myHomework.col.status">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of visible(); track row.id) {
+              <tr>
+                <td>{{ row.title }}</td>
+                <td>{{ row.courseName }}</td>
+                <td>{{ row.dueAt | localDate: 'dateTime' }}</td>
+                <td>{{ row.submitted }} / {{ row.total }}</td>
+                <td>{{ statusLabel(statusOf(row)) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    } @else {
+      <app-loading-state />
+    }
+  </mat-card-content>
+</mat-card>
