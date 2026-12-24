@@ -19,6 +19,8 @@ import { ToastService } from '../../shared/services/toast.service';
 import {
   AdmissionEnquiryDto,
   AdmissionsClient,
+  StaffProfileListItemDto,
+  StaffProfilesClient,
   ClassLevel,
   ApproveAndEnrolEnquiryCommand,
   ChangeEnquiryStatusCommand,
@@ -169,11 +171,15 @@ export class AdmissionsPage implements OnInit {
   /** The open detail as a list, so the detail component is rebuilt for each enquiry picked. */
   protected readonly selectedList = computed(() => (this.selected() ? [this.selected()!] : []));
 
+  protected readonly staff = signal<readonly StaffProfileListItemDto[]>([]);
+  private readonly staffClient = inject(StaffProfilesClient);
+
   /** The filters of the enquiries table (EDP-28). Every filter is optional, and the server applies them together. */
   protected readonly filterForm = inject(FormBuilder).nonNullable.group({
     level: ['' as ClassLevel | ''],
     status: ['' as EnquiryStatus | ''],
     channel: ['' as EnquiryChannel | ''],
+    officer: [''],
     from: [''],
     to: [''],
   });
@@ -198,6 +204,7 @@ export class AdmissionsPage implements OnInit {
     { key: 'phone', header: $localize`:@@admissions.colPhone:Phone`, valueFn: (r) => r.phone },
     { key: 'channel', header: $localize`:@@admissions.colChannel:Channel`, valueFn: (r) => r.channel },
     { key: 'status', header: $localize`:@@admissions.colStatus:Status`, valueFn: (r) => r.status },
+    { key: 'officer', header: $localize`:@@admissions.colOfficer:Officer`, valueFn: (r) => r.enquiry.assignedOfficerName ?? '' },
     { key: 'next', header: $localize`:@@admissions.colNextFollowUp:Next follow-up`, sortable: false, cell: this.nextCell() },
     { key: 'detail', header: $localize`:@@admissions.colDetail:Details`, sortable: false, cell: this.detailCell() },
     { key: 'offer', header: $localize`:@@admissions.colOffer:Offer letter`, sortable: false, cell: this.offerCell() },
@@ -219,6 +226,7 @@ export class AdmissionsPage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadStaff();
     this.load();
   }
 
@@ -254,6 +262,17 @@ export class AdmissionsPage implements OnInit {
     this.loadEnquiries();
   }
 
+  /**
+   * The staff the officer filter and the officer picker offer (EDP-28). Without the Staff right the list stays empty,
+   * so those controls show no names; the enquiries themselves still load.
+   */
+  protected loadStaff(): void {
+    this.staffClient.getStaffProfiles(null, undefined).subscribe({
+      next: (list) => this.staff.set(list),
+      error: () => this.staff.set([]),
+    });
+  }
+
   /** Loads the enquiries the filters choose. An empty filter is not sent. */
   protected loadEnquiries(): void {
     const value = this.filterForm.getRawValue();
@@ -264,7 +283,7 @@ export class AdmissionsPage implements OnInit {
       return;
     }
     this.client
-      .getEnquiries(undefined, undefined, value.level || undefined, value.status || undefined, value.channel || undefined, from, to)
+      .getEnquiries(undefined, undefined, value.level || undefined, value.status || undefined, value.channel || undefined, value.officer || undefined, from, to)
       .subscribe({
         next: (list) => this.enquiries.set(list),
         error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
@@ -272,7 +291,7 @@ export class AdmissionsPage implements OnInit {
   }
 
   protected clearFilters(): void {
-    this.filterForm.reset({ level: '', status: '', channel: '', from: '', to: '' });
+    this.filterForm.reset({ level: '', status: '', channel: '', officer: '', from: '', to: '' });
     this.loadEnquiries();
   }
 

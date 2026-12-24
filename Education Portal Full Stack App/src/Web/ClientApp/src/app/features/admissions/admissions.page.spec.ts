@@ -43,6 +43,8 @@ const setup = () => {
 const setupWithEnquiry = () => {
   const setupResult = setup();
   setupResult.fixture.detectChanges();
+  setupResult.http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+  setupResult.http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
   setupResult.http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
   return setupResult;
 };
@@ -78,12 +80,14 @@ describe('AdmissionsPage', () => {
   it('lists the enquiries the server returns for the campus', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
+    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
 
     // The generated client reads the response as a blob, so the rows arrive after a few ticks.
     await vi.waitFor(async () => {
       await fixture.whenStable();
       fixture.detectChanges();
+      http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
       expect(fixture.nativeElement.textContent).toContain('Ali Khan');
       expect(fixture.nativeElement.textContent).toContain('Sara Khan');
     });
@@ -93,15 +97,18 @@ describe('AdmissionsPage', () => {
   it('shows a wrong phone number before any request is sent', () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
+    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
 
     fixture.componentInstance['startAdd']();
     fixture.detectChanges();
+    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
     const form = fixture.componentInstance['form'];
     form.patchValue({ childName: 'Ali', parentName: 'Sara', phone: '12ab' });
     form.controls.phone.markAsTouched();
     fixture.componentInstance['save']();
     fixture.detectChanges();
+    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
 
     expect(form.controls.phone.hasError('phone')).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('A phone number has 7 to 15 digits');
@@ -112,6 +119,7 @@ describe('AdmissionsPage', () => {
   it('records a phone enquiry on the selected campus', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
+    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
 
     fixture.componentInstance['startAdd']();
@@ -157,6 +165,7 @@ describe('AdmissionsPage', () => {
   it('lists the provisional children of the campus with their deadline and status', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
+    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
     http.expectOne((r) => r.url.startsWith('/api/Admissions/provisional')).flush(
       json([{ enrolmentId: 'en-1', studentId: 'st-1', studentName: 'Ali Khan', academicYear: '2026-27', provisionalUntil: '2099-01-31', isOverdue: false }]),
@@ -264,11 +273,13 @@ describe('AdmissionsPage', () => {
   it('saves the offer letter of an enrolled child as a PDF', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
+    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([{ ...enquiry, status: EnquiryStatus.Enrolled }]));
     // The generated client reads the response as a blob, so the row and its button arrive after a few ticks.
     let button: HTMLButtonElement | undefined;
     await vi.waitFor(() => {
       fixture.detectChanges();
+      http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
       button = offerLetterButton(fixture.nativeElement as HTMLElement);
       expect(button).toBeDefined();
     });
@@ -287,11 +298,12 @@ describe('AdmissionsPage', () => {
   });
 
   it('does not offer an offer letter for an enquiry that is not enrolled', async () => {
-    const { fixture } = setupWithEnquiry();
+    const { fixture, http } = setupWithEnquiry();
 
     // Wait until the row is drawn, so the check below means the row has no button.
     await vi.waitFor(() => {
       fixture.detectChanges();
+      http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
       expect(fixture.nativeElement.textContent).toContain('Ali Khan');
     });
     expect(offerLetterButton(fixture.nativeElement as HTMLElement)).toBeUndefined();
@@ -323,6 +335,7 @@ describe('AdmissionsPage', () => {
     });
     req.flush(null, { status: 204, statusText: 'No Content' });
     // The page reloads the list after a successful close.
+    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
     verifyAll(http);
   });
@@ -336,6 +349,7 @@ describe('AdmissionsPage', () => {
     page.filterForm.patchValue({ from: '2026-12-20', to: '2026-12-10' });
     page.loadEnquiries();
     fixture.detectChanges();
+    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
 
     expect(page.rangeInvalid()).toBe(true);
     expect(http.match((r) => r.url.startsWith('/api/Admissions/enquiries'))).toHaveLength(0);
