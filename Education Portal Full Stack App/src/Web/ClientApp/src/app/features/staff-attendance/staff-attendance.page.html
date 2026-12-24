@@ -5,6 +5,7 @@
     <mat-form-field>
       <mat-label i18n="@@staffAttendance.view.campus">Campus</mat-label>
       <mat-select formControlName="campusId">
+        <mat-option value="" i18n="@@staffAttendance.campus.all">All campuses</mat-option>
         @for (c of campusList(); track c.id) {
           <mat-option [value]="c.id">{{ c.name }}</mat-option>
         }
