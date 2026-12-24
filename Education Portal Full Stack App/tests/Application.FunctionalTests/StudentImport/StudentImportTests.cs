@@ -2,6 +2,9 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Households.Commands.CreateHousehold;
+using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
+using EducationPortal.Application.Households.Common;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
@@ -12,6 +15,7 @@ using EducationPortal.Application.StudentImport.Queries.GetStudentImportBatches;
 using EducationPortal.Application.StudentImport.Queries.GetStudentImportErrorReport;
 using EducationPortal.Application.StudentImport.Queries.GetStudentImportTemplate;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
 using ClosedXML.Excel;
@@ -286,6 +290,49 @@ public class StudentImportTests : TestBase
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StudentImportBatchDto>>(new GetStudentImportBatchesQuery { CampusId = campus }));
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<byte[]>(new GetStudentImportErrorReportQuery { BatchId = Guid.NewGuid() }));
+    }
+
+    [Test]
+    public async Task ShouldLinkAnImportedStudentToASiblingsHouseholdWhenThePhoneMatches()
+    {
+        var school = await SetUpSchoolAsync("Import Sibling", "import-sibling.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand
+        {
+            CampusId = campus,
+            Content = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan")),
+        });
+        var ali = await PublicIdOfAsync("Ali");
+        var household = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-IMP1" });
+        await TestApp.SendAsync(new LinkStudentToHouseholdCommand { HouseholdId = household, StudentId = ali, Reason = "Siblings" });
+
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand
+        {
+            CampusId = campus,
+            Content = TestWorkbook.Create(TestWorkbook.ValidRow("Sara", "Khan")),
+        });
+
+        var sara = await PublicIdOfAsync("Sara");
+        var linked = await HouseholdLinkOfAsync(school.Id, sara);
+        linked.HouseholdId.ShouldNotBeNull();
+        linked.HouseholdLinkReason.ShouldBe(SiblingHouseholdFinder.AutoLinkReason);
+    }
+
+    private static async Task<Guid> PublicIdOfAsync(string firstName)
+    {
+        var directory = await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery());
+        return directory.Single(s => s.FirstName == firstName).Id;
+    }
+
+    private static async Task<StudentProfile> HouseholdLinkOfAsync(int schoolId, Guid studentPublicId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId, isMaster: false));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var person = await context.UserDetails.AsNoTracking().SingleAsync(u => u.PublicId == studentPublicId);
+        return await context.StudentProfiles.AsNoTracking().SingleAsync(s => s.UserDetailsId == person.Id);
     }
 
     private static async Task SwitchModuleAsync(ModuleCode code, bool active)
