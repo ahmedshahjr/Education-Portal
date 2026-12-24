@@ -45,10 +45,10 @@ public class AttendanceRegistersController(
 
     [HttpGet]
     [EndpointSummary("List the saved registers")]
-    [EndpointDescription("Lists the saved registers, newest first, with the counts and the attendance percentage. Optionally for one section and a date range. Needs the Attendance module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<AttendanceRegisterSummaryDto>>> GetAttendanceRegisters(Guid? sectionId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
+    [EndpointDescription("Lists the saved registers, newest first, with the counts and the attendance percentage. Optionally for one section, a date range and the lock state. Needs the Attendance module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<AttendanceRegisterSummaryDto>>> GetAttendanceRegisters(Guid? sectionId, DateOnly? from, DateOnly? to, bool? locked, CancellationToken cancellationToken)
     {
-        var query = new GetAttendanceRegistersQuery { SectionId = sectionId, From = from, To = to };
+        var query = new GetAttendanceRegistersQuery { SectionId = sectionId, From = from, To = to, Locked = locked };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getRegisters.Handle(query, cancellationToken));
     }

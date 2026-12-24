@@ -211,6 +211,14 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     <h2 class="mm-ac__heading" i18n="@@attendance.historyHeading">Saved registers</h2>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@attendance.colLockState">State</mat-label>
+      <mat-select [value]="historyLocked() === null ? 'all' : historyLocked() ? 'locked' : 'open'" (selectionChange)="setHistoryLocked($event.value)">
+        <mat-option value="all" i18n="@@attendance.filterAllRegisters">All registers</mat-option>
+        <mat-option value="locked" i18n="@@attendance.stateLocked">Locked</mat-option>
+        <mat-option value="open" i18n="@@attendance.stateOpen">Open</mat-option>
+      </mat-select>
+    </mat-form-field>
     <app-data-table
       [data]="history() ?? []"
       [columns]="historyColumns"

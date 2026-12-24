@@ -146,9 +146,19 @@ export class AttendanceRegisterPage implements OnInit {
     { key: 'by', header: $localize`:@@attendance.colChangedBy:Changed by`, valueFn: (c) => c.changedBy ?? '' },
   ];
 
+  /** The lock filter of the saved registers: null shows both, true only locked, false only open. */
+  protected readonly historyLocked = signal<boolean | null>(null);
+
+  protected setHistoryLocked(value: string): void {
+    this.historyLocked.set(value === 'all' ? null : value === 'locked');
+    this.loadHistory();
+  }
+
   protected readonly historyColumns: DataTableColumn<AttendanceRegisterSummaryDto>[] = [
     { key: 'date', header: $localize`:@@attendance.colDate:Date`, valueFn: (r) => dateKey(fromApiDate(r.date)) },
     { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (r) => r.sectionName },
+    { key: 'state', header: $localize`:@@attendance.colLockState:State`, valueFn: (r) => (r.locked ? $localize`:@@attendance.stateLocked:Locked` : $localize`:@@attendance.stateOpen:Open`) },
+    { key: 'markedBy', header: $localize`:@@attendance.colMarkedBy:Marked by`, valueFn: (r) => r.markedBy ?? '' },
     { key: 'present', header: $localize`:@@attendance.statusPresent:Present`, valueFn: (r) => r.counts.present },
     { key: 'absent', header: $localize`:@@attendance.statusAbsent:Absent`, valueFn: (r) => r.counts.absent },
     { key: 'late', header: $localize`:@@attendance.statusLate:Late`, valueFn: (r) => r.counts.late },
@@ -324,7 +334,7 @@ export class AttendanceRegisterPage implements OnInit {
   /** The saved registers and the correction log of the section, shown under the roll. */
   private loadHistory(): void {
     const sectionId = this.form.getRawValue().sectionId ?? '';
-    this.api.listRegisters(sectionId, null, null).subscribe({
+    this.api.listRegisters(sectionId, null, null, this.historyLocked()).subscribe({
       next: (rows) => this.history.set(rows),
       error: () => this.history.set([]),
     });

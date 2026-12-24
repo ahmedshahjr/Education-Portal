@@ -289,6 +289,33 @@ describe('AttendanceRegisterPage', () => {
     expect(text.split('(on approved leave)')).toHaveLength(2);
   });
 
+  it('lists each saved register with its state and who marked it', async () => {
+    const ctx = await render();
+    ctx.host.form.setValue({ sectionId: SECTION, date: todayKey() });
+    ctx.fixture.detectChanges();
+    button(ctx.element, 'Open register').click();
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET').flush(dailyRegister());
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([
+      {
+        registerId: 'reg-1',
+        sectionId: SECTION,
+        sectionName: 'Grade 5 - A',
+        campusId: CAMPUS,
+        date: todayKey(),
+        counts: { present: 2, absent: 0, late: 0, excused: 0, halfDay: 0, percentage: 100 },
+        locked: true,
+        markedBy: 'Hina Khan',
+      },
+    ]);
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Marked by');
+    });
+    const text = ctx.element.textContent ?? '';
+    expect(text).toContain('Hina Khan');
+    expect(text).toContain('Locked');
+  });
+
   it('shows the lock history with the reason of each unlock', async () => {
     const ctx = await render();
     await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));

@@ -42,4 +42,6 @@ public sealed record AttendanceRegisterSummaryDto(
     string SectionName,
     Guid CampusId,
     DateOnly Date,
-    AttendanceCountsDto Counts);
+    AttendanceCountsDto Counts,
+    bool Locked = false,
+    string? MarkedBy = null);
