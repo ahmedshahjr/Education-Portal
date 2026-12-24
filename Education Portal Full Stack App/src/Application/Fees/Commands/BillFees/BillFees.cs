@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -6,6 +6,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Communication.Common;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Fees.Common;
+using EducationPortal.Application.Transport.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation.Results;
@@ -77,7 +78,8 @@ public class BillFeesCommandHandler
             where s.CampusId == campusId && s.AcademicYear == year && h.IsActive
             select new { s.Id, s.FeeHeadId, s.Level, s.Amount, s.DueDay, s.SiblingDiscountPercent, s.LateFeePerDay, s.LateFeeCap })
             .ToListAsync(cancellationToken);
-        if (schedules.Count == 0)
+        var seatCharges = await TransportSeatCharges.ForPeriodAsync(_context, campusId, periodStart, periodStart.AddMonths(1).AddDays(-1), cancellationToken);
+        if (schedules.Count == 0 && seatCharges.Count == 0)
         {
             return new BillFeesResult(0, 0);
         }
@@ -114,7 +116,8 @@ public class BillFeesCommandHandler
         var created = 0;
         var skipped = 0;
         var issued = new List<FeeInvoice>();
-        var dueDay = schedules.Min(s => s.DueDay);
+        var dueDay = schedules.Count > 0 ? schedules.Min(s => s.DueDay) : TransportSeatCharges.DefaultDueDay;
+        var transportFeeHeadId = seatCharges.Count > 0 ? await TransportSeatCharges.EnsureFeeHeadAsync(_context, schoolId, cancellationToken) : 0;
         var dueDate = new DateOnly(periodStart.Year, periodStart.Month, dueDay);
         var decimals = currency.CurrencyDecimals;
 
@@ -127,7 +130,8 @@ public class BillFeesCommandHandler
             }
 
             var mine = schedules.Where(s => ClassLevelMatch.Matches(student.ClassApplied, s.Level)).ToList();
-            if (mine.Count == 0)
+            seatCharges.TryGetValue(student.UserDetailsId, out var seatFee);
+            if (mine.Count == 0 && seatFee <= 0m)
             {
                 continue;
             }
@@ -154,6 +158,12 @@ public class BillFeesCommandHandler
                 }
 
                 lines.Add(FeeInvoiceLine.Create(schoolId, 0, s.FeeHeadId, s.Amount, discount, s.LateFeePerDay, s.LateFeeCap));
+            }
+
+            // The student's transport seat, billed at its stop's monthly fee (EDP-71).
+            if (seatFee > 0m)
+            {
+                lines.Add(FeeInvoiceLine.Create(schoolId, 0, transportFeeHeadId, seatFee, 0m, 0m, 0m));
             }
 
             var number = $"INV-{Guid.NewGuid():N}"[..FeeInvoice.NumberMaxLength].ToUpperInvariant();
