@@ -1968,22 +1968,44 @@
       <FileName>Enums\OutPassStatus.cs</FileName>
     </TypeIdentifier>
   </Enum>
+<<<<<<< HEAD
+  <Enum Name="EducationPortal.Domain.Enums.HostelBedEndReason" Collapsed="true">
+    <Position X="0.5" Y="186.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+=======
   <Class Name="EducationPortal.Domain.Leave.LeaveDayBreakdown" Collapsed="true">
     <Position X="0.5" Y="186.75" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Leave\LeaveDayBreakdown.cs</FileName>
+      <FileName>Enums\HostelBedEndReason.cs</FileName>
     </TypeIdentifier>
   </Class>
   <Enum Name="EducationPortal.Domain.Enums.HostelBedEndReason" Collapsed="true">
     <Position X="0.5" Y="189.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+>>>>>>> origin/development
       <FileName>Enums\HostelBedEndReason.cs</FileName>
     </TypeIdentifier>
   </Enum>
+<<<<<<< HEAD
+  <Class Name="EducationPortal.Domain.Leave.LeaveDayBreakdown" Collapsed="true">
+    <Position X="0.5" Y="191.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Leave\LeaveDayBreakdown.cs</FileName>
+=======
   <Class Name="EducationPortal.Domain.Entities.HostelRollCallEntry" Collapsed="true">
     <Position X="0.5" Y="191.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\HostelRollCallEntry.cs</FileName>
+>>>>>>> origin/development
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.HostelRollCallEntry" Collapsed="true">
+    <Position X="0.5" Y="194.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Entities\HostelRollCallEntry.cs</FileName>

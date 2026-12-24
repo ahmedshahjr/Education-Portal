@@ -17,7 +17,7 @@ namespace EducationPortal.Application.Fees.Commands.BillFees;
 
 /// <summary>
 /// Bulk billing for one campus and one billing period (EDP-41). Each active student of the campus gets one invoice per period
-/// with one line per fee schedule of its grade, the transport seat (EDP-71) and the hostel boarding charge of its room. The sibling discount (rank 2 and later in the household) and the approved concessions
+/// with one line per fee schedule of its grade, the transport seat (EDP-71), the hostel boarding charge of its room and the hostel meal charge of its building. The sibling discount (rank 2 and later in the household) and the approved concessions
 /// valid in the period (EDP-40) are applied. A concession applies only to the fee heads it names, or to every head when it names none. Idempotent: a student who already has an invoice for the
 /// period and year is skipped. Needs the Fees module with the Create right on the campus and an open FeesBilling period.
 /// </summary>
@@ -81,7 +81,8 @@ public class BillFeesCommandHandler
             .ToListAsync(cancellationToken);
         var seatCharges = await TransportSeatCharges.ForPeriodAsync(_context, campusId, periodStart, periodStart.AddMonths(1).AddDays(-1), cancellationToken);
         var boardingCharges = await HostelBoardingCharges.ForPeriodAsync(_context, campusId, periodStart, periodStart.AddMonths(1).AddDays(-1), cancellationToken);
-        if (schedules.Count == 0 && seatCharges.Count == 0 && boardingCharges.Count == 0)
+        var mealCharges = await HostelMealCharges.ForPeriodAsync(_context, campusId, periodStart, periodStart.AddMonths(1).AddDays(-1), cancellationToken);
+        if (schedules.Count == 0 && seatCharges.Count == 0 && boardingCharges.Count == 0 && mealCharges.Count == 0)
         {
             return new BillFeesResult(0, 0);
         }
@@ -121,6 +122,7 @@ public class BillFeesCommandHandler
         var dueDay = schedules.Count > 0 ? schedules.Min(s => s.DueDay) : TransportSeatCharges.DefaultDueDay;
         var transportFeeHeadId = seatCharges.Count > 0 ? await TransportSeatCharges.EnsureFeeHeadAsync(_context, schoolId, cancellationToken) : 0;
         var hostelFeeHeadId = boardingCharges.Count > 0 ? await HostelBoardingCharges.EnsureFeeHeadAsync(_context, schoolId, cancellationToken) : 0;
+        var mealFeeHeadId = mealCharges.Count > 0 ? await HostelMealCharges.EnsureFeeHeadAsync(_context, schoolId, cancellationToken) : 0;
         var dueDate = new DateOnly(periodStart.Year, periodStart.Month, dueDay);
         var decimals = currency.CurrencyDecimals;
 
@@ -135,7 +137,8 @@ public class BillFeesCommandHandler
             var mine = schedules.Where(s => ClassLevelMatch.Matches(student.ClassApplied, s.Level)).ToList();
             seatCharges.TryGetValue(student.UserDetailsId, out var seatFee);
             boardingCharges.TryGetValue(student.UserDetailsId, out var boardingFee);
-            if (mine.Count == 0 && seatFee <= 0m && boardingFee <= 0m)
+            mealCharges.TryGetValue(student.UserDetailsId, out var mealFee);
+            if (mine.Count == 0 && seatFee <= 0m && boardingFee <= 0m && mealFee <= 0m)
             {
                 continue;
             }
@@ -174,6 +177,12 @@ public class BillFeesCommandHandler
             if (boardingFee > 0m)
             {
                 lines.Add(FeeInvoiceLine.Create(schoolId, 0, hostelFeeHeadId, boardingFee, 0m, 0m, 0m));
+            }
+
+            // The student's meals at the hostel, at their building's monthly mess rate (EDP-72).
+            if (mealFee > 0m)
+            {
+                lines.Add(FeeInvoiceLine.Create(schoolId, 0, mealFeeHeadId, mealFee, 0m, 0m, 0m));
             }
 
             var number = $"INV-{Guid.NewGuid():N}"[..FeeInvoice.NumberMaxLength].ToUpperInvariant();
