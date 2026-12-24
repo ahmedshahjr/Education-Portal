@@ -130,6 +130,38 @@ describe('TransportRoutePage (integration)', () => {
     });
   });
 
+  it('logs a boarding for a seat and lists it for the day', async () => {
+    const seat = {
+      id: '0190f3a0-0000-7000-8000-000000000050',
+      studentId: '0190f3a0-0000-7000-8000-000000000051',
+      studentName: 'Amna Nadeem',
+      stopId: '0190f3a0-0000-7000-8000-000000000041',
+      stopName: 'North gate',
+      startedOn: '2026-12-01',
+    };
+    const { fixture, element } = await render(detail, 200, [seat]);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.method === 'GET' && r.url.startsWith(`/api/Transport/routes/${ROUTE}/boardings`)).flush(blob([]));
+
+    const board = Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Board');
+    board?.click();
+
+    const post = http.expectOne(r => r.method === 'POST' && r.url === `/api/Transport/routes/${ROUTE}/boardings`);
+    expect(JSON.parse(post.request.body as string)).toMatchObject({ allocationId: seat.id, kind: 'Boarded' });
+    post.flush(blob('0190f3a0-0000-7000-8000-000000000060'));
+    // The reply is read asynchronously, so the list is asked for a little later.
+    await vi.waitFor(() =>
+      http.expectOne(r => r.method === 'GET' && r.url.startsWith(`/api/Transport/routes/${ROUTE}/boardings`)).flush(
+        blob([{ id: '0190f3a0-0000-7000-8000-000000000060', allocationId: seat.id, studentName: 'Amna Nadeem', kind: 'Boarded', recordedAt: '2026-12-24T07:12:00Z' }]),
+      ),
+    );
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Got on');
+      expect(element.textContent).toContain('Amna Nadeem');
+    });
+  });
+
   it('trims the server seconds from a pickup time', () => {
     expect(pickupTimeText('07:10:00')).toBe('07:10');
   });
