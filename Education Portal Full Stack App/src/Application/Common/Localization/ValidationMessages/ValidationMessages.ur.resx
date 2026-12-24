@@ -1081,6 +1081,9 @@
   <data name="ProvisionalDeadlineInPast" xml:space="preserve">
     <value>عارضی آخری تاریخ مستقبل کی تاریخ ہونی چاہیے۔</value>
   </data>
+  <data name="StaffAttendanceRangeTooLong" xml:space="preserve">
+    <value>مدت زیادہ سے زیادہ 62 دن ہو سکتی ہے۔</value>
+  </data>
   <data name="HostelStudentNotBoarding" xml:space="preserve">
     <value>اجازت نامہ صرف بورڈنگ کے طالب علم کے لیے بن سکتا ہے۔</value>
   </data>
@@ -1092,5 +1095,11 @@
   </data>
   <data name="HostelOutPassNotAuthorized" xml:space="preserve">
     <value>صرف منظور شدہ اجازت نامہ بند کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="TextMustNotBeBlank" xml:space="preserve">
+    <value>کچھ متن لکھیں، صرف خالی جگہ نہیں۔</value>
+  </data>
+  <data name="DateRequired" xml:space="preserve">
+    <value>تاریخ لکھیں۔</value>
   </data>
 </root>

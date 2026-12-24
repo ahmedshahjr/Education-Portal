@@ -434,6 +434,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/hostel/hostel.page').then((m) => m.HostelPage),
       },
       {
+        path: 'hostel/out-passes',
+        canActivate: [moduleGuard(MODULE_CODES.hostel), rightsGuard(MODULE_CODES.hostel, AccessRight.View)],
+        loadComponent: () => import('./features/hostel/hostel-out-passes.page').then((m) => m.HostelOutPassesPage),
+      },
+      {
         path: 'transport/routes/:routeId',
         canActivate: [moduleGuard(MODULE_CODES.transport), rightsGuard(MODULE_CODES.transport, AccessRight.View)],
         loadComponent: () => import('./features/transport/transport-route.page').then((m) => m.TransportRoutePage),

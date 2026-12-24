@@ -1,6 +1,7 @@
 using Ardalis.GuardClauses;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Hostel.Common;
@@ -11,8 +12,19 @@ namespace EducationPortal.Application.Hostel.Common;
 /// </summary>
 public static class HostelOutPassGuards
 {
-    /// <summary>Refuses unless the guardian's link to the student in this school allows collecting them.</summary>
-    public static async Task EnsureGuardianMayCollectAsync(IApplicationDbContext context, int schoolId, int studentUserDetailsId, int guardianUserDetailsId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Refuses unless the guardian's link to the student in this school allows collecting them. A refusal is recorded in the security
+    /// audit first (SEC-LOG-03), against the given target, then the request fails with 403.
+    /// </summary>
+    public static async Task EnsureGuardianMayCollectAsync(
+        IApplicationDbContext context,
+        ISecurityAuditLog auditLog,
+        int schoolId,
+        int studentUserDetailsId,
+        int guardianUserDetailsId,
+        string targetType,
+        Guid targetId,
+        CancellationToken cancellationToken)
     {
         var mayCollect = await context.ParentStudents.AsNoTracking().AnyAsync(
             p => p.SchoolId == schoolId
@@ -22,6 +34,11 @@ public static class HostelOutPassGuards
             cancellationToken);
         if (!mayCollect)
         {
+            await auditLog.WriteAsync(
+                SecurityAuditEventType.HostelOutPassRefused,
+                SecurityAuditOutcome.Failure,
+                targetType: targetType,
+                targetId: targetId.ToString());
             throw new ForbiddenAccessException();
         }
     }

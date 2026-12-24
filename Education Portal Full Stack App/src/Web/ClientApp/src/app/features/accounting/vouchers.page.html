@@ -46,6 +46,9 @@
       <mat-form-field class="vouchers-page__narration">
         <mat-label i18n="@@vouchers.narration">Narration</mat-label>
         <input matInput formControlName="narration" maxlength="250" />
+        @if (form.controls.narration.hasError('required') || form.controls.narration.hasError('pattern')) {
+          <mat-error i18n="@@vouchers.narrationBlank">Enter a narration.</mat-error>
+        }
       </mat-form-field>
 
       <div formArrayName="lines" class="vouchers-page__lines">

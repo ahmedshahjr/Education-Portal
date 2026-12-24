@@ -1,10 +1,13 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
+using EducationPortal.Application.HrPayroll.Commands.CancelLeave;
 using EducationPortal.Application.HrPayroll.Commands.DecideLeave;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.HrPayroll.Commands.SetLeaveAllowance;
+using EducationPortal.Application.HrPayroll.Queries.GetLeaveApplicationDetail;
 using EducationPortal.Application.HrPayroll.Queries.GetLeaveApplications;
 using EducationPortal.Application.HrPayroll.Queries.GetLeaveBalance;
+using EducationPortal.Application.HrPayroll.Queries.GetMyLeaveApplications;
 using EducationPortal.Application.HrPayroll.Queries.GetMyLeaveBalance;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
@@ -18,16 +21,19 @@ public class LeaveController(
     GetLeaveApplicationsQueryHandler getLeave,
     ApplyLeaveCommandHandler applyLeave,
     DecideLeaveCommandHandler decideLeave,
+    CancelLeaveCommandHandler cancelLeave,
+    GetLeaveApplicationDetailQueryHandler getDetail,
     GetLeaveBalanceQueryHandler getBalance,
     GetMyLeaveBalanceQueryHandler getMyBalance,
+    GetMyLeaveApplicationsQueryHandler getMyApplications,
     SetLeaveAllowanceCommandHandler setAllowance) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the leave applications of a campus")]
-    [EndpointDescription("Returns the leave applications of one campus, newest first, optionally only one status. Needs the HR and payroll module.")]
-    public async Task<ActionResult<IReadOnlyList<LeaveApplicationDto>>> GetLeave(Guid? schoolId, Guid campusId, LeaveStatus? status, CancellationToken cancellationToken)
+    [EndpointDescription("Returns the leave applications of one campus, newest first, optionally filtered by status, leave type, track and the dates the leave overlaps. Needs the HR and payroll module.")]
+    public async Task<ActionResult<IReadOnlyList<LeaveApplicationDto>>> GetLeave(Guid? schoolId, Guid campusId, LeaveStatus? status, LeaveType? type, StaffTrack? track, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
     {
-        var query = new GetLeaveApplicationsQuery { SchoolId = schoolId, CampusId = campusId, Status = status };
+        var query = new GetLeaveApplicationsQuery { SchoolId = schoolId, CampusId = campusId, Status = status, Type = type, Track = track, From = from, To = to };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getLeave.Handle(query, cancellationToken));
     }
@@ -41,6 +47,28 @@ public class LeaveController(
         var request = command with { SchoolId = schoolId };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await applyLeave.Handle(request, cancellationToken));
+    }
+
+    [HttpGet("{id:guid}")]
+    [EndpointSummary("Read one leave application with its day breakdown")]
+    [EndpointDescription("Returns the leave with how its calendar days split into weekend, holiday and sandwiched days, and its decision and cancellation reasons. Needs the View right on HR and payroll.")]
+    public async Task<ActionResult<LeaveApplicationDetailDto>> GetLeaveDetail(Guid id, Guid? schoolId, CancellationToken cancellationToken)
+    {
+        var query = new GetLeaveApplicationDetailQuery { SchoolId = schoolId, LeaveId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getDetail.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/cancel")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Cancel an approved leave with a reason")]
+    [EndpointDescription("Cancels an approved leave; the reason is required. Needs the Approve right on HR and payroll for the leave's campus, and the leave's days must be open in the data lock.")]
+    public async Task<IActionResult> CancelLeave(Guid id, Guid? schoolId, CancelLeaveCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, LeaveId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await cancelLeave.Handle(request, cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("{id:guid}/decision")]
@@ -84,5 +112,15 @@ public class LeaveController(
         var query = new GetMyLeaveBalanceQuery { Year = year };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyBalance.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("my-applications")]
+    [EndpointSummary("Read my own leave applications")]
+    [EndpointDescription("Returns the signed-in person's own leave applications, newest first. Needs the HR and payroll module.")]
+    public async Task<ActionResult<IReadOnlyList<LeaveApplicationDto>>> GetMyApplications(CancellationToken cancellationToken)
+    {
+        var query = new GetMyLeaveApplicationsQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyApplications.Handle(query, cancellationToken));
     }
 }

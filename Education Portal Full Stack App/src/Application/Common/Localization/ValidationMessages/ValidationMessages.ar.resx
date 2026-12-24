@@ -1081,6 +1081,9 @@
   <data name="ProvisionalDeadlineInPast" xml:space="preserve">
     <value>يجب أن يكون الموعد النهائي المؤقت تاريخًا مستقبلاً.</value>
   </data>
+  <data name="StaffAttendanceRangeTooLong" xml:space="preserve">
+    <value>يجب ألا تتجاوز الفترة 62 يومًا.</value>
+  </data>
   <data name="HostelStudentNotBoarding" xml:space="preserve">
     <value>لا يمكن إصدار إذن خروج إلا للطالب المقيم في السكن.</value>
   </data>
@@ -1092,5 +1095,11 @@
   </data>
   <data name="HostelOutPassNotAuthorized" xml:space="preserve">
     <value>لا يمكن إغلاق إلا إذن خروج تمت الموافقة عليه.</value>
+  </data>
+  <data name="TextMustNotBeBlank" xml:space="preserve">
+    <value>أدخل نصاً، لا مسافات فقط.</value>
+  </data>
+  <data name="DateRequired" xml:space="preserve">
+    <value>أدخل تاريخاً.</value>
   </data>
 </root>

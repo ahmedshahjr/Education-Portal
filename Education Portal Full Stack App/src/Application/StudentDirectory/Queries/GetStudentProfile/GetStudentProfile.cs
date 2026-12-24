@@ -80,20 +80,32 @@ public class GetStudentProfileQueryHandler
             throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
         }
 
-        var enrolments = await _context.Enrolments
+        // Every enrolment of the student, so a promotion can name the class it came from. Only the rows on campuses the
+        // user may view are returned, and a previous class on another campus is left out.
+        var all = await _context.Enrolments
             .AsNoTracking()
             .Where(e => e.SchoolId == schoolId && e.StudentUserDetailsId == row.UserDetailsId)
-            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { o.Id, o.CampusId, o.Level, o.AcademicYear, o.PublicId })
-            .Join(_context.Campuses, x => x.CampusId, c => c.Id, (x, c) => new { x.Id, x.PublicId, x.Level, x.AcademicYear, CampusPublicId = c.PublicId, x.CampusId })
-            .Where(x => allowed == null || allowed.Contains(x.CampusId))
-            .OrderByDescending(x => x.AcademicYear)
-            .Select(x => new StudentEnrolmentDto(x.PublicId, x.CampusPublicId, x.Level, x.AcademicYear))
+            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { EnrolmentId = e.Id, e.PreviousEnrolmentId, e.Status, o.CampusId, o.Level, o.AcademicYear, o.PublicId })
+            .Join(_context.Campuses, x => x.CampusId, c => c.Id, (x, c) => new { x.EnrolmentId, x.PreviousEnrolmentId, x.Status, x.CampusId, x.Level, x.AcademicYear, x.PublicId, CampusPublicId = c.PublicId })
             .ToListAsync(cancellationToken);
 
-        if (enrolments.Count == 0 && allowed != null)
+        var visible = all.Where(x => allowed == null || allowed.Contains(x.CampusId)).ToList();
+        if (visible.Count == 0 && allowed != null)
         {
             throw new NotFoundException(request.Id.ToString(), nameof(StudentProfile));
         }
+
+        var byId = all.ToDictionary(x => x.EnrolmentId);
+        var enrolments = visible
+            .OrderByDescending(x => x.AcademicYear)
+            .Select(x =>
+            {
+                var previous = x.PreviousEnrolmentId is { } previousId && byId.TryGetValue(previousId, out var earlier) && (allowed == null || allowed.Contains(earlier.CampusId))
+                    ? earlier
+                    : null;
+                return new StudentEnrolmentDto(x.PublicId, x.CampusPublicId, x.Level, x.AcademicYear, x.Status, previous?.Level, previous?.AcademicYear);
+            })
+            .ToList();
 
         var householdCode = row.HouseholdId is { } householdId
             ? await _context.Households.AsNoTracking().Where(h => h.Id == householdId).Select(h => h.Code).FirstOrDefaultAsync(cancellationToken)
@@ -122,6 +134,36 @@ public class GetStudentProfileQueryHandler
             .Select(c => new StudentStatusHistoryDto(c.From, c.To, c.Reason, c.EffectiveDate))
             .ToListAsync(cancellationToken);
 
+        // The documents of the admission that enrolled this student (EDP-30): the school's checklist, each marked with the day the
+        // enquiry received it, or missing. A student who was not admitted through an enquiry has none.
+        var enquiryId = await _context.AdmissionEnquiries
+            .AsNoTracking()
+            .Where(e => e.SchoolId == schoolId && e.EnrolledUserDetailsId == row.UserDetailsId)
+            .Select(e => (int?)e.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        var documents = new List<StudentDocumentDto>();
+        if (enquiryId is { } admittedFrom)
+        {
+            var checklist = await _context.SchoolDocuments
+                .AsNoTracking()
+                .Where(d => d.SchoolId == schoolId)
+                .OrderByDescending(d => d.IsCritical)
+                .ThenBy(d => d.Name)
+                .Select(d => new { d.Id, d.Name, d.IsCritical })
+                .ToListAsync(cancellationToken);
+            var received = (await _context.EnquiryDocuments
+                .AsNoTracking()
+                .Where(r => r.SchoolId == schoolId && r.EnquiryId == admittedFrom)
+                .Select(r => new { r.SchoolDocumentId, r.ReceivedAt })
+                .ToListAsync(cancellationToken))
+                .GroupBy(r => r.SchoolDocumentId)
+                .ToDictionary(g => g.Key, g => (DateTimeOffset?)g.Min(r => r.ReceivedAt));
+            documents.AddRange(checklist.Select(d => new StudentDocumentDto(
+                d.Name,
+                d.IsCritical,
+                received.TryGetValue(d.Id, out var at) ? at : null)));
+        }
+
         return new StudentProfileDto(
             row.Id,
             row.FirstName,
@@ -142,6 +184,7 @@ public class GetStudentProfileQueryHandler
             row.Status,
             householdCode,
             guardians,
-            statusHistory);
+            statusHistory,
+            documents);
     }
 }

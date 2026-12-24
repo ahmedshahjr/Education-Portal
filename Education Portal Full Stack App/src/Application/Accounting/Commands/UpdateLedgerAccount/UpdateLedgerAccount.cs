@@ -34,7 +34,8 @@ public class UpdateLedgerAccountCommandValidator : AbstractValidator<UpdateLedge
     public UpdateLedgerAccountCommandValidator()
     {
         RuleFor(c => c.AccountId).NotEmpty();
-        RuleFor(c => c.Name).NotEmpty().MaximumLength(LedgerAccount.NameMaxLength);
+        RuleFor(c => c.Name).NotEmpty().MaximumLength(LedgerAccount.NameMaxLength)
+            .Must(name => !string.IsNullOrWhiteSpace(name)).WithMessage(_ => ValidationMessages.TextMustNotBeBlank);
     }
 }
 
