@@ -138,7 +138,10 @@
         } @else {
           <ul>
             @for (row of rows; track row.id) {
-              <li i18n="@@myTeachingDay.homeroomRow">Class {{ row.level }}, {{ row.academicYear }}, section {{ row.section }}</li>
+              <li class="mm-my-day__row">
+                <span i18n="@@myTeachingDay.homeroomRow">Class {{ row.level }}, {{ row.academicYear }}, section {{ row.section }}</span>
+                <a mat-stroked-button [routerLink]="['/attendance']" [queryParams]="{ sectionId: row.id, date: day() }" i18n="@@myTeachingDay.homeroomMark">Mark attendance</a>
+              </li>
             }
           </ul>
         }

@@ -247,6 +247,8 @@ describe('MyTeachingDayPage', () => {
 
     const rows = [...element.querySelectorAll('li')].map((li) => li.textContent ?? '');
     expect(rows.some((row) => row.includes('Class1') && row.includes('2026-27') && row.includes('section A'))).toBe(true);
+    const mark = element.querySelector('a[href*="sectionId=h1"]');
+    expect(mark?.getAttribute('href')).toContain('/attendance?sectionId=h1');
   });
   it('shows the signed-in teacher’s own leave balance when the HR and payroll module is on', async () => {
     const { http, fixture, element } = await renderWithModules(['HrPayroll']);

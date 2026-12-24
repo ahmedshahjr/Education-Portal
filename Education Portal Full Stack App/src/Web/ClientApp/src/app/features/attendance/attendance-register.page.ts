@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -75,6 +76,7 @@ export class AttendanceRegisterPage implements OnInit {
   private readonly peopleClient = inject(UserDetailsClient);
   private readonly sectionsClient = inject(SectionsClient);
   private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly statuses = ATTENDANCE_STATUSES;
   protected readonly statusLabel = attendanceStatusLabel;
@@ -227,6 +229,13 @@ export class AttendanceRegisterPage implements OnInit {
   }
 
   ngOnInit(): void {
+    // A link from My Teaching Day opens one section's register for a day (EDP-63, one-click homeroom attendance).
+    const link = this.route.snapshot.queryParamMap;
+    const linkedSection = link.get('sectionId');
+    if (linkedSection) {
+      this.form.patchValue({ sectionId: linkedSection, date: link.get('date') ?? dateKey(new Date()) });
+      this.open();
+    }
     this.historyColumns.push({ key: 'audit', header: $localize`:@@attendance.colAudit:Audit`, sortable: false, cell: this.auditSavedAction });
     this.historyColumns.push({ key: 'lock', header: $localize`:@@attendance.colLock:Lock`, sortable: false, cell: this.lockSavedAction });
     this.historyColumns.push({ key: 'open', header: $localize`:@@attendance.colAction:Action`, sortable: false, cell: this.openSavedAction });
