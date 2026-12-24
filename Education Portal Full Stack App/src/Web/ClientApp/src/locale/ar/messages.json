@@ -3381,6 +3381,7 @@
     "communication.anyRole": "أي دور",
     "communication.fieldCampus": "الحرم الجامعي",
     "communication.allCampuses": "جميع الحرم",
-    "communication.fieldRole": "الدور"
+    "communication.fieldRole": "الدور",
+    "employeeLoans.col.number": "رقم القرض"
   }
 }

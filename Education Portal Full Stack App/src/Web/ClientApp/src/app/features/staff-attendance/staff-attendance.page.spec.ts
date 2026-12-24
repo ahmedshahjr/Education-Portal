@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
+import { answerWhenRequested } from '../../shared/testing/hr-page-test-helpers';
 import { StaffAttendancePage } from './staff-attendance.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -39,13 +40,11 @@ async function render(grants: string[], marks: unknown[] = [mark]) {
   TestBed.inject(RightsService).load().subscribe();
   const http = TestBed.inject(HttpTestingController);
   http.expectOne('/api/Users/me/rights').flush(json(rights(...grants)));
-  await new Promise((resolve) => setTimeout(resolve, 20));
   const fixture = TestBed.createComponent(StaffAttendancePage);
   fixture.detectChanges();
-  http.expectOne('/api/Campuses').flush(json([{ id: CAMPUS, name: 'Main campus' }]));
-  http.expectOne((r) => r.url.startsWith('/api/UserDetails')).flush(json([{ id: STAFF, firstName: 'Ali', lastName: 'Khan' }]));
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  http.expectOne((r) => r.url.startsWith('/api/StaffAttendance')).flush(json(marks));
+  await answerWhenRequested(http, (r) => r.url === '/api/Campuses', json([{ id: CAMPUS, name: 'Main campus' }]));
+  await answerWhenRequested(http, (r) => r.url.startsWith('/api/UserDetails'), json([{ id: STAFF, firstName: 'Ali', lastName: 'Khan' }]));
+  await answerWhenRequested(http, (r) => r.url.startsWith('/api/StaffAttendance'), json(marks));
   await settle(fixture);
   return { fixture, http };
 }

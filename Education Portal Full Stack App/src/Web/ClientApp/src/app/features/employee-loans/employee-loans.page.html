@@ -75,6 +75,7 @@
   <table class="employee-loans__table">
     <thead>
       <tr>
+        <th i18n="@@employeeLoans.col.number">Loan #</th>
         <th i18n="@@employeeLoans.col.employee">Employee</th>
         <th i18n="@@employeeLoans.col.principal">Principal</th>
         <th i18n="@@employeeLoans.col.instalments">Instalments</th>
@@ -87,6 +88,7 @@
     <tbody>
       @for (row of visibleRows(); track row.id) {
         <tr>
+          <td>{{ row.loanNumber }}</td>
           <td>{{ row.staffName }}</td>
           <td>{{ row.principal }}</td>
           <td>{{ row.installmentCount }}</td>
