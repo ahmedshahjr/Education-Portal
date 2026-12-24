@@ -3389,6 +3389,8 @@
     "communication.fieldCampus": "کیمپس",
     "communication.allCampuses": "تمام کیمپس",
     "communication.fieldRole": "کردار",
-    "employeeLoans.col.number": "قرض نمبر"
+    "employeeLoans.col.number": "قرض نمبر",
+    "communication.fieldSection": "سیکشن",
+    "communication.anySection": "کوئی بھی سیکشن"
   }
 }
