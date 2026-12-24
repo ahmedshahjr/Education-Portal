@@ -1,18 +1,61 @@
-.student-attendance__table {
+.student-attendance__month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mm-space-2, 8px);
+  margin-block-end: var(--mm-space-3, 12px);
+}
+
+.student-attendance__month {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.student-attendance__summary {
+  margin-block-end: var(--mm-space-3, 12px);
+}
+
+.student-attendance__percentage {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.student-attendance__table,
+.student-attendance__calendar {
   width: 100%;
   border-collapse: collapse;
   text-align: start;
 }
 
 .student-attendance__table th,
-.student-attendance__table td {
+.student-attendance__table td,
+.student-attendance__calendar th,
+.student-attendance__calendar td {
   padding-block: var(--mm-space-2, 8px);
   padding-inline: var(--mm-space-2, 8px);
   border-block-end: 1px solid var(--mm-border);
+  vertical-align: top;
+}
+
+.student-attendance__calendar td {
+  min-inline-size: 5.5rem;
+  min-block-size: 4.5rem;
 }
 
 .student-attendance__caption {
   caption-side: top;
   text-align: start;
   padding-block-end: var(--mm-space-2, 8px);
+}
+
+.student-attendance__day {
+  display: block;
+  font-weight: 600;
+}
+
+.student-attendance__status {
+  display: block;
+  font-size: 0.8rem;
 }

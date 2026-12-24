@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Security;
+﻿using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Hostel.Commands.AllocateHostelBed;
 using EducationPortal.Application.Hostel.Commands.AuthorizeHostelOutPass;
 using EducationPortal.Application.Hostel.Commands.RequestHostelOutPass;
@@ -10,12 +10,14 @@ using EducationPortal.Application.Hostel.Commands.CreateHostelBuilding;
 using EducationPortal.Application.Hostel.Commands.CreateHostelRoom;
 using EducationPortal.Application.Hostel.Commands.DeleteHostelBuilding;
 using EducationPortal.Application.Hostel.Commands.DeleteHostelRoom;
+using EducationPortal.Application.Hostel.Commands.RecordHostelRollCall;
 using EducationPortal.Application.Hostel.Commands.UpdateHostelBuilding;
 using EducationPortal.Application.Hostel.Commands.UpdateHostelRoom;
 using EducationPortal.Application.Hostel.Commands.TransferHostelBed;
 using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Application.Hostel.Queries.GetHostelBedAllocations;
 using EducationPortal.Application.Hostel.Queries.GetHostelBuildings;
+using EducationPortal.Application.Hostel.Queries.GetHostelRollCall;
 using EducationPortal.Application.Hostel.Queries.GetHostelRooms;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
@@ -41,6 +43,8 @@ public class HostelController(
     DeleteHostelBuildingCommandHandler deleteBuilding,
     UpdateHostelRoomCommandHandler updateRoom,
     DeleteHostelRoomCommandHandler deleteRoom,
+    GetHostelRollCallQueryHandler getRollCall,
+    RecordHostelRollCallCommandHandler recordRollCall,
     RequestHostelOutPassCommandHandler requestOutPass,
     GetHostelOutPassesQueryHandler getOutPasses,
     AuthorizeHostelOutPassCommandHandler authorizeOutPass,
@@ -86,6 +90,27 @@ public class HostelController(
         var request = command with { SchoolId = schoolId, BuildingId = id };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await createRoom.Handle(request, cancellationToken));
+    }
+
+    [HttpGet("rooms/{id:guid}/roll-call")]
+    [EndpointSummary("Get today's roll call of a room")]
+    [EndpointDescription("Lists the open beds of a room with today's roll call mark. Needs the Hostel module and the View right on the room's campus.")]
+    public async Task<ActionResult<IReadOnlyList<HostelRollCallRowDto>>> GetRollCall(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetHostelRollCallQuery { SchoolId = schoolId, RoomId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getRollCall.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("rooms/{id:guid}/roll-call")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Record today's roll call of a room")]
+    [EndpointDescription("Marks each open bed of a room present or absent for today, once. Needs the Hostel module and the Create right on the room's campus.")]
+    public async Task<ActionResult<int>> RecordRollCall(Guid? schoolId, Guid id, RecordHostelRollCallCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, RoomId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await recordRollCall.Handle(request, cancellationToken));
     }
 
     [HttpGet("allocations")]
