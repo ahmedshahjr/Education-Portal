@@ -24,7 +24,13 @@ export function agingBucketLabel(bucket: string): string {
  * The CSV download of the report with the same filters as the screen. Empty filters are left out.
  * The server checks the Export right.
  */
-export function agingExportUrl(campusId: string | null, section: string, bucket: string | null): string {
+export function agingExportUrl(
+  campusId: string | null,
+  section: string,
+  bucket: string | null,
+  dueFrom: Date | null,
+  dueTo: Date | null,
+): string {
   const params = new URLSearchParams();
   if (campusId) {
     params.set('campusId', campusId);
@@ -34,6 +40,12 @@ export function agingExportUrl(campusId: string | null, section: string, bucket:
   }
   if (bucket) {
     params.set('bucket', bucket);
+  }
+  if (dueFrom) {
+    params.set('dueFrom', dueFrom.toISOString());
+  }
+  if (dueTo) {
+    params.set('dueTo', dueTo.toISOString());
   }
   const query = params.toString();
   return `/api/FeeAgingReport/export${query ? `?${query}` : ''}`;

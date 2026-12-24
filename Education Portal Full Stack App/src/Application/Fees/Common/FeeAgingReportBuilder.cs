@@ -44,6 +44,16 @@ public static class FeeAgingReportBuilder
             query = query.Where(i => i.CampusId == id);
         }
 
+        if (filter.FirstDueDay is { } firstDay)
+        {
+            query = query.Where(i => i.DueDate >= firstDay);
+        }
+
+        if (filter.LastDueDay is { } lastDay)
+        {
+            query = query.Where(i => i.DueDate <= lastDay);
+        }
+
         var sectionName = filter.SectionName;
         if (sectionName is not null)
         {

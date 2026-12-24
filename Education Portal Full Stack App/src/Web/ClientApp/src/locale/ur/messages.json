@@ -2619,6 +2619,8 @@
     "fees.aging.col61Plus": "61 دن یا اس سے زائد",
     "fees.aging.total": "کل بقایا",
     "fees.aging.allBuckets": "تمام درجات",
+    "fees.aging.dueFrom": "آخری تاریخ از",
+    "fees.aging.dueTo": "آخری تاریخ تک",
     "countryPackDetail.back": "کنٹری پیکس پر واپس جائیں",
     "countryPackDetail.gatewaySection": "فعال ادائیگی گیٹ ویز",
     "countryPackDetail.identitySection": "شناختی اور دستاویزی ڈھانچے",

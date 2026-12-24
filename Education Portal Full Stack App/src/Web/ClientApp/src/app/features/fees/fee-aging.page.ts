@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -10,6 +12,7 @@ import { loadCampusOptions } from '../../shared/components/campus-filter/load-ca
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { CampusesClient, FeeAgingBucketDto, FeeAgingReportClient, FeeAgingReportDto, FeeAgingStudentRowDto } from '../../web-api-client';
+import { utcDayStart } from './fee-receipts.logic';
 import { AGING_BUCKETS, AGING_SECTION_MAX_LENGTH, agingBucketLabel, agingExportUrl } from './fee-aging.logic';
 
 /**
@@ -18,8 +21,9 @@ import { AGING_BUCKETS, AGING_SECTION_MAX_LENGTH, agingBucketLabel, agingExportU
  */
 @Component({
   selector: 'app-fee-aging-page',
-  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, EmptyStateComponent],
+  imports: [MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [provideNativeDateAdapter()],
   templateUrl: './fee-aging.page.html',
   styleUrl: './fee-aging.page.css',
 })
@@ -54,6 +58,8 @@ export class FeeAgingPage {
 
   readonly sectionName = signal('');
   readonly bucket = signal<string | null>(null);
+  readonly fromDate = signal<Date | null>(null);
+  readonly toDate = signal<Date | null>(null);
   protected readonly buckets = AGING_BUCKETS;
   protected readonly maxSection = AGING_SECTION_MAX_LENGTH;
 
@@ -67,6 +73,10 @@ export class FeeAgingPage {
     this.load();
   }
 
+  selectDates(): void {
+    this.load();
+  }
+
   protected load(): void {
     const campus = this.campusId();
     if (campus === null) {
@@ -74,10 +84,20 @@ export class FeeAgingPage {
     }
 
     this.loadError.set(null);
-    this.reportClient.getFeeAgingReport(campus, this.sectionName() || undefined, this.bucket() ?? undefined).subscribe({
+    this.reportClient.getFeeAgingReport(campus, this.sectionName() || undefined, this.bucket() ?? undefined, this.dueFromParam(), this.dueToParam()).subscribe({
       next: (result) => this.report.set(result),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
+  }
+
+  protected dueFromParam(): Date | undefined {
+    const day = this.fromDate();
+    return day ? utcDayStart(day) : undefined;
+  }
+
+  protected dueToParam(): Date | undefined {
+    const day = this.toDate();
+    return day ? utcDayStart(day) : undefined;
   }
 
   protected bucketLabelFor(code: string): string {
@@ -89,6 +109,6 @@ export class FeeAgingPage {
   }
 
   protected exportUrl(): string {
-    return agingExportUrl(this.campusId(), this.sectionName(), this.bucket());
+    return agingExportUrl(this.campusId(), this.sectionName(), this.bucket(), this.dueFromParam() ?? null, this.dueToParam() ?? null);
   }
 }

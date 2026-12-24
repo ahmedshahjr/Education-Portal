@@ -78,6 +78,19 @@ describe('FeeAgingPage (integration)', () => {
     expect(link?.getAttribute('href')).toBe('/api/FeeAgingReport/export?campusId=campus-1&section=A&bucket=61%2B');
   });
 
+  it('sends the due-date window to the server', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    const first = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeAgingReport')));
+    first.flush(json(report));
+
+    fixture.componentInstance.fromDate.set(new Date(2027, 0, 1));
+    fixture.componentInstance.selectDates();
+    http
+      .expectOne((r) => r.urlWithParams.includes('DueFrom=2027-01-01T00'))
+      .flush(json(report));
+  });
+
   it('does not call the report until a campus is chosen', () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([]));
