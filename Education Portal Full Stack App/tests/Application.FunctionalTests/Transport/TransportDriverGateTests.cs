@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
@@ -47,6 +47,36 @@ public class TransportDriverGateTests : TestBase
         (await admin.PutAsync($"/api/StaffClearances/{police}/status", new { status = nameof(ClearanceStatus.Verified), expiryDate = "2027-12-31" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         (await admin.PutAsync($"/api/Transport/vehicles/{vehicle}/driver", new { driverId = driver })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Test]
+    public async Task ShouldAssignAConductorOnlyWithBothVerifiedClearances()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Transport, ModuleCode.HrPayroll]);
+        var conductor = await AddStaffAsync(school.Id, "Bilal", "Conductor");
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+        var vehicle = await CreateAsync(admin, "/api/Transport/vehicles", new
+        {
+            campusId = campus,
+            plateNumber = "CND-001",
+            seatCapacity = 10,
+            fitnessExpiry = "2027-06-30",
+            insuranceExpiry = "2027-03-31",
+        });
+
+        // No clearance yet: refused. A conductor rides with children, so the same two clearances as a driver are required.
+        (await admin.PutAsync($"/api/Transport/vehicles/{vehicle}/conductor", new { conductorId = conductor })).StatusCode.ShouldNotBe(HttpStatusCode.NoContent);
+
+        var licence = await CreateAsync(admin, "/api/StaffClearances", new { staffId = conductor, campusId = campus, type = nameof(ClearanceType.DrivingLicence) });
+        (await admin.PutAsync($"/api/StaffClearances/{licence}/status", new { status = nameof(ClearanceStatus.Verified), expiryDate = "2027-12-31" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PutAsync($"/api/Transport/vehicles/{vehicle}/conductor", new { conductorId = conductor })).StatusCode.ShouldNotBe(HttpStatusCode.NoContent);
+
+        var police = await CreateAsync(admin, "/api/StaffClearances", new { staffId = conductor, campusId = campus, type = nameof(ClearanceType.PoliceClearance) });
+        (await admin.PutAsync($"/api/StaffClearances/{police}/status", new { status = nameof(ClearanceStatus.Verified), expiryDate = "2027-12-31" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PutAsync($"/api/Transport/vehicles/{vehicle}/conductor", new { conductorId = conductor })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
     [Test]

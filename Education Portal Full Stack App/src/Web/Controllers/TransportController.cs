@@ -1,6 +1,7 @@
 ﻿using EducationPortal.Application.Transport.Commands.AddRouteStop;
 using EducationPortal.Application.Transport.Commands.AllocateStudentToStop;
 using EducationPortal.Application.Transport.Commands.AssignRouteVehicle;
+using EducationPortal.Application.Transport.Commands.AssignVehicleConductor;
 using EducationPortal.Application.Transport.Commands.AssignVehicleDriver;
 using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
@@ -34,6 +35,7 @@ public class TransportController(
     AssignRouteVehicleCommandHandler assignRouteVehicle,
     AllocateStudentToStopCommandHandler allocateStudent,
     AssignVehicleDriverCommandHandler assignDriver,
+    AssignVehicleConductorCommandHandler assignConductor,
     UpdateTransportRouteCommandHandler updateRoute,
     DeleteVehicleCommandHandler deleteVehicle,
     EndStudentSeatCommandHandler endStudentSeat,
@@ -209,6 +211,19 @@ public class TransportController(
         var request = command with { SchoolId = schoolId, VehicleId = id };
         await rules.CheckAsync(request, cancellationToken);
         await assignDriver.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("vehicles/{id:guid}/conductor")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Assign a vehicle's conductor")]
+    [EndpointDescription("Sets the conductor of a vehicle. The conductor needs a verified, unexpired driving licence and police clearance. Needs the Transport module and the Edit right.")]
+    public async Task<IActionResult> AssignConductor(Guid? schoolId, Guid id, AssignVehicleConductorCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, VehicleId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await assignConductor.Handle(request, cancellationToken);
         return NoContent();
     }
 }
