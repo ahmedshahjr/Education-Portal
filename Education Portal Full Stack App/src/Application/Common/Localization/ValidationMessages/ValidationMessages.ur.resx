@@ -1096,4 +1096,10 @@
   <data name="HostelOutPassNotAuthorized" xml:space="preserve">
     <value>صرف منظور شدہ اجازت نامہ بند کیا جا سکتا ہے۔</value>
   </data>
+  <data name="TextMustNotBeBlank" xml:space="preserve">
+    <value>کچھ متن لکھیں، صرف خالی جگہ نہیں۔</value>
+  </data>
+  <data name="DateRequired" xml:space="preserve">
+    <value>تاریخ لکھیں۔</value>
+  </data>
 </root>

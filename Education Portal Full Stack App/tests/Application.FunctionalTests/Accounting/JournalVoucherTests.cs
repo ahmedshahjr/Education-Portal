@@ -255,6 +255,38 @@ public class JournalVoucherTests : TestBase
         }));
     }
 
+    [Test]
+    public async Task ShouldRefuseABlankNarrationBlankReversalReasonAndAnUnsetEntryDate()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Blanks", "journal-blanks.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var accounts = await AccountsByCodeAsync();
+        var lines = new[] { Line(accounts["5101"], debit: 500), Line(accounts["1101"], credit: 500) };
+
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus, Type = VoucherType.Journal, EntryDate = VoucherDate, Narration = "   ", Lines = lines,
+        }))).Errors.ShouldContainKey("Narration");
+
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus, Type = VoucherType.Journal, EntryDate = default, Narration = "Fees", Lines = lines,
+        }))).Errors.ShouldContainKey("EntryDate");
+
+        var posted = await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = campus, Type = VoucherType.Journal, EntryDate = VoucherDate, Narration = "Fees", Lines = lines,
+        });
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new ReverseJournalVoucherCommand
+        {
+            VoucherId = posted, Reason = "   ",
+        }))).Errors.ShouldContainKey("Reason");
+    }
+
     private static JournalLineInput Line(Guid account, decimal debit = 0, decimal credit = 0) => new(account, debit, credit);
 
     private static async Task AssertRefusedAsync(Guid campus, IReadOnlyList<JournalLineInput> lines)

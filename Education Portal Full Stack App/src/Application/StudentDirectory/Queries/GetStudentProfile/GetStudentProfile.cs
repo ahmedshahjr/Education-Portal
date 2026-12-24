@@ -134,6 +134,36 @@ public class GetStudentProfileQueryHandler
             .Select(c => new StudentStatusHistoryDto(c.From, c.To, c.Reason, c.EffectiveDate))
             .ToListAsync(cancellationToken);
 
+        // The documents of the admission that enrolled this student (EDP-30): the school's checklist, each marked with the day the
+        // enquiry received it, or missing. A student who was not admitted through an enquiry has none.
+        var enquiryId = await _context.AdmissionEnquiries
+            .AsNoTracking()
+            .Where(e => e.SchoolId == schoolId && e.EnrolledUserDetailsId == row.UserDetailsId)
+            .Select(e => (int?)e.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        var documents = new List<StudentDocumentDto>();
+        if (enquiryId is { } admittedFrom)
+        {
+            var checklist = await _context.SchoolDocuments
+                .AsNoTracking()
+                .Where(d => d.SchoolId == schoolId)
+                .OrderByDescending(d => d.IsCritical)
+                .ThenBy(d => d.Name)
+                .Select(d => new { d.Id, d.Name, d.IsCritical })
+                .ToListAsync(cancellationToken);
+            var received = (await _context.EnquiryDocuments
+                .AsNoTracking()
+                .Where(r => r.SchoolId == schoolId && r.EnquiryId == admittedFrom)
+                .Select(r => new { r.SchoolDocumentId, r.ReceivedAt })
+                .ToListAsync(cancellationToken))
+                .GroupBy(r => r.SchoolDocumentId)
+                .ToDictionary(g => g.Key, g => (DateTimeOffset?)g.Min(r => r.ReceivedAt));
+            documents.AddRange(checklist.Select(d => new StudentDocumentDto(
+                d.Name,
+                d.IsCritical,
+                received.TryGetValue(d.Id, out var at) ? at : null)));
+        }
+
         return new StudentProfileDto(
             row.Id,
             row.FirstName,
@@ -154,6 +184,7 @@ public class GetStudentProfileQueryHandler
             row.Status,
             householdCode,
             guardians,
-            statusHistory);
+            statusHistory,
+            documents);
     }
 }

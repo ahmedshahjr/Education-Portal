@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Application.Subscriptions.Lifecycle;
 using EducationPortal.Web.Filters;
 using EducationPortal.Web.Infrastructure;
@@ -31,6 +32,7 @@ public static class DependencyInjection
         builder.Services.AddHttpContextAccessor();
 
         builder.AddSubscriptionLifecycleJob();
+        builder.AddHostelOutPassRetentionJob();
         builder.AddStaffClearanceAlertJob();
         builder.AddOutboxDispatchJob();
         builder.AddFeePostingJob();
@@ -210,6 +212,34 @@ public static class DependencyInjection
         });
 
         builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
+    }
+
+    /// <summary>
+    /// Schedules the daily hostel out-pass retention purge (EDP-89, ADR-028) with Quartz.NET. With
+    /// <c>HostelOutPassRetention:Enabled</c> false nothing is scheduled.
+    /// </summary>
+    private static void AddHostelOutPassRetentionJob(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<HostelOutPassRetentionOptions>()
+            .Bind(builder.Configuration.GetSection(HostelOutPassRetentionOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        var options = builder.Configuration.GetSection(HostelOutPassRetentionOptions.SectionName).Get<HostelOutPassRetentionOptions>()
+            ?? new HostelOutPassRetentionOptions();
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            if (!options.Enabled)
+            {
+                return;
+            }
+
+            quartz.AddJob<HostelOutPassRetentionJob>(job => job.WithIdentity(HostelOutPassRetentionJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(HostelOutPassRetentionJob.Key)
+                .WithIdentity(HostelOutPassRetentionJob.DailyTrigger)
+                .WithCronSchedule(options.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
     }
 
     /// <summary>
