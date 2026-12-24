@@ -100,10 +100,12 @@ public class ApplySyncBatchCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IUser _user;
     private readonly TimeProvider _clock;
+    private readonly IReceiptNumberSequence _receiptNumbers;
 
-    public ApplySyncBatchCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, IUser user, TimeProvider clock)
+    public ApplySyncBatchCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, IUser user, TimeProvider clock, IReceiptNumberSequence receiptNumbers)
     {
         _context = context;
+        _receiptNumbers = receiptNumbers;
         _campusAccess = campusAccess;
         _user = user;
         _clock = clock;
@@ -182,11 +184,12 @@ public class ApplySyncBatchCommandHandler
         }
 
         var collectedBy = _user.Id ?? throw new ForbiddenAccessException();
+        var receiptNumber = await _receiptNumbers.NextAsync(invoice.SchoolId, invoice.CampusId, operation.ReceivedOn, cancellationToken);
         var receipt = FeeReceipt.Create(
             invoice.SchoolId,
             invoice.CampusId,
             invoice.Id,
-            NewReceiptNumber(),
+            receiptNumber,
             operation.Amount,
             operation.Method,
             operation.ReceivedOn,
@@ -269,7 +272,4 @@ public class ApplySyncBatchCommandHandler
 
         return new SyncOperationResult(stored.ClientOperationId, stored.Outcome, true, receiptId, receiptNumber, conflictId, excess, stored.RejectionCode);
     }
-
-    /// <summary>A receipt number unique within the school, the same form as a counter receipt.</summary>
-    private static string NewReceiptNumber() => $"RCP-{Guid.NewGuid():N}"[..FeeReceipt.NumberMaxLength].ToUpperInvariant();
 }

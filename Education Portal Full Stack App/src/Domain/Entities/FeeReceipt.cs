@@ -9,7 +9,7 @@ namespace EducationPortal.Domain.Entities;
 /// </summary>
 public class FeeReceipt : BaseAuditableEntity, ITenantOwned
 {
-    public const int NumberMaxLength = 20;
+    public const int NumberMaxLength = 24;
     public const int ReferenceMaxLength = 60;
     public const int UserIdMaxLength = 450;
 
@@ -64,7 +64,7 @@ public class FeeReceipt : BaseAuditableEntity, ITenantOwned
 
     public int FeeInvoiceId { get; private set; }
 
-    /// <summary>Unique within the school, printed on the receipt, <c>RCP-</c> and six digits.</summary>
+    /// <summary>Unique within the school, printed on the receipt: <c>RCP-{campus code}-{yyyyMM}-{sequence}</c> (EDP-69).</summary>
     public string Number { get; private set; }
 
     public decimal Amount { get; private set; }

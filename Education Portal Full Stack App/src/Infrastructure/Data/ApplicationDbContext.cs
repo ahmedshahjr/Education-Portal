@@ -137,6 +137,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<DualPaymentConflict> DualPaymentConflicts => Set<DualPaymentConflict>();
 
+    public DbSet<ReceiptSequence> ReceiptSequences => Set<ReceiptSequence>();
+
     public DbSet<FeePosting> FeePostings => Set<FeePosting>();
 
     public DbSet<FeeReceiptPosting> FeeReceiptPostings => Set<FeeReceiptPosting>();

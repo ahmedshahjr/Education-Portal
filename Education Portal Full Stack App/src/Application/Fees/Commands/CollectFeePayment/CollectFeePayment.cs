@@ -60,10 +60,12 @@ public class CollectFeePaymentCommandHandler
     private readonly IUser _user;
     private readonly TimeProvider _clock;
     private readonly IIdentityService _identityService;
+    private readonly IReceiptNumberSequence _receiptNumbers;
 
-    public CollectFeePaymentCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, IUser user, TimeProvider clock, IIdentityService identityService)
+    public CollectFeePaymentCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, IUser user, TimeProvider clock, IIdentityService identityService, IReceiptNumberSequence receiptNumbers)
     {
         _context = context;
+        _receiptNumbers = receiptNumbers;
         _campusAccess = campusAccess;
         _user = user;
         _clock = clock;
@@ -99,11 +101,12 @@ public class CollectFeePaymentCommandHandler
         }
 
         var collectedBy = _user.Id ?? throw new ForbiddenAccessException();
+        var number = await _receiptNumbers.NextAsync(invoice.SchoolId, invoice.CampusId, request.ReceivedOn, cancellationToken);
         var receipt = FeeReceipt.Create(
             invoice.SchoolId,
             invoice.CampusId,
             invoice.Id,
-            NewReceiptNumber(),
+            number,
             request.Amount,
             request.Method,
             request.ReceivedOn,
@@ -144,5 +147,4 @@ public class CollectFeePaymentCommandHandler
     /// A receipt number that is unique within the school. It is random rather than sequential for now, like invoice numbers;
     /// a per-campus sequence is a follow-up.
     /// </summary>
-    private static string NewReceiptNumber() => $"RCP-{Guid.NewGuid():N}"[..FeeReceipt.NumberMaxLength].ToUpperInvariant();
 }

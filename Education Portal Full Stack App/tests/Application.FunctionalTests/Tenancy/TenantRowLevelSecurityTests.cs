@@ -148,6 +148,26 @@ public class TenantRowLevelSecurityTests : TestBase
     }
 
     /// <summary>Two schools of two tenants, each with its main campus, plus the master tenant's own school.</summary>
+    [Test]
+    public async Task ShouldRefuseAnotherTenantsReceiptSequenceEvenThroughTheDatabaseFunction()
+    {
+        var (one, two) = await TwoSchoolsAsync();
+        var oneCampus = await FirstCampusIdAsync(one.Id);
+        var twoCampus = await FirstCampusIdAsync(two.Id);
+
+        await using var connection = await OpenAsAppAsync(TenantOf(one));
+
+        // The positive control: the role may advance its own school's sequence, so a refusal below is row-level security, not a missing grant.
+        await using (var own = new NpgsqlCommand($"SELECT fees.next_receipt_sequence({one.Id}, {oneCampus}, 202604)", connection))
+        {
+            (await own.ExecuteScalarAsync()).ShouldBe(1);
+        }
+
+        await using var other = new NpgsqlCommand($"SELECT fees.next_receipt_sequence({two.Id}, {twoCampus}, 202604)", connection);
+        var error = await Should.ThrowAsync<PostgresException>(() => other.ExecuteScalarAsync());
+        error.SqlState.ShouldBe("42501");
+    }
+
     private static async Task<(EntityIds One, EntityIds Two)> TwoSchoolsAsync()
     {
         var one = await TestApp.AddSchoolAsync("RLS School One", "rls-one.localhost");
@@ -156,6 +176,16 @@ public class TenantRowLevelSecurityTests : TestBase
     }
 
     private static int TenantOf(EntityIds school) => TestApp.Resolve(school.Id).TenantId;
+
+    private static async Task<int> FirstCampusIdAsync(int schoolId)
+    {
+        await using var connection = new NpgsqlConnection(FunctionalTestSetup.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            $"SELECT \"Id\" FROM schools.\"Campuses\" WHERE \"SchoolId\" = {schoolId} ORDER BY \"Id\" LIMIT 1",
+            connection);
+        return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     private static async Task<int> CampusCountAsync(int? schoolId)
     {
@@ -224,9 +254,9 @@ public class TenantRowLevelSecurityTests : TestBase
                     CREATE ROLE {AppRole} LOGIN PASSWORD '{AppRolePassword}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
                 END IF;
             END $$;
-            GRANT USAGE ON SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance TO {AppRole};
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance TO {AppRole};
-            GRANT USAGE ON ALL SEQUENCES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance TO {AppRole};
+            GRANT USAGE ON SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees TO {AppRole};
+            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees TO {AppRole};
+            GRANT USAGE ON ALL SEQUENCES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees TO {AppRole};
             """,
             connection);
         await command.ExecuteNonQueryAsync();
