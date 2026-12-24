@@ -15,6 +15,7 @@ import { CampusesClient, HostelBedAllocationDto, HostelBedEndReason, HostelBuild
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { HostelBedData, HostelBedDialog, HostelStudentOption } from './hostel-bed.dialog';
 import { HostelFormData, HostelFormDialog } from './hostel-form.dialog';
+import { HostelRollCallComponent } from './hostel-roll-call.component';
 import { HostelWardenData, HostelWardenDialog } from './hostel-warden.dialog';
 import { GENDER_POLICIES, genderPolicyText } from './hostel.logic';
 
@@ -60,7 +61,7 @@ export interface HostelBedRow {
  */
 @Component({
   selector: 'app-hostel-page',
-  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent],
+  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, DataTableComponent, EmptyStateComponent, HostelRollCallComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hostel.page.html',
   styleUrl: './hostel.page.css',
@@ -126,6 +127,7 @@ export class HostelPage implements OnInit {
     this.buildingColumns = [
       { key: 'name', header: $localize`:@@hostel.column.building:Building`, valueFn: (b) => b.name, sortable: true },
       { key: 'policy', header: $localize`:@@hostel.column.genderPolicy:Gender policy`, valueFn: (b) => genderPolicyText(b.genderPolicy) },
+      { key: 'mealRate', header: $localize`:@@hostel.column.mealRate:Monthly meal rate`, valueFn: (b) => (b.monthlyMessRate == null ? '' : b.monthlyMessRate.toFixed(2)), align: 'right' },
       { key: 'wardens', header: $localize`:@@hostel.column.wardens:Wardens`, valueFn: (b) => this.wardenNames()[b.id] ?? '' },
       { key: 'actions', header: '', cell: this.buildingActions() },
     ];
@@ -303,7 +305,7 @@ export class HostelPage implements OnInit {
   }
 
   private loadStudents(campusId: string): void {
-    this.students.getDirectory(undefined, campusId).subscribe({
+    this.students.getDirectory(undefined, campusId, undefined, undefined, undefined).subscribe({
       next: (students) =>
         this.studentOptions.set(students.map((student) => ({ id: student.id, name: `${student.firstName} ${student.lastName}` }))),
       error: (error: unknown) => this.toast.error(error),

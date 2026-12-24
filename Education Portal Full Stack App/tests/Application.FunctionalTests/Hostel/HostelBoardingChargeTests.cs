@@ -87,6 +87,44 @@ public class HostelBoardingChargeTests : TestBase
         error.Errors.ShouldContainKey("MonthlyRate");
     }
 
+    [Test]
+    public async Task ShouldBillTheBuildingsMealRateAsASeparateMessLine()
+    {
+        var (school, campus) = await SetUpSchoolAsync();
+        var offering = await ClassOfferingAsync(campus);
+        var building = await TestApp.SendAsync<Guid>(new CreateHostelBuildingCommand { CampusId = campus, Name = "Meal House", GenderPolicy = SchoolGenderPolicy.CoEducation, MonthlyMessRate = 80m });
+        var room = await TestApp.SendAsync<Guid>(new CreateHostelRoomCommand { BuildingId = building, RoomNumber = "M-1", BedCapacity = 1, MonthlyRate = 150m });
+        var boarder = await AdmitAndEnrolAsync(offering, campus, "Hina", "Shah");
+        await TestApp.SendAsync<Guid>(new AllocateHostelBedCommand { RoomId = room, StudentId = boarder, StartDate = Admitted });
+
+        var billed = await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = Period });
+
+        billed.Created.ShouldBe(1);
+        var invoices = await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = Period });
+        invoices[0].Gross.ShouldBe(230m);
+
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school.Id, isMaster: false));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        (await context.FeeHeads.SingleAsync(h => h.Code == HostelMealCharges.FeeHeadCode)).Name.ShouldBe(HostelMealCharges.FeeHeadName);
+    }
+
+    [Test]
+    public async Task ShouldRefuseANegativeMealRate()
+    {
+        var (_, campus) = await SetUpSchoolAsync();
+
+        var error = await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new CreateHostelBuildingCommand
+        {
+            CampusId = campus,
+            Name = "Negative Meals",
+            GenderPolicy = SchoolGenderPolicy.CoEducation,
+            MonthlyMessRate = -1m,
+        }));
+
+        error.Errors.ShouldContainKey("MonthlyMessRate");
+    }
+
     private static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync()
     {
         await TestApp.RunAsAdministratorAsync();

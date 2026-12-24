@@ -23,6 +23,9 @@ public record UpdateHostelBuildingCommand
 
     /// <summary>Stored only. Nothing matches it against students until the minor-data privacy review is done.</summary>
     public SchoolGenderPolicy GenderPolicy { get; init; }
+
+    /// <summary>What each boarder pays per month for meals. Null means meals are not billed.</summary>
+    public decimal? MonthlyMessRate { get; init; }
 }
 
 public class UpdateHostelBuildingCommandValidator : AbstractValidator<UpdateHostelBuildingCommand>
@@ -31,7 +34,7 @@ public class UpdateHostelBuildingCommandValidator : AbstractValidator<UpdateHost
     {
         RuleFor(b => b.BuildingId).NotEmpty();
         RuleFor(b => b.GenderPolicy).IsInEnum().OverridePropertyName("GenderPolicy");
-        HostelRules.BuildingFields(this, b => b.Name);
+        HostelRules.BuildingFields(this, b => b.Name, b => b.MonthlyMessRate);
     }
 }
 
@@ -61,7 +64,7 @@ public class UpdateHostelBuildingCommandHandler
             await HostelRules.EnsureBuildingNameFreeAsync(_context, building.CampusId, trimmed, cancellationToken);
         }
 
-        building.Update(request.Name, request.GenderPolicy);
+        building.Update(request.Name, request.GenderPolicy, request.MonthlyMessRate);
         await _context.SaveChangesAsync(cancellationToken);
         return building.PublicId;
     }

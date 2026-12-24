@@ -29,6 +29,22 @@
   color: var(--mm-on-surface-variant);
 }
 
+.mm-students__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-block-end: 8px;
+}
+
+.mm-students__filters mat-form-field {
+  min-width: 180px;
+}
+
+.mm-students__export {
+  margin-block-end: 22px;
+}
+
 .mm-students__form {
   display: grid;
   gap: var(--mm-space-2, 8px);

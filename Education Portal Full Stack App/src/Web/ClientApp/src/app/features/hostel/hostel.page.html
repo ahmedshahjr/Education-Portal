@@ -86,6 +86,7 @@
     </div>
     <app-data-table [data]="beds()" [columns]="bedColumns" />
   </section>
+  <app-hostel-roll-call [roomId]="picked" />
 }
 
 <!-- Action cells of the tables above. They sit outside the @if blocks so the page can read them at start-up. -->

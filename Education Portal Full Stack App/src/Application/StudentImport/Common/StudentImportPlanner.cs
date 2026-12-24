@@ -50,7 +50,7 @@ public static class StudentImportPlanner
         var validator = new CreateStudentAdmissionCommandValidator(timeProvider);
         var classOfferings = await context.ClassOfferings.AsNoTracking()
             .Where(o => o.CampusId == campusId)
-            .Select(o => new { o.Id, o.Level })
+            .Select(o => new { o.Id, o.Level, o.SeatsAvailable })
             .ToListAsync(cancellationToken);
 
         var errors = new List<StudentImportRowError>();
@@ -173,6 +173,21 @@ public static class StudentImportPlanner
                 students.Add(new PlannedStudent(row.RowNumber, admission, classOfferingId, identity));
             }
         }
+
+        // A class takes no more children than it has free seats (EDP-32). The rows over the free seats are refused, so the
+        // file is refused as a whole and nothing is saved, as the admission approval refuses a full class.
+        var overflowRows = new HashSet<int>();
+        foreach (var group in students.GroupBy(s => s.ClassOfferingId))
+        {
+            var free = classOfferings.First(o => o.Id == group.Key).SeatsAvailable;
+            foreach (var overflow in group.Skip(Math.Max(0, free)))
+            {
+                errors.Add(new StudentImportRowError(overflow.RowNumber, StudentImportColumns.Class, ValidationMessages.SectionFull));
+                overflowRows.Add(overflow.RowNumber);
+            }
+        }
+
+        students.RemoveAll(s => overflowRows.Contains(s.RowNumber));
 
         return new StudentImportPlan(rows.Count, students, errors);
     }

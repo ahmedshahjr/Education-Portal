@@ -49,7 +49,7 @@ public class GetHostelBuildingsQueryHandler
             .Where(b => allowed == null || allowed.Contains(b.CampusId))
             .Join(_context.Campuses, b => b.CampusId, k => k.Id, (b, k) => new { Building = b, CampusPublicId = k.PublicId })
             .OrderBy(x => x.Building.Name)
-            .Select(x => new HostelBuildingDto(x.Building.PublicId, x.CampusPublicId, x.Building.Name, x.Building.GenderPolicy))
+            .Select(x => new HostelBuildingDto(x.Building.PublicId, x.CampusPublicId, x.Building.Name, x.Building.GenderPolicy, x.Building.MonthlyMessRate))
             .ToListAsync(cancellationToken);
     }
 }

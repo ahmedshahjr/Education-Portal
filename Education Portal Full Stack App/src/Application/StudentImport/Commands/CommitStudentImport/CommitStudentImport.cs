@@ -134,9 +134,14 @@ public class CommitStudentImportCommandHandler
             _context.StudentProfiles.AddRange(people.Select(p => p.Profile));
             await _context.SaveChangesAsync(token);
 
+            // Each child takes a seat of the class in this same transaction, so a later import sees the seats left (EDP-32).
+            var offeringIds = people.Select(p => p.Planned.ClassOfferingId).Distinct().ToList();
+            var offerings = await _context.ClassOfferings.Where(o => offeringIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, token);
+
             foreach (var (planned, person, _) in people)
             {
                 _context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campusId));
+                offerings[planned.ClassOfferingId].ReserveSeat();
                 _context.Enrolments.Add(Enrolment.Create(schoolId, person.Id, planned.ClassOfferingId));
             }
 

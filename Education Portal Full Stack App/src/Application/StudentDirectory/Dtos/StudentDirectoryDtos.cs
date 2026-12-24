@@ -2,7 +2,10 @@
 
 namespace EducationPortal.Application.StudentDirectory.Dtos;
 
-/// <summary>One row of the student directory. Id is the student's person public id.</summary>
+/// <summary>
+/// One row of the student directory. Id is the student's person public id. Roll number, campus and academic year come from the
+/// student's latest enrolment on a campus the user may view (null when there is none).
+/// </summary>
 public sealed record StudentDirectoryItemDto(
     Guid Id,
     string FirstName,
@@ -10,7 +13,13 @@ public sealed record StudentDirectoryItemDto(
     string LastName,
     string ClassApplied,
     DateOnly AdmissionDate,
-    string GuardianPhone);
+    string GuardianPhone,
+    string? AdmissionNumber,
+    string? RollNumber,
+    string? CampusName,
+    string? AcademicYear,
+    Gender Gender,
+    StudentStatus Status);
 
 /// <summary>A student's overview: the admission form and the classes the student is enrolled in, newest first.</summary>
 public sealed record StudentProfileDto(
