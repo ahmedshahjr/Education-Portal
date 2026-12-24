@@ -2889,6 +2889,30 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
 
+        internal static string HostelStudentNotBoarding {
+            get {
+                return ResourceManager.GetString("HostelStudentNotBoarding", resourceCulture);
+            }
+        }
+
+        internal static string HostelOutPassConsentRequired {
+            get {
+                return ResourceManager.GetString("HostelOutPassConsentRequired", resourceCulture);
+            }
+        }
+
+        internal static string HostelOutPassNotRequested {
+            get {
+                return ResourceManager.GetString("HostelOutPassNotRequested", resourceCulture);
+            }
+        }
+
+        internal static string HostelOutPassNotAuthorized {
+            get {
+                return ResourceManager.GetString("HostelOutPassNotAuthorized", resourceCulture);
+            }
+        }
+
         internal static string HostelStudentNotActive {
             get {
                 return ResourceManager.GetString("HostelStudentNotActive", resourceCulture);

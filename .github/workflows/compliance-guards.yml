@@ -91,11 +91,13 @@ jobs:
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         shell: bash
         run: |
-          if ! jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | grep -qi 'Security & compliance checklist'; then
+          # Write the body to a file first: piping jq into grep -q can fail under pipefail when grep exits early.
+          jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/checklist-body.md"
+          if ! grep -qi 'Security & compliance checklist' "$RUNNER_TEMP/checklist-body.md"; then
             echo "::error::The PR description must include the 'Security & compliance checklist' from .github/pull_request_template.md (SEC-AI-08)."
             exit 1
           fi
-          if ! jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | grep -qi 'Engineering checklist'; then
+          if ! grep -qi 'Engineering checklist' "$RUNNER_TEMP/checklist-body.md"; then
             echo "::error::The PR description must include the 'Engineering checklist' from .github/pull_request_template.md (docs/ai/engineering/SKILL.md section 3)."
             exit 1
           fi

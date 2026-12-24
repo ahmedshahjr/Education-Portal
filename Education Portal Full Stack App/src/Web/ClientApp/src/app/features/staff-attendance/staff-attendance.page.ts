@@ -304,6 +304,65 @@ export class StaffAttendancePage {
     return staffAttendanceLabel(status);
   }
 
+  /** The translated name of a track; the enum name is kept for a value the page does not know. */
+  protected trackLabel(value: unknown): string {
+    const track = asText(value);
+    switch (track) {
+      case StaffTrack.Teaching:
+        return $localize`:@@staffAttendance.track.teaching:Teaching`;
+      case StaffTrack.NonTeaching:
+        return $localize`:@@staffAttendance.track.nonTeaching:Non-teaching`;
+      default:
+        return track ?? '';
+    }
+  }
+
+  /** The translated name of a non-teaching department. */
+  protected departmentLabel(value: unknown): string {
+    const department = asText(value);
+    switch (department) {
+      case NonTeachingDepartment.Admin:
+        return $localize`:@@staffAttendance.dept.admin:Administration`;
+      case NonTeachingDepartment.Accounts:
+        return $localize`:@@staffAttendance.dept.accounts:Accounts`;
+      case NonTeachingDepartment.FrontDesk:
+        return $localize`:@@staffAttendance.dept.frontDesk:Front desk`;
+      case NonTeachingDepartment.Library:
+        return $localize`:@@staffAttendance.dept.library:Library`;
+      case NonTeachingDepartment.Lab:
+        return $localize`:@@staffAttendance.dept.lab:Laboratory`;
+      case NonTeachingDepartment.It:
+        return $localize`:@@staffAttendance.dept.it:IT`;
+      case NonTeachingDepartment.Transport:
+        return $localize`:@@staffAttendance.dept.transport:Transport`;
+      case NonTeachingDepartment.Hostel:
+        return $localize`:@@staffAttendance.dept.hostel:Hostel`;
+      case NonTeachingDepartment.Security:
+        return $localize`:@@staffAttendance.dept.security:Security`;
+      case NonTeachingDepartment.Maintenance:
+        return $localize`:@@staffAttendance.dept.maintenance:Maintenance`;
+      default:
+        return department ?? '';
+    }
+  }
+
+  /** The translated name of a shift roster. */
+  protected shiftLabel(value: unknown): string {
+    const shift = asText(value);
+    switch (shift) {
+      case ShiftRoster.Morning:
+        return $localize`:@@staffAttendance.shiftName.morning:Morning`;
+      case ShiftRoster.Afternoon:
+        return $localize`:@@staffAttendance.shiftName.afternoon:Afternoon`;
+      case ShiftRoster.Night:
+        return $localize`:@@staffAttendance.shiftName.night:Night`;
+      case ShiftRoster.Rotating:
+        return $localize`:@@staffAttendance.shiftName.rotating:Rotating`;
+      default:
+        return shift ?? '';
+    }
+  }
+
   protected record(): void {
     if (this.form.invalid || this.view.invalid || this.busy()) {
       this.form.markAllAsTouched();

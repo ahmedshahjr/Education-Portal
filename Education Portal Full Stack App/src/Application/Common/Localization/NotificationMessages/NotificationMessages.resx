@@ -23,4 +23,10 @@
   <data name="TransportDelayBody" xml:space="preserve"><value>The {0} route is running about {1} minutes late. Check the transport section of the portal for updates.</value><comment>{0} is the route name and {1} the delay in minutes.</comment></data>
   <data name="ProvisionalDeadlineSubject" xml:space="preserve"><value>A provisional admission deadline is near</value></data>
   <data name="ProvisionalDeadlineBody" xml:space="preserve"><value>{0} was admitted provisionally. The missing document is due by {1}. Ask the family for it before then.</value><comment>{0} is the child's name. {1} is the deadline, formatted in the school's culture and time zone.</comment></data>
+  <data name="OutPassAuthorizedSubject" xml:space="preserve">
+    <value>A boarder's out-pass was authorized</value>
+  </data>
+  <data name="OutPassAuthorizedBody" xml:space="preserve">
+    <value>An out-pass has been authorized for your child. Please collect the child from the hostel at the agreed time.</value>
+  </data>
 </root>
