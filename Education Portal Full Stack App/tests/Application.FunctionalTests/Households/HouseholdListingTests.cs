@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
@@ -6,7 +6,9 @@ using EducationPortal.Application.Households.Dtos;
 using EducationPortal.Application.Households.Queries.GetHouseholdProfile;
 using EducationPortal.Application.Households.Queries.GetHouseholds;
 using EducationPortal.Application.Parents.Commands.LinkStudent;
+using EducationPortal.Application.Households.Commands.UnlinkStudentFromHousehold;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
+using EducationPortal.Application.Parents.Commands.UnlinkStudent;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
@@ -27,6 +29,62 @@ namespace EducationPortal.Application.FunctionalTests.Households;
 /// </summary>
 public class HouseholdListingTests : TestBase
 {
+    [Test]
+    public async Task ShouldRefuseUnlinkingTheLastGuardianWithLegalCustody()
+    {
+        var school = await SetUpSchoolAsync("Unlink Custody", "unlink-custody.localhost");
+        TestApp.UseTenant(school.Id);
+        var parent = await AddParentAsync("Hina", "Khan", "+15555550131");
+        var ali = await AdmitAsync("Ali", "Khan");
+        await TestApp.SendAsync(new LinkStudentCommand { ParentId = parent, StudentId = ali });
+        await TestApp.SendAsync(new SetGuardianAuthorityCommand { ParentId = parent, StudentId = ali, HasLegalCustody = true, ReceivesFinancialNotices = true });
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new UnlinkStudentCommand { ParentId = parent, StudentId = ali }));
+    }
+
+    [Test]
+    public async Task ShouldUnlinkAGuardianWhenAnotherStillHoldsCustodyAndNotices()
+    {
+        var school = await SetUpSchoolAsync("Unlink Spare", "unlink-spare.localhost");
+        TestApp.UseTenant(school.Id);
+        var first = await AddParentAsync("Hina", "Khan", "+15555550141");
+        var second = await AddParentAsync("Tariq", "Khan", "+15555550142");
+        var ali = await AdmitAsync("Ali", "Khan");
+        await TestApp.SendAsync(new LinkStudentCommand { ParentId = first, StudentId = ali });
+        await TestApp.SendAsync(new LinkStudentCommand { ParentId = second, StudentId = ali });
+        await TestApp.SendAsync(new SetGuardianAuthorityCommand { ParentId = first, StudentId = ali, HasLegalCustody = true, ReceivesFinancialNotices = true });
+        await TestApp.SendAsync(new SetGuardianAuthorityCommand { ParentId = second, StudentId = ali, HasLegalCustody = true, ReceivesFinancialNotices = true });
+
+        await TestApp.SendAsync(new UnlinkStudentCommand { ParentId = first, StudentId = ali });
+    }
+
+    [Test]
+    public async Task ShouldAuditAStudentPlacedInAndTakenOutOfAHousehold()
+    {
+        var school = await SetUpSchoolAsync("Household Audit", "household-audit.localhost");
+        TestApp.UseTenant(school.Id);
+        var family = await TestApp.SendAsync<Guid>(new CreateHouseholdCommand { Code = "HH-AUDIT" });
+        var ali = await AdmitAsync("Ali", "Khan");
+
+        await PlaceAsync(family, ali);
+        await TestApp.SendAsync(new UnlinkStudentFromHouseholdCommand { HouseholdId = family, StudentId = ali, Reason = "Moved to a new family" });
+
+        var events = await HouseholdAuditEventsAsync(school.Id);
+        events.Count(e => e.EventType == SecurityAuditEventType.HouseholdStudentLinked).ShouldBe(1);
+        events.Count(e => e.EventType == SecurityAuditEventType.HouseholdStudentUnlinked).ShouldBe(1);
+        (events.Single(e => e.EventType == SecurityAuditEventType.HouseholdStudentUnlinked).Details ?? string.Empty).ShouldNotContain("Moved to a new family");
+    }
+
+    private static async Task<List<SecurityAuditEvent>> HouseholdAuditEventsAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.SecurityAuditEvents.AsNoTracking()
+            .Where(e => e.ActorSchoolId == schoolId && (e.EventType == SecurityAuditEventType.HouseholdStudentLinked || e.EventType == SecurityAuditEventType.HouseholdStudentUnlinked))
+            .ToListAsync();
+    }
+
     [Test]
     public async Task ShouldListHouseholdsWithThePrimaryGuardianAndStudentCount()
     {
