@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -22,7 +24,7 @@ import { leaveTypeLabel } from '../../shared/labels/hr-labels';
  */
 @Component({
   selector: 'app-my-teaching-day-page',
-  imports: [MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent, MyHomeworkQueueComponent, CampusFilterComponent, HomeroomLeaveComponent],
+  imports: [MatButtonModule, MatCardModule, RouterLink, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent, MyHomeworkQueueComponent, CampusFilterComponent, HomeroomLeaveComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-teaching-day.page.html',
   styleUrl: './my-teaching-day.page.css',

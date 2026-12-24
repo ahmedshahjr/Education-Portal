@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { dateKey } from '../academic-calendar/academic-calendar.logic';
 import { API_BASE_URL, AttendanceStatus } from '../../web-api-client';
@@ -48,9 +49,14 @@ function dailyRegister(overrides: Record<string, unknown> = {}) {
   };
 }
 
-async function render() {
+async function render(query: Record<string, string> = {}) {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: API_BASE_URL, useValue: '' },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
+    ],
   });
   const fixture = TestBed.createComponent(AttendanceRegisterPage);
   const http = TestBed.inject(HttpTestingController);
@@ -170,6 +176,33 @@ describe('AttendanceRegisterPage', () => {
     expect(text).toContain('Present 2, absent 0');
     expect(text).toContain('Attendance 100%');
     expect(text).toContain('not saved yet');
+  });
+
+  it('opens the register of the section and day it is linked to from My Teaching Day', async () => {
+    const ctx = await render({ sectionId: SECTION, date: todayKey() });
+
+    ctx.http
+      .expectOne((r) => r.url.includes('/api/AttendanceRegisters/daily') && r.params.get('sectionId') === SECTION)
+      .flush(dailyRegister());
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Sara Khan');
+    });
+  });
+
+  it('lists only my own sections from a lesson, and opens directly when there is one', async () => {
+    const ctx = await render({ mine: '1', date: todayKey() });
+
+    ctx.http
+      .expectOne('/api/TeacherPortal/my-registers')
+      .flush([{ sectionId: SECTION, sectionName: 'Grade 5 - A', saved: false, locked: false }]);
+    ctx.http
+      .expectOne((r) => r.url.includes('/api/AttendanceRegisters/daily') && r.params.get('sectionId') === SECTION)
+      .flush(dailyRegister());
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Sara Khan');
+    });
   });
 
   it('shows the closed-day notice and does not allow saving on a locked day', async () => {

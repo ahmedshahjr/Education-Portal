@@ -199,6 +199,20 @@ describe('MyTeachingDayPage', () => {
     expect(text).toContain('2027-01-10');
   });
 
+  it('links each lesson to its homework and to the register picker for the day, when those modules are on', async () => {
+    const { element, fixture, http } = await renderWithModules(['Attendance', 'Lms']);
+    answerLessons(http, [
+      { id: LESSON, courseId: COURSE, courseName: 'Physics 9A', day: 'Friday', start: '08:00:00', end: '08:45:00', campusId: 'north' },
+    ]);
+    http.expectOne((r) => r.url === '/api/TeacherPortal/my-registers').flush(json([]));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector(`a[href*="courseId=${COURSE}"]`)).not.toBeNull();
+    });
+
+    expect(element.querySelector('a[href*="/attendance?mine=1"]')).not.toBeNull();
+  });
+
   it('lists each of my courses with its register state today, when the Attendance module is on', async () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
@@ -228,6 +242,7 @@ describe('MyTeachingDayPage', () => {
     const text = element.textContent ?? '';
     expect(text).toContain('Not taken yet');
     expect(text).toContain('Locked');
+    expect(element.querySelector('a[href*="sectionId=c1"]')?.getAttribute('href')).toContain('/attendance?sectionId=c1');
   });
 
   it('lists my homeroom sections with their class, year and section, when the Attendance module is on', async () => {
@@ -256,6 +271,8 @@ describe('MyTeachingDayPage', () => {
 
     const rows = [...element.querySelectorAll('li')].map((li) => li.textContent ?? '');
     expect(rows.some((row) => row.includes('Class1') && row.includes('2026-27') && row.includes('section A'))).toBe(true);
+    const mark = element.querySelector('a[href*="sectionId=h1"]');
+    expect(mark?.getAttribute('href')).toContain('/attendance?sectionId=h1');
   });
   it('shows the signed-in teacher’s own leave balance when the HR and payroll module is on', async () => {
     const { http, fixture, element } = await renderWithModules(['HrPayroll']);

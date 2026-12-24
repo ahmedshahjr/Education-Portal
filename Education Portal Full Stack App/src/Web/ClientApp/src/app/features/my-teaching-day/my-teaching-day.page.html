@@ -25,7 +25,7 @@
         </label>
       }
     </div>
-    <app-day-lessons [source]="loadLessons" [reloadKey]="lessonsKey()" />
+    <app-day-lessons [source]="loadLessons" [reloadKey]="lessonsKey()" [day]="day()" [attendanceOn]="attendanceOn" [homeworkOn]="lmsOn" />
   </mat-card-content>
 </mat-card>
 
@@ -102,6 +102,7 @@
               <li class="mm-my-day__row">
                 <span class="mm-my-day__course">{{ row.sectionName }}</span>
                 <span class="mm-my-day__room">{{ registerLabel(row) }}</span>
+                <a mat-stroked-button [routerLink]="['/attendance']" [queryParams]="{ sectionId: row.sectionId, date: day() }" i18n="@@myTeachingDay.registerMark">Mark attendance</a>
               </li>
             }
           </ul>
@@ -138,7 +139,10 @@
         } @else {
           <ul>
             @for (row of rows; track row.id) {
-              <li i18n="@@myTeachingDay.homeroomRow">Class {{ row.level }}, {{ row.academicYear }}, section {{ row.section }}</li>
+              <li class="mm-my-day__row">
+                <span i18n="@@myTeachingDay.homeroomRow">Class {{ row.level }}, {{ row.academicYear }}, section {{ row.section }}</span>
+                <a mat-stroked-button [routerLink]="['/attendance']" [queryParams]="{ sectionId: row.id, date: day() }" i18n="@@myTeachingDay.homeroomMark">Mark attendance</a>
+              </li>
             }
           </ul>
         }
