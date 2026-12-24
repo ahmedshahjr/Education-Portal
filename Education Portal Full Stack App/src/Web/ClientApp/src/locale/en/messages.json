@@ -3246,6 +3246,15 @@
     "staffAttendance.action.viewMonth": "View month",
     "staffAttendance.col.month": "Month",
     "staffAttendance.month.title": "Monthly attendance: {$INTERPOLATION}",
-    "staffAttendance.col.date": "Date"
+    "staffAttendance.col.date": "Date",
+    "transport.route.back": "Back to transport",
+    "transport.route.notFoundTitle": "Route not found",
+    "transport.route.notFound": "This route could not be found.",
+    "transport.route.stopsHeading": "Stops",
+    "transport.route.noStops": "No stops yet",
+    "transport.route.noStopsDescription": "Add the first stop from the transport screen.",
+    "transport.route.column.sequence": "Order",
+    "transport.route.column.stop": "Stop",
+    "transport.route.column.pickup": "Pickup time"
   }
 }
