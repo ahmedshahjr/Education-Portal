@@ -10,8 +10,8 @@ const campuses = [{ id: 'campus-1', name: 'North' }];
 const LOCKS_URL = '/api/DataLocks?campusId=campus-1';
 const HISTORY_URL = '/api/DataLocks/history?campusId=campus-1';
 
-/** Eighteen sections; the first one has the given cutoff, and it is unlocked when asked. */
-function sections(cutoff: string | null, unlocked = false) {
+/** Eighteen sections; the first one has the given cutoff, and it is unlocked when asked and changed by `updatedBy`. */
+function sections(cutoff: string | null, unlocked = false, updatedBy: string | null = null) {
   const names = [
     'AdmissionsEnquiries', 'AdmissionsDecisions', 'StudentsJoining', 'StudentsProfile', 'StudentsEnrolments', 'StudentsWithdrawals',
     'AttendanceStudentDaily', 'AttendanceStudentLeaves', 'ExamsMarkSheets', 'ExamsPublishing', 'ExamsPromotions', 'FeesBilling',
@@ -23,6 +23,8 @@ function sections(cutoff: string | null, unlocked = false) {
     isUnlocked: index === 0 && unlocked,
     unlockedUntil: index === 0 && unlocked ? '2099-01-01T00:00:00Z' : null,
     unlockReason: index === 0 && unlocked ? 'Wrong invoice amount' : null,
+    lastUpdatedBy: index === 0 ? updatedBy : null,
+    lastUpdatedAt: index === 0 && updatedBy ? '2026-01-10T08:00:00Z' : null,
   }));
 }
 
@@ -33,8 +35,8 @@ function bodyOf(request: TestRequest): Record<string, unknown> {
 }
 
 /** Answers the lock list and the history the page asks for after a change, once the page has sent them. */
-async function answerReload(http: HttpTestingController, cutoff: string | null, unlocked = false) {
-  (await waitForRequests(http, LOCKS_URL)).forEach((r) => r.flush(json(sections(cutoff, unlocked))));
+async function answerReload(http: HttpTestingController, cutoff: string | null, unlocked = false, updatedBy: string | null = null) {
+  (await waitForRequests(http, LOCKS_URL)).forEach((r) => r.flush(json(sections(cutoff, unlocked, updatedBy))));
   (await waitForRequests(http, HISTORY_URL)).forEach((r) => r.flush(json([])));
 }
 
@@ -49,7 +51,7 @@ async function waitForRequests(http: HttpTestingController, url: string): Promis
 }
 
 /** Renders the page with one campus chosen, its locks and history loaded. */
-async function render(cutoff: string | null = '2026-01-10', unlocked = false) {
+async function render(cutoff: string | null = '2026-01-10', unlocked = false, updatedBy: string | null = null) {
   TestBed.configureTestingModule({
     imports: [DataLocksPage],
     providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -61,7 +63,7 @@ async function render(cutoff: string | null = '2026-01-10', unlocked = false) {
   const page = fixture.componentInstance;
   // The page chooses the only campus itself, then loads its locks and history.
   await vi.waitFor(() => expect(page.campusId()).toBe('campus-1'));
-  await answerReload(http, cutoff, unlocked);
+  await answerReload(http, cutoff, unlocked, updatedBy);
   const element = fixture.nativeElement as HTMLElement;
   await vi.waitFor(() => {
     fixture.detectChanges();
@@ -76,6 +78,15 @@ const tomorrow = toDateKey(new Date(Date.now() + 24 * 60 * 60 * 1000));
 describe('DataLocksPage', () => {
   beforeEach(() => TestBed.resetTestingModule());
   afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('shows the campus and who last changed each section, and when', async () => {
+    const { element } = await render('2026-01-10', false, 'user-42');
+
+    expect(element.textContent).toContain('Last updated by');
+    expect(element.textContent).toContain('Last updated at');
+    expect(element.textContent).toContain('user-42');
+    expect(element.textContent).toContain('North');
+  });
 
   it('filters the list by module group and by state, and shows when a temporary unlock ends', async () => {
     const { fixture, page, element } = await render('2026-01-10', true);

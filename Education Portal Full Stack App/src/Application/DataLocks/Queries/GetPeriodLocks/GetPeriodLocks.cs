@@ -50,16 +50,31 @@ public class GetPeriodLocksQueryHandler
             .ToDictionaryAsync(l => l.Section, cancellationToken);
         var now = _clock.GetUtcNow();
 
+        // The newest change of each section gives the last updated by and at. The history of one campus is short
+        // (one row per cutoff change or unlock), so the newest rows are picked in memory.
+        var changes = await _context.PeriodLockChanges
+            .AsNoTracking()
+            .Where(c => c.CampusId == campusId)
+            .Select(c => new { c.Section, c.ActorId, c.At })
+            .ToListAsync(cancellationToken);
+        var latestChange = changes
+            .GroupBy(c => c.Section)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(c => c.At).First());
+
         return Enum.GetValues<DataLockSection>()
             .Select(section =>
             {
+                var hasChange = latestChange.TryGetValue(section, out var change);
+                var lastBy = hasChange ? change!.ActorId : null;
+                var lastAt = hasChange ? change!.At : (DateTimeOffset?)null;
+
                 if (!locks.TryGetValue(section, out var periodLock))
                 {
-                    return new PeriodLockDto(section, null, false, null, null);
+                    return new PeriodLockDto(section, null, false, null, null, lastBy, lastAt);
                 }
 
                 var unlocked = periodLock.IsUnlocked(now);
-                return new PeriodLockDto(section, periodLock.CutoffDate, unlocked, unlocked ? periodLock.UnlockedUntil : null, unlocked ? periodLock.UnlockReason : null);
+                return new PeriodLockDto(section, periodLock.CutoffDate, unlocked, unlocked ? periodLock.UnlockedUntil : null, unlocked ? periodLock.UnlockReason : null, lastBy, lastAt);
             })
             .ToList();
     }

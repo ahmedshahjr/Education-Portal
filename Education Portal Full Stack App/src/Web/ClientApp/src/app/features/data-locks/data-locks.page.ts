@@ -110,12 +110,19 @@ export class DataLocksPage {
   }
 
   private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<SectionRow>>>('actionsCell');
+  private readonly updatedAtCell = viewChild.required<TemplateRef<DataTableCellContext<SectionRow>>>('updatedAtCell');
+
+  /** The name of the campus whose locks are shown, for the Campus column (EDP-6). */
+  protected readonly campusName = computed(() => this.campuses().find((campus) => campus.id === this.campusId())?.name ?? '');
 
   protected readonly columns = computed<DataTableColumn<SectionRow>[]>(() => [
     { key: 'section', header: $localize`:@@dataLocks.colSection:Section`, valueFn: (row) => row.label },
     { key: 'group', header: $localize`:@@dataLocks.colGroup:Module group`, valueFn: (row) => row.group },
+    { key: 'campus', header: $localize`:@@dataLocks.colCampus:Campus`, valueFn: () => this.campusName() },
     { key: 'cutoff', header: $localize`:@@dataLocks.colCutoff:Cutoff date`, valueFn: (row) => this.dateText(row.cutoffDate) },
     { key: 'status', header: $localize`:@@dataLocks.colStatus:Status`, valueFn: (row) => this.statusText(row) },
+    { key: 'updatedBy', header: $localize`:@@dataLocks.colUpdatedBy:Last updated by`, valueFn: (row) => row.lastUpdatedBy ?? '' },
+    { key: 'updatedAt', header: $localize`:@@dataLocks.colUpdatedAt:Last updated at`, cell: this.updatedAtCell() },
     { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, align: 'right', cell: this.actionsCell() },
   ]);
 
