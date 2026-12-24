@@ -29,6 +29,17 @@ async function renderWithModules(enabled: string[]) {
   return { fixture, http, element: fixture.nativeElement as HTMLElement };
 }
 
+/** Two lessons on two campuses, the same day, for the campus filter test. */
+const TWO_CAMPUS_LESSONS = [
+  { id: 'a', courseId: COURSE, courseName: 'Physics 9A', day: 'Friday', start: '08:00:00', end: '08:45:00', campusId: 'north' },
+  { id: 'b', courseId: COURSE, courseName: 'Chemistry 9B', day: 'Friday', start: '09:00:00', end: '09:45:00', campusId: 'south' },
+];
+
+/** Answers the day's lessons request the page sends, whichever day or campus it asks for. */
+function answerLessons(http: HttpTestingController, rows: unknown[]) {
+  http.expectOne((r) => r.url.startsWith('/api/TeacherPortal/my-day')).flush(json(rows));
+}
+
 /** Answers the teacher's campus list the page asks for on start. */
 function answerCampuses(http: HttpTestingController, campuses: { id: string; name: string }[]) {
   http
@@ -234,12 +245,7 @@ describe('MyTeachingDayPage', () => {
       { id: 'north', name: 'North campus' },
       { id: 'south', name: 'South campus' },
     ]);
-    http.expectOne((r) => r.url.startsWith('/api/TeacherPortal/my-day')).flush(
-      json([
-        { id: 'a', courseId: COURSE, courseName: 'Physics 9A', day: 'Friday', start: '08:00:00', end: '08:45:00', campusId: 'north' },
-        { id: 'b', courseId: COURSE, courseName: 'Chemistry 9B', day: 'Friday', start: '09:00:00', end: '09:45:00', campusId: 'south' },
-      ])
-    );
+    answerLessons(http, TWO_CAMPUS_LESSONS);
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Physics 9A');
@@ -249,12 +255,7 @@ describe('MyTeachingDayPage', () => {
     const page = fixture.componentInstance as unknown as { campusId: { set(value: string | null): void } };
     page.campusId.set('south');
     fixture.detectChanges();
-    http.expectOne((r) => r.url.startsWith('/api/TeacherPortal/my-day')).flush(
-      json([
-        { id: 'a', courseId: COURSE, courseName: 'Physics 9A', day: 'Friday', start: '08:00:00', end: '08:45:00', campusId: 'north' },
-        { id: 'b', courseId: COURSE, courseName: 'Chemistry 9B', day: 'Friday', start: '09:00:00', end: '09:45:00', campusId: 'south' },
-      ])
-    );
+    answerLessons(http, TWO_CAMPUS_LESSONS);
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Chemistry 9B');
