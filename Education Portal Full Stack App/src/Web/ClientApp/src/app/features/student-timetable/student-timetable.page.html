@@ -32,6 +32,7 @@
             <li class="student-timetable__lesson">
               <span>{{ time(lesson.start) }}–{{ time(lesson.end) }}</span>
               <strong>{{ lesson.courseName }}</strong>
+              <span>{{ lesson.teacherName }}</span>
               @if (lesson.room) {
                 <span>{{ lesson.room }}</span>
               }
@@ -67,6 +68,7 @@
                 <li class="student-timetable__lesson">
                   <span>{{ time(lesson.start) }}–{{ time(lesson.end) }}</span>
                   <strong>{{ lesson.courseName }}</strong>
+                  <span>{{ lesson.teacherName }}</span>
                   @if (lesson.room) {
                     <span>{{ lesson.room }}</span>
                   }

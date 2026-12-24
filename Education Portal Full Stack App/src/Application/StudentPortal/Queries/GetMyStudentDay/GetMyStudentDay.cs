@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentPortal.Common;
 using EducationPortal.Application.Timetable.Common;
 using EducationPortal.Domain.Enums;
 
@@ -34,7 +35,7 @@ public class GetMyStudentDayQueryHandler
         _time = time;
     }
 
-    public async Task<IReadOnlyList<TimetableSlotDto>> Handle(GetMyStudentDayQuery request, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<StudentLessonDto>> Handle(GetMyStudentDayQuery request, CancellationToken cancellationToken)
     {
         var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty);
         if (personId is null)
@@ -53,14 +54,16 @@ public class GetMyStudentDayQueryHandler
         return await (
             from slot in _context.TimetableSlots.AsNoTracking()
             join course in _context.Courses.AsNoTracking() on slot.CourseId equals course.Id
+            join teacher in _context.UserDetails.AsNoTracking() on course.TeacherUserDetailsId equals teacher.Id
             where enrolledOfferings.Contains(course.ClassOfferingId)
                 && slot.Day == day
                 && (allowed == null || allowed.Contains(slot.CampusId))
             orderby slot.Start, slot.Id
-            select new TimetableSlotDto(
+            select new StudentLessonDto(
                 slot.PublicId,
                 course.PublicId,
                 course.Name,
+                teacher.FirstName + " " + teacher.LastName,
                 slot.Day,
                 slot.Start,
                 slot.End,

@@ -7,13 +7,13 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { dateKey } from '../academic-calendar/academic-calendar.logic';
-import { StudentPortalClient, TimetableSlotDto } from '../../web-api-client';
+import { StudentLessonDto, StudentPortalClient } from '../../web-api-client';
 import { StudentTimetableApi } from './student-timetable.api';
 
 /** One day of the school week (Monday to Sunday) with the student's lessons on it. */
 export interface WeekDay {
   readonly date: Date;
-  readonly lessons: readonly TimetableSlotDto[];
+  readonly lessons: readonly StudentLessonDto[];
 }
 
 /**
@@ -31,7 +31,7 @@ export class StudentTimetablePage {
   private readonly studentPortal = inject(StudentPortalClient);
   private readonly timetable = inject(StudentTimetableApi);
 
-  protected readonly lessons = signal<readonly TimetableSlotDto[] | null>(null);
+  protected readonly lessons = signal<readonly StudentLessonDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   /** The Monday to Sunday week that holds today, each day with its lessons (EDP-64). */
   protected readonly week = signal<readonly WeekDay[] | null>(null);

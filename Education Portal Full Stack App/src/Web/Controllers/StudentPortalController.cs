@@ -1,5 +1,6 @@
 using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentPortal.Common;
 using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
 using EducationPortal.Application.StudentPortal.Commands.UploadMyHomeworkFile;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkFile;
@@ -13,7 +14,6 @@ using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResultPdf;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using EducationPortal.Application.StudentPortal.Queries.GetMyStudentDay;
-using EducationPortal.Application.Timetable.Common;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -65,7 +65,7 @@ public class StudentPortalController(
     [HttpGet("my-day")]
     [EndpointSummary("My student day")]
     [EndpointDescription("Returns the signed-in student's lessons for one day, defaulting to today, for the classes the student is enrolled in. Read only. Needs the Timetable module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<TimetableSlotDto>>> GetMyStudentDay(DateOnly? date, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<StudentLessonDto>>> GetMyStudentDay(DateOnly? date, CancellationToken cancellationToken)
     {
         var query = new GetMyStudentDayQuery { Date = date };
         await rules.CheckAsync(query, cancellationToken);
