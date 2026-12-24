@@ -326,4 +326,19 @@ describe('AdmissionsPage', () => {
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
     verifyAll(http);
   });
+  it('does not ask for enquiries when the submitted-to date is before the submitted-from date', () => {
+    const { fixture, http } = setupWithEnquiry();
+    const page = fixture.componentInstance as unknown as {
+      filterForm: { patchValue: (v: object) => void };
+      loadEnquiries: () => void;
+      rangeInvalid: () => boolean;
+    };
+    page.filterForm.patchValue({ from: '2026-12-20', to: '2026-12-10' });
+    page.loadEnquiries();
+    fixture.detectChanges();
+
+    expect(page.rangeInvalid()).toBe(true);
+    expect(http.match((r) => r.url.startsWith('/api/Admissions/enquiries'))).toHaveLength(0);
+    verifyAll(http);
+  });
 });

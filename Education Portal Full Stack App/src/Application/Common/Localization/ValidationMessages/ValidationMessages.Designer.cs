@@ -1944,6 +1944,15 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         /// <summary>
+        ///   Looks up a localized string similar to Enter a check-in or a check-out time..
+        /// </summary>
+        internal static string StaffCheckTimeRequired {
+            get {
+                return ResourceManager.GetString("StaffCheckTimeRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Attendance cannot be marked for a future date..
         /// </summary>
         internal static string AttendanceDateInFuture {
@@ -2823,6 +2832,24 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string HostelRoomNumberTaken {
             get {
                 return ResourceManager.GetString("HostelRoomNumberTaken", resourceCulture);
+            }
+        }
+
+        internal static string HostelBuildingHasBoarders {
+            get {
+                return ResourceManager.GetString("HostelBuildingHasBoarders", resourceCulture);
+            }
+        }
+
+        internal static string HostelRoomHasBoarders {
+            get {
+                return ResourceManager.GetString("HostelRoomHasBoarders", resourceCulture);
+            }
+        }
+
+        internal static string HostelCapacityBelowOccupied {
+            get {
+                return ResourceManager.GetString("HostelCapacityBelowOccupied", resourceCulture);
             }
         }
 

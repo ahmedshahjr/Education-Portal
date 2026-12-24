@@ -10,18 +10,22 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.Households.Queries.GetHouseholds;
 
 /// <summary>
-/// The school's households for the list (EDP-31): code, the primary guardian (the first with legal custody), their phone and
-/// the number of linked students. Search matches the code or the guardian's name or phone. MultiSiblingsOnly keeps the
-/// households with two or more students. Needs the Students module with the View right.
+/// The school's households for the list (EDP-31): code, the primary guardian (the first with legal custody), their phone, the
+/// number of linked students and the campuses of those students. Search matches the code, a guardian's name or phone, or a
+/// linked student's name. MultiSiblingsOnly keeps the households with two or more students. CampusId keeps the households with
+/// a student on that campus, which the user must be assigned to. Needs the Students module with the View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Students, Right = AccessRight.View)]
 public record GetHouseholdsQuery
 {
-    /// <summary>Matches the household code, a guardian's name or phone. Optional.</summary>
+    /// <summary>Matches the household code, a guardian's name or phone, or a student's name. Optional.</summary>
     public string? Search { get; init; }
 
     /// <summary>Only households with two or more linked students. Optional.</summary>
     public bool MultiSiblingsOnly { get; init; }
+
+    /// <summary>Only households with a student on this campus. Optional.</summary>
+    public Guid? CampusId { get; init; }
 }
 
 public class GetHouseholdsQueryValidator : AbstractValidator<GetHouseholdsQuery>
@@ -36,11 +40,13 @@ public class GetHouseholdsQueryHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly ICampusAccess _campusAccess;
 
-    public GetHouseholdsQueryHandler(IApplicationDbContext context, ICurrentTenant tenant)
+    public GetHouseholdsQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
     {
         _context = context;
         _tenant = tenant;
+        _campusAccess = campusAccess;
     }
 
     public async Task<IReadOnlyList<HouseholdListItemDto>> Handle(GetHouseholdsQuery request, CancellationToken cancellationToken)
@@ -48,23 +54,43 @@ public class GetHouseholdsQueryHandler
         var schoolId = _tenant.SchoolId;
         var search = request.Search?.Trim().ToLowerInvariant();
 
-        // Students per household, counted in the database.
-        var studentCounts = _context.StudentProfiles
-            .Where(s => s.SchoolId == schoolId && s.HouseholdId != null)
-            .GroupBy(s => s.HouseholdId!.Value)
-            .Select(g => new { HouseholdId = g.Key, Count = g.Count() });
+        int? campusId = null;
+        if (request.CampusId is { } campusGuid)
+        {
+            campusId = await _context.Campuses.ResolveIdAsync(campusGuid, cancellationToken);
+            await _campusAccess.EnsureCampusAsync(campusId.Value, cancellationToken);
+        }
 
-        var rows = await _context.Households
-            .AsNoTracking()
+        var allowedCampuses = await _campusAccess.GetAllowedCampusIdsAsync(cancellationToken);
+
+        var households = await _context.Households.AsNoTracking()
             .Where(h => h.SchoolId == schoolId)
-            .GroupJoin(studentCounts, h => h.Id, c => c.HouseholdId, (h, counts) => new { h.Id, h.PublicId, h.Code, Count = counts.Select(c => c.Count).FirstOrDefault() })
-            .Where(r => !request.MultiSiblingsOnly || r.Count >= 2)
-            .OrderBy(r => r.Code)
-            .Select(r => new { r.Id, r.PublicId, r.Code, r.Count })
+            .OrderBy(h => h.Code)
+            .Select(h => new { h.Id, h.PublicId, h.Code })
             .ToListAsync(cancellationToken);
+        var householdIds = households.Select(h => h.Id).ToList();
+
+        // The linked students of each household, with their names and campus memberships.
+        var students = await (
+            from profile in _context.StudentProfiles.AsNoTracking()
+            where profile.SchoolId == schoolId && profile.HouseholdId != null && householdIds.Contains(profile.HouseholdId.Value)
+            join person in _context.UserDetails.AsNoTracking() on profile.UserDetailsId equals person.Id
+            select new { HouseholdId = profile.HouseholdId!.Value, person.Id, person.FirstName, person.LastName })
+            .ToListAsync(cancellationToken);
+        var studentIds = students.Select(s => s.Id).ToList();
+
+        var memberships = await (
+            from membership in _context.UserCampuses.AsNoTracking()
+            where studentIds.Contains(membership.UserDetailsId)
+            join campus in _context.Campuses.AsNoTracking() on membership.CampusId equals campus.Id
+            select new { membership.UserDetailsId, membership.CampusId, campus.Name })
+            .ToListAsync(cancellationToken);
+        var campusesByStudent = memberships
+            .Where(m => allowedCampuses is null || allowedCampuses.Contains(m.CampusId))
+            .GroupBy(m => m.UserDetailsId)
+            .ToDictionary(g => g.Key, g => g.Select(m => m.Name).ToList());
 
         // The primary guardian of each household: the first link with legal custody, by guardian name.
-        var householdIds = rows.Select(r => r.Id).ToList();
         var custodyLinks = await (
             from profile in _context.StudentProfiles.AsNoTracking()
             where profile.SchoolId == schoolId && profile.HouseholdId != null && householdIds.Contains(profile.HouseholdId.Value)
@@ -73,25 +99,42 @@ public class GetHouseholdsQueryHandler
             join guardian in _context.UserDetails.AsNoTracking() on link.ParentUserDetailsId equals guardian.Id
             select new { HouseholdId = profile.HouseholdId!.Value, guardian.FirstName, guardian.LastName, guardian.Phone })
             .ToListAsync(cancellationToken);
-
         var primary = custodyLinks
             .GroupBy(x => x.HouseholdId)
             .ToDictionary(g => g.Key, g => g.OrderBy(x => x.FirstName).ThenBy(x => x.LastName).First());
 
-        var items = rows.Select(r =>
+        var items = households.Select(h =>
         {
-            primary.TryGetValue(r.Id, out var guardian);
+            var members = students.Where(s => s.HouseholdId == h.Id).ToList();
+            var campuses = members
+                .SelectMany(s => campusesByStudent.TryGetValue(s.Id, out var names) ? names : Enumerable.Empty<string>())
+                .Distinct()
+                .Order()
+                .ToList();
+            primary.TryGetValue(h.Id, out var guardian);
             var name = guardian is null ? null : $"{guardian.FirstName} {guardian.LastName}".Trim();
-            return new HouseholdListItemDto(r.PublicId, r.Code, name, guardian?.Phone, r.Count);
+            return new
+            {
+                Item = new HouseholdListItemDto(h.PublicId, h.Code, name, guardian?.Phone, members.Count, campuses),
+                OnCampus = campusId is not int wanted || members.Any(s => memberOfCampus(s.Id, wanted)),
+                StudentNames = members.Select(s => $"{s.FirstName} {s.LastName}"),
+            };
         });
 
-        if (search is not null)
-        {
-            items = items.Where(i => i.Code.ToLowerInvariant().Contains(search)
-                || (i.PrimaryGuardianName is not null && i.PrimaryGuardianName.ToLowerInvariant().Contains(search))
-                || (i.PrimaryGuardianPhone is not null && i.PrimaryGuardianPhone.Contains(search)));
-        }
+        return items
+            .Where(i => !request.MultiSiblingsOnly || i.Item.LinkedStudentsCount >= 2)
+            .Where(i => i.OnCampus)
+            .Where(i => search is null || Matches(i.Item, i.StudentNames, search))
+            .Select(i => i.Item)
+            .ToList();
 
-        return items.ToList();
+        bool memberOfCampus(int studentId, int campus) =>
+            memberships.Any(m => m.UserDetailsId == studentId && m.CampusId == campus);
     }
+
+    private static bool Matches(HouseholdListItemDto item, IEnumerable<string> studentNames, string search) =>
+        item.Code.ToLowerInvariant().Contains(search)
+        || (item.PrimaryGuardianName is not null && item.PrimaryGuardianName.ToLowerInvariant().Contains(search))
+        || (item.PrimaryGuardianPhone is not null && item.PrimaryGuardianPhone.Contains(search))
+        || studentNames.Any(n => n.ToLowerInvariant().Contains(search));
 }
