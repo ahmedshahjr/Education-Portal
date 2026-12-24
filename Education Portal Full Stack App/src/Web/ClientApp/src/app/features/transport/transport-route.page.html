@@ -29,7 +29,7 @@
         </div>
         <app-data-table
           [data]="seats()"
-          [columns]="seatColumns"
+          [columns]="seatColumns()"
           [paginated]="false"
           [searchable]="false"
           emptyTitle="No passengers yet"
@@ -37,6 +37,9 @@
           emptyDescription="Seat a student at one of the stops."
           i18n-emptyDescription="@@transport.route.noPassengersDescription"
         />
+        <ng-template #endSeatCell let-seat>
+          <button mat-button type="button" (click)="endSeat(seat)" i18n="@@transport.route.endSeat">End seat</button>
+        </ng-template>
       </section>
     </mat-card-content>
   </mat-card>

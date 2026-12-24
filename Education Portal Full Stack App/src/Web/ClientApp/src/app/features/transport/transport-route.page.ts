@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { RouterLink } from '@angular/router';
-import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { RouteAllocationDto, RouteStopDto, TransportClient, TransportRouteDetailDto } from '../../web-api-client';
@@ -45,11 +45,15 @@ export class TransportRoutePage implements OnInit {
     { key: 'pickup', header: $localize`:@@transport.route.column.pickup:Pickup time`, valueFn: (s) => pickupTimeText(s.pickupTime) },
   ];
 
-  readonly seatColumns: DataTableColumn<RouteAllocationDto>[] = [
+  /** The "End seat" button of each passenger row, from the template below. */
+  private readonly endSeatCell = viewChild<TemplateRef<DataTableCellContext<RouteAllocationDto>>>('endSeatCell');
+
+  readonly seatColumns = computed<DataTableColumn<RouteAllocationDto>[]>(() => [
     { key: 'student', header: $localize`:@@transport.route.column.student:Student`, valueFn: (s) => s.studentName, sortable: true },
     { key: 'stop', header: $localize`:@@transport.route.column.seatStop:Stop`, valueFn: (s) => s.stopName },
     { key: 'since', header: $localize`:@@transport.route.column.since:Seat since`, valueFn: (s) => calendarDateText(s.startedOn) },
-  ];
+    { key: 'end', header: $localize`:@@transport.route.column.seatAction:Seat`, sortable: false, cell: this.endSeatCell() },
+  ]);
 
   ngOnInit(): void {
     this.load();
@@ -87,6 +91,17 @@ export class TransportRoutePage implements OnInit {
           this.loadSeats();
         }
       });
+  }
+
+  /** Ends a student's seat today. The seat frees up and stops being billed from the next period (EDP-71). */
+  endSeat(seat: RouteAllocationDto): void {
+    this.transport.endStudentSeat(undefined, this.routeId(), seat.id).subscribe({
+      next: () => {
+        this.toast.success($localize`:@@transport.route.seatEnded:The seat has ended.`);
+        this.loadSeats();
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
   }
 
   private loadSeats(): void {
