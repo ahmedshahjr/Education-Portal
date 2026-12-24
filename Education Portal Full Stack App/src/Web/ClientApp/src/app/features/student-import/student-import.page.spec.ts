@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { StudentImportPage } from './student-import.page';
@@ -15,6 +15,22 @@ const setup = () => {
   });
   const fixture = TestBed.createComponent(StudentImportPage);
   return { fixture, http: TestBed.inject(HttpTestingController) };
+};
+
+/** Opens the page, picks the good workbook for campus c1, and answers the browser check's lookups. */
+const checkGoodFile = async (fixture: ComponentFixture<StudentImportPage>, http: HttpTestingController) => {
+  fixture.detectChanges();
+  http.expectOne('/api/Campuses').flush(json([{ id: 'c1', name: 'Main campus' }]));
+  const page = fixture.componentInstance;
+  page.campusId.set('c1');
+  page.chooseFile({ target: { files: [workbookFile(GOOD_WORKBOOK)] } } as unknown as Event);
+
+  page.check();
+  await vi.waitFor(() => {
+    http.expectOne('/api/ClassOfferings').flush(json([{ id: 'o1', campusId: 'c1', level: 'Class1' }]));
+    http.expectOne('/api/CountryPacks/current').flush(json({ identityDocuments: [] }));
+  });
+  return page;
 };
 
 describe('StudentImportPage', () => {
@@ -68,17 +84,7 @@ describe('StudentImportPage', () => {
 
   it('sends a file that passes the browser check to the server, which checks it again', async () => {
     const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'c1', name: 'Main campus' }]));
-    const page = fixture.componentInstance;
-    page.campusId.set('c1');
-    page.chooseFile({ target: { files: [workbookFile(GOOD_WORKBOOK)] } } as unknown as Event);
-
-    page.check();
-    await vi.waitFor(() => {
-      http.expectOne('/api/ClassOfferings').flush(json([{ id: 'o1', campusId: 'c1', level: 'Class1' }]));
-      http.expectOne('/api/CountryPacks/current').flush(json({ identityDocuments: [] }));
-    });
+    const page = await checkGoodFile(fixture, http);
 
     await vi.waitFor(() => {
       const request = http.expectOne('/api/StudentImports/preview');
@@ -93,21 +99,10 @@ describe('StudentImportPage', () => {
 
   it('shows the commit summary with the students imported, households linked and enrolments created', async () => {
     const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne('/api/Campuses').flush(json([{ id: 'c1', name: 'Main campus' }]));
-    const page = fixture.componentInstance;
-    page.campusId.set('c1');
-    page.chooseFile({ target: { files: [workbookFile(GOOD_WORKBOOK)] } } as unknown as Event);
-
-    page.check();
-    await vi.waitFor(() => {
-      http.expectOne('/api/ClassOfferings').flush(json([{ id: 'o1', campusId: 'c1', level: 'Class1' }]));
-      http.expectOne('/api/CountryPacks/current').flush(json({ identityDocuments: [] }));
-    });
+    const page = await checkGoodFile(fixture, http);
     await vi.waitFor(() => {
       http.expectOne('/api/StudentImports/preview').flush({ totalRows: 1, validRows: 1, errors: [] });
     });
-
     await vi.waitFor(() => {
       fixture.detectChanges();
       const button = [...fixture.nativeElement.querySelectorAll('button')].find((b) => b.textContent?.includes('Import all')) as HTMLButtonElement;
