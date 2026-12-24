@@ -10,7 +10,7 @@
 }
 
 .sync-conflicts__note {
-  color: var(--mm-on-surface-variant, #49454f);
+  color: var(--mm-on-surface-variant);
   text-align: start;
 }
 
@@ -44,6 +44,6 @@
 }
 
 .sync-conflicts__error {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
   text-align: start;
 }

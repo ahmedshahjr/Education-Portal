@@ -3,7 +3,7 @@
 }
 
 .history__empty {
-  color: var(--mm-text-muted, #5f6368);
+  color: var(--mm-text-muted);
 }
 
 .history__filters {
@@ -14,7 +14,7 @@
 }
 
 .history__range-error {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .history__id {

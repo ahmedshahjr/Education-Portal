@@ -15,9 +15,9 @@
 }
 
 .mm-adm__error {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .mm-adm__hint {
-  color: var(--mm-on-surface-variant, #49454f);
+  color: var(--mm-on-surface-variant);
 }

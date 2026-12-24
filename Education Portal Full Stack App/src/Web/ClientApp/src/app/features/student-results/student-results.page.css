@@ -13,7 +13,7 @@
 .student-results__table td {
   padding-block: var(--mm-space-2, 8px);
   padding-inline: var(--mm-space-2, 8px);
-  border-block-end: 1px solid var(--mm-border, #e0e0e0);
+  border-block-end: 1px solid var(--mm-border);
 }
 
 .student-results__caption {

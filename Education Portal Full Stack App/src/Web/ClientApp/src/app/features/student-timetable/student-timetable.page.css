@@ -14,7 +14,7 @@
   gap: var(--mm-space-3, 12px);
   align-items: baseline;
   padding-block: var(--mm-space-2, 8px);
-  border-block-end: 1px solid var(--mm-border, #e0e0e0);
+  border-block-end: 1px solid var(--mm-border);
   text-align: start;
 }
 

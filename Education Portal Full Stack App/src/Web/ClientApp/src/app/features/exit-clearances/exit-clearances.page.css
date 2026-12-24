@@ -28,7 +28,7 @@
 
 .mm-exit__meta {
   display: block;
-  color: var(--mm-text-muted, #5f6368);
+  color: var(--mm-text-muted);
   font-size: 0.875rem;
 }
 
@@ -49,16 +49,16 @@
   align-items: center;
   gap: var(--mm-space-2, 8px);
   padding-block: var(--mm-space-2, 8px);
-  border-block-end: 1px solid var(--mm-text-muted, #c4c7c5);
+  border-block-end: 1px solid var(--mm-text-muted);
 }
 
 .mm-exit__cleared {
-  color: var(--mm-success, #1b7f3b);
+  color: var(--mm-success);
   font-weight: 600;
 }
 
 .mm-exit__pending {
-  color: var(--mm-text-muted, #5f6368);
+  color: var(--mm-text-muted);
 }
 
 .mm-exit__actions {
