@@ -39,7 +39,13 @@ export function downloadFileName(response: HttpResponse<Blob>): string {
       return match[1];
     }
   }
-  const extension = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/jpeg': 'jpg' }[response.body?.type ?? ''] ?? 'bin';
+  const extension = {
+    'application/pdf': 'pdf',
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  }[response.body?.type ?? ''] ?? 'bin';
   return `homework.${extension}`;
 }
 

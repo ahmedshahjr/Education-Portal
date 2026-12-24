@@ -100,28 +100,37 @@ describe('StudentHomeworkPage', () => {
     expect(http.match((request) => request.method === 'POST')).toEqual([]);
   });
 
-  it('refuses a file that is not a PDF, PNG, JPEG or WebP before sending anything', async () => {
-    configureStudentPortalTesting();
-    const fixture = TestBed.createComponent(StudentHomeworkPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([digitalHomework('0190f3a0-0000-7000-8000-000000000003')]));
-    await expectScreenToShow(fixture, 'Fractions worksheet');
+  it('refuses a file that is not a PDF, Word, PNG, JPEG or WebP before sending anything', async () => {
+    const { fixture, http } = await openDigitalHomework();
 
     await chooseFile(fixture, new File(['MZ fake program'], 'virus.exe', { type: 'application/octet-stream' }));
 
-    await expectScreenToShow(fixture, 'Upload a PDF, PNG, JPEG or WebP file.');
+    await expectScreenToShow(fixture, 'Upload a PDF, Word (.docx), PNG, JPEG or WebP file.');
     expect(http.match((request) => request.method === 'POST')).toEqual([]);
   });
 
+  it('refuses a zip archive that is not a Word document before sending anything', async () => {
+    const { fixture, http } = await openDigitalHomework();
+
+    await chooseFile(fixture, new File([zipWithEntry('notes.txt')], 'archive.docx', { type: WORD_TYPE }));
+
+    await expectScreenToShow(fixture, 'Upload a PDF, Word (.docx), PNG, JPEG or WebP file.');
+    expect(http.match((request) => request.method === 'POST')).toEqual([]);
+  });
+
+  it('uploads a Word document as a form to the assignment', async () => {
+    const { fixture, http, assignmentId } = await openDigitalHomework();
+
+    await chooseFile(fixture, new File([zipWithEntry('word/document.xml')], 'essay.docx', { type: WORD_TYPE }));
+
+    const upload = http.expectOne(`/api/StudentPortal/me/homework/${assignmentId}/file`);
+    expect(upload.request.method).toBe('POST');
+    upload.flush(null);
+    http.match(`/api/StudentPortal/me/homework/${assignmentId}/files`).forEach((request) => request.flush(jsonBody([])));
+  });
+
   it('uploads a PDF as a form to the assignment and reloads the list', async () => {
-    configureStudentPortalTesting();
-    const fixture = TestBed.createComponent(StudentHomeworkPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    const assignmentId = '0190f3a0-0000-7000-8000-000000000003';
-    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([digitalHomework(assignmentId)]));
-    await expectScreenToShow(fixture, 'Fractions worksheet');
+    const { fixture, http, assignmentId } = await openDigitalHomework();
 
     await chooseFile(fixture, new File(['%PDF-1.4 homework'], 'work.pdf', { type: 'application/pdf' }));
 
@@ -174,6 +183,25 @@ describe('StudentHomeworkPage', () => {
 });
 
 /** A digital homework as the server lists it, not yet handed in. */
+/** Opens the page with one digital-upload assignment shown, and returns its id. */
+async function openDigitalHomework() {
+  configureStudentPortalTesting();
+  const fixture = TestBed.createComponent(StudentHomeworkPage);
+  const http = TestBed.inject(HttpTestingController);
+  fixture.detectChanges();
+  const assignmentId = '0190f3a0-0000-7000-8000-000000000003';
+  http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([digitalHomework(assignmentId)]));
+  await expectScreenToShow(fixture, 'Fractions worksheet');
+  return { fixture, http, assignmentId };
+}
+
+const WORD_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/** The bytes of a zip archive with one entry: the zip signature, then the entry name, which is how a zip stores it. */
+function zipWithEntry(entryName: string): ArrayBuffer {
+  return new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode(entryName)]).buffer;
+}
+
 function digitalHomework(id: string) {
   return {
     id,
