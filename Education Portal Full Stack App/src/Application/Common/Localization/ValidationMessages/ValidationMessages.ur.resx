@@ -1027,6 +1027,15 @@
   <data name="HostelRoomNumberTaken" xml:space="preserve">
     <value>اس عمارت میں اسی نمبر کا کمرہ پہلے سے موجود ہے۔</value>
   </data>
+  <data name="HostelBuildingHasBoarders" xml:space="preserve">
+    <value>اس عمارت کے کمروں میں طلبہ رہ رہے ہیں، اس لیے اسے حذف نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="HostelRoomHasBoarders" xml:space="preserve">
+    <value>اس کمرے میں طلبہ یا پچھلی بستر کی تفویض موجود ہے، اس لیے اسے حذف نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="HostelCapacityBelowOccupied" xml:space="preserve">
+    <value>بستروں کی گنجائش استعمال میں بستروں سے کم نہیں ہو سکتی۔</value>
+  </data>
   <data name="HostelRoomFull" xml:space="preserve">
     <value>کمرے میں کوئی خالی بستر نہیں ہے۔</value>
   </data>

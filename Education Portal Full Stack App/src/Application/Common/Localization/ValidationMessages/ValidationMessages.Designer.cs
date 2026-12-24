@@ -2817,6 +2817,24 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
 
+        internal static string HostelBuildingHasBoarders {
+            get {
+                return ResourceManager.GetString("HostelBuildingHasBoarders", resourceCulture);
+            }
+        }
+
+        internal static string HostelRoomHasBoarders {
+            get {
+                return ResourceManager.GetString("HostelRoomHasBoarders", resourceCulture);
+            }
+        }
+
+        internal static string HostelCapacityBelowOccupied {
+            get {
+                return ResourceManager.GetString("HostelCapacityBelowOccupied", resourceCulture);
+            }
+        }
+
         internal static string HostelRoomFull {
             get {
                 return ResourceManager.GetString("HostelRoomFull", resourceCulture);
