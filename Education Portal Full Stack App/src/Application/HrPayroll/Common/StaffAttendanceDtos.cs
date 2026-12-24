@@ -10,4 +10,8 @@ public record StaffAttendanceDto(
     Guid CampusId,
     DateOnly Date,
     StaffAttendanceStatus Status,
-    string? Remarks);
+    string? Remarks,
+    StaffTrack? Track = null,
+    NonTeachingDepartment? Department = null,
+    string CampusName = "",
+    ShiftRoster? Shift = null);
