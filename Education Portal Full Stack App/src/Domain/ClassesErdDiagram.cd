@@ -1958,5 +1958,12 @@
     </TypeIdentifier>
   </Class>
 >>>>>>> origin/development
+  <Class Name="EducationPortal.Domain.Entities.HostelRollCallEntry" Collapsed="true">
+    <Position X="0.5" Y="181.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\HostelRollCallEntry.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

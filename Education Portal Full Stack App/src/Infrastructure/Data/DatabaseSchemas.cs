@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data.Lookups;
 using EducationPortal.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +62,7 @@ public static class DatabaseSchemas
         [typeof(HostelBuilding)] = Hostel,
         [typeof(HostelRoom)] = Hostel,
         [typeof(HostelBedAllocation)] = Hostel,
+        [typeof(HostelRollCallEntry)] = Hostel,
         [typeof(HostelBuildingWarden)] = Hostel,
         [typeof(ClubMembership)] = Academics,
         [typeof(HomeroomAssignment)] = Academics,

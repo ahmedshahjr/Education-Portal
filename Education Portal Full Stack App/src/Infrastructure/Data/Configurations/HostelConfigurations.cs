@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -26,6 +26,19 @@ public class HostelRoomConfiguration : IEntityTypeConfiguration<HostelRoom>
 
         // A room number is unique per building.
         builder.HasIndex(r => new { r.SchoolId, r.BuildingId, r.RoomNumber }).IsUnique();
+    }
+}
+
+/// <summary>The nightly roll call: one row per bed per day, so a bed is marked once a day (EDP-72).</summary>
+public class HostelRollCallEntryConfiguration : IEntityTypeConfiguration<HostelRollCallEntry>
+{
+    public void Configure(EntityTypeBuilder<HostelRollCallEntry> builder)
+    {
+        builder.HasOne<Campus>().WithMany().HasForeignKey(e => e.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<HostelRoom>().WithMany().HasForeignKey(e => e.RoomId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<HostelBedAllocation>().WithMany().HasForeignKey(e => e.AllocationId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(e => e.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(e => new { e.SchoolId, e.AllocationId, e.RollCallDate }).IsUnique();
     }
 }
 

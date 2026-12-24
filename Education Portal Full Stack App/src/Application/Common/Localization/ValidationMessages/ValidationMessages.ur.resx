@@ -744,6 +744,9 @@
   <data name="BoardingAlreadyLogged" xml:space="preserve">
     <value>اس طالب علم نے آج اس گاڑی میں سوار ہونا یا اترنا پہلے ہی درج کر دیا ہے۔</value>
   </data>
+  <data name="RollCallAlreadyRecorded" xml:space="preserve">
+    <value>اس کمرے کی آج کی حاضری پہلے سے درج ہے۔</value>
+  </data>
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>تصدیق شدہ کلیئرنس کو آج کے بعد کی میعاد ختم ہونے کی تاریخ درکار ہے۔</value>
   </data>
