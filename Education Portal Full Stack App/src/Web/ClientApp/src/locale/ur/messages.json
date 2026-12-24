@@ -3476,6 +3476,23 @@
     "employeeLoans.col.number": "قرض نمبر",
     "communication.fieldSection": "سیکشن",
     "communication.anySection": "کوئی بھی سیکشن",
+    "staff.subjectMathematics": "ریاضی",
+    "staff.subjectEnglish": "انگریزی",
+    "staff.subjectUrdu": "اردو",
+    "staff.subjectArabic": "عربی",
+    "staff.subjectIslamicStudies": "اسلامیات",
+    "staff.subjectScience": "سائنس",
+    "staff.subjectPhysics": "طبیعیات",
+    "staff.subjectChemistry": "کیمیا",
+    "staff.subjectBiology": "حیاتیات",
+    "staff.subjectComputerScience": "کمپیوٹر سائنس",
+    "staff.subjectSocialStudies": "معاشرتی علوم",
+    "staff.subjectGeography": "جغرافیہ",
+    "staff.subjectHistory": "تاریخ",
+    "staff.subjectArt": "فن",
+    "staff.subjectMusic": "موسیقی",
+    "staff.subjectPhysicalEducation": "جسمانی تعلیم",
+    "staff.subjects": "مضامین کی مہارت",
     "staff.gradeLevels": "اہل کلاس کی سطحیں"
   }
 }

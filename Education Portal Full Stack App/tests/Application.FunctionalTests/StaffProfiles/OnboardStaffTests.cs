@@ -285,6 +285,48 @@ public class OnboardStaffTests : TestBase
     }
 
     [Test]
+    public async Task ShouldStoreTheSubjectSpecialisationsOfATeacherOnceEach()
+    {
+        var school = await SetUpSchoolAsync("Teacher Subjects", "teacher-subjects.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var teacher = await AddPersonAsync("Ayesha", "Rafi", UserType.Teacher);
+
+        var command = TeachingCommand(teacher, campusId) with
+        {
+            SubjectSpecialisations = [TeachingSubject.Physics, TeachingSubject.Mathematics, TeachingSubject.Physics],
+        };
+        var id = await TestApp.SendAsync<Guid>(command);
+
+        var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
+        profile.SubjectSpecialisations.ShouldBe([TeachingSubject.Physics, TeachingSubject.Mathematics]);
+    }
+
+    [Test]
+    public async Task ShouldRefuseSubjectSpecialisationsOnANonTeachingProfile()
+    {
+        var school = await SetUpSchoolAsync("Subjects Non Teaching", "subjects-non-teaching.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var clerk = await AddPersonAsync("Hamza", "Iqbal", UserType.Staff);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync<Guid>(new OnboardStaffCommand
+            {
+                UserDetailsId = clerk,
+                CampusId = campusId,
+                Track = StaffTrack.NonTeaching,
+                ContractType = StaffContractType.Contractual,
+                DateOfBirth = Dob,
+                JoiningDate = Joining,
+                Department = NonTeachingDepartment.Admin,
+                Designation = "Clerk",
+                ShiftRoster = ShiftRoster.Morning,
+                SubjectSpecialisations = [TeachingSubject.Art],
+            }));
+    }
+
+    [Test]
     public async Task ShouldRefuseEligibleGradeLevelsOnANonTeachingProfile()
     {
         var school = await SetUpSchoolAsync("Grades Non Teaching", "grades-non-teaching.localhost");
