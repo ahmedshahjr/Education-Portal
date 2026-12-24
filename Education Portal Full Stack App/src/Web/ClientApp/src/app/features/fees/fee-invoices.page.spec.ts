@@ -168,6 +168,28 @@ describe('FeeInvoicesPage (integration)', () => {
     http.expectNone((request) => request.url === '/api/FeeInvoices');
   });
 
+  it('asks the server for the invoices of the typed section', async () => {
+    await openPage([invoice]);
+
+    fixture.componentInstance.sectionFilter.setValue('A');
+    fixture.componentInstance.selectSection();
+
+    http
+      .expectOne((request) => request.urlWithParams === '/api/FeeInvoices?CampusId=campus-1&Section=A')
+      .flush(json([]));
+    await vi.waitFor(() => expect(fixture.componentInstance.rows()).toEqual([]));
+  });
+
+  it('refuses a section name longer than the server limit before any request is sent', async () => {
+    await openPage([invoice]);
+
+    fixture.componentInstance.sectionFilter.setValue('x'.repeat(51));
+    fixture.componentInstance.selectSection();
+
+    expect(fixture.componentInstance.sectionFilter.invalid).toBe(true);
+    http.expectNone((request) => request.url === '/api/FeeInvoices' || request.urlWithParams.includes('Section='));
+  });
+
   it('offers only invoices with no payment for voiding', async () => {
     await openPage([invoice, { ...invoice, id: 'invoice-2', number: 'INV-CAMPUS-202609-0002', paid: 100, balance: 600 }]);
 

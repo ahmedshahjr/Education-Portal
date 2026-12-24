@@ -1154,6 +1154,8 @@
     "myPayslips.download.action": "Download PDF",
     "fees.filter.period": "Billing period",
     "fees.filter.overdue": "Overdue only",
+    "fees.filter.section": "Section",
+    "fees.filter.sectionError": "Use up to 50 characters.",
     "fees.status.paid": "Paid",
     "fees.status.partiallyPaid": "Partly paid",
     "fees.status.voided": "Voided",
