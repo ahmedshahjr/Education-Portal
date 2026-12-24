@@ -258,8 +258,12 @@ jobs:
         working-directory: ${{ env.SOLUTION_DIR }}/src/Web/ClientApp
         run: |
           set -euo pipefail
-          npm ci --legacy-peer-deps --ignore-scripts
+          npm ci --ignore-scripts
           npm run generate-api
+
+      - name: Production build (same as the Docker build, no peer-dependency overrides)
+        working-directory: ${{ env.SOLUTION_DIR }}/src/Web/ClientApp
+        run: npm run build -- --configuration production
 
       - name: Angular specs
         working-directory: ${{ env.SOLUTION_DIR }}/src/Web/ClientApp
