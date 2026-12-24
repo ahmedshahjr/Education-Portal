@@ -6,8 +6,8 @@ namespace EducationPortal.Domain.Entities;
 /// <summary>
 /// A boarder's out-pass from the hostel (EDP-72, table <c>hostel.HostelOutPasses</c>). Staff request it for a boarder and the guardian
 /// who collects them. It is authorized only when the guardian's consent is recorded and the guardian may still collect the student
-/// (fail closed, EDP-89). It is closed when the student returns. The row holds a minor's data, so it is never hard-deleted and is kept
-/// for the retention period; the change audit records every write.
+/// (fail closed, EDP-89). It is closed when the student returns. The row holds a minor's data: nobody deletes it by hand, and the
+/// daily retention purge removes it 12 months after the boarder leaves (ADR-028). The change audit records every write.
 /// </summary>
 public class HostelOutPass : BaseAuditableEntity, ITenantOwned
 {
