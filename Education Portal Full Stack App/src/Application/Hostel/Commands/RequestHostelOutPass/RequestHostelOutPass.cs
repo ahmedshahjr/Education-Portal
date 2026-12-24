@@ -56,12 +56,14 @@ public class RequestHostelOutPassCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly ISecurityAuditLog _auditLog;
 
-    public RequestHostelOutPassCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public RequestHostelOutPassCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, ISecurityAuditLog auditLog)
     {
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
+        _auditLog = auditLog;
     }
 
     public async Task<Guid> Handle(RequestHostelOutPassCommand request, CancellationToken cancellationToken)
@@ -85,7 +87,8 @@ public class RequestHostelOutPassCommandHandler
         }
 
         var guardianId = await HostelOutPassGuards.ResolvePersonIdAsync(_context, schoolId, request.GuardianId, cancellationToken);
-        await HostelOutPassGuards.EnsureGuardianMayCollectAsync(_context, schoolId, profile.UserDetailsId, guardianId, cancellationToken);
+        await HostelOutPassGuards.EnsureGuardianMayCollectAsync(
+            _context, _auditLog, schoolId, profile.UserDetailsId, guardianId, nameof(UserDetails), request.StudentId, cancellationToken);
 
         var pass = HostelOutPass.Request(schoolId, campusId, profile.UserDetailsId, guardianId, request.Reason, request.OutAt, request.ExpectedReturnAt);
         _context.HostelOutPasses.Add(pass);
