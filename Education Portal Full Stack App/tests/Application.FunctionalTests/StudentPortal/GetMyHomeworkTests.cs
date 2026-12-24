@@ -295,16 +295,8 @@ public class GetMyHomeworkTests : TestBase
         return files[0].Id;
     }
 
-    private static PublishAssignmentCommand Publish(Guid courseId, Guid campusId, string title, DateTimeOffset dueAt) => new()
-    {
-        CourseId = courseId,
-        CampusId = campusId,
-        Title = title,
-        Instructions = "Solve the questions.",
-        PublishedAt = Published,
-        DueAt = dueAt,
-        SubmissionMode = AssignmentSubmissionMode.DigitalUpload,
-    };
+    private static PublishAssignmentCommand Publish(Guid courseId, Guid campusId, string title, DateTimeOffset dueAt) =>
+        StudentPortalFixtures.PublishDigitalHomework(courseId, campusId, title, Published, dueAt);
 
     /// <summary>A school with two classes, each with its course, and Ali enrolled in the first class only.</summary>
     private static async Task<Setup> SetUpAsync(string name, string domain, ModuleCode[]? modules = null)

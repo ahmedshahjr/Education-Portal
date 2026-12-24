@@ -40,10 +40,10 @@ public class AttendanceRegisterTests : TestBase
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     /// <summary>A class set up for a test: the school, its course and roll, the course's teacher and the main campus.</summary>
-    private sealed record Class(EntityIds School, Guid SectionId, Guid ClassOfferingId, Guid Ali, Guid Sara, Guid Zain, int CampusId, TeacherRef Teacher);
+    internal sealed record Class(EntityIds School, Guid SectionId, Guid ClassOfferingId, Guid Ali, Guid Sara, Guid Zain, int CampusId, TeacherRef Teacher);
 
     /// <summary>A teacher of the school: the person's key and public id.</summary>
-    private sealed record TeacherRef(int PersonId, Guid PublicId);
+    internal sealed record TeacherRef(int PersonId, Guid PublicId);
 
     [Test]
     public async Task ShouldSaveTheRegisterAndReadItBackWithItsCountsAndPercentage()
@@ -154,6 +154,26 @@ public class AttendanceRegisterTests : TestBase
         register.HolidayTitle.ShouldBe("Founders Day");
         register.Students.Single(s => s.Name == "Sara Khan").OnApprovedLeave.ShouldBeTrue();
         register.Students.Single(s => s.Name == "Ali Khan").OnApprovedLeave.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldPreMarkAStudentOnApprovedLeaveAsExcusedUntilTheTeacherMarksThem()
+    {
+        var setUp = await SetUpClassAsync("Register Leave Excused", "register-leave-excused.localhost");
+        await AddHolidayAndApprovedLeaveAsync(setUp, Today, setUp.Sara);
+
+        var register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+        register.Students.Single(s => s.Name == "Sara Khan").Status.ShouldBe(AttendanceStatus.Excused);
+        register.Students.Single(s => s.Name == "Ali Khan").Status.ShouldBe(AttendanceStatus.Present);
+
+        await SaveMarksAsync(setUp, Today,
+        [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
+        ]);
+        register = await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today });
+        register.Students.Single(s => s.Name == "Sara Khan").Status.ShouldBe(AttendanceStatus.Present);
     }
 
     [Test]
@@ -592,7 +612,7 @@ public class AttendanceRegisterTests : TestBase
         ],
     });
 
-    private static async Task<Class> SetUpClassAsync(string name, string domain, ModuleCode[]? modules = null, bool withDataLocks = false)
+    internal static async Task<Class> SetUpClassAsync(string name, string domain, ModuleCode[]? modules = null, bool withDataLocks = false)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
         var granted = modules ?? [ModuleCode.Attendance, ModuleCode.Students, ModuleCode.AcademicSetup];
@@ -632,7 +652,7 @@ public class AttendanceRegisterTests : TestBase
             new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Present, null),
         ]);
 
-    private static async Task SaveMarksAsync(Class setUp, DateOnly date, IReadOnlyList<AttendanceMarkInput> marks) =>
+    internal static async Task SaveMarksAsync(Class setUp, DateOnly date, IReadOnlyList<AttendanceMarkInput> marks) =>
         await TestApp.SendAsync(new SaveDailyRegisterCommand { SectionId = setUp.SectionId, Date = date, Marks = marks });
 
     private static async Task<Guid> AdmitAndEnrolAsync(string firstName, Guid classOfferingId)

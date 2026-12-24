@@ -36,26 +36,8 @@ public class GetMyHomeworkFilesQueryHandler
         var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty)
             ?? throw new ForbiddenAccessException();
 
-        var assignmentId = await _context.Assignments.ResolveIdAsync(request.AssignmentId, cancellationToken);
-        var assignment = await _context.Assignments.SingleAsync(a => a.Id == assignmentId, cancellationToken);
-        await _campusAccess.EnsureCampusAsync(assignment.CampusId, ModuleCode.Lms, AccessRight.View, cancellationToken);
+        var assignmentId = await StudentHomeworkAccess.RequireOwnAssignmentAsync(_context, _campusAccess, personId, request.AssignmentId, cancellationToken);
 
-        var classOfferingId = await _context.Courses
-            .Where(c => c.Id == assignment.CourseId)
-            .Select(c => c.ClassOfferingId)
-            .SingleAsync(cancellationToken);
-        var enrolled = await _context.Enrolments.AnyAsync(
-            e => e.StudentUserDetailsId == personId && e.ClassOfferingId == classOfferingId, cancellationToken);
-        if (!enrolled)
-        {
-            throw new ForbiddenAccessException();
-        }
-
-        return await _context.AssignmentSubmissionFiles.AsNoTracking()
-            .Where(f => _context.AssignmentSubmissions.Any(
-                s => s.Id == f.SubmissionId && s.AssignmentId == assignmentId && s.StudentUserDetailsId == personId))
-            .OrderBy(f => f.Created)
-            .Select(f => new HomeworkFileInfoDto(f.PublicId, f.FileName, f.ContentType, f.SizeBytes))
-            .ToListAsync(cancellationToken);
+        return await SubmittedFiles.ListAsync(_context, personId, assignmentId, cancellationToken);
     }
 }

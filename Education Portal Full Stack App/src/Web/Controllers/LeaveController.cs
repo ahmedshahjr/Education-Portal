@@ -2,7 +2,9 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.HrPayroll.Commands.DecideLeave;
 using EducationPortal.Application.HrPayroll.Common;
+using EducationPortal.Application.HrPayroll.Commands.SetLeaveAllowance;
 using EducationPortal.Application.HrPayroll.Queries.GetLeaveApplications;
+using EducationPortal.Application.HrPayroll.Queries.GetLeaveBalance;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +16,9 @@ public class LeaveController(
     IRequestRules rules,
     GetLeaveApplicationsQueryHandler getLeave,
     ApplyLeaveCommandHandler applyLeave,
-    DecideLeaveCommandHandler decideLeave) : ApiControllerBase
+    DecideLeaveCommandHandler decideLeave,
+    GetLeaveBalanceQueryHandler getBalance,
+    SetLeaveAllowanceCommandHandler setAllowance) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the leave applications of a campus")]
@@ -47,5 +51,26 @@ public class LeaveController(
         await rules.CheckAsync(request, cancellationToken);
         await decideLeave.Handle(request, cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("balance")]
+    [EndpointSummary("Read the leave balance of a staff member")]
+    [EndpointDescription("Returns, for each leave type, the year's allowance, the approved days used and the days left. Needs the View right on HR and payroll.")]
+    public async Task<ActionResult<IReadOnlyList<LeaveBalanceDto>>> GetBalance(Guid? schoolId, Guid staffId, Guid campusId, int year, CancellationToken cancellationToken)
+    {
+        var query = new GetLeaveBalanceQuery { SchoolId = schoolId, StaffId = staffId, CampusId = campusId, Year = year };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getBalance.Handle(query, cancellationToken));
+    }
+
+    [HttpPut("allowance")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Set the leave allowance of a staff member")]
+    [EndpointDescription("Sets how many days of one leave type a staff member may take in a year. Needs the Edit right on HR and payroll.")]
+    public async Task<ActionResult<Guid>> SetLeaveAllowance(Guid? schoolId, SetLeaveAllowanceCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await setAllowance.Handle(request, cancellationToken));
     }
 }

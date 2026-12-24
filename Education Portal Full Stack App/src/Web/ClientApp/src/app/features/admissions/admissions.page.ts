@@ -1,12 +1,13 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -23,6 +24,10 @@ import {
   ClassOfferingsClient,
   CreateAdmissionEnquiryCommand,
   EnquiryChannel,
+  EnquiryDocumentsClient,
+  EnquiryDocumentStatusDto,
+  ProvisionalEnrolmentDto,
+  ProvisionalEnrolmentsClient,
   EnquiryStatus,
   JoinClassWaitlistCommand,
 } from '../../web-api-client';
@@ -51,6 +56,12 @@ interface EnquiryRow {
  * The admission enquiries of the selected campus (Admissions module, T-006.1). Staff record an enquiry taken by phone or in
  * person and see the ones already on the campus. Only the server decides rights; this page hides what the user cannot do.
  */
+/** A yyyy-MM-dd value as a local date, which the generated client writes back as the same calendar day. */
+const localDate = (key: string): Date => {
+  const [year = 0, month = 1, day = 1] = key.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
 @Component({
   selector: 'app-admissions-page',
   imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent],
@@ -62,6 +73,8 @@ export class AdmissionsPage implements OnInit {
   private readonly client = inject(AdmissionsClient);
   private readonly toast = inject(ToastService);
   private readonly offeringsClient = inject(ClassOfferingsClient);
+  private readonly documentsClient = inject(EnquiryDocumentsClient);
+  private readonly provisionalClient = inject(ProvisionalEnrolmentsClient);
   protected readonly campusScope = inject(CampusScopeService);
 
   protected readonly childMax = ENQUIRY_NAME_MAX_LENGTH;
@@ -85,7 +98,19 @@ export class AdmissionsPage implements OnInit {
     firstName: ['', [Validators.required, Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
     middleName: ['', [Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
     lastName: ['', [Validators.required, Validators.maxLength(STUDENT_NAME_MAX_LENGTH)]],
+    /** The deadline for missing non-critical documents, as yyyy-MM-dd. Required only while such a document is missing (EDP-29). */
+    provisionalUntil: [''],
   });
+
+  /** Checklist documents the picked enquiry has not received. A missing critical one refuses the enrolment. */
+  protected readonly missingCritical = signal<readonly string[]>([]);
+  /** Missing non-critical documents: the child is enrolled as provisional with a deadline. */
+  protected readonly missingOptional = signal<readonly string[]>([]);
+  protected readonly provisionalRequired = computed(() => this.missingOptional().length > 0);
+  /** Today as yyyy-MM-dd in UTC, the server's day. A deadline must be after it. */
+  protected readonly todayKey = new Date().toISOString().slice(0, 10);
+  /** The earliest deadline: tomorrow in UTC. */
+  protected readonly minDeadline = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   protected readonly enquiries = signal<readonly AdmissionEnquiryDto[]>([]);
   /** Enquiries that can still be approved: not yet enrolled and not closed. */
@@ -159,8 +184,35 @@ export class AdmissionsPage implements OnInit {
     this.load();
   }
 
+  /** The children admitted provisionally on the selected campus, with the date by which their documents must arrive (EDP-29). */
+  protected readonly provisional = signal<readonly ProvisionalEnrolmentDto[]>([]);
+  protected readonly provisionalColumns: DataTableColumn<ProvisionalEnrolmentDto>[] = [
+    { key: 'child', header: $localize`:@@admissions.provisionalChild:Child`, valueFn: (r) => r.studentName },
+    { key: 'class', header: $localize`:@@admissions.provisionalClass:Class`, valueFn: (r) => r.academicYear },
+    { key: 'due', header: $localize`:@@admissions.provisionalDue:Documents due by`, valueFn: (r) => dateKey(fromApiDate(r.provisionalUntil)) },
+    {
+      key: 'status',
+      header: $localize`:@@admissions.provisionalStatus:Status`,
+      valueFn: (r) => (r.isOverdue ? $localize`:@@admissions.provisionalOverdue:Overdue` : $localize`:@@admissions.provisionalOpen:Open`),
+    },
+  ];
+
+  /** The provisional list of the selected campus. A campus that is not chosen shows none. */
+  private loadProvisional(): void {
+    const campusId = this.campusScope.selectedId();
+    if (!campusId) {
+      this.provisional.set([]);
+      return;
+    }
+    this.provisionalClient.getProvisional(campusId).subscribe({
+      next: (list) => this.provisional.set(list),
+      error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
+    });
+  }
+
   protected load(): void {
     this.loadError.set(null);
+    this.loadProvisional();
     // No filter yet: the list shows every enquiry the school can see (the filter screen is a separate ticket).
     this.client.getEnquiries(undefined, undefined, undefined, undefined, undefined, undefined, undefined).subscribe({
       next: (list) => this.enquiries.set(list),
@@ -232,6 +284,10 @@ export class AdmissionsPage implements OnInit {
 
     const [first = '', ...rest] = enquiry.childName.trim().split(/\s+/);
     this.enrolForm.patchValue({ enquiryId, classOfferingId: '', firstName: first, middleName: '', lastName: rest.join(' ') });
+    this.documentsClient.getDocuments(enquiryId).subscribe({
+      next: (documents) => this.applyChecklist(documents),
+      error: (err) => this.enrolErrors.set(problemMessages(err)),
+    });
     this.offeringsClient.getClassOfferings(undefined).subscribe({
       next: (list) => {
         const campusClasses = list.filter((o) => o.campusId === enquiry.campusId);
@@ -242,9 +298,31 @@ export class AdmissionsPage implements OnInit {
     });
   }
 
+  /** Shows which checklist documents are missing and makes the deadline required while a non-critical one is. */
+  private applyChecklist(documents: readonly EnquiryDocumentStatusDto[]): void {
+    const missing = documents.filter((d) => !d.received);
+    this.missingCritical.set(missing.filter((d) => d.isCritical).map((d) => d.name));
+    this.missingOptional.set(missing.filter((d) => !d.isCritical).map((d) => d.name));
+
+    const deadline = this.enrolForm.controls.provisionalUntil;
+    deadline.setValidators(this.provisionalRequired() ? [Validators.required, this.futureDeadline] : []);
+    deadline.updateValueAndValidity();
+  }
+
+  /** The deadline must be after today, the same rule the server applies. */
+  private readonly futureDeadline = (control: AbstractControl): ValidationErrors | null =>
+    control.value && control.value <= this.todayKey ? { past: true } : null;
+
   protected enrol(): void {
     if (this.enrolForm.invalid) {
       this.enrolForm.markAllAsTouched();
+      return;
+    }
+
+    if (this.missingCritical().length > 0) {
+      // The server refuses this too. Stopping here shows the reason before a request is sent.
+      const list = this.missingCritical().join(', ');
+      this.enrolErrors.set([$localize`:@@admissions.criticalMissing:A critical document is missing: ${list}:list:. The child cannot be enrolled until it is received.`]);
       return;
     }
 
@@ -260,6 +338,7 @@ export class AdmissionsPage implements OnInit {
           firstName: value.firstName.trim(),
           middleName: value.middleName.trim() || undefined,
           lastName: value.lastName.trim(),
+          provisionalUntil: value.provisionalUntil ? localDate(value.provisionalUntil) : undefined,
         }),
       )
       .subscribe({

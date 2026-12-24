@@ -1,4 +1,4 @@
-using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
+﻿using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.Fees.Commands.CollectFeePayment;
@@ -156,6 +156,51 @@ public class ApplySyncBatchTests : TestBase
     }
 
     private static async Task<FeeInvoiceDto> BillOneInvoiceAsync(Guid campus) => await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+
+    [Test]
+    public async Task ShouldRefuseAReusedOperationIdThatCarriesAnotherPayloadAndChangeNothing()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Sync Reuse", "sync-reuse.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Zara", "Ali", "+15555550803", "Class 1", campus);
+        var invoice = await BillOneInvoiceAsync(campus);
+        var clientOperationId = Guid.NewGuid();
+        await TestApp.SendAsync<ApplySyncBatchResult>(Batch(Operation(invoice.Id, 250m, clientOperationId)));
+
+        var replay = await TestApp.SendAsync<ApplySyncBatchResult>(Batch(Operation(invoice.Id, 300m, clientOperationId)));
+
+        var refused = replay.Results.Single();
+        refused.Outcome.ShouldBe(SyncOutcome.Rejected);
+        refused.Replayed.ShouldBeTrue();
+        refused.RejectionCode.ShouldBe(ApplySyncBatchCommandHandler.ClientOperationReusedCode);
+        refused.ReceiptId.ShouldBeNull();
+        (await CollectFeePaymentTests.InvoiceAsync(invoice.Id)).Paid.ShouldBe(250m);
+    }
+
+    [Test]
+    public async Task ShouldApplyAnOperationOnceWhenTwoPushesOfItArriveAtTheSameTime()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Sync Race", "sync-race.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Nadia", "Khan", "+15555550804", "Class 1", campus);
+        var invoice = await BillOneInvoiceAsync(campus);
+        var operation = Operation(invoice.Id, 200m);
+
+        // Two pushes of the same operation. One may be refused as busy, which the client answers by sending the batch again.
+        var results = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
+        {
+            try
+            {
+                return (await TestApp.SendAsync<ApplySyncBatchResult>(Batch(operation))).Results.Single();
+            }
+            catch (SyncOperationInProgressException)
+            {
+                return null;
+            }
+        }));
+
+        // A request that lost the race may also get the stored outcome back as a replay; only a new application counts.
+        results.Count(r => r is { Outcome: SyncOutcome.Applied, Replayed: false }).ShouldBe(1);
+        (await CollectFeePaymentTests.InvoiceAsync(invoice.Id)).Paid.ShouldBe(200m);
+    }
 
     private static ApplySyncBatchCommand Batch(params SyncFeePaymentOperation[] operations) => new()
     {

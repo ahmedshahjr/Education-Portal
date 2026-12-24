@@ -79,6 +79,7 @@ public static class DatabaseSchemas
         [typeof(StaffAttendance)] = Schools,
         [typeof(StaffShiftHours)] = Schools,
         [typeof(LeaveApplication)] = Schools,
+        [typeof(LeaveAllowance)] = Schools,
         [typeof(StudentLeaveRequest)] = Schools,
         [typeof(EmployeeLoan)] = Schools,
         [typeof(EmployeeLoanInstallment)] = Schools,
@@ -119,6 +120,7 @@ public static class DatabaseSchemas
         [typeof(FeeReceiptPosting)] = Fees,
         [typeof(ReceiptSequence)] = Fees,
         [typeof(SyncOperation)] = Sync,
+        [typeof(SyncBatchLog)] = Sync,
         [typeof(DualPaymentConflict)] = Sync,
 
         [typeof(AcademicYear)] = Academics,

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { StaffLeavePage } from './staff-leave.page';
+import { answerWhenRequested } from '../../shared/testing/hr-page-test-helpers';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const CAMPUS = 'campus-1';
@@ -39,13 +40,11 @@ async function render(grants: string[], rows: unknown[] = [leave]) {
   TestBed.inject(RightsService).load().subscribe();
   const http = TestBed.inject(HttpTestingController);
   http.expectOne('/api/Users/me/rights').flush(json(rights(...grants)));
-  await new Promise((resolve) => setTimeout(resolve, 20));
   const fixture = TestBed.createComponent(StaffLeavePage);
   fixture.detectChanges();
-  http.expectOne('/api/Campuses').flush(json([{ id: CAMPUS, name: 'Main campus' }]));
-  http.expectOne((r) => r.url.startsWith('/api/UserDetails')).flush(json([{ id: STAFF, firstName: 'Ali', lastName: 'Khan' }]));
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  http.expectOne((r) => r.url.startsWith('/api/Leave')).flush(json(rows));
+  await answerWhenRequested(http, (r) => r.url === '/api/Campuses', json([{ id: CAMPUS, name: 'Main campus' }]));
+  await answerWhenRequested(http, (r) => r.url.startsWith('/api/UserDetails'), json([{ id: STAFF, firstName: 'Ali', lastName: 'Khan' }]));
+  await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave'), json(rows));
   await settle(fixture);
   return { fixture, http };
 }
@@ -113,6 +112,58 @@ describe('StaffLeavePage (integration)', () => {
     decide.flush(null);
     await new Promise((resolve) => setTimeout(resolve, 20));
     http.expectOne((r) => r.url.startsWith('/api/Leave')).flush(json([]));
+    http.verify();
+  });
+  it('shows the leave balance of the staff member picked, by leave type', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance.view.controls.staffId.setValue(STAFF);
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave?'), json([leave]));
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave/balance'), json([
+      { type: 'Annual', allowance: 20, used: 3, remaining: 17 },
+      { type: 'Sick', allowance: null, used: 0, remaining: null },
+    ]));
+    await settle(fixture);
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Leave balance');
+    expect(text).toContain('Annual');
+    expect(text).toContain('17');
+    http.verify();
+  });
+
+  it('saves a leave allowance for the staff member picked, with the days typed', async () => {
+    const { fixture, http } = await render(['View', 'Edit']);
+
+    fixture.componentInstance.view.controls.staffId.setValue(STAFF);
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave?'), json([leave]));
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave/balance'), json([]));
+    await settle(fixture);
+    fixture.componentInstance.allowanceForm.controls.days.setValue(25);
+    await settle(fixture);
+
+    const save = [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLElement).textContent?.includes('Save allowance')) as HTMLButtonElement;
+    save.click();
+    await settle(fixture);
+    const put = http.expectOne((r) => r.url.startsWith('/api/Leave/allowance'));
+    expect(put.request.method).toBe('PUT');
+    expect(JSON.parse(put.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, type: 'Annual', days: 25 });
+    put.flush(json('allowance-1'));
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave/balance'), json([{ type: 'Annual', allowance: 25, used: 0, remaining: 25 }]));
+    await settle(fixture);
+    expect(fixture.nativeElement.textContent).toContain('25');
+    http.verify();
+  });
+
+  it('hides the allowance form from a user without the Edit right', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance.view.controls.staffId.setValue(STAFF);
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave?'), json([leave]));
+    await answerWhenRequested(http, (r) => r.url.startsWith('/api/Leave/balance'), json([]));
+    await settle(fixture);
+
+    expect(fixture.nativeElement.textContent).not.toContain('Save allowance');
     http.verify();
   });
 });

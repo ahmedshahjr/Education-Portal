@@ -741,6 +741,9 @@
   <data name="ClearanceAlreadyRecorded" xml:space="preserve">
     <value>لدى هذا الشخص هذه الرخصة مسجلة بالفعل.</value>
   </data>
+  <data name="BoardingAlreadyLogged" xml:space="preserve">
+    <value>سجّل هذا الطالب الصعود أو النزول من هذه المركبة اليوم بالفعل.</value>
+  </data>
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>تحتاج الرخصة المعتمدة إلى تاريخ انتهاء بعد اليوم.</value>
   </data>
@@ -1053,5 +1056,14 @@
   </data>
   <data name="SchoolDocumentNameTaken" xml:space="preserve">
     <value>هذه الوثيقة موجودة بالفعل في القائمة.</value>
+  </data>
+  <data name="CriticalDocumentMissing" xml:space="preserve">
+    <value>وثيقة أساسية مفقودة. لا يمكن تسجيل الطفل قبل استلامها.</value>
+  </data>
+  <data name="ProvisionalDeadlineRequired" xml:space="preserve">
+    <value>حدّد التاريخ الذي يجب أن تصل فيه الوثائق الناقصة.</value>
+  </data>
+  <data name="ProvisionalDeadlineInPast" xml:space="preserve">
+    <value>يجب أن يكون الموعد النهائي المؤقت تاريخًا مستقبلاً.</value>
   </data>
 </root>

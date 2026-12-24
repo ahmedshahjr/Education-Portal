@@ -47,18 +47,28 @@ const setupWithEnquiry = () => {
   return setupResult;
 };
 
+/** Answers the provisional list that every load of the page asks for, then checks that no request is left open. */
+const verifyAll = (http: HttpTestingController) => {
+  http.match((r) => r.url.startsWith('/api/Admissions/provisional')).forEach((r) => r.flush(json([])));
+  http.verify();
+};
+
 /** The "Offer letter" button of the enquiries table, when a row shows one. */
 const offerLetterButton = (root: HTMLElement): HTMLButtonElement | undefined =>
   Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Offer letter');
 
-/** Opens the enrol card for the one enquiry, with the class list answered by the given offerings. */
-const enrolCardWith = async (offerings: unknown[]) => {
+/**
+ * Opens the enrol card for the one enquiry, with the class list answered by the given offerings and the checklist answered by
+ * the given documents.
+ */
+const enrolCardWith = async (offerings: unknown[], documents: unknown[] = []) => {
   const { fixture, http } = setupWithEnquiry();
   const page = fixture.componentInstance;
   // The generated client reads the response as a blob, so the lists arrive after a few ticks.
   await vi.waitFor(() => expect(page['openEnquiries']().map((e: { id: string }) => e.id)).toEqual(['e-1']));
   page['startEnrol']();
   page['pickEnquiry']('e-1');
+  http.expectOne('/api/Admissions/enquiries/e-1/documents').flush(json(documents));
   http.expectOne((req) => req.url.startsWith('/api/ClassOfferings')).flush(json(offerings));
   await vi.waitFor(() => expect(page['offerings']().length + page['fullOfferings']().length).toBeGreaterThan(0));
   return { page, http };
@@ -77,7 +87,7 @@ describe('AdmissionsPage', () => {
       expect(fixture.nativeElement.textContent).toContain('Ali Khan');
       expect(fixture.nativeElement.textContent).toContain('Sara Khan');
     });
-    http.verify();
+    verifyAll(http);
   });
 
   it('shows a wrong phone number before any request is sent', () => {
@@ -96,7 +106,7 @@ describe('AdmissionsPage', () => {
     expect(form.controls.phone.hasError('phone')).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('A phone number has 7 to 15 digits');
     http.expectNone({ method: 'POST', url: '/api/Admissions/enquiries' });
-    http.verify();
+    verifyAll(http);
   });
 
   it('records a phone enquiry on the selected campus', async () => {
@@ -120,7 +130,7 @@ describe('AdmissionsPage', () => {
     post.flush(json('e-2'));
     // The reply is read asynchronously, then the toast shows and the enquiries reload; wait for the reload before the test ends.
     await vi.waitFor(() => http.expectOne('/api/Admissions/enquiries').flush(json([])));
-    http.verify();
+    verifyAll(http);
   });
 
   it('enrols the child in a class with a free seat on the same campus', async () => {
@@ -141,7 +151,77 @@ describe('AdmissionsPage', () => {
     expect(JSON.parse(post.request.body as string)).toMatchObject({ classOfferingId: 'o-1', firstName: 'Ali', lastName: 'Khan' });
     post.flush(json('s-1'));
     await vi.waitFor(() => http.expectOne('/api/Admissions/enquiries').flush(json([])));
-    http.verify();
+    verifyAll(http);
+  });
+
+  it('lists the provisional children of the campus with their deadline and status', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Admissions/enquiries').flush(json([]));
+    http.expectOne((r) => r.url.startsWith('/api/Admissions/provisional')).flush(
+      json([{ enrolmentId: 'en-1', studentId: 'st-1', studentName: 'Ali Khan', academicYear: '2026-27', provisionalUntil: '2099-01-31', isOverdue: false }]),
+    );
+
+    await vi.waitFor(() => expect(fixture.nativeElement.textContent).toContain('Ali Khan'));
+    expect(fixture.nativeElement.textContent).toContain('2099-01-31');
+    expect(fixture.nativeElement.textContent).toContain('Open');
+    verifyAll(http);
+  });
+
+  it('asks for a deadline and sends it when a non-critical document is still missing', async () => {
+    const { page, http } = await enrolCardWith(
+      [{ id: 'o-1', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 2 }],
+      [{ documentId: 'd-1', name: 'Previous school report', isCritical: false, received: false, receivedAt: undefined }],
+    );
+
+    expect(page['provisionalRequired']()).toBe(true);
+    page['enrolForm'].patchValue({ classOfferingId: 'o-1', provisionalUntil: '2099-01-31' });
+    page['enrol']();
+
+    const post = http.expectOne({ method: 'POST', url: '/api/Admissions/enquiries/e-1/enrol' });
+    expect(JSON.parse(post.request.body as string)).toMatchObject({ classOfferingId: 'o-1', provisionalUntil: '2099-01-31' });
+    post.flush(json('s-1'));
+    await vi.waitFor(() => http.expectOne('/api/Admissions/enquiries').flush(json([])));
+    verifyAll(http);
+  });
+
+  it('sends no approval without a deadline while a non-critical document is missing', async () => {
+    const { page, http } = await enrolCardWith(
+      [{ id: 'o-1', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 2 }],
+      [{ documentId: 'd-1', name: 'Previous school report', isCritical: false, received: false, receivedAt: undefined }],
+    );
+
+    page['enrolForm'].patchValue({ classOfferingId: 'o-1' });
+    page['enrol']();
+
+    expect(page['enrolForm'].controls.provisionalUntil.hasError('required')).toBe(true);
+    http.expectNone({ method: 'POST', url: '/api/Admissions/enquiries/e-1/enrol' });
+  });
+
+  it('sends no approval when the deadline is not after today', async () => {
+    const { page, http } = await enrolCardWith(
+      [{ id: 'o-1', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 2 }],
+      [{ documentId: 'd-1', name: 'Previous school report', isCritical: false, received: false, receivedAt: undefined }],
+    );
+
+    page['enrolForm'].patchValue({ classOfferingId: 'o-1', provisionalUntil: '2000-01-01' });
+    page['enrol']();
+
+    expect(page['enrolForm'].controls.provisionalUntil.hasError('past')).toBe(true);
+    http.expectNone({ method: 'POST', url: '/api/Admissions/enquiries/e-1/enrol' });
+  });
+
+  it('blocks the enrolment and sends nothing while a critical document is missing', async () => {
+    const { page, http } = await enrolCardWith(
+      [{ id: 'o-1', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 2 }],
+      [{ documentId: 'd-0', name: 'Birth certificate', isCritical: true, received: false, receivedAt: undefined }],
+    );
+
+    page['enrolForm'].patchValue({ classOfferingId: 'o-1' });
+    page['enrol']();
+
+    expect(page['enrolErrors']().join(' ')).toContain('Birth certificate');
+    http.expectNone({ method: 'POST', url: '/api/Admissions/enquiries/e-1/enrol' });
   });
 
   it('puts the child on the waitlist of a full class on the same campus', async () => {
@@ -160,7 +240,7 @@ describe('AdmissionsPage', () => {
     expect(JSON.parse(post.request.body as string)).toMatchObject({ enquiryId: 'e-1', classOfferingId: 'o-2' });
     post.flush(json(null));
     await vi.waitFor(() => http.expectOne('/api/Admissions/enquiries').flush(json([])));
-    http.verify();
+    verifyAll(http);
   });
 
   it('shows the waiting children of the picked full class in line order', async () => {
@@ -178,7 +258,7 @@ describe('AdmissionsPage', () => {
       ]),
     );
     await vi.waitFor(() => expect(page['waitlist']().map((w: { position: number }) => w.position)).toEqual([1, 2]));
-    http.verify();
+    verifyAll(http);
   });
 
   it('saves the offer letter of an enrolled child as a PDF', async () => {
@@ -225,7 +305,7 @@ describe('AdmissionsPage', () => {
     fixture.componentInstance['reject']();
 
     http.expectNone((req) => req.method === 'PUT');
-    http.verify();
+    verifyAll(http);
   });
 
   it('closes the enquiry and sends the trimmed reason to the server', () => {
@@ -244,6 +324,6 @@ describe('AdmissionsPage', () => {
     req.flush(null, { status: 204, statusText: 'No Content' });
     // The page reloads the list after a successful close.
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
-    http.verify();
+    verifyAll(http);
   });
 });

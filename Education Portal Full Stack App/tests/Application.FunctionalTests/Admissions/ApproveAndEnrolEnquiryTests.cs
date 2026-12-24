@@ -5,6 +5,8 @@ using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
 using EducationPortal.Application.Admissions.Queries.GetOfferLetter;
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Admissions.Commands.CreateSchoolDocument;
+using EducationPortal.Application.Admissions.Commands.RecordEnquiryDocument;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -310,6 +312,93 @@ public class ApproveAndEnrolEnquiryTests : TestBase
         TestApp.UseTenant(school.Id);
 
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<OfferLetterDto>(new GetOfferLetterQuery { EnquiryId = Guid.NewGuid() }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheApprovalWhenACriticalDocumentIsMissing()
+    {
+        var school = await SetUpSchoolAsync("Enrol Critical", "enrol-critical.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Birth certificate", IsCritical = true });
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering)));
+
+        (await ListedAsync(enquiry)).Status.ShouldNotBe(EnquiryStatus.Enrolled);
+    }
+
+    [Test]
+    public async Task ShouldEnrolAChildAsProvisionalWhenANonCriticalDocumentIsMissing()
+    {
+        var school = await SetUpSchoolAsync("Enrol Provisional", "enrol-provisional.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Previous school report", IsCritical = false });
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+        var until = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
+
+        var studentId = await TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering) with { ProvisionalUntil = until });
+
+        await WithContextAsync(async context =>
+        {
+            var student = await context.UserDetails.SingleAsync(u => u.PublicId == studentId);
+            var enrolment = await context.Enrolments.SingleAsync(e => e.StudentUserDetailsId == student.Id && e.ClassOfferingId == offering.Id);
+            enrolment.ProvisionalUntil.ShouldBe(until);
+        });
+    }
+
+    [Test]
+    public async Task ShouldRefuseAProvisionalApprovalWithoutADeadline()
+    {
+        var school = await SetUpSchoolAsync("Enrol No Deadline", "enrol-no-deadline.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Previous school report", IsCritical = false });
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering)));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAProvisionalDeadlineThatIsNotInTheFuture()
+    {
+        var school = await SetUpSchoolAsync("Enrol Past Deadline", "enrol-past-deadline.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Previous school report", IsCritical = false });
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+        var yesterday = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering) with { ProvisionalUntil = yesterday }));
+    }
+
+    [Test]
+    public async Task ShouldNotMarkAFullyDocumentedChildProvisional()
+    {
+        var school = await SetUpSchoolAsync("Enrol Documented", "enrol-documented.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var birth = await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Birth certificate", IsCritical = true });
+        var report = await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Previous school report", IsCritical = false });
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        await TestApp.SendAsync<Guid>(new RecordEnquiryDocumentCommand { EnquiryId = enquiry, DocumentId = birth });
+        await TestApp.SendAsync<Guid>(new RecordEnquiryDocumentCommand { EnquiryId = enquiry, DocumentId = report });
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+
+        var studentId = await TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering));
+
+        await WithContextAsync(async context =>
+        {
+            var student = await context.UserDetails.SingleAsync(u => u.PublicId == studentId);
+            var enrolment = await context.Enrolments.SingleAsync(e => e.StudentUserDetailsId == student.Id && e.ClassOfferingId == offering.Id);
+            enrolment.ProvisionalUntil.ShouldBeNull();
+        });
     }
 
     private static ApproveAndEnrolEnquiryCommand ApproveCommand(Guid enquiry, ClassOfferingRef offering) => new()

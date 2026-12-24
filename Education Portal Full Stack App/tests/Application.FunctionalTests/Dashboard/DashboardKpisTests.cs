@@ -1,4 +1,6 @@
+using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
+using EducationPortal.Application.FunctionalTests.Attendance;
 using EducationPortal.Application.FunctionalTests.Fees;
 using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -176,11 +178,44 @@ public class DashboardKpisTests : TestBase
 
         var accountant = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
         accountant.Cards.ShouldBeEmpty();
-        accountant.MoneyCards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.FeesCollectedKey]);
+        accountant.MoneyCards.Select(c => c.Key).ShouldBe([GetDashboardKpisQueryHandler.FeesCollectedKey, GetDashboardKpisQueryHandler.DefaultersKey, GetDashboardKpisQueryHandler.FeesBilledKey]);
 
         var all = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
         all.Cards.Count.ShouldBe(5);
-        all.MoneyCards.Count.ShouldBe(1);
+        all.MoneyCards.Count.ShouldBe(3);
+    }
+
+    [Test]
+    public async Task ShouldTotalTheBalanceMoreThan60DaysOverdueInTheAccountantsView()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Defaulters Card", "defaulters-card.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Sana", "Iqbal", "+15555550805", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+
+        var before = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        var defaultersBefore = before.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.DefaultersKey);
+        defaultersBefore.Module.ShouldBe(ModuleCode.Fees);
+        defaultersBefore.Totals.ShouldHaveSingleItem().CurrencyCode.ShouldBe("AED");
+        defaultersBefore.Totals.Single().Amount.ShouldBe(1000m);
+
+        await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+
+        var after = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        after.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.DefaultersKey).Totals.Single().Amount.ShouldBe(600m);
+    }
+
+    [Test]
+    public async Task ShouldTotalTheFeesBilledInTheSchoolCurrencyInTheAccountantsView()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Fees Billed", "fees-billed.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Zara", "Malik", "+15555550806", "Class 1", campus);
+        await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+
+        var accountant = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Accountant });
+        var card = accountant.MoneyCards.Single(c => c.Key == GetDashboardKpisQueryHandler.FeesBilledKey);
+        card.Module.ShouldBe(ModuleCode.Fees);
+        card.Totals.ShouldHaveSingleItem().CurrencyCode.ShouldBe("AED");
+        card.Totals.Single().Amount.ShouldBe(1000m);
     }
 
     [Test]
@@ -303,6 +338,36 @@ public class DashboardKpisTests : TestBase
 
         var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
         principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.ActiveEnrolmentsKey);
+    }
+
+    [Test]
+    public async Task ShouldShowTodaysAttendanceRateToThePrincipalCountingPresentAndLateMarks()
+    {
+        var setUp = await AttendanceRegisterTests.SetUpClassAsync("Attendance Rate", "attendance-rate.localhost");
+        await AttendanceRegisterTests.SaveMarksAsync(setUp, DateOnly.FromDateTime(DateTime.UtcNow), [
+            new AttendanceMarkInput(setUp.Ali, AttendanceStatus.Present, null),
+            new AttendanceMarkInput(setUp.Sara, AttendanceStatus.Absent, "Unwell"),
+            new AttendanceMarkInput(setUp.Zain, AttendanceStatus.Late, null),
+        ]);
+
+        TestApp.UseTenant(setUp.School.Id);
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+
+        var card = principal.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.AttendanceRateKey);
+        card.Module.ShouldBe(ModuleCode.Attendance);
+        card.Value.ShouldBe(67);
+        card.ByCampus.Single().Value.ShouldBe(67);
+    }
+
+    [Test]
+    public async Task ShouldLeaveTheAttendanceRateOutWhenNoRegisterIsMarkedToday()
+    {
+        var setUp = await AttendanceRegisterTests.SetUpClassAsync("Attendance Empty", "attendance-empty.localhost");
+        TestApp.UseTenant(setUp.School.Id);
+
+        var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
+
+        principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.AttendanceRateKey);
     }
 
     private static CreateStudentAdmissionCommand AdmissionFor(string firstName) => new()

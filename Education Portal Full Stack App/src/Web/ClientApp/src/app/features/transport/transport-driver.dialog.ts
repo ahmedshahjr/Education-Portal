@@ -5,12 +5,14 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { ToastService } from '../../shared/services/toast.service';
-import { AssignVehicleDriverCommand, StaffProfileListItemDto, StaffProfilesClient, TransportClient, VehicleDto } from '../../web-api-client';
+import { AssignVehicleConductorCommand, AssignVehicleDriverCommand, StaffProfileListItemDto, StaffProfilesClient, TransportClient, VehicleDto } from '../../web-api-client';
 
 /** What the driver dialog needs: the campus whose vehicles and staff it lists. */
 export interface TransportDriverData {
   readonly campusId: string;
   readonly vehicles: readonly VehicleDto[];
+  /** Which person the dialog sets: the driver (the default) or the conductor (EDP-71). */
+  readonly role?: 'driver' | 'conductor';
 }
 
 /**
@@ -33,6 +35,7 @@ export class TransportDriverDialog implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
 
   protected readonly staff = signal<readonly StaffProfileListItemDto[]>([]);
+  protected readonly isConductor = this.data.role === 'conductor';
   protected readonly saving = signal(false);
 
   protected readonly form = this.formBuilder.group({
@@ -54,9 +57,16 @@ export class TransportDriverDialog implements OnInit {
     }
     const v = this.form.getRawValue();
     this.saving.set(true);
-    this.transport.assignDriver(undefined, v.vehicleId, new AssignVehicleDriverCommand({ vehicleId: v.vehicleId, driverId: v.driverId })).subscribe({
+    const request = this.isConductor
+      ? this.transport.assignConductor(undefined, v.vehicleId, new AssignVehicleConductorCommand({ vehicleId: v.vehicleId, conductorId: v.driverId }))
+      : this.transport.assignDriver(undefined, v.vehicleId, new AssignVehicleDriverCommand({ vehicleId: v.vehicleId, driverId: v.driverId }));
+    request.subscribe({
       next: () => {
-        this.toast.success($localize`:@@transport.saved.driver:The driver is set for the vehicle.`);
+        this.toast.success(
+          this.isConductor
+            ? $localize`:@@transport.saved.conductor:The conductor is set for the vehicle.`
+            : $localize`:@@transport.saved.driver:The driver is set for the vehicle.`,
+        );
         this.dialogRef.close(true);
       },
       error: (error: unknown) => {

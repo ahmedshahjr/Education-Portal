@@ -18,10 +18,12 @@ import {
   CampusesClient,
   DecideLeaveCommand,
   LeaveApplicationDto,
+  LeaveBalanceDto,
   LeaveClient,
   LeaveStatus,
   LeaveType,
   ModuleCode,
+  SetLeaveAllowanceCommand,
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
@@ -36,6 +38,9 @@ export const LEAVE_TYPES: readonly LeaveType[] = [
 
 /** The reason and the decision remarks are both capped at 500 characters on the server (EDP-57). */
 const TEXT_MAX_LENGTH = 500;
+
+/** A leave allowance is 0 to 366 days a year on the server (EDP-63). */
+const ALLOWANCE_MAX_DAYS = 366;
 
 /**
  * The last day must not be before the first day (the server's DateRangeInvalid). Both are `yyyy-mm-dd` strings from native
@@ -76,9 +81,18 @@ export class StaffLeavePage {
   protected readonly busy = signal(false);
   protected readonly canApply = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
   protected readonly canDecide = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Approve));
+  protected readonly canSetAllowance = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit));
+  protected readonly balance = signal<readonly LeaveBalanceDto[]>([]);
+  protected readonly balanceYear = new Date().getFullYear();
 
-  protected readonly view = this.fb.nonNullable.group({
+  readonly view = this.fb.nonNullable.group({
     campusId: ['', [Validators.required]],
+    staffId: [''],
+  });
+
+  readonly allowanceForm = this.fb.nonNullable.group({
+    type: [LeaveType.Annual, [Validators.required]],
+    days: [0, [Validators.required, Validators.min(0), Validators.max(ALLOWANCE_MAX_DAYS)]],
   });
 
   protected readonly toPickerDate = toPickerDate;
@@ -120,12 +134,49 @@ export class StaffLeavePage {
     const { campusId } = this.view.getRawValue();
     if (!campusId) {
       this.applications.set([]);
+      this.balance.set([]);
       return;
     }
     this.leave.getLeave(undefined, campusId, undefined).subscribe({
       next: (rows) => this.applications.set(rows),
       error: (error: unknown) => this.toast.error(error),
     });
+    this.loadBalance();
+  }
+
+  /** The balance of the staff member picked in the view, for the campus and year shown. */
+  protected loadBalance(): void {
+    const { campusId, staffId } = this.view.getRawValue();
+    if (!campusId || !staffId) {
+      this.balance.set([]);
+      return;
+    }
+    this.leave.getBalance(undefined, staffId, campusId, this.balanceYear).subscribe({
+      next: (rows) => this.balance.set(rows),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  protected setAllowance(): void {
+    const { campusId, staffId } = this.view.getRawValue();
+    if (this.allowanceForm.invalid || !campusId || !staffId || this.busy()) {
+      this.allowanceForm.markAllAsTouched();
+      return;
+    }
+    const value = this.allowanceForm.getRawValue();
+    this.busy.set(true);
+    this.leave
+      .setLeaveAllowance(undefined, new SetLeaveAllowanceCommand({ staffId, campusId, type: value.type, year: this.balanceYear, days: value.days }))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.loadBalance();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.toast.error(error);
+        },
+      });
   }
 
   protected typeLabel(type: LeaveType): string {
@@ -151,6 +202,8 @@ export class StaffLeavePage {
         return $localize`:@@staffLeave.status.approved:Approved`;
       case LeaveStatus.Rejected:
         return $localize`:@@staffLeave.status.rejected:Rejected`;
+      case LeaveStatus.Cancelled:
+        return $localize`:@@staffLeave.status.cancelled:Cancelled`;
     }
   }
 

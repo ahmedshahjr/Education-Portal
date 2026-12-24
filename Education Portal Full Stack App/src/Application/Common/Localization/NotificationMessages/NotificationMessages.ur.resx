@@ -21,4 +21,6 @@
   <data name="AbsenceAlertBody" xml:space="preserve"><value>آپ کے بچے کی {0} کو غیر حاضری درج ہوئی۔ اگر یہ درست نہیں ہے تو اسکول سے رابطہ کریں۔</value></data>
   <data name="TransportDelaySubject" xml:space="preserve"><value>آپ کے بچے کی بس کے راستے میں تاخیر</value></data>
   <data name="TransportDelayBody" xml:space="preserve"><value>{0} کا راستہ تقریباً {1} منٹ تاخیر سے چل رہا ہے۔ تازہ ترین معلومات کے لیے پورٹل کا ٹرانسپورٹ سیکشن دیکھیں۔</value><comment>{0} is the route name and {1} the delay in minutes.</comment></data>
+  <data name="ProvisionalDeadlineSubject" xml:space="preserve"><value>مشروط داخلے کی دستاویز کی آخری تاریخ قریب ہے</value></data>
+  <data name="ProvisionalDeadlineBody" xml:space="preserve"><value>{0} کا داخلہ مشروط طور پر ہوا ہے۔ باقی دستاویز کی آخری تاریخ {1} ہے۔ اس سے پہلے خاندان سے دستاویز منگوائیں۔</value><comment>{0} بچے کا نام ہے۔ {1} آخری تاریخ ہے، جو اسکول کی ثقافت اور ٹائم زون کے مطابق دکھائی گئی ہے۔</comment></data>
 </root>

@@ -90,6 +90,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<StaffShiftHours> StaffShiftHours => Set<StaffShiftHours>();
 
     public DbSet<LeaveApplication> LeaveApplications => Set<LeaveApplication>();
+    public DbSet<LeaveAllowance> LeaveAllowances => Set<LeaveAllowance>();
 
     public DbSet<EmployeeLoan> EmployeeLoans => Set<EmployeeLoan>();
 
@@ -136,6 +137,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<FeeReceiptReversal> FeeReceiptReversals => Set<FeeReceiptReversal>();
 
     public DbSet<SyncOperation> SyncOperations => Set<SyncOperation>();
+
+    public DbSet<SyncBatchLog> SyncBatchLogs => Set<SyncBatchLog>();
 
     public DbSet<DualPaymentConflict> DualPaymentConflicts => Set<DualPaymentConflict>();
 

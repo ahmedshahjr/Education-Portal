@@ -11,4 +11,7 @@ public enum LeaveStatus
 
     /// <summary>Refused by the Principal.</summary>
     Rejected = 3,
+
+    /// <summary>Withdrawn by the parent who sent it before the Principal decided it (EDP-65).</summary>
+    Cancelled = 4,
 }

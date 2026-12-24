@@ -108,6 +108,17 @@ public class ProblemDetailsExceptionHandler(
                     ["code"] = IdentityNumberVerifiedException.ErrorCode,
                 },
             }),
+            // Another request is recording the same offline operation (EDP-69). 409: send the batch again.
+            SyncOperationInProgressException syncBusy => (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = localizer["The operation is being applied by another request. Send the batch again."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                Extensions =
+                {
+                    ["code"] = SyncOperationInProgressException.ErrorCode,
+                },
+            }),
             // A write inside a closed period (EDP-6). 422: the request is well formed but the period is locked.
             DataLockViolationException locked => (StatusCodes.Status422UnprocessableEntity, new ProblemDetails
             {

@@ -106,6 +106,10 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.activeStaff:Active staff`;
       case 'fees-collected':
         return $localize`:@@dashboard.kpi.feesCollected:Fees collected`;
+      case 'fees-overdue':
+        return $localize`:@@dashboard.kpi.defaulters61Plus:Fees over 60 days overdue`;
+      case 'fees-billed':
+        return $localize`:@@dashboard.kpi.feesBilled:Fees billed`;
       case 'open-enquiries':
         return $localize`:@@dashboard.kpi.openEnquiries:Open enquiries`;
       case 'teaching-staff':
@@ -118,6 +122,8 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.activeEnrolments:Active enrolments`;
       case 'todays-absences':
         return $localize`:@@dashboard.kpi.todaysAbsences:Absences today`;
+      case 'attendance-rate':
+        return $localize`:@@dashboard.kpi.attendanceRate:Attendance today (%)`;
       default:
         return '';
     }
@@ -157,11 +163,16 @@ export class DashboardKpisComponent {
         return '/staff';
       case 'fees-collected':
         return '/fees/receipts';
+      case 'fees-overdue':
+        return '/fees/aging';
+      case 'fees-billed':
+        return '/fees/invoices';
       case 'pending-leaves':
         return '/staff-leave';
       case 'active-enrolments':
         return '/class-offerings';
       case 'todays-absences':
+      case 'attendance-rate':
         return '/attendance';
       case 'open-enquiries':
         return '/admissions';

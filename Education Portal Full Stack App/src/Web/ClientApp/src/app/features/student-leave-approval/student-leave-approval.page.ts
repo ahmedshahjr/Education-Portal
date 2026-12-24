@@ -81,6 +81,8 @@ export class StudentLeaveApprovalPage {
         return $localize`:@@studentLeave.status.approved:Approved`;
       case LeaveStatus.Rejected:
         return $localize`:@@studentLeave.status.rejected:Rejected`;
+      case LeaveStatus.Cancelled:
+        return $localize`:@@studentLeave.status.cancelled:Cancelled`;
     }
   }
 

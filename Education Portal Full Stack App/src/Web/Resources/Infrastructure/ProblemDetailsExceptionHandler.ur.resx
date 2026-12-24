@@ -12,4 +12,7 @@
   <data name="The identity number is verified and cannot be changed." xml:space="preserve">
     <value>شناختی نمبر تصدیق شدہ ہے اور تبدیل نہیں ہو سکتا۔</value>
   </data>
+  <data name="The operation is being applied by another request. Send the batch again." xml:space="preserve">
+    <value>یہ عمل کسی دوسری درخواست سے لاگو ہو رہا ہے۔ بیچ دوبارہ بھیجیں۔</value>
+  </data>
 </root>

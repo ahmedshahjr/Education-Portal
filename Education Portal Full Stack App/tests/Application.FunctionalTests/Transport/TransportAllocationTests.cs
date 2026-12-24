@@ -241,6 +241,11 @@ public class TransportAllocationTests : TestBase
         entries[0].GetProperty("kind").GetString().ShouldBe("Boarded");
         entries[0].GetProperty("studentName").GetString().ShouldBe("Zain Ahmed");
 
+        // The same movement twice on one day is refused and not logged again; the drop-off is a different movement and is logged.
+        (await adminOne.PostAsync($"/api/Transport/routes/{route}/boardings", new { allocationId = seat, kind = "Boarded" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await adminOne.PostAsync($"/api/Transport/routes/{route}/boardings", new { allocationId = seat, kind = "Dropped" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await ReadJsonAsync(adminOne, $"/api/Transport/routes/{route}/boardings")).GetArrayLength().ShouldBe(2);
+
         // Another school sees nothing: the route is not found there.
         using var other = await adminTwo.GetAsync($"/api/Transport/routes/{route}/boardings");
         other.StatusCode.ShouldBe(HttpStatusCode.NotFound);

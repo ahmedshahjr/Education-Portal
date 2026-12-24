@@ -67,6 +67,7 @@ public interface IApplicationDbContext
     DbSet<StaffShiftHours> StaffShiftHours { get; }
 
     DbSet<LeaveApplication> LeaveApplications { get; }
+    DbSet<LeaveAllowance> LeaveAllowances { get; }
 
     DbSet<EmployeeLoan> EmployeeLoans { get; }
 
@@ -187,6 +188,8 @@ public interface IApplicationDbContext
     DbSet<FeeReceipt> FeeReceipts { get; }
 
     DbSet<SyncOperation> SyncOperations { get; }
+
+    DbSet<SyncBatchLog> SyncBatchLogs { get; }
 
     DbSet<DualPaymentConflict> DualPaymentConflicts { get; }
     DbSet<FeeReceiptReversal> FeeReceiptReversals { get; }
