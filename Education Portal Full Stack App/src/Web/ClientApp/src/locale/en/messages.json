@@ -727,6 +727,7 @@
     "dashboard.kpi.viewAdmissions": "Admissions",
     "dashboard.kpi.feesCollected": "Fees collected",
     "dashboard.kpi.defaulters61Plus": "Fees over 60 days overdue",
+    "dashboard.kpi.academicYear": "Academic year",
     "dashboard.kpi.feesBilled": "Fees billed",
     "dashboard.kpi.cashBankPosition": "Cash and bank position",
     "dashboard.kpi.profitAndLoss": "Profit for the period",
