@@ -3931,6 +3931,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
 
+                    b.Property<int?>("EndReason")
+                        .HasColumnType("integer");
+
                     b.Property<DateOnly?>("EndedOn")
                         .HasColumnType("date");
 
@@ -3963,6 +3966,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasAlternateKey("PublicId");
 
                     b.HasIndex("CampusId");
+
+                    b.HasIndex("EndReason");
 
                     b.HasIndex("RoomId");
 
@@ -11248,6 +11253,33 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.HostelBedEndReason>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HostelBedEndReasons", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Transferred"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "CheckedOut"
+                        });
+                });
+
             modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.IdentityDocumentType>", b =>
                 {
                     b.Property<int>("Id")
@@ -15198,6 +15230,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("CampusId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.HostelBedEndReason>", null)
+                        .WithMany()
+                        .HasForeignKey("EndReason")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.HostelRoom", null)
                         .WithMany()

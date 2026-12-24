@@ -1219,6 +1219,8 @@
     "hostel.form.addRoom": "کمرہ شامل کریں",
     "hostel.form.bedCapacity": "بستروں کی تعداد",
     "hostel.form.bedCapacityMin": "ہر کمرے میں کم از کم ایک بستر ہوتا ہے۔",
+    "hostel.status.transferred": "منتقل",
+    "hostel.status.checkedOut": "رخصت ہوا",
     "hostel.filter.policy": "صنفی پالیسی",
     "hostel.filter.occupancy": "رہائش",
     "hostel.filter.all": "سب",

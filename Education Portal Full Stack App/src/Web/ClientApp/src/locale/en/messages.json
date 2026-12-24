@@ -1236,6 +1236,8 @@
     "hostel.form.addRoom": "Add room",
     "hostel.form.bedCapacity": "Bed capacity",
     "hostel.form.bedCapacityMin": "A room has at least one bed.",
+    "hostel.status.transferred": "Transferred",
+    "hostel.status.checkedOut": "Checked out",
     "hostel.filter.policy": "Gender policy",
     "hostel.filter.occupancy": "Occupancy",
     "hostel.filter.all": "All",
