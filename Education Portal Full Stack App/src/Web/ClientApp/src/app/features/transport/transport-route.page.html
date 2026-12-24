@@ -44,6 +44,27 @@
           <button mat-button type="button" (click)="endSeat(seat)" i18n="@@transport.route.endSeat">End seat</button>
         </ng-template>
       </section>
+
+      <section class="transport-route__section" aria-labelledby="transport-route-history">
+        <h3 id="transport-route-history" i18n="@@transport.route.historyHeading">Change history</h3>
+        @if (history(); as entries) {
+          @if (entries.length === 0) {
+            <p class="transport-route__muted" i18n="@@transport.route.noHistory">No changes recorded yet.</p>
+          } @else {
+            <ol class="transport-route__history">
+              @for (entry of entries; track entry.occurredAt + entry.action) {
+                <li>
+                  <span>{{ entry.occurredAt | localDate: 'dateTime' }}</span>
+                  <strong>{{ actionText(entry.action) }}</strong>
+                  @if (entry.actorName) {
+                    <span>{{ entry.actorName }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          }
+        }
+      </section>
     </mat-card-content>
   </mat-card>
 }

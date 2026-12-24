@@ -181,6 +181,32 @@ public class TransportAllocationTests : TestBase
         other.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    [Test]
+    public async Task ShouldRecordTheHistoryOfARouteInTheChangeAudit()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Transport, ModuleCode.Students, ModuleCode.AcademicSetup]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+
+        var vehicle = await CreateAsync(admin, "/api/Transport/vehicles", new
+        {
+            campusId = campus,
+            plateNumber = "HIS-100",
+            seatCapacity = 2,
+            fitnessExpiry = "2027-06-30",
+            insuranceExpiry = "2027-03-31",
+        });
+        var route = await CreateAsync(admin, "/api/Transport/routes", new { campusId = campus, name = "History loop" });
+        (await admin.PutAsync($"/api/Transport/routes/{route}/vehicle", new { vehicleId = vehicle })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // The route's creation and its vehicle assignment, newest first, and nothing from any other record.
+        var entries = await ReadJsonAsync(admin, $"/api/ChangeAudit?entityType=TransportRoute&entityId={route}");
+        var actions = entries.EnumerateArray().Select(e => e.GetProperty("action").GetString()).ToList();
+        actions.ShouldBe(["Modified", "Added"]);
+    }
+
     private static Task<HttpResponseMessage> CreateAllocationAsync(HttpSession admin, Guid route, Guid stop, Guid student) =>
         admin.PostAsync($"/api/Transport/routes/{route}/allocations", new { stopId = stop, studentId = student });
 
