@@ -1,3 +1,5 @@
+using EducationPortal.Domain.Enums;
+
 namespace EducationPortal.Application.Fees.Common;
 
 /// <summary>
@@ -18,7 +20,8 @@ public record FeeAgingStudentRowDto(
     decimal Overdue1To30,
     decimal Overdue31To60,
     decimal Overdue61Plus,
-    decimal Total);
+    decimal Total,
+    string? LastPaymentMethod);
 
 /// <summary>The defaulter aging report: the four buckets, always all present, and one row per student with a balance, sorted by student number.</summary>
 public record FeeAgingReportDto(IReadOnlyList<FeeAgingBucketDto> Buckets, IReadOnlyList<FeeAgingStudentRowDto> Rows);
