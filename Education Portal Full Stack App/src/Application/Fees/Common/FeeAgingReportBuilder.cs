@@ -27,6 +27,7 @@ public static class FeeAgingReportBuilder
         IApplicationDbContext context,
         IReadOnlyCollection<int>? allowedCampusIds,
         int? campusId,
+        FeeAgingFilter filter,
         DateOnly today,
         CancellationToken cancellationToken)
     {
@@ -41,6 +42,20 @@ public static class FeeAgingReportBuilder
         if (campusId is { } id)
         {
             query = query.Where(i => i.CampusId == id);
+        }
+
+        var sectionName = filter.SectionName;
+        if (sectionName is not null)
+        {
+            // The invoice belongs to a student enrolled, for the invoice's year, in a class with a section of this name.
+            query = query.Where(i => context.Enrolments.Any(e =>
+                e.StudentUserDetailsId == i.StudentUserDetailsId
+                && e.Status == EnrolmentStatus.Active
+                && context.ClassOfferings.Any(o =>
+                    o.Id == e.ClassOfferingId
+                    && o.AcademicYear == i.AcademicYear
+                    && o.CampusId == i.CampusId
+                    && context.Sections.Any(sec => sec.ClassOfferingId == o.Id && sec.Name == sectionName))));
         }
 
         var open = await (
@@ -64,6 +79,11 @@ public static class FeeAgingReportBuilder
                 i.Balance,
             })
             .ToListAsync(cancellationToken);
+
+        if (filter.BucketCode is { } bucketCode)
+        {
+            open = open.Where(x => BucketOf(x.DueDate, today) == bucketCode).ToList();
+        }
 
         var buckets = new[] { BucketCurrent, Bucket1To30, Bucket31To60, Bucket61Plus }
             .Select(b => (Bucket: b, Items: open.Where(x => BucketOf(x.DueDate, today) == b).ToList()))
