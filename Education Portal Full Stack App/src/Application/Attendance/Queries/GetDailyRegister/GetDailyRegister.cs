@@ -88,10 +88,16 @@ public class GetDailyRegisterQueryHandler
                 .ToListAsync(cancellationToken))
             .GroupBy(e => e.StudentUserDetailsId)
             .ToDictionary(g => g.Key, g => g.First().RollNumber);
+        // A student on approved leave is pre-marked Excused until a teacher saves a different mark (EDP-65).
         var rows = students
-            .Select(s => marks.TryGetValue(s.Id, out var mark)
-                ? new RosterStudentDto(s.PublicId, s.Name, mark.Status, mark.Remarks, onLeave.Contains(s.Id), rollNumbers.GetValueOrDefault(s.Id))
-                : new RosterStudentDto(s.PublicId, s.Name, AttendanceStatus.Present, null, onLeave.Contains(s.Id), rollNumbers.GetValueOrDefault(s.Id)))
+            .Select(s =>
+            {
+                var onApprovedLeave = onLeave.Contains(s.Id);
+                var rollNumber = rollNumbers.GetValueOrDefault(s.Id);
+                return marks.TryGetValue(s.Id, out var mark)
+                    ? new RosterStudentDto(s.PublicId, s.Name, mark.Status, mark.Remarks, onApprovedLeave, rollNumber)
+                    : new RosterStudentDto(s.PublicId, s.Name, onApprovedLeave ? AttendanceStatus.Excused : AttendanceStatus.Present, null, onApprovedLeave, rollNumber);
+            })
             .ToList();
 
         var holidayTitle = await _context.Holidays.AsNoTracking()
