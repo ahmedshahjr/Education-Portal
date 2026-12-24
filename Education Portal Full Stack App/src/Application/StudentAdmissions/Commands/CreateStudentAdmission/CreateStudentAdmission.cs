@@ -4,6 +4,7 @@ using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Identity;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Households.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -121,14 +122,16 @@ public class CreateStudentAdmissionCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly TimeProvider _timeProvider;
     private readonly IFieldEncryptor _encryptor;
+    private readonly SiblingHouseholdFinder _siblings;
 
-    public CreateStudentAdmissionCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog, ICurrentTenant tenant, TimeProvider timeProvider, IFieldEncryptor encryptor)
+    public CreateStudentAdmissionCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog, ICurrentTenant tenant, TimeProvider timeProvider, IFieldEncryptor encryptor, SiblingHouseholdFinder siblings)
     {
         _context = context;
         _auditLog = auditLog;
         _tenant = tenant;
         _timeProvider = timeProvider;
         _encryptor = encryptor;
+        _siblings = siblings;
     }
 
     public async Task<Guid> Handle(CreateStudentAdmissionCommand request, CancellationToken cancellationToken)
@@ -159,6 +162,15 @@ public class CreateStudentAdmissionCommandHandler
         if (identity is { } document)
         {
             profile.RecordIdentityDocument(document.Type, await _encryptor.EncryptAsync(document.Number, cancellationToken), IdentityNumberMask.Mask(document.Number));
+        }
+
+        // A sibling of this school with the same guardian phone brings the student into its household (EDP-31). Nothing is
+        // linked when no sibling or several households match, and staff place the student by hand.
+        var siblingHouseholds = await _siblings.MatchingHouseholdIdsAsync(request.GuardianPhone, excludeProfileId: null, cancellationToken);
+        if (siblingHouseholds is [var householdId])
+        {
+            var household = await _context.Households.FirstAsync(h => h.Id == householdId, cancellationToken);
+            profile.AssignToHousehold(household, SiblingHouseholdFinder.AutoLinkReason);
         }
 
         // The profile holds the person, so one save writes both or neither.

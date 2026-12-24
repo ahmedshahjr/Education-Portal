@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Households.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation.Results;
@@ -35,13 +36,15 @@ public sealed record AutoLinkSiblingsResult(bool Linked, int MatchingHouseholds)
 public class AutoLinkSiblingsCommandHandler
 {
     /// <summary>The reason written with an automatic link. Staff can change it by placing the student by hand.</summary>
-    public const string AutoLinkReason = "Same guardian phone as a sibling in this household";
+    public const string AutoLinkReason = SiblingHouseholdFinder.AutoLinkReason;
 
     private readonly IApplicationDbContext _context;
+    private readonly SiblingHouseholdFinder _siblings;
 
-    public AutoLinkSiblingsCommandHandler(IApplicationDbContext context)
+    public AutoLinkSiblingsCommandHandler(IApplicationDbContext context, SiblingHouseholdFinder siblings)
     {
         _context = context;
+        _siblings = siblings;
     }
 
     public async Task<AutoLinkSiblingsResult> Handle(AutoLinkSiblingsCommand request, CancellationToken cancellationToken)
@@ -56,16 +59,7 @@ public class AutoLinkSiblingsCommandHandler
             return new AutoLinkSiblingsResult(Linked: false, MatchingHouseholds: 0);
         }
 
-        var phone = NormalizePhone(profile.GuardianPhone);
-        var siblingHouseholds = (await _context.StudentProfiles
-                .Where(s => s.HouseholdId != null && s.Id != profile.Id)
-                .Select(s => new { s.HouseholdId, s.GuardianPhone })
-                .ToListAsync(cancellationToken))
-            .Where(s => NormalizePhone(s.GuardianPhone) == phone)
-            .Select(s => s.HouseholdId!.Value)
-            .Distinct()
-            .ToList();
-
+        var siblingHouseholds = await _siblings.MatchingHouseholdIdsAsync(profile.GuardianPhone, profile.Id, cancellationToken);
         if (siblingHouseholds.Count != 1)
         {
             return new AutoLinkSiblingsResult(Linked: false, MatchingHouseholds: siblingHouseholds.Count);
@@ -75,12 +69,5 @@ public class AutoLinkSiblingsCommandHandler
         profile.AssignToHousehold(household, AutoLinkReason);
         await _context.SaveChangesAsync(cancellationToken);
         return new AutoLinkSiblingsResult(Linked: true, MatchingHouseholds: 1);
-    }
-
-    /// <summary>Keeps the digits and a leading plus, so "+1 555-555-0100" and "+15555550100" compare equal.</summary>
-    private static string NormalizePhone(string phone)
-    {
-        var digits = new string(phone.Where(char.IsDigit).ToArray());
-        return phone.TrimStart().StartsWith('+') ? "+" + digits : digits;
     }
 }
