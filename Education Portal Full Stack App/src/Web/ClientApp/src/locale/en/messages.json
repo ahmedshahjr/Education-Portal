@@ -3423,6 +3423,8 @@
     "communication.fieldCampus": "Campus",
     "communication.allCampuses": "All campuses",
     "communication.fieldRole": "Role",
-    "employeeLoans.col.number": "Loan #"
+    "employeeLoans.col.number": "Loan #",
+    "communication.fieldSection": "Section",
+    "communication.anySection": "Any section"
   }
 }
