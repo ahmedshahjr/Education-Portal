@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { API_BASE_URL, TimetableSlotDto } from '../../web-api-client';
+import { API_BASE_URL, StudentLessonDto } from '../../web-api-client';
 
 /**
  * The student's lessons for one day (EDP-64), used by the weekly view. The date is sent as a plain `yyyy-MM-dd`: the generated
@@ -13,10 +13,10 @@ export class StudentTimetableApi {
   private readonly baseUrl = inject(API_BASE_URL, { optional: true }) ?? '';
 
   /** The student's lessons on a day, earliest first. */
-  listLessons(date: string): Observable<TimetableSlotDto[]> {
+  listLessons(date: string): Observable<StudentLessonDto[]> {
     const params = new HttpParams().set('date', date);
     return this.http
       .get<unknown[]>(`${this.baseUrl}/api/StudentPortal/my-day`, { params })
-      .pipe(map((rows) => rows.map((row) => TimetableSlotDto.fromJS(row))));
+      .pipe(map((rows) => rows.map((row) => StudentLessonDto.fromJS(row))));
   }
 }

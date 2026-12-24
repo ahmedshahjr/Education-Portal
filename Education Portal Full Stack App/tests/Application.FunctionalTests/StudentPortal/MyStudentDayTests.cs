@@ -27,7 +27,7 @@ public class MyStudentDayTests : TestBase
 
     private static Weekday Today() => (Weekday)((((int)DateTime.UtcNow.DayOfWeek) + 6) % 7 + 1);
 
-    private sealed record SlotRead(Guid Id, Guid CourseId, string CourseName, Weekday Day, string Start, string End, Guid? CampusId, string? Room);
+    private sealed record SlotRead(Guid Id, Guid CourseId, string CourseName, string TeacherName, Weekday Day, string Start, string End, Guid? CampusId, string? Room);
 
     [Test]
     public async Task ShouldShowTheLessonsOfTheStudentsEnrolledClassesOnly()
@@ -57,7 +57,7 @@ public class MyStudentDayTests : TestBase
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var lessons = (await response.Content.ReadFromJsonAsync<List<SlotRead>>(Json))!;
-        lessons.Select(l => (l.CourseName, l.Room)).ShouldBe([("Math", "Room 2")]);
+        lessons.Select(l => (l.CourseName, l.TeacherName, l.Room)).ShouldBe([("Math", "Sara Ali", "Room 2")]);
     }
 
     [Test]

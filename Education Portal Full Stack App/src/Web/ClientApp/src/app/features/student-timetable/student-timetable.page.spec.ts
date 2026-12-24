@@ -25,6 +25,7 @@ describe('StudentTimetablePage', () => {
           id: '0190f3a0-0000-7000-8000-000000000011',
           courseId: '0190f3a0-0000-7000-8000-000000000012',
           courseName: 'Math',
+          teacherName: 'Sara Ali',
           day: 'Monday',
           start: '09:00:00',
           end: '10:00:00',
@@ -42,6 +43,7 @@ describe('StudentTimetablePage', () => {
     });
     expect(element.textContent).toContain('09:00');
     expect(element.textContent).toContain('Room 4');
+    expect(element.textContent).toContain('Sara Ali');
   });
 
   it('shows the empty state when there are no lessons', async () => {
