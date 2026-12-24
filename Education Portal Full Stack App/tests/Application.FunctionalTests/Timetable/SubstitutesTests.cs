@@ -48,7 +48,7 @@ public class SubstitutesTests : TestBase
 
         var monday = NextMonday();
         var leave = LeaveApplication.Apply(school.Id, campusId, absent.Id, LeaveType.Sick, monday, monday, 1, "Fever, doctor's note attached.");
-        leave.Approve(null);
+        leave.Approve(null, 0, "test-approver", DateTimeOffset.UtcNow);
         await TestApp.AddAsync(leave);
 
         return new Lesson(school.Id, campusId, offering.Id, absent.Id, absent.PublicId, slot.PublicId, monday);

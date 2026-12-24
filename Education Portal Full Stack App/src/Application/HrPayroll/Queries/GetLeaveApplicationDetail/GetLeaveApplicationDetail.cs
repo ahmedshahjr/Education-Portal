@@ -28,11 +28,13 @@ public class GetLeaveApplicationDetailQueryHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly IIdentityService _identity;
 
-    public GetLeaveApplicationDetailQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public GetLeaveApplicationDetailQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IIdentityService identity)
     {
         _campusAccess = campusAccess;
         _context = context;
+        _identity = identity;
         _tenant = tenant;
     }
 
@@ -72,6 +74,37 @@ public class GetLeaveApplicationDetailQueryHandler
             track,
             leave.Type == LeaveType.Unpaid ? leave.BillableDays : 0);
 
-        return new LeaveApplicationDetailDto(dto, days.CalendarDays, days.WeekendDays, days.HolidayDays, days.SandwichedDays, leave.CancellationReason);
+        return new LeaveApplicationDetailDto(
+            dto,
+            days.CalendarDays,
+            days.WeekendDays,
+            days.HolidayDays,
+            days.SandwichedDays,
+            leave.CancellationReason,
+            await NameOfAccountAsync(leave.DecidedBy, cancellationToken),
+            leave.DecidedAt,
+            await NameOfAccountAsync(leave.CancelledBy, cancellationToken),
+            leave.CancelledAt);
+    }
+
+    /// <summary>The name of the staff member behind a signed-in account, or null when the account has no staff record.</summary>
+    private async Task<string?> NameOfAccountAsync(string? accountId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(accountId))
+        {
+            return null;
+        }
+
+        var personId = await _identity.FindPersonIdOfAccountAsync(accountId);
+        if (personId is null)
+        {
+            return null;
+        }
+
+        return await _context.UserDetails
+            .AsNoTracking()
+            .Where(u => u.Id == personId)
+            .Select(u => u.FirstName + " " + u.LastName)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 }

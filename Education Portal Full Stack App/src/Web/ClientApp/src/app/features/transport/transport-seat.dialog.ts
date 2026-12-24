@@ -42,7 +42,7 @@ export class TransportSeatDialog implements OnInit {
   });
 
   ngOnInit(): void {
-    this.studentsClient.getDirectory(undefined, this.data.campusId).subscribe({
+    this.studentsClient.getDirectory(undefined, this.data.campusId, undefined, undefined, undefined).subscribe({
       next: (students) => this.students.set(students),
       error: (error: unknown) => this.toast.error(error),
     });

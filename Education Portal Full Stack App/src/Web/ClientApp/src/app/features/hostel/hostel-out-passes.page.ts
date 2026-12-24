@@ -150,7 +150,7 @@ export class HostelOutPassesPage implements OnInit {
   }
 
   private loadStudents(campusId: string): void {
-    this.students.getDirectory(undefined, campusId).subscribe({
+    this.students.getDirectory(undefined, campusId, undefined, undefined, undefined).subscribe({
       next: (students) =>
         this.studentOptions.set(students.map((student) => ({ id: student.id, name: `${student.firstName} ${student.lastName}` }))),
       error: (error: unknown) => this.toast.error(error),

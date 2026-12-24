@@ -10,3 +10,6 @@ public sealed record HostelRoomDto(Guid Id, Guid BuildingId, string RoomNumber, 
 
 /** A member of staff named as warden of a hostel building. The id is the staff member's person public id. */
 public sealed record HostelWardenDto(Guid StaffId, string Name);
+
+/// <summary>A boarder of a room in today's roll call. Present is null until the roll call is recorded (EDP-72).</summary>
+public sealed record HostelRollCallRowDto(Guid AllocationId, Guid StudentId, string StudentName, bool? Present);

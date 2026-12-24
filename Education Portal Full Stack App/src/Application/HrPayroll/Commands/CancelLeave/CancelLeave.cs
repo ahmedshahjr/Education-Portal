@@ -43,14 +43,16 @@ public class CancelLeaveCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly TimeProvider _clock;
     private readonly ISecurityAuditLog _auditLog;
+    private readonly IUser _user;
 
-    public CancelLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider clock, ISecurityAuditLog auditLog)
+    public CancelLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider clock, ISecurityAuditLog auditLog, IUser user)
     {
         _auditLog = auditLog;
         _campusAccess = campusAccess;
         _clock = clock;
         _context = context;
         _tenant = tenant;
+        _user = user;
     }
 
     public async Task Handle(CancelLeaveCommand request, CancellationToken cancellationToken)
@@ -65,10 +67,9 @@ public class CancelLeaveCommandHandler
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(LeaveApplication.Status), ValidationMessages.LeaveNotApproved)]);
         }
-        await DataLockRules.EnsureOpenAsync(_context, _clock, leave.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, leave.StartDate, cancellationToken);
-        await DataLockRules.EnsureOpenAsync(_context, _clock, leave.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, leave.EndDate, cancellationToken);
+        await DataLockRules.EnsureOpenRangeAsync(_context, _clock, leave.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, leave.StartDate, leave.EndDate, cancellationToken);
 
-        leave.Cancel(request.Reason);
+        leave.Cancel(request.Reason, _user.Id ?? string.Empty, _clock.GetUtcNow());
         await _context.SaveChangesAsync(cancellationToken);
         await _auditLog.WriteAsync(
             SecurityAuditEventType.LeaveDecided,
