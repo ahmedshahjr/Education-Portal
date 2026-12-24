@@ -130,6 +130,10 @@ export class DashboardKpisComponent {
         return $localize`:@@dashboard.kpi.defaulters61Plus:Fees over 60 days overdue`;
       case 'fees-billed':
         return $localize`:@@dashboard.kpi.feesBilled:Fees billed`;
+      case 'cash-bank-position':
+        return $localize`:@@dashboard.kpi.cashBankPosition:Cash and bank position`;
+      case 'profit-and-loss':
+        return $localize`:@@dashboard.kpi.profitAndLoss:Profit for the period`;
       case 'open-enquiries':
         return $localize`:@@dashboard.kpi.openEnquiries:Open enquiries`;
       case 'teaching-staff':
@@ -187,6 +191,10 @@ export class DashboardKpisComponent {
         return '/fees/aging';
       case 'fees-billed':
         return '/fees/invoices';
+      case 'cash-bank-position':
+        return '/bank-reconciliation';
+      case 'profit-and-loss':
+        return '/financial-reports';
       case 'pending-leaves':
         return '/staff-leave';
       case 'active-enrolments':

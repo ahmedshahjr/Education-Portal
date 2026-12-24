@@ -58,6 +58,15 @@ public class GetHouseholdProfileQueryHandler
             .ToListAsync(cancellationToken);
         var levelByStudent = levels.GroupBy(l => l.StudentUserDetailsId).ToDictionary(g => g.Key, g => (ClassLevel?)g.First().Level);
 
+        // Each student's section from the class roster (the section they are in).
+        var sections = await (
+            from roster in _context.SectionStudents.AsNoTracking()
+            where studentIds.Contains(roster.StudentUserDetailsId)
+            join section in _context.Sections.AsNoTracking() on roster.SectionId equals section.Id
+            select new { roster.StudentUserDetailsId, section.Name })
+            .ToListAsync(cancellationToken);
+        var sectionByStudent = sections.GroupBy(s => s.StudentUserDetailsId).ToDictionary(g => g.Key, g => g.First().Name);
+
         var allowedCampuses = await _campusAccess.GetAllowedCampusIdsAsync(cancellationToken);
         var memberships = await (
             from membership in _context.UserCampuses.AsNoTracking()
@@ -117,6 +126,7 @@ public class GetHouseholdProfileQueryHandler
                 s.LastName,
                 s.ClassApplied,
                 levelByStudent.TryGetValue(s.Id, out var level) ? level : null,
+                sectionByStudent.TryGetValue(s.Id, out var section) ? section : null,
                 s.Status,
                 campusesByStudent.TryGetValue(s.Id, out var names) ? names : []))
             .ToList();

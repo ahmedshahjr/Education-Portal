@@ -185,6 +185,20 @@ describe('DashboardKpisComponent', () => {
     );
     expect(billed).toEqual({ label: 'Fees billed', drill: '/fees/invoices' });
 
+    const cash = showOneCard(
+      'Accountant',
+      { key: 'cash-bank-position', module: 'Accounting', totals: [{ currencyCode: 'AED', amount: 700 }] },
+      true,
+    );
+    expect(cash).toEqual({ label: 'Cash and bank position', drill: '/bank-reconciliation' });
+
+    const profit = showOneCard(
+      'Accountant',
+      { key: 'profit-and-loss', module: 'Accounting', totals: [{ currencyCode: 'AED', amount: 300 }] },
+      true,
+    );
+    expect(profit).toEqual({ label: 'Profit for the period', drill: '/financial-reports' });
+
     const attendance = showOneCard('Principal', { key: 'attendance-rate', module: 'Attendance', value: 67, byCampus: [] }, false);
     expect(attendance).toEqual({ label: 'Attendance today (%)', drill: '/attendance' });
   });
