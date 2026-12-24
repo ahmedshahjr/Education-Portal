@@ -23,6 +23,9 @@ public record AddRouteStopCommand
     public TimeOnly PickupTime { get; init; }
 
     public int Sequence { get; init; }
+
+    /// <summary>The monthly fee for a seat at this stop. Zero (the default) means no transport charge.</summary>
+    public decimal MonthlyFee { get; init; }
 }
 
 public class AddRouteStopCommandValidator : AbstractValidator<AddRouteStopCommand>
@@ -32,6 +35,7 @@ public class AddRouteStopCommandValidator : AbstractValidator<AddRouteStopComman
         RuleFor(s => s.RouteId).NotEmpty();
         RuleFor(s => s.Name).NotEmpty().MaximumLength(RouteStop.NameMaxLength).OverridePropertyName("Name");
         RuleFor(s => s.Sequence).InclusiveBetween(1, RouteStop.MaxSequence).OverridePropertyName("Sequence");
+        RuleFor(s => s.MonthlyFee).InclusiveBetween(0, RouteStop.MaxMonthlyFee).OverridePropertyName("MonthlyFee");
     }
 }
 
@@ -60,7 +64,7 @@ public class AddRouteStopCommandHandler
             throw TransportRules.Invalid("Sequence", ValidationMessages.TransportStopOrderTaken);
         }
 
-        var stop = RouteStop.Create(schoolId, route.CampusId, route.Id, request.Name, request.PickupTime, request.Sequence);
+        var stop = RouteStop.Create(schoolId, route.CampusId, route.Id, request.Name, request.PickupTime, request.Sequence, request.MonthlyFee);
         _context.RouteStops.Add(stop);
         await _context.SaveChangesAsync(cancellationToken);
 

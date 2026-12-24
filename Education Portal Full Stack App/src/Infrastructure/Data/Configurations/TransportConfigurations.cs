@@ -34,6 +34,7 @@ public class RouteStopConfiguration : IEntityTypeConfiguration<RouteStop>
     public void Configure(EntityTypeBuilder<RouteStop> builder)
     {
         builder.Property(s => s.Name).HasMaxLength(RouteStop.NameMaxLength);
+        builder.Property(s => s.MonthlyFee).HasPrecision(18, 2);
         builder.HasOne<TransportRoute>().WithMany().HasForeignKey(s => s.RouteId).OnDelete(DeleteBehavior.Restrict);
 
         // One stop per order position on a route.

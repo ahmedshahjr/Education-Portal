@@ -172,6 +172,25 @@ public class TransportTests : TestBase
         (await ReadJsonAsync(adminOne, $"/api/Transport/vehicles?campusId={campus}")).EnumerateArray().Select(v => v.GetProperty("plateNumber").GetString()).ShouldBe(["ASG-0002"]);
     }
 
+    [Test]
+    public async Task ShouldSetAMonthlyFeeOnAStopAndRefuseAnInvalidOne()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Transport]);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+        var route = await CreateAsync(admin, "/api/Transport/routes", new { campusId = campus, name = "Fee loop" });
+
+        await CreateAsync(admin, $"/api/Transport/routes/{route}/stops", new { name = "Mall", pickupTime = "07:20:00", sequence = 1, monthlyFee = 1500.50 });
+        (await admin.PostAsync($"/api/Transport/routes/{route}/stops", new { name = "Free", pickupTime = "07:30:00", sequence = 2, monthlyFee = -1 })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.PostAsync($"/api/Transport/routes/{route}/stops", new { name = "Dear", pickupTime = "07:40:00", sequence = 3, monthlyFee = 100001 })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var stops = (await ReadJsonAsync(admin, $"/api/Transport/routes/{route}")).GetProperty("stops").EnumerateArray().ToList();
+        stops.Count.ShouldBe(1);
+        stops[0].GetProperty("monthlyFee").GetDecimal().ShouldBe(1500.50m);
+    }
+
     private static object Vehicle(string plate, Guid campus, int seats) => new
     {
         campusId = campus,
