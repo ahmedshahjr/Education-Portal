@@ -1,0 +1,39 @@
+.hw__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hw__heading {
+  font: var(--mat-sys-title-medium);
+  margin-block: 16px 8px;
+}
+
+.hw__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw__caption {
+  caption-side: top;
+  text-align: start;
+  margin-block-end: 8px;
+}
+
+.hw__error {
+  color: var(--mat-sys-error);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 6px 8px;
+  text-align: start;
+}
