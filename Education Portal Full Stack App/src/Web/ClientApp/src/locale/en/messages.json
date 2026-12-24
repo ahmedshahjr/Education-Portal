@@ -731,6 +731,7 @@
     "dashboard.kpi.feesBilled": "Fees billed",
     "dashboard.kpi.cashBankPosition": "Cash and bank position",
     "dashboard.kpi.profitAndLoss": "Profit for the period",
+    "dashboard.kpi.staffAttendanceRate": "Staff attendance today (%)",
     "dashboard.kpi.attendanceRate": "Attendance today (%)",
     "dashboard.kpi.periodFrom": "From",
     "dashboard.kpi.periodTo": "To",

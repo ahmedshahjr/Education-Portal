@@ -7,6 +7,7 @@ using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
 using EducationPortal.Application.FunctionalTests.Attendance;
 using EducationPortal.Application.FunctionalTests.Fees;
 using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
+using EducationPortal.Application.HrPayroll.Commands.RecordStaffAttendance;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Fees.Commands.CollectFeePayment;
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
@@ -440,6 +441,43 @@ public class DashboardKpisTests : TestBase
         var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
 
         principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.AttendanceRateKey);
+    }
+
+    [Test]
+    public async Task ShouldShowTodaysStaffAttendanceRateToTheHrManagerCountingPresentAndLateMarks()
+    {
+        var school = await TestApp.AddSchoolAsync("Staff Attendance Card", "staff-attendance-card.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@staff-attendance-card.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        TestApp.UseTenant(school.Id);
+        var ali = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Ali", LastName = "Staff", UserType = UserType.Teacher });
+        var sara = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Sara", LastName = "Staff", UserType = UserType.Teacher });
+        var zain = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Zain", LastName = "Staff", UserType = UserType.Teacher });
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = ali, CampusId = campus, Date = today, Status = StaffAttendanceStatus.Present });
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = sara, CampusId = campus, Date = today, Status = StaffAttendanceStatus.Absent });
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = zain, CampusId = campus, Date = today, Status = StaffAttendanceStatus.Late });
+
+        var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
+
+        var card = hr.Cards.Single(c => c.Key == GetDashboardKpisQueryHandler.StaffAttendanceRateKey);
+        card.Module.ShouldBe(ModuleCode.HrPayroll);
+        card.Value.ShouldBe(67);
+    }
+
+    [Test]
+    public async Task ShouldLeaveTheStaffAttendanceRateOutWhenNoStaffIsMarkedToday()
+    {
+        var school = await TestApp.AddSchoolAsync("Staff Attendance Empty", "staff-attendance-empty.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll]);
+        await TestApp.RunAsUserAsync(school.Id, "admin@staff-attendance-empty.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+
+        var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
+
+        hr.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.StaffAttendanceRateKey);
     }
 
     private static CreateStudentAdmissionCommand AdmissionFor(string firstName) => new()

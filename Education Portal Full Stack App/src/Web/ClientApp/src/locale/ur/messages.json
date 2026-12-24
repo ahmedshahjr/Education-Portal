@@ -715,6 +715,7 @@
     "dashboard.kpi.feesBilled": "بل شدہ فیس",
     "dashboard.kpi.cashBankPosition": "نقد اور بینک میں رقم",
     "dashboard.kpi.profitAndLoss": "مدت کا منافع",
+    "dashboard.kpi.staffAttendanceRate": "آج عملے کی حاضری (%)",
     "dashboard.kpi.attendanceRate": "آج کی حاضری (%)",
     "dashboard.kpi.periodFrom": "از",
     "dashboard.kpi.periodTo": "تک",
