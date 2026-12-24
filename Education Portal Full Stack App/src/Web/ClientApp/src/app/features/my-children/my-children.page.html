@@ -66,10 +66,10 @@
                       i18n-title="@@myChildren.attendanceEmpty"
                     />
                   } @else {
-                    <ul class="mm-my-children__list" aria-label="Attendance per course" i18n-aria-label="@@myChildren.attendanceLabel">
-                      @for (row of rows; track row.courseId) {
+                    <ul class="mm-my-children__list" aria-label="Attendance per section" i18n-aria-label="@@myChildren.attendanceLabel">
+                      @for (row of rows; track row.sectionId) {
                         <li class="mm-my-children__row">
-                          <span>{{ row.courseName }}</span>
+                          <span>{{ row.sectionName }}</span>
                           <span class="mm-my-children__meta" i18n="@@myChildren.attendanceCounts">Present {{ row.counts.present }}, Absent {{ row.counts.absent }}, Late {{ row.counts.late }}, Excused {{ row.counts.excused }}, {{ percentage(row.counts.percentage) }}</span>
                         </li>
                       }

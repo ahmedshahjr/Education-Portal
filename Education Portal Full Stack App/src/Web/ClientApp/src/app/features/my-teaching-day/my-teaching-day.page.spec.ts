@@ -134,8 +134,8 @@ describe('MyTeachingDayPage', () => {
     http.expectOne('/api/TeacherPortal/my-day').flush(json([]));
     http.expectOne((r) => r.url === '/api/TeacherPortal/my-registers').flush(
       json([
-        { courseId: 'c1', courseName: 'Art', saved: false, locked: false },
-        { courseId: 'c2', courseName: 'Math', saved: true, locked: true },
+        { sectionId: 'c1', sectionName: 'Art', saved: false, locked: false },
+        { sectionId: 'c2', sectionName: 'Math', saved: true, locked: true },
       ])
     );
     const element = fixture.nativeElement as HTMLElement;

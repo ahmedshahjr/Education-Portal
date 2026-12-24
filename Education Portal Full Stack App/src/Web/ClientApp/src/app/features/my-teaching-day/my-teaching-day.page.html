@@ -80,9 +80,9 @@
           />
         } @else {
           <ul class="mm-my-day__list" aria-label="Attendance today" i18n-aria-label="@@myTeachingDay.registersLabel">
-            @for (row of rows; track row.courseId) {
+            @for (row of rows; track row.sectionId) {
               <li class="mm-my-day__row">
-                <span class="mm-my-day__course">{{ row.courseName }}</span>
+                <span class="mm-my-day__course">{{ row.sectionName }}</span>
                 <span class="mm-my-day__room">{{ registerLabel(row) }}</span>
               </li>
             }

@@ -9,7 +9,7 @@ import { todayKey } from './attendance-register.logic';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
-const COURSE = '0190f3a0-0000-7000-8000-000000000001';
+const SECTION = '0190f3a0-0000-7000-8000-000000000001';
 const CAMPUS = '0190f3a0-0000-7000-8000-000000000003';
 const ALI = '0190f3a0-0000-7000-8000-000000000011';
 const SARA = '0190f3a0-0000-7000-8000-000000000012';
@@ -32,8 +32,8 @@ interface Host {
 /** The daily register as the server answers it, with every student Present and no saved register. */
 function dailyRegister(overrides: Record<string, unknown> = {}) {
   return {
-    courseId: COURSE,
-    courseName: 'Math',
+    sectionId: SECTION,
+    sectionName: 'Grade 5 - A',
     campusId: CAMPUS,
     date: todayKey(),
     registerId: null,
@@ -55,7 +55,7 @@ async function render() {
   const fixture = TestBed.createComponent(AttendanceRegisterPage);
   const http = TestBed.inject(HttpTestingController);
   fixture.detectChanges();
-  http.expectOne((r) => r.url.startsWith('/api/Courses')).flush(blob([{ id: COURSE, name: 'Math', classOfferingId: 'o', teacherId: 't' }]));
+  http.expectOne((r) => r.url.startsWith('/api/Sections')).flush(blob([{ sectionId: SECTION, name: 'Grade 5 - A', campusId: CAMPUS, campusName: 'Main' }]));
   fixture.detectChanges();
   return {
     fixture,
@@ -75,7 +75,7 @@ async function openRegister(
   body: Record<string, unknown> = dailyRegister(),
   date: string = todayKey()
 ) {
-  ctx.host.form.setValue({ courseId: COURSE, date });
+  ctx.host.form.setValue({ sectionId: SECTION, date });
   ctx.fixture.detectChanges();
   button(ctx.element, 'Open register').click();
   ctx.http
@@ -169,7 +169,7 @@ describe('AttendanceRegisterPage', () => {
     const ctx = await render();
     const tomorrow = dateKey(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
-    ctx.host.form.setValue({ courseId: COURSE, date: tomorrow });
+    ctx.host.form.setValue({ sectionId: SECTION, date: tomorrow });
     ctx.host.form.markAllAsTouched();
     ctx.fixture.detectChanges();
 
@@ -190,7 +190,7 @@ describe('AttendanceRegisterPage', () => {
 
     const save = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'PUT');
     expect(save.request.body).toEqual({
-      courseId: COURSE,
+      sectionId: SECTION,
       date: todayKey(),
       marks: [
         { studentId: ali.studentId, status: 'Present' },
@@ -246,12 +246,35 @@ describe('AttendanceRegisterPage', () => {
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
   });
 
+  it('lists each saved register with its Half day and Excused counts', async () => {
+    const ctx = await render();
+    ctx.host.form.setValue({ sectionId: SECTION, date: todayKey() });
+    ctx.fixture.detectChanges();
+    button(ctx.element, 'Open register').click();
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.method === 'GET').flush(dailyRegister());
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([
+      {
+        registerId: 'reg-1',
+        sectionId: SECTION,
+        sectionName: 'Grade 5 - A',
+        campusId: CAMPUS,
+        date: todayKey(),
+        counts: { present: 5, absent: 1, late: 0, excused: 2, halfDay: 3, percentage: 80 },
+      },
+    ]);
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Half day');
+    });
+    expect(ctx.element.textContent).toContain('Excused');
+  });
+
   it('shows the lock history with the reason of each unlock', async () => {
     const ctx = await render();
     await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));
 
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/lock-history' && r.method === 'GET').flush([
-      { changedAt: '2026-12-23T08:00:00Z', campusId: CAMPUS, campusName: 'Main', courseId: COURSE, courseName: 'Math', date: todayKey(), locked: false, reason: 'Biometric punch arrived late', changedBy: 'Ms. Nadia' },
+      { changedAt: '2026-12-23T08:00:00Z', campusId: CAMPUS, campusName: 'Main', sectionId: SECTION, sectionName: 'Grade 5 - A', date: todayKey(), locked: false, reason: 'Biometric punch arrived late', changedBy: 'Ms. Nadia' },
     ]);
     ctx.fixture.detectChanges();
 

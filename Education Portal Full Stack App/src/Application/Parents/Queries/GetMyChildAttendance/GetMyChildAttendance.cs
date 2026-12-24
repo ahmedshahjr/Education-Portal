@@ -32,7 +32,7 @@ public class GetMyChildAttendanceQueryHandler
         _user = user;
     }
 
-    public async Task<IReadOnlyList<MyCourseAttendanceDto>> Handle(GetMyChildAttendanceQuery request, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<MySectionAttendanceDto>> Handle(GetMyChildAttendanceQuery request, CancellationToken cancellationToken)
     {
         var parentId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty)
             ?? throw new ForbiddenAccessException();
@@ -42,15 +42,15 @@ public class GetMyChildAttendanceQueryHandler
         var rows = await (
             from mark in _context.AttendanceMarks.AsNoTracking()
             join register in _context.AttendanceRegisters.AsNoTracking() on mark.RegisterId equals register.Id
-            join course in _context.Courses.AsNoTracking() on register.CourseId equals course.Id
+            join section in _context.Sections.AsNoTracking() on register.SectionId equals section.Id
             where mark.StudentUserDetailsId == studentId
-            select new { CourseId = course.PublicId, course.Name, mark.Status })
+            select new { SectionId = section.PublicId, section.Name, mark.Status })
             .ToListAsync(cancellationToken);
 
         return rows
-            .GroupBy(r => new { r.CourseId, r.Name })
-            .Select(g => new MyCourseAttendanceDto(g.Key.CourseId, g.Key.Name, AttendanceCountsDto.From(g.Select(r => r.Status))))
-            .OrderBy(c => c.CourseName, StringComparer.CurrentCultureIgnoreCase)
+            .GroupBy(r => new { r.SectionId, r.Name })
+            .Select(g => new MySectionAttendanceDto(g.Key.SectionId, g.Key.Name, AttendanceCountsDto.From(g.Select(r => r.Status))))
+            .OrderBy(c => c.SectionName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
 }
