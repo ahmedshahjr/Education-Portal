@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { debounceTime } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -18,9 +20,11 @@ import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { StudentLeavingClearanceComponent } from './student-leaving-clearance/student-leaving-clearance.component';
 import { StudentTransferCertificatesComponent } from './student-transfer-certificates/student-transfer-certificates.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
+import { saveDownload } from '../../shared/files/save-file';
 import {
   ChangeStudentStatusCommand,
   EnrolmentStatus,
+  Gender,
   StudentDirectoryItemDto,
   StudentDocumentDto,
   StudentEnrolmentDto,
@@ -38,10 +42,14 @@ export const STATUS_REASON_MAX_LENGTH = 500;
 /** A row of the student directory table. */
 interface StudentRow {
   readonly id: string;
+  readonly admissionNumber: string;
   readonly name: string;
+  readonly campusName: string;
   readonly classApplied: string;
+  readonly rollNumber: string;
   readonly admissionDate: string;
   readonly guardianPhone: string;
+  readonly status: StudentStatus;
 }
 
 /** Joins a student's name parts, leaving out a missing middle name. */
@@ -77,7 +85,23 @@ export class StudentDirectoryPage {
   private readonly client = inject(StudentsClient);
   private readonly toast = inject(ToastService);
   private readonly leaving = inject(StudentLeavingClient);
+  private readonly document = inject(DOCUMENT);
   protected readonly campusScope = inject(CampusScopeService);
+
+  /** The directory filters. The server applies them, so the list and the export match. An empty value means any. */
+  protected readonly filters = inject(FormBuilder).nonNullable.group({
+    search: [''],
+    status: [''],
+    gender: [''],
+    academicYear: [''],
+  });
+  protected readonly statusOptions: readonly StudentStatus[] = [
+    StudentStatus.Active,
+    StudentStatus.Suspended,
+    StudentStatus.Withdrawn,
+    StudentStatus.TransferredOut,
+  ];
+  protected readonly genderOptions: readonly Gender[] = [Gender.Female, Gender.Male, Gender.Other];
 
   protected readonly reasonMax = STATUS_REASON_MAX_LENGTH;
   protected readonly statusForm = inject(FormBuilder).nonNullable.group({
@@ -126,10 +150,14 @@ export class StudentDirectoryPage {
   protected readonly rows = computed<readonly StudentRow[]>(() =>
     this.students().map((s) => ({
       id: s.id,
+      admissionNumber: s.admissionNumber ?? '',
       name: fullName(s.firstName, s.middleName, s.lastName),
+      campusName: s.campusName ?? '',
       classApplied: s.classApplied,
+      rollNumber: s.rollNumber ?? '',
       admissionDate: dateKey(fromApiDate(s.admissionDate)),
       guardianPhone: s.guardianPhone,
+      status: s.status,
     })),
   );
 
@@ -144,10 +172,14 @@ export class StudentDirectoryPage {
   });
 
   protected readonly columns: DataTableColumn<StudentRow>[] = [
+    { key: 'admissionNumber', header: $localize`:@@students.colAdmissionNumber:Admission #`, valueFn: (r) => r.admissionNumber },
     { key: 'name', header: $localize`:@@students.colName:Name`, valueFn: (r) => r.name },
+    { key: 'campusName', header: $localize`:@@students.colCampus:Campus`, valueFn: (r) => r.campusName },
     { key: 'classApplied', header: $localize`:@@students.colClass:Class applied`, valueFn: (r) => r.classApplied },
+    { key: 'rollNumber', header: $localize`:@@students.colRoll:Roll #`, valueFn: (r) => r.rollNumber },
     { key: 'admissionDate', header: $localize`:@@students.colAdmitted:Admitted`, sortable: false, valueFn: (r) => r.admissionDate },
     { key: 'guardianPhone', header: $localize`:@@students.colGuardianPhone:Guardian phone`, valueFn: (r) => r.guardianPhone },
+    { key: 'status', header: $localize`:@@students.colStatus:Status`, valueFn: (r) => this.statusLabel(r.status) },
   ];
 
   protected readonly enrolmentColumns: DataTableColumn<StudentEnrolmentDto>[] = [
@@ -195,12 +227,25 @@ export class StudentDirectoryPage {
       const campusId = this.campusScope.selectedId();
       untracked(() => this.load(campusId));
     });
+    // Reload when a filter changes. Typing waits a moment so the search runs once per pause.
+    this.filters.valueChanges
+      .pipe(debounceTime(300), takeUntilDestroyed(inject(DestroyRef)))
+      .subscribe(() => this.load(this.campusScope.selectedId()));
   }
 
   protected load(campusId: string): void {
     this.loadError.set(null);
     this.profile.set(null);
-    this.client.getDirectory(undefined, campusId || undefined).subscribe({
+    const f = this.filters.getRawValue();
+    this.client
+      .getDirectory(
+        f.search.trim() || undefined,
+        campusId || undefined,
+        (f.status as StudentStatus) || undefined,
+        (f.gender as Gender) || undefined,
+        f.academicYear.trim() || undefined,
+      )
+      .subscribe({
       next: (list) => this.students.set(list),
       error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
     });
@@ -220,6 +265,39 @@ export class StudentDirectoryPage {
       next: (blockers) => this.clearance.set(blockers),
       error: (err) => this.clearanceError.set(problemMessages(err)[0] ?? ''),
     });
+  }
+
+  /** Downloads the directory of the selected campus as CSV, with the filters applied. The server checks the Export right. */
+  protected exportCsv(): void {
+    const campusId = this.campusScope.selectedId();
+    if (!campusId) {
+      return;
+    }
+    const f = this.filters.getRawValue();
+    saveDownload(
+      this.document,
+      this.client.exportDirectory(
+        f.search.trim() || undefined,
+        campusId,
+        (f.status as StudentStatus) || undefined,
+        (f.gender as Gender) || undefined,
+        f.academicYear.trim() || undefined,
+      ),
+      'students.csv',
+      (err) => this.toast.error(err),
+    );
+  }
+
+  /** The gender name shown in a select, translated. */
+  protected genderLabel(gender: Gender): string {
+    switch (gender) {
+      case Gender.Female:
+        return $localize`:@@students.genderFemale:Female`;
+      case Gender.Male:
+        return $localize`:@@students.genderMale:Male`;
+      case Gender.Other:
+        return $localize`:@@students.genderOther:Other`;
+    }
   }
 
   /** The status name shown in a select, translated (the enum names are sent by the API). */
