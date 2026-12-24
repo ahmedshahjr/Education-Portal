@@ -2721,6 +2721,7 @@
     "vouchers.decimals": "يمكن أن تحتوي المبالغ على منزلتين عشريتين كحد أقصى.",
     "vouchers.empty": "لا توجد قيود بعد.",
     "vouchers.listTitle": "القيود",
+    "vouchers.narrationBlank": "أدخل وصفاً للقيد.",
     "vouchers.narration": "البيان",
     "vouchers.post": "ترحيل القيد",
     "vouchers.postTitle": "ترحيل قيد",

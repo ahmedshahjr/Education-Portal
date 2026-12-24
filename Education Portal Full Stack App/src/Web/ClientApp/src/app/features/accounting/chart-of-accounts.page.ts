@@ -134,7 +134,7 @@ export class ChartOfAccountsPage {
     code: ['', [Validators.required, Validators.pattern(ACCOUNT_CODE_PATTERN)]],
     name: [
       '',
-      [Validators.required, Validators.maxLength(ACCOUNT_NAME_MAX_LENGTH)],
+      [Validators.required, Validators.pattern(/\S/), Validators.maxLength(ACCOUNT_NAME_MAX_LENGTH)],
     ],
     type: [AccountType.Asset as AccountType, Validators.required],
   });

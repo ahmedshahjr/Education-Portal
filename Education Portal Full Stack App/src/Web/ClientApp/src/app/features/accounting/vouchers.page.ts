@@ -166,7 +166,7 @@ export class VouchersPage {
     type: [VoucherType.Journal as VoucherType, Validators.required],
     campusId: ['', Validators.required],
     entryDate: [null as Date | null, Validators.required],
-    narration: ['', [Validators.required, Validators.maxLength(250)]],
+    narration: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(250)]],
     lines: this.fb.array([this.lineGroup(), this.lineGroup()]),
   });
 
