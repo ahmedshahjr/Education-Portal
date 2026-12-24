@@ -381,6 +381,61 @@ describe('AttendanceRegisterPage', () => {
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/daily' && r.params.get('sectionId') === SECOND).flush(dailyRegister({ sectionId: SECOND, sectionName: 'Grade 6 - B' }));
   });
 
+  it('shows the correction log of one saved register from its View audit button', async () => {
+    const ctx = await render();
+    await openRegister(ctx, dailyRegister(), todayKey(), [
+      {
+        registerId: 'reg-1',
+        sectionId: SECTION,
+        sectionName: 'Grade 5 - A',
+        campusId: CAMPUS,
+        date: todayKey(),
+        counts: { present: 2, absent: 0, late: 0, excused: 0, halfDay: 0, percentage: 100 },
+        locked: false,
+        markedBy: 'Hina Khan',
+        campusName: 'Main Campus',
+      },
+    ]);
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Hina Khan');
+    });
+
+    const audit = Array.from((ctx.element as HTMLElement).querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'View audit');
+    audit[0].click();
+
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections' && r.params.get('sectionId') === SECTION && r.params.get('from') === todayKey() && r.params.get('to') === todayKey()).flush([]);
+  });
+
+  it('locks a saved register from its row Lock button and reloads the list', async () => {
+    const ctx = await render();
+    await openRegister(ctx, dailyRegister(), todayKey(), [
+      {
+        registerId: 'reg-1',
+        sectionId: SECTION,
+        sectionName: 'Grade 5 - A',
+        campusId: CAMPUS,
+        date: todayKey(),
+        counts: { present: 2, absent: 0, late: 0, excused: 0, halfDay: 0, percentage: 100 },
+        locked: false,
+        markedBy: 'Hina Khan',
+        campusName: 'Main Campus',
+      },
+    ]);
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Hina Khan');
+    });
+
+    const lock = Array.from((ctx.element as HTMLElement).querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'Lock');
+    lock[0].click();
+
+    const put = ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/lock' && r.method === 'PUT');
+    expect(put.request.body).toMatchObject({ registerId: 'reg-1', locked: true });
+    put.flush(null);
+    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
+  });
+
   it('shows the lock history with the reason of each unlock', async () => {
     const ctx = await render();
     await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));
