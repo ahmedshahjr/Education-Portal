@@ -123,6 +123,32 @@ describe('StaffAttendancePage (integration)', () => {
     expect(fixture.nativeElement.textContent).toContain('Late: 1');
   });
 
+  it('shows the track, department, campus and shift, and filters by track and department', async () => {
+    const teacher = { ...mark, status: 'Present', track: 'Teaching', department: null, shift: 'Afternoon', campusName: 'Main campus' };
+    const clerk = { id: 'mark-2', staffId: 'staff-2', staffName: 'Sara Khan', campusId: CAMPUS, campusName: 'Main campus', date: '2026-12-21', status: 'Present', remarks: null, track: 'NonTeaching', department: 'Accounts', shift: 'Morning' };
+    const { fixture } = await render(['View'], [teacher, clerk]);
+    const page = fixture.componentInstance as unknown as {
+      trackFilter: { set(v: string | null): void };
+      departmentFilter: { set(v: string | null): void };
+    };
+    const text = (): string => fixture.nativeElement.textContent;
+
+    expect(text()).toContain('Accounts');
+    expect(text()).toContain('Morning');
+    expect(text()).toContain('Main campus');
+
+    page.trackFilter.set('NonTeaching');
+    fixture.detectChanges();
+    expect(text()).toContain('Sara Khan');
+    expect(text()).not.toContain('Bus delay');
+
+    page.trackFilter.set(null);
+    page.departmentFilter.set('Accounts');
+    fixture.detectChanges();
+    expect(text()).toContain('Sara Khan');
+    expect(text()).not.toContain('Bus delay');
+  });
+
   it('loads the register from the Date to the To date', async () => {
     const { fixture, http } = await render(['View']);
 
