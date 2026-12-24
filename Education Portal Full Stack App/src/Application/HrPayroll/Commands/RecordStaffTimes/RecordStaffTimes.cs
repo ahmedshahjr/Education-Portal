@@ -1,5 +1,6 @@
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
@@ -38,7 +39,7 @@ public class RecordStaffTimesCommandValidator : AbstractValidator<RecordStaffTim
         RuleFor(c => c.StaffId).NotEmpty();
         RuleFor(c => c.CampusId).NotEmpty();
         RuleFor(c => c).Must(c => c.CheckInTime is not null || c.CheckOutTime is not null)
-            .WithMessage("Enter a check-in or a check-out time.");
+            .WithMessage(_ => ValidationMessages.StaffCheckTimeRequired);
     }
 }
 
