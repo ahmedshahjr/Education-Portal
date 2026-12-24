@@ -56,6 +56,16 @@ public class StudentTransportAllocationConfiguration : IEntityTypeConfiguration<
     }
 }
 
+public class StudentBoardingEventConfiguration : IEntityTypeConfiguration<StudentBoardingEvent>
+{
+    public void Configure(EntityTypeBuilder<StudentBoardingEvent> builder)
+    {
+        builder.HasOne<TransportRoute>().WithMany().HasForeignKey(e => e.RouteId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<StudentTransportAllocation>().WithMany().HasForeignKey(e => e.AllocationId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(e => new { e.SchoolId, e.RouteId, e.RecordedAt });
+    }
+}
+
 public class RouteDelayConfiguration : IEntityTypeConfiguration<RouteDelay>
 {
     public void Configure(EntityTypeBuilder<RouteDelay> builder)

@@ -55,6 +55,16 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.fieldSection">Section</mat-label>
+        <mat-select formControlName="sectionId">
+          <mat-option value="" i18n="@@communication.anySection">Any section</mat-option>
+          @for (section of sections(); track section.sectionId) {
+            <mat-option [value]="section.sectionId">{{ section.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
         <mat-label i18n="@@communication.fieldRole">Role</mat-label>
         <mat-select formControlName="roleId">
           <mat-option value="" i18n="@@communication.anyRole">Any role</mat-option>

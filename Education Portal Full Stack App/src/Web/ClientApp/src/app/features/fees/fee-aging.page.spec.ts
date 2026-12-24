@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PaymentMethod } from '../../web-api-client';
 import { FeeAgingPage } from './fee-aging.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -89,6 +90,16 @@ describe('FeeAgingPage (integration)', () => {
     http
       .expectOne((r) => r.urlWithParams.includes('DueFrom=2027-01-01T00'))
       .flush(json(report));
+  });
+
+  it('sends the payment mode of the last receipt to the server', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    const first = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeAgingReport')));
+    first.flush(json(report));
+
+    fixture.componentInstance.selectMode(PaymentMethod.Cash);
+    http.expectOne((r) => r.urlWithParams.includes('Method=Cash')).flush(json(report));
   });
 
   it('does not call the report until a campus is chosen', () => {

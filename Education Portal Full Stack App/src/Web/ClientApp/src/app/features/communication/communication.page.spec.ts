@@ -211,7 +211,7 @@ describe('CommunicationPage', () => {
     http.match((r) => r.url.startsWith('/api/DeliveryLogs')).forEach((r) => r.flush(blob([])));
 
     const host = fixture.componentInstance as unknown as { form: { setValue(v: unknown): void }; send(): void };
-    host.form.setValue({ title: 'Exam week', body: 'Exams start on Monday.', audience: 'All', campusId: '', grade: null, roleId: '' });
+    host.form.setValue({ title: 'Exam week', body: 'Exams start on Monday.', audience: 'All', campusId: '', grade: null, roleId: '', sectionId: '' });
     host.send();
 
     const send = http.expectOne((r) => r.method === 'POST' && r.url === '/api/Broadcasts');

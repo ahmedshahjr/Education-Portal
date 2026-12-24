@@ -117,6 +117,8 @@ public interface IApplicationDbContext
 
     DbSet<RouteDelay> RouteDelays { get; }
 
+    DbSet<StudentBoardingEvent> StudentBoardingEvents { get; }
+
     DbSet<ClubMembership> ClubMemberships { get; }
 
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }
