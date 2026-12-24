@@ -13,6 +13,17 @@
         <input type="date" [value]="day()" (change)="day.set($any($event.target).value)" />
       </label>
       <app-campus-filter [campuses]="campusOptions()" (selected)="campusId.set($event)" />
+      @if (examTermOptions().length) {
+        <label class="day-filters__day">
+          <span i18n="@@myDay.filter.examTerm">Exam term</span>
+          <select (change)="chooseExamTerm($any($event.target).value)">
+            <option value="" [selected]="!examTermId()" i18n="@@myDay.filter.allTerms">All terms</option>
+            @for (term of examTermOptions(); track term.id) {
+              <option [value]="term.id" [selected]="term.id === examTermId()">{{ term.name }}</option>
+            }
+          </select>
+        </label>
+      }
     </div>
     <app-day-lessons [source]="loadLessons" [reloadKey]="lessonsKey()" />
   </mat-card-content>

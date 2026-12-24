@@ -6,7 +6,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
-import { HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto, TeacherPortalClient } from '../../web-api-client';
+import { ExamTermDto, ExamTermsClient, HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto, TeacherPortalClient } from '../../web-api-client';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { DayLessonsComponent } from './day-lessons.component';
 import { HomeroomLeaveComponent } from './homeroom-leave/homeroom-leave.component';
@@ -53,6 +53,10 @@ export class MyTeachingDayPage {
   protected readonly examsOn = this.modules.isEnabled(MODULE_CODES.exams);
   protected readonly sheets = signal<readonly MarkSheetSummaryDto[] | null>(null);
   protected readonly sheetsError = signal<string | null>(null);
+  /** The exam term the mark sheets are filtered by; null lists every term (EDP-63). */
+  protected readonly examTermId = signal<string | null>(null);
+  protected readonly examTermOptions = signal<readonly ExamTermDto[]>([]);
+  private readonly examTerms = inject(ExamTermsClient);
 
   /** Whether the school has the Attendance module, so the registers section is shown. */
   protected readonly attendanceOn = this.modules.isEnabled(MODULE_CODES.attendance);
@@ -77,6 +81,7 @@ export class MyTeachingDayPage {
   constructor() {
     this.loadCampusOptions();
     if (this.examsOn) {
+      this.loadExamTerms();
       this.loadSheets();
     }
     if (this.attendanceOn) {
@@ -141,10 +146,24 @@ export class MyTeachingDayPage {
   protected loadSheets(): void {
     this.sheetsError.set(null);
     this.sheets.set(null);
-    this.api.listMarkSheets().subscribe({
+    this.api.listMarkSheets(this.examTermId()).subscribe({
       next: (rows) => this.sheets.set(rows),
       error: (error: unknown) => this.sheetsError.set(problemMessages(error)[0]),
     });
+  }
+
+  /** The exam terms for the term filter. If they cannot be loaded the filter stays hidden and the sheets still list. */
+  protected loadExamTerms(): void {
+    this.examTerms.getExamTerms().subscribe({
+      next: (terms) => this.examTermOptions.set(terms),
+      error: () => this.examTermOptions.set([]),
+    });
+  }
+
+  /** Lists the mark sheets of one exam term, or of every term when the choice is cleared. */
+  protected chooseExamTerm(value: string): void {
+    this.examTermId.set(value || null);
+    this.loadSheets();
   }
 
   /** The paper's day as yyyy-MM-dd, read as a date without a time. */

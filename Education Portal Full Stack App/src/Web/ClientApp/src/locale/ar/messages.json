@@ -3897,5 +3897,7 @@
   "myHomework.status.needsGrading": "بانتظار التصحيح",
   "myHomework.status.graded": "مصحّح",
   "myHomework.status.open": "مفتوح",
-  "myDay.filter.day": "اليوم"
+  "myDay.filter.day": "اليوم",
+  "myDay.filter.examTerm": "فترة الامتحان",
+  "myDay.filter.allTerms": "كل الفترات"
 }

@@ -47,6 +47,13 @@ function answerCampuses(http: HttpTestingController, campuses: { id: string; nam
     .forEach((request) => request.flush(new Blob([JSON.stringify(campuses)], { type: 'application/json' })));
 }
 
+/** Answers the exam terms the page asks for when the Exams module is on (EDP-63). */
+function answerExamTerms(http: HttpTestingController, terms: { id: string; name: string }[]) {
+  http
+    .match((r) => r.url === '/api/ExamTerms')
+    .forEach((request) => request.flush(new Blob([JSON.stringify(terms)], { type: 'application/json' })));
+}
+
 function render() {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: API_BASE_URL, useValue: '' }],
@@ -137,6 +144,7 @@ describe('MyTeachingDayPage', () => {
     const fixture = TestBed.createComponent(MyTeachingDayPage);
     fixture.detectChanges();
     http.expectOne((r) => r.url.startsWith('/api/TeacherPortal/my-day')).flush(json([]));
+    answerExamTerms(http, []);
     http.expectOne('/api/TeacherPortal/my-mark-sheets').flush(
       json([
         { paperId: 'p1', assessmentId: 'a1', courseName: 'Physics 9A', paperDate: '2027-01-10', maximumMarks: 100, passingMarks: 40, status: 'ReturnedForCorrection', returnRemarks: 'Recheck Sara' },
@@ -154,6 +162,28 @@ describe('MyTeachingDayPage', () => {
     expect(text).toContain('Recheck Sara');
     expect(text).toContain('Approved');
     expect(text).toContain('2027-01-10');
+  });
+
+  it('asks for the mark sheets of the exam term I choose, and lists every term when I clear it', async () => {
+    const { element, http, fixture } = await renderWithModules(['Exams']);
+    answerLessons(http, []);
+    answerExamTerms(http, [{ id: 'term-1', name: 'Midterm' }]);
+    http.expectOne('/api/TeacherPortal/my-mark-sheets').flush(json([]));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('select')).not.toBeNull();
+    });
+
+    const select = element.querySelector('select') as HTMLSelectElement;
+    select.value = 'term-1';
+    select.dispatchEvent(new Event('change'));
+    http
+      .expectOne((r) => r.url === '/api/TeacherPortal/my-mark-sheets' && r.params.get('examTermId') === 'term-1')
+      .flush(json([]));
+
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    http.expectOne((r) => r.url === '/api/TeacherPortal/my-mark-sheets' && !r.params.has('examTermId')).flush(json([]));
   });
 
   it('lists each of my courses with its register state today, when the Attendance module is on', async () => {

@@ -3913,5 +3913,7 @@
   "myHomework.status.needsGrading": "Needs grading",
   "myHomework.status.graded": "Graded",
   "myHomework.status.open": "Open",
-  "myDay.filter.day": "Day"
+  "myDay.filter.day": "Day",
+  "myDay.filter.examTerm": "Exam term",
+  "myDay.filter.allTerms": "All terms"
 }
