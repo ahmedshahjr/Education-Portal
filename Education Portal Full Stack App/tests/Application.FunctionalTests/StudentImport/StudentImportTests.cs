@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -321,6 +321,54 @@ public class StudentImportTests : TestBase
         linked.HouseholdId.ShouldNotBeNull();
         linked.HouseholdLinkReason.ShouldBe(SiblingHouseholdFinder.AutoLinkReason);
     }
+
+    [Test]
+    public async Task ShouldRefuseTheWholeFileWhenTheClassHasFewerFreeSeatsThanRows()
+    {
+        var school = await SetUpSchoolAsync("Import Seats", "import-seats.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingWithSeatsAsync(campus, seats: 1);
+        TestApp.UseTenant(school.Id);
+        var file = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"), TestWorkbook.ValidRow("Sara", "Khan"));
+
+        var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campus, Content = file });
+        preview.ValidRows.ShouldBe(1);
+        preview.Errors.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+            e => e.RowNumber.ShouldBe(3),
+            e => e.Column.ShouldBe(StudentImportColumns.Class));
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = file }));
+        (await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery())).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldUseUpTheFreeSeatsSoALaterImportCannotOverfillTheClass()
+    {
+        var school = await SetUpSchoolAsync("Import Used Seats", "import-used-seats.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingWithSeatsAsync(campus, seats: 2);
+        TestApp.UseTenant(school.Id);
+        var first = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"), TestWorkbook.ValidRow("Sara", "Khan"));
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = first });
+
+        var later = TestWorkbook.Create(TestWorkbook.ValidRow("Omar", "Farooq"));
+        var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campus, Content = later });
+        preview.Errors.ShouldHaveSingleItem().Column.ShouldBe(StudentImportColumns.Class);
+    }
+
+    private static async Task ClassOfferingWithSeatsAsync(Guid campus, int seats) =>
+        await TestApp.SendAsync<Guid>(new CreateClassOfferingCommand
+        {
+            CampusId = campus,
+            Level = ClassLevel.Class1,
+            AcademicYear = "2026-27",
+            MonthlyFee = 1000,
+            CurrencyCode = "USD",
+            SeatsTotal = seats,
+            SeatsAvailable = seats,
+            Status = AdmissionStatus.Open,
+            ShowFee = true,
+        });
 
     private static async Task<Guid> PublicIdOfAsync(string firstName)
     {
