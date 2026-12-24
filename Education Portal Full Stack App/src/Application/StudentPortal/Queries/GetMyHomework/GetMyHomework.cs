@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Domain.Enums;
@@ -16,7 +16,11 @@ public sealed record MyHomeworkDto(
     DateTimeOffset PublishedAt,
     DateTimeOffset DueAt,
     AssignmentSubmissionMode SubmissionMode,
-    DateTimeOffset? SubmittedAt);
+    DateTimeOffset? SubmittedAt,
+    HomeworkStatus Status,
+    decimal? Score,
+    decimal? MaxMarks,
+    string? Feedback);
 
 /// <summary>
 /// The homework published to the classes the signed-in student is enrolled in (EDP-64), soonest due first. Only the student's own
@@ -32,17 +36,20 @@ public class GetMyHomeworkQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
     public GetMyHomeworkQueryHandler(
         IApplicationDbContext context,
         ICampusAccess campusAccess,
         IIdentityService identityService,
-        IUser user)
+        IUser user,
+        TimeProvider clock)
     {
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
         _user = user;
+        _clock = clock;
     }
 
     public async Task<IReadOnlyList<MyHomeworkDto>> Handle(GetMyHomeworkQuery request, CancellationToken cancellationToken)
@@ -58,8 +65,12 @@ public class GetMyHomeworkQueryHandler
             .Where(e => e.StudentUserDetailsId == personId.Value)
             .Select(e => e.ClassOfferingId);
 
-        var submittedAt = _context.AssignmentSubmissions.AsNoTracking()
-            .Where(s => s.StudentUserDetailsId == personId.Value);
+        // The student's own submissions only: another student's marks or feedback are never read.
+        var mine = await _context.AssignmentSubmissions.AsNoTracking()
+            .Where(s => s.StudentUserDetailsId == personId.Value)
+            .Select(s => new { s.AssignmentId, s.SubmittedAt, s.Score, s.Feedback })
+            .ToListAsync(cancellationToken);
+        var submissionByAssignment = mine.ToDictionary(s => s.AssignmentId);
 
         var rows = await (
             from assignment in _context.Assignments.AsNoTracking()
@@ -69,6 +80,7 @@ public class GetMyHomeworkQueryHandler
             orderby assignment.DueAt, assignment.Id
             select new
             {
+                assignment.Id,
                 assignment.PublicId,
                 CourseId = course.PublicId,
                 course.Name,
@@ -77,13 +89,41 @@ public class GetMyHomeworkQueryHandler
                 assignment.Instructions,
                 assignment.PublishedAt,
                 assignment.DueAt,
+                assignment.ClosedAt,
                 assignment.SubmissionMode,
-                SubmittedAt = submittedAt.Where(s => s.AssignmentId == assignment.Id).Select(s => s.SubmittedAt).FirstOrDefault(),
+                assignment.MaxMarks,
             })
             .ToListAsync(cancellationToken);
 
+        var now = _clock.GetUtcNow();
         return rows
-            .Select(r => new MyHomeworkDto(r.PublicId, r.CourseId, r.Name, r.CampusId, r.Title, r.Instructions, r.PublishedAt, r.DueAt, r.SubmissionMode, r.SubmittedAt))
+            .Select(r =>
+            {
+                submissionByAssignment.TryGetValue(r.Id, out var mark);
+                var submitted = mark?.SubmittedAt;
+                var status = mark?.Score is not null
+                    ? HomeworkStatus.Graded
+                    : submitted is not null
+                        ? HomeworkStatus.Submitted
+                        : r.ClosedAt is not null || r.DueAt < now
+                            ? HomeworkStatus.Overdue
+                            : HomeworkStatus.Pending;
+                return new MyHomeworkDto(
+                    r.PublicId,
+                    r.CourseId,
+                    r.Name,
+                    r.CampusId,
+                    r.Title,
+                    r.Instructions,
+                    r.PublishedAt,
+                    r.DueAt,
+                    r.SubmissionMode,
+                    submitted,
+                    status,
+                    mark?.Score,
+                    r.MaxMarks,
+                    mark?.Feedback);
+            })
             .ToList();
     }
 }

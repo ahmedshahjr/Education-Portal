@@ -1,6 +1,7 @@
-using EducationPortal.Application.Academics.Commands.EnrolStudent;
+﻿using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Application.Homework.Common;
@@ -31,7 +32,7 @@ public class GetMyHomeworkTests : TestBase
 {
     private static readonly DateTimeOffset Published = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
 
-    private sealed record Setup(EntityIds School, Guid EnrolledCourseId, Guid OtherCourseId, Guid CampusId, Guid Ali, string SubmitterId, IReadOnlyDictionary<Guid, string> StudentAccounts);
+    private sealed record Setup(EntityIds School, Guid EnrolledCourseId, Guid OtherCourseId, Guid CampusId, Guid Ali, string SubmitterId, IReadOnlyDictionary<Guid, string> StudentAccounts, Guid EnrolledClassId);
 
     [Test]
     public async Task ShouldShowTheStudentOnlyTheHomeworkOfTheirOwnClass()
@@ -86,6 +87,55 @@ public class GetMyHomeworkTests : TestBase
 
         var again = (await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery())).ShouldHaveSingleItem().SubmittedAt;
         again.ShouldBe(first);
+    }
+
+    [Test]
+    public async Task ShouldShowTheStudentsOwnStatusMarkAndFeedback()
+    {
+        var setUp = await SetUpAsync("Homework Status", "homework-status.localhost");
+        var handedIn = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)) with { MaxMarks = 10m });
+        await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Decimals worksheet", Published.AddDays(5)) with { MaxMarks = 10m });
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        var pending = await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery());
+        pending.Single(i => i.Title == "Decimals worksheet").Status.ShouldBe(HomeworkStatus.Pending);
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = handedIn });
+        var submitted = (await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery())).Single(i => i.Title == "Fractions worksheet");
+        submitted.Status.ShouldBe(HomeworkStatus.Submitted);
+        submitted.Score.ShouldBeNull();
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        await TestApp.SendAsync(new GradeAssignmentCommand { AssignmentId = handedIn, StudentId = setUp.Ali, Score = 8, Feedback = "Good work" });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+        var graded = (await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery())).Single(i => i.Title == "Fractions worksheet");
+        graded.ShouldSatisfyAllConditions(
+            i => i.Status.ShouldBe(HomeworkStatus.Graded),
+            i => i.Score.ShouldBe(8m),
+            i => i.MaxMarks.ShouldBe(10m),
+            i => i.Feedback.ShouldBe("Good work"));
+    }
+
+    [Test]
+    public async Task ShouldNotShowAnotherStudentsMarkOrFeedback()
+    {
+        const string domain = "homework-others-mark.localhost";
+        var setUp = await SetUpAsync("Homework Others Mark", domain);
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)) with { MaxMarks = 10m });
+
+        var zara = await StudentPortalFixtures.AdmitAndEnrolAsync("Zara", setUp.EnrolledClassId);
+        var zaraAccount = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, domain, "zara", zara);
+        TestApp.RunAsExistingUser(setUp.School.Id, zaraAccount, [Roles.Administrator]);
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = assignmentId });
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        await TestApp.SendAsync(new GradeAssignmentCommand { AssignmentId = assignmentId, StudentId = zara, Score = 9, Feedback = "Excellent" });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+        var ali = (await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery())).ShouldHaveSingleItem();
+        ali.SubmittedAt.ShouldBeNull();
+        ali.Status.ShouldNotBe(HomeworkStatus.Graded);
+        ali.Score.ShouldBeNull();
+        ali.Feedback.ShouldBeNull();
     }
 
     [Test]
@@ -327,6 +377,6 @@ public class GetMyHomeworkTests : TestBase
         };
 
         TestApp.RunAsExistingUser(school.Id, submitterId, [Roles.Administrator]);
-        return new Setup(school, enrolledCourse.PublicId, otherCourse.PublicId, await StudentPortalFixtures.CampusPublicIdAsync(school.Id), ali, submitterId, accounts);
+        return new Setup(school, enrolledCourse.PublicId, otherCourse.PublicId, await StudentPortalFixtures.CampusPublicIdAsync(school.Id), ali, submitterId, accounts, enrolledOffering.PublicId);
     }
 }
