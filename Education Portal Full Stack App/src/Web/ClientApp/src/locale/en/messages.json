@@ -3418,6 +3418,7 @@
     "staffAttendance.action.viewMonth": "View month",
     "staffAttendance.col.month": "Month",
     "staffAttendance.month.grid": "Monthly calendar",
+    "staffAttendance.campus.all": "All campuses",
     "staffAttendance.shift.title": "Shift hours",
     "staffAttendance.shift.empty": "The school has not set the hours of this campus yet.",
     "staffAttendance.shift.shift": "Shift",
