@@ -1,4 +1,8 @@
-<h2 mat-dialog-title i18n="@@transport.form.driverTitle">Assign a driver</h2>
+@if (isConductor) {
+  <h2 mat-dialog-title i18n="@@transport.form.conductorTitle">Assign a conductor</h2>
+} @else {
+  <h2 mat-dialog-title i18n="@@transport.form.driverTitle">Assign a driver</h2>
+}
 
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <mat-dialog-content>
@@ -15,14 +19,22 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="transport-driver__field">
-      <mat-label i18n="@@transport.driver.staff">Driver</mat-label>
+      @if (isConductor) {
+        <mat-label i18n="@@transport.driver.conductorStaff">Conductor</mat-label>
+      } @else {
+        <mat-label i18n="@@transport.driver.staff">Driver</mat-label>
+      }
       <mat-select formControlName="driverId">
         @for (member of staff(); track member.id) {
           <mat-option [value]="member.id">{{ member.firstName }} {{ member.lastName }}</mat-option>
         }
       </mat-select>
       @if (form.controls.driverId.touched && form.controls.driverId.hasError('required')) {
-        <mat-error i18n="@@transport.driver.staffRequired">Choose a driver.</mat-error>
+        @if (isConductor) {
+          <mat-error i18n="@@transport.driver.conductorStaffRequired">Choose a conductor.</mat-error>
+        } @else {
+          <mat-error i18n="@@transport.driver.staffRequired">Choose a driver.</mat-error>
+        }
       }
     </mat-form-field>
   </mat-dialog-content>

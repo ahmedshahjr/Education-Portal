@@ -34,6 +34,46 @@
         }
       </mat-form-field>
 
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.fieldCampus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          <mat-option value="" i18n="@@communication.allCampuses">All campuses</mat-option>
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.fieldGrade">Class level</mat-label>
+        <mat-select formControlName="grade">
+          <mat-option [value]="null" i18n="@@communication.anyGrade">Any class level</mat-option>
+          @for (level of classLevels; track level) {
+            <mat-option [value]="level">{{ classLevelName(level) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.fieldSection">Section</mat-label>
+        <mat-select formControlName="sectionId">
+          <mat-option value="" i18n="@@communication.anySection">Any section</mat-option>
+          @for (section of sections(); track section.sectionId) {
+            <mat-option [value]="section.sectionId">{{ section.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@communication.fieldRole">Role</mat-label>
+        <mat-select formControlName="roleId">
+          <mat-option value="" i18n="@@communication.anyRole">Any role</mat-option>
+          @for (role of roles(); track role.id) {
+            <mat-option [value]="role.id">{{ role.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
       <div class="mm-ac__actions">
         <button mat-flat-button type="submit" [disabled]="sending()" i18n="@@communication.sendButton">Send by email</button>
       </div>

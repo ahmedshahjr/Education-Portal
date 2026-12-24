@@ -32,6 +32,8 @@ import {
   SEAT_CAPACITY_MIN,
   STOP_NAME_MAX_LENGTH,
   STOP_SEQUENCE_MAX,
+  STOP_MONTHLY_FEE_MAX,
+  STOP_MONTHLY_FEE_MIN,
   STOP_SEQUENCE_MIN,
   TransportFormKind,
 } from './transport.logic';
@@ -50,7 +52,7 @@ export interface TransportFormData {
 const CONTROLS_BY_KIND: Record<TransportFormKind, readonly string[]> = {
   vehicle: ['campusId', 'plateNumber', 'seatCapacity', 'fitnessExpiry', 'insuranceExpiry'],
   route: ['campusId', 'name'],
-  stop: ['name', 'pickupTime', 'sequence'],
+  stop: ['name', 'pickupTime', 'sequence', 'monthlyFee'],
   assignVehicle: ['vehicleId'],
   delay: ['delayMinutes', 'reason'],
 };
@@ -91,6 +93,8 @@ export class TransportFormDialog {
   protected readonly seatMax = SEAT_CAPACITY_MAX;
   protected readonly sequenceMin = STOP_SEQUENCE_MIN;
   protected readonly sequenceMax = STOP_SEQUENCE_MAX;
+  protected readonly feeMin = STOP_MONTHLY_FEE_MIN;
+  protected readonly feeMax = STOP_MONTHLY_FEE_MAX;
   protected readonly delayMin = DELAY_MIN_MINUTES;
   protected readonly delayMax = DELAY_MAX_MINUTES;
 
@@ -111,6 +115,7 @@ export class TransportFormDialog {
       Validators.min(STOP_SEQUENCE_MIN),
       Validators.max(STOP_SEQUENCE_MAX),
     ]),
+    monthlyFee: this.formBuilder.nonNullable.control(STOP_MONTHLY_FEE_MIN, [Validators.required, Validators.min(STOP_MONTHLY_FEE_MIN), Validators.max(STOP_MONTHLY_FEE_MAX)]),
     vehicleId: this.formBuilder.nonNullable.control('', Validators.required),
     delayMinutes: this.formBuilder.nonNullable.control(DELAY_MIN_MINUTES, [
       Validators.required,
@@ -186,7 +191,7 @@ export class TransportFormDialog {
         return this.transport.addStop(
           undefined,
           routeId,
-          new AddRouteStopCommand({ routeId, name: v.name.trim(), pickupTime: toApiTime(v.pickupTime), sequence: v.sequence }),
+          new AddRouteStopCommand({ routeId, name: v.name.trim(), pickupTime: toApiTime(v.pickupTime), sequence: v.sequence, monthlyFee: v.monthlyFee }),
         );
       case 'assignVehicle':
         return this.transport.assignVehicle(undefined, routeId, new AssignRouteVehicleCommand({ routeId, vehicleId: v.vehicleId }));

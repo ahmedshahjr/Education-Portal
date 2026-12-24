@@ -83,6 +83,15 @@
         </mat-form-field>
 
         <mat-checkbox formControlName="substituteEligible" i18n="@@staff.substitute">Can cover for absent colleagues</mat-checkbox>
+
+        <mat-form-field>
+          <mat-label i18n="@@staff.gradeLevels">Eligible grade levels</mat-label>
+          <mat-select formControlName="eligibleGradeLevels" multiple>
+            @for (level of gradeLevels; track level) {
+              <mat-option [value]="level">{{ gradeLevelName(level) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
       }
 
       @if (form.controls.track.value === nonTeachingTrack) {

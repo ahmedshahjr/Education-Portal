@@ -58,6 +58,9 @@ public record StaffProfileDto
 
     public bool? SubstituteEligible { get; init; }
 
+    /// <summary>The grade levels a teacher may be assigned to (teaching profiles only).</summary>
+    public IReadOnlyList<ClassLevel> EligibleGradeLevels { get; init; } = [];
+
     public NonTeachingDepartment? Department { get; init; }
 
     public string? Designation { get; init; }

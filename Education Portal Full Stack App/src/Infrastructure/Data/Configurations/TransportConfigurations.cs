@@ -34,6 +34,7 @@ public class RouteStopConfiguration : IEntityTypeConfiguration<RouteStop>
     public void Configure(EntityTypeBuilder<RouteStop> builder)
     {
         builder.Property(s => s.Name).HasMaxLength(RouteStop.NameMaxLength);
+        builder.Property(s => s.MonthlyFee).HasPrecision(18, 2);
         builder.HasOne<TransportRoute>().WithMany().HasForeignKey(s => s.RouteId).OnDelete(DeleteBehavior.Restrict);
 
         // One stop per order position on a route.
@@ -52,6 +53,16 @@ public class StudentTransportAllocationConfiguration : IEntityTypeConfiguration<
         // A student holds one open seat at a time.
         builder.HasIndex(a => new { a.SchoolId, a.StudentUserDetailsId }).HasFilter("\"EndedOn\" IS NULL").IsUnique();
         builder.HasIndex(a => new { a.SchoolId, a.RouteId });
+    }
+}
+
+public class StudentBoardingEventConfiguration : IEntityTypeConfiguration<StudentBoardingEvent>
+{
+    public void Configure(EntityTypeBuilder<StudentBoardingEvent> builder)
+    {
+        builder.HasOne<TransportRoute>().WithMany().HasForeignKey(e => e.RouteId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<StudentTransportAllocation>().WithMany().HasForeignKey(e => e.AllocationId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(e => new { e.SchoolId, e.RouteId, e.RecordedAt });
     }
 }
 

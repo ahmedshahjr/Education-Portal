@@ -1,4 +1,5 @@
 import { fitsDialog, FormSize } from '../../shared/components/entity-form/form-size';
+import { DriverCompliance } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 
 /** Field limits of the transport screens, the same as the server's (Vehicle, TransportRoute, RouteStop, RouteDelay). The forms check them first. */
@@ -11,6 +12,8 @@ export const ROUTE_NAME_MAX_LENGTH = 200;
 export const STOP_NAME_MAX_LENGTH = 200;
 export const STOP_SEQUENCE_MIN = 1;
 export const STOP_SEQUENCE_MAX = 100;
+export const STOP_MONTHLY_FEE_MIN = 0;
+export const STOP_MONTHLY_FEE_MAX = 100000;
 export const DELAY_MIN_MINUTES = 1;
 export const DELAY_MAX_MINUTES = 240;
 export const DELAY_REASON_MAX_LENGTH = 200;
@@ -22,7 +25,7 @@ export type TransportFormKind = 'vehicle' | 'route' | 'stop' | 'assignVehicle' |
 export const TRANSPORT_FORM_SIZES: Record<TransportFormKind, FormSize> = {
   vehicle: { fields: 5, gridRows: 0 },
   route: { fields: 2, gridRows: 0 },
-  stop: { fields: 3, gridRows: 0 },
+  stop: { fields: 4, gridRows: 0 },
   assignVehicle: { fields: 1, gridRows: 0 },
   delay: { fields: 2, gridRows: 0 },
 };
@@ -35,4 +38,20 @@ export function isDialogForm(kind: TransportFormKind): boolean {
 /** A calendar date (`DateOnly`, sent as midnight UTC) as `yyyy-MM-dd` for the list, or an empty text when there is none. */
 export function calendarDateText(value: Date | null | undefined): string {
   return value ? dateKey(fromApiDate(value)) : '';
+}
+
+/** The driver clearance state of a vehicle, in words for the vehicle list (EDP-71). The server works it out from HR's clearances. */
+export function driverStatusText(status: DriverCompliance): string {
+  switch (status) {
+    case DriverCompliance.NoDriver:
+      return $localize`:@@transport.driver.none:No driver set`;
+    case DriverCompliance.Cleared:
+      return $localize`:@@transport.driver.cleared:Cleared`;
+    case DriverCompliance.ExpiringSoon:
+      return $localize`:@@transport.driver.expiringSoon:Expiring soon`;
+    case DriverCompliance.Expired:
+      return $localize`:@@transport.driver.expired:Clearance expired: blocked`;
+    default:
+      return '';
+  }
 }

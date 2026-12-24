@@ -1,13 +1,18 @@
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.FunctionalTests.StudentPortal;
+using EducationPortal.Application.Parents.Commands.ApplyStudentLeave;
 using EducationPortal.Application.Parents.Commands.LinkStudent;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
+using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Domain.Academics;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
-
+using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 namespace EducationPortal.Application.FunctionalTests.Parents;
 
 /// <summary>
@@ -18,6 +23,12 @@ internal sealed record ParentSetup(EntityIds School, string ParentAccountId, Gui
 
 internal static class ParentFixtures
 {
+    /// <summary>The modules a school needs for the parent portal's academic screens and leave requests.</summary>
+    internal static readonly ModuleCode[] ModulesWithParentCommunication =
+    [
+        ModuleCode.Lms, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Students, ModuleCode.AcademicSetup, ModuleCode.ParentCommunication,
+    ];
+
     public static async Task<ParentSetup> SetUpAsync(string name, string domain, ModuleCode[]? modules = null)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
@@ -59,4 +70,18 @@ internal static class ParentFixtures
         TestApp.RunAsExistingUser(school.Id, submitterId, [Roles.Administrator]);
         return new ParentSetup(school, parentAccountId, parentPublicId, ali, zara, math.PublicId, await StudentPortalFixtures.CampusPublicIdAsync(school.Id), submitterId, scale.PublicId, principalId);
     }
+
+    /// <summary>The leave a linked parent sends for Ali, once Ali is placed on the campus. Returns the request's public id.</summary>
+    internal static async Task<Guid> ApplyLeaveForAliAsync(ParentSetup setUp, string reason = "Family wedding")
+    {
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = setUp.AliId, CampusIds = [setUp.CampusId] });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        return await TestApp.SendAsync<Guid>(new ApplyStudentLeaveCommand
+        {
+            StudentId = setUp.AliId, StartDate = new DateOnly(2027, 1, 10), EndDate = new DateOnly(2027, 1, 12), Reason = reason,
+        });
+    }
+
 }

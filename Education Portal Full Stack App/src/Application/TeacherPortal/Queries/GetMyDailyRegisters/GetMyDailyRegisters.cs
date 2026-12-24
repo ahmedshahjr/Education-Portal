@@ -5,11 +5,11 @@ using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.TeacherPortal.Queries.GetMyDailyRegisters;
 
-/// <summary>The attendance state of one of the teacher's courses on a day (My Teaching Day, homeroom attendance, EDP-63).</summary>
-public sealed record MyDailyRegisterDto(Guid CourseId, string CourseName, DateOnly Date, bool Saved, bool Locked);
+/// <summary>The attendance state of one of the teacher's sections on a day (My Teaching Day, homeroom attendance, EDP-63).</summary>
+public sealed record MyDailyRegisterDto(Guid SectionId, string SectionName, DateOnly Date, bool Saved, bool Locked);
 
 /// <summary>
-/// The attendance register of each course the signed-in teacher teaches, for one day: whether it is saved and whether it is locked.
+/// The attendance register of each section the signed-in teacher is assigned to, for one day: whether it is saved and whether it is locked.
 /// An account with no linked person sees none, and only campuses the user can act on are shown. Needs the Attendance module and
 /// the View right.
 /// </summary>
@@ -48,16 +48,17 @@ public class GetMyDailyRegistersQueryHandler
         var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Attendance, AccessRight.View, cancellationToken))?.ToList();
 
         return await (
-            from course in _context.Courses.AsNoTracking()
+            from assignment in _context.TeacherSectionAssignments.AsNoTracking()
+            join section in _context.Sections.AsNoTracking() on assignment.SectionId equals section.Id
             join register in _context.AttendanceRegisters.AsNoTracking()
-                on new { course.Id, Date = date } equals new { Id = register.CourseId, register.Date } into registers
+                on new { SectionId = (int?)section.Id, Date = date } equals new { register.SectionId, register.Date } into registers
             from register in registers.DefaultIfEmpty()
-            where course.TeacherUserDetailsId == personId
-                && (allowed == null || allowed.Contains(course.CampusId))
-            orderby course.Name
+            where assignment.TeacherUserDetailsId == personId
+                && (allowed == null || allowed.Contains(section.CampusId))
+            orderby section.Name
             select new MyDailyRegisterDto(
-                course.PublicId,
-                course.Name,
+                section.PublicId,
+                section.Name,
                 date,
                 register != null,
                 register != null && register.IsLocked))

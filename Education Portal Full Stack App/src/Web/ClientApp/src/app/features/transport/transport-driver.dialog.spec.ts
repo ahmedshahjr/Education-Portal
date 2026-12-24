@@ -1,0 +1,50 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { describe, expect, it, vi } from 'vitest';
+import { API_BASE_URL } from '../../web-api-client';
+import { TransportDriverData, TransportDriverDialog } from './transport-driver.dialog';
+
+const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+const CAMPUS = '0190f3a0-0000-7000-8000-000000000003';
+const VEHICLE = '0190f3a0-0000-7000-8000-000000000030';
+const PERSON = '0190f3a0-0000-7000-8000-000000000071';
+
+const data: TransportDriverData = {
+  campusId: CAMPUS,
+  role: 'conductor',
+  vehicles: [{ id: VEHICLE, plateNumber: 'CND-9', seatCapacity: 10 } as never],
+};
+
+describe('TransportDriverDialog conductor (integration)', () => {
+  it('sets the conductor of the chosen vehicle, not the driver', async () => {
+    const close = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: '' },
+        { provide: MAT_DIALOG_DATA, useValue: data },
+        { provide: MatDialogRef, useValue: { close } },
+      ],
+    });
+    const fixture = TestBed.createComponent(TransportDriverDialog);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    await vi.waitFor(() => http.expectOne(`/api/StaffProfiles?campusId=${CAMPUS}`).flush(
+      blob([{ id: PERSON, firstName: 'Bilal', lastName: 'Khan' }]),
+    ));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Assign a conductor');
+
+    fixture.componentInstance['form'].patchValue({ vehicleId: VEHICLE, driverId: PERSON });
+    fixture.componentInstance['save']();
+
+    const request = http.expectOne(r => r.method === 'PUT' && r.url === `/api/Transport/vehicles/${VEHICLE}/conductor`);
+    expect(JSON.parse(request.request.body as string)).toMatchObject({ vehicleId: VEHICLE, conductorId: PERSON });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => expect(close).toHaveBeenCalledWith(true));
+  });
+});

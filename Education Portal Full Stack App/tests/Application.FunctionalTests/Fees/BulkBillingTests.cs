@@ -1,4 +1,5 @@
-﻿using EducationPortal.Application.Common.Exceptions;
+﻿using System.Globalization;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Fees.Commands.AccrueLateFines;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.CreateFeeHead;
@@ -10,6 +11,12 @@ using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Fees.Queries.GetFeeHeads;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
+using EducationPortal.Application.Transport.Commands.AddRouteStop;
+using EducationPortal.Application.Transport.Commands.AllocateStudentToStop;
+using EducationPortal.Application.Transport.Commands.AssignRouteVehicle;
+using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
+using EducationPortal.Application.Transport.Commands.CreateVehicle;
+using EducationPortal.Application.Transport.Commands.EndStudentSeat;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
@@ -142,6 +149,53 @@ public class BulkBillingTests : TestBase
         invoice.Gross.ShouldBe(1300m);
         invoice.Discount.ShouldBe(130m);
         invoice.Net.ShouldBe(1170m);
+    }
+
+    [Test]
+    public async Task ShouldBillATransportSeatAtItsStopFeeUntilTheSeatEnds()
+    {
+        var (_, campus) = await SetUpSchoolAsync("Bill Seat", "bill-seat.localhost", ModuleCode.Transport);
+        var seated = await AdmitAsync("Ali", "Khan", "+15555550470", "Class 1", campus);
+        await AdmitAsync("Sara", "Malik", "+15555550471", "Class 1", campus);
+        var vehicle = await TestApp.SendAsync<Guid>(new CreateVehicleCommand
+        {
+            CampusId = campus,
+            PlateNumber = "BUS-SEAT-1",
+            SeatCapacity = 2,
+            FitnessExpiry = new DateOnly(2027, 6, 30),
+            InsuranceExpiry = new DateOnly(2027, 3, 31),
+        });
+        var route = await TestApp.SendAsync<Guid>(new CreateTransportRouteCommand { CampusId = campus, Name = "Seat loop" });
+        var stop = await TestApp.SendAsync<Guid>(new AddRouteStopCommand { RouteId = route, Name = "Main gate", PickupTime = new TimeOnly(7, 10), Sequence = 1, MonthlyFee = 150m });
+        await TestApp.SendAsync(new AssignRouteVehicleCommand { RouteId = route, VehicleId = vehicle });
+        var seat = await TestApp.SendAsync<Guid>(new AllocateStudentToStopCommand { RouteId = route, StopId = stop, StudentId = seated });
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var period = today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        var billed = await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = period });
+
+        // Both students get the tuition of the campus; only the seated one also gets the stop's monthly fee on top.
+        billed.Created.ShouldBe(2);
+        var invoices = await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = period });
+        invoices.Count(i => i.Gross == 1150m).ShouldBe(1);
+        invoices.Count(i => i.Gross == 1000m).ShouldBe(1);
+
+        // Ending the seat stops the transport charge from the next period on.
+        await TestApp.SendAsync(new EndStudentSeatCommand { RouteId = route, AllocationId = seat });
+        var nextPeriod = today.AddMonths(1).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = nextPeriod });
+        var next = await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = nextPeriod });
+        next.Count.ShouldBe(2);
+        next.ShouldAllBe(i => i.Gross == 1000m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseEndingASeatWhenTheTransportModuleIsOff()
+    {
+        await SetUpSchoolAsync("Seat Module Off", "seat-module-off.localhost");
+
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(
+            new EndStudentSeatCommand { RouteId = Guid.NewGuid(), AllocationId = Guid.NewGuid() }));
     }
 
     private static async Task<Guid> FeeHeadIdAsync(string code) =>
@@ -336,12 +390,12 @@ public class BulkBillingTests : TestBase
         await context.SaveChangesAsync();
     }
 
-    private static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(string name, string domain)
+    private static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(string name, string domain, params ModuleCode[] extraModules)
     {
         await TestApp.RunAsAdministratorAsync();
         var country = await TestApp.AddCountryAsync("AE", name, ["en"], "en", "Asia/Dubai", "AED");
         var school = await TestApp.AddSchoolAsync(name, domain, country.Id);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, ModuleCode.UsersRoles]);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, ModuleCode.UsersRoles, .. extraModules]);
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         var campus = await CampusOfAsync(school.Id);
         var head = await TestApp.SendAsync<Guid>(new CreateFeeHeadCommand { Code = "TUITION", Name = "Tuition", TaxClassification = FeeTaxClassification.ZeroRated });

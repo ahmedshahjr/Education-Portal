@@ -12,7 +12,7 @@
 
     <app-data-table
       [data]="rows()"
-      [columns]="columns"
+      [columns]="columns()"
       searchPlaceholder="Search enquiries..."
       i18n-searchPlaceholder="@@admissions.search"
       emptyTitle="No enquiries yet"
@@ -30,6 +30,12 @@
         }
       </div>
     </app-data-table>
+
+    <ng-template #offerCell let-row>
+      @if (isEnrolled(row)) {
+        <button mat-stroked-button type="button" (click)="downloadOfferLetter(row)" i18n="@@admissions.offerLetter">Offer letter</button>
+      }
+    </ng-template>
   </mat-card-content>
 </mat-card>
 
@@ -172,6 +178,21 @@
                 }
               </ol>
             }
+          }
+
+          @if (provisionalRequired()) {
+            <p class="mm-adm__hint" i18n="@@admissions.stillMissing">Still missing: {{ missingOptional().join(', ') }}</p>
+            <mat-form-field appearance="outline">
+              <mat-label i18n="@@admissions.provisionalUntil">Documents due by</mat-label>
+              <input matInput type="date" formControlName="provisionalUntil" [min]="minDeadline" />
+              <mat-hint i18n="@@admissions.provisionalHint">The child is enrolled as provisional until this date.</mat-hint>
+              @if (enrolForm.controls.provisionalUntil.hasError('required')) {
+                <mat-error i18n="@@admissions.provisionalRequired">Set the date by which the missing documents must arrive.</mat-error>
+              }
+              @if (enrolForm.controls.provisionalUntil.hasError('past')) {
+                <mat-error i18n="@@admissions.provisionalPast">The date must be after today.</mat-error>
+              }
+            </mat-form-field>
           }
 
           <mat-form-field appearance="outline">

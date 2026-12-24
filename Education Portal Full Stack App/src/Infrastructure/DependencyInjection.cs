@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.DevelopmentData.Common;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Infrastructure.Data;
@@ -38,6 +38,7 @@ public static class DependencyInjection
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IOfferLetterRenderer, EducationPortal.Infrastructure.Documents.PdfSharpOfferLetterRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPayslipRenderer, EducationPortal.Infrastructure.Documents.PdfPayslipRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeInvoicePdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeInvoiceRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IRouteRosterPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpRouteRosterRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeReceiptPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeReceiptRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPublishedResultRenderer, EducationPortal.Infrastructure.Documents.PdfSharpPublishedResultRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFinancialStatementPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFinancialStatementRenderer>();
@@ -85,6 +86,7 @@ public static class DependencyInjection
         builder.Services.AddMemoryCache();
         builder.Services.AddSingleton<IModuleEntitlementStore, ModuleEntitlementStore>();
         builder.Services.AddSingleton<ISchoolCountryPackStore, SchoolCountryPackStore>();
+        builder.Services.AddScoped<IReceiptNumberSequence, ReceiptNumberSequence>();
 
         AddIdentity(builder.Services);
         ConfigureSessions(builder.Services);

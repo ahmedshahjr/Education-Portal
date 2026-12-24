@@ -105,6 +105,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<ExitClearance> ExitClearances => Set<ExitClearance>();
 
     public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+    public DbSet<PayrollLoanRecovery> PayrollLoanRecoveries => Set<PayrollLoanRecovery>();
     public DbSet<PayrollLine> PayrollLines => Set<PayrollLine>();
 
     public DbSet<PayrollPosting> PayrollPostings => Set<PayrollPosting>();
@@ -134,7 +135,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<SyncOperation> SyncOperations => Set<SyncOperation>();
 
+    public DbSet<SyncBatchLog> SyncBatchLogs => Set<SyncBatchLog>();
+
     public DbSet<DualPaymentConflict> DualPaymentConflicts => Set<DualPaymentConflict>();
+
+    public DbSet<ReceiptSequence> ReceiptSequences => Set<ReceiptSequence>();
 
     public DbSet<FeePosting> FeePostings => Set<FeePosting>();
 
@@ -149,6 +154,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<EnquiryFollowUp> EnquiryFollowUps => Set<EnquiryFollowUp>();
 
     public DbSet<ClassWaitlistEntry> ClassWaitlistEntries => Set<ClassWaitlistEntry>();
+
+    public DbSet<SchoolDocument> SchoolDocuments => Set<SchoolDocument>();
+
+    public DbSet<EnquiryDocument> EnquiryDocuments => Set<EnquiryDocument>();
 
     public DbSet<CampusVisit> CampusVisits => Set<CampusVisit>();
 
@@ -191,6 +200,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<StudentTransportAllocation> StudentTransportAllocations => Set<StudentTransportAllocation>();
 
     public DbSet<RouteDelay> RouteDelays => Set<RouteDelay>();
+
+    public DbSet<StudentBoardingEvent> StudentBoardingEvents => Set<StudentBoardingEvent>();
 
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
 

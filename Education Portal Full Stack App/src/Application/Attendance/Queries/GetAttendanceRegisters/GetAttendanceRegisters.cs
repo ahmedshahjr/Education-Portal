@@ -9,17 +9,21 @@ using EducationPortal.Domain.Enums;
 namespace EducationPortal.Application.Attendance.Queries.GetAttendanceRegisters;
 
 /// <summary>
-/// The saved registers, newest first, optionally for one course and a date range (EDP-33). A user sees the registers of the campuses
-/// they are assigned to; a teacher sees only the registers of their own courses. Needs the Attendance module and the View right.
+/// The saved registers, newest first, optionally for one section and a date range (EDP-33). A user sees the registers of the campuses
+/// they are assigned to; a teacher sees only the registers of the sections they are assigned to. Needs the Attendance module and the
+/// View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Attendance, Right = AccessRight.View)]
 public record GetAttendanceRegistersQuery
 {
-    public Guid? CourseId { get; init; }
+    public Guid? SectionId { get; init; }
 
     public DateOnly? From { get; init; }
 
     public DateOnly? To { get; init; }
+
+    /// <summary>True lists only locked registers, false only open ones, null both.</summary>
+    public bool? Locked { get; init; }
 }
 
 public class GetAttendanceRegistersQueryHandler
@@ -43,31 +47,45 @@ public class GetAttendanceRegistersQueryHandler
 
     public async Task<IReadOnlyList<AttendanceRegisterSummaryDto>> Handle(GetAttendanceRegistersQuery request, CancellationToken cancellationToken)
     {
-        var courseId = request.CourseId is { } publicId
-            ? await _context.Courses.ResolveIdAsync(publicId, cancellationToken)
+        var sectionId = request.SectionId is { } publicId
+            ? await _context.Sections.ResolveIdAsync(publicId, cancellationToken)
             : (int?)null;
         var allowedCampuses = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Attendance, AccessRight.View, cancellationToken);
         var allowedIds = allowedCampuses?.ToList();
 
         var registers = _context.AttendanceRegisters.AsNoTracking()
             .Where(r => (allowedIds == null || allowedIds.Contains(r.CampusId))
-                && (courseId == null || r.CourseId == courseId)
+                && (sectionId == null || r.SectionId == sectionId)
                 && (request.From == null || r.Date >= request.From)
-                && (request.To == null || r.Date <= request.To));
+                && (request.To == null || r.Date <= request.To)
+                && (request.Locked == null || r.IsLocked == request.Locked));
 
         if (!CourseOwnership.IsAdministrator(_user))
         {
-            // A teacher sees only the registers of the courses they teach. A user without a person record sees none.
+            // A teacher sees only the registers of the sections they are assigned to. A user without a person record sees none.
             var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty) ?? -1;
-            registers = registers.Where(r => _context.Courses.Any(c => c.Id == r.CourseId && c.TeacherUserDetailsId == personId));
+            registers = registers.Where(r => _context.TeacherSectionAssignments.Any(a => a.SectionId == r.SectionId && a.TeacherUserDetailsId == personId));
         }
 
         var rows = await (
             from register in registers
-            join course in _context.Courses.AsNoTracking() on register.CourseId equals course.Id
+            join section in _context.Sections.AsNoTracking() on register.SectionId equals section.Id
             join campus in _context.Campuses.AsNoTracking() on register.CampusId equals campus.Id
+            join marker in _context.UserDetails.AsNoTracking() on register.MarkedByUserDetailsId equals marker.Id into markers
+            from marker in markers.DefaultIfEmpty()
             orderby register.Date descending, register.Id descending
-            select new { register.Id, register.PublicId, CourseId = course.PublicId, course.Name, CampusId = campus.PublicId, register.Date })
+            select new
+            {
+                register.Id,
+                register.PublicId,
+                SectionId = section.PublicId,
+                section.Name,
+                CampusId = campus.PublicId,
+                CampusName = campus.Name,
+                register.Date,
+                register.IsLocked,
+                MarkedBy = marker == null ? null : marker.FirstName + " " + marker.LastName,
+            })
             .ToListAsync(cancellationToken);
 
         // The counts come from one grouped query, not from a call inside the projection, so the database does the counting.
@@ -82,11 +100,14 @@ public class GetAttendanceRegistersQueryHandler
         return rows
             .Select(r => new AttendanceRegisterSummaryDto(
                 r.PublicId,
-                r.CourseId,
+                r.SectionId,
                 r.Name,
                 r.CampusId,
                 r.Date,
-                AttendanceCountsDto.From(statusesByRegister.GetValueOrDefault(r.Id) ?? [])))
+                AttendanceCountsDto.From(statusesByRegister.GetValueOrDefault(r.Id) ?? []),
+                r.IsLocked,
+                r.MarkedBy,
+                r.CampusName))
             .ToList();
     }
 }

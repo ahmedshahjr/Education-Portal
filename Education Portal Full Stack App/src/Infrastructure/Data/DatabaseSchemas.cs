@@ -58,6 +58,7 @@ public static class DatabaseSchemas
         [typeof(RouteStop)] = Transport,
         [typeof(StudentTransportAllocation)] = Transport,
         [typeof(RouteDelay)] = Transport,
+        [typeof(StudentBoardingEvent)] = Transport,
         [typeof(HostelBuilding)] = Hostel,
         [typeof(HostelRoom)] = Hostel,
         [typeof(HostelBedAllocation)] = Hostel,
@@ -96,6 +97,8 @@ public static class DatabaseSchemas
         [typeof(CampusVisit)] = Admissions,
         [typeof(EnquiryAssessment)] = Admissions,
         [typeof(ClassWaitlistEntry)] = Admissions,
+        [typeof(SchoolDocument)] = Admissions,
+        [typeof(EnquiryDocument)] = Admissions,
 
         [typeof(FeeConcession)] = Fees,
         [typeof(FeeConcessionFeeHead)] = Fees,
@@ -113,7 +116,9 @@ public static class DatabaseSchemas
         [typeof(FeeReceipt)] = Fees,
         [typeof(FeeReceiptReversal)] = Fees,
         [typeof(FeeReceiptPosting)] = Fees,
+        [typeof(ReceiptSequence)] = Fees,
         [typeof(SyncOperation)] = Sync,
+        [typeof(SyncBatchLog)] = Sync,
         [typeof(DualPaymentConflict)] = Sync,
 
         [typeof(AcademicYear)] = Academics,

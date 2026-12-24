@@ -7,16 +7,16 @@ namespace EducationPortal.Application.Attendance.Common;
 public sealed record RosterRow(int Id, Guid PublicId, string Name);
 
 /// <summary>
-/// The roll of a class offering (EDP-33): the students enrolled in it whose status is Active. A withdrawn or suspended student is
+/// The roll of a section (EDP-33): the students on its section roster whose status is Active. A withdrawn or suspended student is
 /// not on the roll, so a register cannot mark them.
 /// </summary>
 public static class AttendanceRoster
 {
-    public static IQueryable<RosterRow> ActiveStudents(IApplicationDbContext context, int classOfferingId) =>
-        from enrolment in context.Enrolments.AsNoTracking()
-        join profile in context.StudentProfiles.AsNoTracking() on enrolment.StudentUserDetailsId equals profile.UserDetailsId
-        join person in context.UserDetails.AsNoTracking() on enrolment.StudentUserDetailsId equals person.Id
-        where enrolment.ClassOfferingId == classOfferingId && profile.Status == StudentStatus.Active
+    public static IQueryable<RosterRow> ActiveStudents(IApplicationDbContext context, int sectionId) =>
+        from member in context.SectionStudents.AsNoTracking()
+        join profile in context.StudentProfiles.AsNoTracking() on member.StudentUserDetailsId equals profile.UserDetailsId
+        join person in context.UserDetails.AsNoTracking() on member.StudentUserDetailsId equals person.Id
+        where member.SectionId == sectionId && profile.Status == StudentStatus.Active
         orderby person.FirstName, person.LastName, person.Id
         select new RosterRow(person.Id, person.PublicId, person.FirstName + " " + person.LastName);
 }

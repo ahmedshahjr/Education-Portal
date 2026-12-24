@@ -1,4 +1,6 @@
 ﻿using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.FunctionalTests.Fees;
+using EducationPortal.Application.Sync.Queries.GetSyncChanges;
 using EducationPortal.Domain.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data;
@@ -148,6 +150,47 @@ public class TenantRowLevelSecurityTests : TestBase
     }
 
     /// <summary>Two schools of two tenants, each with its main campus, plus the master tenant's own school.</summary>
+    [Test]
+    public async Task ShouldRefuseAnotherTenantsReceiptSequenceEvenThroughTheDatabaseFunction()
+    {
+        var (one, two) = await TwoSchoolsAsync();
+        var oneCampus = await FirstCampusIdAsync(one.Id);
+        var twoCampus = await FirstCampusIdAsync(two.Id);
+
+        await using var connection = await OpenAsAppAsync(TenantOf(one));
+
+        // The positive control: the role may advance its own school's sequence, so a refusal below is row-level security, not a missing grant.
+        await using (var own = new NpgsqlCommand($"SELECT fees.next_receipt_sequence({one.Id}, {oneCampus}, 202604)", connection))
+        {
+            (await own.ExecuteScalarAsync()).ShouldBe(1);
+        }
+
+        await using var other = new NpgsqlCommand($"SELECT fees.next_receipt_sequence({two.Id}, {twoCampus}, 202604)", connection);
+        var error = await Should.ThrowAsync<PostgresException>(() => other.ExecuteScalarAsync());
+        error.SqlState.ShouldBe("42501");
+    }
+
+    [Test]
+    public async Task ShouldShowNoOtherTenantsSyncBatchLogsThroughTheDatabase()
+    {
+        var (schoolOne, campusOne) = await CollectFeePaymentTests.SetUpSchoolAsync("RLS Sync One", "rls-sync-one.localhost");
+        var (schoolTwo, campusTwo) = await CollectFeePaymentTests.SetUpSchoolAsync("RLS Sync Two", "rls-sync-two.localhost", "SA", "SAR", "Asia/Riyadh");
+        TestApp.UseTenant(schoolOne.Id);
+        await TestApp.SendAsync<SyncChangesDto>(new GetSyncChangesQuery { CampusId = campusOne });
+        TestApp.UseTenant(schoolTwo.Id);
+        await TestApp.SendAsync<SyncChangesDto>(new GetSyncChangesQuery { CampusId = campusTwo });
+
+        // The positive control: the role sees its own school's log line, so a zero below is row-level security, not a missing grant.
+        await using var connection = await OpenAsAppAsync(TenantOf(schoolOne));
+        await using (var own = new NpgsqlCommand($"SELECT count(*) FROM sync.\"SyncBatchLogs\" WHERE \"SchoolId\" = {schoolOne.Id}", connection))
+        {
+            ((long)(await own.ExecuteScalarAsync())!).ShouldBeGreaterThan(0);
+        }
+
+        await using var other = new NpgsqlCommand($"SELECT count(*) FROM sync.\"SyncBatchLogs\" WHERE \"SchoolId\" = {schoolTwo.Id}", connection);
+        ((long)(await other.ExecuteScalarAsync())!).ShouldBe(0);
+    }
+
     private static async Task<(EntityIds One, EntityIds Two)> TwoSchoolsAsync()
     {
         var one = await TestApp.AddSchoolAsync("RLS School One", "rls-one.localhost");
@@ -156,6 +199,16 @@ public class TenantRowLevelSecurityTests : TestBase
     }
 
     private static int TenantOf(EntityIds school) => TestApp.Resolve(school.Id).TenantId;
+
+    private static async Task<int> FirstCampusIdAsync(int schoolId)
+    {
+        await using var connection = new NpgsqlConnection(FunctionalTestSetup.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(
+            $"SELECT \"Id\" FROM schools.\"Campuses\" WHERE \"SchoolId\" = {schoolId} ORDER BY \"Id\" LIMIT 1",
+            connection);
+        return Convert.ToInt32(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     private static async Task<int> CampusCountAsync(int? schoolId)
     {
@@ -224,9 +277,9 @@ public class TenantRowLevelSecurityTests : TestBase
                     CREATE ROLE {AppRole} LOGIN PASSWORD '{AppRolePassword}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
                 END IF;
             END $$;
-            GRANT USAGE ON SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance TO {AppRole};
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance TO {AppRole};
-            GRANT USAGE ON ALL SEQUENCES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance TO {AppRole};
+            GRANT USAGE ON SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees, sync TO {AppRole};
+            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees, sync TO {AppRole};
+            GRANT USAGE ON ALL SEQUENCES IN SCHEMA schools, access, billing, academics, admissions, communication, accounting, modules, attendance, fees, sync TO {AppRole};
             """,
             connection);
         await command.ExecuteNonQueryAsync();

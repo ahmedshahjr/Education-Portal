@@ -67,4 +67,15 @@ public class Vehicle : BaseAuditableEntity, ITenantOwned
 
     /// <summary>Removes the driver, for example when the staff member leaves the school. The vehicle keeps its students' stops.</summary>
     public void ClearDriver() => DriverUserDetailsId = null;
+
+    /// <summary>The conductor who rides with the vehicle and keeps the boarding log (EDP-71). Their clearances are checked when assigned.</summary>
+    public int? ConductorUserDetailsId { get; private set; }
+
+    public void AssignConductor(int userDetailsId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userDetailsId);
+        ConductorUserDetailsId = userDetailsId;
+    }
+
+    public void ClearConductor() => ConductorUserDetailsId = null;
 }

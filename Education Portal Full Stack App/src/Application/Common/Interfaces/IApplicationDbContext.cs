@@ -117,6 +117,8 @@ public interface IApplicationDbContext
 
     DbSet<RouteDelay> RouteDelays { get; }
 
+    DbSet<StudentBoardingEvent> StudentBoardingEvents { get; }
+
     DbSet<ClubMembership> ClubMemberships { get; }
 
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }
@@ -156,6 +158,8 @@ public interface IApplicationDbContext
 
     DbSet<PayrollRun> PayrollRuns { get; }
 
+    DbSet<PayrollLoanRecovery> PayrollLoanRecoveries { get; }
+
     DbSet<PayrollLine> PayrollLines { get; }
 
     DbSet<PayrollPosting> PayrollPostings { get; }
@@ -182,6 +186,8 @@ public interface IApplicationDbContext
 
     DbSet<SyncOperation> SyncOperations { get; }
 
+    DbSet<SyncBatchLog> SyncBatchLogs { get; }
+
     DbSet<DualPaymentConflict> DualPaymentConflicts { get; }
     DbSet<FeeReceiptReversal> FeeReceiptReversals { get; }
 
@@ -195,6 +201,10 @@ public interface IApplicationDbContext
     DbSet<EnquiryFollowUp> EnquiryFollowUps { get; }
 
     DbSet<ClassWaitlistEntry> ClassWaitlistEntries { get; }
+
+    DbSet<SchoolDocument> SchoolDocuments { get; }
+
+    DbSet<EnquiryDocument> EnquiryDocuments { get; }
     DbSet<CampusVisit> CampusVisits { get; }
     DbSet<EnquiryAssessment> EnquiryAssessments { get; }
     DbSet<SchoolReview> SchoolReviews { get; }

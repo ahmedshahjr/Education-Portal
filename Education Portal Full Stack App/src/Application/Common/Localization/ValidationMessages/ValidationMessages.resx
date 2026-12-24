@@ -1048,4 +1048,16 @@
   <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
     <value>This person already wardens this building.</value>
   </data>
+  <data name="SchoolDocumentNameTaken" xml:space="preserve">
+    <value>A document with this name is already on the checklist.</value>
+  </data>
+  <data name="CriticalDocumentMissing" xml:space="preserve">
+    <value>A critical document is missing. The child cannot be enrolled until it is received.</value>
+  </data>
+  <data name="ProvisionalDeadlineRequired" xml:space="preserve">
+    <value>Set the date by which the missing documents must arrive.</value>
+  </data>
+  <data name="ProvisionalDeadlineInPast" xml:space="preserve">
+    <value>The provisional deadline must be a future date.</value>
+  </data>
 </root>

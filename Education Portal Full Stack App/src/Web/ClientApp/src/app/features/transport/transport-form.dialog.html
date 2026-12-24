@@ -103,6 +103,14 @@
             <mat-error i18n="@@transport.error.sequence">Enter an order from 1 to 100.</mat-error>
           }
         </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.monthlyFee">Monthly fee for a seat</mat-label>
+          <input matInput type="number" formControlName="monthlyFee" [min]="feeMin" [max]="feeMax" step="0.01" />
+          @if (form.controls.monthlyFee.hasError('min') || form.controls.monthlyFee.hasError('max')) {
+            <mat-error i18n="@@transport.error.monthlyFee">Enter a fee from 0 to 100,000. Zero means no charge.</mat-error>
+          }
+        </mat-form-field>
       }
       @case ('assignVehicle') {
         <mat-form-field appearance="outline">

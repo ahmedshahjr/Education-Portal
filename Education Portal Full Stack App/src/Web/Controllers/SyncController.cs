@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Sync.Commands.ApplySyncBatch;
 using EducationPortal.Application.Sync.Commands.ResolveSyncConflict;
+using EducationPortal.Application.Sync.Queries.GetSyncChanges;
 using EducationPortal.Application.Sync.Queries.GetSyncConflicts;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,7 @@ namespace EducationPortal.Web.Controllers;
 /// <summary>Campus-to-cloud sync of offline work (Fees module, EDP-69) and the conflict inbox of a campus (OfflineSync module, EDP-22).</summary>
 [Route("api/Sync")]
 [Microsoft.AspNetCore.Authorization.Authorize]
-public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler applySyncBatch, GetSyncConflictsQueryHandler getSyncConflicts, ResolveSyncConflictCommandHandler resolveSyncConflict) : ApiControllerBase
+public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler applySyncBatch, GetSyncConflictsQueryHandler getSyncConflicts, ResolveSyncConflictCommandHandler resolveSyncConflict, GetSyncChangesQueryHandler getSyncChanges) : ApiControllerBase
 {
     [HttpPost("batches")]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
@@ -20,6 +21,15 @@ public class SyncController(IRequestRules rules, ApplySyncBatchCommandHandler ap
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await applySyncBatch.Handle(command, cancellationToken));
+    }
+
+    [HttpGet("changes")]
+    [EndpointSummary("Pull the fee invoice changes of a campus")]
+    [EndpointDescription("Returns the fee invoices of a campus changed strictly after the watermark, oldest change first, at most 500, with the balances an offline counter needs. The first pull has no watermark. The response watermark is the time of the last change sent; the device asks again with it. Carries no personal data. Needs the Fees module with the View right on the campus.")]
+    public async Task<ActionResult<SyncChangesDto>> GetSyncChanges([FromQuery] GetSyncChangesQuery query, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getSyncChanges.Handle(query, cancellationToken));
     }
 
     [HttpGet("conflicts")]

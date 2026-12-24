@@ -1048,4 +1048,16 @@
   <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
     <value>هذا الشخص مشرف على هذا المبنى بالفعل.</value>
   </data>
+  <data name="SchoolDocumentNameTaken" xml:space="preserve">
+    <value>هذه الوثيقة موجودة بالفعل في القائمة.</value>
+  </data>
+  <data name="CriticalDocumentMissing" xml:space="preserve">
+    <value>وثيقة أساسية مفقودة. لا يمكن تسجيل الطفل قبل استلامها.</value>
+  </data>
+  <data name="ProvisionalDeadlineRequired" xml:space="preserve">
+    <value>حدّد التاريخ الذي يجب أن تصل فيه الوثائق الناقصة.</value>
+  </data>
+  <data name="ProvisionalDeadlineInPast" xml:space="preserve">
+    <value>يجب أن يكون الموعد النهائي المؤقت تاريخًا مستقبلاً.</value>
+  </data>
 </root>

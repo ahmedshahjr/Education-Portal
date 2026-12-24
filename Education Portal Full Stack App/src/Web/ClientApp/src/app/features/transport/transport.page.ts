@@ -14,7 +14,7 @@ import { ToastService } from '../../shared/services/toast.service';
 import { CampusesClient, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
 import { TransportDriverData, TransportDriverDialog } from './transport-driver.dialog';
 import { TransportFormData, TransportFormDialog } from './transport-form.dialog';
-import { calendarDateText, TransportFormKind } from './transport.logic';
+import { calendarDateText, driverStatusText, TransportFormKind } from './transport.logic';
 
 /**
  * The transport screen (EDP-71): the vehicles and the routes of a campus, with the forms the server supports. A route is chosen in
@@ -50,6 +50,7 @@ export class TransportPage {
     { key: 'seats', header: $localize`:@@transport.column.seats:Seats`, valueFn: (v) => v.seatCapacity, align: 'right' },
     { key: 'fitness', header: $localize`:@@transport.column.fitness:Fitness expiry`, valueFn: (v) => calendarDateText(v.fitnessExpiry) },
     { key: 'insurance', header: $localize`:@@transport.column.insurance:Insurance expiry`, valueFn: (v) => calendarDateText(v.insuranceExpiry) },
+    { key: 'driver', header: $localize`:@@transport.column.driver:Driver clearance`, valueFn: (v) => driverStatusText(v.driverStatus) },
   ];
 
   readonly routeColumns: DataTableColumn<TransportRouteDto>[] = [
@@ -95,13 +96,13 @@ export class TransportPage {
       });
   }
 
-  /** Opens the driver dialog for the campus's vehicles (EDP-71). */
-  openDriverDialog(): void {
+  /** Opens the driver or conductor dialog for the campus's vehicles (EDP-71). */
+  openDriverDialog(role: 'driver' | 'conductor' = 'driver'): void {
     const campusId = this.campusId();
     if (campusId === null) {
       return;
     }
-    const data: TransportDriverData = { campusId, vehicles: this.vehicles() };
+    const data: TransportDriverData = { campusId, vehicles: this.vehicles(), role };
     this.dialog
       .open(TransportDriverDialog, { data, autoFocus: 'first-tabbable', width: '520px' })
       .afterClosed()

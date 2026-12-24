@@ -1612,6 +1612,42 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A document with this name is already on the checklist.
+        /// </summary>
+        internal static string SchoolDocumentNameTaken {
+            get {
+                return ResourceManager.GetString("SchoolDocumentNameTaken", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A critical document is missing. The child cannot be enrolled until it is received.
+        /// </summary>
+        internal static string CriticalDocumentMissing {
+            get {
+                return ResourceManager.GetString("CriticalDocumentMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set the date by which the missing documents must arrive.
+        /// </summary>
+        internal static string ProvisionalDeadlineRequired {
+            get {
+                return ResourceManager.GetString("ProvisionalDeadlineRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The provisional deadline must be a future date.
+        /// </summary>
+        internal static string ProvisionalDeadlineInPast {
+            get {
+                return ResourceManager.GetString("ProvisionalDeadlineInPast", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This class has a free seat. Enrol the child instead.
         /// </summary>
         internal static string ClassHasFreeSeat {

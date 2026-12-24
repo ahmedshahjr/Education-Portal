@@ -27,7 +27,8 @@ import {
   MyChildFeesDto,
   PaymentMethod,
   MyChildLeaveRequestDto,
-  MyCourseAttendanceDto,
+  MyNoticeDto,
+  MySectionAttendanceDto,
   MyHomeworkDto,
   MyTermResultDto,
   ClassLevel,
@@ -83,7 +84,7 @@ export class MyChildrenPage {
   protected readonly loadError = signal<string | null>(null);
 
   protected readonly selectedId = signal<string | null>(null);
-  protected readonly attendance = signal<readonly MyCourseAttendanceDto[] | null>(null);
+  protected readonly attendance = signal<readonly MySectionAttendanceDto[] | null>(null);
   protected readonly attendanceError = signal<string | null>(null);
   protected readonly homework = signal<readonly MyHomeworkDto[] | null>(null);
   protected readonly homeworkError = signal<string | null>(null);
@@ -128,6 +129,9 @@ export class MyChildrenPage {
   protected readonly receiptPdfError = signal<string | null>(null);
   protected readonly leaves = signal<readonly MyChildLeaveRequestDto[] | null>(null);
   protected readonly leavesError = signal<string | null>(null);
+  /** School notices sent to the signed-in parent (EDP-65). They are not per child, so they load once with the page. */
+  protected readonly notices = signal<readonly MyNoticeDto[] | null>(null);
+  protected readonly noticesError = signal<string | null>(null);
   protected readonly leaveSaveError = signal<string | null>(null);
   protected readonly leaveSent = signal(false);
   protected readonly leaveSaving = signal(false);
@@ -149,6 +153,7 @@ export class MyChildrenPage {
 
   protected load(): void {
     this.loadError.set(null);
+    this.loadNotices();
     this.parents.getMyChildSummaries().subscribe({
       next: (summaries) => this.summaries.set(summaries),
       error: () => this.summaries.set([]),
@@ -216,6 +221,14 @@ export class MyChildrenPage {
     });
   }
 
+  private loadNotices(): void {
+    this.noticesError.set(null);
+    this.parents.getMyNotices().subscribe({
+      next: (rows) => this.notices.set(rows),
+      error: (error: unknown) => this.noticesError.set(problemMessages(error)[0]),
+    });
+  }
+
   private loadLeaves(childId: string): void {
     this.parents.getMyChildLeaveRequests(childId).subscribe({
       next: (rows) => this.ifSelected(childId, () => this.leaves.set(rows)),
@@ -256,12 +269,28 @@ export class MyChildrenPage {
       });
   }
 
+  /** Only a pending request can be withdrawn; the server refuses a decided one (EDP-65). */
+  protected canCancelLeave(row: MyChildLeaveRequestDto): boolean {
+    return row.status === 'Pending';
+  }
+
+  /** Withdraws a pending leave request of the selected child, then lists the requests again. */
+  protected cancelLeave(row: MyChildLeaveRequestDto, childId: string): void {
+    this.leaveSaveError.set(null);
+    this.parents.cancelStudentLeave(row.id).subscribe({
+      next: () => this.loadLeaves(childId),
+      error: (error: unknown) => this.leaveSaveError.set(problemMessages(error)[0]),
+    });
+  }
+
   protected leaveStatusLabel(status: string): string {
     switch (status) {
       case 'Approved':
         return $localize`:@@myChildren.leaveStatusApproved:Approved`;
       case 'Rejected':
         return $localize`:@@myChildren.leaveStatusRejected:Rejected`;
+      case 'Cancelled':
+        return $localize`:@@myChildren.leaveStatusCancelled:Cancelled`;
       default:
         return $localize`:@@myChildren.leaveStatusPending:Waiting for the school`;
     }

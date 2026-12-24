@@ -25,11 +25,14 @@
       <section class="transport-route__section" aria-labelledby="transport-route-passengers">
         <div class="transport-route__heading">
           <h3 id="transport-route-passengers" i18n="@@transport.route.passengersHeading">Passengers</h3>
-          <button mat-stroked-button type="button" (click)="openSeatDialog()" i18n="@@transport.route.seatStudent">Seat a student</button>
+          <div class="transport-route__actions">
+            <a mat-stroked-button [href]="rosterUrl" target="_blank" rel="noopener" i18n="@@transport.route.downloadRoster">Download roster</a>
+            <button mat-stroked-button type="button" (click)="openSeatDialog()" i18n="@@transport.route.seatStudent">Seat a student</button>
+          </div>
         </div>
         <app-data-table
           [data]="seats()"
-          [columns]="seatColumns"
+          [columns]="seatColumns()"
           [paginated]="false"
           [searchable]="false"
           emptyTitle="No passengers yet"
@@ -37,6 +40,51 @@
           emptyDescription="Seat a student at one of the stops."
           i18n-emptyDescription="@@transport.route.noPassengersDescription"
         />
+        <ng-template #boardingCell let-seat>
+          <button mat-button type="button" (click)="logBoarding(seat, boardingKind.Boarded)" i18n="@@transport.route.board">Board</button>
+          <button mat-button type="button" (click)="logBoarding(seat, boardingKind.Dropped)" i18n="@@transport.route.drop">Drop</button>
+        </ng-template>
+        <ng-template #endSeatCell let-seat>
+          <button mat-button type="button" (click)="endSeat(seat)" i18n="@@transport.route.endSeat">End seat</button>
+        </ng-template>
+      </section>
+
+      <section class="transport-route__section" aria-labelledby="transport-route-boardings">
+        <h3 id="transport-route-boardings" i18n="@@transport.route.boardingsHeading">Today's boardings</h3>
+        @if (boardings().length === 0) {
+          <p class="transport-route__muted" i18n="@@transport.route.noBoardings">No boardings logged today.</p>
+        } @else {
+          <ol class="transport-route__history">
+            @for (entry of boardings(); track entry.id) {
+              <li>
+                <span>{{ entry.recordedAt | localDate: 'time' }}</span>
+                <strong>{{ boardingText(entry.kind) }}</strong>
+                <span>{{ entry.studentName }}</span>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
+      <section class="transport-route__section" aria-labelledby="transport-route-history">
+        <h3 id="transport-route-history" i18n="@@transport.route.historyHeading">Change history</h3>
+        @if (history(); as entries) {
+          @if (entries.length === 0) {
+            <p class="transport-route__muted" i18n="@@transport.route.noHistory">No changes recorded yet.</p>
+          } @else {
+            <ol class="transport-route__history">
+              @for (entry of entries; track entry.occurredAt + entry.action) {
+                <li>
+                  <span>{{ entry.occurredAt | localDate: 'dateTime' }}</span>
+                  <strong>{{ actionText(entry.action) }}</strong>
+                  @if (entry.actorName) {
+                    <span>{{ entry.actorName }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          }
+        }
       </section>
     </mat-card-content>
   </mat-card>

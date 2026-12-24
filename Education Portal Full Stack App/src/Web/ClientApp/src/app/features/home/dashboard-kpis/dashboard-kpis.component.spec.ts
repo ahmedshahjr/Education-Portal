@@ -130,6 +130,26 @@ describe('DashboardKpisComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).not.toBeNull();
   });
 
+  it('shows the fees over 60 days overdue card in the accountant view and drills into the aging report', () => {
+    const fixture = TestBed.createComponent(DashboardKpisComponent);
+    fixture.detectChanges();
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({ cards: [], moneyCards: [] });
+    answerCampuses();
+
+    fixture.componentInstance['chooseView']('Accountant');
+    http.expectOne((r) => r.url.startsWith('/api/Dashboard/kpis')).flush({
+      cards: [],
+      moneyCards: [
+        { key: 'fees-overdue', module: 'Fees', totals: [{ currencyCode: 'AED', amount: 1000 }] },
+      ],
+    });
+    fixture.detectChanges();
+
+    const label = (fixture.nativeElement as HTMLElement).querySelector('.mm-kpi-label')?.textContent ?? '';
+    expect(label).toContain('Fees over 60 days overdue');
+    expect(fixture.componentInstance['drillDown']({ key: 'fees-overdue' })).toBe('/fees/aging');
+  });
+
   it('asks the server for the chosen card set and shows only that set', async () => {
     const fixture = TestBed.createComponent(DashboardKpisComponent);
     fixture.detectChanges();

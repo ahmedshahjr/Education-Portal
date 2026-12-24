@@ -1,3 +1,5 @@
+using EducationPortal.Domain.Enums;
+
 namespace EducationPortal.Application.Fees.Common;
 
 /// <summary>
@@ -6,15 +8,20 @@ namespace EducationPortal.Application.Fees.Common;
 /// </summary>
 public record FeeAgingBucketDto(string Bucket, int Count, decimal Amount);
 
-/// <summary>An overdue invoice with its balance and how long it has been overdue. No student names: the report carries no personal data.</summary>
-public record FeeAgingRowDto(
-    Guid InvoiceId,
-    string InvoiceNumber,
-    Guid CampusId,
-    DateOnly DueDate,
-    int DaysPastDue,
-    decimal Balance,
-    string Bucket);
+/// <summary>
+/// One student's outstanding balance in the four buckets, with the total. Identified by the student's admission number and
+/// section only: the report carries no name, guardian or contact details (EDP-42, personal data minimisation).
+/// </summary>
+public record FeeAgingStudentRowDto(
+    Guid StudentId,
+    string? StudentNumber,
+    string? Section,
+    decimal Current,
+    decimal Overdue1To30,
+    decimal Overdue31To60,
+    decimal Overdue61Plus,
+    decimal Total,
+    string? LastPaymentMethod);
 
-/// <summary>The defaulter aging report: the four buckets, always all present, and the overdue invoices behind them, most overdue first.</summary>
-public record FeeAgingReportDto(IReadOnlyList<FeeAgingBucketDto> Buckets, IReadOnlyList<FeeAgingRowDto> Rows);
+/// <summary>The defaulter aging report: the four buckets, always all present, and one row per student with a balance, sorted by student number.</summary>
+public record FeeAgingReportDto(IReadOnlyList<FeeAgingBucketDto> Buckets, IReadOnlyList<FeeAgingStudentRowDto> Rows);

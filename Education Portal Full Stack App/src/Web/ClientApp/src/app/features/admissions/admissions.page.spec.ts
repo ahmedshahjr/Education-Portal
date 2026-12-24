@@ -47,14 +47,22 @@ const setupWithEnquiry = () => {
   return setupResult;
 };
 
-/** Opens the enrol card for the one enquiry, with the class list answered by the given offerings. */
-const enrolCardWith = async (offerings: unknown[]) => {
+/** The "Offer letter" button of the enquiries table, when a row shows one. */
+const offerLetterButton = (root: HTMLElement): HTMLButtonElement | undefined =>
+  Array.from(root.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Offer letter');
+
+/**
+ * Opens the enrol card for the one enquiry, with the class list answered by the given offerings and the checklist answered by
+ * the given documents.
+ */
+const enrolCardWith = async (offerings: unknown[], documents: unknown[] = []) => {
   const { fixture, http } = setupWithEnquiry();
   const page = fixture.componentInstance;
   // The generated client reads the response as a blob, so the lists arrive after a few ticks.
   await vi.waitFor(() => expect(page['openEnquiries']().map((e: { id: string }) => e.id)).toEqual(['e-1']));
   page['startEnrol']();
   page['pickEnquiry']('e-1');
+  http.expectOne('/api/Admissions/enquiries/e-1/documents').flush(json(documents));
   http.expectOne((req) => req.url.startsWith('/api/ClassOfferings')).flush(json(offerings));
   await vi.waitFor(() => expect(page['offerings']().length + page['fullOfferings']().length).toBeGreaterThan(0));
   return { page, http };
@@ -140,6 +148,62 @@ describe('AdmissionsPage', () => {
     http.verify();
   });
 
+  it('asks for a deadline and sends it when a non-critical document is still missing', async () => {
+    const { page, http } = await enrolCardWith(
+      [{ id: 'o-1', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 2 }],
+      [{ documentId: 'd-1', name: 'Previous school report', isCritical: false, received: false, receivedAt: undefined }],
+    );
+
+    expect(page['provisionalRequired']()).toBe(true);
+    page['enrolForm'].patchValue({ classOfferingId: 'o-1', provisionalUntil: '2099-01-31' });
+    page['enrol']();
+
+    const post = http.expectOne({ method: 'POST', url: '/api/Admissions/enquiries/e-1/enrol' });
+    expect(JSON.parse(post.request.body as string)).toMatchObject({ classOfferingId: 'o-1', provisionalUntil: '2099-01-31' });
+    post.flush(json('s-1'));
+    await vi.waitFor(() => http.expectOne('/api/Admissions/enquiries').flush(json([])));
+    http.verify();
+  });
+
+  it('sends no approval without a deadline while a non-critical document is missing', async () => {
+    const { page, http } = await enrolCardWith(
+      [{ id: 'o-1', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 2 }],
+      [{ documentId: 'd-1', name: 'Previous school report', isCritical: false, received: false, receivedAt: undefined }],
+    );
+
+    page['enrolForm'].patchValue({ classOfferingId: 'o-1' });
+    page['enrol']();
+
+    expect(page['enrolForm'].controls.provisionalUntil.hasError('required')).toBe(true);
+    http.expectNone({ method: 'POST', url: '/api/Admissions/enquiries/e-1/enrol' });
+  });
+
+  it('sends no approval when the deadline is not after today', async () => {
+    const { page, http } = await enrolCardWith(
+      [{ id: 'o-1', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 2 }],
+      [{ documentId: 'd-1', name: 'Previous school report', isCritical: false, received: false, receivedAt: undefined }],
+    );
+
+    page['enrolForm'].patchValue({ classOfferingId: 'o-1', provisionalUntil: '2000-01-01' });
+    page['enrol']();
+
+    expect(page['enrolForm'].controls.provisionalUntil.hasError('past')).toBe(true);
+    http.expectNone({ method: 'POST', url: '/api/Admissions/enquiries/e-1/enrol' });
+  });
+
+  it('blocks the enrolment and sends nothing while a critical document is missing', async () => {
+    const { page, http } = await enrolCardWith(
+      [{ id: 'o-1', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 2 }],
+      [{ documentId: 'd-0', name: 'Birth certificate', isCritical: true, received: false, receivedAt: undefined }],
+    );
+
+    page['enrolForm'].patchValue({ classOfferingId: 'o-1' });
+    page['enrol']();
+
+    expect(page['enrolErrors']().join(' ')).toContain('Birth certificate');
+    http.expectNone({ method: 'POST', url: '/api/Admissions/enquiries/e-1/enrol' });
+  });
+
   it('puts the child on the waitlist of a full class on the same campus', async () => {
     const { page, http } = await enrolCardWith([
       { id: 'o-2', campusId: 'campus-1', academicYear: '2026-27', seatsAvailable: 0 },
@@ -175,6 +239,42 @@ describe('AdmissionsPage', () => {
     );
     await vi.waitFor(() => expect(page['waitlist']().map((w: { position: number }) => w.position)).toEqual([1, 2]));
     http.verify();
+  });
+
+  it('saves the offer letter of an enrolled child as a PDF', async () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Admissions/enquiries').flush(json([{ ...enquiry, status: EnquiryStatus.Enrolled }]));
+    // The generated client reads the response as a blob, so the row and its button arrive after a few ticks.
+    let button: HTMLButtonElement | undefined;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      button = offerLetterButton(fixture.nativeElement as HTMLElement);
+      expect(button).toBeDefined();
+    });
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:offer');
+    const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    button?.click();
+
+    http
+      .expectOne('/api/Admissions/enquiries/e-1/offer-letter')
+      .flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+    expect(createUrl).toHaveBeenCalledOnce();
+    expect(click).toHaveBeenCalledOnce();
+    expect(revokeUrl).toHaveBeenCalledWith('blob:offer');
+  });
+
+  it('does not offer an offer letter for an enquiry that is not enrolled', async () => {
+    const { fixture } = setupWithEnquiry();
+
+    // Wait until the row is drawn, so the check below means the row has no button.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Ali Khan');
+    });
+    expect(offerLetterButton(fixture.nativeElement as HTMLElement)).toBeUndefined();
   });
 
   it('does not send a close request without a reason', () => {

@@ -79,11 +79,87 @@ describe('TransportRoutePage (integration)', () => {
     expect(element.textContent).toContain('North gate');
   });
 
+  it('ends a seat from its row and reloads the passengers', async () => {
+    const seat = {
+      id: '0190f3a0-0000-7000-8000-000000000050',
+      studentId: '0190f3a0-0000-7000-8000-000000000051',
+      studentName: 'Amna Nadeem',
+      stopId: '0190f3a0-0000-7000-8000-000000000041',
+      stopName: 'North gate',
+      startedOn: '2026-12-01',
+    };
+    const { fixture, element } = await render(detail, 200, [seat]);
+    const http = TestBed.inject(HttpTestingController);
+
+    const button = Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'End seat');
+    expect(button).toBeDefined();
+    button?.click();
+
+    http.expectOne(`/api/Transport/routes/${ROUTE}/allocations/${seat.id}`).flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne(`/api/Transport/routes/${ROUTE}/allocations`).flush(blob([])));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.componentInstance.seats()).toHaveLength(0);
+    });
+  });
+
   it('says the route could not be found when the server refuses it', async () => {
     const { element } = await render(undefined, 404);
 
     expect(element.querySelector('h2')).toBeNull();
     expect(element.textContent).toContain('This route could not be found.');
+  });
+
+  it('links to the roster PDF of the route', async () => {
+    const { element } = await render();
+
+    const link = Array.from(element.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'Download roster');
+    expect(link?.getAttribute('href')).toBe(`/api/Transport/routes/${ROUTE}/roster.pdf`);
+  });
+
+  it('lists who changed the route and when, from the change audit', async () => {
+    const { element } = await render();
+    const http = TestBed.inject(HttpTestingController);
+
+    http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/ChangeAudit') && r.url.includes(`entityId=${ROUTE}`)).flush(
+      blob([{ occurredAt: '2026-12-01T08:00:00Z', actorUserId: 'u1', actorName: 'Ahmed Shah', entityType: 'TransportRoute', entityId: ROUTE, action: 'Added', changes: '[]' }]),
+    );
+    await vi.waitFor(() => {
+      expect(element.textContent).toContain('Created');
+      expect(element.textContent).toContain('Ahmed Shah');
+    });
+  });
+
+  it('logs a boarding for a seat and lists it for the day', async () => {
+    const seat = {
+      id: '0190f3a0-0000-7000-8000-000000000050',
+      studentId: '0190f3a0-0000-7000-8000-000000000051',
+      studentName: 'Amna Nadeem',
+      stopId: '0190f3a0-0000-7000-8000-000000000041',
+      stopName: 'North gate',
+      startedOn: '2026-12-01',
+    };
+    const { fixture, element } = await render(detail, 200, [seat]);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.method === 'GET' && r.url.startsWith(`/api/Transport/routes/${ROUTE}/boardings`)).flush(blob([]));
+
+    const board = Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Board');
+    board?.click();
+
+    const post = http.expectOne(r => r.method === 'POST' && r.url === `/api/Transport/routes/${ROUTE}/boardings`);
+    expect(JSON.parse(post.request.body as string)).toMatchObject({ allocationId: seat.id, kind: 'Boarded' });
+    post.flush(blob('0190f3a0-0000-7000-8000-000000000060'));
+    // The reply is read asynchronously, so the list is asked for a little later.
+    await vi.waitFor(() =>
+      http.expectOne(r => r.method === 'GET' && r.url.startsWith(`/api/Transport/routes/${ROUTE}/boardings`)).flush(
+        blob([{ id: '0190f3a0-0000-7000-8000-000000000060', allocationId: seat.id, studentName: 'Amna Nadeem', kind: 'Boarded', recordedAt: '2026-12-24T07:12:00Z' }]),
+      ),
+    );
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Got on');
+      expect(element.textContent).toContain('Amna Nadeem');
+    });
   });
 
   it('trims the server seconds from a pickup time', () => {

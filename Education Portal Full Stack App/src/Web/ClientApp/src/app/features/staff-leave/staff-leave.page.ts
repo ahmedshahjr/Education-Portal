@@ -151,6 +151,8 @@ export class StaffLeavePage {
         return $localize`:@@staffLeave.status.approved:Approved`;
       case LeaveStatus.Rejected:
         return $localize`:@@staffLeave.status.rejected:Rejected`;
+      case LeaveStatus.Cancelled:
+        return $localize`:@@staffLeave.status.cancelled:Cancelled`;
     }
   }
 
