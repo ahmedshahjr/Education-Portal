@@ -53,6 +53,9 @@ public class AssignmentSubmission : BaseAuditableEntity, ITenantOwned
     }
 
     /// <summary>Records the score (0 up to the maximum marks) and the optional feedback. A regrade replaces the earlier one.</summary>
+    /// <summary>Removes the teacher's comment on the work, for the retention purge (EDP-61). The score stays: it is the final mark.</summary>
+    public void ClearFeedback() => Feedback = null;
+
     public void Grade(decimal score, decimal maxMarks, string? feedback)
     {
         if (score < 0 || score > maxMarks)
