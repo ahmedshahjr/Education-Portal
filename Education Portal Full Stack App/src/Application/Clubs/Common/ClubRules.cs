@@ -41,13 +41,16 @@ public static class ClubRules
 
     /// <summary>The advisor's person id for a club projection (null when the club has no advisor).</summary>
     public static Guid? AdvisorPublicIdOf(IApplicationDbContext context, Club club) =>
-        context.UserDetails.Where(u => u.Id == club.FacultyAdvisorUserDetailsId).Select(u => (Guid?)u.PublicId).FirstOrDefault();
+        context.StaffProfiles.Where(s => s.Id == club.FacultyAdvisorStaffProfileId).Select(s => (Guid?)s.PublicId).FirstOrDefault();
 
     /// <summary>The advisor's full name for a club projection (null when the club has no advisor).</summary>
     public static string? AdvisorNameOf(IApplicationDbContext context, Club club) =>
-        context.UserDetails.Where(u => u.Id == club.FacultyAdvisorUserDetailsId).Select(u => u.FirstName + " " + u.LastName).FirstOrDefault();
+        context.StaffProfiles
+            .Where(s => s.Id == club.FacultyAdvisorStaffProfileId)
+            .Join(context.UserDetails, s => s.UserDetailsId, u => u.Id, (s, u) => u.FirstName + " " + u.LastName)
+            .FirstOrDefault();
 
-    /// <summary>Resolves an optional faculty advisor: a staff member assigned to the campus (EDP-62). Null leaves the club without one.</summary>
+    /// <summary>Resolves an optional faculty advisor: a staff member of the campus, named by the staff profile's public id (EDP-62). Null leaves the club without one.</summary>
     public static async Task<int?> ResolveAdvisorAsync(IApplicationDbContext context, int schoolId, int campusId, Guid? advisorPublicId, CancellationToken cancellationToken)
     {
         if (advisorPublicId is not { } publicId)
@@ -55,13 +58,13 @@ public static class ClubRules
             return null;
         }
 
-        var advisor = await context.UserDetails.FirstOrDefaultAsync(u => u.SchoolId == schoolId && u.PublicId == publicId, cancellationToken);
-        Guard.Against.NotFound(publicId, advisor);
-        if (!await context.UserCampuses.AnyAsync(uc => uc.UserDetailsId == advisor.Id && uc.CampusId == campusId, cancellationToken))
+        var staff = await context.StaffProfiles.FirstOrDefaultAsync(s => s.SchoolId == schoolId && s.PublicId == publicId, cancellationToken);
+        Guard.Against.NotFound(publicId, staff);
+        if (staff.CampusId != campusId)
         {
             throw Invalid("FacultyAdvisorId", ValidationMessages.ClubAdvisorNotOnCampus);
         }
 
-        return advisor.Id;
+        return staff.Id;
     }
 }

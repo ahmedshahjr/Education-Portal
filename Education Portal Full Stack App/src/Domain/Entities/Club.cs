@@ -103,10 +103,10 @@ public class Club : BaseAuditableEntity, ITenantOwned
     /// <summary>Whether the club takes new members. An inactive club refuses joins (EDP-62).</summary>
     public bool AcceptsMembers => IsActive;
 
-    /// <summary>The staff member who advises the club, on the club's campus (EDP-62). Optional.</summary>
-    public int? FacultyAdvisorUserDetailsId { get; private set; }
+    /// <summary>The staff profile of the member who advises the club, on the club's campus (EDP-62). Optional.</summary>
+    public int? FacultyAdvisorStaffProfileId { get; private set; }
 
-    public void AssignAdvisor(int? userDetailsId) => FacultyAdvisorUserDetailsId = userDetailsId;
+    public void AssignAdvisor(int? staffProfileId) => FacultyAdvisorStaffProfileId = staffProfileId;
 
     public ClubCategory Category { get; private set; }
 

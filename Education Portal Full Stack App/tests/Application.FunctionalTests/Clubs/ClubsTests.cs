@@ -152,23 +152,40 @@ public class ClubsTests : TestBase
     }
 
     [Test]
-    public async Task ShouldRefuseAnAdvisorWhoIsNotOnTheClubsCampus()
+    public async Task ShouldAcceptAStaffMemberOfTheCampusAsFacultyAdvisorAndRefuseAnyoneElse()
     {
         await TestApp.RunAsAdministratorAsync();
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll, ModuleCode.Staff]);
         using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
         var campus = await MainCampusAsync(admin);
-        var teacher = await CreateStudentAsync(admin, "Hina", "Malik");
+        var student = await CreateStudentAsync(admin, "Ali", "Khan");
 
-        // The teacher is not assigned to the campus, so the club refuses the advisor.
-        (await admin.PostAsync("/api/Clubs", new
+        // A student is not a staff member, so the club refuses the student as advisor.
+        (await admin.PostAsync("/api/Clubs", new { campusId = campus, name = "Garden", seatCapacity = 10, category = "Service", facultyAdvisorId = student }))
+            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // A teacher onboarded on the campus is a valid advisor, and the club shows the advisor's name.
+        var teacher = await CreatePersonAsync(admin, "Hina", "Malik", "Teacher");
+        var staff = await admin.PostAsync("/api/StaffProfiles", new
         {
+            userDetailsId = teacher,
             campusId = campus,
-            name = "Garden",
-            seatCapacity = 10,
-            category = "Service",
-            facultyAdvisorId = teacher,
-        })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            track = "Teaching",
+            contractType = "Permanent",
+            dateOfBirth = "1990-05-01",
+            joiningDate = "2026-08-01",
+            highestQualification = "MSc Mathematics",
+            maxWeeklyPeriods = 24,
+            substituteEligible = true,
+        });
+        staff.StatusCode.ShouldBe(HttpStatusCode.OK, await staff.Content.ReadAsStringAsync());
+        var staffId = JsonDocument.Parse(await staff.Content.ReadAsStringAsync()).RootElement.GetGuid();
+
+        var club = await CreateAsync(admin, "/api/Clubs", new { campusId = campus, name = "Garden", seatCapacity = 10, category = "Service", facultyAdvisorId = staffId });
+        var listed = (await ReadJsonAsync(admin, "/api/Clubs")).EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == club);
+        listed.GetProperty("facultyAdvisorName").GetString().ShouldBe("Hina Malik");
+        listed.GetProperty("category").GetString().ShouldBe("Service");
     }
 
     private static object UpdatePayload(string name, int seatCapacity, string category = "Other") =>
@@ -215,6 +232,14 @@ public class ClubsTests : TestBase
     private static object Club(string name, Guid campus, int seatCapacity = 30) => new { campusId = campus, name, description = "Meets on Thursdays.", seatCapacity };
 
     /// <summary>Admits a student (the admission creates the person and the student profile) and returns the person's id, which is the student id the API takes.</summary>
+    /// <summary>Adds a person (a teacher or other staff member) to the school and returns the person's id.</summary>
+    private static async Task<Guid> CreatePersonAsync(HttpSession admin, string firstName, string lastName, string userType)
+    {
+        using var response = await admin.PostAsync("/api/UserDetails", new { firstName, lastName, userType });
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetGuid();
+    }
+
     private static async Task<Guid> CreateStudentAsync(HttpSession admin, string firstName, string lastName)
     {
         using var response = await admin.PostAsync("/api/StudentAdmissions", new

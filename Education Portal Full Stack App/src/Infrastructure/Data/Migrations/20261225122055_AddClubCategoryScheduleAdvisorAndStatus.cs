@@ -21,7 +21,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 defaultValue: 6);
 
             migrationBuilder.AddColumn<int>(
-                name: "FacultyAdvisorUserDetailsId",
+                name: "FacultyAdvisorStaffProfileId",
                 schema: "academics",
                 table: "Clubs",
                 type: "integer",
@@ -77,10 +77,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 column: "Category");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Clubs_FacultyAdvisorUserDetailsId",
+                name: "IX_Clubs_FacultyAdvisorStaffProfileId",
                 schema: "academics",
                 table: "Clubs",
-                column: "FacultyAdvisorUserDetailsId");
+                column: "FacultyAdvisorStaffProfileId");
 
             migrationBuilder.AddForeignKey(
                 name: "FK_Clubs_ClubCategories_Category",
@@ -93,12 +93,12 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 onDelete: ReferentialAction.Restrict);
 
             migrationBuilder.AddForeignKey(
-                name: "FK_Clubs_UserDetails_FacultyAdvisorUserDetailsId",
+                name: "FK_Clubs_StaffProfiles_FacultyAdvisorStaffProfileId",
                 schema: "academics",
                 table: "Clubs",
-                column: "FacultyAdvisorUserDetailsId",
+                column: "FacultyAdvisorStaffProfileId",
                 principalSchema: "schools",
-                principalTable: "UserDetails",
+                principalTable: "StaffProfiles",
                 principalColumn: "Id",
                 onDelete: ReferentialAction.Restrict);
         }
@@ -112,7 +112,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 table: "Clubs");
 
             migrationBuilder.DropForeignKey(
-                name: "FK_Clubs_UserDetails_FacultyAdvisorUserDetailsId",
+                name: "FK_Clubs_StaffProfiles_FacultyAdvisorStaffProfileId",
                 schema: "academics",
                 table: "Clubs");
 
@@ -126,7 +126,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 table: "Clubs");
 
             migrationBuilder.DropIndex(
-                name: "IX_Clubs_FacultyAdvisorUserDetailsId",
+                name: "IX_Clubs_FacultyAdvisorStaffProfileId",
                 schema: "academics",
                 table: "Clubs");
 
@@ -136,7 +136,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 table: "Clubs");
 
             migrationBuilder.DropColumn(
-                name: "FacultyAdvisorUserDetailsId",
+                name: "FacultyAdvisorStaffProfileId",
                 schema: "academics",
                 table: "Clubs");
 

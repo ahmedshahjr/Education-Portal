@@ -14,7 +14,7 @@ public class ClubConfiguration : IEntityTypeConfiguration<Club>
         builder.Property(c => c.RosterVersion).IsConcurrencyToken();
         builder.Property(c => c.Schedule).HasMaxLength(Club.ScheduleMaxLength);
         builder.Property(c => c.IsActive).IsRequired();
-        builder.HasOne<UserDetails>().WithMany().HasForeignKey(c => c.FacultyAdvisorUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<StaffProfile>().WithMany().HasForeignKey(c => c.FacultyAdvisorStaffProfileId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Campus>().WithMany().HasForeignKey(c => c.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(c => new { c.SchoolId, c.CampusId, c.Name });
     }

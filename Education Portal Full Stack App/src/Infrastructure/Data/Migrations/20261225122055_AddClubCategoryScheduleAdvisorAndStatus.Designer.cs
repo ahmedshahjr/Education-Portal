@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261225120700_AddClubCategoryScheduleAdvisorAndStatus")]
+    [Migration("20261225122055_AddClubCategoryScheduleAdvisorAndStatus")]
     partial class AddClubCategoryScheduleAdvisorAndStatus
     {
         /// <inheritdoc />
@@ -1830,7 +1830,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<int?>("FacultyAdvisorUserDetailsId")
+                    b.Property<int?>("FacultyAdvisorStaffProfileId")
                         .HasColumnType("integer");
 
                     b.Property<bool>("IsActive")
@@ -1875,7 +1875,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("Category");
 
-                    b.HasIndex("FacultyAdvisorUserDetailsId");
+                    b.HasIndex("FacultyAdvisorStaffProfileId");
 
                     b.HasIndex("TenantId", "SchoolId");
 
@@ -14680,9 +14680,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
+                    b.HasOne("EducationPortal.Domain.Entities.StaffProfile", null)
                         .WithMany()
-                        .HasForeignKey("FacultyAdvisorUserDetailsId")
+                        .HasForeignKey("FacultyAdvisorStaffProfileId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
