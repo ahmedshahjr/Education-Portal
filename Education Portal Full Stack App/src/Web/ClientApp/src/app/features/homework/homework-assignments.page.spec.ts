@@ -401,7 +401,7 @@ describe('HomeworkAssignmentsPage list filters and edit', () => {
     post.flush(null);
   });
 
-  it('refuses a worksheet that is not a PDF, Word, PNG, JPEG or WebP file, before any request is sent', async () => {
+  it('refuses a worksheet that is not a PDF, PNG, JPEG or WebP file, before any request is sent', async () => {
     const ctx = await renderListOf([published()]);
     (ctx.fixture.componentInstance as unknown as { openGrading(a: AssignmentDto): void }).openGrading(published() as unknown as AssignmentDto);
     ctx.http.expectOne(`/api/Assignments/${HOMEWORK}/submissions`).flush(blob([]));
@@ -412,7 +412,7 @@ describe('HomeworkAssignmentsPage list filters and edit', () => {
     Object.defineProperty(input, 'files', { value: [new File(['plain text'], 'notes.txt', { type: 'text/plain' })], configurable: true });
     input.dispatchEvent(new Event('change'));
 
-    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Attach a PDF, Word (.docx), PNG, JPEG or WebP file.'));
+    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Attach a PDF, PNG, JPEG or WebP file.'));
     expect(ctx.http.match((r) => r.method === 'POST')).toHaveLength(0);
   });
 
