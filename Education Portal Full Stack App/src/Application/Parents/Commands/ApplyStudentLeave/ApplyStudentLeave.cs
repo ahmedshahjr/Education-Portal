@@ -41,12 +41,14 @@ public class ApplyStudentLeaveCommandHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
-    public ApplyStudentLeaveCommandHandler(IApplicationDbContext context, IIdentityService identityService, IUser user)
+    public ApplyStudentLeaveCommandHandler(IApplicationDbContext context, IIdentityService identityService, IUser user, TimeProvider clock)
     {
         _context = context;
         _identityService = identityService;
         _user = user;
+        _clock = clock;
     }
 
     public async Task<Guid> Handle(ApplyStudentLeaveCommand request, CancellationToken cancellationToken)
@@ -74,6 +76,7 @@ public class ApplyStudentLeaveCommandHandler
             request.EndDate,
             request.Reason);
         _context.StudentLeaveRequests.Add(leave);
+        await LeaveRequestNotifications.QueueAsync(_context, _identityService, leave, studentId, _clock.GetUtcNow(), cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         return leave.PublicId;
     }
