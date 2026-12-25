@@ -224,7 +224,8 @@ const flushAliPageWithFees = async (http: HttpTestingController) => {
 };
 
 /** Sets the modules the school has on, before the page reads them (the Fees tab and its request depend on the Fees module). */
-const setup = (modules: ModuleCode[] = [ModuleCode.Students, ModuleCode.Fees]) => {
+const allTabModules = [ModuleCode.Students, ModuleCode.Fees, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Lms, ModuleCode.ParentCommunication];
+const setup = (modules: ModuleCode[] = allTabModules) => {
   TestBed.configureTestingModule({
     imports: [MyChildrenPage],
     providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
@@ -547,7 +548,7 @@ describe('MyChildrenPage receipts', () => {
 });
 
   it('hides the Fees tab and does not request fees when the Fees module is off', async () => {
-    const { fixture, http, element } = setup([ModuleCode.Students]);
+    const { fixture, http, element } = setup(allTabModules.filter((m) => m !== ModuleCode.Fees));
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
     (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
@@ -728,5 +729,22 @@ describe('MyChildrenPage receipts', () => {
     fixture.detectChanges();
     expect(element.textContent ?? '').toContain('The last day cannot be before the first day');
     expect(http.match((request) => request.method === 'POST')).toHaveLength(0);
+  });
+
+  it('hides the Attendance tab and does not request attendance when the Attendance module is off (EDP-65)', async () => {
+    const { fixture, http, element } = setup(allTabModules.filter((m) => m !== ModuleCode.Attendance));
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+
+    await waitForPage(fixture, async () => {
+      fixture.detectChanges();
+      const labels = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].map((t) => t.textContent ?? '');
+      expect(labels.some((label) => label.includes('Attendance'))).toBe(false);
+      expect(labels.some((label) => label.includes('Homework'))).toBe(true);
+    });
+    expect(http.match((request) => request.url.endsWith('/attendance'))).toHaveLength(0);
   });
 });
