@@ -63,7 +63,33 @@
         }
       </mat-form-field>
 
-      <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@homework.publish">Publish homework</button>
+      <div class="mm-hw__publish-files">
+        <input
+          type="file"
+          multiple
+          [accept]="worksheetAccept"
+          [disabled]="busy() || attachingWorksheet()"
+          (change)="choosePublishFiles($event)"
+          i18n-aria-label="@@homework.chooseWorksheetsLabel"
+          aria-label="Choose worksheets to attach when the homework is published"
+        />
+        @if (publishFiles().length > 0) {
+          <ul class="mm-hw__worksheets">
+            @for (file of publishFiles(); track file.name) {
+              <li>{{ file.name }}</li>
+            }
+          </ul>
+        }
+        @if (publishFilesError(); as message) {
+          <p class="mm-ac__error" role="alert">{{ message }}</p>
+        }
+      </div>
+
+      @if (pendingAttachmentsOf()) {
+        <button mat-flat-button type="submit" [disabled]="attachingWorksheet()" i18n="@@homework.retryAttach">Retry attaching worksheets</button>
+      } @else {
+        <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@homework.publish">Publish homework</button>
+      }
     </form>
 
     @if (formError(); as message) {

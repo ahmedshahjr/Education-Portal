@@ -7,9 +7,9 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.Homework.Common;
 
 /// <summary>
-/// Queues the in-app alert a class's students get when homework is published (EDP-61, T-011), in the school's language. The alert names
-/// no student and carries only the title and the due date. Email and parents are not included yet (they need consent and the parent
-/// links). It is saved in the publish's own save.
+/// Queues the alert for a class's homework when it is published (EDP-61, T-011), in the school's language: the students' accounts get
+/// it in the app, and the guardians whose academic notices are on get it too (in the app, and by email when they have an address).
+/// The alert names no student and carries only the title and the due date. It is saved in the publish's own save.
 /// </summary>
 public static class HomeworkPublishAlert
 {
@@ -32,17 +32,22 @@ public static class HomeworkPublishAlert
         }
 
         var accounts = await identityService.FindAccountIdsAsync(schoolId, studentIds);
-        if (accounts.Count == 0)
-        {
-            return;
-        }
-
         var language = await SchoolLanguageAsync(context, schoolId, cancellationToken);
         var (subject, body) = HomeworkPublishedMessage.Render(language, assignment.Title, assignment.DueAt);
         var sourceKey = $"homework:{assignment.PublicId:N}";
         foreach (var account in accounts)
         {
-            context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.InApp, subject, body, sourceKey, now));
+            context.OutboxMessages.Add(OutboxMessage.Queue(schoolId, account, OutboxChannel.InApp, subject, body, sourceKey, now, campusId: assignment.CampusId));
+        }
+
+        // Each guardian with academic notices switched on is told once, however many of the class's students they are guardian of.
+        var guardianIds = (await GuardianMessages.GuardianLinksAsync(context, schoolId, studentIds, GuardianMessages.Notice.Academic, cancellationToken))
+            .Select(link => link.GuardianUserDetailsId)
+            .Distinct();
+        foreach (var guardianId in guardianIds)
+        {
+            await GuardianMessages.QueueForGuardianAsync(
+                context, identityService, schoolId, guardianId, subject, body, sourceKey, now, cancellationToken, assignment.CampusId);
         }
     }
 
