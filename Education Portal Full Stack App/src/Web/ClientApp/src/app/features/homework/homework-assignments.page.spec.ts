@@ -69,6 +69,30 @@ describe('HomeworkAssignmentsPage', () => {
     asked.forEach((request) => request.flush(new Blob([JSON.stringify([])], { type: 'application/json' })));
   });
 
+  it('opens the homework just published, so its worksheet can be attached at once', async () => {
+    const ctx = await render();
+    ctx.host.form.patchValue({ courseId: COURSE, title: 'Read chapter 3', instructions: '', dueAt: tomorrowLocal, submissionMode: AssignmentSubmissionMode.DigitalUpload, maxMarks: 10 });
+    ctx.fixture.detectChanges();
+    ctx.fixture.componentInstance['publish']();
+    ctx.fixture.detectChanges();
+    ctx.http.expectOne((r) => r.url === `/api/Assignments?courseId=${COURSE}`).flush(blob([]));
+    ctx.http.expectOne((r) => r.method === 'POST' && r.url === '/api/Assignments').flush(blob(HOMEWORK));
+    await vi.waitFor(() => expect((ctx.fixture.componentInstance as unknown as { busy(): boolean }).busy()).toBe(false));
+    const published = {
+      id: HOMEWORK, courseId: COURSE, campusId: CAMPUS, title: 'Read chapter 3', instructions: undefined, publishedAt: new Date(), dueAt: tomorrowLocal,
+      submissionMode: AssignmentSubmissionMode.DigitalUpload, maxMarks: 10, submittedCount: 0, rosterCount: 0, isClosed: false, courseName: 'Math',
+      classLevel: 'Class1', sectionNames: 'A', campusName: 'Main campus', teacherName: 'Sara Teacher',
+    };
+    ctx.http.match((r) => r.url === `/api/Assignments?courseId=${COURSE}`).forEach((request) => request.flush(blob([published])));
+
+    const page = ctx.fixture.componentInstance as unknown as { graded(): AssignmentDto | null };
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(page.graded()?.id).toBe(HOMEWORK);
+    });
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments/')).forEach((request) => request.flush(blob([])));
+  });
+
   it('lists the homework already published to the chosen course', async () => {
     const ctx = await render();
     ctx.host.form.patchValue({ courseId: COURSE });

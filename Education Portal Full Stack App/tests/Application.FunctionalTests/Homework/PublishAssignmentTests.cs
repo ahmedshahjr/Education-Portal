@@ -1,9 +1,12 @@
+using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.FunctionalTests.StudentPortal;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Commands.UpdateAssignment;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Homework.Queries.GetAssignments;
+using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -134,6 +137,57 @@ public class PublishAssignmentTests : TestBase
         }));
         refused.ModuleCode.ShouldBe(ModuleCode.Lms);
     }
+
+    [Test]
+    public async Task ShouldQueueAnInAppAlertForEachStudentAccountOfTheClassWhenPublished()
+    {
+        var setUp = await SetUpCourseAsync("Homework Alert", "homework-alert.localhost");
+        var student = await TestApp.SendAsync<Guid>(StudentAdmission("Ali", "Khan"));
+        var offeringId = await ClassOfferingPublicIdAsync(setUp.School.Id);
+        await TestApp.SendAsync(new EnrolStudentCommand { StudentId = student, ClassOfferingId = offeringId });
+        var accountId = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "homework-alert.localhost", "ali", student);
+        await TestApp.RunAsUserAsync(setUp.School.Id, "publisher@homework-alert.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+
+        var id = await TestApp.SendAsync<Guid>(PublishCommand(setUp, dueAt: Published.AddDays(3)));
+
+        var message = (await OutboxMessagesForAsync(setUp.School.Id, id)).ShouldHaveSingleItem();
+        message.RecipientAccountId.ShouldBe(accountId);
+        message.Channel.ShouldBe(OutboxChannel.InApp);
+        message.Subject.ShouldNotBeNull().ShouldContain("Fractions worksheet");
+        message.Body.ShouldNotBeNull().ShouldContain("Fractions worksheet");
+        message.Body.ShouldNotBeNull().ShouldNotContain("Ali");
+    }
+
+    private static async Task<Guid> ClassOfferingPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.ClassOfferings.Where(o => o.SchoolId == schoolId).Select(o => o.PublicId).FirstAsync();
+    }
+
+    private static async Task<List<OutboxMessage>> OutboxMessagesForAsync(int schoolId, Guid assignmentId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.OutboxMessages.Where(m => m.SchoolId == schoolId && m.SourceKey == $"homework:{assignmentId:N}").ToListAsync();
+    }
+
+    private static CreateStudentAdmissionCommand StudentAdmission(string firstName, string lastName) => new()
+    {
+        FirstName = firstName,
+        LastName = lastName,
+        DateOfBirth = new DateOnly(2015, 4, 1),
+        Gender = Gender.Female,
+        FatherName = "Test Father",
+        Nationality = "Pakistani",
+        Address = "1 Test Road",
+        City = "Lahore",
+        ClassApplied = "Class 1",
+        GuardianPhone = "+15555550100",
+        AdmissionDate = DateOnly.FromDateTime(DateTime.UtcNow),
+    };
 
     private static PublishAssignmentCommand PublishCommand(CourseSetUp setUp, DateTimeOffset dueAt) => new()
     {
