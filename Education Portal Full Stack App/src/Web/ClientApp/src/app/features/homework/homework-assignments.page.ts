@@ -394,15 +394,26 @@ export class HomeworkAssignmentsPage {
     this.busy.set(true);
     this.formError.set(null);
     this.assignments.publishAssignment(buildPublishCommand({ ...value, campusId }, new Date())).subscribe({
-      next: () => {
+      next: (id) => {
         this.busy.set(false);
         this.toast.success($localize`:@@homework.published:Homework published.`);
         this.form.patchValue({ title: '', instructions: '', dueAt: '', maxMarks: null });
         this.loadList(value.courseId);
+        this.openPublished(value.courseId, id);
       },
       error: (error: unknown) => {
         this.busy.set(false);
         this.formError.set(problemMessages(error)[0]);
+      },
+    });
+  }
+
+  /** Opens the homework just published, so the teacher can attach worksheets to it straight away (EDP-61). */
+  private openPublished(courseId: string, assignmentId: string): void {
+    this.assignments.getAssignments(courseId).subscribe({
+      next: (rows) => {
+        const published = rows.find((row) => row.id === assignmentId);
+        if (published) this.openGrading(published);
       },
     });
   }

@@ -84,6 +84,8 @@ public class PublishAssignmentCommandHandler
         var assignment = Assignment.Create(
             _tenant.SchoolId, courseId, campusId, request.Title, request.Instructions, request.PublishedAt, request.DueAt, request.SubmissionMode, request.MaxMarks);
         _context.Assignments.Add(assignment);
+        var classOfferingId = await _context.Courses.Where(c => c.Id == courseId).Select(c => c.ClassOfferingId).SingleAsync(cancellationToken);
+        await HomeworkPublishAlert.QueueAsync(_context, _identityService, _tenant.SchoolId, classOfferingId, assignment, _time.GetUtcNow(), cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
         return assignment.PublicId;
