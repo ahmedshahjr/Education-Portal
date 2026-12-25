@@ -28,15 +28,12 @@
         />
       } @else {
         @if (selectedSummary(); as household) {
-          <section class="mm-my-children__household" aria-label="Household" i18n-aria-label="@@myChildren.householdLabel">
-            <strong>{{ household.firstName }}{{ household.lastName ? ' ' + household.lastName : '' }}</strong>
-            @if (household.classLevel) {
-              <span class="mm-my-children__meta">{{ levelLabel(household.classLevel) }}</span>
-            }
-            @if (household.campusName) {
-              <span class="mm-my-children__meta" i18n="@@myChildren.householdCampus">Campus {{ household.campusName }}</span>
-            }
-          </section>
+          <app-household-header
+            [firstName]="household.firstName"
+            [lastName]="household.lastName"
+            [classLabel]="household.classLevel ? levelLabel(household.classLevel) : null"
+            [campusName]="household.campusName"
+          />
         }
         <mat-form-field appearance="outline" class="mm-my-children__switcher">
           <mat-label i18n="@@myChildren.childLabel">Child</mat-label>
