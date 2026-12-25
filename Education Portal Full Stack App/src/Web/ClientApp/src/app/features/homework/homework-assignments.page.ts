@@ -419,5 +419,5 @@ export class HomeworkAssignmentsPage {
 function worksheetProblemMessage(problem: HomeworkFileProblem): string {
   return problem === 'too-large'
     ? $localize`:@@homework.worksheetTooLarge:The file is larger than 10 MB.`
-    : $localize`:@@homework.worksheetType:Attach a PDF, Word (.docx), PNG, JPEG or WebP file.`;
+    : $localize`:@@homework.worksheetType:Attach a PDF, PNG, JPEG or WebP file.`;
 }

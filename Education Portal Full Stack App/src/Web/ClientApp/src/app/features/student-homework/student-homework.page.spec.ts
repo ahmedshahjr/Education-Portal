@@ -105,33 +105,22 @@ describe('StudentHomeworkPage', () => {
     expect(http.match((request) => request.method === 'POST')).toEqual([]);
   });
 
-  it('refuses a file that is not a PDF, Word, PNG, JPEG or WebP before sending anything', async () => {
+  it('refuses a file that is not a PDF, PNG, JPEG or WebP before sending anything', async () => {
     const { fixture, http } = await openDigitalHomework();
 
     await chooseFile(fixture, new File(['MZ fake program'], 'virus.exe', { type: 'application/octet-stream' }));
 
-    await expectScreenToShow(fixture, 'Upload a PDF, Word (.docx), PNG, JPEG or WebP file.');
+    await expectScreenToShow(fixture, 'Upload a PDF, PNG, JPEG or WebP file.');
     expect(http.match((request) => request.method === 'POST')).toEqual([]);
   });
 
-  it('refuses a zip archive that is not a Word document before sending anything', async () => {
+  it('refuses a Word document, even when it is a valid zip archive', async () => {
     const { fixture, http } = await openDigitalHomework();
-
-    await chooseFile(fixture, new File([zipWithEntry('notes.txt')], 'archive.docx', { type: WORD_TYPE }));
-
-    await expectScreenToShow(fixture, 'Upload a PDF, Word (.docx), PNG, JPEG or WebP file.');
-    expect(http.match((request) => request.method === 'POST')).toEqual([]);
-  });
-
-  it('uploads a Word document as a form to the assignment', async () => {
-    const { fixture, http, assignmentId } = await openDigitalHomework();
 
     await chooseFile(fixture, new File([zipWithEntry('word/document.xml')], 'essay.docx', { type: WORD_TYPE }));
 
-    const upload = http.expectOne(`/api/StudentPortal/me/homework/${assignmentId}/file`);
-    expect(upload.request.method).toBe('POST');
-    upload.flush(null);
-    http.match(`/api/StudentPortal/me/homework/${assignmentId}/files`).forEach((request) => request.flush(jsonBody([])));
+    await expectScreenToShow(fixture, 'Upload a PDF, PNG, JPEG or WebP file.');
+    expect(http.match((request) => request.method === 'POST')).toEqual([]);
   });
 
   it('uploads a PDF as a form to the assignment and reloads the list', async () => {

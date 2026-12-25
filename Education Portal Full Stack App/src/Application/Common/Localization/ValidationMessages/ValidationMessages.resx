@@ -1022,7 +1022,7 @@
     <value>The file is larger than 10 MB.</value>
   </data>
   <data name="HomeworkFileType" xml:space="preserve">
-    <value>The file must be a PDF, Word (.docx), PNG, JPEG or WebP.</value>
+    <value>The file must be a PDF, PNG, JPEG or WebP.</value>
   </data>
   <data name="HomeworkFileInfected" xml:space="preserve">
     <value>The file did not pass the malware check, so it was not stored.</value>

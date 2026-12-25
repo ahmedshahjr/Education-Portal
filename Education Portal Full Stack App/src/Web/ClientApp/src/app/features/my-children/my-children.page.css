@@ -1,3 +1,8 @@
+.mm-my-children__meta {
+  font-weight: 400;
+  color: var(--mm-text-muted, inherit);
+}
+
 .mm-my-children__switcher {
   width: 100%;
   max-width: 24rem;
@@ -21,11 +26,6 @@
   padding-block: var(--mm-space-2);
   border-bottom: 1px solid var(--mm-border-color);
   font-weight: 600;
-}
-
-.mm-my-children__meta {
-  font-weight: 400;
-  color: var(--mm-text-muted, inherit);
 }
 
 .mm-my-children__heading {
@@ -103,10 +103,3 @@
   border-radius: 0.5rem;
 }
 
-.mm-my-children__household {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 16px;
-  margin-block-end: 16px;
-}

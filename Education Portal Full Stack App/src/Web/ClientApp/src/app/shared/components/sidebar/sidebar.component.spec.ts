@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router, Routes } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BrandingService } from '../../../core/branding/branding.service';
@@ -34,10 +34,10 @@ const routeOf = navRouteOf;
  * Signs in through the real AuthService, then loads the real modules and rights, answering each request over
  * HttpTestingController, and renders the real sidebar.
  */
-async function renderSidebar(options: { administrator: boolean; master: boolean; modules: string[]; rights?: { module: string; rights: { right: string; campusIds?: string[] }[] }[] }) {
+async function renderSidebar(options: { administrator: boolean; master: boolean; modules: string[]; rights?: { module: string; rights: { right: string; campusIds?: string[] }[] }[]; routes?: Routes; openGroups?: boolean }) {
   TestBed.configureTestingModule({
     imports: [SidebarComponent],
-    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+    providers: [provideRouter(options.routes ?? []), provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
   });
   const http = TestBed.inject(HttpTestingController);
   const auth = TestBed.inject(AuthService);
@@ -52,8 +52,10 @@ async function renderSidebar(options: { administrator: boolean; master: boolean;
   fixture.detectChanges();
   const element = fixture.nativeElement as HTMLElement;
   // Groups start collapsed (EDP-97); open them all so every visible link is in the DOM for these checks.
-  element.querySelectorAll<HTMLButtonElement>('button.mm-nav-item--parent').forEach((button) => button.click());
-  fixture.detectChanges();
+  if (options.openGroups !== false) {
+    element.querySelectorAll<HTMLButtonElement>('button.mm-nav-item--parent').forEach((button) => button.click());
+    fixture.detectChanges();
+  }
   const hrefs = () => [...element.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'));
   return { fixture, element, hrefs };
 }
@@ -235,5 +237,36 @@ describe('SidebarComponent groups the menu by business area (EDP-7, integration)
     expect(headings).toContain('Finance');
     expect(headings).not.toContain('Academics');
     expect(headings).not.toContain('Master portal');
+  });
+
+  it('opens the submenu that holds the current page on navigation, and leaves the other submenus as they were (EDP-98)', async () => {
+    const { fixture, element } = await renderSidebar({
+      administrator: false,
+      master: false,
+      modules: [MODULE_CODES.fees, MODULE_CODES.exams],
+      rights: [
+        { module: MODULE_CODES.fees, rights: [{ right: AccessRight.View }] },
+        { module: MODULE_CODES.exams, rights: [{ right: AccessRight.View }] },
+      ],
+      routes: [{ path: 'fees/invoices', children: [] }, { path: 'exams', children: [] }],
+      openGroups: false,
+    });
+    const router = TestBed.inject(Router);
+    const feeLink = () => element.querySelector(`a[href="${routeOf('fee-invoices')}"]`);
+    const examLink = () => element.querySelector(`a[href="${routeOf('exams')}"]`);
+    expect(feeLink()).toBeNull();
+    expect(examLink()).toBeNull();
+
+    await router.navigateByUrl('/fees/invoices');
+    await tick();
+    fixture.detectChanges();
+    expect(feeLink()).not.toBeNull();
+    expect(examLink()).toBeNull();
+
+    await router.navigateByUrl('/exams');
+    await tick();
+    fixture.detectChanges();
+    expect(examLink()).not.toBeNull();
+    expect(feeLink()).not.toBeNull();
   });
 });
