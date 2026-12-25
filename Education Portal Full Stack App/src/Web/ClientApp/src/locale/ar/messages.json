@@ -3935,7 +3935,10 @@
     "studentDashboard.attendanceEmpty": "لم يُسجَّل حضور بعد.",
     "studentDashboard.resultsHeading": "النتائج المنشورة",
     "studentTimetable.gridHeading": "جدول الأسبوع",
-    "studentTimetable.gridTime": "الوقت"
+    "studentTimetable.gridTime": "الوقت",
+    "notFound.title": "الصفحة غير موجودة",
+    "notFound.message": "العنوان الذي فتحته لا يطابق أي صفحة في البوابة. تحقق من العنوان، أو عد إلى الصفحة الرئيسية.",
+    "notFound.home": "انتقل إلى الصفحة الرئيسية"
   },
   "mySelfService.attendance.heading": "حضوري، آخر 30 يومًا",
   "mySelfService.attendance.empty": "لا يوجد سجل حضور لك خلال آخر 30 يومًا.",

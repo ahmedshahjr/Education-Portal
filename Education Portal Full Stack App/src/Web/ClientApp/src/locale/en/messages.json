@@ -3951,7 +3951,10 @@
     "studentDashboard.attendanceEmpty": "No attendance recorded yet.",
     "studentDashboard.resultsHeading": "Published results",
     "studentTimetable.gridHeading": "Week timetable",
-    "studentTimetable.gridTime": "Time"
+    "studentTimetable.gridTime": "Time",
+    "notFound.title": "Page not found",
+    "notFound.message": "The address you opened does not match a page in the portal. Check the address, or go back to your home page.",
+    "notFound.home": "Go to my home"
   },
   "mySelfService.attendance.heading": "My attendance, last 30 days",
   "mySelfService.attendance.empty": "No attendance is recorded for you in the last 30 days.",

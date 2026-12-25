@@ -3935,7 +3935,10 @@
     "studentDashboard.attendanceEmpty": "ابھی تک حاضری درج نہیں ہوئی۔",
     "studentDashboard.resultsHeading": "شائع شدہ نتائج",
     "studentTimetable.gridHeading": "ہفتہ وار ٹائم ٹیبل",
-    "studentTimetable.gridTime": "وقت"
+    "studentTimetable.gridTime": "وقت",
+    "notFound.title": "صفحہ نہیں ملا",
+    "notFound.message": "آپ نے جو پتہ کھولا وہ پورٹل کے کسی صفحے سے مطابقت نہیں رکھتا۔ پتہ چیک کریں، یا اپنے ہوم صفحے پر واپس جائیں۔",
+    "notFound.home": "میرے ہوم پر جائیں"
   },
   "mySelfService.attendance.heading": "میری حاضری، گزشتہ 30 دن",
   "mySelfService.attendance.empty": "گزشتہ 30 دنوں میں آپ کی کوئی حاضری درج نہیں ہے۔",
