@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,6 +12,9 @@ public class ClubConfiguration : IEntityTypeConfiguration<Club>
         builder.Property(c => c.Description).HasMaxLength(Club.DescriptionMaxLength);
         builder.Property(c => c.SeatCapacity).IsRequired();
         builder.Property(c => c.RosterVersion).IsConcurrencyToken();
+        builder.Property(c => c.Schedule).HasMaxLength(Club.ScheduleMaxLength);
+        builder.Property(c => c.IsActive).IsRequired();
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(c => c.FacultyAdvisorUserDetailsId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Campus>().WithMany().HasForeignKey(c => c.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(c => new { c.SchoolId, c.CampusId, c.Name });
     }

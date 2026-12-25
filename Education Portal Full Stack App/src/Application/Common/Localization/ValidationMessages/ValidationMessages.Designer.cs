@@ -2836,6 +2836,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The faculty advisor must be a staff member of this campus.
+        /// </summary>
+        internal static string ClubAdvisorNotOnCampus {
+            get {
+                return ResourceManager.GetString("ClubAdvisorNotOnCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The club already has more members than this many seats.
+        /// </summary>
+        internal static string ClubSeatsBelowRoster {
+            get {
+                return ResourceManager.GetString("ClubSeatsBelowRoster", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This club is inactive and takes no new members.
         /// </summary>
         internal static string ClubInactive {

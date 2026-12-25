@@ -988,6 +988,12 @@
   <data name="ClubFull" xml:space="preserve">
     <value>اس کلب میں اب کوئی خالی نشست نہیں ہے۔</value>
   </data>
+  <data name="ClubAdvisorNotOnCampus" xml:space="preserve">
+    <value>فیکلٹی ایڈوائزر اس کیمپس کا عملہ رکن ہونا چاہیے۔</value>
+  </data>
+  <data name="ClubSeatsBelowRoster" xml:space="preserve">
+    <value>اس کلب کے ارکان کی تعداد اتنی نشستوں سے زیادہ ہے۔</value>
+  </data>
   <data name="ClubInactive" xml:space="preserve">
     <value>یہ کلب غیر فعال ہے اور نئے ارکان نہیں لیتا۔</value>
   </data>

@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EducationPortal.Domain.Constants;
@@ -112,6 +112,67 @@ public class ClubsTests : TestBase
         (await admin.PostAsync("/api/Clubs", Club("Zero", campus, seatCapacity: 0))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await admin.PostAsync("/api/Clubs", Club("Huge", campus, seatCapacity: 1001))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
+
+    [Test]
+    public async Task ShouldKeepTheRosterWithinSeatsAndLetAnInactiveClubTakeNoNewMembers()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+        var first = await CreateStudentAsync(admin, "Ali", "Khan");
+        var second = await CreateStudentAsync(admin, "Sara", "Khan");
+        var third = await CreateStudentAsync(admin, "Omar", "Khan");
+        foreach (var student in new[] { first, second, third })
+        {
+            (await admin.PutAsync($"/api/UserDetails/{student}/campuses", new { campusIds = new[] { campus } })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        var club = await CreateAsync(admin, "/api/Clubs", Club("Music", campus, seatCapacity: 3));
+        (await admin.PostAsync($"/api/Clubs/{club}/members", new { studentId = first })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PostAsync($"/api/Clubs/{club}/members", new { studentId = second })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // Seats may not fall below the two members on the roster.
+        (await admin.PutAsync($"/api/Clubs/{club}", UpdatePayload("Music", seatCapacity: 1))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.PutAsync($"/api/Clubs/{club}", UpdatePayload("Music and Art", seatCapacity: 2, category: "Arts"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // An inactive club keeps its roster but takes no new members, and the list can show only the active ones.
+        (await admin.PostAsync($"/api/Clubs/{club}/status", new { isActive = false })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PostAsync($"/api/Clubs/{club}/members", new { studentId = third })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var inactive = await ReadJsonAsync(admin, "/api/Clubs?isActive=false");
+        inactive.EnumerateArray().Single().GetProperty("isActive").GetBoolean().ShouldBeFalse();
+        (await ReadJsonAsync(admin, "/api/Clubs?isActive=true")).GetArrayLength().ShouldBe(0);
+
+        // Reactivated, the club takes the student again once a seat is free (the club has two seats, both taken).
+        (await admin.PostAsync($"/api/Clubs/{club}/status", new { isActive = true })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PostAsync($"/api/Clubs/{club}/members", new { studentId = third })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.DeleteAsync($"/api/Clubs/{club}/members/{second}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PostAsync($"/api/Clubs/{club}/members", new { studentId = third })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await ReadJsonAsync(admin, $"/api/Clubs/{club}")).GetProperty("club").GetProperty("members").GetInt32().ShouldBe(2);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnAdvisorWhoIsNotOnTheClubsCampus()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+        var teacher = await CreateStudentAsync(admin, "Hina", "Malik");
+
+        // The teacher is not assigned to the campus, so the club refuses the advisor.
+        (await admin.PostAsync("/api/Clubs", new
+        {
+            campusId = campus,
+            name = "Garden",
+            seatCapacity = 10,
+            category = "Service",
+            facultyAdvisorId = teacher,
+        })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    private static object UpdatePayload(string name, int seatCapacity, string category = "Other") =>
+        new { name, description = (string?)null, category, schedule = "Thursdays 3pm", seatCapacity, facultyAdvisorId = (Guid?)null };
 
     [Test]
     public async Task ShouldNeverLetAnotherSchoolReadOrChangeClubs()

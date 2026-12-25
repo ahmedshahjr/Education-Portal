@@ -988,6 +988,12 @@
   <data name="ClubFull" xml:space="preserve">
     <value>لم يعد في هذا النادي مقاعد شاغرة.</value>
   </data>
+  <data name="ClubAdvisorNotOnCampus" xml:space="preserve">
+    <value>يجب أن يكون المشرف الأكاديمي عضوًا في موظفي هذا الفرع.</value>
+  </data>
+  <data name="ClubSeatsBelowRoster" xml:space="preserve">
+    <value>يتجاوز عدد أعضاء النادي هذا العدد من المقاعد.</value>
+  </data>
   <data name="ClubInactive" xml:space="preserve">
     <value>هذا النادي غير نشط ولا يقبل أعضاء جددًا.</value>
   </data>

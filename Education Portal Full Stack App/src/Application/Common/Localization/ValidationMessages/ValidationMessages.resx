@@ -988,6 +988,12 @@
   <data name="ClubFull" xml:space="preserve">
     <value>This club has no free seats left.</value>
   </data>
+  <data name="ClubAdvisorNotOnCampus" xml:space="preserve">
+    <value>The faculty advisor must be a staff member of this campus.</value>
+  </data>
+  <data name="ClubSeatsBelowRoster" xml:space="preserve">
+    <value>The club already has more members than this many seats.</value>
+  </data>
   <data name="ClubInactive" xml:space="preserve">
     <value>This club is inactive and takes no new members.</value>
   </data>

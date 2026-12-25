@@ -1,4 +1,5 @@
-using EducationPortal.Domain.Common;
+﻿using EducationPortal.Domain.Common;
+using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Domain.Entities;
 
@@ -10,6 +11,7 @@ public class Club : BaseAuditableEntity, ITenantOwned
 {
     public const int NameMaxLength = 200;
     public const int DescriptionMaxLength = 2000;
+    public const int ScheduleMaxLength = 200;
 
     /// <summary>The fewest seats a club can have (EDP-62). A hard limit: an advisor cannot override it.</summary>
     public const int SeatCapacityMin = 1;
@@ -22,16 +24,26 @@ public class Club : BaseAuditableEntity, ITenantOwned
         // For EF Core.
     }
 
-    private Club(int schoolId, int campusId, string name, string? description, int seatCapacity)
+    private Club(int schoolId, int campusId, string name, string? description, int seatCapacity, ClubCategory category, string? schedule)
     {
         SchoolId = schoolId;
         CampusId = campusId;
         Name = name;
         Description = description;
         SeatCapacity = seatCapacity;
+        Category = category;
+        Schedule = schedule;
+        IsActive = true;
     }
 
-    public static Club Create(int schoolId, int campusId, string name, string? description, int seatCapacity)
+    public static Club Create(
+        int schoolId,
+        int campusId,
+        string name,
+        string? description,
+        int seatCapacity,
+        ClubCategory category = ClubCategory.Other,
+        string? schedule = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -53,8 +65,54 @@ public class Club : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfLessThan(seatCapacity, SeatCapacityMin, nameof(seatCapacity));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(seatCapacity, SeatCapacityMax, nameof(seatCapacity));
 
-        return new Club(schoolId, campusId, trimmedName, trimmedDescription, seatCapacity);
+        var trimmedSchedule = string.IsNullOrWhiteSpace(schedule) ? null : schedule.Trim();
+        if (trimmedSchedule is not null)
+        {
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmedSchedule.Length, ScheduleMaxLength, nameof(schedule));
+        }
+
+        if (!Enum.IsDefined(category))
+        {
+            throw new ArgumentOutOfRangeException(nameof(category));
+        }
+
+        return new Club(schoolId, campusId, trimmedName, trimmedDescription, seatCapacity, category, trimmedSchedule);
     }
+
+    /// <summary>
+    /// Changes the club's details. The seat count may not fall below the members already on the roster (a hard limit, EDP-62).
+    /// </summary>
+    public void Update(string name, string? description, ClubCategory category, string? schedule, int seatCapacity, int currentMembers)
+    {
+        var updated = Create(SchoolId, CampusId, name, description, seatCapacity, category, schedule);
+        ArgumentOutOfRangeException.ThrowIfLessThan(seatCapacity, currentMembers, nameof(seatCapacity));
+
+        Name = updated.Name;
+        Description = updated.Description;
+        Category = updated.Category;
+        Schedule = updated.Schedule;
+        SeatCapacity = updated.SeatCapacity;
+    }
+
+    /// <summary>Makes the club inactive. A club with history is never deleted (EDP-62).</summary>
+    public void Deactivate() => IsActive = false;
+
+    /// <summary>Makes an inactive club active again.</summary>
+    public void Activate() => IsActive = true;
+
+    /// <summary>Whether the club takes new members. An inactive club refuses joins (EDP-62).</summary>
+    public bool AcceptsMembers => IsActive;
+
+    /// <summary>The staff member who advises the club, on the club's campus (EDP-62). Optional.</summary>
+    public int? FacultyAdvisorUserDetailsId { get; private set; }
+
+    public void AssignAdvisor(int? userDetailsId) => FacultyAdvisorUserDetailsId = userDetailsId;
+
+    public ClubCategory Category { get; private set; }
+
+    public string? Schedule { get; private set; }
+
+    public bool IsActive { get; private set; }
 
     /// <summary>Whether one more student fits, given the members already on the roster (EDP-62).</summary>
     public bool HasRoomFor(int currentMembers) => currentMembers < SeatCapacity;

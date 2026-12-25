@@ -1,4 +1,4 @@
-using EducationPortal.Application.Clubs.Common;
+﻿using EducationPortal.Application.Clubs.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -58,6 +58,10 @@ public class AddClubMemberCommandHandler
         var club = await _context.Clubs.FirstOrDefaultAsync(c => c.SchoolId == schoolId && c.PublicId == request.ClubId, cancellationToken);
         Guard.Against.NotFound(request.ClubId, club);
         await _campusAccess.EnsureCampusAsync(club.CampusId, ModuleCode.AcademicSetup, AccessRight.Edit, cancellationToken);
+        if (!club.AcceptsMembers)
+        {
+            throw ClubRules.Invalid("ClubId", ValidationMessages.ClubInactive);
+        }
 
         // The student is named by the person's public id, the id the student directory returns.
         var student = await _context.StudentProfiles.FirstOrDefaultAsync(s => s.SchoolId == schoolId && s.UserDetails.PublicId == request.StudentId, cancellationToken);
