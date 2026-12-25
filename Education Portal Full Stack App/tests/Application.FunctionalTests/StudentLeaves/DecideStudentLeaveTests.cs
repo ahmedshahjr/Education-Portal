@@ -74,8 +74,8 @@ public class DecideStudentLeaveTests : TestBase
         var (setUp, leaveId) = await ApplyLeaveAsync("Leave Twice", "leave-twice.localhost");
         await TestApp.SendAsync(new DecideStudentLeaveCommand { LeaveId = leaveId, Approve = true });
 
-        await Should.ThrowAsync<InvalidOperationException>(() =>
-            TestApp.SendAsync(new DecideStudentLeaveCommand { LeaveId = leaveId, Approve = false }));
+        (await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync(new DecideStudentLeaveCommand { LeaveId = leaveId, Approve = false }))).Errors.ShouldContainKey("Status");
 
         (await ReadSingleAsync(setUp.AliId)).Status.ShouldBe(LeaveStatus.Approved);
     }

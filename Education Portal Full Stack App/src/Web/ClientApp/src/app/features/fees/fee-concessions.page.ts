@@ -210,7 +210,7 @@ export class FeeConcessionsPage {
     }
 
     this.loadError.set(null);
-    this.students.getDirectory(undefined, campus).subscribe({
+    this.students.getDirectory(undefined, campus, undefined, undefined, undefined).subscribe({
       next: (list) => this.studentOptions.set(list),
       error: () => this.studentOptions.set([]),
     });

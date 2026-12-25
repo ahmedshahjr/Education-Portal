@@ -78,6 +78,7 @@ public class RecordStaffTimesCommandHandler
         if (request.CheckInTime is { } checkIn)
         {
             attendance.RecordCheckIn(checkIn);
+            await MarkLateIfPastShiftStartAsync(attendance, checkIn, cancellationToken);
         }
 
         if (request.CheckOutTime is { } checkOut)
@@ -86,5 +87,28 @@ public class RecordStaffTimesCommandHandler
         }
 
         await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// A check-in after the start of the person's shift on the campus is late. Nothing is marked when the campus has no hours
+    /// set for that shift, or the person has no shift on their staff profile (EDP-56).
+    /// </summary>
+    private async Task MarkLateIfPastShiftStartAsync(StaffAttendance attendance, TimeOnly checkIn, CancellationToken cancellationToken)
+    {
+        var shift = await _context.StaffProfiles
+            .Where(p => p.CampusId == attendance.CampusId && p.UserDetailsId == attendance.UserDetailsId)
+            .Select(p => p.ShiftRoster)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (shift is not { } roster)
+        {
+            return;
+        }
+
+        var hours = await _context.StaffShiftHours
+            .FirstOrDefaultAsync(h => h.CampusId == attendance.CampusId && h.Shift == roster, cancellationToken);
+        if (hours is not null && hours.IsLate(checkIn))
+        {
+            attendance.MarkLateFromCheckIn();
+        }
     }
 }

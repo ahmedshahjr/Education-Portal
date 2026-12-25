@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Domain.Leave;
@@ -66,62 +67,12 @@ public class ApplyLeaveCommandHandler
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.Create, cancellationToken);
         var staffId = await _context.UserDetails.Where(u => u.SchoolId == schoolId).ResolveIdAsync(request.StaffId, cancellationToken);
 
-        var overlaps = await _context.LeaveApplications.AnyAsync(
-            l => l.UserDetailsId == staffId
-                && l.Status != LeaveStatus.Rejected
-                && l.StartDate <= request.EndDate
-                && l.EndDate >= request.StartDate,
-            cancellationToken);
-        if (overlaps)
-        {
-            throw new InvalidOperationException("This staff member already has leave that overlaps these days.");
-        }
-
-        var weekendDays = await CountryWeekendDaysAsync(schoolId, cancellationToken);
-        var holidays = await HolidayDaysAsync(campusId, request.StartDate, request.EndDate, cancellationToken);
-        var billableDays = LeaveDayCounter.Count(request.StartDate, request.EndDate, weekendDays, holidays);
-        if (billableDays == 0)
-        {
-            throw new ArgumentException("The leave covers no working day, so there is nothing to apply for.");
-        }
+        await LeaveRequestRules.EnsureNoOverlapAsync(_context, staffId, request.StartDate, request.EndDate, cancellationToken);
+        var billableDays = await LeaveRequestRules.CountBillableDaysAsync(_context, schoolId, campusId, request.StartDate, request.EndDate, cancellationToken);
 
         var leave = LeaveApplication.Apply(schoolId, campusId, staffId, request.Type, request.StartDate, request.EndDate, billableDays, request.Reason);
         _context.LeaveApplications.Add(leave);
         await _context.SaveChangesAsync(cancellationToken);
         return leave.PublicId;
-    }
-
-    private async Task<IReadOnlyCollection<DayOfWeek>> CountryWeekendDaysAsync(int schoolId, CancellationToken cancellationToken)
-    {
-        // A school without a country has no weekend in the rules, so every calendar day counts as a working day.
-        var countryId = await _context.Schools.Where(s => s.Id == schoolId).Select(s => s.CountryId).FirstOrDefaultAsync(cancellationToken);
-        if (countryId is null)
-        {
-            return [];
-        }
-
-        var country = await _context.Countries.AsNoTracking().FirstOrDefaultAsync(c => c.Id == countryId, cancellationToken);
-        return country?.WeekendDays ?? [];
-    }
-
-    private async Task<HashSet<DateOnly>> HolidayDaysAsync(int campusId, DateOnly start, DateOnly end, CancellationToken cancellationToken)
-    {
-        // A tentative holiday may still move, so it does not reduce the leave days.
-        var ranges = await _context.Holidays
-            .AsNoTracking()
-            .Where(h => h.CampusId == campusId && !h.IsTentative && h.StartDate <= end && h.EndDate >= start)
-            .Select(h => new { h.StartDate, h.EndDate })
-            .ToListAsync(cancellationToken);
-
-        var days = new HashSet<DateOnly>();
-        foreach (var range in ranges)
-        {
-            for (var day = range.StartDate; day <= range.EndDate; day = day.AddDays(1))
-            {
-                days.Add(day);
-            }
-        }
-
-        return days;
     }
 }

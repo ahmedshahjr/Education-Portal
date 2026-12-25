@@ -19,6 +19,18 @@ public record GetLeaveApplicationsQuery
 
     /// <summary>Only applications in this state, or every state when <c>null</c>.</summary>
     public LeaveStatus? Status { get; init; }
+
+    /// <summary>Only leave of this type, or every type when <c>null</c>.</summary>
+    public LeaveType? Type { get; init; }
+
+    /// <summary>Only staff of this track, or every track when <c>null</c>.</summary>
+    public StaffTrack? Track { get; init; }
+
+    /// <summary>Only leave that overlaps this date or later, when set.</summary>
+    public DateOnly? From { get; init; }
+
+    /// <summary>Only leave that starts this date or earlier, when set.</summary>
+    public DateOnly? To { get; init; }
 }
 
 public class GetLeaveApplicationsQueryHandler
@@ -42,7 +54,12 @@ public class GetLeaveApplicationsQueryHandler
 
         var rows = await _context.LeaveApplications
             .AsNoTracking()
-            .Where(l => l.CampusId == campusId && (request.Status == null || l.Status == request.Status))
+            .Where(l => l.CampusId == campusId
+                && (request.Status == null || l.Status == request.Status)
+                && (request.Type == null || l.Type == request.Type)
+                && (request.From == null || l.EndDate >= request.From)
+                && (request.To == null || l.StartDate <= request.To)
+                && (request.Track == null || _context.StaffProfiles.Any(p => p.UserDetailsId == l.UserDetailsId && p.Track == request.Track)))
             .OrderByDescending(l => l.StartDate)
             .Select(l => new
             {
@@ -55,6 +72,8 @@ public class GetLeaveApplicationsQueryHandler
                 l.Reason,
                 l.Status,
                 l.DecisionRemarks,
+                l.UnpaidDays,
+                Track = _context.StaffProfiles.Where(p => p.UserDetailsId == l.UserDetailsId).Select(p => (StaffTrack?)p.Track).FirstOrDefault(),
             })
             .ToListAsync(cancellationToken);
 
@@ -79,7 +98,9 @@ public class GetLeaveApplicationsQueryHandler
                 r.BillableDays,
                 r.Reason,
                 r.Status,
-                r.DecisionRemarks);
+                r.DecisionRemarks,
+                r.Track,
+                r.Type == LeaveType.Unpaid ? r.BillableDays : r.UnpaidDays);
         }).ToList();
     }
 }

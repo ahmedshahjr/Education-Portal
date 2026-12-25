@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data.Lookups;
 using EducationPortal.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -60,8 +60,10 @@ public static class DatabaseSchemas
         [typeof(RouteDelay)] = Transport,
         [typeof(StudentBoardingEvent)] = Transport,
         [typeof(HostelBuilding)] = Hostel,
+        [typeof(HostelOutPass)] = Hostel,
         [typeof(HostelRoom)] = Hostel,
         [typeof(HostelBedAllocation)] = Hostel,
+        [typeof(HostelRollCallEntry)] = Hostel,
         [typeof(HostelBuildingWarden)] = Hostel,
         [typeof(ClubMembership)] = Academics,
         [typeof(HomeroomAssignment)] = Academics,
@@ -168,6 +170,7 @@ public static class DatabaseSchemas
         [typeof(Assignment)] = Lms,
         [typeof(AssignmentSubmission)] = Lms,
         [typeof(AssignmentSubmissionFile)] = Lms,
+        [typeof(AssignmentWorksheet)] = Lms,
         [typeof(AttendanceRegister)] = Attendance,
         [typeof(ExamTerm)] = Exams,
         [typeof(ExamPaper)] = Exams,

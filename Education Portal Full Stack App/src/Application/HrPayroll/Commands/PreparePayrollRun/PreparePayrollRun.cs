@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
+using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -100,6 +101,22 @@ public class PreparePayrollRunCommandHandler
                 && l.EndDate >= month)
             .Select(l => new PayrollRun.UnpaidLeaveSpell(l.UserDetailsId, l.StartDate, l.EndDate))
             .ToListAsync(cancellationToken);
+
+        // Days of an approved paid-type leave beyond the staff member's balance are unpaid too (EDP-59): the tail of the leave.
+        var partlyUnpaid = await _context.LeaveApplications
+            .AsNoTracking()
+            .Where(l => l.CampusId == campusId
+                && l.Type != LeaveType.Unpaid
+                && l.UnpaidDays > 0
+                && l.Status == LeaveStatus.Approved
+                && l.StartDate <= monthEnd
+                && l.EndDate >= month)
+            .ToListAsync(cancellationToken);
+        foreach (var leave in partlyUnpaid)
+        {
+            var tailStart = await LeaveUnpaidDays.UnpaidTailStartAsync(_context, leave, cancellationToken);
+            unpaidLeave.Add(new PayrollRun.UnpaidLeaveSpell(leave.UserDetailsId, tailStart, leave.EndDate));
+        }
 
         var run = PayrollRun.Prepare(schoolId, campusId, month, _user.Id ?? string.Empty, staff, loanDues, unpaidLeave, nonWorkingDays, statutoryRates);
         _context.PayrollRuns.Add(run);

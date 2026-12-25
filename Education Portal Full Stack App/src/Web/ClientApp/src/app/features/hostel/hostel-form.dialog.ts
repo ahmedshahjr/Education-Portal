@@ -22,6 +22,7 @@ import {
   genderPolicyText,
   HOSTEL_BED_CAPACITY_MIN,
   HOSTEL_BUILDING_NAME_MAX_LENGTH,
+  HOSTEL_MONTHLY_RATE_MIN,
   HOSTEL_ROOM_NUMBER_MAX_LENGTH,
 } from './hostel.logic';
 
@@ -31,7 +32,7 @@ export interface HostelFormData {
   readonly campusId: string | null;
   readonly buildingId: string | null;
   readonly building: HostelBuildingDto | null;
-  readonly room: Pick<HostelRoomDto, 'id' | 'roomNumber' | 'bedCapacity'> | null;
+  readonly room: Pick<HostelRoomDto, 'id' | 'roomNumber' | 'bedCapacity' | 'monthlyRate'> | null;
 }
 
 /**
@@ -57,13 +58,16 @@ export class HostelFormDialog {
   protected readonly nameMax = HOSTEL_BUILDING_NAME_MAX_LENGTH;
   protected readonly roomNumberMax = HOSTEL_ROOM_NUMBER_MAX_LENGTH;
   protected readonly capacityMin = HOSTEL_BED_CAPACITY_MIN;
+  protected readonly rateMin = HOSTEL_MONTHLY_RATE_MIN;
   protected readonly policyText = genderPolicyText;
 
   protected readonly form = this.formBuilder.nonNullable.group({
     name: [this.data.building?.name ?? '', [Validators.required, Validators.maxLength(HOSTEL_BUILDING_NAME_MAX_LENGTH)]],
     genderPolicy: [this.data.building?.genderPolicy ?? SchoolGenderPolicy.CoEducation, [Validators.required]],
+    monthlyMessRate: [this.data.building?.monthlyMessRate ?? null as number | null, [Validators.min(HOSTEL_MONTHLY_RATE_MIN)]],
     roomNumber: [this.data.room?.roomNumber ?? '', [Validators.required, Validators.maxLength(HOSTEL_ROOM_NUMBER_MAX_LENGTH)]],
     bedCapacity: [this.data.room?.bedCapacity ?? HOSTEL_BED_CAPACITY_MIN, [Validators.required, Validators.min(HOSTEL_BED_CAPACITY_MIN)]],
+    monthlyRate: [this.data.room?.monthlyRate ?? null as number | null, [Validators.min(HOSTEL_MONTHLY_RATE_MIN)]],
   });
 
   constructor() {
@@ -71,9 +75,11 @@ export class HostelFormDialog {
     if (this.isBuilding) {
       this.form.controls.roomNumber.disable();
       this.form.controls.bedCapacity.disable();
+      this.form.controls.monthlyRate.disable();
     } else {
       this.form.controls.name.disable();
       this.form.controls.genderPolicy.disable();
+      this.form.controls.monthlyMessRate.disable();
     }
   }
 
@@ -104,22 +110,22 @@ export class HostelFormDialog {
     });
   }
 
-  private submit(value: { name: string; genderPolicy: SchoolGenderPolicy; roomNumber: string; bedCapacity: number }): Observable<unknown> {
+  private submit(value: { name: string; genderPolicy: SchoolGenderPolicy; monthlyMessRate: number | null; roomNumber: string; bedCapacity: number; monthlyRate: number | null }): Observable<unknown> {
     if (this.isBuilding) {
       const building = this.data.building;
       if (building) {
-        const body = new UpdateHostelBuildingCommand({ name: value.name, genderPolicy: value.genderPolicy });
+        const body = new UpdateHostelBuildingCommand({ name: value.name, genderPolicy: value.genderPolicy, monthlyMessRate: value.monthlyMessRate ?? undefined });
         return this.hostel.updateBuilding(undefined, building.id, body);
       }
-      const body = new CreateHostelBuildingCommand({ campusId: this.data.campusId ?? '', name: value.name, genderPolicy: value.genderPolicy });
+      const body = new CreateHostelBuildingCommand({ campusId: this.data.campusId ?? '', name: value.name, genderPolicy: value.genderPolicy, monthlyMessRate: value.monthlyMessRate ?? undefined });
       return this.hostel.createBuilding(undefined, body);
     }
     const room = this.data.room;
     if (room) {
-      const body = new UpdateHostelRoomCommand({ roomNumber: value.roomNumber, bedCapacity: value.bedCapacity });
+      const body = new UpdateHostelRoomCommand({ roomNumber: value.roomNumber, bedCapacity: value.bedCapacity, monthlyRate: value.monthlyRate ?? undefined });
       return this.hostel.updateRoom(undefined, room.id, body);
     }
-    const body = new CreateHostelRoomCommand({ roomNumber: value.roomNumber, bedCapacity: value.bedCapacity });
+    const body = new CreateHostelRoomCommand({ roomNumber: value.roomNumber, bedCapacity: value.bedCapacity, monthlyRate: value.monthlyRate ?? undefined });
     return this.hostel.createRoom(undefined, this.data.buildingId ?? '', body);
   }
 }

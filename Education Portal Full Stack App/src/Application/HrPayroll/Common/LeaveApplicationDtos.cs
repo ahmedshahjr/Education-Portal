@@ -14,4 +14,19 @@ public record LeaveApplicationDto(
     int BillableDays,
     string Reason,
     LeaveStatus Status,
-    string? DecisionRemarks);
+    string? DecisionRemarks,
+    StaffTrack? Track,
+    int UnpaidDays);
+
+/// <summary>One leave application with its day breakdown and cancellation reason (EDP-57).</summary>
+public record LeaveApplicationDetailDto(
+    LeaveApplicationDto Leave,
+    int CalendarDays,
+    int WeekendDays,
+    int HolidayDays,
+    int SandwichedDays,
+    string? CancellationReason,
+    string? DecidedByName,
+    DateTimeOffset? DecidedAt,
+    string? CancelledByName,
+    DateTimeOffset? CancelledAt);

@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { API_BASE_URL, SchoolGenderPolicy } from '../../web-api-client';
 import { HostelPage } from './hostel.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -48,6 +48,25 @@ afterEach(() => {
 });
 
 describe('HostelPage', () => {
+  it('filters the buildings by gender policy and the rooms by occupancy', async () => {
+    const { fixture } = await render([building, { ...building, id: '0190f3a0-0000-7000-8000-000000000012', name: 'Girls House', genderPolicy: SchoolGenderPolicy.GirlsOnly }]);
+    const page = fixture.componentInstance;
+
+    page.policyFilter.set(SchoolGenderPolicy.GirlsOnly);
+    expect(page.visibleBuildings().map((b) => b.name)).toEqual(['Girls House']);
+    page.policyFilter.set('all');
+    expect(page.visibleBuildings()).toHaveLength(2);
+
+    page.rooms.set([
+      { id: '1', roomNumber: 'A', bedCapacity: 2, occupied: 2, monthlyRate: null },
+      { id: '2', roomNumber: 'B', bedCapacity: 2, occupied: 1, monthlyRate: null },
+    ]);
+    page.occupancyFilter.set('free');
+    expect(page.visibleRooms().map((r) => r.roomNumber)).toEqual(['B']);
+    page.occupancyFilter.set('full');
+    expect(page.visibleRooms().map((r) => r.roomNumber)).toEqual(['A']);
+  });
+
   it('lists the buildings of the campus with their gender policy', async () => {
     const { element } = await render();
 
@@ -73,6 +92,34 @@ describe('HostelPage', () => {
 
     const roomRow = [...element.querySelectorAll('table')[1].querySelectorAll('tbody tr')][0];
     expect(roomRow.textContent).toContain('1 / 2');
+  });
+
+  it('lists the boarders of a picked room with the student names from the directory', async () => {
+    const { fixture, http, element } = await render();
+    const students = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/Students?campusId=')));
+    students.flush(blob([{ id: STUDENT, firstName: 'Ali', lastName: 'Khan', classApplied: 'Class 1', guardianPhone: '+15555550100' }]));
+
+    (element.querySelectorAll('table')[0].querySelector('tbody tr') as HTMLElement).querySelector('td')!.click();
+    http.expectOne((r) => r.url.startsWith('/api/Hostel/rooms')).flush(blob([room]));
+    // The room list counts the open beds of each room first: answer that request with no boarders.
+    const counts = await vi.waitFor(() => {
+      const found = http.match((r) => r.url.startsWith('/api/Hostel/allocations'));
+      expect(found.length).toBeGreaterThan(0);
+      return found;
+    });
+    counts.forEach((request) => request.flush(blob([])));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('B-101');
+    });
+    [...element.querySelectorAll('table')[1].querySelectorAll('tbody tr')][0].querySelector('td')!.click();
+    http.expectOne((r) => r.url.startsWith('/api/Hostel/allocations')).flush(
+      blob([{ id: '0190f3a0-0000-7000-8000-000000000030', roomId: ROOM, studentId: STUDENT, startedOn: '2026-04-01', endedOn: null }]),
+    );
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Ali Khan');
+    });
   });
 
   it('adds a building to the campus and refuses a blank name before any request', async () => {

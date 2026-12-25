@@ -27,7 +27,7 @@ public class MyTeachingDayTests : TestBase
 
     private static Weekday Today() => (Weekday)((((int)DateTime.UtcNow.DayOfWeek) + 6) % 7 + 1);
 
-    private sealed record SlotRead(Guid Id, Guid CourseId, string CourseName, Weekday Day, string Start, string End, Guid? CampusId, string? Room);
+    private sealed record SlotRead(Guid Id, Guid CourseId, string CourseName, Weekday Day, string Start, string End, Guid? CampusId, string? Room, ClassLevel? Level, string? AcademicYear, bool IsSubstituteCover);
 
     [Test]
     public async Task ShouldShowTheTeachersOwnLessonsOfTheDayOnly()
@@ -54,7 +54,38 @@ public class MyTeachingDayTests : TestBase
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var lessons = (await response.Content.ReadFromJsonAsync<List<SlotRead>>(Json))!;
-        lessons.Select(l => (l.CourseName, l.Room)).ShouldBe([("Math", "Room 2")]);
+        lessons.Select(l => (l.CourseName, l.Room, l.IsSubstituteCover)).ShouldBe([("Math", "Room 2", false)]);
+    }
+
+    [Test]
+    public async Task ShouldShowTheLessonsICoverTodayFlaggedAsCoverWithTheirClass()
+    {
+        var school = await TestApp.AddSchoolAsync("Cover Day School", "cover-day.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Timetable]);
+        var campusId = await TestApp.MainCampusIdAsync(school.Id);
+        var teacher = UserDetails.Create(school.Id, "Sara", null, "Ali", UserType.Teacher, null);
+        var absent = UserDetails.Create(school.Id, "Bilal", null, "Khan", UserType.Teacher, null);
+        await TestApp.AddAsync(teacher);
+        await TestApp.AddAsync(absent);
+        var offering = ClassOffering.Create(school.Id, campusId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
+        await TestApp.AddAsync(offering);
+        var mine = Course.Create(school.Id, offering.Id, "Math", teacher.Id, campusId);
+        var theirs = Course.Create(school.Id, offering.Id, "Science", absent.Id, campusId);
+        await TestApp.AddAsync(mine);
+        await TestApp.AddAsync(theirs);
+        await TestApp.AddAsync(TimetableSlot.Create(school.Id, mine.Id, campusId, Today(), new TimeOnly(9, 0), new TimeOnly(10, 0), "Room 2"));
+        var covered = TimetableSlot.Create(school.Id, theirs.Id, campusId, Today(), new TimeOnly(11, 0), new TimeOnly(12, 0), null);
+        await TestApp.AddAsync(covered);
+        await TestApp.AddAsync(SubstituteAssignment.Assign(school.Id, campusId, covered.Id, DateOnly.FromDateTime(DateTime.UtcNow), absent.Id, teacher.Id));
+
+        var session = await SignInAsTeacherAsync(school.Id, "cover-day.localhost", teacher.Id, campusId, "cover-day@cover-day.local");
+
+        using var response = await session.GetAsync("/api/TeacherPortal/my-day");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var lessons = (await response.Content.ReadFromJsonAsync<List<SlotRead>>(Json))!;
+        lessons.Select(l => (l.CourseName, l.IsSubstituteCover, l.Level, l.AcademicYear))
+            .ShouldBe([("Math", false, ClassLevel.Class1, "2026-27"), ("Science", true, ClassLevel.Class1, "2026-27")]);
     }
 
     [Test]

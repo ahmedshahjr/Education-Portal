@@ -35,3 +35,39 @@
   margin: 0;
   text-align: start;
 }
+
+/* The grid is the wide view; on a narrow screen the day list is shown instead (EDP-64). */
+.student-timetable__grid-section {
+  margin-block-start: var(--mm-space-5, 24px);
+  overflow-x: auto;
+}
+
+.student-timetable__grid {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.student-timetable__grid th,
+.student-timetable__grid td {
+  border: 1px solid var(--mm-border);
+  padding: var(--mm-space-2, 8px);
+  vertical-align: top;
+}
+
+.student-timetable__cell {
+  display: grid;
+  gap: 2px;
+}
+
+@media (max-width: 799px) {
+  .student-timetable__grid-section {
+    display: none;
+  }
+}
+
+@media (min-width: 800px) {
+  .student-timetable__week--list {
+    display: none;
+  }
+}

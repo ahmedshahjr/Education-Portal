@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
+import { staffTrackLabel } from '../hr-shared/hr-labels';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { ToastService } from '../../shared/services/toast.service';
 import {
@@ -29,6 +30,7 @@ import {
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
+import { staffAttendanceLabel } from '../../shared/labels/hr-labels';
 
 /** The longest register the server returns, in days (GetStaffAttendanceQueryHandler.MaxRangeDays). */
 export const MAX_REGISTER_RANGE_DAYS = 62;
@@ -94,6 +96,14 @@ export class StaffAttendancePage {
   /** True when the Date and To dates do not form a range the server accepts (EDP-56). */
   protected readonly rangeError = signal(false);
   protected readonly canRecord = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Create));
+  /** Correcting a recorded mark needs the Edit right, not Create (EDP-56). */
+  protected readonly canCorrect = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit));
+  /** The recorded mark being corrected, or null. The correction form never offers a new mark. */
+  protected readonly correction = signal<StaffAttendanceDto | null>(null);
+  protected readonly correctForm = this.fb.nonNullable.group({
+    status: [StaffAttendanceStatus.Present, [Validators.required]],
+    remarks: ['', [Validators.maxLength(500)]],
+  });
 
   /** The status the register is filtered to, or null for every status (EDP-56). */
   protected readonly statusFilter = signal<StaffAttendanceStatus | null>(null);
@@ -160,7 +170,8 @@ export class StaffAttendancePage {
   protected readonly pickerErrorState = pickerErrorState;
   protected readonly pickerControl = pickerControl;
   protected readonly view = this.fb.nonNullable.group({
-    campusId: ['', [Validators.required]],
+    /** An empty campus is every campus the user can see (EDP-56). Recording and shift hours need one campus. */
+    campusId: [''],
     date: [new Date().toISOString().slice(0, 10), [Validators.required]],
     to: [new Date().toISOString().slice(0, 10), [Validators.required]],
   });
@@ -175,8 +186,11 @@ export class StaffAttendancePage {
     this.campuses.getCampuses().subscribe({
       next: (list) => {
         this.campusList.set(list);
+        this.campusesLoaded = true;
         if (list.length > 0 && !this.view.controls.campusId.value) {
           this.view.controls.campusId.setValue(list[0].id);
+        } else {
+          this.load();
         }
       },
       error: (error: unknown) => this.toast.error(error),
@@ -189,10 +203,13 @@ export class StaffAttendancePage {
     this.load();
   }
 
+  /** False until the campuses have loaded, so the first register request names the campus (EDP-56). */
+  private campusesLoaded = false;
+
   /** Loads the register from the Date to the To date (EDP-56). Recording uses the Date only. */
   protected load(): void {
     const { campusId, date, to } = this.view.getRawValue();
-    if (!campusId || !date || !to) {
+    if (!this.campusesLoaded || !date || !to) {
       this.register.set([]);
       this.rangeError.set(false);
       return;
@@ -204,7 +221,7 @@ export class StaffAttendancePage {
     }
     this.rangeError.set(false);
     this.loadShiftHours();
-    this.attendance.getRegister(undefined, campusId, new Date(date), new Date(to), null, null).subscribe({
+    this.attendance.getRegister(undefined, campusId || undefined, new Date(date), new Date(to), null, null).subscribe({
       next: (rows) => this.register.set(rows),
       error: (error: unknown) => this.toast.error(error),
     });
@@ -278,7 +295,7 @@ export class StaffAttendancePage {
   /** Shows one staff member's marks for the whole month of the chosen date (EDP-56 monthly view). */
   protected viewMonth(row: StaffAttendanceDto): void {
     const { campusId, date } = this.view.getRawValue();
-    if (!campusId || !date) {
+    if (!date) {
       return;
     }
     const [year, month] = date.split('-').map(Number);
@@ -286,25 +303,103 @@ export class StaffAttendancePage {
     const last = new Date(Date.UTC(year, month, 0));
     this.monthStaffName.set(row.staffName);
     this.monthKey.set(date.slice(0, 7));
-    this.attendance.getRegister(undefined, campusId, first, last, null, null).subscribe({
+    this.attendance.getRegister(undefined, campusId || undefined, first, last, null, null).subscribe({
       next: (rows) => this.monthRows.set(rows.filter((mark) => mark.staffId === row.staffId)),
       error: (error: unknown) => this.toast.error(error),
     });
   }
 
   protected statusLabel(status: StaffAttendanceStatus): string {
-    switch (status) {
-      case StaffAttendanceStatus.Present:
-        return $localize`:@@staffAttendance.status.present:Present`;
-      case StaffAttendanceStatus.Absent:
-        return $localize`:@@staffAttendance.status.absent:Absent`;
-      case StaffAttendanceStatus.Late:
-        return $localize`:@@staffAttendance.status.late:Late`;
-      case StaffAttendanceStatus.HalfDay:
-        return $localize`:@@staffAttendance.status.halfDay:Half day`;
-      case StaffAttendanceStatus.OnLeave:
-        return $localize`:@@staffAttendance.status.onLeave:On leave`;
+    return staffAttendanceLabel(status);
+  }
+
+  /** The translated name of a track (shared with the leave page). */
+  protected trackLabel(value: unknown): string {
+    return staffTrackLabel(value);
+  }
+
+  /** The translated name of a non-teaching department. */
+  protected departmentLabel(value: unknown): string {
+    const department = asText(value);
+    switch (department) {
+      case NonTeachingDepartment.Admin:
+        return $localize`:@@staffAttendance.dept.admin:Administration`;
+      case NonTeachingDepartment.Accounts:
+        return $localize`:@@staffAttendance.dept.accounts:Accounts`;
+      case NonTeachingDepartment.FrontDesk:
+        return $localize`:@@staffAttendance.dept.frontDesk:Front desk`;
+      case NonTeachingDepartment.Library:
+        return $localize`:@@staffAttendance.dept.library:Library`;
+      case NonTeachingDepartment.Lab:
+        return $localize`:@@staffAttendance.dept.lab:Laboratory`;
+      case NonTeachingDepartment.It:
+        return $localize`:@@staffAttendance.dept.it:IT`;
+      case NonTeachingDepartment.Transport:
+        return $localize`:@@staffAttendance.dept.transport:Transport`;
+      case NonTeachingDepartment.Hostel:
+        return $localize`:@@staffAttendance.dept.hostel:Hostel`;
+      case NonTeachingDepartment.Security:
+        return $localize`:@@staffAttendance.dept.security:Security`;
+      case NonTeachingDepartment.Maintenance:
+        return $localize`:@@staffAttendance.dept.maintenance:Maintenance`;
+      default:
+        return department ?? '';
     }
+  }
+
+  /** The translated name of a shift roster. */
+  protected shiftLabel(value: unknown): string {
+    const shift = asText(value);
+    switch (shift) {
+      case ShiftRoster.Morning:
+        return $localize`:@@staffAttendance.shiftName.morning:Morning`;
+      case ShiftRoster.Afternoon:
+        return $localize`:@@staffAttendance.shiftName.afternoon:Afternoon`;
+      case ShiftRoster.Night:
+        return $localize`:@@staffAttendance.shiftName.night:Night`;
+      case ShiftRoster.Rotating:
+        return $localize`:@@staffAttendance.shiftName.rotating:Rotating`;
+      default:
+        return shift ?? '';
+    }
+  }
+
+  protected startCorrection(row: StaffAttendanceDto): void {
+    this.correction.set(row);
+    this.correctForm.reset({ status: row.status, remarks: row.remarks ?? '' });
+  }
+
+  protected cancelCorrection(): void {
+    this.correction.set(null);
+  }
+
+  protected saveCorrection(): void {
+    const mark = this.correction();
+    if (!mark || this.correctForm.invalid || this.busy()) {
+      this.correctForm.markAllAsTouched();
+      return;
+    }
+    const value = this.correctForm.getRawValue();
+    this.busy.set(true);
+    this.attendance
+      .recordAttendance(undefined, new RecordStaffAttendanceCommand({
+        staffId: mark.staffId,
+        campusId: mark.campusId,
+        date: new Date(mark.date),
+        status: value.status,
+        remarks: value.remarks.trim() || undefined,
+      }))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.correction.set(null);
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.toast.error(error);
+        },
+      });
   }
 
   protected record(): void {
@@ -313,6 +408,9 @@ export class StaffAttendancePage {
       return;
     }
     const { campusId, date } = this.view.getRawValue();
+    if (!campusId) {
+      return;
+    }
     const value = this.form.getRawValue();
     this.busy.set(true);
     this.attendance

@@ -8,15 +8,17 @@ namespace EducationPortal.Application.Hostel.Common;
 /// <summary>Rules shared by the hostel commands (Hostel module, EDP-72 slice 1).</summary>
 public static class HostelRules
 {
-    public static void BuildingFields<T>(AbstractValidator<T> validator, Func<T, string> name)
+    public static void BuildingFields<T>(AbstractValidator<T> validator, Func<T, string> name, Func<T, decimal?> monthlyMessRate)
     {
         validator.RuleFor(b => name(b)).NotEmpty().MaximumLength(HostelBuilding.NameMaxLength).OverridePropertyName("Name");
+        validator.RuleFor(b => monthlyMessRate(b)).GreaterThanOrEqualTo(0m).When(b => monthlyMessRate(b) is not null).OverridePropertyName("MonthlyMessRate");
     }
 
-    public static void RoomFields<T>(AbstractValidator<T> validator, Func<T, string> roomNumber, Func<T, int> bedCapacity)
+    public static void RoomFields<T>(AbstractValidator<T> validator, Func<T, string> roomNumber, Func<T, int> bedCapacity, Func<T, decimal?> monthlyRate)
     {
         validator.RuleFor(r => roomNumber(r)).NotEmpty().MaximumLength(HostelRoom.RoomNumberMaxLength).OverridePropertyName("RoomNumber");
         validator.RuleFor(r => bedCapacity(r)).GreaterThan(0).OverridePropertyName("BedCapacity");
+        validator.RuleFor(r => monthlyRate(r)).GreaterThanOrEqualTo(0m).When(r => monthlyRate(r) is not null).OverridePropertyName("MonthlyRate");
     }
 
     public static EducationPortal.Application.Common.Exceptions.ValidationException Invalid(string property, string message) =>

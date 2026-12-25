@@ -5,6 +5,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation.Results;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Households.Commands.CreateHousehold;
 
@@ -44,12 +45,28 @@ public class CreateHouseholdCommandHandler
         var taken = await _context.Households.AnyAsync(h => h.Code == household.Code, cancellationToken);
         if (taken)
         {
-            throw new EducationPortal.Application.Common.Exceptions.ValidationException(
-                [new ValidationFailure(nameof(request.Code), ValidationMessages.HouseholdCodeTaken)]);
+            throw TakenCode(request);
         }
 
         _context.Households.Add(household);
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Two requests can pass the check at once; the unique index lets only one save. The other is refused cleanly.
+            if (await _context.Households.AsNoTracking().AnyAsync(h => h.Code == household.Code, cancellationToken))
+            {
+                throw TakenCode(request);
+            }
+
+            throw;
+        }
+
         return household.PublicId;
     }
+
+    private static EducationPortal.Application.Common.Exceptions.ValidationException TakenCode(CreateHouseholdCommand request) =>
+        new([new ValidationFailure(nameof(request.Code), ValidationMessages.HouseholdCodeTaken)]);
 }

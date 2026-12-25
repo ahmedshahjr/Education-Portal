@@ -1,10 +1,14 @@
-using EducationPortal.Application.Attendance.Common;
+﻿using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentPortal.Common;
 using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
 using EducationPortal.Application.StudentPortal.Commands.UploadMyHomeworkFile;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkFile;
+using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkWorksheet;
+using EducationPortal.Application.StudentPortal.Queries.GetMyHomeworkWorksheets;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Domain.Entities;
+using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceMonth;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAchievements;
 using EducationPortal.Application.StudentPortal.Queries.GetMyClubs;
@@ -12,7 +16,6 @@ using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResultPdf;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 using EducationPortal.Application.StudentPortal.Queries.GetMyStudentDay;
-using EducationPortal.Application.Timetable.Common;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -27,20 +30,26 @@ public class StudentPortalController(
     GetMyPublishedResultPdfQueryHandler getMyPublishedResultPdf,
     GetMyStudentDayQueryHandler getMyStudentDay,
     GetMyAttendanceSummaryQueryHandler getMyAttendanceSummary,
+    GetMyAttendanceMonthQueryHandler getMyAttendanceMonth,
     GetMyHomeworkQueryHandler getMyHomework,
     GetMyClubsQueryHandler getMyClubs,
     GetMyAchievementsQueryHandler getMyAchievements,
     SubmitMyHomeworkCommandHandler submitMyHomework,
     UploadMyHomeworkFileCommandHandler uploadMyHomeworkFile,
     GetMyHomeworkFileQueryHandler getMyHomeworkFile,
-    GetMyHomeworkFilesQueryHandler getMyHomeworkFiles) : ApiControllerBase
+    GetMyHomeworkFilesQueryHandler getMyHomeworkFiles,
+    GetMyHomeworkWorksheetsQueryHandler getMyHomeworkWorksheets,
+    GetMyHomeworkWorksheetQueryHandler getMyHomeworkWorksheet) : ApiControllerBase
 {
     [HttpGet("me/results")]
     [EndpointSummary("List my published results")]
-    [EndpointDescription("Returns the signed-in student's approved marks in published exam terms, per term with total and percentage. Needs the Exams module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<MyTermResultDto>>> GetMyPublishedResults(CancellationToken cancellationToken)
+    [EndpointDescription("Returns the signed-in student's approved marks in published exam terms, per term with total, percentage and the publish date. Optional filters: subject and exam term. Needs the Exams module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<MyTermResultDto>>> GetMyPublishedResults(
+        [FromQuery] string? subject,
+        [FromQuery] Guid? examTermId,
+        CancellationToken cancellationToken)
     {
-        var query = new GetMyPublishedResultsQuery();
+        var query = new GetMyPublishedResultsQuery { Subject = subject, ExamTermId = examTermId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyPublishedResults.Handle(query, cancellationToken));
     }
@@ -60,7 +69,7 @@ public class StudentPortalController(
     [HttpGet("my-day")]
     [EndpointSummary("My student day")]
     [EndpointDescription("Returns the signed-in student's lessons for one day, defaulting to today, for the classes the student is enrolled in. Read only. Needs the Timetable module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<TimetableSlotDto>>> GetMyStudentDay(DateOnly? date, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<StudentLessonDto>>> GetMyStudentDay(DateOnly? date, CancellationToken cancellationToken)
     {
         var query = new GetMyStudentDayQuery { Date = date };
         await rules.CheckAsync(query, cancellationToken);
@@ -75,6 +84,16 @@ public class StudentPortalController(
         var query = new GetMyAttendanceSummaryQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyAttendanceSummary.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/attendance/month")]
+    [EndpointSummary("My attendance for a month")]
+    [EndpointDescription("Returns the signed-in student's attendance for one calendar month: one row per day and course from the saved daily registers, and the month's percentage. Read only. Needs the Attendance module and the View right.")]
+    public async Task<ActionResult<MyAttendanceMonthDto>> GetMyAttendanceMonth(int year, int month, CancellationToken cancellationToken)
+    {
+        var query = new GetMyAttendanceMonthQuery { Year = year, Month = month };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyAttendanceMonth.Handle(query, cancellationToken));
     }
 
     [HttpGet("me/homework")]
@@ -165,6 +184,27 @@ public class StudentPortalController(
         var query = new GetMyHomeworkFileQuery { AssignmentId = assignmentId, FileId = fileId };
         await rules.CheckAsync(query, cancellationToken);
         var file = await getMyHomeworkFile.Handle(query, cancellationToken);
+        return HomeworkFileResult(file);
+    }
+
+    [HttpGet("me/homework/{assignmentId:guid}/worksheets")]
+    [EndpointSummary("List the worksheets of one of my homework")]
+    [EndpointDescription("Lists the worksheets the teacher attached to a homework of the signed-in student's own class. Needs the LMS module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HomeworkFileInfoDto>>> GetMyHomeworkWorksheets(Guid assignmentId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyHomeworkWorksheetsQuery { AssignmentId = assignmentId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyHomeworkWorksheets.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/homework/{assignmentId:guid}/worksheets/{worksheetId:guid}")]
+    [EndpointSummary("Download a worksheet of my homework")]
+    [EndpointDescription("Returns one worksheet a teacher attached to a homework of the signed-in student's own class, as an attachment. Needs the LMS module and the View right.")]
+    public async Task<IActionResult> GetMyHomeworkWorksheet(Guid assignmentId, Guid worksheetId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyHomeworkWorksheetQuery { AssignmentId = assignmentId, WorksheetId = worksheetId };
+        await rules.CheckAsync(query, cancellationToken);
+        var file = await getMyHomeworkWorksheet.Handle(query, cancellationToken);
         return HomeworkFileResult(file);
     }
 

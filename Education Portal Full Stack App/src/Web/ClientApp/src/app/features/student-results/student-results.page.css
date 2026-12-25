@@ -26,3 +26,15 @@
   margin-block-start: var(--mm-space-3, 12px);
   font-weight: 600;
 }
+
+.student-results__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-3, 12px);
+  margin-block-end: var(--mm-space-3, 12px);
+}
+
+.student-results__published {
+  margin-block: 0 var(--mm-space-2, 8px);
+  text-align: start;
+}

@@ -7,7 +7,25 @@
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <app-day-lessons [source]="loadLessons" />
+    <div class="day-filters">
+      <label class="day-filters__day">
+        <span i18n="@@myDay.filter.day">Day</span>
+        <input type="date" [value]="day()" (change)="day.set($any($event.target).value)" />
+      </label>
+      <app-campus-filter [campuses]="campusOptions()" (selected)="campusId.set($event)" />
+      @if (examTermOptions().length) {
+        <label class="day-filters__day">
+          <span i18n="@@myDay.filter.examTerm">Exam term</span>
+          <select (change)="chooseExamTerm($any($event.target).value)">
+            <option value="" [selected]="!examTermId()" i18n="@@myDay.filter.allTerms">All terms</option>
+            @for (term of examTermOptions(); track term.id) {
+              <option [value]="term.id" [selected]="term.id === examTermId()">{{ term.name }}</option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+    <app-day-lessons [source]="loadLessons" [reloadKey]="lessonsKey()" [day]="day()" [attendanceOn]="attendanceOn" [homeworkOn]="lmsOn" />
   </mat-card-content>
 </mat-card>
 
@@ -41,6 +59,9 @@
                 <span class="mm-my-day__course">{{ sheet.courseName }}</span>
                 <span class="mm-my-day__time">{{ paperDay(sheet) }}</span>
                 <span class="mm-my-day__room">{{ statusLabel(sheet.status) }}</span>
+                @if (canOpenSheets) {
+                  <a mat-stroked-button [routerLink]="['/exam-terms', sheet.examTermId, 'mark-sheets', sheet.paperId]" i18n="@@myTeachingDay.sheetOpen">Open mark sheet</a>
+                }
                 @if (sheet.returnRemarks) {
                   <span class="mm-my-day__remarks">{{ sheet.returnRemarks }}</span>
                 }
@@ -84,6 +105,7 @@
               <li class="mm-my-day__row">
                 <span class="mm-my-day__course">{{ row.sectionName }}</span>
                 <span class="mm-my-day__room">{{ registerLabel(row) }}</span>
+                <a mat-stroked-button [routerLink]="['/attendance']" [queryParams]="{ sectionId: row.sectionId, date: day() }" i18n="@@myTeachingDay.registerMark">Mark attendance</a>
               </li>
             }
           </ul>
@@ -120,7 +142,10 @@
         } @else {
           <ul>
             @for (row of rows; track row.id) {
-              <li i18n="@@myTeachingDay.homeroomRow">Class {{ row.level }}, {{ row.academicYear }}, section {{ row.section }}</li>
+              <li class="mm-my-day__row">
+                <span i18n="@@myTeachingDay.homeroomRow">Class {{ row.level }}, {{ row.academicYear }}, section {{ row.section }}</span>
+                <a mat-stroked-button [routerLink]="['/attendance']" [queryParams]="{ sectionId: row.id, date: day() }" i18n="@@myTeachingDay.homeroomMark">Mark attendance</a>
+              </li>
             }
           </ul>
         }
@@ -129,4 +154,45 @@
       }
     </mat-card-content>
   </mat-card>
+}
+
+@if (hrOn) {
+  <mat-card>
+    <mat-card-content>
+      <h2 class="mm-my-day__heading" i18n="@@myTeachingDay.balance.heading">My leave balance</h2>
+      @if (balanceError(); as message) {
+        <p class="mm-my-day__error" role="alert">{{ message }}</p>
+      } @else if (balance(); as rows) {
+        <table class="mm-my-day__balance" aria-describedby="my-balance-caption">
+          <caption id="my-balance-caption" class="mm-my-day__caption" i18n="@@staffLeave.balance.caption">Allowance, days used and days left by leave type</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@staffLeave.balance.col.type">Leave type</th>
+              <th scope="col" i18n="@@staffLeave.balance.col.allowance">Allowance</th>
+              <th scope="col" i18n="@@staffLeave.balance.col.used">Used</th>
+              <th scope="col" i18n="@@staffLeave.balance.col.remaining">Left</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of rows; track b.type) {
+              <tr>
+                <td>{{ typeLabel(b.type) }}</td>
+                <td>{{ b.allowance ?? '—' }}</td>
+                <td>{{ b.used }}</td>
+                <td>{{ b.remaining ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <app-loading-state />
+      }
+    </mat-card-content>
+  </mat-card>
+  <app-my-self-service />
+}
+<app-homeroom-leave />
+
+@if (lmsOn) {
+  <app-my-homework-queue />
 }

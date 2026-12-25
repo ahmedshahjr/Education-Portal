@@ -1912,13 +1912,6 @@
       <FileName>Entities\ReceiptSequence.cs</FileName>
     </TypeIdentifier>
   </Class>
-<<<<<<< HEAD
-  <Class Name="EducationPortal.Domain.Entities.StaffShiftHours" Collapsed="true">
-    <Position X="0.5" Y="174.25" Width="1.75" />
-    <TypeIdentifier>
-      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Entities\StaffShiftHours.cs</FileName>
-=======
   <Class Name="EducationPortal.Domain.Entities.SyncBatchLog" Collapsed="true">
     <Position X="0.5" Y="174.25" Width="1.75" />
     <TypeIdentifier>
@@ -1933,30 +1926,82 @@
       <FileName>Enums\SyncDirection.cs</FileName>
     </TypeIdentifier>
   </Enum>
-<<<<<<< HEAD
-  <Enum Name="EducationPortal.Domain.Enums.TeachingSubject" Collapsed="true">
+  <Enum Name="EducationPortal.Domain.Enums.FinalExamResult" Collapsed="true">
     <Position X="0.5" Y="176.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\FinalExamResult.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Entities.LeaveAllowance" Collapsed="true">
+    <Position X="0.5" Y="179.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\LeaveAllowance.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.StaffShiftHours" Collapsed="true">
+    <Position X="0.5" Y="181.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\StaffShiftHours.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Enum Name="EducationPortal.Domain.Enums.TeachingSubject" Collapsed="true">
+    <Position X="2.75" Y="181.75" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\TeachingSubject.cs</FileName>
     </TypeIdentifier>
   </Enum>
-=======
-  <Class Name="EducationPortal.Domain.Entities.LeaveAllowance" Collapsed="true">
-    <Position X="0.5" Y="176.75" Width="1.75" />
+  <Class Name="EducationPortal.Domain.Entities.HostelOutPass" Collapsed="true">
+    <Position X="0.5" Y="184.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Entities\LeaveAllowance.cs</FileName>
->>>>>>> origin/development
+      <FileName>Entities\HostelOutPass.cs</FileName>
     </TypeIdentifier>
   </Class>
-  <Class Name="EducationPortal.Domain.Entities.SyncBatchLog" Collapsed="true">
-    <Position X="0.5" Y="179.25" Width="1.75" />
+  <Enum Name="EducationPortal.Domain.Enums.OutPassStatus" Collapsed="true">
+    <Position X="2.75" Y="184.25" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
-      <FileName>Entities\SyncBatchLog.cs</FileName>
+      <FileName>Enums\OutPassStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Leave.LeaveDayBreakdown" Collapsed="true">
+    <Position X="0.5" Y="186.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Leave\LeaveDayBreakdown.cs</FileName>
     </TypeIdentifier>
   </Class>
->>>>>>> origin/development
+  <Enum Name="EducationPortal.Domain.Enums.HostelBedEndReason" Collapsed="true">
+    <Position X="0.5" Y="189.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\HostelBedEndReason.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.HomeworkStatus" Collapsed="true">
+    <Position X="0.5" Y="191.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\HomeworkStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Class Name="EducationPortal.Domain.Entities.HostelRollCallEntry" Collapsed="true">
+    <Position X="0.5" Y="194.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\HostelRollCallEntry.cs</FileName>
+    </TypeIdentifier>
+  </Class>
+  <Class Name="EducationPortal.Domain.Entities.AssignmentWorksheet" Collapsed="true">
+    <Position X="0.5" Y="196.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Entities\AssignmentWorksheet.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

@@ -23,8 +23,20 @@
         <li class="mm-my-day__row">
           <span class="mm-my-day__time">{{ time(lesson.start) }} – {{ time(lesson.end) }}</span>
           <span class="mm-my-day__course">{{ lesson.courseName }}</span>
+          @if (lesson.isSubstituteCover) {
+            <span class="mm-my-day__cover" i18n="@@myTeachingDay.coverBadge">Substitute cover</span>
+          }
+          @if (lesson.level) {
+            <span class="mm-my-day__class" i18n="@@myTeachingDay.lessonClass">{{ levelLabel(lesson.level) }}, {{ lesson.academicYear }}</span>
+          }
           @if (lesson.room) {
             <span class="mm-my-day__room">{{ lesson.room }}</span>
+          }
+          @if (attendanceOn()) {
+            <a mat-stroked-button [routerLink]="['/attendance']" [queryParams]="{ mine: '1', date: day() }" i18n="@@myTeachingDay.lessonMark">Mark attendance</a>
+          }
+          @if (homeworkOn()) {
+            <a mat-stroked-button [routerLink]="['/homework']" [queryParams]="{ courseId: lesson.courseId }" i18n="@@myTeachingDay.lessonHomework">Open homework</a>
           }
         </li>
       }

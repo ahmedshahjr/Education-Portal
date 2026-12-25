@@ -8,13 +8,47 @@
 
     @if (!campusScope.selectedId()) {
       <p class="mm-students__hint" i18n="@@students.allCampuses">Showing students on every campus you can see.</p>
+      <p class="mm-students__hint" i18n="@@students.exportNeedsCampus">Choose a campus to export its students.</p>
     }
+
+    <form class="mm-students__filters" [formGroup]="filters" (ngSubmit)="$event.preventDefault()">
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@students.filterSearch">Search</mat-label>
+        <input matInput formControlName="search" autocomplete="off" i18n-placeholder="@@students.filterSearchHint" placeholder="Name, admission #, roll # or guardian phone" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@students.filterStatus">Status</mat-label>
+        <mat-select formControlName="status">
+          <mat-option value="" i18n="@@students.filterAny">Any</mat-option>
+          @for (option of statusOptions; track option) {
+            <mat-option [value]="option">{{ statusLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@students.filterGender">Gender</mat-label>
+        <mat-select formControlName="gender">
+          <mat-option value="" i18n="@@students.filterAny">Any</mat-option>
+          @for (option of genderOptions; track option) {
+            <mat-option [value]="option">{{ genderLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@students.filterYear">Academic year</mat-label>
+        <input matInput formControlName="academicYear" autocomplete="off" placeholder="2026-27" />
+      </mat-form-field>
+
+      <button mat-stroked-button type="button" class="mm-students__export" [disabled]="!campusScope.selectedId()" (click)="exportCsv()" i18n="@@students.exportCsv">Export CSV</button>
+    </form>
 
     <app-data-table
       [data]="rows()"
       [columns]="columns"
-      searchPlaceholder="Search students..."
-      i18n-searchPlaceholder="@@students.search"
+      [searchable]="false"
       emptyTitle="No students yet"
       i18n-emptyTitle="@@students.empty"
       emptyDescription="Students appear here once an enquiry is approved and enrolled."
@@ -46,6 +80,11 @@
         <dt i18n="@@students.factFather">Father's name</dt>
         <dd>{{ p.fatherName }}</dd>
 
+        @if (p.householdCode) {
+          <dt i18n="@@students.factHousehold">Household</dt>
+          <dd>{{ p.householdCode }}</dd>
+        }
+
         <dt i18n="@@students.factGuardianPhone">Guardian phone</dt>
         <dd>{{ p.guardianPhone }}</dd>
 
@@ -68,6 +107,62 @@
         emptyDescription="This student is not in a class on a campus you can see."
         i18n-emptyDescription="@@students.noEnrolmentsDescription"
       />
+
+      <h3 class="mm-students__subheading" i18n="@@students.timelineHeading">Enrolment history</h3>
+      @if (timeline().length) {
+        <ol class="mm-students__timeline">
+          @for (e of timeline(); track e.classOfferingId) {
+            <li>
+              <strong>{{ e.academicYear }}</strong>
+              <span>{{ e.level }}</span>
+              <span>{{ enrolmentStatusLabel(e.status) }}</span>
+              @if (e.previousLevel && e.previousAcademicYear) {
+                <span i18n="@@students.timelineContinued">Continued from {{ e.previousLevel }} ({{ e.previousAcademicYear }})</span>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p i18n="@@students.noTimeline">No enrolment history yet.</p>
+      }
+
+      <h3 class="mm-students__subheading" i18n="@@students.documentsHeading">Documents</h3>
+      <app-data-table
+        [data]="p.documents"
+        [columns]="documentColumns"
+        [searchable]="false"
+        emptyTitle="No admission documents"
+        i18n-emptyTitle="@@students.noDocuments"
+        emptyDescription="This student was not admitted through an enquiry, so no checklist is on record."
+        i18n-emptyDescription="@@students.noDocumentsDescription"
+      />
+
+      <h3 class="mm-students__subheading" i18n="@@students.householdHeading">Household and guardians</h3>
+      <app-data-table
+        [data]="p.guardians"
+        [columns]="guardianColumns"
+        [searchable]="false"
+        emptyTitle="No guardians linked"
+        i18n-emptyTitle="@@students.noGuardians"
+        emptyDescription="Link a parent or guardian to this student."
+        i18n-emptyDescription="@@students.noGuardiansDescription"
+      />
+
+      <h3 class="mm-students__subheading" i18n="@@students.statusHistoryHeading">Status history</h3>
+      @if (p.statusHistory.length) {
+        <ol>
+          @for (change of p.statusHistory; track $index) {
+            <li>
+              <strong>{{ day(change.effectiveDate) | calendarDate }}</strong>
+              <span>{{ statusLabel(change.from) }}</span>
+              <span>{{ statusLabel(change.to) }}</span>
+              <span>{{ change.reason }}</span>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p i18n="@@students.noStatusHistory">No status changes yet.</p>
+      }
     </mat-card-content>
   </mat-card>
 }
@@ -76,6 +171,10 @@
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
       <h3 class="mm-students__subheading" i18n="@@students.statusHeading">Change status</h3>
+
+      @if (!hasLeft()) {
+        <app-student-leaving-clearance [clearance]="clearance()" [loadError]="clearanceError()" />
+      }
 
       @if (hasLeft()) {
         <p class="mm-students__hint" i18n="@@students.leftNote">This student has left the school. The record is kept.</p>
@@ -117,10 +216,18 @@
           }
 
           <div class="mm-students__actions">
-            <button mat-flat-button type="submit" [disabled]="statusBusy()" i18n="@@students.changeStatus">Change status</button>
+            <button mat-flat-button type="submit" [disabled]="statusBusy() || blockedFromLeaving()" i18n="@@students.changeStatus">Change status</button>
           </div>
         </form>
       }
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (profile(); as p) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <app-student-transfer-certificates [studentId]="p.id" />
     </mat-card-content>
   </mat-card>
 }

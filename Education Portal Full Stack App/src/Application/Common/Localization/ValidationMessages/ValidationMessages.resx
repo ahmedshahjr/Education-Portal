@@ -672,6 +672,9 @@
   <data name="StudentStatusItemsOutstanding" xml:space="preserve">
     <value>A student with a library book or a school asset still out cannot leave. Return them first.</value>
   </data>
+  <data name="StudentStatusFeesOutstanding" xml:space="preserve">
+    <value>A student who still owes fees cannot leave. Settle the fee balance first.</value>
+  </data>
   <data name="StudentStatusNotAllowed" xml:space="preserve">
     <value>This student cannot move to that status.</value>
   </data>
@@ -743,6 +746,12 @@
   </data>
   <data name="BoardingAlreadyLogged" xml:space="preserve">
     <value>This student already got on or off this vehicle today.</value>
+  </data>
+  <data name="RollCallMarkedOnce" xml:space="preserve">
+    <value>Each boarder can be marked once.</value>
+  </data>
+  <data name="RollCallAlreadyRecorded" xml:space="preserve">
+    <value>The roll call for this room is already recorded today.</value>
   </data>
   <data name="ClearanceExpiryRequired" xml:space="preserve">
     <value>A verified clearance needs an expiry date after today.</value>
@@ -1042,6 +1051,9 @@
   <data name="HostelCapacityBelowOccupied" xml:space="preserve">
     <value>The bed capacity cannot be less than the beds in use.</value>
   </data>
+  <data name="HostelGenderNotAllowed" xml:space="preserve">
+    <value>The student’s gender does not match the building’s gender policy.</value>
+  </data>
   <data name="HostelRoomFull" xml:space="preserve">
     <value>The room has no free bed.</value>
   </data>
@@ -1074,5 +1086,32 @@
   </data>
   <data name="ProvisionalDeadlineInPast" xml:space="preserve">
     <value>The provisional deadline must be a future date.</value>
+  </data>
+  <data name="StaffAttendanceRangeTooLong" xml:space="preserve">
+    <value>The range is at most 62 days.</value>
+  </data>
+  <data name="HostelStudentNotBoarding" xml:space="preserve">
+    <value>Only a boarder can have an out-pass.</value>
+  </data>
+  <data name="HostelOutPassConsentRequired" xml:space="preserve">
+    <value>The guardian's consent must be recorded before the student can leave.</value>
+  </data>
+  <data name="HostelOutPassNotRequested" xml:space="preserve">
+    <value>Only a requested out-pass can be authorized.</value>
+  </data>
+  <data name="HostelOutPassNotAuthorized" xml:space="preserve">
+    <value>Only an authorized out-pass can be closed.</value>
+  </data>
+  <data name="TextMustNotBeBlank" xml:space="preserve">
+    <value>Enter some text, not only spaces.</value>
+  </data>
+  <data name="DateRequired" xml:space="preserve">
+    <value>Give a date.</value>
+  </data>
+  <data name="LeaveRequestNotPending" xml:space="preserve">
+    <value>Only a pending leave request can be cancelled.</value>
+  </data>
+  <data name="LeaveNotApproved" xml:space="preserve">
+    <value>Only an approved leave can be cancelled.</value>
   </data>
 </root>

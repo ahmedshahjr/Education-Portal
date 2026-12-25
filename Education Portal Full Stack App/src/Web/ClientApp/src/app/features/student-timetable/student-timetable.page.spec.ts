@@ -25,6 +25,7 @@ describe('StudentTimetablePage', () => {
           id: '0190f3a0-0000-7000-8000-000000000011',
           courseId: '0190f3a0-0000-7000-8000-000000000012',
           courseName: 'Math',
+          teacherName: 'Sara Ali',
           day: 'Monday',
           start: '09:00:00',
           end: '10:00:00',
@@ -42,6 +43,7 @@ describe('StudentTimetablePage', () => {
     });
     expect(element.textContent).toContain('09:00');
     expect(element.textContent).toContain('Room 4');
+    expect(element.textContent).toContain('Sara Ali');
   });
 
   it('shows the empty state when there are no lessons', async () => {
@@ -88,7 +90,10 @@ describe('StudentTimetablePage', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('This week');
       expect(element.querySelectorAll('.student-timetable__day-card')).toHaveLength(7);
-      expect(element.textContent?.split('Science').length).toBe(8);
+      // The day list and the grid each show the lesson once per day.
+      expect(element.textContent?.split('Science').length).toBe(15);
+      expect(element.querySelectorAll('.student-timetable__grid tbody tr')).toHaveLength(1);
+      expect(element.querySelectorAll('.student-timetable__grid .student-timetable__cell')).toHaveLength(7);
     });
   });
 

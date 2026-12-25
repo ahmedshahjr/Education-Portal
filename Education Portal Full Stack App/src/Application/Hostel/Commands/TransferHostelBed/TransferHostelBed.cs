@@ -84,11 +84,13 @@ public class TransferHostelBedCommandHandler
         }
 
         await HostelBeds.EnsureEligibleAsync(_context, profile, target.CampusId, cancellationToken);
+        var targetBuilding = await _context.HostelBuildings.FirstAsync(b => b.Id == target.BuildingId, cancellationToken);
+        HostelBeds.EnsureGenderAllowed(profile, targetBuilding.GenderPolicy);
 
         return await _context.ExecuteInTransactionAsync(async ct =>
         {
             // Close the old bed first, so the open-bed index never sees two open beds for the student.
-            current.End(request.TransferDate);
+            current.End(request.TransferDate, HostelBedEndReason.Transferred);
             await _context.SaveChangesAsync(ct);
 
             await HostelBeds.EnsureFreeBedAsync(_context, target, ct);

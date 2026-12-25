@@ -8,15 +8,19 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { RightsService } from '../../core/rights/rights.service';
+import { staffTrackLabel } from '../hr-shared/hr-labels';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
   ApplyLeaveCommand,
   CampusDto,
   CampusesClient,
+  CancelLeaveCommand,
   DecideLeaveCommand,
+  LeaveApplicationDetailDto,
   LeaveApplicationDto,
   LeaveBalanceDto,
   LeaveClient,
@@ -24,9 +28,11 @@ import {
   LeaveType,
   ModuleCode,
   SetLeaveAllowanceCommand,
+  StaffTrack,
   UserDetailsClient,
   UserDetailsDto,
 } from '../../web-api-client';
+import { leaveStatusLabel, leaveTypeLabel } from '../../shared/labels/hr-labels';
 
 export const LEAVE_TYPES: readonly LeaveType[] = [
   LeaveType.Annual,
@@ -59,7 +65,7 @@ function endsOnOrAfterStart(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-staff-leave-page',
-  imports: [CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-leave.page.html',
   styleUrl: './staff-leave.page.css',
@@ -75,6 +81,7 @@ export class StaffLeavePage {
 
   protected readonly types = LEAVE_TYPES;
   protected readonly maxLength = TEXT_MAX_LENGTH;
+  protected readonly decidedByNoStaffRecord = $localize`:@@staffLeave.detail.noStaffRecord:Account without a staff record`;
   protected readonly campusList = signal<readonly CampusDto[]>([]);
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly applications = signal<readonly LeaveApplicationDto[]>([]);
@@ -111,6 +118,17 @@ export class StaffLeavePage {
   );
 
   protected readonly remarks = this.fb.nonNullable.control('', [Validators.maxLength(TEXT_MAX_LENGTH)]);
+  /** The list filters: an empty value is every status, type, track or date (EDP-57). */
+  protected readonly filters = this.fb.nonNullable.group({ status: [''], type: [''], track: [''], from: [''], to: [''] });
+  protected readonly statuses = Object.values(LeaveStatus);
+  protected readonly tracks = Object.values(StaffTrack);
+  /** The leave shown in the detail card, or null. */
+  protected readonly detail = signal<LeaveApplicationDetailDto | null>(null);
+  protected readonly cancelReason = this.fb.nonNullable.control('', [
+    Validators.required,
+    Validators.pattern(/\S/),
+    Validators.maxLength(TEXT_MAX_LENGTH),
+  ]);
 
   constructor() {
     this.campuses.getCampuses().subscribe({
@@ -127,6 +145,7 @@ export class StaffLeavePage {
       error: (error: unknown) => this.toast.error(error),
     });
     this.view.valueChanges.subscribe(() => this.load());
+    this.filters.valueChanges.subscribe(() => this.load());
     this.load();
   }
 
@@ -137,10 +156,21 @@ export class StaffLeavePage {
       this.balance.set([]);
       return;
     }
-    this.leave.getLeave(undefined, campusId, undefined).subscribe({
-      next: (rows) => this.applications.set(rows),
-      error: (error: unknown) => this.toast.error(error),
-    });
+    const filter = this.filters.getRawValue();
+    this.leave
+      .getLeave(
+        undefined,
+        campusId,
+        optional<LeaveStatus>(filter.status),
+        optional<LeaveType>(filter.type),
+        optional<StaffTrack>(filter.track) ?? undefined,
+        filter.from ? new Date(filter.from) : undefined,
+        filter.to ? new Date(filter.to) : undefined,
+      )
+      .subscribe({
+        next: (rows) => this.applications.set(rows),
+        error: (error: unknown) => this.toast.error(error),
+      });
     this.loadBalance();
   }
 
@@ -180,31 +210,11 @@ export class StaffLeavePage {
   }
 
   protected typeLabel(type: LeaveType): string {
-    switch (type) {
-      case LeaveType.Annual:
-        return $localize`:@@staffLeave.type.annual:Annual`;
-      case LeaveType.Sick:
-        return $localize`:@@staffLeave.type.sick:Sick`;
-      case LeaveType.Casual:
-        return $localize`:@@staffLeave.type.casual:Casual`;
-      case LeaveType.Parental:
-        return $localize`:@@staffLeave.type.parental:Parental`;
-      case LeaveType.Unpaid:
-        return $localize`:@@staffLeave.type.unpaid:Unpaid`;
-    }
+    return leaveTypeLabel(type);
   }
 
   protected statusLabel(status: LeaveStatus): string {
-    switch (status) {
-      case LeaveStatus.Pending:
-        return $localize`:@@staffLeave.status.pending:Pending`;
-      case LeaveStatus.Approved:
-        return $localize`:@@staffLeave.status.approved:Approved`;
-      case LeaveStatus.Rejected:
-        return $localize`:@@staffLeave.status.rejected:Rejected`;
-      case LeaveStatus.Cancelled:
-        return $localize`:@@staffLeave.status.cancelled:Cancelled`;
-    }
+    return leaveStatusLabel(status);
   }
 
   protected apply(): void {
@@ -237,6 +247,47 @@ export class StaffLeavePage {
       });
   }
 
+  protected trackLabel(value: unknown): string {
+    return staffTrackLabel(value);
+  }
+
+  /** Opens the detail card of one leave: the day breakdown and the decision and cancellation reasons (EDP-57). */
+  protected openDetail(row: LeaveApplicationDto): void {
+    this.leave.getLeaveDetail(row.id, undefined).subscribe({
+      next: (detail) => {
+        this.detail.set(detail);
+        this.cancelReason.reset('');
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  protected closeDetail(): void {
+    this.detail.set(null);
+  }
+
+  /** Cancels an approved leave with the reason typed, which is required (EDP-57). */
+  protected cancel(row: LeaveApplicationDto): void {
+    if (this.cancelReason.invalid || this.busy()) {
+      this.cancelReason.markAsTouched();
+      return;
+    }
+    this.busy.set(true);
+    this.leave
+      .cancelLeave(row.id, undefined, new CancelLeaveCommand({ leaveId: row.id, reason: this.cancelReason.value.trim() }))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.detail.set(null);
+          this.load();
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.toast.error(error);
+        },
+      });
+  }
+
   protected decide(row: LeaveApplicationDto, approve: boolean): void {
     if (this.remarks.invalid || this.busy()) {
       this.remarks.markAsTouched();
@@ -258,4 +309,9 @@ export class StaffLeavePage {
         },
       });
   }
+}
+
+/** A filter value as the API takes it: an empty choice is no filter (EDP-57). */
+function optional<T extends string>(value: string): T | undefined {
+  return value === '' ? undefined : (value as T);
 }

@@ -79,6 +79,29 @@ describe('StaffAttendancePage (integration)', () => {
     http.verify();
   });
 
+  it('lets a user with only the Edit right correct a recorded mark, without offering a new mark', async () => {
+    const { fixture, http } = await render(['View', 'Edit']);
+    const text = (): string => fixture.nativeElement.textContent;
+    expect(text()).not.toContain('Record attendance');
+
+    const correct = [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLButtonElement).textContent?.trim() === 'Correct') as HTMLButtonElement;
+    correct.click();
+    fixture.detectChanges();
+    expect(text()).toContain('Correct a recorded mark');
+    expect(text()).not.toContain('Record attendance');
+
+    fixture.componentInstance['correctForm'].setValue({ status: 'Late' as never, remarks: 'Checked by HR.' });
+    fixture.componentInstance['saveCorrection']();
+
+    const post = http.expectOne({ method: 'POST', url: '/api/StaffAttendance' });
+    expect(JSON.parse(post.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, status: 'Late', remarks: 'Checked by HR.' });
+    post.flush(json(mark.id));
+    (await expectRequest(http, (r) => r.url.split('?')[0] === '/api/StaffAttendance')).flush(json([mark]));
+    http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
+    await settle(fixture, 'Ali Khan');
+    http.verify();
+  });
+
   it('does not send a record while no staff member is chosen', async () => {
     const { fixture, http } = await render(['View', 'Create']);
 
@@ -138,6 +161,8 @@ describe('StaffAttendancePage (integration)', () => {
     expect(text()).toContain('Accounts');
     expect(text()).toContain('Morning');
     expect(text()).toContain('Main campus');
+    expect(text()).toContain('Non-teaching');
+    expect(text()).not.toContain('NonTeaching');
 
     page.trackFilter.set('NonTeaching');
     fixture.detectChanges();
@@ -184,6 +209,17 @@ describe('StaffAttendancePage (integration)', () => {
     expect(fixture.componentInstance['timesForm'].controls.checkOut.hasError('beforeCheckIn')).toBe(true);
     http.expectNone({ method: 'POST', url: '/api/StaffAttendance/times' });
     http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
+  });
+
+  it('shows the register of every campus when All campuses is chosen', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance['view'].patchValue({ campusId: '' });
+    const all = http.expectOne((r) => r.url.split('?')[0] === '/api/StaffAttendance');
+    expect(all.request.urlWithParams).not.toContain('campusId=');
+    all.flush(json([mark]));
+    http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
+    await settle(fixture, 'Ali Khan');
   });
 
   it('loads the register from the Date to the To date', async () => {

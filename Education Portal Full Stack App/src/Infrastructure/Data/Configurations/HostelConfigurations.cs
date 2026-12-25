@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -9,6 +9,7 @@ public class HostelBuildingConfiguration : IEntityTypeConfiguration<HostelBuildi
     public void Configure(EntityTypeBuilder<HostelBuilding> builder)
     {
         builder.Property(b => b.Name).HasMaxLength(HostelBuilding.NameMaxLength);
+        builder.Property(b => b.MonthlyMessRate).HasPrecision(18, 2);
         builder.HasOne<Campus>().WithMany().HasForeignKey(b => b.CampusId).OnDelete(DeleteBehavior.Restrict);
 
         // A building name is unique per campus.
@@ -21,11 +22,25 @@ public class HostelRoomConfiguration : IEntityTypeConfiguration<HostelRoom>
     public void Configure(EntityTypeBuilder<HostelRoom> builder)
     {
         builder.Property(r => r.RoomNumber).HasMaxLength(HostelRoom.RoomNumberMaxLength);
+        builder.Property(r => r.MonthlyRate).HasPrecision(18, 2);
         builder.HasOne<Campus>().WithMany().HasForeignKey(r => r.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<HostelBuilding>().WithMany().HasForeignKey(r => r.BuildingId).OnDelete(DeleteBehavior.Restrict);
 
         // A room number is unique per building.
         builder.HasIndex(r => new { r.SchoolId, r.BuildingId, r.RoomNumber }).IsUnique();
+    }
+}
+
+/// <summary>The nightly roll call: one row per bed per day, so a bed is marked once a day (EDP-72).</summary>
+public class HostelRollCallEntryConfiguration : IEntityTypeConfiguration<HostelRollCallEntry>
+{
+    public void Configure(EntityTypeBuilder<HostelRollCallEntry> builder)
+    {
+        builder.HasOne<Campus>().WithMany().HasForeignKey(e => e.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<HostelRoom>().WithMany().HasForeignKey(e => e.RoomId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<HostelBedAllocation>().WithMany().HasForeignKey(e => e.AllocationId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(e => e.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(e => new { e.SchoolId, e.AllocationId, e.RollCallDate }).IsUnique();
     }
 }
 
@@ -58,5 +73,20 @@ public class HostelBuildingWardenConfiguration : IEntityTypeConfiguration<Hostel
 
         // A person wardens a building once.
         builder.HasIndex(w => new { w.SchoolId, w.BuildingId, w.UserDetailsId }).IsUnique();
+    }
+}
+
+public class HostelOutPassConfiguration : IEntityTypeConfiguration<HostelOutPass>
+{
+    public void Configure(EntityTypeBuilder<HostelOutPass> builder)
+    {
+        builder.Property(p => p.Reason).HasMaxLength(HostelOutPass.ReasonMaxLength);
+        builder.Property(p => p.ConsentRecordedByAccountId).HasMaxLength(HostelOutPass.AccountIdMaxLength);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(p => p.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(p => p.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(p => p.GuardianUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // The gate of a boarder's exit: find the open passes of a campus quickly.
+        builder.HasIndex(p => new { p.SchoolId, p.CampusId, p.Status });
     }
 }

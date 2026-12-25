@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { AllocationState, API_BASE_URL, DriverCompliance } from '../../web-api-client';
 import { TransportPage } from './transport.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -23,9 +23,10 @@ const vehicle = {
   conductorStatus: 'NoDriver',
 };
 const route = { id: ROUTE, campusId: CAMPUS, name: 'North loop' };
+const SEAT = '0190f3a0-0000-7000-8000-000000000050';
 
 /** Renders the page for a school with one campus, so the campus is chosen at once, and answers the list requests. */
-async function render(vehicles: unknown[] = [vehicle], routes: unknown[] = [route]) {
+async function render(vehicles: unknown[] = [vehicle], routes: unknown[] = [route], seats: unknown[] = []) {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
   });
@@ -39,6 +40,9 @@ async function render(vehicles: unknown[] = [vehicle], routes: unknown[] = [rout
   vehicleRequest.flush(blob(vehicles));
   const routeRequest = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/Transport/routes')));
   routeRequest.flush(blob(routes));
+  // The seats list is read once the routes are: answer it too.
+  const seatRequest = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/Transport/allocations')));
+  seatRequest.flush(blob(seats));
   // The response bodies are read asynchronously: wait until the page has stopped loading.
   await vi.waitFor(() => {
     fixture.detectChanges();
@@ -109,6 +113,47 @@ describe('TransportPage', () => {
 
     const rows = [...element.querySelectorAll('table')[0].querySelectorAll('tbody tr')];
     expect(rows[0].textContent).toContain('No conductor set');
+  });
+
+  it('filters the vehicles by their compliance status', async () => {
+    const { fixture, element } = await render([
+      { ...vehicle, id: VEHICLE, plateNumber: 'CLR-1', driverStatus: 'Cleared' },
+      { ...vehicle, id: '0190f3a0-0000-7000-8000-000000000031', plateNumber: 'EXP-2', driverStatus: 'Expired' },
+    ]);
+
+    fixture.componentInstance.selectCompliance(DriverCompliance.Expired);
+    fixture.detectChanges();
+
+    const rows = [...element.querySelectorAll('table')[0].querySelectorAll('tbody tr')];
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('EXP-2');
+  });
+
+  it('lists the student seats with their route, stop, fee and status', async () => {
+    const { fixture, element } = await render([vehicle], [route], [
+      { id: SEAT, studentName: 'Hira Malik', routeName: 'North loop', stopName: 'Gate', monthlyFee: 150, startedOn: '2027-01-10', isActive: true },
+    ]);
+
+    // The seat list body is read asynchronously, so wait until its row is drawn.
+    const seatRows = await vi.waitFor(() => {
+      fixture.detectChanges();
+      const rows = [...element.querySelector('section[aria-labelledby="transport-seats"]')!.querySelectorAll('tbody tr')];
+      expect(rows.length).toBe(1);
+      return rows;
+    });
+    expect(seatRows[0].textContent).toContain('Hira Malik');
+    expect(seatRows[0].textContent).toContain('Gate');
+    expect(seatRows[0].textContent).toContain('150.00');
+    expect(seatRows[0].textContent).toContain('Active');
+  });
+
+  it('asks the server for the ended seats when the state filter changes', async () => {
+    const { fixture, http } = await render();
+
+    fixture.componentInstance.selectSeatState(AllocationState.Ended);
+
+    const request = http.expectOne((r) => r.urlWithParams.includes('/api/Transport/allocations') && r.urlWithParams.includes('state=Ended'));
+    request.flush(blob([]));
   });
 
   it('shows the empty messages when the campus has no vehicles or routes', async () => {

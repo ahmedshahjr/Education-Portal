@@ -1,9 +1,12 @@
 ﻿using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
 using EducationPortal.Application.StudentStatusChanges.Commands.ChangeStudentStatus;
+using EducationPortal.Application.StudentDirectory.Queries.ExportStudentDirectory;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EducationPortal.Web.Controllers;
@@ -15,16 +18,41 @@ public class StudentsController(
     IRequestRules rules,
     GetStudentDirectoryQueryHandler getDirectory,
     GetStudentProfileQueryHandler getProfile,
+    ExportStudentDirectoryQueryHandler exportDirectory,
     ChangeStudentStatusCommandHandler changeStatus) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the students")]
-    [EndpointDescription("Returns the school's students enrolled on a campus the user may view, by name. Optional search text and campus. Needs the Students module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<StudentDirectoryItemDto>>> GetDirectory([FromQuery] string? search, [FromQuery] Guid? campusId, CancellationToken cancellationToken)
+    [EndpointDescription("Returns the school's students enrolled on a campus the user may view, by name. Optional search, campus, status, gender and academic year filters. Needs the Students module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<StudentDirectoryItemDto>>> GetDirectory(
+        [FromQuery] string? search,
+        [FromQuery] Guid? campusId,
+        [FromQuery] StudentStatus? status,
+        [FromQuery] Gender? gender,
+        [FromQuery] string? academicYear,
+        CancellationToken cancellationToken)
     {
-        var query = new GetStudentDirectoryQuery { Search = search, CampusId = campusId };
+        var query = new GetStudentDirectoryQuery { Search = search, CampusId = campusId, Status = status, Gender = gender, AcademicYear = academicYear };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getDirectory.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("export")]
+    [Produces("text/csv")]
+    [EndpointSummary("Export the student directory as CSV")]
+    [EndpointDescription("Downloads the directory with the same search, campus and teacher limits as the list. Every export is audited with its row count. Needs the Students module and the View right.")]
+    public async Task<IActionResult> ExportDirectory(
+        [FromQuery] string? search,
+        [FromQuery] Guid? campusId,
+        [FromQuery] StudentStatus? status,
+        [FromQuery] Gender? gender,
+        [FromQuery] string? academicYear,
+        CancellationToken cancellationToken)
+    {
+        var query = new ExportStudentDirectoryQuery { Search = search, CampusId = campusId, Status = status, Gender = gender, AcademicYear = academicYear };
+        await rules.CheckAsync(query, cancellationToken);
+        var export = await exportDirectory.Handle(query, cancellationToken);
+        return File(Encoding.UTF8.GetBytes(export.Csv), "text/csv; charset=utf-8", "students.csv");
     }
 
     [HttpGet("{id:guid}")]

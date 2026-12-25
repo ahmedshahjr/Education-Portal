@@ -1,17 +1,25 @@
-using EducationPortal.Application.Common.Security;
+﻿using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Hostel.Commands.AllocateHostelBed;
+using EducationPortal.Application.Hostel.Commands.AuthorizeHostelOutPass;
+using EducationPortal.Application.Hostel.Commands.RequestHostelOutPass;
+using EducationPortal.Application.Hostel.Commands.ReturnHostelOutPass;
+using EducationPortal.Application.Hostel.Queries.GetHostelOutPasses;
 using EducationPortal.Application.Hostel.Commands.AssignHostelWarden;
+using EducationPortal.Application.Hostel.Queries.GetHostelWardens;
 using EducationPortal.Application.Hostel.Commands.CreateHostelBuilding;
 using EducationPortal.Application.Hostel.Commands.CreateHostelRoom;
 using EducationPortal.Application.Hostel.Commands.DeleteHostelBuilding;
 using EducationPortal.Application.Hostel.Commands.DeleteHostelRoom;
+using EducationPortal.Application.Hostel.Commands.RecordHostelRollCall;
 using EducationPortal.Application.Hostel.Commands.UpdateHostelBuilding;
 using EducationPortal.Application.Hostel.Commands.UpdateHostelRoom;
 using EducationPortal.Application.Hostel.Commands.TransferHostelBed;
 using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Application.Hostel.Queries.GetHostelBedAllocations;
 using EducationPortal.Application.Hostel.Queries.GetHostelBuildings;
+using EducationPortal.Application.Hostel.Queries.GetHostelRollCall;
 using EducationPortal.Application.Hostel.Queries.GetHostelRooms;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,10 +38,17 @@ public class HostelController(
     AllocateHostelBedCommandHandler allocateBed,
     TransferHostelBedCommandHandler transferBed,
     AssignHostelWardenCommandHandler assignWarden,
+    GetHostelWardensQueryHandler getWardens,
     UpdateHostelBuildingCommandHandler updateBuilding,
     DeleteHostelBuildingCommandHandler deleteBuilding,
     UpdateHostelRoomCommandHandler updateRoom,
-    DeleteHostelRoomCommandHandler deleteRoom) : ApiControllerBase
+    DeleteHostelRoomCommandHandler deleteRoom,
+    GetHostelRollCallQueryHandler getRollCall,
+    RecordHostelRollCallCommandHandler recordRollCall,
+    RequestHostelOutPassCommandHandler requestOutPass,
+    GetHostelOutPassesQueryHandler getOutPasses,
+    AuthorizeHostelOutPassCommandHandler authorizeOutPass,
+    ReturnHostelOutPassCommandHandler returnOutPass) : ApiControllerBase
 {
     [HttpGet("buildings")]
     [EndpointSummary("List hostel buildings")]
@@ -77,6 +92,27 @@ public class HostelController(
         return Ok(await createRoom.Handle(request, cancellationToken));
     }
 
+    [HttpGet("rooms/{id:guid}/roll-call")]
+    [EndpointSummary("Get today's roll call of a room")]
+    [EndpointDescription("Lists the open beds of a room with today's roll call mark. Needs the Hostel module and the View right on the room's campus.")]
+    public async Task<ActionResult<IReadOnlyList<HostelRollCallRowDto>>> GetRollCall(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetHostelRollCallQuery { SchoolId = schoolId, RoomId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getRollCall.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("rooms/{id:guid}/roll-call")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Record today's roll call of a room")]
+    [EndpointDescription("Marks each open bed of a room present or absent for today, once. Needs the Hostel module and the Create right on the room's campus.")]
+    public async Task<ActionResult<int>> RecordRollCall(Guid? schoolId, Guid id, RecordHostelRollCallCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, RoomId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await recordRollCall.Handle(request, cancellationToken));
+    }
+
     [HttpGet("allocations")]
     [EndpointSummary("List hostel bed allocations")]
     [EndpointDescription("Returns the beds of one room, or of every room the user may see: open beds first. Needs the Hostel module and the View right.")]
@@ -107,6 +143,16 @@ public class HostelController(
         var request = command with { SchoolId = schoolId, StudentId = studentId };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await transferBed.Handle(request, cancellationToken));
+    }
+
+    [HttpGet("buildings/{id:guid}/wardens")]
+    [EndpointSummary("List hostel building wardens")]
+    [EndpointDescription("Returns the staff named as wardens of one hostel building, by name. Needs the Hostel module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HostelWardenDto>>> GetWardens(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetHostelWardensQuery { SchoolId = schoolId, BuildingId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getWardens.Handle(query, cancellationToken));
     }
 
     [HttpPost("buildings/{id:guid}/wardens")]
@@ -164,5 +210,48 @@ public class HostelController(
         await rules.CheckAsync(request, cancellationToken);
         await deleteRoom.Handle(request, cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("outpasses")]
+    [EndpointSummary("List hostel out-passes")]
+    [EndpointDescription("Returns the out-passes of the school's campuses the user may view, newest first, optionally by campus and state. Needs the Hostel module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HostelOutPassDto>>> GetOutPasses(Guid? schoolId, Guid? campusId, OutPassStatus? status, CancellationToken cancellationToken)
+    {
+        var query = new GetHostelOutPassesQuery { SchoolId = schoolId, CampusId = campusId, Status = status };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getOutPasses.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("outpasses")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Request a hostel out-pass")]
+    [EndpointDescription("Asks for an out-pass for a boarder, to be collected by a guardian who may collect them. Needs the Hostel module and the Create right on the campus.")]
+    public async Task<ActionResult<Guid>> RequestOutPass(Guid? schoolId, RequestHostelOutPassCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await requestOutPass.Handle(request, cancellationToken));
+    }
+
+    [HttpPost("outpasses/{id:guid}/authorize")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Authorize a hostel out-pass")]
+    [EndpointDescription("Records the guardian's consent and authorizes a requested out-pass after a fresh check that the guardian may collect the boarder. Needs the Hostel module and the Edit right.")]
+    public async Task<ActionResult<Guid>> AuthorizeOutPass(Guid? schoolId, Guid id, AuthorizeHostelOutPassCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, OutPassId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await authorizeOutPass.Handle(request, cancellationToken));
+    }
+
+    [HttpPost("outpasses/{id:guid}/return")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Close a hostel out-pass")]
+    [EndpointDescription("Closes an authorized out-pass when the boarder is back. Needs the Hostel module and the Edit right.")]
+    public async Task<ActionResult<Guid>> ReturnOutPass(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var request = new ReturnHostelOutPassCommand { SchoolId = schoolId, OutPassId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        return Ok(await returnOutPass.Handle(request, cancellationToken));
     }
 }

@@ -1,4 +1,4 @@
-<app-page-header
+﻿<app-page-header
   title="My homework"
   i18n-title="@@studentHomework.title"
   subtitle="Assignments for your classes."
@@ -31,6 +31,15 @@
     @if (fileError(); as message) {
       <p class="student-homework__error" role="alert">{{ message }}</p>
     }
+    <mat-form-field appearance="outline" class="student-homework__filter">
+      <mat-label i18n="@@studentHomework.subjectFilter">Subject</mat-label>
+      <mat-select [value]="subject()" (selectionChange)="subject.set($event.value)">
+        <mat-option value="" i18n="@@studentHomework.allSubjects">All subjects</mat-option>
+        @for (name of subjects(); track name) {
+          <mat-option [value]="name">{{ name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
         <table class="student-homework__table">
@@ -42,16 +51,18 @@
               <th scope="col" i18n="@@studentHomework.due">Due</th>
               <th scope="col" i18n="@@studentHomework.howToSubmit">How to submit</th>
               <th scope="col" i18n="@@studentHomework.status">Status</th>
+              <th scope="col" i18n="@@studentHomework.grade">Grade</th>
             </tr>
           </thead>
           <tbody>
-            @for (item of items; track item.id) {
+            @for (item of visibleAssignments(); track item.id) {
               <tr>
                 <td>
                   <span class="student-homework__title">{{ item.title }}</span>
                   @if (item.instructions) {
                     <span class="student-homework__instructions">{{ item.instructions }}</span>
                   }
+                  <button mat-button type="button" class="student-homework__details" (click)="openDetail(item)" i18n="@@studentHomework.viewDetails">View details</button>
                 </td>
                 <td>{{ item.courseName }}</td>
                 <td>{{ item.dueAt | localDate }}</td>
@@ -82,6 +93,7 @@
                   }
                 </td>
                 <td>
+                  <span [class]="statusClass(item.status)">{{ statusLabel(item.status) }}</span>
                   @if (item.submittedAt; as handedIn) {
                     <span i18n="@@studentHomework.handedIn">Handed in on {{ handedIn | localDate }}</span>
                   } @else {
@@ -94,12 +106,70 @@
                     >Mark as handed in</button>
                   }
                 </td>
+                <td>
+                  @if (hasGrade(item)) {
+                    <span>{{ item.score | number }}@if (item.maxMarks !== null && item.maxMarks !== undefined) { / {{ item.maxMarks | number }}}</span>
+                  } @else {
+                    <span class="student-homework__muted" i18n="@@studentHomework.notMarkedYet">Not marked yet</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="student-homework__muted" i18n="@@studentHomework.noSubjectHomework">No homework in this subject.</td>
               </tr>
             }
           </tbody>
         </table>
       </mat-card-content>
     </mat-card>
+
+    @if (selected(); as detail) {
+      <mat-card class="mm-card mm-elevated student-homework__detail">
+        <mat-card-content>
+          <div class="student-homework__detail-head">
+            <h2 class="student-homework__detail-title">{{ detail.title }}</h2>
+            <button mat-button type="button" (click)="closeDetail()" i18n="@@studentHomework.closeDetail">Close</button>
+          </div>
+          <dl class="student-homework__facts">
+            <dt i18n="@@studentHomework.course">Course</dt>
+            <dd>{{ detail.courseName }}</dd>
+            <dt i18n="@@studentHomework.due">Due</dt>
+            <dd>{{ detail.dueAt | localDate }}</dd>
+            <dt i18n="@@studentHomework.status">Status</dt>
+            <dd><span [class]="statusClass(detail.status)">{{ statusLabel(detail.status) }}</span></dd>
+            <dt i18n="@@studentHomework.grade">Grade</dt>
+            <dd>
+              @if (hasGrade(detail)) {
+                {{ detail.score | number }}@if (detail.maxMarks !== null && detail.maxMarks !== undefined) { / {{ detail.maxMarks | number }}}
+              } @else {
+                <span class="student-homework__muted" i18n="@@studentHomework.notMarkedYet">Not marked yet</span>
+              }
+            </dd>
+          </dl>
+          <h3 class="student-homework__detail-heading" i18n="@@studentHomework.worksheets">Worksheets</h3>
+          <div class="student-homework__worksheets">
+            @for (sheet of worksheetsOf(detail.id); track sheet.id) {
+              <button mat-stroked-button type="button" (click)="downloadWorksheet(detail, sheet)">{{ sheet.fileName }}</button>
+            } @empty {
+              <span class="student-homework__muted" i18n="@@studentHomework.noWorksheets">No worksheets were attached.</span>
+            }
+          </div>
+          <h3 class="student-homework__detail-heading" i18n="@@studentHomework.instructions">Instructions</h3>
+          @if (detail.instructions) {
+            <p class="student-homework__detail-text">{{ detail.instructions }}</p>
+          } @else {
+            <p class="student-homework__muted" i18n="@@studentHomework.noInstructions">No instructions were given.</p>
+          }
+          <h3 class="student-homework__detail-heading" i18n="@@studentHomework.feedback">Teacher's feedback</h3>
+          @if (detail.feedback) {
+            <p class="student-homework__detail-text">{{ detail.feedback }}</p>
+          } @else {
+            <p class="student-homework__muted" i18n="@@studentHomework.noFeedback">No feedback yet.</p>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
   }
 } @else {
   <app-loading-state />
