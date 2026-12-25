@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL, AssignmentDto, AssignmentSubmissionMode } from '../../web-api-client';
+import { API_BASE_URL, AssignmentDto, AssignmentSubmissionDto, AssignmentSubmissionMode, HomeworkCompletion } from '../../web-api-client';
 import { HomeworkAssignmentsPage } from './homework-assignments.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -155,8 +155,8 @@ describe('HomeworkAssignmentsPage', () => {
       });
 
     const roster = [
-      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', rollNumber: '12A', score: 7, feedback: 'Good', submittedAt: new Date('2026-12-22T10:00:00Z'), files: [{ id: 'f1', fileName: 'ali.pdf', contentType: 'application/pdf', sizeBytes: 10 }] },
-      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', rollNumber: undefined, score: undefined, feedback: undefined, submittedAt: undefined, files: [] },
+      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', rollNumber: '12A', score: 7, feedback: 'Good', submittedAt: new Date('2026-12-22T10:00:00Z'), files: [{ id: 'f1', fileName: 'ali.pdf', contentType: 'application/pdf', sizeBytes: 10 }], completion: undefined, isLate: false },
+      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', rollNumber: undefined, score: undefined, feedback: undefined, submittedAt: undefined, files: [], completion: undefined, isLate: false },
     ];
 
     async function openRoster() {
@@ -233,6 +233,34 @@ describe('HomeworkAssignmentsPage', () => {
       expect(rowOf(ctx.element, 'Sara Ahmed').textContent).toContain('The score is between zero and the maximum marks.');
       expect((rowOf(ctx.element, 'Sara Ahmed').querySelector('button') as HTMLButtonElement).disabled).toBe(true);
       ctx.http.expectNone((r) => r.method === 'PUT');
+    });
+
+    it('marks the verdict on a student\'s homework and keeps the score shown for that student', async () => {
+      const ctx = await openRoster();
+      const ali = AssignmentSubmissionDto.fromJS(roster[0]);
+      (ctx.fixture.componentInstance as unknown as { markCompletion(a: AssignmentDto, r: AssignmentSubmissionDto, c: HomeworkCompletion): void })
+        .markCompletion(homework(), ali, HomeworkCompletion.Incomplete);
+
+      const put = ctx.http.expectOne((r) => r.method === 'PUT' && r.url === '/api/Assignments/completion');
+      const sent = JSON.parse(put.request.body as string) as Record<string, unknown>;
+      expect(sent['assignmentId']).toBe(HOMEWORK);
+      expect(sent['studentId']).toBe(ALI);
+      expect(sent['completion']).toBe('Incomplete');
+      put.flush(null, { status: 204, statusText: 'No Content' });
+      await vi.waitFor(() => {
+        ctx.fixture.detectChanges();
+        expect(rowOf(ctx.element, 'Ali Khan').querySelector('input')?.value).toBe('7');
+      });
+    });
+
+    it('shows a late tag only on work handed in after the due date', async () => {
+      const ctx = await openRoster();
+      const late = [{ ...roster[0], isLate: true }, roster[1]];
+      (ctx.fixture.componentInstance as unknown as { roster: { set(v: unknown): void } }).roster.set(late.map((r) => AssignmentSubmissionDto.fromJS(r)));
+      ctx.fixture.detectChanges();
+
+      expect(rowOf(ctx.element, 'Ali Khan').textContent).toContain('Handed in late');
+      expect(rowOf(ctx.element, 'Sara Ahmed').textContent).not.toContain('Handed in late');
     });
   });
 });

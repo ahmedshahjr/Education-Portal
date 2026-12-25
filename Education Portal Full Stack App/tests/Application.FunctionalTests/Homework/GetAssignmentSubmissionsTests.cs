@@ -50,6 +50,22 @@ public class GetAssignmentSubmissionsTests : TestBase
     }
 
     [Test]
+    public async Task ShouldFlagWorkHandedInAfterTheDueDateAsLate()
+    {
+        // The assignment was due on 23 December 2026, so a hand-in made now is after the due date.
+        var setUp = await SetUpAsync("Roster Late", "roster-late.localhost");
+        var aliAccount = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "roster-late.localhost", "ali", setUp.Ali);
+        TestApp.RunAsExistingUser(setUp.School.Id, aliAccount, [Roles.Administrator]);
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = setUp.AssignmentId });
+
+        await TestApp.RunAsUserAsync(setUp.School.Id, "late@roster-late.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var rows = await TestApp.SendAsync<IReadOnlyList<AssignmentSubmissionDto>>(new GetAssignmentSubmissionsQuery { AssignmentId = setUp.AssignmentId });
+
+        rows.Single(r => r.StudentId == setUp.Ali).IsLate.ShouldBeTrue();
+        rows.Single(r => r.StudentId == setUp.Sara).IsLate.ShouldBeFalse();
+    }
+
+    [Test]
     public async Task ShouldShowWhoHandedInAFileAndWhenSoTheTeacherCanDownloadIt()
     {
         var setUp = await SetUpAsync("Roster Files", "roster-files.localhost");

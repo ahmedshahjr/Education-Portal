@@ -4,6 +4,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Homework.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -86,13 +87,7 @@ public class GradeAssignmentCommandHandler
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.StudentId), ValidationMessages.HomeworkStudentNotInClass)]);
         }
 
-        var submission = await _context.AssignmentSubmissions
-            .SingleOrDefaultAsync(s => s.AssignmentId == assignmentId && s.StudentUserDetailsId == studentId, cancellationToken);
-        if (submission is null)
-        {
-            submission = AssignmentSubmission.Create(_tenant.SchoolId, assignment.CampusId, assignmentId, studentId);
-            _context.AssignmentSubmissions.Add(submission);
-        }
+        var submission = await SubmissionRecords.GetOrAddAsync(_context, _tenant.SchoolId, assignment.CampusId, assignmentId, studentId, cancellationToken);
 
         if (request.Score > maxMarks)
         {

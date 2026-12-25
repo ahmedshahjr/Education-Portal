@@ -7,7 +7,7 @@
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class AddClubCategoryScheduleAdvisorAndStatus : Migration
+    public partial class AddClubCategorySeatsAndAdvisor : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -35,6 +35,14 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 nullable: false,
                 defaultValue: true);
 
+            migrationBuilder.AddColumn<int>(
+                name: "RosterVersion",
+                schema: "academics",
+                table: "Clubs",
+                type: "integer",
+                nullable: false,
+                defaultValue: 0);
+
             migrationBuilder.AddColumn<string>(
                 name: "Schedule",
                 schema: "academics",
@@ -42,6 +50,17 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 type: "character varying(200)",
                 maxLength: 200,
                 nullable: true);
+
+            migrationBuilder.AddColumn<int>(
+                name: "SeatCapacity",
+                schema: "academics",
+                table: "Clubs",
+                type: "integer",
+                nullable: false,
+                defaultValue: 0);
+            // Existing clubs get 30 seats, or their member count when that is more (EDP-62).
+            migrationBuilder.Sql(
+                "UPDATE academics.\"Clubs\" AS c SET \"SeatCapacity\" = GREATEST(30, (SELECT COUNT(*) FROM academics.\"ClubMemberships\" AS m WHERE m.\"ClubId\" = c.\"Id\"));");
 
             migrationBuilder.CreateTable(
                 name: "ClubCategories",
@@ -146,7 +165,17 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 table: "Clubs");
 
             migrationBuilder.DropColumn(
+                name: "RosterVersion",
+                schema: "academics",
+                table: "Clubs");
+
+            migrationBuilder.DropColumn(
                 name: "Schedule",
+                schema: "academics",
+                table: "Clubs");
+
+            migrationBuilder.DropColumn(
+                name: "SeatCapacity",
                 schema: "academics",
                 table: "Clubs");
         }
