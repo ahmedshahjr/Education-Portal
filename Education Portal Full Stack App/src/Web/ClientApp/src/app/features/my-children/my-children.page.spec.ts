@@ -87,6 +87,21 @@ const homeworkAli = [
     publishedAt: '2026-12-21T09:00:00Z',
     dueAt: '2026-12-24T09:00:00Z',
     submissionMode: 'DigitalUpload',
+    completion: 'Incomplete',
+    isLate: true,
+  },
+  {
+    id: 'h-2',
+    courseId: 'k-1',
+    courseName: 'Math',
+    campusId: 'p-1',
+    title: 'Reading log',
+    instructions: null,
+    publishedAt: '2026-12-21T09:00:00Z',
+    dueAt: '2026-12-28T09:00:00Z',
+    submissionMode: 'DigitalUpload',
+    completion: null,
+    isLate: false,
   },
 ];
 
@@ -280,6 +295,22 @@ describe('MyChildrenPage', () => {
       expect(text).toContain('Present 8');
       expect(text).toContain('90%');
     });
+  });
+
+  it('shows the teacher verdict and a late tag on each homework row, or not marked yet', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    await flushAliPageWithFees(http);
+
+    [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Homework'))?.click();
+    fixture.detectChanges();
+    await waitForText(fixture, element, 'Reading log');
+
+    const rows = [...element.querySelectorAll<HTMLElement>('[aria-label="Homework"] li')];
+    expect(rows[0].textContent).toContain('Status: Incomplete');
+    expect(rows[0].textContent).toContain('Handed in late');
+    expect(rows[1].textContent).toContain('Status: Not marked yet');
+    expect(rows[1].textContent).not.toContain('Handed in late');
   });
 
   it('downloads the newest homework file of the selected child from the homework row', async () => {

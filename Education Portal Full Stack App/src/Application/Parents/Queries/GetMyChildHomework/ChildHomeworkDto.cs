@@ -1,10 +1,11 @@
-﻿using EducationPortal.Domain.Enums;
+using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Parents.Queries.GetMyChildHomework;
 
 /// <summary>
-/// A homework published to one of a child's classes, as a parent sees it (EDP-65). It carries no submission, mark or feedback:
-/// the parent view never shows the child's own work, so those fields do not exist on this type.
+/// A homework published to one of a child's classes, as a parent sees it (EDP-65). It carries no mark, feedback or submitted work:
+/// the parent view never shows the child's own work, so those fields do not exist on this type. It shows only the teacher's verdict
+/// (EDP-61, null until the teacher marks the child) and whether the child handed the work in after the due date.
 /// </summary>
 public sealed record ChildHomeworkDto(
     Guid Id,
@@ -15,4 +16,6 @@ public sealed record ChildHomeworkDto(
     string? Instructions,
     DateTimeOffset PublishedAt,
     DateTimeOffset DueAt,
-    AssignmentSubmissionMode SubmissionMode);
+    AssignmentSubmissionMode SubmissionMode,
+    HomeworkCompletion? Completion,
+    bool IsLate);

@@ -2,6 +2,7 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.FunctionalTests.StudentPortal;
+using EducationPortal.Application.Homework.Commands.MarkHomeworkCompletion;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Parents.Commands.LinkStudent;
@@ -10,6 +11,7 @@ using EducationPortal.Application.Parents.Queries.GetMyChildAttendance;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomework;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkFile;
 using EducationPortal.Application.Parents.Queries.GetMyChildHomeworkFiles;
+using EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
 using EducationPortal.Application.StudentPortal.Commands.UploadMyHomeworkFile;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
@@ -39,6 +41,39 @@ public class ParentChildPortalTests : TestBase
         var homework = await TestApp.SendAsync<IReadOnlyList<ChildHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId });
 
         homework.ShouldHaveSingleItem().Title.ShouldBe("Fractions worksheet");
+    }
+
+    [Test]
+    public async Task ShouldShowTheParentTheTeachersVerdictAndALateHandInOfTheLinkedChild()
+    {
+        var setUp = await ParentFixtures.SetUpAsync("Parent Verdict", "parent-verdict.localhost");
+        var assignmentId = await PublishEssayAsync(setUp);
+        await TestApp.SendAsync(new MarkHomeworkCompletionCommand { AssignmentId = assignmentId, StudentId = setUp.AliId, Completion = HomeworkCompletion.Completed });
+
+        var childAccountId = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "parent-verdict.localhost", "ali", setUp.AliId);
+        TestApp.RunAsExistingUser(setUp.School.Id, childAccountId, [Roles.Administrator]);
+        await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = assignmentId });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var homework = await TestApp.SendAsync<IReadOnlyList<ChildHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId });
+
+        var item = homework.ShouldHaveSingleItem();
+        item.Completion.ShouldBe(HomeworkCompletion.Completed);
+        item.IsLate.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldShowNoVerdictAndNoLateTagWhenTheTeacherHasNotMarkedTheChild()
+    {
+        var setUp = await ParentFixtures.SetUpAsync("Parent No Verdict", "parent-no-verdict.localhost");
+        await PublishEssayAsync(setUp);
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var homework = await TestApp.SendAsync<IReadOnlyList<ChildHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId });
+
+        var item = homework.ShouldHaveSingleItem();
+        item.Completion.ShouldBeNull();
+        item.IsLate.ShouldBeFalse();
     }
 
     [Test]
