@@ -45,7 +45,7 @@ public class GetMyChildHomeworkQueryHandler
         var rows = await (
             from assignment in _context.Assignments.AsNoTracking()
             join course in _context.Courses.AsNoTracking() on assignment.CourseId equals course.Id
-            where enrolledOfferings.Contains(course.ClassOfferingId)
+            where enrolledOfferings.Contains(course.ClassOfferingId) && assignment.ArchivedAt == null
             orderby assignment.DueAt, assignment.Id
             select new
             {

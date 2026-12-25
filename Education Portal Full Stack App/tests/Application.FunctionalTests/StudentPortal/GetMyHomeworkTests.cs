@@ -1,6 +1,7 @@
 ﻿using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.Homework.Commands.ArchiveAssignment;
 using EducationPortal.Application.Homework.Commands.GradeAssignment;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Commands.UploadWorksheet;
@@ -53,6 +54,19 @@ public class GetMyHomeworkTests : TestBase
         item.CourseId.ShouldBe(setUp.EnrolledCourseId);
         item.CourseName.ShouldBe("Math");
         item.DueAt.ShouldBe(Published.AddDays(3));
+    }
+
+    [Test]
+    public async Task ShouldHideArchivedHomeworkFromTheStudent()
+    {
+        var setUp = await SetUpAsync("Homework Archived", "homework-archived.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Old worksheet", Published.AddDays(3)));
+        await TestApp.SendAsync(new ArchiveAssignmentCommand { AssignmentId = assignmentId });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+        var mine = await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery());
+
+        mine.ShouldBeEmpty();
     }
 
     [Test]
