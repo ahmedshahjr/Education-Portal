@@ -51,6 +51,7 @@
           <p role="alert" class="mm-my-children__meta">{{ message }}</p>
         }
         <mat-tab-group animationDuration="0ms">
+          @if (attendanceEnabled()) {
           <mat-tab label="Attendance" i18n-label="@@myChildren.tabAttendance">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -84,7 +85,9 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
 
+          @if (resultsEnabled()) {
           <mat-tab label="Report cards" i18n-label="@@myChildren.tabResults">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -127,7 +130,9 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
 
+          @if (timetableEnabled()) {
           <mat-tab label="Timetable" i18n-label="@@myChildren.tabTimetable">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -161,7 +166,9 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
 
+          @if (homeworkEnabled()) {
           <mat-tab label="Homework" i18n-label="@@myChildren.tabHomework">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -198,6 +205,7 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
           @if (feesEnabled()) {
           <mat-tab label="Fees" i18n-label="@@myChildren.tabFees">
             <ng-template matTabContent>
@@ -356,6 +364,7 @@
             </ng-template>
           </mat-tab>
           }
+          @if (communicationEnabled()) {
           <mat-tab label="Leave requests" i18n-label="@@myChildren.tabLeave">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -432,6 +441,8 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
+          @if (communicationEnabled()) {
           <mat-tab label="Notices" i18n-label="@@myChildren.tabNotices">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -468,6 +479,7 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
         </mat-tab-group>
       }
     } @else {
