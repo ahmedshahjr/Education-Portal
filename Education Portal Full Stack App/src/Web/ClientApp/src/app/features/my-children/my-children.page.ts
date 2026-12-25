@@ -31,6 +31,7 @@ import {
   MyNoticeDto,
   MySectionAttendanceDto,
   ChildHomeworkDto,
+  HomeworkCompletion,
   MyTermResultDto,
   ClassLevel,
   MyChildSummaryDto,
@@ -410,6 +411,15 @@ export class MyChildrenPage {
       `report-card-${term.examTermName}.pdf`,
       (error: unknown) => this.downloadError.set(problemMessages(error)[0]),
     );
+  }
+
+  /** The teacher's verdict on the child's work (EDP-61), or "Not marked yet" until the teacher records one. */
+  protected homeworkVerdictLabel(item: ChildHomeworkDto): string {
+    const verdict = item.completion as unknown as HomeworkCompletion | undefined;
+    if (verdict === HomeworkCompletion.Completed) return $localize`:@@homework.completionCompleted:Completed`;
+    if (verdict === HomeworkCompletion.Incomplete) return $localize`:@@homework.completionIncomplete:Incomplete`;
+    if (verdict === HomeworkCompletion.Missing) return $localize`:@@homework.completionMissing:Missing`;
+    return $localize`:@@myChildren.homeworkNotMarked:Not marked yet`;
   }
 
   /** Downloads the newest file the selected child uploaded for a homework (EDP-64). The server refuses a child not linked to the parent. */
