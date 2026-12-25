@@ -252,17 +252,14 @@ public class GetMyHomeworkTests : TestBase
     }
 
     [Test]
-    public async Task ShouldAcceptAWordDocumentAndStoreItAsDocx()
+    public async Task ShouldRefuseAWordDocumentBecauseOnlyPdfAndImagesAreAllowed()
     {
         var setUp = await SetUpAsync("Homework File Word", "homework-file-word.localhost");
         var assignmentId = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Essay", Published.AddDays(3)));
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
 
-        await TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "essay.docx", Content = WordBytes("word/document.xml") });
-
-        var file = await TestApp.SendAsync<HomeworkFileDto>(new GetMyHomeworkFileQuery { AssignmentId = assignmentId, FileId = await FirstFileIdAsync(assignmentId) });
-        file.ContentType.ShouldBe(HomeworkFileRules.WordContentType);
-        file.FileName.ShouldBe("essay.docx");
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() =>
+            TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "essay.docx", Content = WordBytes("word/document.xml") }));
     }
 
     [Test]
@@ -276,7 +273,7 @@ public class GetMyHomeworkTests : TestBase
             TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "archive.docx", Content = WordBytes("notes.txt") }));
     }
 
-    /// <summary>A minimal zip archive with one entry, which is a Word document only when the entry is word/document.xml.</summary>
+    /// <summary>A minimal zip archive with one entry. A Word document is a zip archive, and Word files are refused.</summary>
     private static byte[] WordBytes(string entryName)
     {
         using var buffer = new MemoryStream();

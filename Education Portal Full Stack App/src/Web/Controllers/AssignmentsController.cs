@@ -148,7 +148,7 @@ public class AssignmentsController(
     [RequestSizeLimit(HomeworkFileRules.MaxBytes + 64 * 1024)]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Attach a worksheet to a homework")]
-    [EndpointDescription("Stores a PDF, Word (.docx), PNG, JPEG or WebP worksheet of at most 10 MB for a homework, after a malware scan. A homework takes at most three worksheets. Only the course's teacher or an administrator. Needs the LMS module and the Edit right.")]
+    [EndpointDescription("Stores a PDF, PNG, JPEG or WebP worksheet of at most 10 MB for a homework, after a malware scan. A homework takes at most three worksheets. Only the course's teacher or an administrator. Needs the LMS module and the Edit right.")]
     public async Task<IActionResult> UploadWorksheet(Guid assignmentId, [FromForm] HomeworkFileForm form, CancellationToken cancellationToken)
     {
         if (form.File is null)
