@@ -560,6 +560,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("CampusId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("Completion")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("timestamp with time zone");
 
@@ -601,6 +604,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("AssignmentId");
 
                     b.HasIndex("CampusId");
+
+                    b.HasIndex("Completion");
 
                     b.HasIndex("StudentUserDetailsId");
 
@@ -11418,6 +11423,38 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.HomeworkCompletion>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HomeworkCompletions", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Completed"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Incomplete"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Missing"
+                        });
+                });
+
             modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.HostelBedEndReason>", b =>
                 {
                     b.Property<int>("Id")
@@ -14120,6 +14157,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("CampusId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.HomeworkCompletion>", null)
+                        .WithMany()
+                        .HasForeignKey("Completion")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
                         .WithMany()
