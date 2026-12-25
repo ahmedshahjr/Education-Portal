@@ -271,8 +271,9 @@ jobs:
 
   functional-tests:
     # The functional suite shares one database and runs its tests one after another, so it is split into shards that
-    # run side by side, each with its own PostgreSQL. The filters are exhaustive: shard 3 takes every namespace that
-    # shards 1 and 2 do not name, so a new test folder is run without any edit here.
+    # run side by side, each with its own PostgreSQL. The shards are balanced by measured test time (about 5 minutes
+    # each on 4 cores), not by test count. Shard 5 is the complement of shards 1 to 4, so a new test folder is run
+    # without any edit here; when a folder grows, move it between the shards above to keep them even.
     name: Functional tests (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -281,11 +282,15 @@ jobs:
       matrix:
         include:
           - shard: 1
-            filter: "FullyQualifiedName~.Schools.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Campuses.|FullyQualifiedName~.Localization.|FullyQualifiedName~.Locations.|FullyQualifiedName~.Countries.|FullyQualifiedName~.Branding.|FullyQualifiedName~.Identifiers."
+            filter: "FullyQualifiedName~.HrPayroll.|FullyQualifiedName~.Accounting.|FullyQualifiedName~.Locations.|FullyQualifiedName~.Billing.|FullyQualifiedName~.Inventory.|FullyQualifiedName~.StudentImport.|FullyQualifiedName~.CountryPacks.|FullyQualifiedName~.People.|FullyQualifiedName~.SchoolRequests.|FullyQualifiedName~.Identifiers."
           - shard: 2
-            filter: "FullyQualifiedName~.Modules.|FullyQualifiedName~.SchoolRoles.|FullyQualifiedName~.Subscriptions.|FullyQualifiedName~.Billing.|FullyQualifiedName~.Users.|FullyQualifiedName~.Parents.|FullyQualifiedName~.Hosting.|FullyQualifiedName~.Pricing.|FullyQualifiedName~.SchoolRequests.|FullyQualifiedName~.Audit.|FullyQualifiedName~.SchoolPublicPage.|FullyQualifiedName~.People."
+            filter: "FullyQualifiedName~.Fees.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Communication.|FullyQualifiedName~.Academics.|FullyQualifiedName~.Households.|FullyQualifiedName~.AcademicCalendar.|FullyQualifiedName~.Localization.|FullyQualifiedName~.Countries.|FullyQualifiedName~.StudentStatusChanges.|FullyQualifiedName~.PublicSite.|FullyQualifiedName~.Clubs."
           - shard: 3
-            filter: "FullyQualifiedName!~.Schools. & FullyQualifiedName!~.Tenancy. & FullyQualifiedName!~.Campuses. & FullyQualifiedName!~.Localization. & FullyQualifiedName!~.Locations. & FullyQualifiedName!~.Countries. & FullyQualifiedName!~.Branding. & FullyQualifiedName!~.Identifiers. & FullyQualifiedName!~.Modules. & FullyQualifiedName!~.SchoolRoles. & FullyQualifiedName!~.Subscriptions. & FullyQualifiedName!~.Billing. & FullyQualifiedName!~.Users. & FullyQualifiedName!~.Parents. & FullyQualifiedName!~.Hosting. & FullyQualifiedName!~.Pricing. & FullyQualifiedName!~.SchoolRequests. & FullyQualifiedName!~.Audit. & FullyQualifiedName!~.SchoolPublicPage. & FullyQualifiedName!~.People."
+            filter: "FullyQualifiedName~.Admissions.|FullyQualifiedName~.SchoolRoles.|FullyQualifiedName~.Sync.|FullyQualifiedName~.Subscriptions.|FullyQualifiedName~.Modules.|FullyQualifiedName~.StaffProfiles.|FullyQualifiedName~.StudentDirectory.|FullyQualifiedName~.StudentAdmissions.|FullyQualifiedName~.TeacherPortal.|FullyQualifiedName~.Pricing.|FullyQualifiedName~.Overview.|FullyQualifiedName~.DevelopmentData."
+          - shard: 4
+            filter: "FullyQualifiedName~.Users.|FullyQualifiedName~.StudentPortal.|FullyQualifiedName~.Hostel.|FullyQualifiedName~.Campuses.|FullyQualifiedName~.Attendance.|FullyQualifiedName~.Library.|FullyQualifiedName~.ExitClearances.|FullyQualifiedName~.StudentLeaves.|FullyQualifiedName~.Exams.|FullyQualifiedName~.Timetable.|FullyQualifiedName~.Security.|FullyQualifiedName~.DatabaseSmokeTests."
+          - shard: 5
+            filter: "FullyQualifiedName!~.HrPayroll. & FullyQualifiedName!~.Accounting. & FullyQualifiedName!~.Locations. & FullyQualifiedName!~.Billing. & FullyQualifiedName!~.Inventory. & FullyQualifiedName!~.StudentImport. & FullyQualifiedName!~.CountryPacks. & FullyQualifiedName!~.People. & FullyQualifiedName!~.SchoolRequests. & FullyQualifiedName!~.Identifiers. & FullyQualifiedName!~.Fees. & FullyQualifiedName!~.Tenancy. & FullyQualifiedName!~.Communication. & FullyQualifiedName!~.Academics. & FullyQualifiedName!~.Households. & FullyQualifiedName!~.AcademicCalendar. & FullyQualifiedName!~.Localization. & FullyQualifiedName!~.Countries. & FullyQualifiedName!~.StudentStatusChanges. & FullyQualifiedName!~.PublicSite. & FullyQualifiedName!~.Clubs. & FullyQualifiedName!~.Admissions. & FullyQualifiedName!~.SchoolRoles. & FullyQualifiedName!~.Sync. & FullyQualifiedName!~.Subscriptions. & FullyQualifiedName!~.Modules. & FullyQualifiedName!~.StaffProfiles. & FullyQualifiedName!~.StudentDirectory. & FullyQualifiedName!~.StudentAdmissions. & FullyQualifiedName!~.TeacherPortal. & FullyQualifiedName!~.Pricing. & FullyQualifiedName!~.Overview. & FullyQualifiedName!~.DevelopmentData. & FullyQualifiedName!~.Users. & FullyQualifiedName!~.StudentPortal. & FullyQualifiedName!~.Hostel. & FullyQualifiedName!~.Campuses. & FullyQualifiedName!~.Attendance. & FullyQualifiedName!~.Library. & FullyQualifiedName!~.ExitClearances. & FullyQualifiedName!~.StudentLeaves. & FullyQualifiedName!~.Exams. & FullyQualifiedName!~.Timetable. & FullyQualifiedName!~.Security. & FullyQualifiedName!~.DatabaseSmokeTests."
     steps:
       - name: Fetch repository
         shell: bash
