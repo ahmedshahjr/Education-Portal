@@ -2003,8 +2003,15 @@
       <FileName>Entities\AssignmentWorksheet.cs</FileName>
     </TypeIdentifier>
   </Class>
-  <Enum Name="EducationPortal.Domain.Enums.HomeworkCompletion" Collapsed="true">
+  <Enum Name="EducationPortal.Domain.Enums.ClubCategory" Collapsed="true">
     <Position X="0.5" Y="199.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\ClubCategory.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.HomeworkCompletion" Collapsed="true">
+    <Position X="0.5" Y="201.75" Width="1.75" />
     <TypeIdentifier>
       <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
       <FileName>Enums\HomeworkCompletion.cs</FileName>

@@ -1,4 +1,4 @@
-.mm-clubs__form,
+﻿.mm-clubs__form,
 .mm-clubs__roster-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
@@ -8,6 +8,13 @@
 
 .mm-clubs__heading {
   margin: 0 0 0.75rem;
+}
+
+.mm-clubs__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 .mm-clubs__actions {

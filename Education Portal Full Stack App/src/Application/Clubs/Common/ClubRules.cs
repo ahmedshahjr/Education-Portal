@@ -1,8 +1,10 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Entities;
 using FluentValidation.Results;
+using Ardalis.GuardClauses;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Clubs.Common;
 
@@ -19,10 +21,10 @@ public static class ClubRules
         new([new ValidationFailure(property, message)]);
 
     /// <summary>Throws a validation error when the campus already has another club with the name.</summary>
-    public static async Task EnsureNameFreeAsync(IApplicationDbContext context, int campusId, string name, CancellationToken cancellationToken)
+    public static async Task EnsureNameFreeAsync(IApplicationDbContext context, int campusId, string name, int? exceptClubId, CancellationToken cancellationToken)
     {
         var trimmed = name.Trim();
-        if (await context.Clubs.AnyAsync(c => c.CampusId == campusId && c.Name == trimmed, cancellationToken))
+        if (await context.Clubs.AnyAsync(c => c.CampusId == campusId && c.Name == trimmed && c.Id != exceptClubId, cancellationToken))
         {
             throw Invalid("Name", ValidationMessages.ClubNameTaken);
         }
@@ -35,5 +37,34 @@ public static class ClubRules
         {
             throw Invalid("StudentId", ValidationMessages.StudentNotOnClubCampus);
         }
+    }
+
+    /// <summary>The advisor's person id for a club projection (null when the club has no advisor).</summary>
+    public static Guid? AdvisorPublicIdOf(IApplicationDbContext context, Club club) =>
+        context.StaffProfiles.Where(s => s.Id == club.FacultyAdvisorStaffProfileId).Select(s => (Guid?)s.PublicId).FirstOrDefault();
+
+    /// <summary>The advisor's full name for a club projection (null when the club has no advisor).</summary>
+    public static string? AdvisorNameOf(IApplicationDbContext context, Club club) =>
+        context.StaffProfiles
+            .Where(s => s.Id == club.FacultyAdvisorStaffProfileId)
+            .Join(context.UserDetails, s => s.UserDetailsId, u => u.Id, (s, u) => u.FirstName + " " + u.LastName)
+            .FirstOrDefault();
+
+    /// <summary>Resolves an optional faculty advisor: a staff member of the campus, named by the staff profile's public id (EDP-62). Null leaves the club without one.</summary>
+    public static async Task<int?> ResolveAdvisorAsync(IApplicationDbContext context, int schoolId, int campusId, Guid? advisorPublicId, CancellationToken cancellationToken)
+    {
+        if (advisorPublicId is not { } publicId)
+        {
+            return null;
+        }
+
+        var staff = await context.StaffProfiles.FirstOrDefaultAsync(s => s.SchoolId == schoolId && s.PublicId == publicId, cancellationToken);
+        Guard.Against.NotFound(publicId, staff);
+        if (staff.CampusId != campusId)
+        {
+            throw Invalid("FacultyAdvisorId", ValidationMessages.ClubAdvisorNotOnCampus);
+        }
+
+        return staff.Id;
     }
 }

@@ -17,6 +17,12 @@ const club = {
   name: 'Robotics',
   description: 'Meets on Thursdays.',
   members: 4,
+  seatCapacity: 30,
+  category: 'Academic',
+  schedule: 'Thursdays 3pm',
+  isActive: true,
+  facultyAdvisorId: undefined,
+  facultyAdvisorName: undefined,
 };
 
 async function render(clubs: unknown[] = [club]) {
@@ -48,6 +54,20 @@ function openAddForm(element: HTMLElement, fixture: { detectChanges(): void }) {
   fixture.detectChanges();
 }
 
+/** Opens the add form, fills the given fields with values the server would refuse, and submits: nothing may be sent. */
+async function submitRefusedValues(fields: Record<string, string>) {
+  const { fixture, http, element } = await render();
+  openAddForm(element, fixture);
+  for (const [name, value] of Object.entries(fields)) {
+    fill(element, name, value);
+  }
+  fixture.detectChanges();
+
+  element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+  http.expectNone((r) => r.method === 'POST');
+}
+
 describe('ClubsPage', () => {
   it('lists the clubs of the school with their members', async () => {
     const { element } = await render();
@@ -56,28 +76,28 @@ describe('ClubsPage', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('Robotics');
     expect(rows[0].textContent).toContain('Main campus');
-    expect(rows[0].textContent).toContain('4');
+    expect(rows[0].textContent).toContain('4 / 30');
   });
 
-  it('sends nothing for a blank club name', async () => {
-    const { fixture, http, element } = await render();
-    openAddForm(element, fixture);
-    fill(element, 'name', '   ');
-    fixture.detectChanges();
+  it('sends nothing for a blank club name', () => submitRefusedValues({ name: '   ' }));
 
-    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+  it('sends nothing for a club name over the server limit', () => submitRefusedValues({ name: 'x'.repeat(201) }));
 
-    http.expectNone((r) => r.method === 'POST');
-  });
+  it('sends nothing for a seat count below one', () => submitRefusedValues({ name: 'Chess', seatCapacity: '0' }));
 
-  it('sends nothing for a club name over the server limit', async () => {
-    const { fixture, http, element } = await render();
-    openAddForm(element, fixture);
-    fill(element, 'name', 'x'.repeat(201));
-    fixture.detectChanges();
+  it('sends nothing for a seat count over the server limit', () => submitRefusedValues({ name: 'Chess', seatCapacity: '1001' }));
 
-    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+  it('sends nothing for a schedule over the server limit', () => submitRefusedValues({ name: 'Chess', schedule: 'x'.repeat(201) }));
 
-    http.expectNone((r) => r.method === 'POST');
+  it('deactivates an active club with a status request and keeps it in the list', async () => {
+    const { http, element } = await render();
+    const deactivate = [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Deactivate'))!;
+
+    deactivate.click();
+
+    const request = http.expectOne((r) => r.url === `/api/Clubs/${CLUB}/status`);
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body as string)).toEqual({ isActive: false });
+    request.flush(null);
   });
 });

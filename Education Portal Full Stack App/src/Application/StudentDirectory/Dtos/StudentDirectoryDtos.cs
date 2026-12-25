@@ -43,7 +43,8 @@ public sealed record StudentProfileDto(
     string? HouseholdCode,
     IReadOnlyList<StudentGuardianDto> Guardians,
     IReadOnlyList<StudentStatusHistoryDto> StatusHistory,
-    IReadOnlyList<StudentDocumentDto> Documents);
+    IReadOnlyList<StudentDocumentDto> Documents,
+    IReadOnlyList<EducationPortal.Application.Clubs.Common.StudentAchievementDto> Achievements);
 
 /// <summary>
 /// One document on the school's admission checklist (EDP-29) and when the student's admission enquiry received it. ReceivedAt

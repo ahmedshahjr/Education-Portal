@@ -1,4 +1,4 @@
-<app-page-header
+﻿<app-page-header
   title="Clubs and activities"
   i18n-title="@@clubs.title"
   subtitle="The co-curricular clubs of each campus, their rosters and the achievements of their students."
@@ -18,6 +18,27 @@
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
       <div class="mm-clubs__heading">
+        <div class="mm-clubs__filters">
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.filterCategory">Category</mat-label>
+            <mat-select [value]="selectedCategory()" (valueChange)="selectedCategory.set($event)">
+              <mat-option [value]="null" i18n="@@clubs.filterAll">All</mat-option>
+              @for (category of clubCategories; track category) {
+                <mat-option [value]="category">{{ categoryLabel(category) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.filterStatus">Status</mat-label>
+            <mat-select [value]="selectedStatus()" (valueChange)="selectedStatus.set($event)">
+              <mat-option value="all" i18n="@@clubs.filterAll">All</mat-option>
+              <mat-option value="active" i18n="@@clubs.statusActive">Active</mat-option>
+              <mat-option value="inactive" i18n="@@clubs.statusInactive">Inactive</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
         @if (!adding()) {
           <button mat-flat-button type="button" (click)="startAdd()" i18n="@@clubs.add">Add club</button>
         }
@@ -40,7 +61,10 @@
             <tr>
               <th scope="col" i18n="@@clubs.colName">Club name</th>
               <th scope="col" i18n="@@clubs.colCampus">Campus</th>
-              <th scope="col" i18n="@@clubs.colMembers">Members</th>
+              <th scope="col" i18n="@@clubs.colCategory">Category</th>
+              <th scope="col" i18n="@@clubs.colAdvisor">Faculty advisor</th>
+              <th scope="col" i18n="@@clubs.colMembersCapacity">Members / Capacity</th>
+              <th scope="col" i18n="@@clubs.colStatus">Status</th>
               <th scope="col" i18n="@@common.actions">Actions</th>
             </tr>
           </thead>
@@ -49,9 +73,26 @@
               <tr>
                 <td>{{ club.name }}</td>
                 <td>{{ club.campusName }}</td>
-                <td>{{ club.members }}</td>
+                <td>{{ categoryLabel(club.category) }}</td>
+                <td>{{ club.facultyAdvisorName ?? '' }}</td>
+                <td>{{ club.members }} / {{ club.seatCapacity }}</td>
+                <td>
+                  @if (club.isActive) {
+                    <span i18n="@@clubs.statusActive">Active</span>
+                  } @else {
+                    <span i18n="@@clubs.statusInactive">Inactive</span>
+                  }
+                </td>
                 <td>
                   <button mat-button type="button" (click)="select(club)" i18n="@@clubs.manageRoster">Roster and achievements</button>
+                  <button mat-button type="button" (click)="startEdit(club)" i18n="@@clubs.edit">Edit</button>
+                  <button mat-button type="button" (click)="toggleStatus(club)">
+                    @if (club.isActive) {
+                      <span i18n="@@clubs.deactivate">Deactivate</span>
+                    } @else {
+                      <span i18n="@@clubs.activate">Activate</span>
+                    }
+                  </button>
                 </td>
               </tr>
             }
@@ -64,7 +105,11 @@
   @if (adding()) {
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
-        <h2 class="mm-clubs__heading" i18n="@@clubs.addHeading">Add a club</h2>
+        @if (editingId() === null) {
+          <h2 class="mm-clubs__heading" i18n="@@clubs.addHeading">Add a club</h2>
+        } @else {
+          <h2 class="mm-clubs__heading" i18n="@@clubs.editHeading">Edit club</h2>
+        }
         <form class="mm-clubs__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
           <mat-form-field appearance="outline">
             <mat-label i18n="@@clubs.colName">Club name</mat-label>
@@ -86,6 +131,41 @@
           <mat-form-field appearance="outline">
             <mat-label i18n="@@clubs.description">Description</mat-label>
             <input matInput formControlName="description" [maxlength]="limits.description" autocomplete="off" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.colCategory">Category</mat-label>
+            <mat-select formControlName="category">
+              @for (category of clubCategories; track category) {
+                <mat-option [value]="category">{{ categoryLabel(category) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.schedule">Schedule</mat-label>
+            <input matInput formControlName="schedule" [maxlength]="limits.schedule" autocomplete="off" />
+            @if (form.controls.schedule.hasError('maxlength')) {
+              <mat-error i18n="@@clubs.scheduleTooLong">Keep the schedule under 200 characters.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.colAdvisor">Faculty advisor</mat-label>
+            <mat-select formControlName="facultyAdvisorId">
+              <mat-option [value]="null" i18n="@@clubs.noAdvisor">No advisor</mat-option>
+              @for (member of staff(); track member.id) {
+                <mat-option [value]="member.id">{{ member.firstName }} {{ member.lastName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.seatCapacity">Seats</mat-label>
+            <input matInput type="number" formControlName="seatCapacity" [min]="limits.seatCapacityMin" [max]="limits.seatCapacityMax" />
+            @if (form.controls.seatCapacity.hasError('required') || form.controls.seatCapacity.hasError('min') || form.controls.seatCapacity.hasError('max')) {
+              <mat-error i18n="@@clubs.seatCapacityRange">Enter between 1 and 1000 seats.</mat-error>
+            }
           </mat-form-field>
 
           @for (error of errors(); track error) {

@@ -59,6 +59,7 @@ public class RemoveClubMemberCommandHandler
         Guard.Against.NotFound(request.StudentId, membership);
 
         _context.ClubMemberships.Remove(membership.Membership);
+        club.RecordRosterChange();
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(

@@ -1,10 +1,13 @@
-using EducationPortal.Application.Clubs.Commands.AddClubMember;
+﻿using EducationPortal.Application.Clubs.Commands.AddClubMember;
 using EducationPortal.Application.Clubs.Commands.CreateClub;
 using EducationPortal.Application.Clubs.Commands.RemoveClubMember;
+using EducationPortal.Application.Clubs.Commands.SetClubStatus;
+using EducationPortal.Application.Clubs.Commands.UpdateClub;
 using EducationPortal.Application.Clubs.Common;
 using EducationPortal.Application.Clubs.Queries.GetClubDetail;
 using EducationPortal.Application.Clubs.Queries.GetClubs;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,14 +22,16 @@ public class ClubsController(
     GetClubDetailQueryHandler getClubDetail,
     CreateClubCommandHandler createClub,
     AddClubMemberCommandHandler addClubMember,
-    RemoveClubMemberCommandHandler removeClubMember) : ApiControllerBase
+    RemoveClubMemberCommandHandler removeClubMember,
+    UpdateClubCommandHandler updateClub,
+    SetClubStatusCommandHandler setClubStatus) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List clubs")]
     [EndpointDescription("Returns the clubs of the school's campuses, or of one campus, by name. Needs the Academic setup module.")]
-    public async Task<ActionResult<IReadOnlyList<ClubDto>>> GetClubs(Guid? schoolId, Guid? campusId, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<ClubDto>>> GetClubs(Guid? schoolId, Guid? campusId, ClubCategory? category, bool? isActive, CancellationToken cancellationToken)
     {
-        var query = new GetClubsQuery { SchoolId = schoolId, CampusId = campusId };
+        var query = new GetClubsQuery { SchoolId = schoolId, CampusId = campusId, Category = category, IsActive = isActive };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getClubs.Handle(query, cancellationToken));
     }
@@ -50,6 +55,32 @@ public class ClubsController(
         var request = command with { SchoolId = schoolId };
         await rules.CheckAsync(request, cancellationToken);
         return Ok(await createClub.Handle(request, cancellationToken));
+    }
+
+    [HttpPut("{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Update a club")]
+    [EndpointDescription("Changes a club's name, description, category, schedule, seats and faculty advisor. Needs the Academic setup module with Edit.")]
+    public async Task<IActionResult> UpdateClub(Guid? schoolId, Guid id, UpdateClubCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, ClubId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await updateClub.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/status")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Activate or deactivate a club")]
+    [EndpointDescription("Makes a club active or inactive. An inactive club takes no new members and is never deleted. Needs the Academic setup module with Edit.")]
+    public async Task<IActionResult> SetStatus(Guid? schoolId, Guid id, SetClubStatusCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { SchoolId = schoolId, ClubId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await setClubStatus.Handle(request, cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("{id:guid}/members")]
