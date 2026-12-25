@@ -1,8 +1,12 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EducationPortal.Application.Clubs.Common;
+using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Web.Jobs;
 
 namespace EducationPortal.Application.FunctionalTests.Clubs;
 
@@ -192,6 +196,46 @@ public class ClubsTests : TestBase
         var listed = (await ReadJsonAsync(admin, "/api/Clubs")).EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == club);
         listed.GetProperty("facultyAdvisorName").GetString().ShouldBe("Hina Malik");
         listed.GetProperty("category").GetString().ShouldBe("Service");
+    }
+
+    [Test]
+    public async Task ShouldDeleteTheAchievementsOfAClosedYearFiveYearsAfterItEndedAndKeepTheRest()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+        var studentId = await CreateStudentAsync(admin, "Ali", "Khan");
+        (await admin.PutAsync($"/api/UserDetails/{studentId}/campuses", new { campusIds = new[] { campus } })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await LogAchievementAsync(admin, studentId, campus, "2020-06-01", "Old medal");
+        await LogAchievementAsync(admin, studentId, campus, "2026-10-01", "Recent medal");
+
+        TestApp.UseTenant(school.Id);
+        var closed = AcademicYear.Create(school.Id, "2019-20", new DateOnly(2019, 8, 1), new DateOnly(2020, 7, 31));
+        closed.SetStatus(AcademicYearStatus.Closed);
+        await TestApp.AddAsync(closed);
+        await TestApp.AddAsync(AcademicYear.Create(school.Id, "2026-27", new DateOnly(2026, 8, 1), new DateOnly(2027, 7, 31)));
+
+        // One day short of five years after the closed year ended, nothing is removed.
+        (await StudentAchievementRetentionJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, new DateOnly(2025, 7, 30), StudentAchievementRetentionOptions.DefaultRetentionYears, CancellationToken.None)).ShouldBe(0);
+
+        (await StudentAchievementRetentionJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, new DateOnly(2025, 7, 31), StudentAchievementRetentionOptions.DefaultRetentionYears, CancellationToken.None)).ShouldBe(1);
+
+        var profile = await ReadJsonAsync(admin, $"/api/Students/{studentId}");
+        profile.GetProperty("achievements").EnumerateArray().Select(a => a.GetProperty("title").GetString()).ShouldBe(["Recent medal"]);
+    }
+
+    private static async Task LogAchievementAsync(HttpSession admin, Guid studentId, Guid campus, string achievedOn, string title)
+    {
+        using var response = await admin.PostAsync("/api/StudentAchievements", new
+        {
+            studentId,
+            campusId = campus,
+            category = nameof(AchievementCategory.Sports),
+            title,
+            achievedOn,
+        });
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
     }
 
     private static object UpdatePayload(string name, int seatCapacity, string category = "Other") =>
