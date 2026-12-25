@@ -69,4 +69,13 @@ public class Club : BaseAuditableEntity, ITenantOwned
 
     /// <summary>The number of seats. The roster may not hold more students than this (EDP-62).</summary>
     public int SeatCapacity { get; private set; }
+
+    /// <summary>
+    /// Counts the changes to the roster. It is a concurrency token: two adds that read the same version cannot both save, so the
+    /// last seat is taken by one student only (EDP-62).
+    /// </summary>
+    public int RosterVersion { get; private set; }
+
+    /// <summary>Records a change to the roster, which changes <see cref="RosterVersion"/> and so guards the roster against a race.</summary>
+    public void RecordRosterChange() => RosterVersion++;
 }

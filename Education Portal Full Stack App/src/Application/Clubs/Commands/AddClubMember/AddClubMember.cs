@@ -7,6 +7,7 @@ using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Clubs.Commands.AddClubMember;
 
@@ -68,7 +69,8 @@ public class AddClubMemberCommandHandler
             throw ClubRules.Invalid("StudentId", ValidationMessages.StudentAlreadyInClub);
         }
 
-        // The roster count and the new membership are saved in one transaction, so a full club refuses the student (EDP-62).
+        // The roster count and the new membership are saved in one transaction. The roster version is a concurrency token, so when two
+        // adds race for the last seat only one save succeeds and the other is refused as a full club (EDP-62).
         await _context.ExecuteInTransactionAsync(async token =>
         {
             var currentMembers = await _context.ClubMemberships.CountAsync(m => m.ClubId == club.Id, token);
@@ -78,7 +80,16 @@ public class AddClubMemberCommandHandler
             }
 
             _context.ClubMemberships.Add(ClubMembership.Create(schoolId, club.Id, student.UserDetailsId));
-            await _context.SaveChangesAsync(token);
+            club.RecordRosterChange();
+            try
+            {
+                await _context.SaveChangesAsync(token);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw ClubRules.Invalid("StudentId", ValidationMessages.ClubFull);
+            }
+
             return true;
         }, cancellationToken);
 
