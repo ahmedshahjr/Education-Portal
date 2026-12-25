@@ -11,6 +11,8 @@
   <data name="StaffClearanceAlertBody" xml:space="preserve"><value>آپ کے اسکول میں عملے کی ایک سند {0} کو ختم ہو رہی ہے۔ اس سے پہلے عملے کی سندوں کی فہرست کھول کر اسے تجدید کریں۔</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
   <data name="PayslipReadySubject" xml:space="preserve"><value>آپ کی تنخواہ کی پرچی تیار ہے</value></data>
   <data name="PayslipReadyBody" xml:space="preserve"><value>آپ کی {0} کی تنخواہ کی پرچی تیار ہے۔ دیکھنے کے لیے پورٹل کا پے رول سیکشن کھولیں۔</value><comment>{0} is the billing month, formatted in the school’s culture.</comment></data>
+  <data name="LeaveRequestReceivedSubject" xml:space="preserve"><value>چھٹی کی درخواست جائزے کے منتظر ہے</value></data>
+  <data name="LeaveRequestReceivedBody" xml:space="preserve"><value>ایک والدین نے مدرسے کے ایک طالب علم کے لیے چھٹی کی درخواست بھیجی ہے۔ جائزے کے لیے چھٹی کی درخواستیں کھولیں۔</value></data>
   <data name="FeeInvoiceSubject" xml:space="preserve"><value>فیس کا انوائس جاری ہو گیا</value></data>
   <data name="FeeInvoiceBody" xml:space="preserve"><value>آپ کے بچے کے لیے فیس کا انوائس {0} جاری ہوا۔ اس کی آخری تاریخ {1} ہے۔ تفصیلات کے لیے پورٹل میں فیس کا سیکشن کھولیں۔</value></data>
   <data name="FeeReceiptSubject" xml:space="preserve"><value>فیس کی ادائیگی موصول ہوئی</value></data>
