@@ -7,10 +7,14 @@
   <data name="RenewalReminderSubject" xml:space="preserve"><value>تنتهي فترة اشتراكك قريباً</value></data>
   <data name="RenewalReminderBody" xml:space="preserve"><value>تنتهي فترة اشتراك مدرستك في {0}. سدّد فاتورة التجديد قبل ذلك ليستمر عمل الوحدات.</value><comment>{0} is the period end date, formatted in the school’s culture and time zone.</comment></data>
   <data name="BroadcastFooter" xml:space="preserve"><value>أُرسلت من مدرستك عبر بوابة التعليم.</value><comment>Added under every broadcast, in the school's language.</comment></data>
+  <data name="HomeworkPublishedSubject" xml:space="preserve"><value>واجب منزلي جديد: {0}</value><comment>{0} is the homework title.</comment></data>
+  <data name="HomeworkPublishedBody" xml:space="preserve"><value>موعد تسليم {0} هو {1}. افتح الواجبات المنزلية لمعرفة التعليمات.</value><comment>{0} is the homework title and {1} the due date, formatted in the school’s culture.</comment></data>
   <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>تنتهي إحدى شهادات الموظفين قريباً</value></data>
   <data name="StaffClearanceAlertBody" xml:space="preserve"><value>تنتهي إحدى شهادات الموظفين في مدرستك في {0}. افتح قائمة شهادات الموظفين لتجديدها قبل ذلك.</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
   <data name="PayslipReadySubject" xml:space="preserve"><value>كشف راتبك جاهز</value></data>
   <data name="PayslipReadyBody" xml:space="preserve"><value>كشف راتبك لشهر {0} جاهز. افتح قسم الرواتب في البوابة لعرضه.</value><comment>{0} is the billing month, formatted in the school’s culture.</comment></data>
+  <data name="LeaveRequestReceivedSubject" xml:space="preserve"><value>طلب إجازة بانتظار المراجعة</value></data>
+  <data name="LeaveRequestReceivedBody" xml:space="preserve"><value>أرسل ولي أمر طلب إجازة لأحد الطلاب في مدرستك. افتح طلبات الإجازة للمراجعة.</value></data>
   <data name="FeeInvoiceSubject" xml:space="preserve"><value>صدرت فاتورة رسوم</value></data>
   <data name="FeeInvoiceBody" xml:space="preserve"><value>صدرت فاتورة الرسوم {0} لابنك. موعد استحقاقها {1}. افتح قسم الرسوم في البوابة للاطلاع على التفاصيل.</value></data>
   <data name="FeeReceiptSubject" xml:space="preserve"><value>استلمنا دفعة رسوم</value></data>

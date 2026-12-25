@@ -87,6 +87,21 @@ const homeworkAli = [
     publishedAt: '2026-12-21T09:00:00Z',
     dueAt: '2026-12-24T09:00:00Z',
     submissionMode: 'DigitalUpload',
+    completion: 'Incomplete',
+    isLate: true,
+  },
+  {
+    id: 'h-2',
+    courseId: 'k-1',
+    courseName: 'Math',
+    campusId: 'p-1',
+    title: 'Reading log',
+    instructions: null,
+    publishedAt: '2026-12-21T09:00:00Z',
+    dueAt: '2026-12-28T09:00:00Z',
+    submissionMode: 'DigitalUpload',
+    completion: null,
+    isLate: false,
   },
 ];
 
@@ -224,7 +239,8 @@ const flushAliPageWithFees = async (http: HttpTestingController) => {
 };
 
 /** Sets the modules the school has on, before the page reads them (the Fees tab and its request depend on the Fees module). */
-const setup = (modules: ModuleCode[] = [ModuleCode.Students, ModuleCode.Fees]) => {
+const allTabModules = [ModuleCode.Students, ModuleCode.Fees, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Lms, ModuleCode.ParentCommunication];
+const setup = (modules: ModuleCode[] = allTabModules) => {
   TestBed.configureTestingModule({
     imports: [MyChildrenPage],
     providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
@@ -279,6 +295,22 @@ describe('MyChildrenPage', () => {
       expect(text).toContain('Present 8');
       expect(text).toContain('90%');
     });
+  });
+
+  it('shows the teacher verdict and a late tag on each homework row, or not marked yet', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    await flushAliPageWithFees(http);
+
+    [...element.querySelectorAll<HTMLElement>('[role="tab"]')].find((el) => el.textContent?.includes('Homework'))?.click();
+    fixture.detectChanges();
+    await waitForText(fixture, element, 'Reading log');
+
+    const rows = [...element.querySelectorAll<HTMLElement>('[aria-label="Homework"] li')];
+    expect(rows[0].textContent).toContain('Status: Incomplete');
+    expect(rows[0].textContent).toContain('Handed in late');
+    expect(rows[1].textContent).toContain('Status: Not marked yet');
+    expect(rows[1].textContent).not.toContain('Handed in late');
   });
 
   it('downloads the newest homework file of the selected child from the homework row', async () => {
@@ -547,7 +579,7 @@ describe('MyChildrenPage receipts', () => {
 });
 
   it('hides the Fees tab and does not request fees when the Fees module is off', async () => {
-    const { fixture, http, element } = setup([ModuleCode.Students]);
+    const { fixture, http, element } = setup(allTabModules.filter((m) => m !== ModuleCode.Fees));
     fixture.detectChanges();
     (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
     (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
@@ -728,5 +760,22 @@ describe('MyChildrenPage receipts', () => {
     fixture.detectChanges();
     expect(element.textContent ?? '').toContain('The last day cannot be before the first day');
     expect(http.match((request) => request.method === 'POST')).toHaveLength(0);
+  });
+
+  it('hides the Attendance tab and does not request attendance when the Attendance module is off (EDP-65)', async () => {
+    const { fixture, http, element } = setup(allTabModules.filter((m) => m !== ModuleCode.Attendance));
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/homework')).flush(json(homeworkAli));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+
+    await waitForPage(fixture, async () => {
+      fixture.detectChanges();
+      const labels = [...element.querySelectorAll<HTMLElement>('[role="tab"]')].map((t) => t.textContent ?? '');
+      expect(labels.some((label) => label.includes('Attendance'))).toBe(false);
+      expect(labels.some((label) => label.includes('Homework'))).toBe(true);
+    });
+    expect(http.match((request) => request.url.endsWith('/attendance'))).toHaveLength(0);
   });
 });

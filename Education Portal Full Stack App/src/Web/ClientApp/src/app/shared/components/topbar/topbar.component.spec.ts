@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { APP_NAV_SECTIONS } from '../../../core/layout/navigation';
+import { navRouteOf } from '../../../core/layout/navigation';
 import { configureSignedIn } from '../../../testing/signed-in';
 import { TopbarComponent } from './topbar.component';
 
 /** The route of a menu item, read from the menu definition the app uses. */
-const routeOf = (id: string) => APP_NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.id === id)!.route;
+const routeOf = navRouteOf;
 
 /** Signs in through the real services, then renders the real top bar. */
 async function renderTopbar(options: Parameters<typeof configureSignedIn>[0]) {

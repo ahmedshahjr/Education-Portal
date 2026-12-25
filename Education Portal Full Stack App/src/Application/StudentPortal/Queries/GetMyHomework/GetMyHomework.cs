@@ -76,6 +76,7 @@ public class GetMyHomeworkQueryHandler
             from assignment in _context.Assignments.AsNoTracking()
             join course in _context.Courses.AsNoTracking() on assignment.CourseId equals course.Id
             where enrolledOfferings.Contains(course.ClassOfferingId)
+                && assignment.ArchivedAt == null
                 && (allowedCampuses == null || allowedCampuses.Contains(assignment.CampusId))
             orderby assignment.DueAt, assignment.Id
             select new

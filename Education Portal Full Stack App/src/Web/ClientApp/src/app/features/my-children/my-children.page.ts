@@ -16,6 +16,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { saveDownload } from '../../shared/files/save-file';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { HouseholdHeaderComponent } from '../../shared/components/household-header/household-header.component';
 import { classLevelLabel } from '../school-page/school-page.labels';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -30,6 +31,7 @@ import {
   MyNoticeDto,
   MySectionAttendanceDto,
   ChildHomeworkDto,
+  HomeworkCompletion,
   MyTermResultDto,
   ClassLevel,
   MyChildSummaryDto,
@@ -60,6 +62,7 @@ import {
     PageHeaderComponent,
     LoadingStateComponent,
     EmptyStateComponent,
+    HouseholdHeaderComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +75,12 @@ export class MyChildrenPage {
 
   /** The Fees tab and its request are shown only when the Fees module is on for the school (the server refuses it otherwise, SEC-AUTHZ-01). */
   protected readonly feesEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.fees));
+  /** Each tab and its request is shown only when its module is on for the school (EDP-65, graceful per-tab gating). */
+  protected readonly attendanceEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.attendance));
+  protected readonly resultsEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.exams));
+  protected readonly timetableEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.timetable));
+  protected readonly homeworkEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.lms));
+  protected readonly communicationEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.parentCommunication));
 
   protected readonly children = signal<readonly UserDetailsDto[] | null>(null);
   /** The household header (EDP-65): each linked child's class level and first campus, from the server. */
@@ -153,7 +162,9 @@ export class MyChildrenPage {
 
   protected load(): void {
     this.loadError.set(null);
-    this.loadNotices();
+    if (this.communicationEnabled()) {
+      this.loadNotices();
+    }
     this.parents.getMyChildSummaries().subscribe({
       next: (summaries) => this.summaries.set(summaries),
       error: () => this.summaries.set([]),
@@ -196,29 +207,39 @@ export class MyChildrenPage {
     this.leaveSaveError.set(null);
     this.leaveForm.reset();
 
-    this.loadLeaves(childId);
+    if (this.communicationEnabled()) {
+      this.loadLeaves(childId);
+    }
     if (this.feesEnabled()) {
       this.parents.getMyChildFees(childId).subscribe({
         next: (fees) => this.ifSelected(childId, () => this.fees.set(fees)),
         error: (error: unknown) => this.ifSelected(childId, () => this.feesError.set(problemMessages(error)[0])),
       });
     }
-    this.parents.getMyChildAttendance(childId).subscribe({
-      next: (rows) => this.ifSelected(childId, () => this.attendance.set(rows)),
-      error: (error: unknown) => this.ifSelected(childId, () => this.attendanceError.set(problemMessages(error)[0])),
-    });
-    this.parents.getMyChildHomework(childId).subscribe({
-      next: (rows) => this.ifSelected(childId, () => this.homework.set(rows)),
-      error: (error: unknown) => this.ifSelected(childId, () => this.homeworkError.set(problemMessages(error)[0])),
-    });
-    this.parents.getMyChildResults(childId).subscribe({
-      next: (rows) => this.ifSelected(childId, () => this.results.set(rows)),
-      error: (error: unknown) => this.ifSelected(childId, () => this.resultsError.set(problemMessages(error)[0])),
-    });
-    this.parents.getMyChildTimetable(childId, undefined).subscribe({
-      next: (rows) => this.ifSelected(childId, () => this.timetable.set(rows)),
-      error: (error: unknown) => this.ifSelected(childId, () => this.timetableError.set(problemMessages(error)[0])),
-    });
+    if (this.attendanceEnabled()) {
+      this.parents.getMyChildAttendance(childId).subscribe({
+        next: (rows) => this.ifSelected(childId, () => this.attendance.set(rows)),
+        error: (error: unknown) => this.ifSelected(childId, () => this.attendanceError.set(problemMessages(error)[0])),
+      });
+    }
+    if (this.homeworkEnabled()) {
+      this.parents.getMyChildHomework(childId).subscribe({
+        next: (rows) => this.ifSelected(childId, () => this.homework.set(rows)),
+        error: (error: unknown) => this.ifSelected(childId, () => this.homeworkError.set(problemMessages(error)[0])),
+      });
+    }
+    if (this.resultsEnabled()) {
+      this.parents.getMyChildResults(childId).subscribe({
+        next: (rows) => this.ifSelected(childId, () => this.results.set(rows)),
+        error: (error: unknown) => this.ifSelected(childId, () => this.resultsError.set(problemMessages(error)[0])),
+      });
+    }
+    if (this.timetableEnabled()) {
+      this.parents.getMyChildTimetable(childId, undefined).subscribe({
+        next: (rows) => this.ifSelected(childId, () => this.timetable.set(rows)),
+        error: (error: unknown) => this.ifSelected(childId, () => this.timetableError.set(problemMessages(error)[0])),
+      });
+    }
   }
 
   private loadNotices(): void {
@@ -390,6 +411,15 @@ export class MyChildrenPage {
       `report-card-${term.examTermName}.pdf`,
       (error: unknown) => this.downloadError.set(problemMessages(error)[0]),
     );
+  }
+
+  /** The teacher's verdict on the child's work (EDP-61), or "Not marked yet" until the teacher records one. */
+  protected homeworkVerdictLabel(item: ChildHomeworkDto): string {
+    const verdict = item.completion as unknown as HomeworkCompletion | undefined;
+    if (verdict === HomeworkCompletion.Completed) return $localize`:@@homework.completionCompleted:Completed`;
+    if (verdict === HomeworkCompletion.Incomplete) return $localize`:@@homework.completionIncomplete:Incomplete`;
+    if (verdict === HomeworkCompletion.Missing) return $localize`:@@homework.completionMissing:Missing`;
+    return $localize`:@@myChildren.homeworkNotMarked:Not marked yet`;
   }
 
   /** Downloads the newest file the selected child uploaded for a homework (EDP-64). The server refuses a child not linked to the parent. */

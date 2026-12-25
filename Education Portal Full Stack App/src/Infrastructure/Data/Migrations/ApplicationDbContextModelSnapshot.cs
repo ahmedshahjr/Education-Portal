@@ -560,6 +560,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("CampusId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("Completion")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("timestamp with time zone");
 
@@ -601,6 +604,8 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("AssignmentId");
 
                     b.HasIndex("CampusId");
+
+                    b.HasIndex("Completion");
 
                     b.HasIndex("StudentUserDetailsId");
 
@@ -1814,6 +1819,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("CampusId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("timestamp with time zone");
 
@@ -1823,6 +1831,12 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
+
+                    b.Property<int?>("FacultyAdvisorStaffProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
@@ -1838,7 +1852,18 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("RosterVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Schedule")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<int>("SchoolId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SeatCapacity")
                         .HasColumnType("integer");
 
                     b.Property<int>("TenantId")
@@ -1849,6 +1874,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasAlternateKey("PublicId");
 
                     b.HasIndex("CampusId");
+
+                    b.HasIndex("Category");
+
+                    b.HasIndex("FacultyAdvisorStaffProfileId");
 
                     b.HasIndex("TenantId", "SchoolId");
 
@@ -10536,6 +10565,53 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ClubCategory>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ClubCategories", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Academic"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Sports"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Arts"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Service"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Technology"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "Other"
+                        });
+                });
+
             modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ConflictResolution>", b =>
                 {
                     b.Property<int>("Id")
@@ -11415,6 +11491,38 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 4,
                             Name = "School"
+                        });
+                });
+
+            modelBuilder.Entity("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.HomeworkCompletion>", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HomeworkCompletions", "lookups");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Completed"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Incomplete"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Missing"
                         });
                 });
 
@@ -14121,6 +14229,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.HomeworkCompletion>", null)
+                        .WithMany()
+                        .HasForeignKey("Completion")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("EducationPortal.Domain.Entities.UserDetails", null)
                         .WithMany()
                         .HasForeignKey("StudentUserDetailsId")
@@ -14599,6 +14712,17 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasForeignKey("CampusId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("EducationPortal.Infrastructure.Data.Lookups.EnumLookup<EducationPortal.Domain.Enums.ClubCategory>", null)
+                        .WithMany()
+                        .HasForeignKey("Category")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EducationPortal.Domain.Entities.StaffProfile", null)
+                        .WithMany()
+                        .HasForeignKey("FacultyAdvisorStaffProfileId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EducationPortal.Domain.Entities.Tenant", null)
                         .WithMany()

@@ -1,8 +1,10 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Application.Clubs.Common;
+using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Application.Subscriptions.Lifecycle;
 using EducationPortal.Web.Filters;
@@ -33,6 +35,8 @@ public static class DependencyInjection
 
         builder.AddSubscriptionLifecycleJob();
         builder.AddHostelOutPassRetentionJob();
+        builder.AddHomeworkSubmissionRetentionJob();
+        builder.AddStudentAchievementRetentionJob();
         builder.AddStaffClearanceAlertJob();
         builder.AddOutboxDispatchJob();
         builder.AddFeePostingJob();
@@ -238,6 +242,62 @@ public static class DependencyInjection
             quartz.AddTrigger(trigger => trigger
                 .ForJob(HostelOutPassRetentionJob.Key)
                 .WithIdentity(HostelOutPassRetentionJob.DailyTrigger)
+                .WithCronSchedule(options.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+    }
+
+    /// <summary>
+    /// Schedules the daily achievement retention purge (EDP-62) at <c>StudentAchievementRetention:Schedule</c>, in UTC. With
+    /// <c>StudentAchievementRetention:Enabled</c> false nothing is scheduled.
+    /// </summary>
+    private static void AddStudentAchievementRetentionJob(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<StudentAchievementRetentionOptions>()
+            .Bind(builder.Configuration.GetSection(StudentAchievementRetentionOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        var options = builder.Configuration.GetSection(StudentAchievementRetentionOptions.SectionName).Get<StudentAchievementRetentionOptions>()
+            ?? new StudentAchievementRetentionOptions();
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            if (!options.Enabled)
+            {
+                return;
+            }
+
+            quartz.AddJob<StudentAchievementRetentionJob>(job => job.WithIdentity(StudentAchievementRetentionJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(StudentAchievementRetentionJob.Key)
+                .WithIdentity(StudentAchievementRetentionJob.DailyTrigger)
+                .WithCronSchedule(options.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+    }
+
+    /// <summary>
+    /// Schedules the daily homework retention purge (EDP-61) with Quartz.NET. With
+    /// <c>HomeworkSubmissionRetention:Enabled</c> false nothing is scheduled.
+    /// </summary>
+    private static void AddHomeworkSubmissionRetentionJob(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<HomeworkSubmissionRetentionOptions>()
+            .Bind(builder.Configuration.GetSection(HomeworkSubmissionRetentionOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        var options = builder.Configuration.GetSection(HomeworkSubmissionRetentionOptions.SectionName).Get<HomeworkSubmissionRetentionOptions>()
+            ?? new HomeworkSubmissionRetentionOptions();
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            if (!options.Enabled)
+            {
+                return;
+            }
+
+            quartz.AddJob<HomeworkSubmissionRetentionJob>(job => job.WithIdentity(HomeworkSubmissionRetentionJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(HomeworkSubmissionRetentionJob.Key)
+                .WithIdentity(HomeworkSubmissionRetentionJob.DailyTrigger)
                 .WithCronSchedule(options.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
         });
     }

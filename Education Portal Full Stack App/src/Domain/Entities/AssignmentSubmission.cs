@@ -1,4 +1,5 @@
 using EducationPortal.Domain.Common;
+using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Domain.Entities;
 
@@ -43,6 +44,9 @@ public class AssignmentSubmission : BaseAuditableEntity, ITenantOwned
 
     public string? Feedback { get; private set; }
 
+    /// <summary>The teacher's verdict (Completed, Incomplete or Missing), independent of the score. Null until the teacher marks it.</summary>
+    public HomeworkCompletion? Completion { get; private set; }
+
     /// <summary>When the student marked the work as handed in (EDP-64). Null until then; the first mark is kept.</summary>
     public DateTimeOffset? SubmittedAt { get; private set; }
 
@@ -53,6 +57,12 @@ public class AssignmentSubmission : BaseAuditableEntity, ITenantOwned
     }
 
     /// <summary>Records the score (0 up to the maximum marks) and the optional feedback. A regrade replaces the earlier one.</summary>
+    /// <summary>Removes the teacher's comment on the work, for the retention purge (EDP-61). The score stays: it is the final mark.</summary>
+    public void ClearFeedback() => Feedback = null;
+
+    /// <summary>Records the teacher's verdict. It does not change the score or the feedback.</summary>
+    public void MarkCompletion(HomeworkCompletion completion) => Completion = completion;
+
     public void Grade(decimal score, decimal maxMarks, string? feedback)
     {
         if (score < 0 || score > maxMarks)

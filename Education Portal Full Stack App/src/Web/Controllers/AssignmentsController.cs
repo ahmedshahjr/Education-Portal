@@ -3,6 +3,7 @@ using EducationPortal.Domain.Entities;
 using EducationPortal.Application.Homework.Commands.ArchiveAssignment;
 using EducationPortal.Application.Homework.Commands.CloseAssignment;
 using EducationPortal.Application.Homework.Commands.GradeAssignment;
+using EducationPortal.Application.Homework.Commands.MarkHomeworkCompletion;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Commands.UpdateAssignment;
 using EducationPortal.Application.Homework.Commands.UploadWorksheet;
@@ -26,6 +27,7 @@ public class AssignmentsController(
     GetAssignmentsQueryHandler getAssignments,
     GetMyHomeworkQueueQueryHandler getMyQueue,
     GradeAssignmentCommandHandler gradeAssignment,
+    MarkHomeworkCompletionCommandHandler markHomeworkCompletion,
     GetAssignmentSubmissionsQueryHandler getAssignmentSubmissions,
     GetSubmissionFileQueryHandler getSubmissionFile,
     CloseAssignmentCommandHandler closeAssignment,
@@ -91,6 +93,17 @@ public class AssignmentsController(
         return NoContent();
     }
 
+    [HttpPut("completion")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Mark a student's homework as Completed, Incomplete or Missing")]
+    [EndpointDescription("Records the teacher's verdict on a student's homework. It does not change the score. Only the course's teacher or an administrator, for a campus the user is assigned to, and only for a student in the course's class. Needs the LMS module and the Edit right.")]
+    public async Task<IActionResult> MarkHomeworkCompletion(MarkHomeworkCompletionCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await markHomeworkCompletion.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("close")]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Close an assignment")]
@@ -148,7 +161,7 @@ public class AssignmentsController(
     [RequestSizeLimit(HomeworkFileRules.MaxBytes + 64 * 1024)]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Attach a worksheet to a homework")]
-    [EndpointDescription("Stores a PDF, Word (.docx), PNG, JPEG or WebP worksheet of at most 10 MB for a homework, after a malware scan. A homework takes at most three worksheets. Only the course's teacher or an administrator. Needs the LMS module and the Edit right.")]
+    [EndpointDescription("Stores a PDF, PNG, JPEG or WebP worksheet of at most 10 MB for a homework, after a malware scan. A homework takes at most three worksheets. Only the course's teacher or an administrator. Needs the LMS module and the Edit right.")]
     public async Task<IActionResult> UploadWorksheet(Guid assignmentId, [FromForm] HomeworkFileForm form, CancellationToken cancellationToken)
     {
         if (form.File is null)

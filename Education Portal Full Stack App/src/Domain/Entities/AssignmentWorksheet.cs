@@ -5,7 +5,7 @@ namespace EducationPortal.Domain.Entities;
 /// <summary>
 /// A worksheet a teacher attaches to a homework so the students of its class can download it (EDP-64, table
 /// <c>lms.AssignmentWorksheets</c>). The bytes are checked and stored the same way as a student's homework file
-/// (<see cref="HomeworkFileRules"/>): a PDF, Word, PNG, JPEG or WebP file up to 10 MB, scanned before it is kept.
+/// (<see cref="HomeworkFileRules"/>): a PDF, PNG, JPEG or WebP file up to 10 MB, scanned before it is kept.
 /// A homework keeps up to <see cref="HomeworkFileRules.MaxFiles"/> worksheets.
 /// </summary>
 public class AssignmentWorksheet : BaseAuditableEntity, ITenantOwned
@@ -39,7 +39,7 @@ public class AssignmentWorksheet : BaseAuditableEntity, ITenantOwned
         }
 
         var contentType = HomeworkFileRules.DetectContentType(content)
-            ?? throw new ArgumentException("A worksheet is a PDF, Word, PNG, JPEG or WebP file.", nameof(content));
+            ?? throw new ArgumentException("A worksheet is a PDF, PNG, JPEG or WebP file.", nameof(content));
 
         return new AssignmentWorksheet(schoolId, campusId, assignmentId, HomeworkFileRules.CleanFileName(fileName), contentType, content);
     }

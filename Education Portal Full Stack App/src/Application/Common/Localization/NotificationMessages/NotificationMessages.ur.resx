@@ -7,10 +7,14 @@
   <data name="RenewalReminderSubject" xml:space="preserve"><value>آپ کی سبسکرپشن کی مدت جلد ختم ہو رہی ہے</value></data>
   <data name="RenewalReminderBody" xml:space="preserve"><value>آپ کے اسکول کی سبسکرپشن کی مدت {0} کو ختم ہو رہی ہے۔ ماڈیولز چلتے رہیں، اس لیے اس سے پہلے تجدید کا بل ادا کریں۔</value><comment>{0} is the period end date, formatted in the school’s culture and time zone.</comment></data>
   <data name="BroadcastFooter" xml:space="preserve"><value>یہ پیغام آپ کے اسکول نے ایجوکیشن پورٹل کے ذریعے بھیجا ہے۔</value><comment>Added under every broadcast, in the school's language.</comment></data>
+  <data name="HomeworkPublishedSubject" xml:space="preserve"><value>نیا ہوم ورک: {0}</value><comment>{0} is the homework title.</comment></data>
+  <data name="HomeworkPublishedBody" xml:space="preserve"><value>{0} کی آخری تاریخ {1} ہے۔ تفصیلات کے لیے ہوم ورک کھولیں۔</value><comment>{0} is the homework title and {1} the due date, formatted in the school’s culture.</comment></data>
   <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>عملے کی ایک سند جلد ختم ہو رہی ہے</value></data>
   <data name="StaffClearanceAlertBody" xml:space="preserve"><value>آپ کے اسکول میں عملے کی ایک سند {0} کو ختم ہو رہی ہے۔ اس سے پہلے عملے کی سندوں کی فہرست کھول کر اسے تجدید کریں۔</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
   <data name="PayslipReadySubject" xml:space="preserve"><value>آپ کی تنخواہ کی پرچی تیار ہے</value></data>
   <data name="PayslipReadyBody" xml:space="preserve"><value>آپ کی {0} کی تنخواہ کی پرچی تیار ہے۔ دیکھنے کے لیے پورٹل کا پے رول سیکشن کھولیں۔</value><comment>{0} is the billing month, formatted in the school’s culture.</comment></data>
+  <data name="LeaveRequestReceivedSubject" xml:space="preserve"><value>چھٹی کی درخواست جائزے کے منتظر ہے</value></data>
+  <data name="LeaveRequestReceivedBody" xml:space="preserve"><value>ایک والدین نے مدرسے کے ایک طالب علم کے لیے چھٹی کی درخواست بھیجی ہے۔ جائزے کے لیے چھٹی کی درخواستیں کھولیں۔</value></data>
   <data name="FeeInvoiceSubject" xml:space="preserve"><value>فیس کا انوائس جاری ہو گیا</value></data>
   <data name="FeeInvoiceBody" xml:space="preserve"><value>آپ کے بچے کے لیے فیس کا انوائس {0} جاری ہوا۔ اس کی آخری تاریخ {1} ہے۔ تفصیلات کے لیے پورٹل میں فیس کا سیکشن کھولیں۔</value></data>
   <data name="FeeReceiptSubject" xml:space="preserve"><value>فیس کی ادائیگی موصول ہوئی</value></data>

@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL, AssignmentDto, AssignmentSubmissionMode } from '../../web-api-client';
+import { API_BASE_URL, AssignmentDto, AssignmentSubmissionDto, AssignmentSubmissionMode, HomeworkCompletion } from '../../web-api-client';
 import { HomeworkAssignmentsPage } from './homework-assignments.page';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -60,6 +60,18 @@ function publishButton(element: HTMLElement): HTMLButtonElement {
   return [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Publish homework')) as HTMLButtonElement;
 }
 
+
+/** Picks files in the publish form's file input, the way the browser does. */
+async function chooseFiles(ctx: { fixture: { detectChanges(): void }; element: HTMLElement }, files: File[]): Promise<void> {
+  const input = ctx.element.querySelector('input[aria-label="Choose worksheets to attach when the homework is published"]') as HTMLInputElement;
+  Object.defineProperty(input, 'files', { value: files, configurable: true });
+  input.dispatchEvent(new Event('change'));
+  await vi.waitFor(() => {
+    ctx.fixture.detectChanges();
+    expect(ctx.element.textContent).toContain(files[0].name);
+  });
+}
+
 describe('HomeworkAssignmentsPage', () => {
   it('chooses the course of the lesson it is opened from, and lists its homework', async () => {
     const ctx = await render({ courseId: 'course-9' });
@@ -67,6 +79,68 @@ describe('HomeworkAssignmentsPage', () => {
     const asked = ctx.http.match((r) => r.url.includes('course-9'));
     expect(asked.length).toBeGreaterThan(0);
     asked.forEach((request) => request.flush(new Blob([JSON.stringify([])], { type: 'application/json' })));
+  });
+
+  it('opens the homework just published, so its worksheet can be attached at once', async () => {
+    const ctx = await render();
+    ctx.host.form.patchValue({ courseId: COURSE, title: 'Read chapter 3', instructions: '', dueAt: tomorrowLocal, submissionMode: AssignmentSubmissionMode.DigitalUpload, maxMarks: 10 });
+    ctx.fixture.detectChanges();
+    ctx.fixture.componentInstance['publish']();
+    ctx.fixture.detectChanges();
+    ctx.http.expectOne((r) => r.url === `/api/Assignments?courseId=${COURSE}`).flush(blob([]));
+    ctx.http.expectOne((r) => r.method === 'POST' && r.url === '/api/Assignments').flush(blob(HOMEWORK));
+    await vi.waitFor(() => expect((ctx.fixture.componentInstance as unknown as { busy(): boolean }).busy()).toBe(false));
+    const published = {
+      id: HOMEWORK, courseId: COURSE, campusId: CAMPUS, title: 'Read chapter 3', instructions: undefined, publishedAt: new Date(), dueAt: tomorrowLocal,
+      submissionMode: AssignmentSubmissionMode.DigitalUpload, maxMarks: 10, submittedCount: 0, rosterCount: 0, isClosed: false, courseName: 'Math',
+      classLevel: 'Class1', sectionNames: 'A', campusName: 'Main campus', teacherName: 'Sara Teacher',
+    };
+    ctx.http.match((r) => r.url === `/api/Assignments?courseId=${COURSE}`).forEach((request) => request.flush(blob([published])));
+
+    const page = ctx.fixture.componentInstance as unknown as { graded(): AssignmentDto | null };
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(page.graded()?.id).toBe(HOMEWORK);
+    });
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments/')).forEach((request) => request.flush(blob([])));
+  });
+
+  it('publishes the homework with its chosen files, then attaches each file to it', async () => {
+    const ctx = await render();
+    ctx.host.form.patchValue({ courseId: COURSE, title: 'Read chapter 3', instructions: '', dueAt: tomorrowLocal, submissionMode: AssignmentSubmissionMode.DigitalUpload, maxMarks: 10 });
+    await chooseFiles(ctx, [new File(['%PDF-1.4 sheet'], 'sheet.pdf', { type: 'application/pdf' })]);
+
+    ctx.fixture.componentInstance['publish']();
+    ctx.fixture.detectChanges();
+
+    ctx.http.expectOne((r) => r.method === 'POST' && r.url === '/api/Assignments').flush(blob(HOMEWORK));
+    const upload = await vi.waitFor(() => ctx.http.expectOne((r) => r.method === 'POST' && r.url === `/api/Assignments/${HOMEWORK}/worksheets`));
+    expect(upload.request.body).toBeInstanceOf(FormData);
+    upload.flush(null);
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).forEach((request) => request.flush(blob([])));
+  });
+
+  it('keeps the homework published when an attachment fails, and retries only the attachment', async () => {
+    const ctx = await render();
+    ctx.host.form.patchValue({ courseId: COURSE, title: 'Read chapter 3', instructions: '', dueAt: tomorrowLocal, submissionMode: AssignmentSubmissionMode.DigitalUpload, maxMarks: 10 });
+    await chooseFiles(ctx, [new File(['%PDF-1.4 sheet'], 'sheet.pdf', { type: 'application/pdf' })]);
+    ctx.fixture.componentInstance['publish']();
+    ctx.fixture.detectChanges();
+
+    ctx.http.expectOne((r) => r.method === 'POST' && r.url === '/api/Assignments').flush(blob(HOMEWORK));
+    const failed = await vi.waitFor(() => ctx.http.expectOne((r) => r.method === 'POST' && r.url === `/api/Assignments/${HOMEWORK}/worksheets`));
+    failed.flush({ title: 'Upload failed' }, { status: 500, statusText: 'Server Error' });
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Retry attaching worksheets');
+    });
+
+    ctx.fixture.componentInstance['publish']();
+    ctx.fixture.detectChanges();
+    ctx.http.expectNone((r) => r.method === 'POST' && r.url === '/api/Assignments');
+    const retry = await vi.waitFor(() => ctx.http.expectOne((r) => r.method === 'POST' && r.url === `/api/Assignments/${HOMEWORK}/worksheets`));
+    retry.flush(null);
+    ctx.http.match((r) => r.url.startsWith('/api/Assignments')).forEach((request) => request.flush(blob([])));
   });
 
   it('lists the homework already published to the chosen course', async () => {
@@ -155,8 +229,8 @@ describe('HomeworkAssignmentsPage', () => {
       });
 
     const roster = [
-      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', rollNumber: '12A', score: 7, feedback: 'Good', submittedAt: new Date('2026-12-22T10:00:00Z'), files: [{ id: 'f1', fileName: 'ali.pdf', contentType: 'application/pdf', sizeBytes: 10 }] },
-      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', rollNumber: undefined, score: undefined, feedback: undefined, submittedAt: undefined, files: [] },
+      { studentId: ALI, firstName: 'Ali', lastName: 'Khan', rollNumber: '12A', score: 7, feedback: 'Good', submittedAt: new Date('2026-12-22T10:00:00Z'), files: [{ id: 'f1', fileName: 'ali.pdf', contentType: 'application/pdf', sizeBytes: 10 }], completion: undefined, isLate: false },
+      { studentId: SARA, firstName: 'Sara', lastName: 'Ahmed', rollNumber: undefined, score: undefined, feedback: undefined, submittedAt: undefined, files: [], completion: undefined, isLate: false },
     ];
 
     async function openRoster() {
@@ -233,6 +307,34 @@ describe('HomeworkAssignmentsPage', () => {
       expect(rowOf(ctx.element, 'Sara Ahmed').textContent).toContain('The score is between zero and the maximum marks.');
       expect((rowOf(ctx.element, 'Sara Ahmed').querySelector('button') as HTMLButtonElement).disabled).toBe(true);
       ctx.http.expectNone((r) => r.method === 'PUT');
+    });
+
+    it('marks the verdict on a student\'s homework and keeps the score shown for that student', async () => {
+      const ctx = await openRoster();
+      const ali = AssignmentSubmissionDto.fromJS(roster[0]);
+      (ctx.fixture.componentInstance as unknown as { markCompletion(a: AssignmentDto, r: AssignmentSubmissionDto, c: HomeworkCompletion): void })
+        .markCompletion(homework(), ali, HomeworkCompletion.Incomplete);
+
+      const put = ctx.http.expectOne((r) => r.method === 'PUT' && r.url === '/api/Assignments/completion');
+      const sent = JSON.parse(put.request.body as string) as Record<string, unknown>;
+      expect(sent['assignmentId']).toBe(HOMEWORK);
+      expect(sent['studentId']).toBe(ALI);
+      expect(sent['completion']).toBe('Incomplete');
+      put.flush(null, { status: 204, statusText: 'No Content' });
+      await vi.waitFor(() => {
+        ctx.fixture.detectChanges();
+        expect(rowOf(ctx.element, 'Ali Khan').querySelector('input')?.value).toBe('7');
+      });
+    });
+
+    it('shows a late tag only on work handed in after the due date', async () => {
+      const ctx = await openRoster();
+      const late = [{ ...roster[0], isLate: true }, roster[1]];
+      (ctx.fixture.componentInstance as unknown as { roster: { set(v: unknown): void } }).roster.set(late.map((r) => AssignmentSubmissionDto.fromJS(r)));
+      ctx.fixture.detectChanges();
+
+      expect(rowOf(ctx.element, 'Ali Khan').textContent).toContain('Handed in late');
+      expect(rowOf(ctx.element, 'Sara Ahmed').textContent).not.toContain('Handed in late');
     });
   });
 });
@@ -392,7 +494,7 @@ describe('HomeworkAssignmentsPage list filters and edit', () => {
       .flush(blob([{ id: 'w1', fileName: 'Fractions sheet.pdf', contentType: 'application/pdf', sizeBytes: 10 }]));
     await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Fractions sheet.pdf'));
 
-    const input = ctx.element.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = ctx.element.querySelector('input[aria-label="Choose a worksheet to attach to this homework"]') as HTMLInputElement;
     Object.defineProperty(input, 'files', { value: [new File(['%PDF-1.4 sheet'], 'sheet.pdf', { type: 'application/pdf' })], configurable: true });
     input.dispatchEvent(new Event('change'));
 
@@ -401,18 +503,18 @@ describe('HomeworkAssignmentsPage list filters and edit', () => {
     post.flush(null);
   });
 
-  it('refuses a worksheet that is not a PDF, Word, PNG, JPEG or WebP file, before any request is sent', async () => {
+  it('refuses a worksheet that is not a PDF, PNG, JPEG or WebP file, before any request is sent', async () => {
     const ctx = await renderListOf([published()]);
     (ctx.fixture.componentInstance as unknown as { openGrading(a: AssignmentDto): void }).openGrading(published() as unknown as AssignmentDto);
     ctx.http.expectOne(`/api/Assignments/${HOMEWORK}/submissions`).flush(blob([]));
     ctx.http.expectOne(`/api/Assignments/${HOMEWORK}/worksheets`).flush(blob([]));
     await settle(ctx.fixture, () => expect(ctx.element.querySelector('input[type="file"]')).not.toBeNull());
 
-    const input = ctx.element.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = ctx.element.querySelector('input[aria-label="Choose a worksheet to attach to this homework"]') as HTMLInputElement;
     Object.defineProperty(input, 'files', { value: [new File(['plain text'], 'notes.txt', { type: 'text/plain' })], configurable: true });
     input.dispatchEvent(new Event('change'));
 
-    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Attach a PDF, Word (.docx), PNG, JPEG or WebP file.'));
+    await settle(ctx.fixture, () => expect(ctx.element.textContent).toContain('Attach a PDF, PNG, JPEG or WebP file.'));
     expect(ctx.http.match((r) => r.method === 'POST')).toHaveLength(0);
   });
 

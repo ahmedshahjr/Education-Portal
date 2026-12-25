@@ -2818,11 +2818,38 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A club needs between 1 and 1000 seats.
+        /// </summary>
+        internal static string ClubSeatCapacityRange {
+            get {
+                return ResourceManager.GetString("ClubSeatCapacityRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This club has no free seats left.
         /// </summary>
         internal static string ClubFull {
             get {
                 return ResourceManager.GetString("ClubFull", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The faculty advisor must be a staff member of this campus.
+        /// </summary>
+        internal static string ClubAdvisorNotOnCampus {
+            get {
+                return ResourceManager.GetString("ClubAdvisorNotOnCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The club already has more members than this many seats.
+        /// </summary>
+        internal static string ClubSeatsBelowRoster {
+            get {
+                return ResourceManager.GetString("ClubSeatsBelowRoster", resourceCulture);
             }
         }
         

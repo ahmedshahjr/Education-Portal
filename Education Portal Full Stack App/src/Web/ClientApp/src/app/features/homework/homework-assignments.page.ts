@@ -13,6 +13,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { HOMEWORK_FILE_ACCEPT, HOMEWORK_FILE_MAX_COUNT, homeworkFileProblem, HomeworkFileProblem } from '../student-homework/homework-file.rules';
+import { firstValueFrom } from 'rxjs';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
@@ -24,7 +25,9 @@ import {
   AssignmentSubmissionMode,
   CloseAssignmentCommand,
   GradeAssignmentCommand,
+  HomeworkCompletion,
   HomeworkFileInfoDto,
+  MarkHomeworkCompletionCommand,
 } from '../../web-api-client';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import { WorksheetApi } from './worksheet.api';
@@ -134,6 +137,11 @@ export class HomeworkAssignmentsPage {
   protected readonly attachingWorksheet = signal(false);
   protected readonly worksheetAccept = HOMEWORK_FILE_ACCEPT;
   protected readonly maxWorksheets = HOMEWORK_FILE_MAX_COUNT;
+  /** Files chosen in the publish form, attached to the homework once it is published (EDP-61). */
+  protected readonly publishFiles = signal<readonly File[]>([]);
+  /** The homework that is published but still waits for some of its files; a retry attaches the rest without publishing again. */
+  protected readonly pendingAttachmentsOf = signal<string | null>(null);
+  protected readonly publishFilesError = signal<string | null>(null);
   private readonly worksheetFiles = inject(WorksheetApi);
   protected readonly roster = signal<readonly AssignmentSubmissionDto[] | null>(null);
   protected readonly rosterError = signal<string | null>(null);
@@ -206,6 +214,23 @@ export class HomeworkAssignmentsPage {
     });
   }
 
+  /** The verdicts a teacher can mark a student's homework with (EDP-61). "Not marked" is shown until one is chosen. */
+  protected readonly completionChoices = [HomeworkCompletion.Completed, HomeworkCompletion.Incomplete, HomeworkCompletion.Missing];
+
+  /**
+   * The verdict of a roster row, or null when none is marked. The generated client types a nullable enum on a response as a class
+   * (the OpenAPI schema is oneOf null and the enum), but on the wire it is the enum name, so the value is read as the enum.
+   */
+  protected verdictOf(row: AssignmentSubmissionDto): HomeworkCompletion | null {
+    return (row.completion as unknown as HomeworkCompletion | undefined) ?? null;
+  }
+
+  protected completionLabel(value: HomeworkCompletion): string {
+    if (value === HomeworkCompletion.Completed) return $localize`:@@homework.completionCompleted:Completed`;
+    if (value === HomeworkCompletion.Incomplete) return $localize`:@@homework.completionIncomplete:Incomplete`;
+    return $localize`:@@homework.completionMissing:Missing`;
+  }
+
   protected modeLabel(mode: AssignmentSubmissionMode): string {
     return mode === AssignmentSubmissionMode.DigitalUpload
       ? $localize`:@@homework.modeDigital:Digital upload`
@@ -247,6 +272,21 @@ export class HomeworkAssignmentsPage {
     return row.submittedAt
       ? new Date(row.submittedAt).toLocaleString()
       : $localize`:@@homework.notHandedIn:Not handed in`;
+  }
+
+  /** Records the teacher's verdict on a student's homework. The score stays as it is (EDP-61). */
+  protected markCompletion(assignment: AssignmentDto, row: AssignmentSubmissionDto, completion: HomeworkCompletion): void {
+    this.assignments
+      .markHomeworkCompletion(new MarkHomeworkCompletionCommand({ assignmentId: assignment.id, studentId: row.studentId, completion }))
+      .subscribe({
+        next: () => {
+          this.toast.success($localize`:@@homework.completionSaved:Status saved.`);
+          this.roster.update((rows) =>
+            (rows ?? []).map((item) => (item.studentId === row.studentId ? Object.assign(new AssignmentSubmissionDto(item), { completion }) : item))
+          );
+        },
+        error: (error: unknown) => this.toast.error(error),
+      });
   }
 
   /** Closes an assignment so it takes no more hand-ins, then shows the list again. */
@@ -327,6 +367,8 @@ export class HomeworkAssignmentsPage {
               feedback: saved.feedback.trim() || undefined,
               submittedAt: row.submittedAt,
               files: row.files,
+              completion: row.completion,
+              isLate: row.isLate,
             })
           : row
       )
@@ -347,7 +389,51 @@ export class HomeworkAssignmentsPage {
     });
   }
 
+  /** Keeps the files the teacher picks for the publish form, up to the limit; each one is checked before the homework is published. */
+  protected async choosePublishFiles(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const picked = Array.from(input.files ?? []);
+    input.value = '';
+    this.publishFilesError.set(null);
+    if (picked.length > HOMEWORK_FILE_MAX_COUNT) {
+      this.publishFilesError.set($localize`:@@homework.worksheetLimit:A homework takes at most three worksheets.`);
+      return;
+    }
+    for (const file of picked) {
+      const problem = await homeworkFileProblem(file);
+      if (problem) {
+        this.publishFilesError.set(worksheetProblemMessage(problem));
+        return;
+      }
+    }
+    this.publishFiles.set(picked);
+  }
+
+  /** Attaches the files still waiting, one after another. A failed file stops the run and keeps the rest for a retry (EDP-61). */
+  protected async attachPendingFiles(assignmentId: string): Promise<void> {
+    this.attachingWorksheet.set(true);
+    while (this.publishFiles().length > 0) {
+      const [file] = this.publishFiles();
+      try {
+        await firstValueFrom(this.worksheetFiles.upload(assignmentId, file));
+        this.publishFiles.update((files) => files.slice(1));
+      } catch (error: unknown) {
+        this.attachingWorksheet.set(false);
+        this.publishFilesError.set(problemMessages(error)[0]);
+        return;
+      }
+    }
+    this.attachingWorksheet.set(false);
+    this.pendingAttachmentsOf.set(null);
+    this.toast.success($localize`:@@homework.publishedWithFiles:Homework published with its worksheets.`);
+  }
+
   protected publish(): void {
+    const waiting = this.pendingAttachmentsOf();
+    if (waiting) {
+      void this.attachPendingFiles(waiting);
+      return;
+    }
     if (this.form.invalid || this.busy()) return;
     const value = this.form.getRawValue();
     const campusId = campusForCourse(this.lookups.courses(), this.lookups.offerings(), value.courseId);
@@ -358,15 +444,31 @@ export class HomeworkAssignmentsPage {
     this.busy.set(true);
     this.formError.set(null);
     this.assignments.publishAssignment(buildPublishCommand({ ...value, campusId }, new Date())).subscribe({
-      next: () => {
+      next: (id) => {
         this.busy.set(false);
-        this.toast.success($localize`:@@homework.published:Homework published.`);
         this.form.patchValue({ title: '', instructions: '', dueAt: '', maxMarks: null });
         this.loadList(value.courseId);
+        this.openPublished(value.courseId, id);
+        if (this.publishFiles().length > 0) {
+          this.pendingAttachmentsOf.set(id);
+          void this.attachPendingFiles(id);
+          return;
+        }
+        this.toast.success($localize`:@@homework.published:Homework published.`);
       },
       error: (error: unknown) => {
         this.busy.set(false);
         this.formError.set(problemMessages(error)[0]);
+      },
+    });
+  }
+
+  /** Opens the homework just published, so the teacher can attach worksheets to it straight away (EDP-61). */
+  private openPublished(courseId: string, assignmentId: string): void {
+    this.assignments.getAssignments(courseId).subscribe({
+      next: (rows) => {
+        const published = rows.find((row) => row.id === assignmentId);
+        if (published) this.openGrading(published);
       },
     });
   }
@@ -419,5 +521,5 @@ export class HomeworkAssignmentsPage {
 function worksheetProblemMessage(problem: HomeworkFileProblem): string {
   return problem === 'too-large'
     ? $localize`:@@homework.worksheetTooLarge:The file is larger than 10 MB.`
-    : $localize`:@@homework.worksheetType:Attach a PDF, Word (.docx), PNG, JPEG or WebP file.`;
+    : $localize`:@@homework.worksheetType:Attach a PDF, PNG, JPEG or WebP file.`;
 }

@@ -3,8 +3,12 @@ import { AccessRight } from '../../web-api-client';
 import { APP_NAV_SECTIONS, visibleNavSections } from './navigation';
 import { MODULE_CODES } from '../modules/modules.service';
 
-const routesOf = (sections: ReturnType<typeof visibleNavSections>): string[] =>
-  sections.flatMap((s) => s.items.map((i) => i.route ?? i.id));
+/** Every route in the visible menu, including the items inside a collapsible group. */
+const routesOf = (sections: ReturnType<typeof visibleNavSections>): string[] => {
+  const walk = (items: readonly { route?: string; id: string; children?: readonly unknown[] }[]): string[] =>
+    items.flatMap((i) => [i.route ?? i.id, ...walk((i.children ?? []) as typeof items)]);
+  return sections.flatMap((s) => walk(s.items));
+};
 
 describe('navigation visibility', () => {
   it('shows admissions and households to a school user with the module and View right', () => {
@@ -103,17 +107,17 @@ describe('navigation grouping by business area (EDP-7)', () => {
   it('shows People to an HR Manager with the Staff View right, and hides Roles without Users & Roles', () => {
     const hrRight = (module: unknown, right: AccessRight) => module === MODULE_CODES.staff && right === AccessRight.View;
     const sections = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.staff]), hrRight);
-    const routes = sections.flatMap((s) => s.items.map((i) => i.route ?? i.id));
+    const routes = routesOf(sections);
 
     expect(routes).toContain('/people');
     expect(routes).not.toContain('/roles');
-    expect(sections.map((s) => s.id)).toContain('people');
+    expect(sections.map((s) => s.id)).toContain('operations');
   });
 
   it('shows Roles to a user with the Users & Roles View right, and hides People without the Staff right', () => {
     const rolesRight = (module: unknown, right: AccessRight) => module === MODULE_CODES.usersRoles && right === AccessRight.View;
     const sections = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.usersRoles]), rolesRight);
-    const routes = sections.flatMap((s) => s.items.map((i) => i.route ?? i.id));
+    const routes = routesOf(sections);
 
     expect(routes).toContain('/roles');
     expect(routes).not.toContain('/people');
@@ -121,9 +125,20 @@ describe('navigation grouping by business area (EDP-7)', () => {
 
   it('hides People and Roles from the master tenant (they are school menus)', () => {
     const sections = visibleNavSections(APP_NAV_SECTIONS, true, true, new Set([MODULE_CODES.staff, MODULE_CODES.usersRoles]), () => true);
-    const routes = sections.flatMap((s) => s.items.map((i) => i.route ?? i.id));
+    const routes = routesOf(sections);
 
     expect(routes).not.toContain('/people');
     expect(routes).not.toContain('/roles');
   });
 });
+
+describe('clubs menu item (EDP-99)', () => {
+  it('shows Clubs only when both Academic setup and Clubs modules are on', () => {
+    const both = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.academicSetup, MODULE_CODES.clubs]), () => true);
+    const onlyAcademic = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.academicSetup]), () => true);
+
+    expect(routesOf(both)).toContain('/clubs');
+    expect(routesOf(onlyAcademic)).not.toContain('/clubs');
+  });
+});
+

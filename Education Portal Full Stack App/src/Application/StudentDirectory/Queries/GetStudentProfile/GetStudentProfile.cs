@@ -1,4 +1,5 @@
-﻿using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Clubs.Common;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.StudentDirectory.Common;
@@ -164,6 +165,25 @@ public class GetStudentProfileQueryHandler
                 received.TryGetValue(d.Id, out var at) ? at : null)));
         }
 
+        // The achievements of the student on campuses the user may view (EDP-62): a club's achievement appears here too.
+        var achievements = await _context.StudentAchievements
+            .AsNoTracking()
+            .Join(_context.StudentProfiles, a => a.StudentProfileId, p => p.Id, (a, p) => new { Achievement = a, p.UserDetailsId })
+            .Where(x => x.Achievement.SchoolId == schoolId
+                && x.UserDetailsId == row.UserDetailsId
+                && (allowed == null || allowed.Contains(x.Achievement.CampusId)))
+            .OrderByDescending(x => x.Achievement.AchievedOn)
+            .Select(x => new StudentAchievementDto(
+                x.Achievement.PublicId,
+                row.Id,
+                row.FirstName + " " + row.LastName,
+                _context.Clubs.Where(c => c.Id == x.Achievement.ClubId).Select(c => (Guid?)c.PublicId).FirstOrDefault(),
+                x.Achievement.Category,
+                x.Achievement.Title,
+                x.Achievement.AchievedOn,
+                x.Achievement.Remarks))
+            .ToListAsync(cancellationToken);
+
         return new StudentProfileDto(
             row.Id,
             row.FirstName,
@@ -185,6 +205,7 @@ public class GetStudentProfileQueryHandler
             householdCode,
             guardians,
             statusHistory,
-            documents);
+            documents,
+            achievements);
     }
 }

@@ -1,10 +1,9 @@
 namespace EducationPortal.Domain.Entities;
 
 /// <summary>
-/// The limits and the type check of a student's homework file (EDP-61, raised to 10 MB on 2026-12-23). A file is a PDF, a Word
-/// document (.docx), a PNG, a JPEG or a WebP of at most 10 MB. The type comes from the first bytes, never from the file name or the
-/// browser's content type. A .docx is a zip archive that holds word/document.xml; a legacy .doc is not accepted, because its bytes
-/// do not tell it apart from an Excel or PowerPoint file.
+/// The limits and the type check of a student's homework file (EDP-61, raised to 10 MB on 2026-12-23). A file is a PDF, a PNG,
+/// a JPEG or a WebP of at most 10 MB (Word documents were removed on 2026-12-25, to follow the spec). The type comes from the
+/// first bytes, never from the file name or the browser's content type.
 /// </summary>
 public static class HomeworkFileRules
 {
@@ -19,9 +18,6 @@ public static class HomeworkFileRules
     private static readonly byte[] JpegSignature = [0xFF, 0xD8, 0xFF];
     private static readonly byte[] RiffSignature = "RIFF"u8.ToArray();
     private static readonly byte[] WebPSignature = "WEBP"u8.ToArray();
-    private static readonly byte[] ZipSignature = [0x50, 0x4B, 0x03, 0x04];
-    private const string WordEntryName = "word/document.xml";
-    public const string WordContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
     /// <summary>The content type of the bytes, or null when they are not an allowed file.</summary>
     public static string? DetectContentType(ReadOnlySpan<byte> content)
@@ -47,28 +43,7 @@ public static class HomeworkFileRules
             return "image/webp";
         }
 
-        if (content.StartsWith(ZipSignature) && IsWordDocument(content))
-        {
-            return WordContentType;
-        }
-
         return null;
-    }
-
-    /// <summary>True when the bytes are a zip archive that holds the Word main document part.</summary>
-    private static bool IsWordDocument(ReadOnlySpan<byte> content)
-    {
-        using var stream = new MemoryStream(content.ToArray(), writable: false);
-        try
-        {
-            using var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Read);
-            return archive.GetEntry(WordEntryName) is not null;
-        }
-        catch (InvalidDataException)
-        {
-            // Not a readable zip archive, so it is not a Word document.
-            return false;
-        }
     }
 
     /// <summary>The file name for display only: no folders, no control characters, capped in length.</summary>

@@ -7,10 +7,14 @@
   <data name="RenewalReminderSubject" xml:space="preserve"><value>Your subscription period ends soon</value></data>
   <data name="RenewalReminderBody" xml:space="preserve"><value>Your school’s subscription period ends on {0}. Pay the renewal invoice before then to keep your modules working.</value><comment>{0} is the period end date, formatted in the school’s culture and time zone.</comment></data>
   <data name="BroadcastFooter" xml:space="preserve"><value>Sent by your school through the Education Portal.</value><comment>Added under every broadcast, in the school's language.</comment></data>
+  <data name="HomeworkPublishedSubject" xml:space="preserve"><value>New homework: {0}</value><comment>{0} is the homework title.</comment></data>
+  <data name="HomeworkPublishedBody" xml:space="preserve"><value>{0} is due on {1}. Open Homework to see the instructions.</value><comment>{0} is the homework title and {1} the due date, formatted in the school’s culture.</comment></data>
   <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>A staff clearance expires soon</value></data>
   <data name="StaffClearanceAlertBody" xml:space="preserve"><value>A staff clearance at your school expires on {0}. Open the staff clearances list to renew it before then.</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
   <data name="PayslipReadySubject" xml:space="preserve"><value>Your payslip is ready</value></data>
   <data name="PayslipReadyBody" xml:space="preserve"><value>Your payslip for {0} is ready. Open the payroll section of the portal to see it.</value><comment>{0} is the billing month, formatted in the school’s culture.</comment></data>
+  <data name="LeaveRequestReceivedSubject" xml:space="preserve"><value>A leave request is waiting for review</value></data>
+  <data name="LeaveRequestReceivedBody" xml:space="preserve"><value>A parent has sent a leave request for a student in your school. Open Leave requests to review it.</value></data>
   <data name="FeeInvoiceSubject" xml:space="preserve"><value>A fee invoice was issued</value></data>
   <data name="FeeInvoiceBody" xml:space="preserve"><value>A fee invoice {0} was issued for your child. It is due on {1}. Open the fees section of the portal for the details.</value></data>
   <data name="FeeReceiptSubject" xml:space="preserve"><value>A fee payment was received</value></data>

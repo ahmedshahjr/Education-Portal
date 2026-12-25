@@ -1,4 +1,4 @@
-using EducationPortal.Application.Clubs.Common;
+﻿using EducationPortal.Application.Clubs.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -7,6 +7,7 @@ using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Clubs.Commands.AddClubMember;
 
@@ -57,6 +58,10 @@ public class AddClubMemberCommandHandler
         var club = await _context.Clubs.FirstOrDefaultAsync(c => c.SchoolId == schoolId && c.PublicId == request.ClubId, cancellationToken);
         Guard.Against.NotFound(request.ClubId, club);
         await _campusAccess.EnsureCampusAsync(club.CampusId, ModuleCode.AcademicSetup, AccessRight.Edit, cancellationToken);
+        if (!club.AcceptsMembers)
+        {
+            throw ClubRules.Invalid("ClubId", ValidationMessages.ClubInactive);
+        }
 
         // The student is named by the person's public id, the id the student directory returns.
         var student = await _context.StudentProfiles.FirstOrDefaultAsync(s => s.SchoolId == schoolId && s.UserDetails.PublicId == request.StudentId, cancellationToken);
@@ -68,8 +73,29 @@ public class AddClubMemberCommandHandler
             throw ClubRules.Invalid("StudentId", ValidationMessages.StudentAlreadyInClub);
         }
 
-        _context.ClubMemberships.Add(ClubMembership.Create(schoolId, club.Id, student.UserDetailsId));
-        await _context.SaveChangesAsync(cancellationToken);
+        // The roster count and the new membership are saved in one transaction. The roster version is a concurrency token, so when two
+        // adds race for the last seat only one save succeeds and the other is refused as a full club (EDP-62).
+        await _context.ExecuteInTransactionAsync(async token =>
+        {
+            var currentMembers = await _context.ClubMemberships.CountAsync(m => m.ClubId == club.Id, token);
+            if (!club.HasRoomFor(currentMembers))
+            {
+                throw ClubRules.Invalid("StudentId", ValidationMessages.ClubFull);
+            }
+
+            _context.ClubMemberships.Add(ClubMembership.Create(schoolId, club.Id, student.UserDetailsId));
+            club.RecordRosterChange();
+            try
+            {
+                await _context.SaveChangesAsync(token);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw ClubRules.Invalid("StudentId", ValidationMessages.ClubFull);
+            }
+
+            return true;
+        }, cancellationToken);
 
         await _auditLog.WriteAsync(
             SecurityAuditEventType.ClubChanged,

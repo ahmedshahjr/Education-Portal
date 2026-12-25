@@ -64,9 +64,9 @@ public class GetMyClubsTests : TestBase
         var offering = ClassOffering.Create(school.Id, campusId, ClassLevel.Class1, "2026-27", 1000m, null, "PKR", 30, 30, AdmissionStatus.Open, true);
         await TestApp.AddAsync(offering);
 
-        var robotics = Club.Create(school.Id, campusId, "Robotics", "Build and program robots.");
+        var robotics = Club.Create(school.Id, campusId, "Robotics", "Build and program robots.", 30);
         await TestApp.AddAsync(robotics);
-        var chess = Club.Create(school.Id, campusId, "Chess", "Weekly matches.");
+        var chess = Club.Create(school.Id, campusId, "Chess", "Weekly matches.", 30);
         await TestApp.AddAsync(chess);
 
         var submitterId = await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);

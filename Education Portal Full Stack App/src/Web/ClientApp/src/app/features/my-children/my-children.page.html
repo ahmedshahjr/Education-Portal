@@ -28,15 +28,12 @@
         />
       } @else {
         @if (selectedSummary(); as household) {
-          <section class="mm-my-children__household" aria-label="Household" i18n-aria-label="@@myChildren.householdLabel">
-            <strong>{{ household.firstName }}{{ household.lastName ? ' ' + household.lastName : '' }}</strong>
-            @if (household.classLevel) {
-              <span class="mm-my-children__meta">{{ levelLabel(household.classLevel) }}</span>
-            }
-            @if (household.campusName) {
-              <span class="mm-my-children__meta" i18n="@@myChildren.householdCampus">Campus {{ household.campusName }}</span>
-            }
-          </section>
+          <app-household-header
+            [firstName]="household.firstName"
+            [lastName]="household.lastName"
+            [classLabel]="household.classLevel ? levelLabel(household.classLevel) : null"
+            [campusName]="household.campusName"
+          />
         }
         <mat-form-field appearance="outline" class="mm-my-children__switcher">
           <mat-label i18n="@@myChildren.childLabel">Child</mat-label>
@@ -51,6 +48,7 @@
           <p role="alert" class="mm-my-children__meta">{{ message }}</p>
         }
         <mat-tab-group animationDuration="0ms">
+          @if (attendanceEnabled()) {
           <mat-tab label="Attendance" i18n-label="@@myChildren.tabAttendance">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -84,7 +82,9 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
 
+          @if (resultsEnabled()) {
           <mat-tab label="Report cards" i18n-label="@@myChildren.tabResults">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -127,7 +127,9 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
 
+          @if (timetableEnabled()) {
           <mat-tab label="Timetable" i18n-label="@@myChildren.tabTimetable">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -161,7 +163,9 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
 
+          @if (homeworkEnabled()) {
           <mat-tab label="Homework" i18n-label="@@myChildren.tabHomework">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -185,6 +189,10 @@
                         <li class="mm-my-children__row">
                           <span>{{ item.title }} <span class="mm-my-children__meta">({{ item.courseName }})</span></span>
                           <span class="mm-my-children__meta" i18n="@@myChildren.homeworkDue">Due {{ item.dueAt | localDate }}</span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.homeworkStatus">Status: {{ homeworkVerdictLabel(item) }}</span>
+                          @if (item.isLate) {
+                            <span class="mm-my-children__meta" i18n="@@myChildren.homeworkLate">Handed in late</span>
+                          }
                           @if (item.submissionMode === 'DigitalUpload') {
                             <button mat-stroked-button type="button" (click)="downloadHomeworkFile(item)" i18n="@@myChildren.downloadHomeworkFile">Download homework file</button>
                           }
@@ -198,6 +206,7 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
           @if (feesEnabled()) {
           <mat-tab label="Fees" i18n-label="@@myChildren.tabFees">
             <ng-template matTabContent>
@@ -356,6 +365,7 @@
             </ng-template>
           </mat-tab>
           }
+          @if (communicationEnabled()) {
           <mat-tab label="Leave requests" i18n-label="@@myChildren.tabLeave">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -432,6 +442,8 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
+          @if (communicationEnabled()) {
           <mat-tab label="Notices" i18n-label="@@myChildren.tabNotices">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">
@@ -468,6 +480,7 @@
               </div>
             </ng-template>
           </mat-tab>
+          }
         </mat-tab-group>
       }
     } @else {

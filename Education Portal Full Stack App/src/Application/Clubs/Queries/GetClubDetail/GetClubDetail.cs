@@ -1,4 +1,4 @@
-using EducationPortal.Application.Clubs.Common;
+﻿using EducationPortal.Application.Clubs.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -47,7 +47,13 @@ public class GetClubDetailQueryHandler
                 x.CampusPublicId,
                 x.Club.Name,
                 x.Club.Description,
-                _context.ClubMemberships.Count(m => m.ClubId == x.Club.Id)))
+                _context.ClubMemberships.Count(m => m.ClubId == x.Club.Id),
+                x.Club.SeatCapacity,
+                x.Club.Category,
+                x.Club.Schedule,
+                x.Club.IsActive,
+                ClubRules.AdvisorPublicIdOf(_context, x.Club),
+                ClubRules.AdvisorNameOf(_context, x.Club)))
             .SingleAsync(cancellationToken);
 
         var members = await _context.ClubMemberships.AsNoTracking()

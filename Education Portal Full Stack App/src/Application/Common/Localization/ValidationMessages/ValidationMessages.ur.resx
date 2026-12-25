@@ -982,8 +982,17 @@
   <data name="ClubNameTaken" xml:space="preserve">
     <value>اس برانچ میں اس نام کا کلب پہلے سے موجود ہے۔</value>
   </data>
+  <data name="ClubSeatCapacityRange" xml:space="preserve">
+    <value>کلب میں 1 سے 1000 تک نشستیں ہونی چاہئیں۔</value>
+  </data>
   <data name="ClubFull" xml:space="preserve">
     <value>اس کلب میں اب کوئی خالی نشست نہیں ہے۔</value>
+  </data>
+  <data name="ClubAdvisorNotOnCampus" xml:space="preserve">
+    <value>فیکلٹی ایڈوائزر اس کیمپس کا عملہ رکن ہونا چاہیے۔</value>
+  </data>
+  <data name="ClubSeatsBelowRoster" xml:space="preserve">
+    <value>اس کلب کے ارکان کی تعداد اتنی نشستوں سے زیادہ ہے۔</value>
   </data>
   <data name="ClubInactive" xml:space="preserve">
     <value>یہ کلب غیر فعال ہے اور نئے ارکان نہیں لیتا۔</value>
@@ -1013,7 +1022,7 @@
     <value>فائل 10 MB سے بڑی ہے۔</value>
   </data>
   <data name="HomeworkFileType" xml:space="preserve">
-    <value>فائل PDF، Word (docx)، PNG، JPEG یا WebP ہونی چاہیے۔</value>
+    <value>فائل PDF، PNG، JPEG یا WebP ہونی چاہیے۔</value>
   </data>
   <data name="HomeworkFileInfected" xml:space="preserve">
     <value>فائل مالویئر چیک پاس نہیں کر سکی، اس لیے محفوظ نہیں کی گئی۔</value>

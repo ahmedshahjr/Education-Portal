@@ -1,3 +1,4 @@
+﻿import { achievementCategoryLabel } from '../clubs/clubs.logic';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -145,6 +146,7 @@ export class StudentDirectoryPage {
   protected readonly students = signal<readonly StudentDirectoryItemDto[]>([]);
   protected readonly loadError = signal<string | null>(null);
   protected readonly profile = signal<StudentProfileDto | null>(null);
+  protected readonly achievementLabel = achievementCategoryLabel;
   protected readonly profileError = signal<string | null>(null);
 
   protected readonly rows = computed<readonly StudentRow[]>(() =>

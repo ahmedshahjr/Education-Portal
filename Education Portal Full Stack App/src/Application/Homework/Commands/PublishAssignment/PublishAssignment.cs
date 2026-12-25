@@ -79,18 +79,13 @@ public class PublishAssignmentCommandHandler
         var courseId = await _context.Courses.ResolveIdAsync(request.CourseId, cancellationToken);
         var campusId = await _context.Campuses.ResolveIdAsync(request.CampusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Lms, AccessRight.Create, cancellationToken);
-
-        var teacherId = await _context.Courses
-            .Where(c => c.Id == courseId)
-            .Select(c => c.TeacherUserDetailsId)
-            .SingleAsync(cancellationToken);
-        await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, teacherId, cancellationToken);
-        var classOfferingId = await _context.Courses.Where(c => c.Id == courseId).Select(c => c.ClassOfferingId).SingleAsync(cancellationToken);
-        await HomeworkTeachingRules.EnsureCanTeachCourseAsync(_context, _identityService, _user, courseId, classOfferingId, _time, cancellationToken);
+        await HomeworkTeachingRules.EnsureCanTeachCourseAsync(_context, _identityService, _user, courseId, _time, cancellationToken);
 
         var assignment = Assignment.Create(
             _tenant.SchoolId, courseId, campusId, request.Title, request.Instructions, request.PublishedAt, request.DueAt, request.SubmissionMode, request.MaxMarks);
         _context.Assignments.Add(assignment);
+        var classOfferingId = await _context.Courses.Where(c => c.Id == courseId).Select(c => c.ClassOfferingId).SingleAsync(cancellationToken);
+        await HomeworkPublishAlert.QueueAsync(_context, _identityService, _tenant.SchoolId, classOfferingId, assignment, _time.GetUtcNow(), cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
         return assignment.PublicId;

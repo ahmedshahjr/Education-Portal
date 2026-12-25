@@ -58,7 +58,7 @@ public class GetDailyRegisterQueryHandler
             .Where(s => s.Id == sectionId)
             .Select(s => new { s.Name, s.CampusId, s.PublicId, s.ClassOfferingId })
             .SingleAsync(cancellationToken);
-        await RegisterTeachingRules.EnsureCanRegisterAsync(_context, _identityService, _user, sectionId, cancellationToken);
+        await RegisterTeachingRules.EnsureCanRegisterAsync(_context, _identityService, _user, sectionId, _clock, cancellationToken);
         await _campusAccess.EnsureCampusAsync(section.CampusId, ModuleCode.Attendance, AccessRight.View, cancellationToken);
 
         var register = await _context.AttendanceRegisters.AsNoTracking()

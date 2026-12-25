@@ -45,10 +45,11 @@ public class GetMyChildHomeworkQueryHandler
         var rows = await (
             from assignment in _context.Assignments.AsNoTracking()
             join course in _context.Courses.AsNoTracking() on assignment.CourseId equals course.Id
-            where enrolledOfferings.Contains(course.ClassOfferingId)
+            where enrolledOfferings.Contains(course.ClassOfferingId) && assignment.ArchivedAt == null
             orderby assignment.DueAt, assignment.Id
             select new
             {
+                assignment.Id,
                 assignment.PublicId,
                 CourseId = course.PublicId,
                 course.Name,
@@ -61,8 +62,21 @@ public class GetMyChildHomeworkQueryHandler
             })
             .ToListAsync(cancellationToken);
 
+        // The child's own verdict and submission time only: never the mark, the feedback or the files (EDP-65).
+        var assignmentIds = rows.Select(r => r.Id).ToList();
+        var submissions = await _context.AssignmentSubmissions.AsNoTracking()
+            .Where(s => s.StudentUserDetailsId == studentId && assignmentIds.Contains(s.AssignmentId))
+            .Select(s => new { s.AssignmentId, s.Completion, s.SubmittedAt })
+            .ToListAsync(cancellationToken);
+        var submissionByAssignment = submissions.ToDictionary(s => s.AssignmentId);
+
         return rows
-            .Select(r => new ChildHomeworkDto(r.PublicId, r.CourseId, r.Name, r.CampusId, r.Title, r.Instructions, r.PublishedAt, r.DueAt, r.SubmissionMode))
+            .Select(r =>
+            {
+                submissionByAssignment.TryGetValue(r.Id, out var submission);
+                var isLate = submission?.SubmittedAt is { } submittedAt && submittedAt > r.DueAt;
+                return new ChildHomeworkDto(r.PublicId, r.CourseId, r.Name, r.CampusId, r.Title, r.Instructions, r.PublishedAt, r.DueAt, r.SubmissionMode, submission?.Completion, isLate);
+            })
             .ToList();
     }
 }
