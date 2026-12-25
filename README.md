@@ -1211,6 +1211,10 @@ All engineering skills in the repository (generated from `docs/ai/engineering/` 
 | [user-documentation](docs/ai/engineering/user-documentation/SKILL.md) | Topic | Diataxis as read on 2026-11-22 |
 <!-- END GENERATED: engineering skills -->
 
+### AI delivery automation
+
+The agent instructions for the EDP board live in [docs/ai/automation](docs/ai/automation/README.md): a grooming agent, a developer agent and a reviewer agent, all as plain Markdown that any AI tool can read. The board's existing columns carry each ticket from AI Grooming to AI Development Done. Pull requests get an advisory AI review in CI, one pass per lens (security, tests and database), from [.github/workflows/ai-review.yml](.github/workflows/ai-review.yml). The review step skips until the `ANTHROPIC_API_KEY` repository secret is set. The developer runner's machine setup is in [runner-setup.md](docs/ai/automation/runner-setup.md).
+
 ### Roadmap
 
 | Step | Scope | Status |
