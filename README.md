@@ -1116,7 +1116,7 @@ flowchart TB
 
 ### Compliance guards flow
 
-`.githooks/pre-commit`, `.github/workflows/compliance-guards.yml` and `.github/workflows/compliance-sources-review.yml`. The compliance guards run on every pull request, whatever branch it targets, and on pushes to `master`, `development` and `main`. Pull requests opened by Dependabot skip only the PR-description checklist checks (review questions, security and engineering checklists); every other check runs (SEC-CHG-05). The functional tests run in three shards side by side (`Functional tests (shard N)` jobs, each with its own PostgreSQL through Aspire); the filters are exhaustive, so a new test folder runs without any change to the workflow. Integration tests, the build and the audits run in the `Dependency audit, build and tests` job. The Angular specs (`ng test`) run in their own `Angular specs (ng test)` job beside them: it builds the API, generates the TypeScript client, and runs the specs on the Node version the Angular CLI needs, with the Node archive checksum verified. A run is green only when every job is green.
+`.githooks/pre-commit`, `.github/workflows/compliance-guards.yml`, `.github/workflows/compliance-sources-review.yml` and `.github/workflows/ai-review.yml`. The AI review runs three advisory lenses (security, tests, database) in parallel on every pull request from this repo; it comments only, never fails a pull request, and skips until the `ANTHROPIC_API_KEY` secret is set. The compliance guards run on every pull request, whatever branch it targets, and on pushes to `master`, `development` and `main`. Pull requests opened by Dependabot skip only the PR-description checklist checks (review questions, security and engineering checklists); every other check runs (SEC-CHG-05). The functional tests run in three shards side by side (`Functional tests (shard N)` jobs, each with its own PostgreSQL through Aspire); the filters are exhaustive, so a new test folder runs without any change to the workflow. Integration tests, the build and the audits run in the `Dependency audit, build and tests` job. The Angular specs (`ng test`) run in their own `Angular specs (ng test)` job beside them: it builds the API, generates the TypeScript client, and runs the specs on the Node version the Angular CLI needs, with the Node archive checksum verified. A run is green only when every job is green.
 
 ```mermaid
 flowchart TB
@@ -1124,6 +1124,8 @@ flowchart TB
     hook -->|"rule broken"| stop["Commit refused with the rule id"]
     hook -->|"clean"| pushed["Push and pull request"]
     pushed --> ci["Compliance guards workflow, every PR<br/>compliance-guard.py, sync-ai-wrappers.py --check,<br/>readme-guard.py, architecture-diagram-guard.py,<br/>review-checklist-guard.py"]
+    pushed --> aireview["AI review workflow, every PR from this repo<br/>ai_review.py, one job per lens, advisory"]
+    aireview -->|"comment only"| review
     ci -->|"red"| fix["Fix before merge"]
     ci -->|"green"| review["Human review, merge into development"]
     cron(["1st and 16th of each month"]) --> sources["Compliance sources review workflow<br/>checks every official source"]
@@ -1210,6 +1212,10 @@ All engineering skills in the repository (generated from `docs/ai/engineering/` 
 | [ticket-to-merge](docs/ai/engineering/ticket-to-merge/SKILL.md) | Topic | GitHub docs as read on 2026-11-22 |
 | [user-documentation](docs/ai/engineering/user-documentation/SKILL.md) | Topic | Diataxis as read on 2026-11-22 |
 <!-- END GENERATED: engineering skills -->
+
+### AI delivery automation
+
+The agent instructions for the EDP board live in [docs/ai/automation](docs/ai/automation/README.md): a grooming agent, a developer agent and a reviewer agent, all as plain Markdown that any AI tool can read. The board's existing columns carry each ticket from AI Grooming to AI Development Done. Pull requests get an advisory AI review in CI, one pass per lens (security, tests and database), from [.github/workflows/ai-review.yml](.github/workflows/ai-review.yml). The review step skips until the `ANTHROPIC_API_KEY` repository secret is set. The developer runner's machine setup is in [runner-setup.md](docs/ai/automation/runner-setup.md).
 
 ### Roadmap
 
