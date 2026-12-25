@@ -542,6 +542,7 @@ export const routes: Routes = [
         canActivate: [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
           moduleGuard(MODULE_CODES.academicSetup),
+          moduleGuard(MODULE_CODES.clubs),
         ],
         loadComponent: () =>
           import('./features/clubs/clubs.page').then((m) => m.ClubsPage),
@@ -755,7 +756,7 @@ export const routes: Routes = [
       {
         // The full-screen month calendar (R5.1): the school's holidays, events and school events for any signed-in user.
         path: 'calendar',
-        canActivate: [authGuard, moduleGuard(MODULE_CODES.school)],
+        canActivate: [moduleGuard(MODULE_CODES.school)],
         loadComponent: () =>
           import('./features/calendar/calendar-month.page').then(
             (m) => m.CalendarMonthPage,
@@ -764,7 +765,6 @@ export const routes: Routes = [
       {
         path: 'my-clubs',
         canActivate: [
-          authGuard,
           rightsGuard(MODULE_CODES.clubs, AccessRight.View),
           moduleGuard(MODULE_CODES.clubs),
         ],
@@ -776,7 +776,6 @@ export const routes: Routes = [
       {
         path: 'my-homework',
         canActivate: [
-          authGuard,
           rightsGuard(MODULE_CODES.lms, AccessRight.View),
           moduleGuard(MODULE_CODES.lms),
         ],
@@ -788,7 +787,6 @@ export const routes: Routes = [
       {
         path: 'my-attendance',
         canActivate: [
-          authGuard,
           rightsGuard(MODULE_CODES.attendance, AccessRight.View),
           moduleGuard(MODULE_CODES.attendance),
         ],
@@ -800,7 +798,6 @@ export const routes: Routes = [
       {
         path: 'my-results',
         canActivate: [
-          authGuard,
           rightsGuard(MODULE_CODES.exams, AccessRight.View),
           moduleGuard(MODULE_CODES.exams),
         ],
@@ -812,7 +809,6 @@ export const routes: Routes = [
       {
         path: 'my-timetable',
         canActivate: [
-          authGuard,
           rightsGuard(MODULE_CODES.timetable, AccessRight.View),
           moduleGuard(MODULE_CODES.timetable),
         ],
@@ -824,7 +820,6 @@ export const routes: Routes = [
       {
         path: 'my-children',
         canActivate: [
-          authGuard,
           parentGuard,
           moduleGuard(MODULE_CODES.students),
         ],
