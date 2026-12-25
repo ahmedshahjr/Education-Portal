@@ -34,4 +34,6 @@ public sealed record AssignmentSubmissionDto(
     decimal? Score,
     string? Feedback,
     DateTimeOffset? SubmittedAt,
-    IReadOnlyList<HomeworkFileInfoDto> Files);
+    IReadOnlyList<HomeworkFileInfoDto> Files,
+    HomeworkCompletion? Completion,
+    bool IsLate);

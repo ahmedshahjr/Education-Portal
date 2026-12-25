@@ -24,7 +24,9 @@ import {
   AssignmentSubmissionMode,
   CloseAssignmentCommand,
   GradeAssignmentCommand,
+  HomeworkCompletion,
   HomeworkFileInfoDto,
+  MarkHomeworkCompletionCommand,
 } from '../../web-api-client';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import { WorksheetApi } from './worksheet.api';
@@ -206,6 +208,23 @@ export class HomeworkAssignmentsPage {
     });
   }
 
+  /** The verdicts a teacher can mark a student's homework with (EDP-61). "Not marked" is shown until one is chosen. */
+  protected readonly completionChoices = [HomeworkCompletion.Completed, HomeworkCompletion.Incomplete, HomeworkCompletion.Missing];
+
+  /**
+   * The verdict of a roster row, or null when none is marked. The generated client types a nullable enum on a response as a class
+   * (the OpenAPI schema is oneOf null and the enum), but on the wire it is the enum name, so the value is read as the enum.
+   */
+  protected verdictOf(row: AssignmentSubmissionDto): HomeworkCompletion | null {
+    return (row.completion as unknown as HomeworkCompletion | undefined) ?? null;
+  }
+
+  protected completionLabel(value: HomeworkCompletion): string {
+    if (value === HomeworkCompletion.Completed) return $localize`:@@homework.completionCompleted:Completed`;
+    if (value === HomeworkCompletion.Incomplete) return $localize`:@@homework.completionIncomplete:Incomplete`;
+    return $localize`:@@homework.completionMissing:Missing`;
+  }
+
   protected modeLabel(mode: AssignmentSubmissionMode): string {
     return mode === AssignmentSubmissionMode.DigitalUpload
       ? $localize`:@@homework.modeDigital:Digital upload`
@@ -247,6 +266,21 @@ export class HomeworkAssignmentsPage {
     return row.submittedAt
       ? new Date(row.submittedAt).toLocaleString()
       : $localize`:@@homework.notHandedIn:Not handed in`;
+  }
+
+  /** Records the teacher's verdict on a student's homework. The score stays as it is (EDP-61). */
+  protected markCompletion(assignment: AssignmentDto, row: AssignmentSubmissionDto, completion: HomeworkCompletion): void {
+    this.assignments
+      .markHomeworkCompletion(new MarkHomeworkCompletionCommand({ assignmentId: assignment.id, studentId: row.studentId, completion }))
+      .subscribe({
+        next: () => {
+          this.toast.success($localize`:@@homework.completionSaved:Status saved.`);
+          this.roster.update((rows) =>
+            (rows ?? []).map((item) => (item.studentId === row.studentId ? Object.assign(new AssignmentSubmissionDto(item), { completion }) : item))
+          );
+        },
+        error: (error: unknown) => this.toast.error(error),
+      });
   }
 
   /** Closes an assignment so it takes no more hand-ins, then shows the list again. */
@@ -327,6 +361,8 @@ export class HomeworkAssignmentsPage {
               feedback: saved.feedback.trim() || undefined,
               submittedAt: row.submittedAt,
               files: row.files,
+              completion: row.completion,
+              isLate: row.isLate,
             })
           : row
       )

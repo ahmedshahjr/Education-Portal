@@ -248,6 +248,7 @@
                 <th i18n="@@homework.colFile">File</th>
                 <th i18n="@@homework.colScore">Score</th>
                 <th i18n="@@homework.colFeedback">Feedback</th>
+                <th i18n="@@homework.colVerdict">Status</th>
                 <th><span class="mm-ac__muted" i18n="@@homework.colSave">Save</span></th>
               </tr>
             </thead>
@@ -256,7 +257,12 @@
                 <tr>
                   <td dir="ltr">{{ row.rollNumber ?? '—' }}</td>
                   <td>{{ row.firstName }} {{ row.lastName }}</td>
-                  <td>{{ submittedLabel(row) }}</td>
+                  <td>
+                    {{ submittedLabel(row) }}
+                    @if (row.isLate) {
+                      <span class="mm-hw__late" i18n="@@homework.handedInLate">Handed in late</span>
+                    }
+                  </td>
                   <td>
                     @for (file of row.files; track file.id) {
                       <button mat-stroked-button type="button" (click)="downloadSubmission(assignment, row, file)">{{ file.fileName }}</button>
@@ -286,6 +292,19 @@
                       (input)="setFeedback(row.studentId, $any($event.target).value)"
                       [attr.aria-label]="row.firstName + ' ' + row.lastName"
                     ></textarea>
+                  </td>
+                  <td>
+                    <mat-select
+                      [value]="verdictOf(row)"
+                      [attr.aria-label]="'Status of ' + row.firstName + ' ' + row.lastName"
+                      i18n-placeholder="@@homework.verdictPlaceholder"
+                      placeholder="Not marked"
+                      (selectionChange)="markCompletion(assignment, row, $event.value)"
+                    >
+                      @for (choice of completionChoices; track choice) {
+                        <mat-option [value]="choice">{{ completionLabel(choice) }}</mat-option>
+                      }
+                    </mat-select>
                   </td>
                   <td>
                     <button

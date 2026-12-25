@@ -37,7 +37,7 @@ public class GetAssignmentSubmissionsQueryHandler
         var assignmentId = await _context.Assignments.ResolveIdAsync(request.AssignmentId, cancellationToken);
         var assignment = await _context.Assignments.AsNoTracking()
             .Where(a => a.Id == assignmentId)
-            .Select(a => new { a.CampusId, a.CourseId })
+            .Select(a => new { a.CampusId, a.CourseId, a.DueAt })
             .SingleAsync(cancellationToken);
 
         await _campusAccess.EnsureCampusAsync(assignment.CampusId, ModuleCode.Lms, AccessRight.View, cancellationToken);
@@ -83,7 +83,9 @@ public class GetAssignmentSubmissionsQueryHandler
                     submission?.SubmittedAt,
                     submission is not null && filesBySubmission.TryGetValue(submission.Id, out var files)
                         ? files
-                        : []);
+                        : [],
+                    submission?.Completion,
+                    submission?.SubmittedAt is { } submittedAt && submittedAt > assignment.DueAt);
             })
             .ToList();
     }
