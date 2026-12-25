@@ -16,6 +16,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { saveDownload } from '../../shared/files/save-file';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { HouseholdHeaderComponent } from '../../shared/components/household-header/household-header.component';
 import { classLevelLabel } from '../school-page/school-page.labels';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -60,6 +61,7 @@ import {
     PageHeaderComponent,
     LoadingStateComponent,
     EmptyStateComponent,
+    HouseholdHeaderComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
