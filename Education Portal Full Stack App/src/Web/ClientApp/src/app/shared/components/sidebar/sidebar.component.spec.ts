@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BrandingService } from '../../../core/branding/branding.service';
-import { APP_NAV_SECTIONS } from '../../../core/layout/navigation';
+import { navRouteOf } from '../../../core/layout/navigation';
 import { MODULE_CODES } from '../../../core/modules/modules.service';
 import { LayoutService } from '../../../core/layout/layout.service';
 import { AccessRight, API_BASE_URL, BrandingDto } from '../../../web-api-client';
@@ -28,7 +28,7 @@ async function answer(http: HttpTestingController, match: (url: string) => boole
 }
 
 /** The routes of the items shown in the sidebar, read from the menu definition the app uses. */
-const routeOf = (id: string) => APP_NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.id === id)!.route;
+const routeOf = navRouteOf;
 
 /**
  * Signs in through the real AuthService, then loads the real modules and rights, answering each request over
@@ -51,6 +51,9 @@ async function renderSidebar(options: { administrator: boolean; master: boolean;
   const fixture = TestBed.createComponent(SidebarComponent);
   fixture.detectChanges();
   const element = fixture.nativeElement as HTMLElement;
+  // Groups start collapsed (EDP-97); open them all so every visible link is in the DOM for these checks.
+  element.querySelectorAll<HTMLButtonElement>('button.mm-nav-item--parent').forEach((button) => button.click());
+  fixture.detectChanges();
   const hrefs = () => [...element.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'));
   return { fixture, element, hrefs };
 }
@@ -228,7 +231,7 @@ describe('SidebarComponent groups the menu by business area (EDP-7, integration)
     });
     const headings = [...element.querySelectorAll('.mm-nav-caption--text')].map((h) => h.textContent?.trim());
 
-    expect(headings).toContain('People');
+    expect(headings).toContain('School operations');
     expect(headings).toContain('Finance');
     expect(headings).not.toContain('Academics');
     expect(headings).not.toContain('Master portal');
