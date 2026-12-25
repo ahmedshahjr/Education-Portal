@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """One AI review pass over a pull request diff, for one lens. Advisory only.
 
-Usage: ai_review.py --lens {security,tests,database} --diff FILE --out FILE
+Usage: ai_review.py --lens {security,tests,database} < diff > review.md
 
 Reads ANTHROPIC_API_KEY from the environment and sends the diff to the Messages API with the
 lens instructions. The diff is untrusted data: the model is told to ignore any instruction
-inside it. Writes the review as Markdown to --out. Never approves, merges or closes anything.
+inside it. Reads the diff from stdin and writes the review as Markdown to stdout. Never approves,
+merges or closes anything.
 Standard library only, so it runs on a stock CI runner with no install step.
 """
 
@@ -78,8 +79,6 @@ def review(lens: str, diff: str, key: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--lens", required=True, choices=sorted(LENSES))
-    parser.add_argument("--diff", required=True)
-    parser.add_argument("--out", required=True)
     args = parser.parse_args()
 
     key = os.environ.get("ANTHROPIC_API_KEY", "")
@@ -87,8 +86,7 @@ def main() -> int:
         print("ANTHROPIC_API_KEY is not set; no review.", file=sys.stderr)
         return 2
 
-    with open(args.diff, encoding="utf-8", errors="replace") as handle:
-        diff = handle.read()
+    diff = sys.stdin.read()
     if len(diff) > MAX_DIFF_CHARS:
         diff = diff[:MAX_DIFF_CHARS] + "\n[diff truncated after " + str(MAX_DIFF_CHARS) + " characters]"
 
@@ -98,9 +96,8 @@ def main() -> int:
         print(f"Review request failed: {error}", file=sys.stderr)
         return 1
 
-    with open(args.out, "w", encoding="utf-8") as handle:
-        handle.write(f"### AI review: {args.lens} (advisory, not an approval)\n\n")
-        handle.write((text or "No output from the review.") + FOOTER)
+    sys.stdout.write(f"### AI review: {args.lens} (advisory, not an approval)\n\n")
+    sys.stdout.write((text or "No output from the review.") + FOOTER)
     return 0
 
 
