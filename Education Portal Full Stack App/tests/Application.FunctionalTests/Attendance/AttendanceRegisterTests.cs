@@ -375,6 +375,46 @@ public class AttendanceRegisterTests : TestBase
     }
 
     [Test]
+    public async Task ShouldLetASubstituteCoveringTheClassTakeTheRegisterOnTheCoveredDay()
+    {
+        var setUp = await SetUpClassAsync("Register Substitute", "register-substitute.localhost");
+        TestApp.UseTenant(setUp.School.Id);
+        var nadia = UserDetails.Create(setUp.School.Id, "Nadia", null, "Teacher", UserType.Teacher, null);
+        await TestApp.AddAsync(nadia);
+        await MakeTeacherAccountAsync(setUp, "nadia@register-substitute.localhost", campusAssigned: true, personId: nadia.Id);
+
+        var covered = await SubstitutionDateAsync(setUp.School.Id);
+        await CoverFirstLessonAsync(setUp, nadia.Id, covered);
+
+        (await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = covered })).ShouldNotBeNull();
+    }
+
+    /// <summary>Today in the school's country time zone (UTC when it has none), the day a substitution is checked against.</summary>
+    private static async Task<DateOnly> SubstitutionDateAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var timeZoneId = await context.Schools.Where(s => s.Id == schoolId)
+            .Join(context.Countries, s => s.CountryId, c => c.Id, (s, c) => c.TimeZoneId)
+            .SingleOrDefaultAsync();
+        return EducationPortal.Application.DataLocks.Common.DataLockRules.TodayIn(TimeProvider.System, timeZoneId);
+    }
+
+    /// <summary>Makes the substitute cover the class's first lesson on the date.</summary>
+    private static async Task CoverFirstLessonAsync(Class setUp, int substituteId, DateOnly date)
+    {
+        TestApp.UseTenant(setUp.School.Id);
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(setUp.School.Id));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var courseId = await context.Courses.Where(c => c.SchoolId == setUp.School.Id).Select(c => c.Id).SingleAsync();
+        var slot = TimetableSlot.Create(setUp.School.Id, courseId, setUp.CampusId, Weekday.Monday, new TimeOnly(9, 0), new TimeOnly(10, 0), null);
+        await TestApp.AddAsync(slot);
+        await TestApp.AddAsync(SubstituteAssignment.Assign(setUp.School.Id, setUp.CampusId, slot.Id, date, setUp.Teacher.PersonId, substituteId));
+    }
+
+    [Test]
     public async Task ShouldRefuseATeacherWhoIsNotAssignedToTheCampus()
     {
         var setUp = await SetUpClassAsync("Register Campus", "register-campus.localhost");
@@ -711,8 +751,9 @@ public class AttendanceRegisterTests : TestBase
     }
 
     /// <summary>Signs in as the class's teacher, with a role that gives the Attendance View, Create and Edit rights on all campuses.</summary>
-    private static async Task MakeTeacherAccountAsync(Class setUp, string email, bool campusAssigned)
+    private static async Task MakeTeacherAccountAsync(Class setUp, string email, bool campusAssigned, int? personId = null)
     {
+        var person = personId ?? setUp.Teacher.PersonId;
         var schoolId = setUp.School.Id;
         var userId = await TestApp.RunAsUserAsync(schoolId, email, TestApp.AdministratorPassword, []);
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
@@ -729,11 +770,11 @@ public class AttendanceRegisterTests : TestBase
         context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
         if (campusAssigned)
         {
-            context.UserCampuses.Add(UserCampus.Create(schoolId, setUp.Teacher.PersonId, setUp.CampusId));
+            context.UserCampuses.Add(UserCampus.Create(schoolId, person, setUp.CampusId));
         }
 
         var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
-        user.UserDetailsId = setUp.Teacher.PersonId;
+        user.UserDetailsId = person;
         await userManager.UpdateAsync(user);
         await context.SaveChangesAsync();
     }
