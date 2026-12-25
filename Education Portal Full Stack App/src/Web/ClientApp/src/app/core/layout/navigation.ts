@@ -9,6 +9,8 @@ export interface AppNavItem extends NavItem {
   readonly access: NavAccess;
   /** The module the item belongs to (a `MODULE_CODES` value). It is shown only when the module is on for the school. */
   readonly module?: string;
+  /** Further modules that must also be on for the item to show (the route guard checks the same). */
+  readonly alsoRequires?: readonly string[];
   /** The right the user needs in `module` to see the item (ADR-022). Checked only when the caller passes a rights check. */
   readonly right?: AccessRight;
   /** The items of a submenu. A submenu is shown when at least one of them is visible. */
@@ -35,7 +37,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'academic-calendar', label: $localize`:@@nav.academicCalendar:Academic calendar`, icon: 'calendar', route: '/academic-calendar', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },
       { id: 'academics', label: $localize`:@@nav.academics:Courses and enrolments`, icon: 'book-open', route: '/academics', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },
       { id: 'homerooms', label: $localize`:@@nav.homerooms:Homeroom sections`, icon: 'users', route: '/homerooms', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.Edit },
-      { id: 'clubs', label: $localize`:@@nav.clubs:Clubs and activities`, icon: 'users', route: '/clubs', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },
+      { id: 'clubs', label: $localize`:@@nav.clubs:Clubs and activities`, icon: 'users', route: '/clubs', access: 'school-user', module: MODULE_CODES.academicSetup, alsoRequires: [MODULE_CODES.clubs], right: AccessRight.View },
       { id: 'class-offerings', label: $localize`:@@nav.classOfferings:Class offerings`, icon: 'book-open', route: '/class-offerings', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
       { id: 'attendance', label: $localize`:@@nav.attendance:Attendance`, icon: 'check-square', route: '/attendance', access: 'school-user', module: MODULE_CODES.attendance, right: AccessRight.View },
       { id: 'homework', label: $localize`:@@nav.homework:Homework`, icon: 'file-text', route: '/homework', access: 'school-user', module: MODULE_CODES.lms, right: AccessRight.View },
@@ -189,6 +191,7 @@ export function visibleNavSections(
 
   const allowed = (item: AppNavItem): boolean =>
     (item.module === undefined || enabledModules.has(item.module)) &&
+    (item.alsoRequires ?? []).every((module) => enabledModules.has(module)) &&
     // An item that needs a right is hidden unless the caller can answer the question (fail closed).
     (item.right === undefined || (can !== undefined && can(item.module as ModuleCode | undefined, item.right))) &&
     accessAllowed(item);

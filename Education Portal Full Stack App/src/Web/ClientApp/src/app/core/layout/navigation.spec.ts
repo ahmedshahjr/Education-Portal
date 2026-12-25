@@ -127,3 +127,14 @@ describe('navigation grouping by business area (EDP-7)', () => {
     expect(routes).not.toContain('/roles');
   });
 });
+
+describe('clubs menu item (EDP-99)', () => {
+  it('shows Clubs only when both Academic setup and Clubs modules are on', () => {
+    const both = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.academicSetup, MODULE_CODES.clubs]), () => true);
+    const onlyAcademic = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.academicSetup]), () => true);
+
+    expect(routesOf(both)).toContain('/clubs');
+    expect(routesOf(onlyAcademic)).not.toContain('/clubs');
+  });
+});
+
