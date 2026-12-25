@@ -1,5 +1,6 @@
 using EducationPortal.Application.Clubs.Common;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
@@ -21,6 +22,9 @@ public record CreateClubCommand
     public string Name { get; init; } = string.Empty;
 
     public string? Description { get; init; }
+
+    /// <summary>The number of seats. A hard limit on the roster (EDP-62).</summary>
+    public int SeatCapacity { get; init; }
 }
 
 public class CreateClubCommandValidator : AbstractValidator<CreateClubCommand>
@@ -29,6 +33,10 @@ public class CreateClubCommandValidator : AbstractValidator<CreateClubCommand>
     {
         RuleFor(c => c.CampusId).NotEmpty();
         ClubRules.ClubFields(this, c => c.Name, c => c.Description);
+        RuleFor(c => c.SeatCapacity)
+            .InclusiveBetween(Club.SeatCapacityMin, Club.SeatCapacityMax)
+            .WithMessage(_ => ValidationMessages.ClubSeatCapacityRange)
+            .OverridePropertyName("SeatCapacity");
     }
 }
 
@@ -55,7 +63,7 @@ public class CreateClubCommandHandler
 
         await ClubRules.EnsureNameFreeAsync(_context, campusId, request.Name, cancellationToken);
 
-        var club = Club.Create(schoolId, campusId, request.Name, request.Description);
+        var club = Club.Create(schoolId, campusId, request.Name, request.Description, request.SeatCapacity);
         _context.Clubs.Add(club);
         await _context.SaveChangesAsync(cancellationToken);
 

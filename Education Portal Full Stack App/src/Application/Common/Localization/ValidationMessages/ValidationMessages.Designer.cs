@@ -2818,6 +2818,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to A club needs between 1 and 1000 seats.
+        /// </summary>
+        internal static string ClubSeatCapacityRange {
+            get {
+                return ResourceManager.GetString("ClubSeatCapacityRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This club has no free seats left.
         /// </summary>
         internal static string ClubFull {

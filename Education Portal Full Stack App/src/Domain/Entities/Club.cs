@@ -11,20 +11,27 @@ public class Club : BaseAuditableEntity, ITenantOwned
     public const int NameMaxLength = 200;
     public const int DescriptionMaxLength = 2000;
 
+    /// <summary>The fewest seats a club can have (EDP-62). A hard limit: an advisor cannot override it.</summary>
+    public const int SeatCapacityMin = 1;
+
+    /// <summary>The most seats a club can have (EDP-62).</summary>
+    public const int SeatCapacityMax = 1000;
+
     private Club()
     {
         // For EF Core.
     }
 
-    private Club(int schoolId, int campusId, string name, string? description)
+    private Club(int schoolId, int campusId, string name, string? description, int seatCapacity)
     {
         SchoolId = schoolId;
         CampusId = campusId;
         Name = name;
         Description = description;
+        SeatCapacity = seatCapacity;
     }
 
-    public static Club Create(int schoolId, int campusId, string name, string? description)
+    public static Club Create(int schoolId, int campusId, string name, string? description, int seatCapacity)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -43,8 +50,14 @@ public class Club : BaseAuditableEntity, ITenantOwned
             ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmedDescription.Length, DescriptionMaxLength, nameof(description));
         }
 
-        return new Club(schoolId, campusId, trimmedName, trimmedDescription);
+        ArgumentOutOfRangeException.ThrowIfLessThan(seatCapacity, SeatCapacityMin, nameof(seatCapacity));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(seatCapacity, SeatCapacityMax, nameof(seatCapacity));
+
+        return new Club(schoolId, campusId, trimmedName, trimmedDescription, seatCapacity);
     }
+
+    /// <summary>Whether one more student fits, given the members already on the roster (EDP-62).</summary>
+    public bool HasRoomFor(int currentMembers) => currentMembers < SeatCapacity;
 
     public int SchoolId { get; private set; }
 
@@ -53,4 +66,7 @@ public class Club : BaseAuditableEntity, ITenantOwned
     public string Name { get; private set; } = string.Empty;
 
     public string? Description { get; private set; }
+
+    /// <summary>The number of seats. The roster may not hold more students than this (EDP-62).</summary>
+    public int SeatCapacity { get; private set; }
 }

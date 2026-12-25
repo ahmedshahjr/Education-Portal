@@ -47,7 +47,8 @@ public class GetClubDetailQueryHandler
                 x.CampusPublicId,
                 x.Club.Name,
                 x.Club.Description,
-                _context.ClubMemberships.Count(m => m.ClubId == x.Club.Id)))
+                _context.ClubMemberships.Count(m => m.ClubId == x.Club.Id),
+                x.Club.SeatCapacity))
             .SingleAsync(cancellationToken);
 
         var members = await _context.ClubMemberships.AsNoTracking()

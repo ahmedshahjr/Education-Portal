@@ -3968,7 +3968,10 @@
     "nav.group.hostel": "Hostel",
     "nav.group.access": "Access",
     "nav.group.governance": "Governance and system",
-    "nav.group.mySpace": "My space"
+    "nav.group.mySpace": "My space",
+    "clubs.colMembersCapacity": "Members / Capacity",
+    "clubs.seatCapacity": "Seats",
+    "clubs.seatCapacityRange": "Enter between 1 and 1000 seats."
   },
   "mySelfService.attendance.heading": "My attendance, last 30 days",
   "mySelfService.attendance.empty": "No attendance is recorded for you in the last 30 days.",

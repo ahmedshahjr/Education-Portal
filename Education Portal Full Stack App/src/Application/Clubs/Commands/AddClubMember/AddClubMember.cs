@@ -68,8 +68,19 @@ public class AddClubMemberCommandHandler
             throw ClubRules.Invalid("StudentId", ValidationMessages.StudentAlreadyInClub);
         }
 
-        _context.ClubMemberships.Add(ClubMembership.Create(schoolId, club.Id, student.UserDetailsId));
-        await _context.SaveChangesAsync(cancellationToken);
+        // The roster count and the new membership are saved in one transaction, so a full club refuses the student (EDP-62).
+        await _context.ExecuteInTransactionAsync(async token =>
+        {
+            var currentMembers = await _context.ClubMemberships.CountAsync(m => m.ClubId == club.Id, token);
+            if (!club.HasRoomFor(currentMembers))
+            {
+                throw ClubRules.Invalid("StudentId", ValidationMessages.ClubFull);
+            }
+
+            _context.ClubMemberships.Add(ClubMembership.Create(schoolId, club.Id, student.UserDetailsId));
+            await _context.SaveChangesAsync(token);
+            return true;
+        }, cancellationToken);
 
         await _auditLog.WriteAsync(
             SecurityAuditEventType.ClubChanged,

@@ -3952,7 +3952,10 @@
     "nav.group.hostel": "السكن الداخلي",
     "nav.group.access": "الصلاحيات",
     "nav.group.governance": "الحوكمة والنظام",
-    "nav.group.mySpace": "مساحتي"
+    "nav.group.mySpace": "مساحتي",
+    "clubs.colMembersCapacity": "الأعضاء / السعة",
+    "clubs.seatCapacity": "المقاعد",
+    "clubs.seatCapacityRange": "أدخل عددا بين 1 و1000 مقعد."
   },
   "mySelfService.attendance.heading": "حضوري، آخر 30 يومًا",
   "mySelfService.attendance.empty": "لا يوجد سجل حضور لك خلال آخر 30 يومًا.",

@@ -3952,7 +3952,10 @@
     "nav.group.hostel": "ہاسٹل",
     "nav.group.access": "رسائی",
     "nav.group.governance": "گورننس اور نظام",
-    "nav.group.mySpace": "میری جگہ"
+    "nav.group.mySpace": "میری جگہ",
+    "clubs.colMembersCapacity": "ارکان / گنجائش",
+    "clubs.seatCapacity": "نشستیں",
+    "clubs.seatCapacityRange": "1 سے 1000 کے درمیان نشستیں درج کریں۔"
   },
   "mySelfService.attendance.heading": "میری حاضری، گزشتہ 30 دن",
   "mySelfService.attendance.empty": "گزشتہ 30 دنوں میں آپ کی کوئی حاضری درج نہیں ہے۔",

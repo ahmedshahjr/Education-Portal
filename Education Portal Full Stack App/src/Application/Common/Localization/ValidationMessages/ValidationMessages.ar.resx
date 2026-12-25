@@ -982,6 +982,9 @@
   <data name="ClubNameTaken" xml:space="preserve">
     <value>لدى الفرع نادٍ بهذا الاسم بالفعل.</value>
   </data>
+  <data name="ClubSeatCapacityRange" xml:space="preserve">
+    <value>يجب أن يكون للنادي بين 1 و1000 مقعد.</value>
+  </data>
   <data name="ClubFull" xml:space="preserve">
     <value>لم يعد في هذا النادي مقاعد شاغرة.</value>
   </data>

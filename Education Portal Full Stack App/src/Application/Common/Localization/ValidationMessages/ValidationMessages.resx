@@ -982,6 +982,9 @@
   <data name="ClubNameTaken" xml:space="preserve">
     <value>The campus already has a club with this name.</value>
   </data>
+  <data name="ClubSeatCapacityRange" xml:space="preserve">
+    <value>A club needs between 1 and 1000 seats.</value>
+  </data>
   <data name="ClubFull" xml:space="preserve">
     <value>This club has no free seats left.</value>
   </data>

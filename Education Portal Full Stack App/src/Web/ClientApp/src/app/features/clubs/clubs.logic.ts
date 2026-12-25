@@ -3,6 +3,9 @@ import { AchievementCategory } from '../../web-api-client';
 /** The limits the server applies to a club and an achievement (EDP-62). The client mirrors them (AGENTS.md, client mirrors server validation). */
 export const CLUB_NAME_MAX_LENGTH = 200;
 export const CLUB_DESCRIPTION_MAX_LENGTH = 2000;
+/** The seats a club may have (EDP-62): a hard limit, mirrored from the server. */
+export const CLUB_SEAT_CAPACITY_MIN = 1;
+export const CLUB_SEAT_CAPACITY_MAX = 1000;
 export const ACHIEVEMENT_TITLE_MAX_LENGTH = 150;
 export const ACHIEVEMENT_REMARKS_MAX_LENGTH = 500;
 

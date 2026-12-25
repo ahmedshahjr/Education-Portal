@@ -17,6 +17,7 @@ const club = {
   name: 'Robotics',
   description: 'Meets on Thursdays.',
   members: 4,
+  seatCapacity: 30,
 };
 
 async function render(clubs: unknown[] = [club]) {
@@ -56,7 +57,7 @@ describe('ClubsPage', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('Robotics');
     expect(rows[0].textContent).toContain('Main campus');
-    expect(rows[0].textContent).toContain('4');
+    expect(rows[0].textContent).toContain('4 / 30');
   });
 
   it('sends nothing for a blank club name', async () => {
@@ -74,6 +75,29 @@ describe('ClubsPage', () => {
     const { fixture, http, element } = await render();
     openAddForm(element, fixture);
     fill(element, 'name', 'x'.repeat(201));
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    http.expectNone((r) => r.method === 'POST');
+  });
+  it('sends nothing for a seat count below one', async () => {
+    const { fixture, http, element } = await render();
+    openAddForm(element, fixture);
+    fill(element, 'name', 'Chess');
+    fill(element, 'seatCapacity', '0');
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('sends nothing for a seat count over the server limit', async () => {
+    const { fixture, http, element } = await render();
+    openAddForm(element, fixture);
+    fill(element, 'name', 'Chess');
+    fill(element, 'seatCapacity', '1001');
     fixture.detectChanges();
 
     element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();

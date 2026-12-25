@@ -80,6 +80,40 @@ public class ClubsTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseAStudentWhenTheClubHasNoFreeSeats()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+        var first = await CreateStudentAsync(admin, "Ali", "Khan");
+        var second = await CreateStudentAsync(admin, "Sara", "Khan");
+        (await admin.PutAsync($"/api/UserDetails/{first}/campuses", new { campusIds = new[] { campus } })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PutAsync($"/api/UserDetails/{second}/campuses", new { campusIds = new[] { campus } })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var club = await CreateAsync(admin, "/api/Clubs", Club("Chess", campus, seatCapacity: 1));
+
+        (await admin.PostAsync($"/api/Clubs/{club}/members", new { studentId = first })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.PostAsync($"/api/Clubs/{club}/members", new { studentId = second })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var detail = await ReadJsonAsync(admin, $"/api/Clubs/{club}");
+        detail.GetProperty("club").GetProperty("members").GetInt32().ShouldBe(1);
+        detail.GetProperty("club").GetProperty("seatCapacity").GetInt32().ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAClubWhoseSeatCapacityIsOutsideTheAllowedRange()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+
+        (await admin.PostAsync("/api/Clubs", Club("Zero", campus, seatCapacity: 0))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.PostAsync("/api/Clubs", Club("Huge", campus, seatCapacity: 1001))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
     public async Task ShouldNeverLetAnotherSchoolReadOrChangeClubs()
     {
         await TestApp.RunAsAdministratorAsync();
@@ -117,7 +151,7 @@ public class ClubsTests : TestBase
         (await admin.PostAsync("/api/Clubs", Club("Robotics", Guid.NewGuid()))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    private static object Club(string name, Guid campus) => new { campusId = campus, name, description = "Meets on Thursdays." };
+    private static object Club(string name, Guid campus, int seatCapacity = 30) => new { campusId = campus, name, description = "Meets on Thursdays.", seatCapacity };
 
     /// <summary>Admits a student (the admission creates the person and the student profile) and returns the person's id, which is the student id the API takes.</summary>
     private static async Task<Guid> CreateStudentAsync(HttpSession admin, string firstName, string lastName)

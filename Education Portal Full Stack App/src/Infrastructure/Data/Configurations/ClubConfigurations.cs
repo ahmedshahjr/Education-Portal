@@ -10,6 +10,7 @@ public class ClubConfiguration : IEntityTypeConfiguration<Club>
     {
         builder.Property(c => c.Name).HasMaxLength(Club.NameMaxLength);
         builder.Property(c => c.Description).HasMaxLength(Club.DescriptionMaxLength);
+        builder.Property(c => c.SeatCapacity).IsRequired();
         builder.HasOne<Campus>().WithMany().HasForeignKey(c => c.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(c => new { c.SchoolId, c.CampusId, c.Name });
     }

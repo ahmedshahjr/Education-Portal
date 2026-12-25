@@ -982,6 +982,9 @@
   <data name="ClubNameTaken" xml:space="preserve">
     <value>اس برانچ میں اس نام کا کلب پہلے سے موجود ہے۔</value>
   </data>
+  <data name="ClubSeatCapacityRange" xml:space="preserve">
+    <value>کلب میں 1 سے 1000 تک نشستیں ہونی چاہئیں۔</value>
+  </data>
   <data name="ClubFull" xml:space="preserve">
     <value>اس کلب میں اب کوئی خالی نشست نہیں ہے۔</value>
   </data>

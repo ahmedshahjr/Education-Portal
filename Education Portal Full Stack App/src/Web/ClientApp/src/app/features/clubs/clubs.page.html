@@ -40,7 +40,7 @@
             <tr>
               <th scope="col" i18n="@@clubs.colName">Club name</th>
               <th scope="col" i18n="@@clubs.colCampus">Campus</th>
-              <th scope="col" i18n="@@clubs.colMembers">Members</th>
+              <th scope="col" i18n="@@clubs.colMembersCapacity">Members / Capacity</th>
               <th scope="col" i18n="@@common.actions">Actions</th>
             </tr>
           </thead>
@@ -49,7 +49,7 @@
               <tr>
                 <td>{{ club.name }}</td>
                 <td>{{ club.campusName }}</td>
-                <td>{{ club.members }}</td>
+                <td>{{ club.members }} / {{ club.seatCapacity }}</td>
                 <td>
                   <button mat-button type="button" (click)="select(club)" i18n="@@clubs.manageRoster">Roster and achievements</button>
                 </td>
@@ -86,6 +86,14 @@
           <mat-form-field appearance="outline">
             <mat-label i18n="@@clubs.description">Description</mat-label>
             <input matInput formControlName="description" [maxlength]="limits.description" autocomplete="off" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@clubs.seatCapacity">Seats</mat-label>
+            <input matInput type="number" formControlName="seatCapacity" [min]="limits.seatCapacityMin" [max]="limits.seatCapacityMax" />
+            @if (form.controls.seatCapacity.hasError('required') || form.controls.seatCapacity.hasError('min') || form.controls.seatCapacity.hasError('max')) {
+              <mat-error i18n="@@clubs.seatCapacityRange">Enter between 1 and 1000 seats.</mat-error>
+            }
           </mat-form-field>
 
           @for (error of errors(); track error) {

@@ -35,6 +35,8 @@ import {
   achievementCategoryLabel,
   CLUB_DESCRIPTION_MAX_LENGTH,
   CLUB_NAME_MAX_LENGTH,
+  CLUB_SEAT_CAPACITY_MAX,
+  CLUB_SEAT_CAPACITY_MIN,
 } from './clubs.logic';
 
 /** A club as the table shows it, with its campus name for the list. */
@@ -79,6 +81,8 @@ export class ClubsPage {
   protected readonly limits = {
     name: CLUB_NAME_MAX_LENGTH,
     description: CLUB_DESCRIPTION_MAX_LENGTH,
+    seatCapacityMin: CLUB_SEAT_CAPACITY_MIN,
+    seatCapacityMax: CLUB_SEAT_CAPACITY_MAX,
     title: ACHIEVEMENT_TITLE_MAX_LENGTH,
     remarks: ACHIEVEMENT_REMARKS_MAX_LENGTH,
   };
@@ -113,6 +117,7 @@ export class ClubsPage {
     name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(CLUB_NAME_MAX_LENGTH)]],
     campusId: [null as string | null, Validators.required],
     description: ['', Validators.maxLength(CLUB_DESCRIPTION_MAX_LENGTH)],
+    seatCapacity: [30 as number | null, [Validators.required, Validators.min(CLUB_SEAT_CAPACITY_MIN), Validators.max(CLUB_SEAT_CAPACITY_MAX)]],
   });
 
   protected readonly memberForm = inject(FormBuilder).group({
@@ -164,7 +169,7 @@ export class ClubsPage {
 
   protected startAdd(): void {
     this.errors.set([]);
-    this.form.reset({ name: '', campusId: this.selectedCampusId(), description: '' });
+    this.form.reset({ name: '', campusId: this.selectedCampusId(), description: '', seatCapacity: 30 });
     this.adding.set(true);
   }
 
@@ -183,6 +188,7 @@ export class ClubsPage {
       campusId: value.campusId!,
       name: value.name.trim(),
       description: value.description.trim() || undefined,
+      seatCapacity: value.seatCapacity!,
     });
     this.busy.set(true);
     const request: Observable<unknown> = this.clubsClient.createClub(undefined, command);
