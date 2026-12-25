@@ -51,6 +51,12 @@ public class ClubsTests : TestBase
         detail.GetProperty("members").EnumerateArray().Single().GetProperty("name").GetString().ShouldBe("Ali Khan");
         detail.GetProperty("achievements").EnumerateArray().Single().GetProperty("title").GetString().ShouldBe("First place in the regional robotics contest");
 
+        // The student's own profile (Student 360) shows the achievement too, named after the club it came from.
+        var profile = await ReadJsonAsync(admin, $"/api/Students/{studentId}");
+        var logged = profile.GetProperty("achievements").EnumerateArray().Single();
+        logged.GetProperty("title").GetString().ShouldBe("First place in the regional robotics contest");
+        logged.GetProperty("clubId").GetGuid().ShouldBe(club);
+
         (await admin.DeleteAsync($"/api/Clubs/{club}/members/{studentId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await ReadJsonAsync(admin, $"/api/Clubs/{club}")).GetProperty("club").GetProperty("members").GetInt32().ShouldBe(0);
 

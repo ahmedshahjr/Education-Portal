@@ -1,4 +1,4 @@
-<app-page-header i18n-title="@@students.title" title="Students"></app-page-header>
+﻿<app-page-header i18n-title="@@students.title" title="Students"></app-page-header>
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
@@ -162,6 +162,24 @@
         </ol>
       } @else {
         <p i18n="@@students.noStatusHistory">No status changes yet.</p>
+      }
+
+      <h3 class="mm-students__subheading" i18n="@@students.achievementsHeading">Achievements</h3>
+      @if (p.achievements.length) {
+        <ul>
+          @for (item of p.achievements; track item.id) {
+            <li>
+              <strong>{{ item.title }}</strong>
+              <span>{{ achievementLabel(item.category) }}</span>
+              <span>{{ item.achievedOn | calendarDate }}</span>
+              @if (item.clubId) {
+                <span i18n="@@students.achievementFromClub">From a club</span>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p i18n="@@students.noAchievements">No achievements recorded yet.</p>
       }
     </mat-card-content>
   </mat-card>
