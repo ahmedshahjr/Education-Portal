@@ -18,6 +18,11 @@ const club = {
   description: 'Meets on Thursdays.',
   members: 4,
   seatCapacity: 30,
+  category: 'Academic',
+  schedule: 'Thursdays 3pm',
+  isActive: true,
+  facultyAdvisorId: undefined,
+  facultyAdvisorName: undefined,
 };
 
 async function render(clubs: unknown[] = [club]) {
@@ -103,5 +108,29 @@ describe('ClubsPage', () => {
     element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
     http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('sends nothing for a schedule over the server limit', async () => {
+    const { fixture, http, element } = await render();
+    openAddForm(element, fixture);
+    fill(element, 'name', 'Chess');
+    fill(element, 'schedule', 'x'.repeat(201));
+    fixture.detectChanges();
+
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('deactivates an active club with a status request and keeps it in the list', async () => {
+    const { http, element } = await render();
+    const deactivate = [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Deactivate'))!;
+
+    deactivate.click();
+
+    const request = http.expectOne((r) => r.url === `/api/Clubs/${CLUB}/status`);
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body as string)).toEqual({ isActive: false });
+    request.flush(null);
   });
 });
