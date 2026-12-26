@@ -28,6 +28,9 @@ export interface AppNavSection extends NavSection {
  * A collapsible submenu. It shows when at least one of its items is visible, so its own access is open and its items
  * carry the module and right checks.
  */
+/** A menu section: a heading and its items. */
+const section = (id: string, title: string, items: readonly AppNavItem[]): AppNavSection => ({ id, title, items });
+
 const group = (id: string, label: string, children: readonly AppNavItem[]): AppNavItem => ({
   id,
   label,
@@ -36,50 +39,57 @@ const group = (id: string, label: string, children: readonly AppNavItem[]): AppN
   children,
 });
 
+
 export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
-  {
-    id: 'home',
-    title: $localize`:@@nav.home:Home`,
-    items: [{ id: 'dashboard', label: $localize`:@@nav.dashboard:Dashboard`, icon: 'home', route: '/', access: 'everyone' }],
-  },
-  {
-    id: 'academics',
-    title: $localize`:@@nav.area.academics:Academics`,
-    items: [
+  section('home', $localize`:@@nav.home:Home`, [{ id: 'dashboard', label: $localize`:@@nav.dashboard:Dashboard`, icon: 'home', route: '/', access: 'everyone' }]),
+  section('my-space', $localize`:@@nav.area.mySpace:My space`, [
+      group('my-space', $localize`:@@nav.group.mySpace:My space`, [
+        { id: 'my-teaching-day', label: $localize`:@@nav.myTeachingDay:My teaching day`, icon: 'clock', route: '/my-teaching-day', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
+        { id: 'my-payslips', label: $localize`:@@nav.myPayslips:My payslips`, icon: 'file-text', route: '/my-payslips', access: 'school-user', module: MODULE_CODES.hrPayroll },
+        { id: 'my-student-day', label: $localize`:@@nav.myStudentDay:My day`, icon: 'clock', route: '/my-student-day', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
+        { id: 'my-timetable', label: $localize`:@@nav.myTimetable:My timetable`, icon: 'clock', route: '/my-timetable', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
+        { id: 'my-homework', label: $localize`:@@nav.myHomework:My homework`, icon: 'file-text', route: '/my-homework', access: 'school-user', module: MODULE_CODES.lms, right: AccessRight.View },
+        { id: 'my-attendance', label: $localize`:@@nav.myAttendance:My attendance`, icon: 'check-square', route: '/my-attendance', access: 'school-user', module: MODULE_CODES.attendance, right: AccessRight.View },
+        { id: 'my-results', label: $localize`:@@nav.myResults:My results`, icon: 'check-square', route: '/my-results', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
+        { id: 'my-clubs', label: $localize`:@@nav.myClubs:My clubs`, icon: 'users', route: '/my-clubs', access: 'school-user', module: MODULE_CODES.clubs, right: AccessRight.View },
+        { id: 'my-children', label: $localize`:@@nav.myChildren:My children`, icon: 'users', route: '/my-children', access: 'parent', module: MODULE_CODES.students },
+      ]),
+  ]),
+  section('admissions-students', $localize`:@@nav.area.admissionsStudents:Admissions & Students`, [
+      group('admissions-group', $localize`:@@nav.group.admissions:Admissions`, [
+        { id: 'admissions', label: $localize`:@@nav.admissions:Admissions`, icon: 'user-plus', route: '/admissions', access: 'school-user', module: MODULE_CODES.admissions, right: AccessRight.View },
+        { id: 'student-admissions', label: $localize`:@@nav.studentAdmissions:Admit a student`, icon: 'user-plus', route: '/student-admissions', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.Create },
+      ]),
+      group('students-group', $localize`:@@nav.group.students:Students`, [
+        { id: 'students', label: $localize`:@@nav.students:Students`, icon: 'users', route: '/students', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.View },
+        { id: 'households', label: $localize`:@@nav.households:Households`, icon: 'users', route: '/households', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.View },
+        { id: 'student-import', label: $localize`:@@nav.studentImport:Import students`, icon: 'file-text', route: '/student-import', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.Create },
+        { id: 'student-import-history', label: $localize`:@@nav.studentImportHistory:Import history`, icon: 'file-text', route: '/student-import/history', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.View },
+      ]),
+      { id: 'student-leave', label: $localize`:@@nav.studentLeave:Student leave`, icon: 'calendar', route: '/student-leave', access: 'school-user', module: MODULE_CODES.parentCommunication, right: AccessRight.View },
+  ]),
+  section('academics', $localize`:@@nav.area.academics:Academics`, [
       group('academic-setup', $localize`:@@nav.group.setup:Setup`, [
         { id: 'academic-calendar', label: $localize`:@@nav.academicCalendar:Academic terms and calendar`, icon: 'calendar', route: '/academic-calendar', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },
         { id: 'academics', label: $localize`:@@nav.academics:Courses and enrolments`, icon: 'book-open', route: '/academics', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.View },
+        { id: 'class-offerings', label: $localize`:@@nav.classOfferings:Class offerings`, icon: 'book-open', route: '/class-offerings', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
         { id: 'homerooms', label: $localize`:@@nav.homerooms:Homeroom sections`, icon: 'users', route: '/homerooms', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.Edit },
         { id: 'clubs', label: $localize`:@@nav.clubs:Clubs and activities`, icon: 'users', route: '/clubs', access: 'school-user', module: MODULE_CODES.academicSetup, alsoRequires: [MODULE_CODES.clubs], right: AccessRight.View },
-        { id: 'class-offerings', label: $localize`:@@nav.classOfferings:Class offerings`, icon: 'book-open', route: '/class-offerings', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
       ]),
-      { id: 'attendance', label: $localize`:@@nav.attendance:Attendance`, icon: 'check-square', route: '/attendance', access: 'school-user', module: MODULE_CODES.attendance, right: AccessRight.View },
       group('teaching', $localize`:@@nav.group.teaching:Timetable and teaching`, [
         { id: 'timetable', label: $localize`:@@nav.timetable:Timetable`, icon: 'clock', route: '/timetable', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
         { id: 'substitutes', label: $localize`:@@nav.substitutes:Substitute teachers`, icon: 'user-plus', route: '/timetable/substitutes', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
         { id: 'homework', label: $localize`:@@nav.homework:Homework`, icon: 'file-text', route: '/homework', access: 'school-user', module: MODULE_CODES.lms, right: AccessRight.View },
       ]),
+      { id: 'attendance', label: $localize`:@@nav.attendance:Attendance`, icon: 'check-square', route: '/attendance', access: 'school-user', module: MODULE_CODES.attendance, right: AccessRight.View },
       group('exams-results', $localize`:@@nav.group.examsResults:Exams and results`, [
         { id: 'exams', label: $localize`:@@nav.exams:Exams`, icon: 'check-square', route: '/exams', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
         { id: 'exam-terms', label: $localize`:@@nav.examTerms:Exam terms`, icon: 'check-square', route: '/exam-terms', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
         { id: 'exam-reports', label: $localize`:@@nav.examReports:Report cards and broadsheet`, icon: 'file-text', route: '/exam-reports', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
         { id: 'year-end-promotions', label: $localize`:@@nav.yearEndPromotions:Year-end promotion`, icon: 'check-square', route: '/year-end-promotions', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.Approve },
       ]),
-    ],
-  },
-  {
-    id: 'people',
-    title: $localize`:@@nav.area.people:People`,
-    items: [
-      group('admissions-students', $localize`:@@nav.group.admissionsStudents:Admissions and students`, [
-        { id: 'admissions', label: $localize`:@@nav.admissions:Admissions`, icon: 'user-plus', route: '/admissions', access: 'school-user', module: MODULE_CODES.admissions, right: AccessRight.View },
-        { id: 'students', label: $localize`:@@nav.students:Students`, icon: 'users', route: '/students', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.View },
-        { id: 'households', label: $localize`:@@nav.households:Households`, icon: 'users', route: '/households', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.View },
-        { id: 'student-admissions', label: $localize`:@@nav.studentAdmissions:Admit a student`, icon: 'user-plus', route: '/student-admissions', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.Create },
-        { id: 'student-import', label: $localize`:@@nav.studentImport:Import students`, icon: 'file-text', route: '/student-import', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.Create },
-        { id: 'student-import-history', label: $localize`:@@nav.studentImportHistory:Import history`, icon: 'file-text', route: '/student-import/history', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.View },
-      ]),
-      { id: 'student-leave', label: $localize`:@@nav.studentLeave:Student leave`, icon: 'calendar', route: '/student-leave', access: 'school-user', module: MODULE_CODES.parentCommunication, right: AccessRight.View },
+  ]),
+  section('people', $localize`:@@nav.area.peopleHr:People & HR`, [
       group('staff', $localize`:@@nav.group.staff:Staff`, [
         { id: 'staff', label: $localize`:@@nav.staff:Staff`, icon: 'users', route: '/staff', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
         { id: 'staff-onboard', label: $localize`:@@nav.staffOnboard:Onboard staff`, icon: 'user-plus', route: '/staff/onboard', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.Create },
@@ -94,101 +104,71 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
         { id: 'staff-clearances', label: $localize`:@@nav.staffClearances:Staff clearances`, icon: 'shield-check', route: '/staff-clearances', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
         { id: 'exit-clearances', label: $localize`:@@nav.exitClearances:Staff exits`, icon: 'user-circle', route: '/exit-clearances', access: 'school-user', module: MODULE_CODES.hrPayroll, right: AccessRight.View },
       ]),
-    ],
-  },
-  {
-    id: 'finance',
-    title: $localize`:@@nav.area.finance:Finance`,
-    items: [
+  ]),
+  section('finance', $localize`:@@nav.area.finance:Finance`, [
       group('fees', $localize`:@@nav.group.fees:Fees`, [
-        { id: 'fee-counter', label: $localize`:@@nav.feeCounter:Fee counter`, icon: 'receipt', route: '/fees/counter', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.Create },
+        { id: 'fee-counter', label: $localize`:@@nav.feeCounter:Fee counter`, icon: 'credit-card', route: '/fees/counter', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.Create },
         { id: 'fee-invoices', label: $localize`:@@nav.feeInvoices:Fee invoices`, icon: 'receipt', route: '/fees/invoices', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
-        { id: 'fee-receipts', label: $localize`:@@nav.feeReceipts:Fee receipts`, icon: 'receipt', route: '/fees/receipts', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
+        { id: 'fee-receipts', label: $localize`:@@nav.feeReceipts:Fee receipts`, icon: 'ticket', route: '/fees/receipts', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
         { id: 'fee-aging', label: $localize`:@@nav.feeAging:Overdue fees`, icon: 'clock', route: '/fees/aging', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
-        { id: 'fee-heads', label: $localize`:@@nav.feeHeads:Fee heads`, icon: 'receipt', route: '/fees/heads', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
-        { id: 'fee-schedules', label: $localize`:@@nav.feeSchedules:Fee schedules`, icon: 'receipt', route: '/fees/schedules', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
-        { id: 'fee-concessions', label: $localize`:@@nav.feeConcessions:Fee concessions`, icon: 'receipt', route: '/fees/concessions', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
+        { id: 'fee-heads', label: $localize`:@@nav.feeHeads:Fee heads`, icon: 'table', route: '/fees/heads', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
+        { id: 'fee-schedules', label: $localize`:@@nav.feeSchedules:Fee schedules`, icon: 'trending-up', route: '/fees/schedules', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
+        { id: 'fee-concessions', label: $localize`:@@nav.feeConcessions:Fee concessions`, icon: 'pie-chart', route: '/fees/concessions', access: 'school-user', module: MODULE_CODES.fees, right: AccessRight.View },
       ]),
       group('accounting', $localize`:@@nav.group.accounting:Accounting`, [
         { id: 'chart-of-accounts', label: $localize`:@@nav.chartOfAccounts:Chart of accounts`, icon: 'book-open', route: '/chart-of-accounts', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
-        { id: 'journal-vouchers', label: $localize`:@@nav.journalVouchers:Journal vouchers`, icon: 'receipt', route: '/journal-vouchers', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
-        { id: 'bank-reconciliation', label: $localize`:@@nav.bankReconciliation:Bank reconciliation`, icon: 'book-open', route: '/bank-reconciliation', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
-        { id: 'financial-reports', label: $localize`:@@nav.financialReports:Financial reports`, icon: 'book-open', route: '/financial-reports', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
+        { id: 'journal-vouchers', label: $localize`:@@nav.journalVouchers:Journal vouchers`, icon: 'kanban', route: '/journal-vouchers', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
+        { id: 'bank-reconciliation', label: $localize`:@@nav.bankReconciliation:Bank reconciliation`, icon: 'blocks', route: '/bank-reconciliation', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
+        { id: 'financial-reports', label: $localize`:@@nav.financialReports:Financial reports`, icon: 'pie-chart', route: '/financial-reports', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
         { id: 'posting-queue', label: $localize`:@@nav.postingQueue:Posting queue`, icon: 'refresh-cw', route: '/posting-queue', access: 'school-user', module: MODULE_CODES.accounting, right: AccessRight.View },
       ]),
-    ],
-  },
-  {
-    id: 'operations',
-    title: $localize`:@@nav.area.operations:School operations`,
-    items: [
-      { id: 'subscription', label: $localize`:@@nav.subscription:My subscription`, icon: 'layers', route: '/subscription', access: 'school-administrator' },
-      group('campus-services', $localize`:@@nav.group.campus:Campus services`, [
-        { id: 'calendar', label: $localize`:@@nav.calendar:School calendar`, icon: 'calendar', route: '/calendar', access: 'everyone', module: MODULE_CODES.school },
-        { id: 'events', label: $localize`:@@nav.events:Events`, icon: 'calendar', route: '/events', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.Create },
-        { id: 'communication', label: $localize`:@@nav.communication:Communication`, icon: 'mail', route: '/communication', access: 'school-user', module: MODULE_CODES.parentCommunication, right: AccessRight.View },
-        { id: 'library', label: $localize`:@@nav.library:Library`, icon: 'book-open', route: '/library', access: 'school-user', module: MODULE_CODES.library, right: AccessRight.View },
-        { id: 'inventory', label: $localize`:@@nav.inventory:Inventory`, icon: 'blocks', route: '/inventory', access: 'school-user', module: MODULE_CODES.inventory, right: AccessRight.View },
-        { id: 'transport', label: $localize`:@@nav.transport:Transport`, icon: 'map-pin', route: '/transport', access: 'school-user', module: MODULE_CODES.transport, right: AccessRight.View },
-      ]),
+  ]),
+  section('campus', $localize`:@@nav.area.campusCommunication:Campus & Communication`, [
+      { id: 'calendar', label: $localize`:@@nav.calendar:School calendar`, icon: 'calendar', route: '/calendar', access: 'everyone', module: MODULE_CODES.school },
+      { id: 'events', label: $localize`:@@nav.events:Events`, icon: 'calendar', route: '/events', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.Create },
+      { id: 'communication', label: $localize`:@@nav.communication:Communication`, icon: 'mail', route: '/communication', access: 'school-user', module: MODULE_CODES.parentCommunication, right: AccessRight.View },
+      { id: 'library', label: $localize`:@@nav.library:Library`, icon: 'book-open', route: '/library', access: 'school-user', module: MODULE_CODES.library, right: AccessRight.View },
+      { id: 'inventory', label: $localize`:@@nav.inventory:Inventory`, icon: 'blocks', route: '/inventory', access: 'school-user', module: MODULE_CODES.inventory, right: AccessRight.View },
+      { id: 'transport', label: $localize`:@@nav.transport:Transport`, icon: 'map-pin', route: '/transport', access: 'school-user', module: MODULE_CODES.transport, right: AccessRight.View },
       group('hostel', $localize`:@@nav.group.hostel:Hostel`, [
         { id: 'hostel', label: $localize`:@@nav.hostel:Hostel`, icon: 'bed-double', route: '/hostel', access: 'school-user', module: MODULE_CODES.hostel, right: AccessRight.View },
         { id: 'hostel-out-passes', label: $localize`:@@nav.hostelOutPasses:Hostel out-passes`, icon: 'log-out', route: '/hostel/out-passes', access: 'school-user', module: MODULE_CODES.hostel, right: AccessRight.View },
       ]),
+  ]),
+  section('administration', $localize`:@@nav.area.administration:Administration`, [
       group('access', $localize`:@@nav.group.access:Access`, [
         { id: 'people', label: $localize`:@@nav.people:Users`, icon: 'users', route: '/people', access: 'school-user', module: MODULE_CODES.staff, right: AccessRight.View },
         { id: 'roles', label: $localize`:@@nav.roles:Roles`, icon: 'key-round', route: '/roles', access: 'school-user', module: MODULE_CODES.usersRoles, right: AccessRight.View },
+      ]),
+      group('school-settings', $localize`:@@nav.group.schoolSettings:School settings`, [
+        { id: 'school-details', label: $localize`:@@nav.schoolDetails:School details`, icon: 'file-text', route: '/settings/school-details', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
+        { id: 'branding', label: $localize`:@@nav.branding:Branding`, icon: 'sliders-horizontal', route: '/settings/branding', access: 'administrator' },
+        { id: 'school-page', label: $localize`:@@nav.schoolPage:School page`, icon: 'layout-grid', route: '/school-page', access: 'school-administrator', module: MODULE_CODES.school },
+        { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'git-branch', route: '/campuses', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
+        { id: 'campus-codes', label: $localize`:@@nav.campusCodes:Campus codes`, icon: 'git-fork', route: '/settings/campus-codes', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
       ]),
       group('governance', $localize`:@@nav.group.governance:Governance and system`, [
         { id: 'data-locks', label: $localize`:@@nav.dataLocks:Period data locks`, icon: 'lock', route: '/data-locks', access: 'school-user', module: MODULE_CODES.dataLocks, right: AccessRight.View },
         { id: 'audit', label: $localize`:@@nav.audit:Change history`, icon: 'file-text', route: '/audit', access: 'everyone', right: AccessRight.ViewHistory },
         { id: 'sync-conflicts', label: $localize`:@@nav.syncConflicts:Sync status & conflicts`, icon: 'refresh-cw', route: '/sync-conflicts', access: 'school-user', module: MODULE_CODES.offlineSync, right: AccessRight.View },
+        { id: 'subscription', label: $localize`:@@nav.subscription:My subscription`, icon: 'layers', route: '/subscription', access: 'school-administrator' },
       ]),
-    ],
-  },
-  {
-    id: 'portal',
-    title: $localize`:@@nav.area.portal:My portal`,
-    items: [
-      group('my-space', $localize`:@@nav.group.mySpace:My space`, [
-        { id: 'my-teaching-day', label: $localize`:@@nav.myTeachingDay:My teaching day`, icon: 'clock', route: '/my-teaching-day', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
-        { id: 'my-payslips', label: $localize`:@@nav.myPayslips:My payslips`, icon: 'file-text', route: '/my-payslips', access: 'school-user', module: MODULE_CODES.hrPayroll },
-        { id: 'my-student-day', label: $localize`:@@nav.myStudentDay:My day`, icon: 'clock', route: '/my-student-day', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
-        { id: 'my-timetable', label: $localize`:@@nav.myTimetable:My timetable`, icon: 'clock', route: '/my-timetable', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
-        { id: 'my-homework', label: $localize`:@@nav.myHomework:My homework`, icon: 'file-text', route: '/my-homework', access: 'school-user', module: MODULE_CODES.lms, right: AccessRight.View },
-        { id: 'my-attendance', label: $localize`:@@nav.myAttendance:My attendance`, icon: 'check-square', route: '/my-attendance', access: 'school-user', module: MODULE_CODES.attendance, right: AccessRight.View },
-        { id: 'my-results', label: $localize`:@@nav.myResults:My results`, icon: 'check-square', route: '/my-results', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
-        { id: 'my-clubs', label: $localize`:@@nav.myClubs:My clubs`, icon: 'users', route: '/my-clubs', access: 'school-user', module: MODULE_CODES.clubs, right: AccessRight.View },
-        { id: 'my-children', label: $localize`:@@nav.myChildren:My children`, icon: 'users', route: '/my-children', access: 'parent', module: MODULE_CODES.students },
-      ]),
-    ],
-  },
-  {
-    id: 'customization',
-    title: $localize`:@@nav.customization:Customization`,
-    items: [
-      { id: 'branding', label: $localize`:@@nav.branding:Branding`, icon: 'sliders-horizontal', route: '/settings/branding', access: 'administrator' },
-      { id: 'school-details', label: $localize`:@@nav.schoolDetails:School details`, icon: 'file-text', route: '/settings/school-details', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
-      { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'git-branch', route: '/campuses', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
-      { id: 'school-page', label: $localize`:@@nav.schoolPage:School page`, icon: 'file-text', route: '/school-page', access: 'school-administrator', module: MODULE_CODES.school },
-      { id: 'campus-codes', label: $localize`:@@nav.campusCodes:Campus codes`, icon: 'git-branch', route: '/settings/campus-codes', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
-    ],
-  },
-  {
-    id: 'master',
-    title: $localize`:@@nav.master:Master portal`,
-    items: [
+  ]),
+  section('master-tenants', $localize`:@@nav.area.masterTenants:Tenants`, [
       { id: 'schools', label: $localize`:@@nav.schools:Schools`, icon: 'layers', route: '/schools', access: 'master-administrator' },
+      { id: 'school-requests', label: $localize`:@@nav.schoolRequests:School requests`, icon: 'inbox', route: '/school-requests', access: 'master-administrator' },
+      { id: 'add-on-requests', label: $localize`:@@nav.addOnRequests:Add-on requests`, icon: 'inbox', route: '/add-on-requests', access: 'master-administrator' },
+  ]),
+  section('master-catalog', $localize`:@@nav.area.masterCatalog:Catalog & Regions`, [
+      { id: 'modules', label: $localize`:@@nav.modules:Modules`, icon: 'blocks', route: '/modules', access: 'master-administrator' },
       { id: 'countries', label: $localize`:@@nav.countries:Countries and languages`, icon: 'globe', route: '/countries', access: 'master-administrator' },
       { id: 'country-packs', label: $localize`:@@nav.countryPacks:Country packs`, icon: 'globe', route: '/country-packs', access: 'master-administrator' },
-      { id: 'add-on-requests', label: $localize`:@@nav.addOnRequests:Add-on requests`, icon: 'inbox', route: '/add-on-requests', access: 'master-administrator' },
-      { id: 'modules', label: $localize`:@@nav.modules:Modules`, icon: 'blocks', route: '/modules', access: 'master-administrator' },
-      { id: 'school-requests', label: $localize`:@@nav.schoolRequests:School requests`, icon: 'inbox', route: '/school-requests', access: 'master-administrator' },
+  ]),
+  section('master-billing', $localize`:@@nav.area.masterBilling:Billing`, [
       { id: 'pricing', label: $localize`:@@nav.pricing:Plans and prices`, icon: 'wallet', route: '/pricing', access: 'master-administrator' },
       { id: 'invoices', label: $localize`:@@nav.invoices:Invoices`, icon: 'receipt', route: '/invoices', access: 'master-administrator' },
-      { id: 'development-data', label: $localize`:@@nav.developmentData:Development data`, icon: 'wrench', route: '/development-data', access: 'master-administrator' },
-    ],
-  },
+  ]),
+  section('master-tools', $localize`:@@nav.area.masterTools:Settings & Tools`, [{ id: 'development-data', label: $localize`:@@nav.developmentData:Development data`, icon: 'wrench', route: '/development-data', access: 'master-administrator' }]),
 ];
 
 /** The route of a menu item by its id, found at any depth (inside a group too). Used by the tests. */
