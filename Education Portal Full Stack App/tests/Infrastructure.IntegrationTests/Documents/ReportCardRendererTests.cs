@@ -85,22 +85,51 @@ public class ReportCardRendererTests
         Encoding.ASCII.GetString(bytes, 0, 5).ShouldBe("%PDF-");
     }
 
-    private static PublishedResultPdfModel Model(string name, BrandingImageDto? logo) => new(
-        name,
-        new MyTermResultDto(
-            Guid.NewGuid(),
-            "Annual 2026",
-            "2026-2027",
-            [
-                new MyResultSubjectDto("ریاضی", 45, 50, Passed: true),
-                new MyResultSubjectDto("Science", 40, 50, Passed: true),
-                new MyResultSubjectDto("اردو", 42, 50, Passed: true),
-            ],
-            127,
-            150,
-            84.7m,
-            null),
-        logo);
+    [Test]
+    public void ShouldKeepAShortReportOnOnePage()
+    {
+        var bytes = new ReportCardPdfRenderer().Render(Model(name: "Ali", logo: null));
+
+        Encoding.ASCII.GetString(bytes).ShouldContain("/Count 1");
+    }
+
+    [Test]
+    public void ShouldContinueAReportOnTheNextPageInsteadOfCuttingIt()
+    {
+        // 60 subject lines do not fit on one A4 page under the heading, so the report must run onto a second page.
+        var bytes = new ReportCardPdfRenderer().Render(Model(name: "محمد اقبال", logo: null, subjectCount: 60));
+
+        Encoding.ASCII.GetString(bytes).ShouldContain("/Count 2");
+    }
+
+    [Test]
+    public void ShouldContinueAVeryLongReportOnAsManyPagesAsItNeeds()
+    {
+        var bytes = new ReportCardPdfRenderer().Render(Model(name: "Ali", logo: null, subjectCount: 120));
+
+        Encoding.ASCII.GetString(bytes).ShouldContain("/Count 4");
+    }
+
+    private static PublishedResultPdfModel Model(string name, BrandingImageDto? logo, int subjectCount = 3)
+    {
+        string[] names = ["ریاضی", "Science", "اردو"];
+        var subjects = Enumerable.Range(0, subjectCount)
+            .Select(index => new MyResultSubjectDto(subjectCount == 3 ? names[index] : $"Subject {index + 1}", 40, 50, Passed: true))
+            .ToList();
+
+        return new(
+            name,
+            new MyTermResultDto(
+                Guid.NewGuid(),
+                "Annual 2026",
+                "2026-2027",
+                subjects,
+                40m * subjectCount,
+                50m * subjectCount,
+                80m,
+                null),
+            logo);
+    }
 
     private static byte[] Logo()
     {

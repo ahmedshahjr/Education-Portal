@@ -8,8 +8,11 @@ namespace EducationPortal.Infrastructure.Documents.Typesetting;
 /// line is aligned by its direction: a right-to-left line starts at the right margin, a left-to-right line at the left margin.
 /// The text is drawn as glyphs, so it looks right in the PDF but is not searchable as text.
 /// </summary>
-public sealed class ScriptPdfPage
+internal sealed class ScriptPdfPage
 {
+    /// <summary>The distance between two baselines, as a multiple of the font size.</summary>
+    internal const float LineSpacing = 1.5f;
+
     private static readonly SKColor Ink = new(0x1F, 0x1F, 0x1F);
 
     private readonly SKCanvas _canvas;
@@ -37,7 +40,7 @@ public sealed class ScriptPdfPage
     /// </summary>
     public float WriteLine(string text, float top, float size, bool bold = false)
     {
-        var lineHeight = size * 1.5f;
+        var lineHeight = size * LineSpacing;
         if (text.Length == 0)
         {
             return top + lineHeight;
