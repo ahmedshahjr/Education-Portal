@@ -843,6 +843,30 @@
   <data name="FeeConcessionNotApproved" xml:space="preserve">
     <value>Only an approved concession can be revoked.</value>
   </data>
+  <data name="SubstituteWrongWeekday" xml:space="preserve">
+    <value>The lesson is not on that day of the week.</value>
+  </data>
+  <data name="SubstituteNoApprovedLeave" xml:space="preserve">
+    <value>The lesson's teacher has no approved leave on that day.</value>
+  </data>
+  <data name="SubstituteAlreadyCovered" xml:space="preserve">
+    <value>This lesson already has a substitute on that day.</value>
+  </data>
+  <data name="SubstituteSelf" xml:space="preserve">
+    <value>The absent teacher cannot substitute for themselves.</value>
+  </data>
+  <data name="SubstituteNotEligible" xml:space="preserve">
+    <value>This staff member is not a substitute-eligible teacher on this campus.</value>
+  </data>
+  <data name="SubstituteOnLeave" xml:space="preserve">
+    <value>This staff member is on leave that day.</value>
+  </data>
+  <data name="SubstituteTeachingClash" xml:space="preserve">
+    <value>This staff member already teaches at that time.</value>
+  </data>
+  <data name="SubstituteCoveringClash" xml:space="preserve">
+    <value>This staff member already covers another lesson at that time.</value>
+  </data>
   <data name="FeeHeadLedgerAccountInactive" xml:space="preserve">
     <value>This ledger account is inactive. Choose an active account.</value>
   </data>
