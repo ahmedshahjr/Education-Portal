@@ -5,10 +5,12 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { BrandingService } from '../../core/branding/branding.service';
+import { MODULE_CODES } from '../../core/modules/modules.service';
+import { RightsService } from '../../core/rights/rights.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { saveDownload } from '../../shared/files/save-file';
-import { ExamResultRowDto, ExamTermDto, ExamTermsClient } from '../../web-api-client';
+import { AccessRight, ExamResultRowDto, ExamTermDto, ExamTermsClient } from '../../web-api-client';
 import { academicYearsOf, filterByResult, overallPassed, ResultFilter, termsOfYear } from './exam-reports.logic';
 
 /** Which printed layout the page shows: one report card per student, or the class broadsheet with every subject in one table. */
@@ -37,6 +39,7 @@ export interface BroadsheetRow {
 export class ExamReportsPage implements OnInit {
   private readonly termsClient = inject(ExamTermsClient);
   protected readonly branding = inject(BrandingService);
+  protected readonly rights = inject(RightsService);
 
   /** Every term the user may see; the campus filter is applied by the server, the year filter here. */
   protected readonly terms = signal<readonly ExamTermDto[]>([]);
@@ -52,6 +55,8 @@ export class ExamReportsPage implements OnInit {
   protected readonly absentLabel = $localize`:@@examReports.absent:Absent`;
   protected readonly exemptLabel = $localize`:@@examReports.exempt:Exempt`;
   protected readonly downloadLabel = $localize`:@@examReports.downloadPdf:Download PDF`;
+  protected readonly zipLabel = $localize`:@@examReports.downloadZip:Download report cards (ZIP)`;
+  protected readonly csvLabel = $localize`:@@examReports.exportCsv:Export broadsheet (CSV)`;
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     campusId: [''],
@@ -177,6 +182,29 @@ export class ExamReportsPage implements OnInit {
       this.termsClient.getExamTermResultPdf(termId, row.studentId),
       `report-card-${row.studentName}.pdf`,
       (error: unknown) => this.pdfError.set(problemMessages(error)[0]),
+    );
+  }
+
+  /** Only a user with the Export right on the term's campus sees the batch downloads (fails closed without it). */
+  protected canExport(): boolean {
+    return this.rights.can(MODULE_CODES.exams, AccessRight.Export);
+  }
+
+  /** Downloads a ZIP with one report card per student of the published term (EDP-37). */
+  protected downloadReportCards(): void {
+    this.pdfError.set(null);
+    const termId = this.form.getRawValue().termId;
+    saveDownload(document, this.termsClient.getExamTermReportCards(termId), `report-cards-${termId}.zip`, (error: unknown) =>
+      this.pdfError.set(problemMessages(error)[0])
+    );
+  }
+
+  /** Downloads the class broadsheet of the published term as CSV (EDP-37). */
+  protected downloadBroadsheet(): void {
+    this.pdfError.set(null);
+    const termId = this.form.getRawValue().termId;
+    saveDownload(document, this.termsClient.getExamTermBroadsheet(termId), `broadsheet-${termId}.csv`, (error: unknown) =>
+      this.pdfError.set(problemMessages(error)[0])
     );
   }
 

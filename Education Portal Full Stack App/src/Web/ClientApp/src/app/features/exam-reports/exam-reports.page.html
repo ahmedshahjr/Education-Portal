@@ -62,6 +62,10 @@
           <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@examReports.show">Show</button>
           @if (results() !== null && results()!.length > 0) {
             <button mat-stroked-button type="button" (click)="print()" i18n="@@examReports.print">Print</button>
+            @if (canExport()) {
+              <button mat-stroked-button type="button" (click)="downloadReportCards()">{{ zipLabel }}</button>
+              <button mat-stroked-button type="button" (click)="downloadBroadsheet()">{{ csvLabel }}</button>
+            }
           }
         </div>
       </form>

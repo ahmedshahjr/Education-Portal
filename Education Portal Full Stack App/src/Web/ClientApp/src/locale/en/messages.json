@@ -4114,6 +4114,8 @@
   "examReports.allCampuses": "All campuses",
   "examReports.colCampus": "Campus",
   "examReports.downloadPdf": "Download PDF",
+  "examReports.downloadZip": "Download report cards (ZIP)",
+  "examReports.exportCsv": "Export broadsheet (CSV)",
   "examReports.allYears": "All years",
   "examReports.colYear": "Academic year",
   "examReports.resultAll": "All students",

@@ -4098,6 +4098,8 @@
   "examReports.allCampuses": "كل الفروع",
   "examReports.colCampus": "الفرع",
   "examReports.downloadPdf": "تنزيل ملف PDF",
+  "examReports.downloadZip": "تنزيل بطاقات التقارير (ZIP)",
+  "examReports.exportCsv": "تصدير كشف الفصل (CSV)",
   "examReports.allYears": "كل السنوات",
   "examReports.colYear": "السنة الأكاديمية",
   "examReports.resultAll": "كل الطلاب",
