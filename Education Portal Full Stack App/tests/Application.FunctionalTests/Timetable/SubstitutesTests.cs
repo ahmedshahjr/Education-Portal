@@ -5,6 +5,10 @@ using EducationPortal.Application.Timetable.Commands.CancelSubstitute;
 using EducationPortal.Application.Timetable.Common;
 using EducationPortal.Application.Timetable.Queries.GetSubstituteCandidates;
 using EducationPortal.Application.Timetable.Queries.GetSubstitutionPeriods;
+using EducationPortal.Application.Timetable.Substitutes;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -115,6 +119,28 @@ public class SubstitutesTests : TestBase
     }
 
     [Test]
+    public async Task ShouldCountTheLessonsOfALeaveThatHaveNoSubstituteYet()
+    {
+        var lesson = await SetUpLessonAsync("Sub Uncovered", "sub-uncovered.localhost");
+        var substitute = await AddTeacherAsync(lesson, "Hina", eligible: true);
+        TestApp.UseTenant(lesson.SchoolId);
+
+        (await CountUncoveredAsync(lesson)).ShouldBe(1);
+
+        await TestApp.SendAsync<Guid>(new AssignSubstituteCommand { SlotId = lesson.SlotPublicId, Date = lesson.Monday, SubstituteId = substitute });
+
+        (await CountUncoveredAsync(lesson)).ShouldBe(0);
+    }
+
+    private static async Task<int> CountUncoveredAsync(Lesson lesson)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await SubstituteAlerts.UncoveredLessonCountAsync(context, lesson.SchoolId, lesson.AbsentId, lesson.Monday, lesson.Monday, CancellationToken.None);
+    }
+
+    [Test]
     public async Task ShouldRefuseACoverWhenTheTeacherIsNotOnApprovedLeaveThatDay()
     {
         var lesson = await SetUpLessonAsync("Sub No Leave", "sub-no-leave.localhost");
@@ -169,7 +195,8 @@ public class SubstitutesTests : TestBase
 
         await TestApp.SendAsync(new CancelSubstituteCommand { Id = assignment, Reason = "Substitute fell ill." });
 
-        (await PeriodsAsync(lesson)).ShouldHaveSingleItem().Status.ShouldBe(SubstitutionStatus.Uncovered);
+        var rows = await PeriodsAsync(lesson);
+        rows.Select(r => r.Status).ShouldBe([SubstitutionStatus.Uncovered, SubstitutionStatus.Cancelled], ignoreOrder: true);
         await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new CancelSubstituteCommand { Id = assignment, Reason = "Again." }));
     }
 

@@ -43,12 +43,16 @@ public class AssignSubstituteCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly IIdentityService _identityService;
+    private readonly TimeProvider _clock;
 
-    public AssignSubstituteCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public AssignSubstituteCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, IIdentityService identityService, TimeProvider clock)
     {
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
+        _identityService = identityService;
+        _clock = clock;
     }
 
     public async Task<Guid> Handle(AssignSubstituteCommand request, CancellationToken cancellationToken)
@@ -108,6 +112,8 @@ public class AssignSubstituteCommandHandler
 
         var assignment = SubstituteAssignment.Assign(schoolId, slot.CampusId, slotId, request.Date, absentId, substituteId);
         _context.SubstituteAssignments.Add(assignment);
+        var courseName = await _context.Courses.AsNoTracking().Where(c => c.Id == slot.CourseId).Select(c => c.Name).SingleAsync(cancellationToken);
+        await SubstituteAlerts.QueueAssignedAsync(_context, _identityService, schoolId, assignment, courseName, slot.Start, slot.End, _clock.GetUtcNow(), cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
         return assignment.PublicId;
     }

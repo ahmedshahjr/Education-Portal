@@ -9,6 +9,10 @@
   <data name="BroadcastFooter" xml:space="preserve"><value>Sent by your school through the Education Portal.</value><comment>Added under every broadcast, in the school's language.</comment></data>
   <data name="HomeworkPublishedSubject" xml:space="preserve"><value>New homework: {0}</value><comment>{0} is the homework title.</comment></data>
   <data name="HomeworkPublishedBody" xml:space="preserve"><value>{0} is due on {1}. Open Homework to see the instructions.</value><comment>{0} is the homework title and {1} the due date, formatted in the school’s culture.</comment></data>
+  <data name="SubstituteAssignedSubject" xml:space="preserve"><value>Substitute lesson on {0}</value></data>
+  <data name="SubstituteAssignedBody" xml:space="preserve"><value>You are covering {0} on {1}, from {2} to {3}.</value></data>
+  <data name="UncoveredPeriodsSubject" xml:space="preserve"><value>Uncovered lessons for {0}</value></data>
+  <data name="UncoveredPeriodsBody" xml:space="preserve"><value>{0} is on approved leave from {1} to {2}. {3} lessons need a substitute. Open Substitute teachers to assign them.</value></data>
   <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>A staff clearance expires soon</value></data>
   <data name="StaffClearanceAlertBody" xml:space="preserve"><value>A staff clearance at your school expires on {0}. Open the staff clearances list to renew it before then.</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
   <data name="PayslipReadySubject" xml:space="preserve"><value>Your payslip is ready</value></data>

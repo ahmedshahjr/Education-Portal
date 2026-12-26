@@ -75,6 +75,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
         { id: 'class-offerings', label: $localize`:@@nav.classOfferings:Class offerings`, icon: 'book-marked', route: '/class-offerings', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
         { id: 'homerooms', label: $localize`:@@nav.homerooms:Homeroom sections`, icon: 'users-round', route: '/homerooms', access: 'school-user', module: MODULE_CODES.academicSetup, right: AccessRight.Edit },
         { id: 'clubs', label: $localize`:@@nav.clubs:Clubs and activities`, icon: 'handshake', route: '/clubs', access: 'school-user', module: MODULE_CODES.academicSetup, alsoRequires: [MODULE_CODES.clubs], right: AccessRight.View },
+        { id: 'club-join-requests', label: $localize`:@@nav.clubJoinRequests:Club join requests`, icon: 'message-circle', route: '/clubs/join-requests', access: 'school-user', module: MODULE_CODES.academicSetup, alsoRequires: [MODULE_CODES.clubs], right: AccessRight.View },
       ]),
       group('teaching', $localize`:@@nav.group.teaching:Timetable and teaching`, 'monitor', [
         { id: 'timetable', label: $localize`:@@nav.timetable:Timetable`, icon: 'clock', route: '/timetable', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },

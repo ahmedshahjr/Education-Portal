@@ -1,0 +1,59 @@
+<app-page-header
+  title="Club join requests"
+  i18n-title="@@clubJoin.title"
+  subtitle="Students who asked to join a club. Approve a request to put the student on the club's roster."
+  i18n-subtitle="@@clubJoin.subtitle"
+/>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Join requests could not be loaded"
+    i18n-title="@@clubJoin.loadError"
+    [description]="message"
+    actionLabel="Try again"
+    i18n-actionLabel="@@common.tryAgain"
+    (action)="load()"
+  />
+} @else if (requests(); as items) {
+  @if (items.length === 0) {
+    <app-empty-state
+      icon="users"
+      title="No pending requests"
+      i18n-title="@@clubJoin.empty"
+      description="Requests from students to join a club appear here."
+      i18n-description="@@clubJoin.emptyDescription"
+    />
+  } @else {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <table class="club-join__table">
+          <caption class="club-join__caption" i18n="@@clubJoin.tableCaption">Pending join requests</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@clubJoin.student">Student</th>
+              <th scope="col" i18n="@@clubJoin.club">Club</th>
+              <th scope="col" i18n="@@clubJoin.requested">Requested</th>
+              <th scope="col" i18n="@@clubJoin.actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (request of items; track request.id) {
+              <tr>
+                <td>{{ request.studentName }}</td>
+                <td>{{ request.clubName }}</td>
+                <td>{{ request.requestedAt | localDate }}</td>
+                <td class="club-join__actions">
+                  <button mat-stroked-button type="button" [disabled]="busyId() === request.id" (click)="approve(request)" i18n="@@clubJoin.approve">Approve</button>
+                  <button mat-stroked-button type="button" [disabled]="busyId() === request.id" (click)="reject(request)" i18n="@@clubJoin.reject">Reject</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </mat-card-content>
+    </mat-card>
+  }
+} @else {
+  <app-loading-state />
+}

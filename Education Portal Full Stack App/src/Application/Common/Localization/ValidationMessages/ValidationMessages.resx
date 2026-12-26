@@ -1018,6 +1018,12 @@
   <data name="ClubFull" xml:space="preserve">
     <value>This club has no free seats left.</value>
   </data>
+  <data name="ClubJoinAlreadyPending" xml:space="preserve">
+    <value>This student already has a pending request to join this club.</value>
+  </data>
+  <data name="ClubJoinNotPending" xml:space="preserve">
+    <value>This join request has already been decided.</value>
+  </data>
   <data name="ClubAdvisorNotOnCampus" xml:space="preserve">
     <value>The faculty advisor must be a staff member of this campus.</value>
   </data>

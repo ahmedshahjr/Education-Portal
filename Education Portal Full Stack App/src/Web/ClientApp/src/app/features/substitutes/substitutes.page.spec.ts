@@ -31,6 +31,8 @@ const uncovered = {
   substituteName: undefined,
 };
 
+const cancelled = { ...uncovered, status: 'Cancelled', assignmentId: ASSIGNMENT, substituteId: CANDIDATE, substituteName: 'Hina Teacher' };
+
 const covered = { ...uncovered, status: 'Covered', assignmentId: ASSIGNMENT, substituteId: CANDIDATE, substituteName: 'Hina Teacher' };
 
 interface Host {
@@ -54,6 +56,10 @@ async function render(periods: unknown[]) {
     expect(element.textContent).toMatch(/Math|No lessons/);
   });
   return { fixture, http, element, page: fixture.componentInstance as unknown as Host };
+}
+
+function clickableLabels(element: HTMLElement): string[] {
+  return [...element.querySelectorAll('button')].map((b) => b.textContent?.trim() ?? '');
 }
 
 function click(element: HTMLElement, fixture: { detectChanges(): void }, selector: string) {
@@ -81,6 +87,21 @@ describe('SubstitutesPage', () => {
     expect(text).toContain('Math');
     expect(text).toContain('09:00 - 10:00');
     expect(text).toContain('Uncovered');
+  });
+
+  it('shows the campus and grade of each lesson', async () => {
+    const { element } = await render([{ ...uncovered, campusName: 'North Campus', grade: 'Prep' }]);
+
+    const text = element.textContent ?? '';
+    expect(text).toContain('North Campus');
+    expect(text).toContain('Prep');
+  });
+
+  it('keeps a cancelled substitution as history with no action', async () => {
+    const { element } = await render([cancelled]);
+
+    expect(element.textContent).toContain('Cancelled');
+    expect(clickableLabels(element)).not.toContain('Cancel');
   });
 
   it('asks for the next seven days as calendar dates, uncovered only', async () => {

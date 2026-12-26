@@ -1018,6 +1018,12 @@
   <data name="ClubFull" xml:space="preserve">
     <value>لم يعد في هذا النادي مقاعد شاغرة.</value>
   </data>
+  <data name="ClubJoinAlreadyPending" xml:space="preserve">
+    <value>لدى هذا الطالب طلب انضمام معلّق لهذا النادي.</value>
+  </data>
+  <data name="ClubJoinNotPending" xml:space="preserve">
+    <value>تم البت في طلب الانضمام هذا بالفعل.</value>
+  </data>
   <data name="ClubAdvisorNotOnCampus" xml:space="preserve">
     <value>يجب أن يكون المشرف الأكاديمي عضوًا في موظفي هذا الفرع.</value>
   </data>

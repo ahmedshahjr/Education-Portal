@@ -2917,6 +2917,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This student already has a pending request to join this club.
+        /// </summary>
+        internal static string ClubJoinAlreadyPending {
+            get {
+                return ResourceManager.GetString("ClubJoinAlreadyPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This join request has already been decided.
+        /// </summary>
+        internal static string ClubJoinNotPending {
+            get {
+                return ResourceManager.GetString("ClubJoinNotPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This club has no free seats left.
         /// </summary>
         internal static string ClubFull {
