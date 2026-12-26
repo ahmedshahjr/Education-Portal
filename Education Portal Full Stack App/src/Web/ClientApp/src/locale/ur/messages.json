@@ -4065,5 +4065,6 @@
   "examTerms.colAdmission": "داخلہ نمبر",
   "examTerms.colGrade": "گریڈ",
   "examTerms.absent": "غیر حاضر",
-  "examTerms.exempt": "مستثنیٰ"
+  "examTerms.exempt": "مستثنیٰ",
+  "examTerms.colRemarks": "ریمارکس"
 }

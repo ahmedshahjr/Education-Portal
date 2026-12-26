@@ -30,7 +30,8 @@ public sealed record MarkSheetRowDto(
     string? AdmissionNumber,
     string? Grade,
     bool IsAbsent,
-    bool IsExempt);
+    bool IsExempt,
+    string? Remarks);
 
 /// <summary>
 /// A mark sheet with its roster, for the teacher's entry grid and the principal's review. The average and pass percentage cover

@@ -89,6 +89,7 @@
             <tr>
               <th i18n="@@examReports.colSubject">Subject</th>
               <th i18n="@@examReports.colMarks">Marks</th>
+              <th i18n="@@examTerms.colRemarks">Remarks</th>
               <th i18n="@@examReports.colResult">Result</th>
             </tr>
           </thead>
@@ -97,6 +98,7 @@
               <tr>
                 <td>{{ subject.subject }}</td>
                 <td>{{ subject.isExempt ? '' : subject.obtained + '/' + subject.maximum }}</td>
+                <td>{{ subject.remarks ?? '' }}</td>
                 <td>
                   @if (subject.isPending) {
                     {{ pendingLabel }}

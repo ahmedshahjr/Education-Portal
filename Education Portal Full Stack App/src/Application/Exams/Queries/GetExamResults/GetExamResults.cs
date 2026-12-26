@@ -11,7 +11,7 @@ namespace EducationPortal.Application.Exams.Queries.GetExamResults;
 /// One subject of a student's result: the course, the marks obtained of the maximum, and whether it passed. A paper with no score
 /// yet is pending; an absent paper counts as zero; an exempt paper is left out of the totals.
 /// </summary>
-public sealed record ExamResultSubjectDto(string Subject, decimal Obtained, decimal Maximum, bool Passed, bool IsPending, bool IsAbsent, bool IsExempt);
+public sealed record ExamResultSubjectDto(string Subject, decimal Obtained, decimal Maximum, bool Passed, bool IsPending, bool IsAbsent, bool IsExempt, string? Remarks);
 
 /// <summary>
 /// A student's results in a published term: their subjects, the total and the weighted percentage. The total and maximum add up the
@@ -76,7 +76,7 @@ public class GetExamResultsQueryHandler
             var enrolmentIds = students.Select(s => s.Id).ToList();
             var scores = await _context.Scores.AsNoTracking()
                 .Where(s => assessmentIds.Contains(s.AssessmentId) && enrolmentIds.Contains(s.EnrolmentId))
-                .Select(s => new { s.EnrolmentId, s.AssessmentId, s.Value, s.IsAbsent, s.IsExempt })
+                .Select(s => new { s.EnrolmentId, s.AssessmentId, s.Value, s.IsAbsent, s.IsExempt, s.Remarks })
                 .ToListAsync(cancellationToken);
 
             foreach (var student in students)
@@ -87,16 +87,16 @@ public class GetExamResultsQueryHandler
                         var score = scores.FirstOrDefault(s => s.EnrolmentId == student.Id && s.AssessmentId == p.Id);
                         if (score is { IsExempt: true })
                         {
-                            return new ExamResultSubjectDto(p.Name, 0m, p.MaximumScore, true, false, false, true);
+                            return new ExamResultSubjectDto(p.Name, 0m, p.MaximumScore, true, false, false, true, score.Remarks);
                         }
 
                         if (score is null)
                         {
-                            return new ExamResultSubjectDto(p.Name, 0m, p.MaximumScore, false, true, false, false);
+                            return new ExamResultSubjectDto(p.Name, 0m, p.MaximumScore, false, true, false, false, null);
                         }
 
                         var obtained = score.Value;
-                        return new ExamResultSubjectDto(p.Name, obtained, p.MaximumScore, obtained >= p.PassingMarks, false, score.IsAbsent, false);
+                        return new ExamResultSubjectDto(p.Name, obtained, p.MaximumScore, obtained >= p.PassingMarks, false, score.IsAbsent, false, score.Remarks);
                     })
                     .ToList();
                 var counted = classPapers.Zip(subjects).Where(pair => !pair.Second.IsExempt).ToList();

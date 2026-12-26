@@ -4065,5 +4065,6 @@
   "examTerms.colAdmission": "رقم القبول",
   "examTerms.colGrade": "التقدير",
   "examTerms.absent": "غائب",
-  "examTerms.exempt": "معفى"
+  "examTerms.exempt": "معفى",
+  "examTerms.colRemarks": "ملاحظات"
 }

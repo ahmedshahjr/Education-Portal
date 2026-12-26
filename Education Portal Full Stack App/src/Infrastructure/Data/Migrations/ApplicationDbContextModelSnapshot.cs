@@ -7571,6 +7571,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Remarks")
+                        .HasColumnType("text");
+
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
 

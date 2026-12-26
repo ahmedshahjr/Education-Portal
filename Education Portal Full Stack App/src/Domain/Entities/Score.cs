@@ -5,6 +5,8 @@ namespace EducationPortal.Domain.Entities;
 /// <summary>A student's score in one assessment (the table <c>Scores</c>): from 0 to the assessment's maximum, one per pair.</summary>
 public class Score : BaseAuditableEntity, ITenantOwned
 {
+    public const int RemarksMaxLength = 500;
+
     private Score()
     {
         // For EF Core.
@@ -67,4 +69,15 @@ public class Score : BaseAuditableEntity, ITenantOwned
     public bool IsAbsent { get; private set; }
 
     public bool IsExempt { get; private set; }
+
+    /// <summary>An optional note from the teacher, shown on the mark sheet and the report card.</summary>
+    public string? Remarks { get; private set; }
+
+    /// <summary>Sets the remarks. Blank clears them; longer than <see cref="RemarksMaxLength"/> is refused.</summary>
+    public void SetRemarks(string? remarks)
+    {
+        var trimmed = string.IsNullOrWhiteSpace(remarks) ? null : remarks.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed?.Length ?? 0, RemarksMaxLength, nameof(remarks));
+        Remarks = trimmed;
+    }
 }
