@@ -64,6 +64,21 @@ public class ParentChildResultsAndTimetableTests : TestBase
     }
 
     [Test]
+    public async Task ShouldDrawTheSchoolLogoOnTheReportCardWhenTheSchoolHasOne()
+    {
+        var setUp = await ParentFixtures.SetUpAsync("Parent Result Logo", "parent-result-logo.localhost");
+        await PublishMathAsync(setUp, score: 80m);
+        await TestApp.AddAsync(new BrandingImage(setUp.School.Id, BrandingImageKind.Logo, TestImages.Png));
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        var term = (await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyChildPublishedResultsQuery { StudentId = setUp.AliId })).ShouldHaveSingleItem();
+        var (content, _) = await TestApp.SendAsync<(byte[] Content, string FileName)>(
+            new GetMyChildResultPdfQuery { StudentId = setUp.AliId, ExamTermId = term.ExamTermId });
+
+        Encoding.ASCII.GetString(content).ShouldContain("/Image");
+    }
+
+    [Test]
     public async Task ShouldNotRenderAnUnpublishedTermOrAnUnlinkedChild()
     {
         var setUp = await ParentFixtures.SetUpAsync("Parent Result Pdf Denied", "parent-result-pdf-denied.localhost");
