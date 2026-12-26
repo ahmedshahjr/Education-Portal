@@ -112,7 +112,7 @@ public class GetMyHomeworkTests : TestBase
     {
         var setUp = await SetUpAsync("Homework Status", "homework-status.localhost");
         var handedIn = await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Fractions worksheet", Published.AddDays(3)) with { MaxMarks = 10m });
-        await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Decimals worksheet", Published.AddDays(5)) with { MaxMarks = 10m });
+        await TestApp.SendAsync<Guid>(Publish(setUp.EnrolledCourseId, setUp.CampusId, "Decimals worksheet", Published.AddYears(1)) with { MaxMarks = 10m });
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
 
         var pending = await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery());
