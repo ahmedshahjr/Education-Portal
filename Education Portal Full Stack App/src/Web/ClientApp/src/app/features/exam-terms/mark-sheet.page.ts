@@ -98,7 +98,7 @@ export class MarkSheetPage implements OnInit {
     {
       key: 'result',
       header: $localize`:@@examTerms.colResult:Result`,
-      valueFn: (r) => (r.obtainedMarks === undefined ? '' : r.passed ? $localize`:@@examTerms.passed:Passed` : $localize`:@@examTerms.failed:Failed`),
+      valueFn: (r) => (r.obtainedMarks == null ? '' : r.passed ? $localize`:@@examTerms.passed:Passed` : $localize`:@@examTerms.failed:Failed`),
     },
   ];
 

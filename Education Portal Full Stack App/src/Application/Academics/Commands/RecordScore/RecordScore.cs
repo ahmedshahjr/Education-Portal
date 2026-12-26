@@ -1,10 +1,11 @@
-using EducationPortal.Application.AcademicCalendar.Common;
+﻿using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation.Results;
@@ -41,13 +42,15 @@ public class RecordScoreCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
-    public RecordScoreCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, IIdentityService identityService, IUser user)
+    public RecordScoreCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, IIdentityService identityService, IUser user, TimeProvider clock)
     {
         _context = context;
         _tenant = tenant;
         _identityService = identityService;
         _user = user;
+        _clock = clock;
     }
 
     public async Task Handle(RecordScoreCommand request, CancellationToken cancellationToken)
@@ -58,6 +61,7 @@ public class RecordScoreCommandHandler
         var assessment = await _context.Assessments.AsNoTracking().FirstAsync(a => a.Id == assessmentId, cancellationToken);
         var course = await _context.Courses.AsNoTracking().FirstAsync(c => c.Id == assessment.CourseId, cancellationToken);
         await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, course.TeacherUserDetailsId, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _clock, course.CampusId, DataLockSection.ExamsMarkSheets, DataLockRules.Today(_clock), cancellationToken);
 
         // A paper's marks are locked once its mark sheet is submitted or approved (EDP-36).
         var sheetStatus = await (

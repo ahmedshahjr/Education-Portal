@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -57,6 +57,15 @@ public class EnrolStudentCommandHandler
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException(
                 [new ValidationFailure(nameof(request.StudentId), ValidationMessages.StudentAlreadyEnrolled)]);
+        }
+
+        // A graduated enrolment is terminal (EDP-38): the student cannot be enrolled again.
+        var graduated = await _context.Enrolments.AnyAsync(
+            e => e.StudentUserDetailsId == studentId && e.Status == EnrolmentStatus.Graduated, cancellationToken);
+        if (graduated)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                [new ValidationFailure(nameof(request.StudentId), ValidationMessages.StudentStatusNotAllowed)]);
         }
 
         var enrolment = Domain.Entities.Enrolment.Create(schoolId, studentId, classOfferingId);
