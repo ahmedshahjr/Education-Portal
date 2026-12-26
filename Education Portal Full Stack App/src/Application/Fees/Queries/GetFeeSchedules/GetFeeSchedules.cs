@@ -69,6 +69,7 @@ public class GetFeeSchedulesQueryHandler
                 h.Code,
                 s.Amount,
                 currency.CurrencyCode,
+                currency.CurrencyDecimals,
                 s.DueDay,
                 s.LateFeePerDay,
                 s.LateFeeCap,

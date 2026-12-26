@@ -12,7 +12,7 @@ public record FeeHeadDto(
     Guid? LedgerAccountId,
     string? LedgerAccountCode);
 
-/// <summary>A fee schedule: one fee head for one grade in one campus and year. <see cref="CurrencyCode"/> comes from the school's country.</summary>
+/// <summary>A fee schedule: one fee head for one grade in one campus and year. <see cref="CurrencyCode"/> and <see cref="CurrencyDecimals"/> come from the school's country.</summary>
 public record FeeScheduleDto(
     Guid Id,
     Guid CampusId,
@@ -22,6 +22,7 @@ public record FeeScheduleDto(
     string FeeHeadCode,
     decimal Amount,
     string CurrencyCode,
+    int CurrencyDecimals,
     int DueDay,
     decimal LateFeePerDay,
     decimal LateFeeCap,
