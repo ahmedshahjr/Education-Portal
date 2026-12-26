@@ -7,6 +7,9 @@ public record StaffProfileListItemDto
 {
     public Guid Id { get; init; }
 
+    /// <summary>The person's public id (UserDetails). Enquiry officers and other person-keyed records use it.</summary>
+    public Guid PersonId { get; init; }
+
     public string EmployeeCode { get; init; } = string.Empty;
 
     public string FirstName { get; init; } = string.Empty;

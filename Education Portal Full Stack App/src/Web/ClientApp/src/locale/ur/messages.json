@@ -1325,6 +1325,7 @@
     "households.sColName": "نام",
     "households.sColSection": "سیکشن",
     "households.search": "کوڈ، سرپرست یا فون سے تلاش کریں...",
+    "households.searchPlaceholder": "کوڈ، سرپرست، فون یا طالب علم کے نام سے تلاش کریں...",
     "households.colCampuses": "کیمپس",
     "households.sColLevel": "موجودہ جماعت",
     "households.sColStatus": "حیثیت",
