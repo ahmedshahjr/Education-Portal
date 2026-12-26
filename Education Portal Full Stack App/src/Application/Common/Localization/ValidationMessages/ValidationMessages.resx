@@ -489,6 +489,9 @@
   <data name="AssessmentWeightsTooHigh" xml:space="preserve">
     <value>The weights of the course's assessments cannot add up to more than 100.</value>
   </data>
+  <data name="ScoreAbsentAndExempt" xml:space="preserve">
+    <value>A student cannot be both absent and exempt from a paper.</value>
+  </data>
   <data name="ScoreOutOfRange" xml:space="preserve">
     <value>A score is from 0 to the assessment's maximum.</value>
   </data>

@@ -4046,5 +4046,8 @@
   "myHomework.status.needsGrading": "بانتظار التصحيح",
   "myHomework.status.graded": "مصحّح",
   "myHomework.status.open": "مفتوح",
-  "myDay.filter.day": "اليوم"
+  "myDay.filter.day": "اليوم",
+  "examReports.pending": "قيد الانتظار",
+  "examReports.absent": "غائب",
+  "examReports.exempt": "معفى"
 }

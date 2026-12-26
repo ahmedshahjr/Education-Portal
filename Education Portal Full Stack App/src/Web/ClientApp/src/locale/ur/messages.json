@@ -4046,5 +4046,8 @@
   "myHomework.status.needsGrading": "جانچ باقی",
   "myHomework.status.graded": "جانچ مکمل",
   "myHomework.status.open": "کھلا",
-  "myDay.filter.day": "دن"
+  "myDay.filter.day": "دن",
+  "examReports.pending": "زیرِ التوا",
+  "examReports.absent": "غیر حاضر",
+  "examReports.exempt": "مستثنیٰ"
 }
