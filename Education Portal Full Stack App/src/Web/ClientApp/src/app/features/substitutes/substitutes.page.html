@@ -132,7 +132,7 @@
       <button mat-icon-button type="button" [disabled]="busy()" aria-label="Cancel this substitute" i18n-aria-label="@@substitutes.cancelOf" (click)="startCancel(lesson)">
         <app-icon name="x" [size]="16" />
       </button>
-    } @else {
+    } @else if (lesson.status === 'Uncovered') {
       <button mat-icon-button type="button" [disabled]="busy()" aria-label="Find a substitute for this lesson" i18n-aria-label="@@substitutes.findOf" (click)="openCandidates(lesson)">
         <app-icon name="user-plus" [size]="16" />
       </button>

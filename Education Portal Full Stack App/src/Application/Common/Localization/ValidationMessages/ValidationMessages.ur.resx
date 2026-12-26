@@ -991,6 +991,12 @@
   <data name="ClubFull" xml:space="preserve">
     <value>اس کلب میں اب کوئی خالی نشست نہیں ہے۔</value>
   </data>
+  <data name="ClubJoinAlreadyPending" xml:space="preserve">
+    <value>اس طالب علم کی اس کلب میں شامل ہونے کی درخواست پہلے ہی زیر التوا ہے۔</value>
+  </data>
+  <data name="ClubJoinNotPending" xml:space="preserve">
+    <value>اس شمولیت کی درخواست پر فیصلہ ہو چکا ہے۔</value>
+  </data>
   <data name="ClubAdvisorNotOnCampus" xml:space="preserve">
     <value>فیکلٹی ایڈوائزر اس کیمپس کا عملہ رکن ہونا چاہیے۔</value>
   </data>

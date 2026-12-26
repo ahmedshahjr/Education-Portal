@@ -12,6 +12,8 @@ using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceMonth;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAttendanceSummary;
 using EducationPortal.Application.StudentPortal.Queries.GetMyAchievements;
 using EducationPortal.Application.StudentPortal.Queries.GetMyClubs;
+using EducationPortal.Application.Clubs.Commands.RequestClubJoin;
+using EducationPortal.Application.Clubs.Queries.GetAvailableClubs;
 using EducationPortal.Application.StudentPortal.Queries.GetMyHomework;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResultPdf;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
@@ -33,6 +35,8 @@ public class StudentPortalController(
     GetMyAttendanceMonthQueryHandler getMyAttendanceMonth,
     GetMyHomeworkQueryHandler getMyHomework,
     GetMyClubsQueryHandler getMyClubs,
+    GetAvailableClubsQueryHandler getAvailableClubs,
+    RequestClubJoinCommandHandler requestClubJoin,
     GetMyAchievementsQueryHandler getMyAchievements,
     SubmitMyHomeworkCommandHandler submitMyHomework,
     UploadMyHomeworkFileCommandHandler uploadMyHomeworkFile,
@@ -114,6 +118,29 @@ public class StudentPortalController(
         var query = new GetMyClubsQuery();
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getMyClubs.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("me/available-clubs")]
+    [EndpointSummary("Clubs I can join")]
+    [EndpointDescription("Returns the active clubs on the student's campuses the student does not belong to yet, with whether a request is pending. Read only. Needs the Clubs module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<AvailableClubDto>>> GetAvailableClubs(CancellationToken cancellationToken)
+    {
+        var query = new GetAvailableClubsQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getAvailableClubs.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("me/clubs/{id:guid}/join-requests")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Ask to join a club")]
+    [EndpointDescription("Records the signed-in student's request to join a club. Needs the Clubs module and the View right.")]
+    public async Task<IActionResult> RequestClubJoin(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new RequestClubJoinCommand { ClubId = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await requestClubJoin.Handle(command, cancellationToken);
+        return NoContent();
     }
 
     [HttpGet("me/achievements")]
