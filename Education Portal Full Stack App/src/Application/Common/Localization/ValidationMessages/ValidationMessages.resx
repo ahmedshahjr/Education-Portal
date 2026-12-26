@@ -840,6 +840,9 @@
   <data name="FeeConcessionHeadsRepeated" xml:space="preserve">
     <value>Each fee head can be named only once.</value>
   </data>
+  <data name="FeeConcessionNotApproved" xml:space="preserve">
+    <value>Only an approved concession can be revoked.</value>
+  </data>
   <data name="FeeHeadLedgerAccountInactive" xml:space="preserve">
     <value>This ledger account is inactive. Choose an active account.</value>
   </data>

@@ -840,6 +840,9 @@
   <data name="FeeConcessionHeadsRepeated" xml:space="preserve">
     <value>يمكن ذكر كل نوع رسوم مرة واحدة فقط.</value>
   </data>
+  <data name="FeeConcessionNotApproved" xml:space="preserve">
+    <value>يمكن إلغاء الخصم المعتمد فقط.</value>
+  </data>
   <data name="FeeHeadLedgerAccountInactive" xml:space="preserve">
     <value>حساب الدفتر هذا غير نشط. اختر حسابا نشطا.</value>
   </data>

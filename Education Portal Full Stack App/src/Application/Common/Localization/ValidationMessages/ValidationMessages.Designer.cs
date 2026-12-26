@@ -1170,6 +1170,15 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to Each fee head can be named only once..
         /// </summary>
+        /// <summary>
+        ///   Looks up a localized string similar to Only an approved concession can be revoked..
+        /// </summary>
+        internal static string FeeConcessionNotApproved {
+            get {
+                return ResourceManager.GetString("FeeConcessionNotApproved", resourceCulture);
+            }
+        }
+
         internal static string FeeConcessionHeadsRepeated {
             get {
                 return ResourceManager.GetString("FeeConcessionHeadsRepeated", resourceCulture);

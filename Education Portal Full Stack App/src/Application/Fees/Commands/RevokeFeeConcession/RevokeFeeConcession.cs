@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
@@ -55,6 +56,11 @@ public class RevokeFeeConcessionCommandHandler
 
         await _campusAccess.EnsureCampusAsync(concession.CampusId, ModuleCode.Fees, AccessRight.Approve, cancellationToken);
         await DataLockRules.EnsureOpenAsync(_context, _clock, concession.CampusId, DataLockSection.FeesConcessions, DataLockRules.Today(_clock), cancellationToken);
+
+        if (concession.Status != FeeConcessionStatus.Approved)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.ConcessionId), ValidationMessages.FeeConcessionNotApproved)]);
+        }
 
         var revokedBy = _user.Id ?? throw new ForbiddenAccessException();
         concession.Revoke(revokedBy, request.Reason, request.EffectiveDate, _clock.GetUtcNow());
