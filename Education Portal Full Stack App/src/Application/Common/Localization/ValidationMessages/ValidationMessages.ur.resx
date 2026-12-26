@@ -489,6 +489,9 @@
   <data name="AssessmentWeightsTooHigh" xml:space="preserve">
     <value>کورس کے جائزوں کے وزن کا مجموعہ 100 سے زیادہ نہیں ہو سکتا۔</value>
   </data>
+  <data name="ScoreAbsentAndExempt" xml:space="preserve">
+    <value>طالب ایک پرچے سے بیک وقت غیر حاضر اور مستثنیٰ نہیں ہو سکتا۔</value>
+  </data>
   <data name="ScoreOutOfRange" xml:space="preserve">
     <value>نمبر 0 سے جائزے کی زیادہ سے زیادہ حد تک ہونا چاہیے۔</value>
   </data>

@@ -489,6 +489,9 @@
   <data name="AssessmentWeightsTooHigh" xml:space="preserve">
     <value>لا يمكن أن يتجاوز مجموع أوزان تقييمات المقرر 100.</value>
   </data>
+  <data name="ScoreAbsentAndExempt" xml:space="preserve">
+    <value>لا يمكن أن يكون الطالب غائبًا ومعفىً من الورقة نفسها.</value>
+  </data>
   <data name="ScoreOutOfRange" xml:space="preserve">
     <value>الدرجة من 0 إلى الحد الأقصى للتقييم.</value>
   </data>

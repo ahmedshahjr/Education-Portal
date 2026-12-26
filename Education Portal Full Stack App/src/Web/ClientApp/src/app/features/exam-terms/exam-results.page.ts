@@ -39,9 +39,9 @@ export class ExamResultsPage implements OnInit {
     (this.results() ?? []).map((row) => ({
       studentId: row.studentId,
       studentName: row.studentName,
-      subjects: row.subjects.map((s) => `${s.subject} ${s.obtained}/${s.maximum}`).join(', '),
-      notPassed: row.subjects.filter((s) => !s.passed).map((s) => s.subject).join(', '),
-      total: `${row.total}/${row.maximum} (${row.percentage}%)`,
+      subjects: row.subjects.filter((s) => !s.isExempt).map((s) => `${s.subject} ${s.isPending ? '-' : s.obtained + '/' + s.maximum}`).join(', '),
+      notPassed: row.subjects.filter((s) => !s.passed && !s.isPending && !s.isExempt).map((s) => s.subject).join(', '),
+      total: row.percentage === null ? `${row.total}/${row.maximum}` : `${row.total}/${row.maximum} (${row.percentage}%)`,
     }))
   );
 

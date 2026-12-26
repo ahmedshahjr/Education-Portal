@@ -96,8 +96,18 @@
             @for (subject of row.subjects; track subject.subject) {
               <tr>
                 <td>{{ subject.subject }}</td>
-                <td>{{ subject.obtained }}/{{ subject.maximum }}</td>
-                <td>{{ subject.passed ? passedLabel : notPassedLabel }}</td>
+                <td>{{ subject.isExempt ? '' : subject.obtained + '/' + subject.maximum }}</td>
+                <td>
+                  @if (subject.isPending) {
+                    {{ pendingLabel }}
+                  } @else if (subject.isExempt) {
+                    {{ exemptLabel }}
+                  } @else if (subject.isAbsent) {
+                    {{ absentLabel }}
+                  } @else {
+                    {{ subject.passed ? passedLabel : notPassedLabel }}
+                  }
+                </td>
               </tr>
             }
           </tbody>
@@ -105,7 +115,7 @@
             <tr>
               <th i18n="@@examReports.colTotal">Total</th>
               <td>{{ row.total }}/{{ row.maximum }}</td>
-              <td>{{ row.percentage }}%</td>
+              <td>{{ row.percentage === null ? pendingLabel : row.percentage + '%' }}</td>
             </tr>
           </tfoot>
         </table>

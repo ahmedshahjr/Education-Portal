@@ -7556,6 +7556,12 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("EnrolmentId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsAbsent")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsExempt")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
 
