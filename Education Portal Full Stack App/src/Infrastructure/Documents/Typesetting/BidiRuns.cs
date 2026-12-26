@@ -14,9 +14,9 @@ public static class BidiRuns
 
     private enum Direction
     {
-        Neutral,
-        LeftToRight,
-        RightToLeft,
+        Neutral = 0,
+        LeftToRight = 1,
+        RightToLeft = 2,
     }
 
     /// <summary>True when the line reads right to left, that is when its first strong character is Arabic or Urdu script.</summary>
