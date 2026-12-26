@@ -52,6 +52,7 @@ const profile = {
 const answerLeaving = (http: HttpTestingController) => {
   http.match((r) => r.url.endsWith('/leaving-clearance')).forEach((r) => r.flush(json({ openLibraryLoans: 0, heldAssets: 0, feesOutstanding: 0, canLeave: true })));
   http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+  http.match((r) => r.url === '/api/ClassOfferings').forEach((r) => r.flush(json([])));
 };
 
 /** The page loads the school's sections for the section filter at start; the tests here do not use them. */
@@ -250,7 +251,7 @@ describe('StudentDirectoryPage', () => {
 
       expect(fixture.nativeElement.textContent).toContain('cannot leave yet');
       expect(http.match((r) => r.method === 'POST')).toHaveLength(0);
-      http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+      answerLeaving(http);
       http.verify();
     });
 
@@ -325,7 +326,7 @@ describe('StudentDirectoryPage', () => {
       expect(text).toContain('Hina Khan');
       expect(text).toContain('Fee dispute');
     });
-    http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+    answerLeaving(http);
     http.verify();
   });
 

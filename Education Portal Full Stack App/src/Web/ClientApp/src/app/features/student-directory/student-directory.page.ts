@@ -20,6 +20,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { StudentLeavingClearanceComponent } from './student-leaving-clearance/student-leaving-clearance.component';
 import { StudentTransferCertificatesComponent } from './student-transfer-certificates/student-transfer-certificates.component';
+import { StudentTransferComponent } from './student-transfer/student-transfer.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { saveDownload } from '../../shared/files/save-file';
 import {
@@ -80,6 +81,7 @@ export const fullName = (first: string, middle: string | null | undefined, last:
     CalendarDatePipe,
     StudentLeavingClearanceComponent,
     StudentTransferCertificatesComponent,
+    StudentTransferComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -268,6 +270,17 @@ export class StudentDirectoryPage {
       next: (list) => this.students.set(list),
       error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
     });
+  }
+
+  /** Reloads the open student's profile, after a transfer changed its enrolments. */
+  protected reloadProfile(): void {
+    const id = this.profile()?.id;
+    if (id) {
+      this.client.getProfile(id).subscribe({
+        next: (p) => this.profile.set(p),
+        error: (err) => this.profileError.set(problemMessages(err)[0] ?? ''),
+      });
+    }
   }
 
   protected open(row: StudentRow): void {

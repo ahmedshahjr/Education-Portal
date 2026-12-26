@@ -128,6 +128,8 @@
         i18n-emptyDescription="@@students.noEnrolmentsDescription"
       />
 
+      <app-student-transfer [studentEnrolments]="p.enrolments" (transferred)="reloadProfile()" />
+
       <h3 class="mm-students__subheading" i18n="@@students.timelineHeading">Enrolment history</h3>
       @if (timeline().length) {
         <ol class="mm-students__timeline">
