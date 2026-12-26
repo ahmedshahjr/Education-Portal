@@ -4066,5 +4066,8 @@
   "examTerms.colGrade": "التقدير",
   "examTerms.absent": "غائب",
   "examTerms.exempt": "معفى",
-  "examTerms.colRemarks": "ملاحظات"
+  "examTerms.colRemarks": "ملاحظات",
+  "examReports.attendance": "الحضور",
+  "examReports.allCampuses": "كل الفروع",
+  "examReports.colCampus": "الفرع"
 }

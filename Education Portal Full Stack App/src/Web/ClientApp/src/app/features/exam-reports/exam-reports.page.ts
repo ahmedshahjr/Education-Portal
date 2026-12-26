@@ -41,15 +41,22 @@ export class ExamReportsPage implements OnInit {
   protected readonly busy = signal(false);
 
   protected readonly passedLabel = $localize`:@@examReports.passed:Passed`;
+  protected readonly dashLabel = '—';
   protected readonly notPassedLabel = $localize`:@@examReports.notPassed:Not passed`;
   protected readonly pendingLabel = $localize`:@@examReports.pending:Pending`;
   protected readonly absentLabel = $localize`:@@examReports.absent:Absent`;
   protected readonly exemptLabel = $localize`:@@examReports.exempt:Exempt`;
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
+    campusId: [''],
     termId: ['', Validators.required],
     layout: ['cards' as PrintLayout, Validators.required],
   });
+
+  /** The campuses of the terms the user may see, for the campus filter (EDP-10). */
+  protected readonly campuses = signal<readonly { id: string; name: string }[]>([]);
+  protected readonly allCampusesLabel = $localize`:@@examReports.allCampuses:All campuses`;
+  protected readonly campusLabel = $localize`:@@examReports.colCampus:Campus`;
 
   protected readonly selectedTerm = computed(() => this.terms().find((t) => t.id === this.form.getRawValue().termId) ?? null);
 
@@ -75,7 +82,21 @@ export class ExamReportsPage implements OnInit {
   );
 
   ngOnInit(): void {
-    this.termsClient.getExamTerms().subscribe({
+    this.termsClient.getExamTerms(undefined).subscribe({
+      next: (terms) => {
+        this.terms.set(terms);
+        this.campuses.set(uniqueCampuses(terms));
+      },
+      error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
+    });
+  }
+
+  /** Narrows the terms to one campus; the server checks the user may see it. An empty choice lists every campus. */
+  protected onCampusChange(): void {
+    const campusId = this.form.getRawValue().campusId;
+    this.form.patchValue({ termId: '' });
+    this.results.set(null);
+    this.termsClient.getExamTerms(campusId || undefined).subscribe({
       next: (terms) => this.terms.set(terms),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
@@ -106,4 +127,13 @@ export class ExamReportsPage implements OnInit {
   protected print(): void {
     window.print();
   }
+}
+
+/** The distinct campuses of a list of terms, by name. */
+function uniqueCampuses(terms: readonly ExamTermDto[]): { id: string; name: string }[] {
+  const byId = new Map<string, string>();
+  for (const term of terms) {
+    byId.set(term.campusId, term.campusName);
+  }
+  return [...byId].map(([id, name]) => ({ id, name }));
 }

@@ -10,6 +10,16 @@
     <mat-card-content>
       <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="show()" novalidate>
         <mat-form-field appearance="outline">
+          <mat-label>{{ campusLabel }}</mat-label>
+          <mat-select formControlName="campusId" (selectionChange)="onCampusChange()">
+            <mat-option value="">{{ allCampusesLabel }}</mat-option>
+            @for (campus of campuses(); track campus.id) {
+              <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
           <mat-label i18n="@@examReports.colTerm">Exam term</mat-label>
           <mat-select formControlName="termId">
             @for (term of terms(); track term.id) {
@@ -118,6 +128,10 @@
               <th i18n="@@examReports.colTotal">Total</th>
               <td>{{ row.total }}/{{ row.maximum }}</td>
               <td>{{ row.percentage === null ? pendingLabel : row.percentage + '%' }}</td>
+            </tr>
+            <tr>
+              <th i18n="@@examReports.attendance">Attendance</th>
+              <td colspan="2">{{ row.attendancePercentage === null ? dashLabel : row.attendancePercentage + '%' }}</td>
             </tr>
           </tfoot>
         </table>

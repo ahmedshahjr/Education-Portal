@@ -26,9 +26,9 @@ public class ExamTermsController(
     [HttpGet]
     [EndpointSummary("List exam terms")]
     [EndpointDescription("Returns the exam terms of the campuses the user may see, with the number of papers and approved mark sheets. Needs the Exams module and the View right.")]
-    public async Task<ActionResult<IReadOnlyList<ExamTermDto>>> GetExamTerms(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<ExamTermDto>>> GetExamTerms([FromQuery] Guid? campusId = null, CancellationToken cancellationToken = default)
     {
-        var query = new GetExamTermsQuery();
+        var query = new GetExamTermsQuery { CampusId = campusId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getExamTerms.Handle(query, cancellationToken));
     }
