@@ -10,6 +10,7 @@ const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'applic
 
 const TERM = '0190f3a0-0000-7000-8000-000000000201';
 const STUDENT = '0190f3a0-0000-7000-8000-000000000202';
+const OTHER_TERM = '0190f3a0-0000-7000-8000-000000000203';
 
 const RESULTS = [
   {
@@ -24,6 +25,18 @@ const RESULTS = [
     percentage: 65,
   },
 ];
+
+const PASSING_STUDENT = {
+  studentId: '0190f3a0-0000-7000-8000-000000000204',
+  studentName: 'Sana Iqbal',
+  subjects: [
+    { subject: 'Mathematics', obtained: 48, maximum: 50, passed: true, isPending: false, isAbsent: false, isExempt: false },
+    { subject: 'Physics', obtained: 40, maximum: 50, passed: true, isPending: false, isAbsent: false, isExempt: false },
+  ],
+  total: 88,
+  maximum: 100,
+  percentage: 88,
+};
 
 function configure() {
   TestBed.configureTestingModule({
@@ -99,5 +112,84 @@ describe('ExamReportsPage', () => {
       expect(element.querySelector('[role="alert"]')).not.toBeNull();
     });
     expect(element.querySelector('section.print-sheet')).toBeNull();
+  });
+
+  it('narrows the report cards to the students who passed, or who did not pass', async () => {
+    const { fixture, http, element, page } = await render();
+    page.show();
+    fixture.detectChanges();
+    http.expectOne(`/api/ExamTerms/${TERM}/results`).flush(blob([...RESULTS, PASSING_STUDENT]));
+    const control = fixture.componentInstance as unknown as { onResultFilterChange(filter: string): void };
+
+    control.onResultFilterChange('failed');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelectorAll('section.report-card')).toHaveLength(1);
+    });
+    expect(element.textContent).toContain('Ali Raza');
+    expect(element.textContent).not.toContain('Sana Iqbal');
+
+    control.onResultFilterChange('passed');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Sana Iqbal');
+    });
+    expect(element.textContent).not.toContain('Ali Raza');
+  });
+
+  it('shows the pass or fail result of each student on the report card', async () => {
+    const { fixture, http, element, page } = await render();
+    page.show();
+    fixture.detectChanges();
+    http.expectOne(`/api/ExamTerms/${TERM}/results`).flush(blob([...RESULTS, PASSING_STUDENT]));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Sana Iqbal');
+    });
+    const results = [...element.querySelectorAll('section.report-card tfoot tr')].map((tr) => tr.textContent ?? '');
+    expect(results.some((text) => text.includes('Pass or fail') && text.includes('Not passed'))).toBe(true);
+    expect(results.some((text) => text.includes('Pass or fail') && text.includes('Passed'))).toBe(true);
+  });
+
+  it('offers only the terms of the chosen academic year', async () => {
+    configure();
+    const fixture = TestBed.createComponent(ExamReportsPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/ExamTerms').flush(
+      blob([
+        { id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: STUDENT, campusName: 'Main', paperCount: 2, approvedCount: 2 },
+        { id: OTHER_TERM, name: 'Final', academicYear: '2027-2028', campusId: STUDENT, campusName: 'Main', paperCount: 1, approvedCount: 1 },
+      ])
+    );
+    const control = fixture.componentInstance as unknown as {
+      onYearChange(year: string): void;
+      visibleTerms(): readonly { name: string }[];
+      academicYears(): readonly string[];
+    };
+    await vi.waitFor(() => expect(control.academicYears()).toEqual(['2026-2027', '2027-2028']));
+    expect(control.visibleTerms()).toHaveLength(2);
+
+    control.onYearChange('2027-2028');
+    expect(control.visibleTerms().map((term) => term.name)).toEqual(['Final']);
+  });
+
+  it('downloads one student\'s report card as a PDF from the server', async () => {
+    const { fixture, http, element, page } = await render();
+    page.show();
+    fixture.detectChanges();
+    http.expectOne(`/api/ExamTerms/${TERM}/results`).flush(blob(RESULTS));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Ali Raza');
+    });
+
+    const download = [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Download PDF'))!;
+    download.click();
+
+    http
+      .expectOne(`/api/ExamTerms/${TERM}/results/${STUDENT}/pdf`)
+      .flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { headers: { 'Content-Type': 'application/pdf' } });
   });
 });

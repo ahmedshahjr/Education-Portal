@@ -62,6 +62,7 @@
                 <th scope="col" i18n="@@examTerms.colStudent">Student</th>
                 <th scope="col" i18n="@@examTerms.colAdmission">Admission #</th>
                 <th scope="col" i18n="@@examTerms.colObtained">Marks obtained</th>
+                <th scope="col" i18n="@@examTerms.colFlag">Absent or exempt</th>
                 <th scope="col" i18n="@@examTerms.colGrade">Grade</th>
                 <th scope="col" i18n="@@examTerms.colRemarks">Remarks</th>
                 <th scope="col" i18n="@@examTerms.colResult">Result</th>
@@ -81,12 +82,23 @@
                       [attr.max]="current.maximumMarks"
                       [attr.aria-label]="row.studentName"
                       [attr.aria-invalid]="isInvalidDraft(row, current.maximumMarks)"
+                      [disabled]="flagOf(row) !== 'none'"
                       [value]="draftOf(row)"
                       (input)="setDraft(row, $any($event.target).value)"
                     />
                     @if (isInvalidDraft(row, current.maximumMarks)) {
                       <span class="mm-ac__error" role="alert" i18n="@@examTerms.markOutOfRange">Enter a mark from 0 to {{ current.maximumMarks }}.</span>
                     }
+                    @if (needsMarkToClearFlag(row)) {
+                      <span class="mm-ac__error" role="alert" i18n="@@examTerms.markToClearFlag">Enter a mark to remove the absent or exempt flag.</span>
+                    }
+                  </td>
+                  <td>
+                    <select [attr.aria-label]="row.studentName + ' absent or exempt'" [value]="flagOf(row)" (change)="setFlag(row, $any($event.target).value)">
+                      <option value="none" i18n="@@examTerms.flagNone">Marked</option>
+                      <option value="absent" i18n="@@examTerms.absent">Absent</option>
+                      <option value="exempt" i18n="@@examTerms.exempt">Exempt</option>
+                    </select>
                   </td>
                   <td>{{ row.grade ?? '' }}</td>
                   <td>

@@ -14,6 +14,7 @@ using EducationPortal.Application.Exams.Commands.ReviewMarkSheet;
 using EducationPortal.Application.Exams.Commands.SubmitMarkSheet;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetExamResults;
+using EducationPortal.Application.Exams.Queries.GetExamTermResultPdf;
 using EducationPortal.Application.Exams.Queries.GetExamTerms;
 using EducationPortal.Application.Exams.Queries.GetMarkSheet;
 using EducationPortal.Application.Exams.Queries.GetMarkSheets;
@@ -24,9 +25,12 @@ using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using System.Text;
 
 namespace EducationPortal.Application.FunctionalTests.Exams;
 
@@ -464,6 +468,112 @@ public class MarkSheetApprovalTests : TestBase
         await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = approvedPaper });
 
         await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId }));
+    }
+
+    [Test]
+    public async Task ShouldDrawAStudentsReportCardForStaffOnlyOnceTheTermIsPublished()
+    {
+        var setUp = await SetUpAsync("Exam Staff Pdf", "exam-staff-pdf.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await RecordAsync(assessmentId, setUp.Sara, 35m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermResultPdfQuery { ExamTermId = termId, StudentId = setUp.Ali }));
+
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(
+            new GetExamTermResultPdfQuery { ExamTermId = termId, StudentId = setUp.Ali });
+
+        Encoding.ASCII.GetString(content, 0, 5).ShouldBe("%PDF-");
+        fileName.ShouldStartWith("report-card-");
+    }
+
+    [Test]
+    public async Task ShouldNotDrawAReportCardOfAnotherSchoolsTerm()
+    {
+        var mine = await SetUpAsync("Exam Pdf Mine", "exam-pdf-mine.localhost");
+        var theirs = await SetUpAsync("Exam Pdf Theirs", "exam-pdf-theirs.localhost");
+        var theirTerm = await CreateTermAsync(theirs);
+
+        AsSubmitter(mine);
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermResultPdfQuery { ExamTermId = theirTerm, StudentId = mine.Ali }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheStaffReportCardWhenTheExamsModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Exam Pdf No Module", "exam-pdf-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermResultPdfQuery { ExamTermId = Guid.NewGuid(), StudentId = setUp.Ali }));
+        refused.ModuleCode.ShouldBe(ModuleCode.Exams);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheStaffReportCardForAUserNotAssignedToTheTermsCampus()
+    {
+        var setUp = await SetUpAsync("Exam Pdf Campus", "exam-pdf-campus.localhost");
+        var termId = await CreateTermAsync(setUp);
+        await SignInWithExamsRightAsync(setUp, canExport: true, assignCampus: false);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermResultPdfQuery { ExamTermId = termId, StudentId = setUp.Ali }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheStaffReportCardWithoutTheExportRight()
+    {
+        var setUp = await SetUpAsync("Exam Pdf No Export", "exam-pdf-no-export.localhost");
+        var termId = await CreateTermAsync(setUp);
+        await SignInWithExamsRightAsync(setUp, canExport: false, assignCampus: true);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermResultPdfQuery { ExamTermId = termId, StudentId = setUp.Ali }));
+    }
+
+    /// <summary>Signs in a staff account whose role gives View on the Exams module, with Export only when asked, and the campus only when asked.</summary>
+    private static async Task SignInWithExamsRightAsync(Setup setUp, bool canExport, bool assignCampus)
+    {
+        var userId = await TestApp.RunAsUserAsync(setUp.School.Id, $"reader-{Guid.NewGuid():N}@{setUp.Domain}", TestApp.AdministratorPassword, []);
+        Guid personPublicId;
+        using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope())
+        {
+            TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+            var role = SchoolRole.Create(setUp.School.Id, "Exams reader");
+            context.SchoolRoles.Add(role);
+            await context.SaveChangesAsync();
+
+            var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Exams);
+            var campus = await context.Campuses.SingleAsync(c => c.PublicId == setUp.CampusPublicId);
+            context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canApprove: false, canExport: canExport, canViewHistory: false));
+            context.AccountRoles.Add(AccountRole.Create(setUp.School.Id, userId, role.Id));
+
+            var person = UserDetails.Create(setUp.School.Id, "Reader", null, "Office", UserType.Staff, null);
+            context.UserDetails.Add(person);
+            await context.SaveChangesAsync();
+            personPublicId = person.PublicId;
+
+            var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+            user.UserDetailsId = person.Id;
+            await userManager.UpdateAsync(user);
+        }
+
+        if (assignCampus)
+        {
+            AsSubmitter(setUp);
+            await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = personPublicId, CampusIds = [setUp.CampusPublicId] });
+        }
+        TestApp.RunAsExistingUser(setUp.School.Id, userId, []);
     }
 
     private static void AsSubmitter(Setup setUp) => TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);

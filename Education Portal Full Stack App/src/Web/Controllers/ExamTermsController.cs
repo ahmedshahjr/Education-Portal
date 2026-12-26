@@ -4,6 +4,7 @@ using EducationPortal.Application.Exams.Commands.CreateExamTerm;
 using EducationPortal.Application.Exams.Commands.PublishExamTerm;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetExamResults;
+using EducationPortal.Application.Exams.Queries.GetExamTermResultPdf;
 using EducationPortal.Application.Exams.Queries.GetExamTerms;
 using EducationPortal.Application.Exams.Queries.GetMarkSheets;
 using EducationPortal.Web.Filters;
@@ -21,7 +22,8 @@ public class ExamTermsController(
     CreateExamTermCommandHandler createExamTerm,
     CreateExamPaperCommandHandler createExamPaper,
     PublishExamTermCommandHandler publishExamTerm,
-    GetExamResultsQueryHandler getExamResults) : ApiControllerBase
+    GetExamResultsQueryHandler getExamResults,
+    GetExamTermResultPdfQueryHandler getExamTermResultPdf) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List exam terms")]
@@ -83,5 +85,17 @@ public class ExamTermsController(
         var query = new GetExamResultsQuery { ExamTermId = termId };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getExamResults.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("{termId:guid}/results/{studentId:guid}/pdf")]
+    [Produces("application/pdf")]
+    [EndpointSummary("Download a student's report card of a published exam term")]
+    [EndpointDescription("Returns one student's report card of a published exam term as PDF, with approved marks only. Refused until the term is published. Needs the Exams module and the Export right on the term's campus.")]
+    public async Task<IActionResult> GetExamTermResultPdf(Guid termId, Guid studentId, CancellationToken cancellationToken)
+    {
+        var query = new GetExamTermResultPdfQuery { ExamTermId = termId, StudentId = studentId };
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getExamTermResultPdf.Handle(query, cancellationToken);
+        return File(content, "application/pdf", fileName);
     }
 }
