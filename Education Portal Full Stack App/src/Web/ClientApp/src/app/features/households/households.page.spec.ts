@@ -34,6 +34,14 @@ const setup = () => {
   return { fixture, http: TestBed.inject(HttpTestingController), element: fixture.nativeElement as HTMLElement };
 };
 
+/** Starts the page with an empty list loaded, so each test starts from the same place. */
+const setupWithEmptyList = () => {
+  const started = setup();
+  started.fixture.detectChanges();
+  started.http.expectOne((r) => r.url === '/api/Households').flush(json([]));
+  return started;
+};
+
 describe('HouseholdsPage', () => {
   it('lists the households with the primary guardian and the student count', async () => {
     const { fixture, http, element } = setup();
@@ -52,9 +60,7 @@ describe('HouseholdsPage', () => {
   });
 
   it('sends the search to the server, so a student name finds a household whose row does not show it', () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne((r) => r.url === '/api/Households').flush(json([]));
+    const { fixture, http } = setupWithEmptyList();
 
     fixture.componentInstance.onSearch('Ali Khan');
 
@@ -62,9 +68,7 @@ describe('HouseholdsPage', () => {
   });
 
   it('asks the server for the multi-sibling households when the filter is ticked', () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne((r) => r.url === '/api/Households').flush(json([]));
+    const { fixture, http } = setupWithEmptyList();
 
     fixture.componentInstance.toggleMultiSiblings(true);
 
