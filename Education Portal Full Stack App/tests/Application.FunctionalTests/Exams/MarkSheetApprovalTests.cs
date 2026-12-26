@@ -596,6 +596,36 @@ public class MarkSheetApprovalTests : TestBase
     }
 
     [Test]
+    public async Task ShouldStopAFormulaInAStudentsNameFromRunningInTheBroadsheet()
+    {
+        var setUp = await SetUpAsync("Exam Csv Formula", "exam-csv-formula.localhost");
+        var offeringId = await ClassOfferingPublicIdAsync(setUp.School.Id);
+        await AdmitAndEnrolAsync("=Eve", offeringId);
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        var (content, _) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId });
+
+        var lines = Encoding.UTF8.GetString(content).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        lines.ShouldContain(line => line.StartsWith("'=Eve Khan,"));
+        lines.ShouldNotContain(line => line.StartsWith("=Eve"));
+    }
+
+    private static async Task<Guid> ClassOfferingPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.ClassOfferings.Where(o => o.SchoolId == schoolId).Select(o => o.PublicId).SingleAsync();
+    }
+
+    [Test]
     public async Task ShouldRefuseTheBatchExportsUntilTheTermIsPublished()
     {
         var setUp = await SetUpAsync("Exam Batch Unpublished", "exam-batch-unpublished.localhost");
