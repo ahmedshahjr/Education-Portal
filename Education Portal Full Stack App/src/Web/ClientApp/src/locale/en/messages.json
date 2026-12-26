@@ -1341,6 +1341,7 @@
     "households.sColName": "Name",
     "households.sColSection": "Section",
     "households.search": "Search by code, guardian or phone...",
+    "households.searchPlaceholder": "Search by code, guardian, phone or student name...",
     "households.colCampuses": "Campuses",
     "households.sColLevel": "Current class",
     "households.sColStatus": "Status",

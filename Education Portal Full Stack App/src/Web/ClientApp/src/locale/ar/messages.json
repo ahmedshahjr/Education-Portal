@@ -1322,6 +1322,7 @@
     "households.sColName": "الاسم",
     "households.sColSection": "الشعبة",
     "households.search": "ابحث بالرمز أو ولي الأمر أو الهاتف...",
+    "households.searchPlaceholder": "ابحث بالرمز أو ولي الأمر أو الهاتف أو اسم الطالب...",
     "households.colCampuses": "الفروع",
     "households.sColLevel": "الصف الحالي",
     "households.sColStatus": "الحالة",

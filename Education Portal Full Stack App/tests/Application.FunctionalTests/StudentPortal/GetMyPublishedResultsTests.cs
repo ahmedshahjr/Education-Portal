@@ -83,6 +83,18 @@ public class GetMyPublishedResultsTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseAScoreAboveTheAssessmentMaximumAsAValidationError()
+    {
+        var setUp = await SetUpAsync("Score Above Max", "score-above-max.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId);
+        var assessmentId = (await TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = paperId })).AssessmentId;
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(
+            new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 100000m }));
+    }
+
+    [Test]
     public async Task ShouldNotShowTheResultsOfATermThatIsNotPublished()
     {
         var setUp = await SetUpAsync("Student Draft", "student-draft.localhost");
