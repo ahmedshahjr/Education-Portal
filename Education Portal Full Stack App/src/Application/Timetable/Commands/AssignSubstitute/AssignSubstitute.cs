@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Timetable.Substitutes;
@@ -59,7 +60,7 @@ public class AssignSubstituteCommandHandler
 
         if (SubstituteRules.ToWeekday(request.Date) != slot.Day)
         {
-            throw new InvalidOperationException("The lesson is not on that day of the week.");
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.SubstituteId), ValidationMessages.SubstituteWrongWeekday)]);
         }
 
         var absentId = await _context.Courses.AsNoTracking()
@@ -68,18 +69,18 @@ public class AssignSubstituteCommandHandler
             .FirstAsync(cancellationToken);
         if (!await SubstituteRules.IsOnApprovedLeaveAsync(_context, absentId, request.Date, cancellationToken))
         {
-            throw new InvalidOperationException("The lesson's teacher has no approved leave on that day.");
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.SubstituteId), ValidationMessages.SubstituteNoApprovedLeave)]);
         }
 
         if (await _context.SubstituteAssignments.AnyAsync(a => a.TimetableSlotId == slotId && a.Date == request.Date && a.Status == SubstitutionStatus.Covered, cancellationToken))
         {
-            throw new InvalidOperationException("This lesson already has a substitute on that day.");
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.SubstituteId), ValidationMessages.SubstituteAlreadyCovered)]);
         }
 
         var substituteId = await _context.UserDetails.Where(u => u.SchoolId == schoolId).ResolveIdAsync(request.SubstituteId, cancellationToken);
         if (substituteId == absentId)
         {
-            throw new InvalidOperationException("The absent teacher cannot substitute for themselves.");
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.SubstituteId), ValidationMessages.SubstituteSelf)]);
         }
 
         var eligible = await _context.StaffProfiles.AnyAsync(
@@ -87,22 +88,22 @@ public class AssignSubstituteCommandHandler
             cancellationToken);
         if (!eligible)
         {
-            throw new InvalidOperationException("This staff member is not a substitute-eligible teacher on this campus.");
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.SubstituteId), ValidationMessages.SubstituteNotEligible)]);
         }
 
         if (await SubstituteRules.IsOnApprovedLeaveAsync(_context, substituteId, request.Date, cancellationToken))
         {
-            throw new InvalidOperationException("This staff member is on leave that day.");
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.SubstituteId), ValidationMessages.SubstituteOnLeave)]);
         }
 
         if (await SubstituteRules.HasTeachingClashAsync(_context, substituteId, slot.Day, slot.Start, slot.End, cancellationToken))
         {
-            throw new InvalidOperationException("This staff member already teaches at that time.");
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.SubstituteId), ValidationMessages.SubstituteTeachingClash)]);
         }
 
         if (await SubstituteRules.HasSubstitutionClashAsync(_context, substituteId, request.Date, slot.Start, slot.End, cancellationToken))
         {
-            throw new InvalidOperationException("This staff member already covers another lesson at that time.");
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.SubstituteId), ValidationMessages.SubstituteCoveringClash)]);
         }
 
         var assignment = SubstituteAssignment.Assign(schoolId, slot.CampusId, slotId, request.Date, absentId, substituteId);

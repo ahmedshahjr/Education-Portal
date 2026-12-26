@@ -3,6 +3,8 @@ using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Homework.Commands.PublishAssignment;
 using EducationPortal.Application.Homework.Commands.UpdateAssignment;
+using EducationPortal.Application.Homework.Common;
+using EducationPortal.Application.Homework.Queries.GetAssignments;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -52,6 +54,29 @@ public class HomeworkTeachingRulesTests : TestBase
         var id = await TestApp.SendAsync<Guid>(PublishCommand(setUp, Published.AddDays(3)));
 
         id.ShouldNotBe(Guid.Empty);
+    }
+
+    [Test]
+    public async Task ShouldListTheHomeworkOfACourseForASubstituteWhoCoversItToday()
+    {
+        var setUp = await SetUpTeacherAsync("Substitute Lists", "substitute-lists.localhost");
+        var substituteId = await SignInSubstituteAsync(setUp, "substitute-lists.localhost");
+        await CoverCourseAsync(setUp, substituteId, await TodayInSchoolAsync(setUp.School.Id));
+        var id = await TestApp.SendAsync<Guid>(PublishCommand(setUp, Published.AddDays(3)));
+
+        var listed = await TestApp.SendAsync<IReadOnlyList<AssignmentDto>>(new GetAssignmentsQuery { CourseId = setUp.CourseId });
+
+        listed.ShouldContain(a => a.Id == id);
+    }
+
+    [Test]
+    public async Task ShouldRefuseListingTheHomeworkOfACourseForASubstituteOnAnotherDay()
+    {
+        var setUp = await SetUpTeacherAsync("Substitute Lists Other", "substitute-lists-other.localhost");
+        var substituteId = await SignInSubstituteAsync(setUp, "substitute-lists-other.localhost");
+        await CoverCourseAsync(setUp, substituteId, (await TodayInSchoolAsync(setUp.School.Id)).AddDays(-1));
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<AssignmentDto>>(new GetAssignmentsQuery { CourseId = setUp.CourseId }));
     }
 
     [Test]

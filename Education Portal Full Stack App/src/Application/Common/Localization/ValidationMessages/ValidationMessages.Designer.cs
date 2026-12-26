@@ -1173,6 +1173,78 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to Only an approved concession can be revoked..
         /// </summary>
+        /// <summary>
+        ///   Looks up a localized string similar to The lesson is not on that day of the week..
+        /// </summary>
+        internal static string SubstituteWrongWeekday {
+            get {
+                return ResourceManager.GetString("SubstituteWrongWeekday", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The lesson's teacher has no approved leave on that day..
+        /// </summary>
+        internal static string SubstituteNoApprovedLeave {
+            get {
+                return ResourceManager.GetString("SubstituteNoApprovedLeave", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This lesson already has a substitute on that day..
+        /// </summary>
+        internal static string SubstituteAlreadyCovered {
+            get {
+                return ResourceManager.GetString("SubstituteAlreadyCovered", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to The absent teacher cannot substitute for themselves..
+        /// </summary>
+        internal static string SubstituteSelf {
+            get {
+                return ResourceManager.GetString("SubstituteSelf", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member is not a substitute-eligible teacher on this campus..
+        /// </summary>
+        internal static string SubstituteNotEligible {
+            get {
+                return ResourceManager.GetString("SubstituteNotEligible", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member is on leave that day..
+        /// </summary>
+        internal static string SubstituteOnLeave {
+            get {
+                return ResourceManager.GetString("SubstituteOnLeave", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member already teaches at that time..
+        /// </summary>
+        internal static string SubstituteTeachingClash {
+            get {
+                return ResourceManager.GetString("SubstituteTeachingClash", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member already covers another lesson at that time..
+        /// </summary>
+        internal static string SubstituteCoveringClash {
+            get {
+                return ResourceManager.GetString("SubstituteCoveringClash", resourceCulture);
+            }
+        }
+
         internal static string FeeConcessionNotApproved {
             get {
                 return ResourceManager.GetString("FeeConcessionNotApproved", resourceCulture);
