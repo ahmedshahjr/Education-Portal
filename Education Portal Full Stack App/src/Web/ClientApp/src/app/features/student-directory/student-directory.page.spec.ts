@@ -52,6 +52,12 @@ const profile = {
 const answerLeaving = (http: HttpTestingController) => {
   http.match((r) => r.url.endsWith('/leaving-clearance')).forEach((r) => r.flush(json({ openLibraryLoans: 0, heldAssets: 0, feesOutstanding: 0, canLeave: true })));
   http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+  http.match((r) => r.url === '/api/ClassOfferings').forEach((r) => r.flush(json([])));
+};
+
+/** The page loads the school's sections for the section filter at start; the tests here do not use them. */
+const answerSections = (http: HttpTestingController) => {
+  http.match((r) => r.url === '/api/Sections').forEach((r) => r.flush(json([])));
 };
 
 const setup = (campusId = 'campus-1') => {
@@ -67,7 +73,9 @@ const setup = (campusId = 'campus-1') => {
     ],
   });
   const fixture = TestBed.createComponent(StudentDirectoryPage);
-  return { fixture, http: TestBed.inject(HttpTestingController) };
+  const http = TestBed.inject(HttpTestingController);
+  answerSections(http);
+  return { fixture, http };
 };
 
 describe('StudentDirectoryPage', () => {
@@ -243,7 +251,7 @@ describe('StudentDirectoryPage', () => {
 
       expect(fixture.nativeElement.textContent).toContain('cannot leave yet');
       expect(http.match((r) => r.method === 'POST')).toHaveLength(0);
-      http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+      answerLeaving(http);
       http.verify();
     });
 
@@ -318,7 +326,7 @@ describe('StudentDirectoryPage', () => {
       expect(text).toContain('Hina Khan');
       expect(text).toContain('Fee dispute');
     });
-    http.match((r) => r.url.endsWith('/transfer-certificates')).forEach((r) => r.flush(json([])));
+    answerLeaving(http);
     http.verify();
   });
 
@@ -343,6 +351,19 @@ describe('StudentDirectoryPage', () => {
 
     await vi.waitFor(() =>
       http.expectOne((r) => r.url === '/api/Students?search=ADM-0001&campusId=campus-1&status=Active').flush(json([student])),
+    );
+    answerLeaving(http);
+    http.verify();
+  });
+
+  it('sends the grade and the section to the server, so the list and the CSV follow them', async () => {
+    const { fixture, http } = setup('campus-1');
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
+
+    fixture.componentInstance['filters'].patchValue({ grade: 'Class2', section: 'sec-1' });
+    await vi.waitFor(() =>
+      http.expectOne((r) => r.url === '/api/Students?campusId=campus-1&grade=Class2&sectionId=sec-1').flush(json([student])),
     );
     answerLeaving(http);
     http.verify();

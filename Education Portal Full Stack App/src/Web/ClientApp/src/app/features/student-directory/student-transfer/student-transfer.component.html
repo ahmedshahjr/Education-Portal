@@ -1,0 +1,31 @@
+<h3 class="mm-students__subheading" i18n="@@students.transferHeading">Transfer to another class</h3>
+
+@if (activeEnrolments().length === 0) {
+  <p class="mm-students__hint" i18n="@@students.transferNoActive">There is no active enrolment to transfer.</p>
+} @else {
+  <p class="mm-students__hint" i18n="@@students.transferNote">The student moves to the new class. The old enrolment stays in the history.</p>
+  <form class="mm-students__form" [formGroup]="form" (ngSubmit)="transfer()" novalidate>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@students.transferFrom">Current class</mat-label>
+      <mat-select formControlName="enrolmentId">
+        @for (e of activeEnrolments(); track e.enrolmentId) {
+          <mat-option [value]="e.enrolmentId">{{ enrolmentLabel(e) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@students.transferTo">New class</mat-label>
+      <mat-select formControlName="classOfferingId">
+        @for (o of targets(); track o.id) {
+          <mat-option [value]="o.id">{{ offeringLabel(o) }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.enrolmentId.value && targets().length === 0) {
+        <mat-hint i18n="@@students.transferNoTarget">No other class is open on this campus.</mat-hint>
+      }
+    </mat-form-field>
+
+    <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@students.transferButton">Transfer</button>
+  </form>
+}

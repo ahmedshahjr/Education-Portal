@@ -10996,6 +10996,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 3,
                             Name = "Graduated"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Transferred"
                         });
                 });
 
