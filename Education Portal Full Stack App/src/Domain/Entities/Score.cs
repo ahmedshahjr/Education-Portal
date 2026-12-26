@@ -29,13 +29,31 @@ public class Score : BaseAuditableEntity, ITenantOwned
         return new Score(schoolId, assessmentId, enrolmentId, value);
     }
 
-    /// <summary>Changes the score. The same bounds apply as when it is recorded.</summary>
+    /// <summary>Changes the score. The same bounds apply as when it is recorded. A changed mark is neither absent nor exempt.</summary>
     public void Change(decimal value, decimal maximumScore)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(value, maximumScore);
 
         Value = value;
+        IsAbsent = false;
+        IsExempt = false;
+    }
+
+    /// <summary>The student sat the paper and was absent: counts as zero in the totals.</summary>
+    public void MarkAbsent()
+    {
+        Value = 0m;
+        IsAbsent = true;
+        IsExempt = false;
+    }
+
+    /// <summary>The student is exempt from the paper: it is left out of the totals and its weight is spread over the other papers.</summary>
+    public void MarkExempt()
+    {
+        Value = 0m;
+        IsAbsent = false;
+        IsExempt = true;
     }
 
     public int SchoolId { get; private set; }
@@ -45,4 +63,8 @@ public class Score : BaseAuditableEntity, ITenantOwned
     public int EnrolmentId { get; private set; }
 
     public decimal Value { get; private set; }
+
+    public bool IsAbsent { get; private set; }
+
+    public bool IsExempt { get; private set; }
 }

@@ -34,6 +34,12 @@ public record GetStudentDirectoryQuery
 
     /// <summary>Only students enrolled in a class of this academic year, for example 2026-27. Optional.</summary>
     public string? AcademicYear { get; init; }
+
+    /// <summary>Only students enrolled in a class of this grade (level), for example Class 5. Optional.</summary>
+    public ClassLevel? Grade { get; init; }
+
+    /// <summary>Only students on the roster of this section (EDP-30). Optional; must be a section of the school.</summary>
+    public Guid? SectionId { get; init; }
 }
 
 public class GetStudentDirectoryQueryValidator : AbstractValidator<GetStudentDirectoryQuery>
@@ -45,6 +51,8 @@ public class GetStudentDirectoryQueryValidator : AbstractValidator<GetStudentDir
         RuleFor(q => q.Status).IsInEnum().When(q => q.Status is not null);
         RuleFor(q => q.Gender).IsInEnum().When(q => q.Gender is not null);
         RuleFor(q => q.AcademicYear).MaximumLength(ClassOffering.AcademicYearMaxLength).When(q => !string.IsNullOrWhiteSpace(q.AcademicYear));
+        RuleFor(q => q.Grade).IsInEnum().When(q => q.Grade is not null);
+        RuleFor(q => q.SectionId).NotEqual(Guid.Empty).When(q => q.SectionId is not null);
     }
 }
 
@@ -89,11 +97,23 @@ public class GetStudentDirectoryQueryHandler
 
         // The students with an enrolment on a campus the request may see (and on the requested campus and year, when given).
         var enrolledStudentIds = _context.Enrolments
-            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { e.StudentUserDetailsId, o.CampusId, o.AcademicYear })
+            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { e.StudentUserDetailsId, o.CampusId, o.AcademicYear, o.Level })
             .Where(x => allowed == null || allowed.Contains(x.CampusId))
             .Where(x => requestedCampusId == null || x.CampusId == requestedCampusId)
             .Where(x => academicYear == null || x.AcademicYear == academicYear)
+            .Where(x => request.Grade == null || x.Level == request.Grade)
             .Select(x => x.StudentUserDetailsId);
+
+        // The students on the roster of the requested section (EDP-30), when a section is asked for.
+        List<int>? sectionStudentIds = null;
+        if (request.SectionId is { } sectionPublicId)
+        {
+            var sectionId = await _context.Sections.ResolveIdAsync(sectionPublicId, cancellationToken);
+            sectionStudentIds = await _context.SectionStudents
+                .Where(s => s.SectionId == sectionId)
+                .Select(s => s.StudentUserDetailsId)
+                .ToListAsync(cancellationToken);
+        }
 
         // A teacher sees only the students on the rosters of their own sections.
         var teacherStudentIds = await StudentDirectoryAccess.TeacherRosterStudentIdsAsync(_context, _identityService, _user, cancellationToken);
@@ -114,6 +134,7 @@ public class GetStudentDirectoryQueryHandler
             .Where(s => s.SchoolId == schoolId && enrolledStudentIds.Contains(s.UserDetailsId))
             .Where(s => request.Status == null || s.Status == request.Status)
             .Where(s => request.Gender == null || s.Gender == request.Gender)
+            .Where(s => sectionStudentIds == null || sectionStudentIds.Contains(s.UserDetailsId))
             .Where(s => search == null
                 || s.UserDetails.FirstName.ToLower().Contains(search)
                 || (s.UserDetails.MiddleName != null && s.UserDetails.MiddleName.ToLower().Contains(search))

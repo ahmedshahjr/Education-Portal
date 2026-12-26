@@ -82,6 +82,16 @@ public partial class ClassOffering : BaseSoftDeletableEntity, ITenantOwned
     public bool ShowFee { get; private set; }
 
     /// <summary>Takes one free seat for an admitted student (EDP-29). Refused when the class is full.</summary>
+    /// <summary>Gives back a seat when a student leaves the class (a transfer out). Never more than the total.</summary>
+    public void ReleaseSeat()
+    {
+        if (SeatsAvailable < SeatsTotal)
+        {
+            SeatsAvailable++;
+            Version++;
+        }
+    }
+
     public void ReserveSeat()
     {
         if (IsDeleted)

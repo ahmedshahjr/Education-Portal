@@ -71,6 +71,7 @@ public sealed record StudentStatusHistoryDto(StudentStatus From, StudentStatus T
 /// there was none or the user may not see that class's campus.
 /// </summary>
 public sealed record StudentEnrolmentDto(
+    Guid EnrolmentId,
     Guid ClassOfferingId,
     Guid CampusId,
     ClassLevel Level,

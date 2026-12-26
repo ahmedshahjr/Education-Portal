@@ -3856,7 +3856,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
-                    b.Property<decimal>("Points")
+                    b.Property<decimal?>("Points")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
@@ -7617,6 +7617,12 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.Property<int>("EnrolmentId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsAbsent")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsExempt")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
 
@@ -11051,6 +11057,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 3,
                             Name = "Graduated"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Transferred"
                         });
                 });
 

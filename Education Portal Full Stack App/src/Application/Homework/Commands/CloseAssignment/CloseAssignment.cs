@@ -1,8 +1,8 @@
+using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Application.Common.Security;
-using EducationPortal.Application.Academics.Common;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
 
@@ -48,12 +48,7 @@ public class CloseAssignmentCommandHandler
         var assignmentId = await _context.Assignments.ResolveIdAsync(request.AssignmentId, cancellationToken);
         var assignment = await _context.Assignments.SingleAsync(a => a.Id == assignmentId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(assignment.CampusId, ModuleCode.Lms, AccessRight.Edit, cancellationToken);
-
-        var teacherId = await _context.Courses
-            .Where(c => c.Id == assignment.CourseId)
-            .Select(c => c.TeacherUserDetailsId)
-            .SingleAsync(cancellationToken);
-        await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, teacherId, cancellationToken);
+        await HomeworkTeachingRules.EnsureCanGradeCourseAsync(_context, _identityService, _user, assignment.CourseId, _time, cancellationToken);
 
         assignment.Close(_time.GetUtcNow());
         await _context.SaveChangesAsync(cancellationToken);

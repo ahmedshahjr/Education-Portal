@@ -1,4 +1,4 @@
-using EducationPortal.Application.Academics.Common;
+using EducationPortal.Application.Homework.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
@@ -48,6 +48,7 @@ public class UploadWorksheetCommandHandler
     private readonly IHomeworkFileScanner _scanner;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
     private readonly ICurrentTenant _tenant;
 
     public UploadWorksheetCommandHandler(
@@ -55,7 +56,7 @@ public class UploadWorksheetCommandHandler
         ICampusAccess campusAccess,
         IHomeworkFileScanner scanner,
         IIdentityService identityService,
-        IUser user,
+        IUser user, TimeProvider clock,
         ICurrentTenant tenant)
     {
         _campusAccess = campusAccess;
@@ -63,6 +64,7 @@ public class UploadWorksheetCommandHandler
         _scanner = scanner;
         _identityService = identityService;
         _user = user;
+        _clock = clock;
         _tenant = tenant;
     }
 
@@ -71,12 +73,7 @@ public class UploadWorksheetCommandHandler
         var assignmentId = await _context.Assignments.ResolveIdAsync(request.AssignmentId, cancellationToken);
         var assignment = await _context.Assignments.SingleAsync(a => a.Id == assignmentId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(assignment.CampusId, ModuleCode.Lms, AccessRight.Edit, cancellationToken);
-
-        var teacherId = await _context.Courses
-            .Where(c => c.Id == assignment.CourseId)
-            .Select(c => c.TeacherUserDetailsId)
-            .SingleAsync(cancellationToken);
-        await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, teacherId, cancellationToken);
+        await HomeworkTeachingRules.EnsureCanGradeCourseAsync(_context, _identityService, _user, assignment.CourseId, _clock, cancellationToken);
 
         var clean = await _scanner.IsCleanAsync(request.Content, cancellationToken);
         if (!clean)

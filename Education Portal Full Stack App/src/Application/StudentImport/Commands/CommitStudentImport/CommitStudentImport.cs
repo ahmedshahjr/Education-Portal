@@ -74,6 +74,9 @@ public class CommitStudentImportCommandHandler
         _siblings = siblings;
     }
 
+    /// <summary>A new household code for siblings of one file: "IMP-" and twelve random hex digits, unique in practice.</summary>
+    private static string NewHouseholdCode() => "IMP-" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
+
     public async Task<StudentImportCommitDto> Handle(CommitStudentImportCommand request, CancellationToken cancellationToken)
     {
         var schoolId = _tenant.SchoolId;
@@ -100,6 +103,7 @@ public class CommitStudentImportCommandHandler
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
         var people = new List<(PlannedStudent Planned, UserDetails Person, StudentProfile Profile)>();
         var householdsLinked = 0;
+        var unmatched = new List<(string GuardianPhone, StudentProfile Profile)>();
         foreach (var planned in plan.Students)
         {
             var a = planned.Admission;
@@ -110,13 +114,18 @@ public class CommitStudentImportCommandHandler
                 today);
 
             // A sibling of this school with the same guardian phone brings the child into its household, as the admission form
-            // does (EDP-31). Only households saved before this import are matched; siblings in the same file are not linked.
+            // does (EDP-31). Households saved before this import are matched here. Siblings in the same file that match none
+            // are grouped into one new household after the people are saved (see below).
             var siblingHouseholds = await _siblings.MatchingHouseholdIdsAsync(a.GuardianPhone, excludeProfileId: null, cancellationToken);
             if (siblingHouseholds is [var householdId])
             {
                 var household = await _context.Households.FirstAsync(h => h.Id == householdId, cancellationToken);
                 profile.AssignToHousehold(household, SiblingHouseholdFinder.AutoLinkReason);
                 householdsLinked++;
+            }
+            else if (siblingHouseholds.Count == 0)
+            {
+                unmatched.Add((a.GuardianPhone, profile));
             }
 
             if (planned.Identity is { } identity)
@@ -143,6 +152,23 @@ public class CommitStudentImportCommandHandler
                 _context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, campusId));
                 offerings[planned.ClassOfferingId].ReserveSeat();
                 _context.Enrolments.Add(Enrolment.Create(schoolId, person.Id, planned.ClassOfferingId));
+            }
+
+            // Two or more new students of this file with the same guardian phone are siblings: they get one new household,
+            // saved first so that each student can point at its id (EDP-31). A phone with one new student gets none.
+            foreach (var siblings in unmatched.GroupBy(u => u.GuardianPhone).Where(g => g.Count() >= 2))
+            {
+                var household = Household.Create(schoolId, NewHouseholdCode());
+                _context.Households.Add(household);
+                await _context.SaveChangesAsync(token);
+
+                foreach (var member in siblings)
+                {
+                    member.Profile.AssignToHousehold(household, SiblingHouseholdFinder.AutoLinkReason);
+                    householdsLinked++;
+                }
+
+                await _context.SaveChangesAsync(token);
             }
 
             var batch = StudentImportBatch.Record(schoolId, campusId, plan.TotalRows, people.Count, 0, StudentImportOutcome.Imported, null);

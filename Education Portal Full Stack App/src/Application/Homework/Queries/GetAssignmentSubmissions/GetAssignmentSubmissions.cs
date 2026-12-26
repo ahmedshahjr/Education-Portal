@@ -1,4 +1,3 @@
-using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -23,13 +22,15 @@ public class GetAssignmentSubmissionsQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
-    public GetAssignmentSubmissionsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user)
+    public GetAssignmentSubmissionsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user, TimeProvider clock)
     {
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
         _user = user;
+        _clock = clock;
     }
 
     public async Task<IReadOnlyList<AssignmentSubmissionDto>> Handle(GetAssignmentSubmissionsQuery request, CancellationToken cancellationToken)
@@ -46,7 +47,7 @@ public class GetAssignmentSubmissionsQueryHandler
             .Where(c => c.Id == assignment.CourseId)
             .Select(c => new { c.TeacherUserDetailsId, c.ClassOfferingId })
             .SingleAsync(cancellationToken);
-        await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, course.TeacherUserDetailsId, cancellationToken);
+        await HomeworkTeachingRules.EnsureCanGradeCourseAsync(_context, _identityService, _user, assignment.CourseId, _clock, cancellationToken);
 
         var roster = await (
             from e in _context.Enrolments

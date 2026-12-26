@@ -5,6 +5,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation.Results;
@@ -13,7 +14,8 @@ namespace EducationPortal.Application.Academics.Commands.RecordScore;
 
 /// <summary>
 /// Records a student's score in an assessment, or changes it. The student must be enrolled in the course's class, the score
-/// must lie within the assessment's maximum, and only the course's teacher (or an administrator) grades it. Audited (ADR-016).
+/// must lie within the assessment's maximum, and only the course's teacher (or an administrator) grades it. A student can be
+/// marked absent (counts as zero) or exempt (left out of the totals), never both. Audited (ADR-016).
 /// </summary>
 [Authorize(Module = ModuleCode.Exams, Right = AccessRight.Edit)]
 public record RecordScoreCommand
@@ -23,6 +25,12 @@ public record RecordScoreCommand
     public Guid StudentId { get; init; }
 
     public decimal Value { get; init; }
+
+    /// <summary>The student was absent from the paper: the value is ignored and the score counts as zero.</summary>
+    public bool Absent { get; init; }
+
+    /// <summary>The student is exempt from the paper: the value is ignored and the paper is left out of the totals.</summary>
+    public bool Exempt { get; init; }
 }
 
 public class RecordScoreCommandValidator : AbstractValidator<RecordScoreCommand>
@@ -31,7 +39,10 @@ public class RecordScoreCommandValidator : AbstractValidator<RecordScoreCommand>
     {
         RuleFor(c => c.AssessmentId).NotEmpty();
         RuleFor(c => c.StudentId).NotEmpty();
-        RuleFor(c => c.Value).GreaterThanOrEqualTo(0m);
+        RuleFor(c => c.Value).GreaterThanOrEqualTo(0m).When(c => !c.Absent && !c.Exempt);
+        RuleFor(c => c.Exempt)
+            .Must((c, exempt) => !(exempt && c.Absent))
+            .WithMessage(_ => ValidationMessages.ScoreAbsentAndExempt);
     }
 }
 
@@ -41,13 +52,15 @@ public class RecordScoreCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
-    public RecordScoreCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, IIdentityService identityService, IUser user)
+    public RecordScoreCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, IIdentityService identityService, IUser user, TimeProvider clock)
     {
         _context = context;
         _tenant = tenant;
         _identityService = identityService;
         _user = user;
+        _clock = clock;
     }
 
     public async Task Handle(RecordScoreCommand request, CancellationToken cancellationToken)
@@ -58,6 +71,7 @@ public class RecordScoreCommandHandler
         var assessment = await _context.Assessments.AsNoTracking().FirstAsync(a => a.Id == assessmentId, cancellationToken);
         var course = await _context.Courses.AsNoTracking().FirstAsync(c => c.Id == assessment.CourseId, cancellationToken);
         await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, course.TeacherUserDetailsId, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _clock, course.CampusId, DataLockSection.ExamsMarkSheets, DataLockRules.Today(_clock), cancellationToken);
 
         // A paper's marks are locked once its mark sheet is submitted or approved (EDP-36).
         var sheetStatus = await (
@@ -71,7 +85,7 @@ public class RecordScoreCommandHandler
             throw CalendarRules.Invalid(nameof(request.Value), ValidationMessages.ExamMarkSheetLocked);
         }
 
-        if (request.Value > assessment.MaximumScore)
+        if (!request.Absent && !request.Exempt && request.Value > assessment.MaximumScore)
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException(
                 [new ValidationFailure(nameof(request.Value), ValidationMessages.ScoreOutOfRange)]);
@@ -89,13 +103,23 @@ public class RecordScoreCommandHandler
         }
 
         var existing = await _context.Scores.FirstOrDefaultAsync(s => s.AssessmentId == assessmentId && s.EnrolmentId == enrolment, cancellationToken);
-        if (existing is null)
+        var score = existing ?? Score.Record(schoolId, assessmentId, enrolment, 0m, assessment.MaximumScore);
+        if (request.Exempt)
         {
-            _context.Scores.Add(Score.Record(schoolId, assessmentId, enrolment, request.Value, assessment.MaximumScore));
+            score.MarkExempt();
+        }
+        else if (request.Absent)
+        {
+            score.MarkAbsent();
         }
         else
         {
-            existing.Change(request.Value, assessment.MaximumScore);
+            score.Change(request.Value, assessment.MaximumScore);
+        }
+
+        if (existing is null)
+        {
+            _context.Scores.Add(score);
         }
 
         await _context.SaveChangesAsync(cancellationToken);

@@ -1,4 +1,3 @@
-using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
@@ -46,19 +45,21 @@ public class GradeAssignmentCommandHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
     private readonly ICurrentTenant _tenant;
 
     public GradeAssignmentCommandHandler(
         IApplicationDbContext context,
         ICampusAccess campusAccess,
         IIdentityService identityService,
-        IUser user,
+        IUser user, TimeProvider clock,
         ICurrentTenant tenant)
     {
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
         _user = user;
+        _clock = clock;
         _tenant = tenant;
     }
 
@@ -77,7 +78,7 @@ public class GradeAssignmentCommandHandler
             .Where(c => c.Id == assignment.CourseId)
             .Select(c => new { c.TeacherUserDetailsId, c.ClassOfferingId })
             .SingleAsync(cancellationToken);
-        await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, course.TeacherUserDetailsId, cancellationToken);
+        await HomeworkTeachingRules.EnsureCanGradeCourseAsync(_context, _identityService, _user, assignment.CourseId, _clock, cancellationToken);
 
         var studentId = await _context.UserDetails.ResolveIdAsync(request.StudentId, cancellationToken);
         var inClass = await _context.Enrolments.AnyAsync(

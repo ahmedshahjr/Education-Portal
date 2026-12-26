@@ -1,7 +1,7 @@
 namespace EducationPortal.Application.Academics.Common;
 
 /// <summary>One band of a grading scale as the API sends it.</summary>
-public sealed record GradeBandDto(decimal MinPercent, decimal MaxPercent, string Letter, decimal Points);
+public sealed record GradeBandDto(decimal MinPercent, decimal MaxPercent, string Letter, decimal? Points);
 
 /// <summary>A grading scale with its bands, by public id.</summary>
 public sealed record GradingScaleDto(Guid Id, string Name, IReadOnlyList<GradeBandDto> Bands);

@@ -29,6 +29,12 @@ public record ExportStudentDirectoryQuery
 
     /// <summary>Only students enrolled in a class of this academic year. Optional.</summary>
     public string? AcademicYear { get; init; }
+
+    /// <summary>Only students enrolled in a class of this grade (level). Optional.</summary>
+    public ClassLevel? Grade { get; init; }
+
+    /// <summary>Only students on the roster of this section. Optional.</summary>
+    public Guid? SectionId { get; init; }
 }
 
 public class ExportStudentDirectoryQueryValidator : AbstractValidator<ExportStudentDirectoryQuery>
@@ -66,6 +72,8 @@ public class ExportStudentDirectoryQueryHandler
                 Status = request.Status,
                 Gender = request.Gender,
                 AcademicYear = request.AcademicYear,
+                Grade = request.Grade,
+                SectionId = request.SectionId,
             },
             cancellationToken);
 

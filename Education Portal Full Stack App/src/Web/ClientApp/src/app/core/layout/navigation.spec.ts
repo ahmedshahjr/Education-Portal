@@ -83,7 +83,7 @@ describe('navigation visibility', () => {
 });
 
 describe('navigation grouping by business area (EDP-7)', () => {
-  const schoolAreas = ['academics', 'people', 'finance', 'operations', 'portal'];
+  const schoolAreas = ['my-space', 'admissions-students', 'academics', 'people', 'finance', 'campus', 'administration'];
 
   it('groups the school items under one heading per business area, in that order', () => {
     const ids = APP_NAV_SECTIONS.map((s) => s.id);
@@ -111,7 +111,7 @@ describe('navigation grouping by business area (EDP-7)', () => {
 
     expect(routes).toContain('/people');
     expect(routes).not.toContain('/roles');
-    expect(sections.map((s) => s.id)).toContain('operations');
+    expect(sections.map((s) => s.id)).toContain('administration');
   });
 
   it('shows Roles to a user with the Users & Roles View right, and hides People without the Staff right', () => {
@@ -142,3 +142,24 @@ describe('clubs menu item (EDP-99)', () => {
   });
 });
 
+
+describe('menu icons are distinct (EDP-97)', () => {
+  it('gives every menu item and submenu its own icon, so no two rows look the same', () => {
+    const icons: string[] = [];
+    const walk = (items: readonly { icon: string; children?: readonly { icon: string; children?: unknown }[] }[]) => {
+      for (const item of items) {
+        icons.push(item.icon);
+        if (item.children) {
+          walk(item.children as typeof items);
+        }
+      }
+    };
+    walk(APP_NAV_SECTIONS.flatMap((section) => section.items));
+
+    const counts = new Map<string, number>();
+    icons.forEach((icon) => counts.set(icon, (counts.get(icon) ?? 0) + 1));
+    const duplicates = [...counts].filter(([, count]) => count > 1).map(([icon]) => icon);
+
+    expect(duplicates, 'every menu item needs its own icon').toEqual([]);
+  });
+});

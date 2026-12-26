@@ -81,6 +81,7 @@ public static class DependencyInjection
 
         builder.Services.AddScoped<DevelopmentDataSeeder>();
         builder.Services.AddScoped<LocationDataImporter>();
+        builder.Services.AddScoped<CountryPackSeeder>();
         builder.Services.AddScoped<IDevelopmentDataGenerator, DevelopmentDataGenerator>();
 
         builder.Services.AddSingleton(TimeProvider.System);

@@ -42,6 +42,9 @@ export class ExamReportsPage implements OnInit {
 
   protected readonly passedLabel = $localize`:@@examReports.passed:Passed`;
   protected readonly notPassedLabel = $localize`:@@examReports.notPassed:Not passed`;
+  protected readonly pendingLabel = $localize`:@@examReports.pending:Pending`;
+  protected readonly absentLabel = $localize`:@@examReports.absent:Absent`;
+  protected readonly exemptLabel = $localize`:@@examReports.exempt:Exempt`;
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     termId: ['', Validators.required],

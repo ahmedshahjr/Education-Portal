@@ -147,7 +147,7 @@ public class SubstitutesTests : TestBase
         var substitute = await AddTeacherAsync(lesson, "Hina", eligible: true);
         TestApp.UseTenant(lesson.SchoolId);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(new AssignSubstituteCommand
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new AssignSubstituteCommand
         {
             SlotId = lesson.SlotPublicId,
             Date = lesson.Monday.AddDays(7),
@@ -164,10 +164,10 @@ public class SubstitutesTests : TestBase
         var free = await AddTeacherAsync(lesson, "Hina", eligible: true);
         TestApp.UseTenant(lesson.SchoolId);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(new AssignSubstituteCommand { SlotId = lesson.SlotPublicId, Date = lesson.Monday, SubstituteId = notEligible }));
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(new AssignSubstituteCommand { SlotId = lesson.SlotPublicId, Date = lesson.Monday, SubstituteId = busy }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new AssignSubstituteCommand { SlotId = lesson.SlotPublicId, Date = lesson.Monday, SubstituteId = notEligible }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new AssignSubstituteCommand { SlotId = lesson.SlotPublicId, Date = lesson.Monday, SubstituteId = busy }));
         await TestApp.SendAsync<Guid>(new AssignSubstituteCommand { SlotId = lesson.SlotPublicId, Date = lesson.Monday, SubstituteId = free });
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(new AssignSubstituteCommand { SlotId = lesson.SlotPublicId, Date = lesson.Monday, SubstituteId = free }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new AssignSubstituteCommand { SlotId = lesson.SlotPublicId, Date = lesson.Monday, SubstituteId = free }));
     }
 
     [Test]

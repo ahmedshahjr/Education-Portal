@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Academics;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Application.Exams.Common;
 
@@ -36,6 +37,12 @@ public class GetMarkSheetQueryHandler
         var course = await _context.Courses.AsNoTracking().SingleAsync(c => c.Id == paper.CourseId, cancellationToken);
         var assessment = await _context.Assessments.AsNoTracking().SingleAsync(a => a.Id == paper.AssessmentId, cancellationToken);
         var sheet = await _context.MarkSheets.AsNoTracking().SingleAsync(s => s.ExamPaperId == paperId, cancellationToken);
+        var bands = await (
+            from term in _context.ExamTerms.AsNoTracking()
+            join band in _context.GradingBands.AsNoTracking() on term.GradingScaleId equals band.GradingScaleId
+            where term.Id == paper.ExamTermId
+            select new GradeBand(band.MinPercent, band.MaxPercent, band.Letter, band.Points))
+            .ToListAsync(cancellationToken);
 
         // The roster is the class's active students; their marks are the scores of their enrolments in this assessment.
         var roster = await (
@@ -44,21 +51,36 @@ public class GetMarkSheetQueryHandler
             join person in _context.UserDetails.AsNoTracking() on enrolment.StudentUserDetailsId equals person.Id
             where enrolment.ClassOfferingId == course.ClassOfferingId && profile.Status == StudentStatus.Active
             orderby person.FirstName, person.LastName, person.Id
-            select new { EnrolmentId = enrolment.Id, person.PublicId, Name = person.FirstName + " " + person.LastName })
+            select new { EnrolmentId = enrolment.Id, person.PublicId, Name = person.FirstName + " " + person.LastName, enrolment.RollNumber, person.AdmissionNumber })
             .ToListAsync(cancellationToken);
 
         var enrolmentIds = roster.Select(r => r.EnrolmentId).ToList();
         var marks = await _context.Scores.AsNoTracking()
             .Where(s => s.AssessmentId == assessment.Id && enrolmentIds.Contains(s.EnrolmentId))
-            .Select(s => new { s.EnrolmentId, s.Value })
+            .Select(s => new { s.EnrolmentId, s.Value, s.IsAbsent, s.IsExempt })
             .ToListAsync(cancellationToken);
-        var markByEnrolment = marks.ToDictionary(m => m.EnrolmentId, m => m.Value);
+        var markByEnrolment = marks.ToDictionary(m => m.EnrolmentId);
 
         var rows = roster
             .Select(r =>
             {
-                decimal? obtained = markByEnrolment.TryGetValue(r.EnrolmentId, out var value) ? value : null;
-                return new MarkSheetRowDto(r.PublicId, r.Name, obtained, obtained is { } o && o >= paper.PassingMarks);
+                // An exempt student has no marks on this paper: the row is left out of the average and the pass percentage.
+                var mark = markByEnrolment.GetValueOrDefault(r.EnrolmentId);
+                var isExempt = mark is { IsExempt: true };
+                decimal? obtained = isExempt || mark is null ? null : mark.Value;
+                var grade = obtained is { } earned && assessment.MaximumScore > 0 && bands.Count > 0
+                    ? GradeScale.BandFor(bands, GradeScale.Round(earned / assessment.MaximumScore * 100m)).Letter
+                    : null;
+                return new MarkSheetRowDto(
+                    r.PublicId,
+                    r.Name,
+                    obtained,
+                    obtained is { } o && o >= paper.PassingMarks,
+                    r.RollNumber,
+                    r.AdmissionNumber,
+                    grade,
+                    mark is { IsAbsent: true },
+                    isExempt);
             })
             .ToList();
 

@@ -172,6 +172,106 @@ public class MarkSheetApprovalTests : TestBase
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = theirPaper }));
     }
 
+    [Test]
+    public async Task ShouldCountAnAbsentPaperAsZeroAndLeaveAnExemptPaperOutOfTheTotals()
+    {
+        var setUp = await SetUpAsync("Exam Absent Exempt", "exam-absent-exempt.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 999m, Absent = true });
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Sara, Value = 0m, Exempt = true });
+        await RecordAsync(assessmentId, setUp.Zain, 50m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        var results = await TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId });
+        var ali = results.Single(r => r.StudentName == "Ali Khan").Subjects.ShouldHaveSingleItem();
+        ali.IsAbsent.ShouldBeTrue();
+        ali.IsPending.ShouldBeFalse();
+        ali.Obtained.ShouldBe(0m);
+        ali.Passed.ShouldBeFalse();
+        results.Single(r => r.StudentName == "Ali Khan").Percentage.ShouldBe(0m);
+
+        var sara = results.Single(r => r.StudentName == "Sara Khan");
+        sara.Subjects.ShouldHaveSingleItem().IsExempt.ShouldBeTrue();
+        sara.Maximum.ShouldBe(0m);
+        sara.Total.ShouldBe(0m);
+
+        var zain = results.Single(r => r.StudentName == "Zain Khan");
+        zain.Percentage.ShouldBe(50m);
+        zain.Subjects.ShouldHaveSingleItem().IsAbsent.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldKeepTheFinalResultPendingWhileAPaperHasNoScore()
+    {
+        var setUp = await SetUpAsync("Exam Pending", "exam-pending.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        var results = await TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId });
+        var sara = results.Single(r => r.StudentName == "Sara Khan");
+        sara.Subjects.ShouldHaveSingleItem().IsPending.ShouldBeTrue();
+        sara.Percentage.ShouldBeNull();
+        results.Single(r => r.StudentName == "Ali Khan").Percentage.ShouldBe(80m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAStudentWhoIsBothAbsentAndExempt()
+    {
+        var setUp = await SetUpAsync("Exam Both", "exam-both.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RecordScoreCommand
+        {
+            AssessmentId = assessmentId,
+            StudentId = setUp.Ali,
+            Value = 0m,
+            Absent = true,
+            Exempt = true,
+        }));
+    }
+
+    [Test]
+    public async Task ShouldShowTheGradeAndLeaveAnExemptStudentOutOfTheAverage()
+    {
+        var setUp = await SetUpAsync("Exam Grade Row", "exam-grade-row.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 0m, Absent = true });
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Sara, Value = 0m, Exempt = true });
+        await RecordAsync(assessmentId, setUp.Zain, 50m);
+
+        var sheet = await DetailAsync(paperId);
+
+        var ali = sheet.Rows.Single(r => r.StudentId == setUp.Ali);
+        ali.IsAbsent.ShouldBeTrue();
+        ali.Grade.ShouldBe("F");
+        var sara = sheet.Rows.Single(r => r.StudentId == setUp.Sara);
+        sara.IsExempt.ShouldBeTrue();
+        sara.ObtainedMarks.ShouldBeNull();
+        sara.Grade.ShouldBeNull();
+        var zain = sheet.Rows.Single(r => r.StudentId == setUp.Zain);
+        zain.Grade.ShouldBe("A");
+        // Average of Ali (absent, zero) and Zain (50); Sara is exempt and left out.
+        sheet.ClassAverage.ShouldBe(25m);
+    }
+
     private static async Task<Setup> SetUpAsync(string name, string domain, ModuleCode[]? modules = null)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);

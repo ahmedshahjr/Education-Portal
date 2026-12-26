@@ -22,6 +22,7 @@ const schedule = {
   feeHeadCode: 'TUITION',
   amount: 1500,
   currencyCode: 'PKR',
+  currencyDecimals: 2,
   dueDay: 10,
   lateFeePerDay: 5,
   lateFeeCap: 100,
@@ -54,6 +55,23 @@ describe('FeeSchedulesPage (integration)', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('TUITION');
       expect(element.textContent).toContain('PKR 1500.00');
+    });
+  });
+
+  it('shows the amounts with the minor-unit decimals of the school currency, not a fixed two', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    http.expectOne('/api/FeeHeads').flush(json([tuition]));
+    await waitForSchedules(http).then((request) =>
+      request.flush(json([{ ...schedule, currencyCode: 'JPY', currencyDecimals: 0, amount: 1500, lateFeePerDay: 5, lateFeeCap: 100 }])),
+    );
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('JPY 1500');
+      expect(element.textContent).not.toContain('JPY 1500.00');
+      expect(element.textContent).toContain('5 / 100');
     });
   });
 
