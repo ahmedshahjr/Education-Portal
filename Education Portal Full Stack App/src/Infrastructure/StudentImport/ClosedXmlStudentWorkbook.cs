@@ -127,6 +127,12 @@ public sealed class ClosedXmlStudentWorkbook : IStudentWorkbook
 
     private static string? ReadCell(IXLCell cell)
     {
+        // A formula cell shows its result, not its text. Its formula is kept, so the planner refuses it as a formula (EDP-32).
+        if (cell.HasFormula)
+        {
+            return "=" + cell.FormulaA1;
+        }
+
         var value = cell.Value;
         if (value.IsBlank)
         {

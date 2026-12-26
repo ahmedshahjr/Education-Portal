@@ -5,6 +5,7 @@ using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Enums;
 using FluentValidation.Results;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Academics.Commands.EnrolStudent;
 
@@ -61,7 +62,22 @@ public class EnrolStudentCommandHandler
 
         var enrolment = Domain.Entities.Enrolment.Create(schoolId, studentId, classOfferingId);
         _context.Enrolments.Add(enrolment);
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Two requests can pass the check at once; the unique index lets only one save. The other is refused cleanly.
+            if (await _context.Enrolments.AsNoTracking().AnyAsync(
+                    e => e.StudentUserDetailsId == studentId && e.ClassOfferingId == classOfferingId, cancellationToken))
+            {
+                throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                    [new ValidationFailure(nameof(request.StudentId), ValidationMessages.StudentAlreadyEnrolled)]);
+            }
+
+            throw;
+        }
 
         return enrolment.PublicId;
     }
