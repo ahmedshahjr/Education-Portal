@@ -57,7 +57,7 @@ public class GetMarkSheetQueryHandler
         var enrolmentIds = roster.Select(r => r.EnrolmentId).ToList();
         var marks = await _context.Scores.AsNoTracking()
             .Where(s => s.AssessmentId == assessment.Id && enrolmentIds.Contains(s.EnrolmentId))
-            .Select(s => new { s.EnrolmentId, s.Value, s.IsAbsent, s.IsExempt })
+            .Select(s => new { s.EnrolmentId, s.Value, s.IsAbsent, s.IsExempt, s.Remarks })
             .ToListAsync(cancellationToken);
         var markByEnrolment = marks.ToDictionary(m => m.EnrolmentId);
 
@@ -80,7 +80,8 @@ public class GetMarkSheetQueryHandler
                     r.AdmissionNumber,
                     grade,
                     mark is { IsAbsent: true },
-                    isExempt);
+                    isExempt,
+                    mark?.Remarks);
             })
             .ToList();
 

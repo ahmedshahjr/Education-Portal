@@ -272,6 +272,33 @@ public class MarkSheetApprovalTests : TestBase
         sheet.ClassAverage.ShouldBe(25m);
     }
 
+    [Test]
+    public async Task ShouldKeepAStudentsRemarksWithTheirScoreAndRefuseTooLongOnes()
+    {
+        var setUp = await SetUpAsync("Exam Remarks", "exam-remarks.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 70m, Remarks = "  Good effort  " });
+        var sheet = await DetailAsync(paperId);
+        sheet.Rows.Single(r => r.StudentId == setUp.Ali).Remarks.ShouldBe("Good effort");
+
+        // A save without remarks keeps them; a blank remark clears them.
+        await RecordAsync(assessmentId, setUp.Ali, 75m);
+        (await DetailAsync(paperId)).Rows.Single(r => r.StudentId == setUp.Ali).Remarks.ShouldBe("Good effort");
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 75m, Remarks = " " });
+        (await DetailAsync(paperId)).Rows.Single(r => r.StudentId == setUp.Ali).Remarks.ShouldBeNull();
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RecordScoreCommand
+        {
+            AssessmentId = assessmentId,
+            StudentId = setUp.Sara,
+            Value = 10m,
+            Remarks = new string('x', 501),
+        }));
+    }
+
     private static async Task<Setup> SetUpAsync(string name, string domain, ModuleCode[]? modules = null)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);

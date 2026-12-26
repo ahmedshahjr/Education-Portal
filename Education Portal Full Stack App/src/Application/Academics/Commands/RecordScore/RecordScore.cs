@@ -31,6 +31,9 @@ public record RecordScoreCommand
 
     /// <summary>The student is exempt from the paper: the value is ignored and the paper is left out of the totals.</summary>
     public bool Exempt { get; init; }
+
+    /// <summary>An optional note on the student's score, up to 500 characters. Null leaves the note as it is; blank clears it.</summary>
+    public string? Remarks { get; init; }
 }
 
 public class RecordScoreCommandValidator : AbstractValidator<RecordScoreCommand>
@@ -40,6 +43,7 @@ public class RecordScoreCommandValidator : AbstractValidator<RecordScoreCommand>
         RuleFor(c => c.AssessmentId).NotEmpty();
         RuleFor(c => c.StudentId).NotEmpty();
         RuleFor(c => c.Value).GreaterThanOrEqualTo(0m).When(c => !c.Absent && !c.Exempt);
+        RuleFor(c => c.Remarks).MaximumLength(Domain.Entities.Score.RemarksMaxLength);
         RuleFor(c => c.Exempt)
             .Must((c, exempt) => !(exempt && c.Absent))
             .WithMessage(_ => ValidationMessages.ScoreAbsentAndExempt);
@@ -115,6 +119,11 @@ public class RecordScoreCommandHandler
         else
         {
             score.Change(request.Value, assessment.MaximumScore);
+        }
+
+        if (request.Remarks is not null)
+        {
+            score.SetRemarks(request.Remarks);
         }
 
         if (existing is null)

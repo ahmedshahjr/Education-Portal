@@ -70,6 +70,8 @@ export class MarkSheetPage implements OnInit {
   protected readonly returning = signal(false);
   /** The marks typed into the roster, by student id; a student not in the map keeps the saved mark (EDP-10). */
   protected readonly drafts = signal<Readonly<Record<string, string>>>({});
+  /** Remarks typed per student (EDP-10). A remark is saved with the student's mark, so a row needs a mark to save a remark. */
+  protected readonly remarkDrafts = signal<Readonly<Record<string, string>>>({});
   protected readonly savingMarks = signal(false);
 
   protected readonly canSubmitSheet = computed(() => {
@@ -104,6 +106,7 @@ export class MarkSheetPage implements OnInit {
     { key: 'admission', header: $localize`:@@examTerms.colAdmission:Admission #`, valueFn: (r) => r.admissionNumber ?? '' },
     { key: 'marks', header: $localize`:@@examTerms.colObtained:Marks obtained`, valueFn: (r) => r.obtainedMarks ?? '' },
     { key: 'grade', header: $localize`:@@examTerms.colGrade:Grade`, valueFn: (r) => r.grade ?? '' },
+    { key: 'remarks', header: $localize`:@@examTerms.colRemarks:Remarks`, valueFn: (r) => r.remarks ?? '' },
     {
       key: 'result',
       header: $localize`:@@examTerms.colResult:Result`,
@@ -134,17 +137,31 @@ export class MarkSheetPage implements OnInit {
     this.drafts.update((current) => ({ ...current, [row.studentId]: text }));
   }
 
-  /** The marks that differ from the saved ones; a blank box is not a change, so a mark cannot be cleared here. */
-  protected changedMarks(current: MarkSheetDetailDto): { row: MarkSheetRowDto; value: number }[] {
-    const changes: { row: MarkSheetRowDto; value: number }[] = [];
+  protected remarkOf(row: MarkSheetRowDto): string {
+    return this.remarkDrafts()[row.studentId] ?? row.remarks ?? '';
+  }
+
+  protected setRemark(row: MarkSheetRowDto, text: string): void {
+    this.remarkDrafts.update((current) => ({ ...current, [row.studentId]: text }));
+  }
+
+  /**
+   * The rows whose mark or remark differs from the saved ones. A blank mark box is not a change, so a mark cannot be cleared here.
+   * A remark needs a mark on the row; a blank remark clears the saved one.
+   */
+  protected changedMarks(current: MarkSheetDetailDto): { row: MarkSheetRowDto; value: number; remarks: string | undefined }[] {
+    const changes: { row: MarkSheetRowDto; value: number; remarks: string | undefined }[] = [];
     for (const row of current.rows) {
       const typed = this.drafts()[row.studentId];
-      if (typed === undefined) {
+      const remarkTyped = this.remarkDrafts()[row.studentId];
+      const value = typed === undefined ? row.obtainedMarks : parseMarkDraft(typed, current.maximumMarks);
+      if (value == null) {
         continue;
       }
-      const value = parseMarkDraft(typed, current.maximumMarks);
-      if (value !== null && value !== row.obtainedMarks) {
-        changes.push({ row, value });
+      const markChanged = typed !== undefined && value !== row.obtainedMarks;
+      const remarkChanged = remarkTyped !== undefined && (remarkTyped.trim() || null) !== (row.remarks ?? null);
+      if (markChanged || remarkChanged) {
+        changes.push({ row, value, remarks: remarkTyped });
       }
     }
     return changes;
@@ -170,11 +187,14 @@ export class MarkSheetPage implements OnInit {
     this.savingMarks.set(true);
     this.errors.set([]);
     forkJoin(
-      changes.map(({ row, value }) => this.scores.recordScore(current.assessmentId, row.studentId, new RecordScoreCommand({ value })))
+      changes.map(({ row, value, remarks }) =>
+        this.scores.recordScore(current.assessmentId, row.studentId, new RecordScoreCommand({ value, remarks }))
+      )
     ).subscribe({
       next: () => {
         this.savingMarks.set(false);
         this.drafts.set({});
+        this.remarkDrafts.set({});
         this.toast.success($localize`:@@examTerms.marksSaved:Marks saved.`);
         this.load();
       },

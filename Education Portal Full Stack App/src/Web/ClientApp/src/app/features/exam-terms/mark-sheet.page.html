@@ -63,6 +63,7 @@
                 <th scope="col" i18n="@@examTerms.colAdmission">Admission #</th>
                 <th scope="col" i18n="@@examTerms.colObtained">Marks obtained</th>
                 <th scope="col" i18n="@@examTerms.colGrade">Grade</th>
+                <th scope="col" i18n="@@examTerms.colRemarks">Remarks</th>
                 <th scope="col" i18n="@@examTerms.colResult">Result</th>
               </tr>
             </thead>
@@ -88,6 +89,15 @@
                     }
                   </td>
                   <td>{{ row.grade ?? '' }}</td>
+                  <td>
+                    <input
+                      type="text"
+                      maxlength="500"
+                      [attr.aria-label]="row.studentName + ' remarks'"
+                      [value]="remarkOf(row)"
+                      (input)="setRemark(row, $any($event.target).value)"
+                    />
+                  </td>
                   <td>{{ resultLabel(row) }}</td>
                 </tr>
               }
