@@ -3,6 +3,10 @@ using EducationPortal.Application.Academics.Commands.TransferStudent;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
+using EducationPortal.Application.FunctionalTests.StudentDirectory;
+using EducationPortal.Application.Users.Commands.CreateUserDetails;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -64,6 +68,68 @@ public class TransferStudentTests : TestBase
         TestApp.UseTenant(setUp.School.Id);
 
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new TransferStudentCommand { EnrolmentId = ali, ClassOfferingId = theirs.FirstClass }));
+    }
+
+    [Test]
+    public async Task ShouldMoveAStudentToAClassOnAnotherCampusWhenTheUserMayEditBoth()
+    {
+        var setUp = await SetUpAsync("Transfer Campus", "transfer-campus.localhost");
+        TestApp.UseTenant(setUp.School.Id);
+        await TestApp.AddAsync(Campus.Create(setUp.School.Id, "North", "0002"));
+        var north = await NorthClassAsync(setUp.School.Id);
+        var ali = await EnrolAsync(setUp, "Ali", setUp.FirstClass);
+
+        var next = await TestApp.SendAsync<Guid>(new TransferStudentCommand { EnrolmentId = ali, ClassOfferingId = north });
+
+        var (previous, current) = await ChainAsync(ali, next);
+        previous.Status.ShouldBe(EnrolmentStatus.Transferred);
+        current.Status.ShouldBe(EnrolmentStatus.Active);
+        (await SeatsAsync(north)).ShouldBe(29);
+    }
+
+    [Test]
+    public async Task ShouldRefuseACrossCampusTransferToACampusTheUserMayNotEdit()
+    {
+        var setUp = await SetUpAsync("Transfer Denied", "transfer-denied.localhost");
+        TestApp.UseTenant(setUp.School.Id);
+        await TestApp.AddAsync(Campus.Create(setUp.School.Id, "North", "0002"));
+        var north = await NorthClassAsync(setUp.School.Id);
+        var ali = await EnrolAsync(setUp, "Ali", setUp.FirstClass);
+        var person = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Hana", LastName = "Staff", UserType = UserType.Teacher, Phone = "+15555550177" });
+        var account = await StudentDirectoryTests.CreateAccountForPersonAsync(setUp.School.Id, person, "hana@transfer-denied.localhost");
+        await GiveAcademicSetupEditOnMainCampusAsync(setUp.School.Id, account);
+        TestApp.RunAsExistingUser(setUp.School.Id, account, []);
+        TestApp.UseTenant(setUp.School.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<Guid>(new TransferStudentCommand { EnrolmentId = ali, ClassOfferingId = north }));
+    }
+
+    private static async Task<Guid> NorthClassAsync(int schoolId)
+    {
+        var north = await StudentDirectoryTests.CampusPublicIdAsync(schoolId, "North");
+        return await StudentDirectoryTests.ClassOfferingAsync(north);
+    }
+
+    /// <summary>Gives the account the Academic setup Edit right on the main campus only, and makes it a person of the school.</summary>
+    private static async Task GiveAcademicSetupEditOnMainCampusAsync(int schoolId, string accountId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var role = SchoolRole.Create(schoolId, $"Timetable editor {Guid.NewGuid():N}");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.AcademicSetup);
+        var main = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, main, allCampuses: false, true, false, true, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, accountId, role.Id));
+
+        var user = await userManager.FindByIdAsync(accountId) ?? throw new InvalidOperationException("The account is missing.");
+        context.UserCampuses.Add(UserCampus.Create(schoolId, user.UserDetailsId!.Value, main.Id));
+        await context.SaveChangesAsync();
     }
 
     private sealed record TransferSetUp(EntityIds School, int CampusId, Guid FirstClass, Guid SecondClass);

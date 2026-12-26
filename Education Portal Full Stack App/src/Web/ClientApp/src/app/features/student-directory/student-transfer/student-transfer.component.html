@@ -1,3 +1,4 @@
+@if (canTransfer()) {
 <h3 class="mm-students__subheading" i18n="@@students.transferHeading">Transfer to another class</h3>
 
 @if (activeEnrolments().length === 0) {
@@ -28,4 +29,5 @@
 
     <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@students.transferButton">Transfer</button>
   </form>
+}
 }
