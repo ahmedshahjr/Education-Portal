@@ -5,9 +5,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { ToastService } from '../../../shared/services/toast.service';
+import { CampusScopeService } from '../../../core/campus/campus-scope.service';
+import { RightsService } from '../../../core/rights/rights.service';
+import { MODULE_CODES } from '../../../core/modules/modules.service';
 import {
   ClassOfferingDto,
   ClassOfferingsClient,
+  AccessRight,
   EnrolmentStatus,
   EnrolmentsClient,
   StudentEnrolmentDto,
@@ -30,6 +34,8 @@ export class StudentTransferComponent {
   private readonly enrolments = inject(EnrolmentsClient);
   private readonly offerings = inject(ClassOfferingsClient);
   private readonly toast = inject(ToastService);
+  private readonly rights = inject(RightsService);
+  private readonly campusScope = inject(CampusScopeService);
 
   /** The student's enrolments, as the profile shows them. */
   readonly studentEnrolments = input<readonly StudentEnrolmentDto[]>([]);
@@ -50,13 +56,21 @@ export class StudentTransferComponent {
   /** Only enrolments that are still in class can be moved. */
   protected readonly activeEnrolments = computed(() => this.studentEnrolments().filter((e) => e.status === EnrolmentStatus.Active));
 
-  /** Offerings on the campus of the chosen enrolment, other than the class it is in now. */
+  /** The screen shows only to users with the Academic setup Edit right (the server checks it again on every request). */
+  protected readonly canTransfer = computed(() => this.rights.can(MODULE_CODES.academicSetup, AccessRight.Edit));
+
+  /**
+   * Other class offerings the user may edit, on any campus: a campus-to-campus move (EDP-30). The chosen enrolment's campus
+   * must be one the user may edit too, because the move closes that enrolment.
+   */
   protected readonly targets = computed(() => {
     const chosen = this.activeEnrolments().find((e) => e.enrolmentId === this.chosenEnrolmentId());
-    if (!chosen) {
+    if (!chosen || !this.rights.can(MODULE_CODES.academicSetup, AccessRight.Edit, chosen.campusId)) {
       return [];
     }
-    return this.offeringRows().filter((o) => o.campusId === chosen.campusId && o.id !== chosen.classOfferingId);
+    return this.offeringRows().filter(
+      (o) => o.id !== chosen.classOfferingId && o.campusId !== undefined && this.rights.can(MODULE_CODES.academicSetup, AccessRight.Edit, o.campusId),
+    );
   });
 
   constructor() {
@@ -71,7 +85,9 @@ export class StudentTransferComponent {
   }
 
   protected offeringLabel(o: ClassOfferingDto): string {
-    return o.level ? `${classLevelLabel(o.level)} · ${o.academicYear}` : o.academicYear;
+    const campus = this.campusScope.campuses().find((c) => c.id === o.campusId)?.name;
+    const label = o.level ? `${classLevelLabel(o.level)} · ${o.academicYear}` : o.academicYear;
+    return campus ? `${label} · ${campus}` : label;
   }
 
   protected transfer(): void {

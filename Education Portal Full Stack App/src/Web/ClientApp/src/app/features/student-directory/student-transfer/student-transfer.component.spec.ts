@@ -1,9 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
+import { CampusScopeService } from '../../../core/campus/campus-scope.service';
+import { RightsService } from '../../../core/rights/rights.service';
 import { ToastService } from '../../../shared/services/toast.service';
-import { API_BASE_URL, ClassLevel, EnrolmentStatus } from '../../../web-api-client';
+import { API_BASE_URL, AccessRight, ClassLevel, EnrolmentStatus } from '../../../web-api-client';
 import { StudentTransferComponent } from './student-transfer.component';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -25,11 +28,25 @@ const offerings = [
   { id: 'co-3', campusId: 'campus-2', level: ClassLevel.Class3, academicYear: '2026-27' },
 ];
 
-const setup = (enrolments: unknown[] = [active]) => {
+const campuses = [
+  { id: 'campus-1', name: 'Main' },
+  { id: 'campus-2', name: 'North' },
+];
+
+/** Gives the user the Academic setup Edit right on the campuses listed; with no list, on none. */
+const setup = (enrolments: unknown[] = [active], editable: readonly string[] = ['campus-1', 'campus-2']) => {
   const toast = { success: vi.fn(), error: vi.fn() };
+  const rights = { can: vi.fn((_module: unknown, right: AccessRight, campusId?: string) => right === AccessRight.Edit && (campusId === undefined ? editable.length > 0 : editable.includes(campusId))) };
   TestBed.configureTestingModule({
     imports: [StudentTransferComponent],
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }, { provide: ToastService, useValue: toast }],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: API_BASE_URL, useValue: '' },
+      { provide: ToastService, useValue: toast },
+      { provide: RightsService, useValue: rights },
+      { provide: CampusScopeService, useValue: { campuses: signal(campuses) } },
+    ],
   });
   const fixture = TestBed.createComponent(StudentTransferComponent);
   fixture.componentRef.setInput('studentEnrolments', enrolments);
@@ -46,10 +63,27 @@ describe('StudentTransferComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('There is no active enrolment to transfer.');
   });
 
-  it('offers only other classes on the campus of the chosen enrolment', async () => {
+  it('hides the transfer action from a user without the Academic setup Edit right', () => {
+    const { fixture } = setup([active], []);
+
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Transfer to another class');
+  });
+
+  it('offers the other classes on every campus the user may edit, and not the class the student is in', async () => {
     const { fixture } = setup();
     const component = fixture.componentInstance;
     // The generated client reads the offerings as a blob, so they arrive after a few ticks.
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      component['form'].controls.enrolmentId.setValue('enr-1');
+      expect(component['targets']().map((o) => o.id)).toEqual(['co-2', 'co-3']);
+    });
+  });
+
+  it('offers no class on a campus the user may not edit', async () => {
+    const { fixture } = setup([active], ['campus-1']);
+    const component = fixture.componentInstance;
     await vi.waitFor(async () => {
       await fixture.whenStable();
       component['form'].controls.enrolmentId.setValue('enr-1');
