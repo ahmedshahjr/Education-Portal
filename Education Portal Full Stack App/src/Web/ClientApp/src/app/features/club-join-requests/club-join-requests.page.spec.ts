@@ -28,54 +28,52 @@ function render() {
   return { fixture, http, element: fixture.nativeElement as HTMLElement };
 }
 
+/** Opens the page and answers its first list request with the given rows, then waits for the list to show. */
+async function openWith(rows: unknown[], expectedText: string) {
+  const page = render();
+  page.http.expectOne((r) => r.url === '/api/Clubs/join-requests').flush(blob(rows));
+  await vi.waitFor(() => {
+    page.fixture.detectChanges();
+    expect(page.element.textContent).toContain(expectedText);
+  });
+  return page;
+}
+
+/** Presses the button with this label, then answers the decision and the list request that follows it. */
+function decide(page: ReturnType<typeof render>, label: string, decisionUrl: string) {
+  [...page.element.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!.click();
+  page.fixture.detectChanges();
+  page.http.expectOne(decisionUrl).flush(null, { status: 204, statusText: 'No Content' });
+  page.http.expectOne((r) => r.url === '/api/Clubs/join-requests').flush(blob([]));
+}
+
 describe('ClubJoinRequestsPage', () => {
   it('lists the pending requests with the student and the club', async () => {
-    const { fixture, http, element } = render();
-    http.expectOne((r) => r.url === '/api/Clubs/join-requests').flush(blob([pending]));
+    const { element } = await openWith([pending], 'Ali Khan');
 
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('Ali Khan');
-    });
     expect(element.textContent).toContain('Robotics');
   });
 
   it('approves a request and reads the list again', async () => {
-    const { fixture, http, element } = render();
-    http.expectOne((r) => r.url === '/api/Clubs/join-requests').flush(blob([pending]));
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('Ali Khan');
-    });
+    const page = await openWith([pending], 'Ali Khan');
 
-    [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Approve')!.click();
-    fixture.detectChanges();
-    http.expectOne(`/api/Clubs/join-requests/${REQUEST}/approve`).flush(null, { status: 204, statusText: 'No Content' });
-    http.expectOne((r) => r.url === '/api/Clubs/join-requests').flush(blob([]));
+    decide(page, 'Approve', `/api/Clubs/join-requests/${REQUEST}/approve`);
 
     await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('No pending requests');
+      page.fixture.detectChanges();
+      expect(page.element.textContent).toContain('No pending requests');
     });
   });
 
   it('rejects a request without adding the student', async () => {
-    const { fixture, http, element } = render();
-    http.expectOne((r) => r.url === '/api/Clubs/join-requests').flush(blob([pending]));
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('Ali Khan');
-    });
+    const page = await openWith([pending], 'Ali Khan');
 
-    [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Reject')!.click();
-    fixture.detectChanges();
-    http.expectOne(`/api/Clubs/join-requests/${REQUEST}/reject`).flush(null, { status: 204, statusText: 'No Content' });
-    http.expectOne((r) => r.url === '/api/Clubs/join-requests').flush(blob([]));
+    decide(page, 'Reject', `/api/Clubs/join-requests/${REQUEST}/reject`);
 
     await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('No pending requests');
+      page.fixture.detectChanges();
+      expect(page.element.textContent).toContain('No pending requests');
     });
-    http.verify();
+    page.http.verify();
   });
 });
