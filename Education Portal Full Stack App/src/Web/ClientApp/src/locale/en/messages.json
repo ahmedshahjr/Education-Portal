@@ -4082,5 +4082,8 @@
   "examTerms.colGrade": "Grade",
   "examTerms.absent": "Absent",
   "examTerms.exempt": "Exempt",
-  "examTerms.colRemarks": "Remarks"
+  "examTerms.colRemarks": "Remarks",
+  "examReports.attendance": "Attendance",
+  "examReports.allCampuses": "All campuses",
+  "examReports.colCampus": "Campus"
 }

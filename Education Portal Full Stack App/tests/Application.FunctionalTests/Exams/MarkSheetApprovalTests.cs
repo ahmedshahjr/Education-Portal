@@ -299,6 +299,61 @@ public class MarkSheetApprovalTests : TestBase
         }));
     }
 
+    [Test]
+    public async Task ShouldShowTheStudentsAttendanceOverTheAcademicYearOfTheTerm()
+    {
+        var setUp = await SetUpAsync("Exam Attendance", "exam-attendance.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        // The academic year named like the term, and two registers of the course's section, one with Ali present and one absent.
+        var (schoolId, campusId, classOfferingId, sectionId, aliId) = await SeedAttendanceAsync(setUp);
+        await TestApp.AddAsync(AcademicYear.Create(schoolId, "2026-27", Today.AddDays(-30), Today.AddDays(30)));
+        var first = AttendanceRegister.Create(schoolId, campusId, sectionId, Today.AddDays(-2), null);
+        var second = AttendanceRegister.Create(schoolId, campusId, sectionId, Today.AddDays(-1), null);
+        await TestApp.AddAsync(first);
+        await TestApp.AddAsync(second);
+        await TestApp.AddAsync(AttendanceMark.Create(schoolId, first.Id, aliId, AttendanceStatus.Present, null));
+        await TestApp.AddAsync(AttendanceMark.Create(schoolId, second.Id, aliId, AttendanceStatus.Absent, null));
+
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        var results = await TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId });
+        results.Single(r => r.StudentName == "Ali Khan").AttendancePercentage.ShouldBe(50m);
+        results.Single(r => r.StudentName == "Zain Khan").AttendancePercentage.ShouldBeNull();
+    }
+
+    private static async Task<(int SchoolId, int CampusId, int ClassOfferingId, int SectionId, int AliId)> SeedAttendanceAsync(Setup setUp)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(setUp.School.Id, isMaster: false));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var course = await context.Courses.AsNoTracking().SingleAsync(c => c.PublicId == setUp.CourseId);
+        var aliId = await context.UserDetails.AsNoTracking().Where(u => u.PublicId == setUp.Ali).Select(u => u.Id).SingleAsync();
+        var section = Section.Create(setUp.School.Id, course.CampusId, course.ClassOfferingId, "A");
+        await TestApp.AddAsync(section);
+        return (setUp.School.Id, course.CampusId, course.ClassOfferingId, section.Id, aliId);
+    }
+
+    [Test]
+    public async Task ShouldListOnlyTheTermsOfTheChosenCampusAndRefuseAnUnknownOne()
+    {
+        var setUp = await SetUpAsync("Exam Campus Filter", "exam-campus-filter.localhost");
+        var termId = await CreateTermAsync(setUp);
+
+        var terms = await TestApp.SendAsync<IReadOnlyList<ExamTermDto>>(new GetExamTermsQuery { CampusId = setUp.CampusPublicId });
+        terms.Single().Id.ShouldBe(termId);
+        terms.Single().CampusName.ShouldNotBeNullOrWhiteSpace();
+
+        await Should.ThrowAsync<Ardalis.GuardClauses.NotFoundException>(() =>
+            TestApp.SendAsync<IReadOnlyList<ExamTermDto>>(new GetExamTermsQuery { CampusId = Guid.NewGuid() }));
+    }
+
     private static async Task<Setup> SetUpAsync(string name, string domain, ModuleCode[]? modules = null)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);

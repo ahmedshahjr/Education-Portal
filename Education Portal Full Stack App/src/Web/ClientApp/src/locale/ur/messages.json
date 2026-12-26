@@ -4066,5 +4066,8 @@
   "examTerms.colGrade": "گریڈ",
   "examTerms.absent": "غیر حاضر",
   "examTerms.exempt": "مستثنیٰ",
-  "examTerms.colRemarks": "ریمارکس"
+  "examTerms.colRemarks": "ریمارکس",
+  "examReports.attendance": "حاضری",
+  "examReports.allCampuses": "تمام کیمپس",
+  "examReports.colCampus": "کیمپس"
 }
