@@ -15,10 +15,6 @@ permissions:
   contents: read
   pull-requests: write
 
-concurrency:
-  group: ai-review-${{ github.event.pull_request.number }}-${{ matrix.lens }}
-  cancel-in-progress: true
-
 jobs:
   review:
     name: AI review (${{ matrix.lens }})
@@ -26,6 +22,11 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Job-level: the matrix context is not available at workflow level, which made the whole file invalid
+    # and failed every push run before any job started.
+    concurrency:
+      group: ai-review-${{ github.event.pull_request.number }}-${{ matrix.lens }}
+      cancel-in-progress: true
     strategy:
       fail-fast: false
       matrix:
