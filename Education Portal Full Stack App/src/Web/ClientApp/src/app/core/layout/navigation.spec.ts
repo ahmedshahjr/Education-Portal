@@ -142,3 +142,24 @@ describe('clubs menu item (EDP-99)', () => {
   });
 });
 
+
+describe('menu icons are distinct (EDP-97)', () => {
+  it('gives every menu item and submenu its own icon, so no two rows look the same', () => {
+    const icons: string[] = [];
+    const walk = (items: readonly { icon: string; children?: readonly { icon: string; children?: unknown }[] }[]) => {
+      for (const item of items) {
+        icons.push(item.icon);
+        if (item.children) {
+          walk(item.children as typeof items);
+        }
+      }
+    };
+    walk(APP_NAV_SECTIONS.flatMap((section) => section.items));
+
+    const counts = new Map<string, number>();
+    icons.forEach((icon) => counts.set(icon, (counts.get(icon) ?? 0) + 1));
+    const duplicates = [...counts].filter(([, count]) => count > 1).map(([icon]) => icon);
+
+    expect(duplicates, 'every menu item needs its own icon').toEqual([]);
+  });
+});
