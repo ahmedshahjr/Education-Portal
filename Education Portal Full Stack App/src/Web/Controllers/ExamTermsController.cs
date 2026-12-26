@@ -4,6 +4,8 @@ using EducationPortal.Application.Exams.Commands.CreateExamTerm;
 using EducationPortal.Application.Exams.Commands.PublishExamTerm;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetExamResults;
+using EducationPortal.Application.Exams.Queries.GetExamTermBroadsheet;
+using EducationPortal.Application.Exams.Queries.GetExamTermReportCards;
 using EducationPortal.Application.Exams.Queries.GetExamTermResultPdf;
 using EducationPortal.Application.Exams.Queries.GetExamTerms;
 using EducationPortal.Application.Exams.Queries.GetMarkSheets;
@@ -23,7 +25,9 @@ public class ExamTermsController(
     CreateExamPaperCommandHandler createExamPaper,
     PublishExamTermCommandHandler publishExamTerm,
     GetExamResultsQueryHandler getExamResults,
-    GetExamTermResultPdfQueryHandler getExamTermResultPdf) : ApiControllerBase
+    GetExamTermResultPdfQueryHandler getExamTermResultPdf,
+    GetExamTermReportCardsQueryHandler getExamTermReportCards,
+    GetExamTermBroadsheetQueryHandler getExamTermBroadsheet) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List exam terms")]
@@ -97,5 +101,29 @@ public class ExamTermsController(
         await rules.CheckAsync(query, cancellationToken);
         var (content, fileName) = await getExamTermResultPdf.Handle(query, cancellationToken);
         return File(content, "application/pdf", fileName);
+    }
+
+    [HttpGet("{termId:guid}/report-cards")]
+    [Produces("application/zip")]
+    [EndpointSummary("Download the report cards of a published exam term")]
+    [EndpointDescription("Returns one ZIP file with a PDF report card per student of a published exam term, with approved marks only. Refused until the term is published. Needs the Exams module and the Export right on the term's campus.")]
+    public async Task<IActionResult> GetExamTermReportCards(Guid termId, CancellationToken cancellationToken)
+    {
+        var query = new GetExamTermReportCardsQuery { ExamTermId = termId };
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getExamTermReportCards.Handle(query, cancellationToken);
+        return File(content, "application/zip", fileName);
+    }
+
+    [HttpGet("{termId:guid}/broadsheet")]
+    [Produces("text/csv")]
+    [EndpointSummary("Export the broadsheet of a published exam term as CSV")]
+    [EndpointDescription("Returns the class broadsheet of a published exam term as CSV: one row per student, one column per subject, the totals and the pass or fail result. Refused until the term is published. Needs the Exams module and the Export right on the term's campus.")]
+    public async Task<IActionResult> GetExamTermBroadsheet(Guid termId, CancellationToken cancellationToken)
+    {
+        var query = new GetExamTermBroadsheetQuery { ExamTermId = termId };
+        await rules.CheckAsync(query, cancellationToken);
+        var (content, fileName) = await getExamTermBroadsheet.Handle(query, cancellationToken);
+        return File(content, "text/csv", fileName);
     }
 }

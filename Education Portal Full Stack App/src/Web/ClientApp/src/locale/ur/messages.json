@@ -4098,6 +4098,8 @@
   "examReports.allCampuses": "تمام کیمپس",
   "examReports.colCampus": "کیمپس",
   "examReports.downloadPdf": "PDF ڈاؤن لوڈ کریں",
+  "examReports.downloadZip": "رپورٹ کارڈز ڈاؤن لوڈ کریں (ZIP)",
+  "examReports.exportCsv": "کلاس شیٹ برآمد کریں (CSV)",
   "examReports.allYears": "تمام سال",
   "examReports.colYear": "تعلیمی سال",
   "examReports.resultAll": "تمام طلباء",

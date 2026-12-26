@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { ExamReportsPage } from './exam-reports.page';
 
@@ -191,5 +192,60 @@ describe('ExamReportsPage', () => {
     http
       .expectOne(`/api/ExamTerms/${TERM}/results/${STUDENT}/pdf`)
       .flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { headers: { 'Content-Type': 'application/pdf' } });
+  });
+
+  it('hides the batch downloads from a user without the Export right', async () => {
+    const { fixture, http, element, page } = await render();
+    page.show();
+    fixture.detectChanges();
+    http.expectOne(`/api/ExamTerms/${TERM}/results`).flush(blob(RESULTS));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Ali Raza');
+    });
+
+    expect(element.textContent).not.toContain('Export broadsheet (CSV)');
+    expect(element.textContent).not.toContain('Download report cards (ZIP)');
+  });
+
+  it('downloads the broadsheet CSV and the report card ZIP for a user with the Export right', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: API_BASE_URL, useValue: '' },
+        { provide: RightsService, useValue: { can: () => true } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ExamReportsPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/ExamTerms').flush(
+      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: STUDENT, campusName: 'Main', paperCount: 2, approvedCount: 2 }])
+    );
+    const page = fixture.componentInstance as unknown as { form: { patchValue(v: object): void }; show(): void };
+    page.form.patchValue({ termId: TERM });
+    page.show();
+    fixture.detectChanges();
+    http.expectOne(`/api/ExamTerms/${TERM}/results`).flush(blob(RESULTS));
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Export broadsheet (CSV)');
+    });
+
+    const csv = [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Export broadsheet'))!;
+    csv.click();
+    http
+      .expectOne(`/api/ExamTerms/${TERM}/broadsheet`)
+      .flush(new Blob(['Student\r\n'], { type: 'text/csv' }), { headers: { 'Content-Type': 'text/csv' } });
+
+    const zip = [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Download report cards'))!;
+    zip.click();
+    http
+      .expectOne(`/api/ExamTerms/${TERM}/report-cards`)
+      .flush(new Blob(['PK'], { type: 'application/zip' }), { headers: { 'Content-Type': 'application/zip' } });
   });
 });

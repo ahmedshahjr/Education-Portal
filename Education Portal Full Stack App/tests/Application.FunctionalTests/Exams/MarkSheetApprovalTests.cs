@@ -14,6 +14,8 @@ using EducationPortal.Application.Exams.Commands.ReviewMarkSheet;
 using EducationPortal.Application.Exams.Commands.SubmitMarkSheet;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetExamResults;
+using EducationPortal.Application.Exams.Queries.GetExamTermBroadsheet;
+using EducationPortal.Application.Exams.Queries.GetExamTermReportCards;
 using EducationPortal.Application.Exams.Queries.GetExamTermResultPdf;
 using EducationPortal.Application.Exams.Queries.GetExamTerms;
 using EducationPortal.Application.Exams.Queries.GetMarkSheet;
@@ -30,6 +32,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using System.IO.Compression;
 using System.Text;
 
 namespace EducationPortal.Application.FunctionalTests.Exams;
@@ -538,6 +541,109 @@ public class MarkSheetApprovalTests : TestBase
             TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermResultPdfQuery { ExamTermId = termId, StudentId = setUp.Ali }));
     }
 
+    [Test]
+    public async Task ShouldPackageOneReportCardPerStudentForStaffOnlyOnceTheTermIsPublished()
+    {
+        var setUp = await SetUpAsync("Exam Batch Zip", "exam-batch-zip.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await RecordAsync(assessmentId, setUp.Sara, 35m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermReportCardsQuery { ExamTermId = termId }));
+
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermReportCardsQuery { ExamTermId = termId });
+
+        fileName.ShouldBe($"report-cards-{termId:N}.zip");
+        using var archive = new ZipArchive(new MemoryStream(content), ZipArchiveMode.Read);
+        archive.Entries.Count.ShouldBe(3);
+        foreach (var entry in archive.Entries)
+        {
+            entry.Name.ShouldEndWith(".pdf");
+            using var reader = new BinaryReader(entry.Open());
+            Encoding.ASCII.GetString(reader.ReadBytes(5)).ShouldBe("%PDF-");
+        }
+    }
+
+    [Test]
+    public async Task ShouldExportTheBroadsheetAsCsvWithTheApprovedMarksOnly()
+    {
+        var setUp = await SetUpAsync("Exam Broadsheet", "exam-broadsheet.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await RecordAsync(assessmentId, setUp.Sara, 35m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId });
+
+        fileName.ShouldBe($"broadsheet-{termId:N}.csv");
+        var text = Encoding.UTF8.GetString(content).TrimStart('\uFEFF');
+        var lines = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        lines[0].ShouldBe("Student,Math,Total,Maximum,Percentage,Attendance %,Result");
+        lines.ShouldContain("Ali Khan,80,80,100,80,,Passed");
+        lines.ShouldContain("Sara Khan,35,35,100,35,,Not passed");
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheBatchExportsUntilTheTermIsPublished()
+    {
+        var setUp = await SetUpAsync("Exam Batch Unpublished", "exam-batch-unpublished.localhost");
+        var termId = await CreateTermAsync(setUp);
+
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId }));
+    }
+
+    [Test]
+    public async Task ShouldNotExportAnotherSchoolsBatch()
+    {
+        var mine = await SetUpAsync("Exam Batch Mine", "exam-batch-mine.localhost");
+        var theirs = await SetUpAsync("Exam Batch Theirs", "exam-batch-theirs.localhost");
+        var theirTerm = await CreateTermAsync(theirs);
+
+        AsSubmitter(mine);
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermReportCardsQuery { ExamTermId = theirTerm }));
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = theirTerm }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheBatchExportsWithoutTheExportRightOrTheTermsCampus()
+    {
+        var setUp = await SetUpAsync("Exam Batch Denied", "exam-batch-denied.localhost");
+        var termId = await CreateTermAsync(setUp);
+
+        await SignInWithExamsRightAsync(setUp, canExport: false, assignCampus: true);
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermReportCardsQuery { ExamTermId = termId }));
+
+        await SignInWithExamsRightAsync(setUp, canExport: true, assignCampus: false);
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheBatchExportsWhenTheExamsModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Exam Batch No Module", "exam-batch-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = Guid.NewGuid() }));
+        refused.ModuleCode.ShouldBe(ModuleCode.Exams);
+    }
+
     /// <summary>Signs in a staff account whose role gives View on the Exams module, with Export only when asked, and the campus only when asked.</summary>
     private static async Task SignInWithExamsRightAsync(Setup setUp, bool canExport, bool assignCampus)
     {
@@ -549,7 +655,7 @@ public class MarkSheetApprovalTests : TestBase
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
-            var role = SchoolRole.Create(setUp.School.Id, "Exams reader");
+            var role = SchoolRole.Create(setUp.School.Id, $"Exams reader {Guid.NewGuid():N}");
             context.SchoolRoles.Add(role);
             await context.SaveChangesAsync();
 
