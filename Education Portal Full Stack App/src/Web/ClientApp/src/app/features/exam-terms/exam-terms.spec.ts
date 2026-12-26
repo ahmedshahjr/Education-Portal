@@ -39,6 +39,39 @@ async function until(fixture: { detectChanges(): void }, element: HTMLElement, t
   });
 }
 
+/** Renders the mark sheet with the given roster rows, and waits until the first student shows. */
+async function renderSheet(rows: unknown[], studentName: string) {
+  configure(TERM);
+  const fixture = TestBed.createComponent(MarkSheetPage);
+  const http = TestBed.inject(HttpTestingController);
+  fixture.detectChanges();
+  http.expectOne(`/api/MarkSheets/${PAPER}`).flush(
+    blob({
+      paperId: PAPER,
+      assessmentId: COURSE,
+      courseName: 'Mathematics',
+      paperDate: '2026-12-10',
+      maximumMarks: 100,
+      passingMarks: 40,
+      status: 'Draft',
+      editable: true,
+      classAverage: null,
+      passPercentage: null,
+      rows,
+    })
+  );
+  const element = fixture.nativeElement as HTMLElement;
+  await until(fixture, element, studentName);
+  return { fixture, element, http };
+}
+
+/** The sheet is read again after a save; the answer is an empty roster, enough for the page to refresh. */
+function answerSheetReread(http: HttpTestingController) {
+  http.match((r) => r.url === `/api/MarkSheets/${PAPER}`).forEach((r) =>
+    r.flush(blob({ paperId: PAPER, assessmentId: COURSE, courseName: 'Mathematics', paperDate: '2026-12-10', maximumMarks: 100, passingMarks: 40, status: 'Draft', editable: true, classAverage: null, passPercentage: null, rows: [] }))
+  );
+}
+
 function typeInto(element: HTMLElement, selector: string, value: string) {
   const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;
   input.value = value;
@@ -188,32 +221,14 @@ describe('MarkSheetPage roster entry', () => {
   const STUDENT_A = '0190f3a0-0000-7000-8000-000000000201';
   const STUDENT_B = '0190f3a0-0000-7000-8000-000000000202';
 
-  async function renderEditable() {
-    configure(TERM);
-    const fixture = TestBed.createComponent(MarkSheetPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    http.expectOne(`/api/MarkSheets/${PAPER}`).flush(
-      blob({
-        paperId: PAPER,
-        assessmentId: COURSE,
-        courseName: 'Mathematics',
-        paperDate: '2026-12-10',
-        maximumMarks: 100,
-        passingMarks: 40,
-        status: 'Draft',
-        editable: true,
-        classAverage: null,
-        passPercentage: null,
-        rows: [
-          { studentId: STUDENT_A, studentName: 'Sara Khan', obtainedMarks: 35, passed: false },
-          { studentId: STUDENT_B, studentName: 'Omar Ali', obtainedMarks: null, passed: false },
-        ],
-      })
+  function renderEditable() {
+    return renderSheet(
+      [
+        { studentId: STUDENT_A, studentName: 'Sara Khan', obtainedMarks: 35, passed: false },
+        { studentId: STUDENT_B, studentName: 'Omar Ali', obtainedMarks: null, passed: false },
+      ],
+      'Sara Khan'
     );
-    const element = fixture.nativeElement as HTMLElement;
-    await until(fixture, element, 'Sara Khan');
-    return { fixture, element, http };
   }
 
   function markBox(element: HTMLElement, studentName: string): HTMLInputElement {
@@ -254,7 +269,7 @@ describe('MarkSheetPage roster entry', () => {
     expect(request.request.method).toBe('PUT');
     expect(JSON.parse(request.request.body as string)).toEqual({ value: 64 });
     request.flush(null);
-    http.match((r) => r.url === `/api/MarkSheets/${PAPER}`).forEach((r) => r.flush(blob({ paperId: PAPER, assessmentId: COURSE, courseName: 'Mathematics', paperDate: '2026-12-10', maximumMarks: 100, passingMarks: 40, status: 'Draft', editable: true, classAverage: 64, passPercentage: 100, rows: [] })));
+    answerSheetReread(http);
   });
 });
 
@@ -262,43 +277,24 @@ describe('MarkSheetPage remarks, columns and absent or exempt', () => {
   const STUDENT_A = '0190f3a0-0000-7000-8000-000000000201';
   const STUDENT_B = '0190f3a0-0000-7000-8000-000000000202';
 
-  async function renderEditable() {
-    configure(TERM);
-    const fixture = TestBed.createComponent(MarkSheetPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    http.expectOne(`/api/MarkSheets/${PAPER}`).flush(
-      blob({
-        paperId: PAPER,
-        assessmentId: COURSE,
-        courseName: 'Mathematics',
-        paperDate: '2026-12-10',
-        maximumMarks: 100,
-        passingMarks: 40,
-        status: 'Draft',
-        editable: true,
-        classAverage: null,
-        passPercentage: null,
-        rows: [
-          {
-            studentId: STUDENT_A,
-            studentName: 'Sara Khan',
-            rollNumber: '12',
-            admissionNumber: 'ADM-0012',
-            obtainedMarks: 35,
-            grade: 'F',
-            passed: false,
-            isAbsent: false,
-            isExempt: false,
-            remarks: 'Needs practice',
-          },
-          { studentId: STUDENT_B, studentName: 'Omar Ali', rollNumber: '13', obtainedMarks: null, passed: false, isAbsent: false, isExempt: false },
-        ],
-      })
-    );
-    const element = fixture.nativeElement as HTMLElement;
-    await until(fixture, element, 'Sara Khan');
-    return { fixture, element, http };
+  const ROWS = [
+    {
+      studentId: STUDENT_A,
+      studentName: 'Sara Khan',
+      rollNumber: '12',
+      admissionNumber: 'ADM-0012',
+      obtainedMarks: 35,
+      grade: 'F',
+      passed: false,
+      isAbsent: false,
+      isExempt: false,
+      remarks: 'Needs practice',
+    },
+    { studentId: STUDENT_B, studentName: 'Omar Ali', rollNumber: '13', obtainedMarks: null, passed: false, isAbsent: false, isExempt: false },
+  ];
+
+  function renderEditable() {
+    return renderSheet(ROWS, 'Sara Khan');
   }
 
   function saveButton(element: HTMLElement): HTMLButtonElement {
@@ -333,7 +329,7 @@ describe('MarkSheetPage remarks, columns and absent or exempt', () => {
     const request = http.expectOne(`/api/Scores/${COURSE}/students/${STUDENT_B}`);
     expect(JSON.parse(request.request.body as string)).toEqual({ value: 64, remarks: 'Good effort' });
     request.flush(null);
-    http.match((r) => r.url === `/api/MarkSheets/${PAPER}`).forEach((r) => r.flush(blob({ paperId: PAPER, assessmentId: COURSE, courseName: 'Mathematics', paperDate: '2026-12-10', maximumMarks: 100, passingMarks: 40, status: 'Draft', editable: true, classAverage: null, passPercentage: null, rows: [] })));
+    answerSheetReread(http);
   });
 
   it('disables the mark box of an absent student and saves the absent flag with no mark', async () => {
@@ -350,7 +346,7 @@ describe('MarkSheetPage remarks, columns and absent or exempt', () => {
     const request = http.expectOne(`/api/Scores/${COURSE}/students/${STUDENT_A}`);
     expect(JSON.parse(request.request.body as string)).toEqual({ value: 0, absent: true });
     request.flush(null);
-    http.match((r) => r.url === `/api/MarkSheets/${PAPER}`).forEach((r) => r.flush(blob({ paperId: PAPER, assessmentId: COURSE, courseName: 'Mathematics', paperDate: '2026-12-10', maximumMarks: 100, passingMarks: 40, status: 'Draft', editable: true, classAverage: null, passPercentage: null, rows: [] })));
+    answerSheetReread(http);
   });
 
   it('sends an exempt flag with no mark', async () => {
@@ -361,10 +357,11 @@ describe('MarkSheetPage remarks, columns and absent or exempt', () => {
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     saveButton(element).click();
+
     const request = http.expectOne(`/api/Scores/${COURSE}/students/${STUDENT_A}`);
     expect(JSON.parse(request.request.body as string)).toEqual({ value: 0, exempt: true });
     request.flush(null);
-    http.match((r) => r.url === `/api/MarkSheets/${PAPER}`).forEach((r) => r.flush(blob({ paperId: PAPER, assessmentId: COURSE, courseName: 'Mathematics', paperDate: '2026-12-10', maximumMarks: 100, passingMarks: 40, status: 'Draft', editable: true, classAverage: null, passPercentage: null, rows: [] })));
+    answerSheetReread(http);
   });
 });
 
