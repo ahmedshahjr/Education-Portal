@@ -43,6 +43,17 @@ public static class DatabaseStartupExtensions
     }
 
     /// <summary>
+    /// Seeds the country packs and binds unbound schools to them (<see cref="CountryPackSeeder"/>). Runs on every start-up
+    /// in every environment; safe to run again. The schema must already exist.
+    /// </summary>
+    public static async Task SeedCountryPacksAsync(this WebApplication app)
+    {
+        using var scope = app.Services.CreateScope();
+
+        await scope.ServiceProvider.GetRequiredService<CountryPackSeeder>().SeedAsync();
+    }
+
+    /// <summary>
     /// Imports the built-in countries, states and cities (<see cref="LocationDataImporter"/>). Runs on every start-up outside
     /// Development; safe to run again. The schema must already exist.
     /// </summary>
