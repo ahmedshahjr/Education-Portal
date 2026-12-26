@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { forkJoin, Observable } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -20,10 +20,12 @@ import {
   MarkSheetRowDto,
   MarkSheetsClient,
   MarkSheetStatus,
+  RecordScoreCommand,
   ReturnMarkSheetCommand,
+  ScoresClient,
   SubmitMarkSheetCommand,
 } from '../../web-api-client';
-import { canReview, canSubmit, markSheetStatusKey, RETURN_REMARKS_MAX_LENGTH } from './exam-terms.logic';
+import { canReview, canSubmit, markSheetStatusKey, parseMarkDraft, RETURN_REMARKS_MAX_LENGTH } from './exam-terms.logic';
 
 /**
  * One paper's mark sheet (EDP-36): the roster with each student's marks as entered in the course, the class average and pass
@@ -50,6 +52,7 @@ import { canReview, canSubmit, markSheetStatusKey, RETURN_REMARKS_MAX_LENGTH } f
 export class MarkSheetPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly client = inject(MarkSheetsClient);
+  private readonly scores = inject(ScoresClient);
   private readonly toast = inject(ToastService);
   protected readonly rights = inject(RightsService);
 
@@ -65,6 +68,9 @@ export class MarkSheetPage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
   protected readonly returning = signal(false);
+  /** The marks typed into the roster, by student id; a student not in the map keeps the saved mark (EDP-10). */
+  protected readonly drafts = signal<Readonly<Record<string, string>>>({});
+  protected readonly savingMarks = signal(false);
 
   protected readonly canSubmitSheet = computed(() => {
     const current = this.sheet();
@@ -101,6 +107,66 @@ export class MarkSheetPage implements OnInit {
       valueFn: (r) => (r.obtainedMarks == null ? '' : r.passed ? $localize`:@@examTerms.passed:Passed` : $localize`:@@examTerms.failed:Failed`),
     },
   ];
+
+  /** The text shown in a student's mark box: what was typed, else the saved mark. */
+  protected draftOf(row: MarkSheetRowDto): string {
+    return this.drafts()[row.studentId] ?? (row.obtainedMarks == null ? '' : String(row.obtainedMarks));
+  }
+
+  protected setDraft(row: MarkSheetRowDto, text: string): void {
+    this.drafts.update((current) => ({ ...current, [row.studentId]: text }));
+  }
+
+  /** The marks that differ from the saved ones; a blank box is not a change, so a mark cannot be cleared here. */
+  protected changedMarks(current: MarkSheetDetailDto): { row: MarkSheetRowDto; value: number }[] {
+    const changes: { row: MarkSheetRowDto; value: number }[] = [];
+    for (const row of current.rows) {
+      const typed = this.drafts()[row.studentId];
+      if (typed === undefined) {
+        continue;
+      }
+      const value = parseMarkDraft(typed, current.maximumMarks);
+      if (value !== null && value !== row.obtainedMarks) {
+        changes.push({ row, value });
+      }
+    }
+    return changes;
+  }
+
+  /** True when every typed mark is valid and at least one differs from the saved mark. */
+  protected canSaveMarks(current: MarkSheetDetailDto): boolean {
+    const noInvalidMark = current.rows.every((row) => !this.isInvalidDraft(row, current.maximumMarks));
+    return noInvalidMark && this.changedMarks(current).length > 0 && !this.busy() && !this.savingMarks();
+  }
+
+  protected isInvalidDraft(row: MarkSheetRowDto, maximum: number): boolean {
+    const typed = this.drafts()[row.studentId];
+    return typed !== undefined && typed.trim() !== '' && parseMarkDraft(typed, maximum) === null;
+  }
+
+  protected saveMarks(): void {
+    const current = this.sheet();
+    if (current === null || !this.canSaveMarks(current)) {
+      return;
+    }
+    const changes = this.changedMarks(current);
+    this.savingMarks.set(true);
+    this.errors.set([]);
+    forkJoin(
+      changes.map(({ row, value }) => this.scores.recordScore(current.assessmentId, row.studentId, new RecordScoreCommand({ value })))
+    ).subscribe({
+      next: () => {
+        this.savingMarks.set(false);
+        this.drafts.set({});
+        this.toast.success($localize`:@@examTerms.marksSaved:Marks saved.`);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.savingMarks.set(false);
+        this.errors.set(problemMessages(error));
+      },
+    });
+  }
 
   ngOnInit(): void {
     this.load();

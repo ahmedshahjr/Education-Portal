@@ -53,7 +53,55 @@
 
       <p i18n="@@examTerms.sheetAverage">Class average {{ current.classAverage ?? '–' }}, pass rate {{ current.passPercentage ?? '–' }}%.</p>
 
-      <app-data-table [data]="current.rows" [columns]="columns" [searchable]="false" [paginated]="false" />
+      @if (current.editable) {
+        <div class="mm-ac__form">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" i18n="@@examTerms.colStudent">Student</th>
+                <th scope="col" i18n="@@examTerms.colObtained">Marks obtained</th>
+                <th scope="col" i18n="@@examTerms.colResult">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of current.rows; track row.studentId) {
+                <tr>
+                  <td>{{ row.studentName }}</td>
+                  <td>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      [attr.max]="current.maximumMarks"
+                      [attr.aria-label]="row.studentName"
+                      [attr.aria-invalid]="isInvalidDraft(row, current.maximumMarks)"
+                      [value]="draftOf(row)"
+                      (input)="setDraft(row, $any($event.target).value)"
+                    />
+                    @if (isInvalidDraft(row, current.maximumMarks)) {
+                      <span class="mm-ac__error" role="alert" i18n="@@examTerms.markOutOfRange">Enter a mark from 0 to {{ current.maximumMarks }}.</span>
+                    }
+                  </td>
+                  <td>
+                    @if (row.obtainedMarks != null) {
+                      @if (row.passed) {
+                        <span i18n="@@examTerms.passed">Passed</span>
+                      } @else {
+                        <span i18n="@@examTerms.failed">Failed</span>
+                      }
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="mm-ac__actions">
+            <button mat-flat-button type="button" [disabled]="!canSaveMarks(current)" (click)="saveMarks()" i18n="@@examTerms.saveMarks">Save marks</button>
+          </div>
+        </div>
+      } @else {
+        <app-data-table [data]="current.rows" [columns]="columns" [searchable]="false" [paginated]="false" />
+      }
     </mat-card-content>
   </mat-card>
 }

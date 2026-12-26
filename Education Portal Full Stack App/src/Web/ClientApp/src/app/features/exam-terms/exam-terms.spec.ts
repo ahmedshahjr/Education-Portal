@@ -184,6 +184,80 @@ describe('MarkSheetPage', () => {
   });
 });
 
+describe('MarkSheetPage roster entry', () => {
+  const STUDENT_A = '0190f3a0-0000-7000-8000-000000000201';
+  const STUDENT_B = '0190f3a0-0000-7000-8000-000000000202';
+
+  async function renderEditable() {
+    configure(TERM);
+    const fixture = TestBed.createComponent(MarkSheetPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne(`/api/MarkSheets/${PAPER}`).flush(
+      blob({
+        paperId: PAPER,
+        assessmentId: COURSE,
+        courseName: 'Mathematics',
+        paperDate: '2026-12-10',
+        maximumMarks: 100,
+        passingMarks: 40,
+        status: 'Draft',
+        editable: true,
+        classAverage: null,
+        passPercentage: null,
+        rows: [
+          { studentId: STUDENT_A, studentName: 'Sara Khan', obtainedMarks: 35, passed: false },
+          { studentId: STUDENT_B, studentName: 'Omar Ali', obtainedMarks: null, passed: false },
+        ],
+      })
+    );
+    const element = fixture.nativeElement as HTMLElement;
+    await until(fixture, element, 'Sara Khan');
+    return { fixture, element, http };
+  }
+
+  function markBox(element: HTMLElement, studentName: string): HTMLInputElement {
+    return element.querySelector<HTMLInputElement>(`input[aria-label="${studentName}"]`)!;
+  }
+
+  function saveButton(element: HTMLElement): HTMLButtonElement {
+    return [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Save marks'))!;
+  }
+
+  it('shows a mark box per student with the saved mark, and no save until a mark changes', async () => {
+    const { element } = await renderEditable();
+
+    expect(markBox(element, 'Sara Khan').value).toBe('35');
+    expect(markBox(element, 'Omar Ali').value).toBe('');
+    expect(saveButton(element).disabled).toBe(true);
+  });
+
+  it('refuses a mark above the maximum before any request is sent', async () => {
+    const { fixture, element, http } = await renderEditable();
+
+    typeInto(element, `input[aria-label="Sara Khan"]`, '120');
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Enter a mark from 0 to 100.');
+    expect(saveButton(element).disabled).toBe(true);
+    http.expectNone((r) => r.method === 'PUT');
+  });
+
+  it('sends each changed mark to the score endpoint and then reads the sheet again', async () => {
+    const { fixture, element, http } = await renderEditable();
+
+    typeInto(element, `input[aria-label="Omar Ali"]`, '64');
+    fixture.detectChanges();
+    saveButton(element).click();
+
+    const request = http.expectOne(`/api/Scores/${COURSE}/students/${STUDENT_B}`);
+    expect(request.request.method).toBe('PUT');
+    expect(JSON.parse(request.request.body as string)).toEqual({ value: 64 });
+    request.flush(null);
+    http.match((r) => r.url === `/api/MarkSheets/${PAPER}`).forEach((r) => r.flush(blob({ paperId: PAPER, assessmentId: COURSE, courseName: 'Mathematics', paperDate: '2026-12-10', maximumMarks: 100, passingMarks: 40, status: 'Draft', editable: true, classAverage: 64, passPercentage: 100, rows: [] })));
+  });
+});
+
 describe('ExamResultsPage', () => {
   it('lists each student with the subjects not passed and the total', async () => {
     configure(TERM);
