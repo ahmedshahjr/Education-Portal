@@ -24,6 +24,7 @@ import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.log
 import { saveDownload } from '../../shared/files/save-file';
 import {
   ChangeStudentStatusCommand,
+  ClassLevel,
   EnrolmentStatus,
   Gender,
   StudentDirectoryItemDto,
@@ -34,8 +35,11 @@ import {
   StudentLeavingClient,
   StudentProfileDto,
   StudentsClient,
+  SectionListItemDto,
+  SectionsClient,
   StudentStatus,
 } from '../../web-api-client';
+import { CLASS_LEVELS, classLevelLabel } from '../school-page/school-page.labels';
 
 /** The longest reason of a status change the server accepts (StudentStatusChange.ReasonMaxLength), repeated here for the form. */
 export const STATUS_REASON_MAX_LENGTH = 500;
@@ -95,7 +99,14 @@ export class StudentDirectoryPage {
     status: [''],
     gender: [''],
     academicYear: [''],
+    grade: [''],
+    section: [''],
   });
+  protected readonly gradeOptions: readonly ClassLevel[] = CLASS_LEVELS;
+  protected readonly gradeLabel = classLevelLabel;
+  /** The sections of the school, for the section filter (EDP-30). */
+  protected readonly sections = signal<readonly SectionListItemDto[]>([]);
+  private readonly sectionsClient = inject(SectionsClient);
   protected readonly statusOptions: readonly StudentStatus[] = [
     StudentStatus.Active,
     StudentStatus.Suspended,
@@ -224,6 +235,10 @@ export class StudentDirectoryPage {
     if (requested) {
       this.campusScope.select(requested);
     }
+    this.sectionsClient.getSections().subscribe({
+      next: (list) => this.sections.set(list),
+      error: () => this.sections.set([]),
+    });
     // Reload whenever the staff member picks another campus; the server still checks the campus on every request.
     effect(() => {
       const campusId = this.campusScope.selectedId();
@@ -246,6 +261,8 @@ export class StudentDirectoryPage {
         (f.status as StudentStatus) || undefined,
         (f.gender as Gender) || undefined,
         f.academicYear.trim() || undefined,
+        (f.grade as ClassLevel) || undefined,
+        f.section || undefined,
       )
       .subscribe({
       next: (list) => this.students.set(list),
@@ -284,6 +301,8 @@ export class StudentDirectoryPage {
         (f.status as StudentStatus) || undefined,
         (f.gender as Gender) || undefined,
         f.academicYear.trim() || undefined,
+        (f.grade as ClassLevel) || undefined,
+        f.section || undefined,
       ),
       'students.csv',
       (err) => this.toast.error(err),
@@ -316,6 +335,8 @@ export class StudentDirectoryPage {
         return $localize`:@@students.enrolmentCompleted:Moved on`;
       case EnrolmentStatus.Graduated:
         return $localize`:@@students.enrolmentGraduated:Graduated`;
+      case EnrolmentStatus.Transferred:
+        return $localize`:@@students.enrolmentTransferred:Transferred`;
     }
   }
 
