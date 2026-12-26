@@ -4065,5 +4065,10 @@
   "myDay.filter.day": "Day",
   "examReports.pending": "Pending",
   "examReports.absent": "Absent",
-  "examReports.exempt": "Exempt"
+  "examReports.exempt": "Exempt",
+  "examTerms.colRoll": "Roll #",
+  "examTerms.colAdmission": "Admission #",
+  "examTerms.colGrade": "Grade",
+  "examTerms.absent": "Absent",
+  "examTerms.exempt": "Exempt"
 }

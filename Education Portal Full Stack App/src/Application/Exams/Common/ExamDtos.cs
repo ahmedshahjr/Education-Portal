@@ -17,8 +17,20 @@ public sealed record MarkSheetSummaryDto(
     MarkSheetStatus Status,
     string? ReturnRemarks);
 
-/// <summary>One student's row on a mark sheet: the obtained marks, or null while none is entered.</summary>
-public sealed record MarkSheetRowDto(Guid StudentId, string StudentName, decimal? ObtainedMarks, bool Passed);
+/// <summary>
+/// One student's row on a mark sheet: the obtained marks (null while none is entered, and for an exempt student), whether it passed,
+/// the roll and admission numbers, the grade the term's scale gives the marks (null when there is none), and the absent and exempt flags.
+/// </summary>
+public sealed record MarkSheetRowDto(
+    Guid StudentId,
+    string StudentName,
+    decimal? ObtainedMarks,
+    bool Passed,
+    string? RollNumber,
+    string? AdmissionNumber,
+    string? Grade,
+    bool IsAbsent,
+    bool IsExempt);
 
 /// <summary>
 /// A mark sheet with its roster, for the teacher's entry grid and the principal's review. The average and pass percentage cover

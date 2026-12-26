@@ -58,15 +58,20 @@
           <table>
             <thead>
               <tr>
+                <th scope="col" i18n="@@examTerms.colRoll">Roll #</th>
                 <th scope="col" i18n="@@examTerms.colStudent">Student</th>
+                <th scope="col" i18n="@@examTerms.colAdmission">Admission #</th>
                 <th scope="col" i18n="@@examTerms.colObtained">Marks obtained</th>
+                <th scope="col" i18n="@@examTerms.colGrade">Grade</th>
                 <th scope="col" i18n="@@examTerms.colResult">Result</th>
               </tr>
             </thead>
             <tbody>
               @for (row of current.rows; track row.studentId) {
                 <tr>
+                  <td>{{ row.rollNumber ?? '' }}</td>
                   <td>{{ row.studentName }}</td>
+                  <td>{{ row.admissionNumber ?? '' }}</td>
                   <td>
                     <input
                       type="number"
@@ -82,15 +87,8 @@
                       <span class="mm-ac__error" role="alert" i18n="@@examTerms.markOutOfRange">Enter a mark from 0 to {{ current.maximumMarks }}.</span>
                     }
                   </td>
-                  <td>
-                    @if (row.obtainedMarks != null) {
-                      @if (row.passed) {
-                        <span i18n="@@examTerms.passed">Passed</span>
-                      } @else {
-                        <span i18n="@@examTerms.failed">Failed</span>
-                      }
-                    }
-                  </td>
+                  <td>{{ row.grade ?? '' }}</td>
+                  <td>{{ resultLabel(row) }}</td>
                 </tr>
               }
             </tbody>

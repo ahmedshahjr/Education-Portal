@@ -245,6 +245,33 @@ public class MarkSheetApprovalTests : TestBase
         }));
     }
 
+    [Test]
+    public async Task ShouldShowTheGradeAndLeaveAnExemptStudentOutOfTheAverage()
+    {
+        var setUp = await SetUpAsync("Exam Grade Row", "exam-grade-row.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 0m, Absent = true });
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Sara, Value = 0m, Exempt = true });
+        await RecordAsync(assessmentId, setUp.Zain, 50m);
+
+        var sheet = await DetailAsync(paperId);
+
+        var ali = sheet.Rows.Single(r => r.StudentId == setUp.Ali);
+        ali.IsAbsent.ShouldBeTrue();
+        ali.Grade.ShouldBe("F");
+        var sara = sheet.Rows.Single(r => r.StudentId == setUp.Sara);
+        sara.IsExempt.ShouldBeTrue();
+        sara.ObtainedMarks.ShouldBeNull();
+        sara.Grade.ShouldBeNull();
+        var zain = sheet.Rows.Single(r => r.StudentId == setUp.Zain);
+        zain.Grade.ShouldBe("A");
+        // Average of Ali (absent, zero) and Zain (50); Sara is exempt and left out.
+        sheet.ClassAverage.ShouldBe(25m);
+    }
+
     private static async Task<Setup> SetUpAsync(string name, string domain, ModuleCode[]? modules = null)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);

@@ -4049,5 +4049,10 @@
   "myDay.filter.day": "اليوم",
   "examReports.pending": "قيد الانتظار",
   "examReports.absent": "غائب",
-  "examReports.exempt": "معفى"
+  "examReports.exempt": "معفى",
+  "examTerms.colRoll": "رقم الدرج",
+  "examTerms.colAdmission": "رقم القبول",
+  "examTerms.colGrade": "التقدير",
+  "examTerms.absent": "غائب",
+  "examTerms.exempt": "معفى"
 }

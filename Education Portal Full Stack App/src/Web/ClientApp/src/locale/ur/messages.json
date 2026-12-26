@@ -4049,5 +4049,10 @@
   "myDay.filter.day": "دن",
   "examReports.pending": "زیرِ التوا",
   "examReports.absent": "غیر حاضر",
-  "examReports.exempt": "مستثنیٰ"
+  "examReports.exempt": "مستثنیٰ",
+  "examTerms.colRoll": "رول نمبر",
+  "examTerms.colAdmission": "داخلہ نمبر",
+  "examTerms.colGrade": "گریڈ",
+  "examTerms.absent": "غیر حاضر",
+  "examTerms.exempt": "مستثنیٰ"
 }

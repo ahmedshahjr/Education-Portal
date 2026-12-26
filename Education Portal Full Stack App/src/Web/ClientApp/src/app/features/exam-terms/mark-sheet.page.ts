@@ -99,14 +99,31 @@ export class MarkSheetPage implements OnInit {
   };
 
   protected readonly columns: DataTableColumn<MarkSheetRowDto>[] = [
+    { key: 'roll', header: $localize`:@@examTerms.colRoll:Roll #`, valueFn: (r) => r.rollNumber ?? '' },
     { key: 'student', header: $localize`:@@examTerms.colStudent:Student`, valueFn: (r) => r.studentName },
+    { key: 'admission', header: $localize`:@@examTerms.colAdmission:Admission #`, valueFn: (r) => r.admissionNumber ?? '' },
     { key: 'marks', header: $localize`:@@examTerms.colObtained:Marks obtained`, valueFn: (r) => r.obtainedMarks ?? '' },
+    { key: 'grade', header: $localize`:@@examTerms.colGrade:Grade`, valueFn: (r) => r.grade ?? '' },
     {
       key: 'result',
       header: $localize`:@@examTerms.colResult:Result`,
-      valueFn: (r) => (r.obtainedMarks == null ? '' : r.passed ? $localize`:@@examTerms.passed:Passed` : $localize`:@@examTerms.failed:Failed`),
+      valueFn: (r) => this.resultLabel(r),
     },
   ];
+
+  /** The result shown for a row: exempt or absent first, then pass or fail once a mark is entered, else nothing. */
+  protected resultLabel(row: MarkSheetRowDto): string {
+    if (row.isExempt) {
+      return $localize`:@@examTerms.exempt:Exempt`;
+    }
+    if (row.isAbsent) {
+      return $localize`:@@examTerms.absent:Absent`;
+    }
+    if (row.obtainedMarks == null) {
+      return '';
+    }
+    return row.passed ? $localize`:@@examTerms.passed:Passed` : $localize`:@@examTerms.failed:Failed`;
+  }
 
   /** The text shown in a student's mark box: what was typed, else the saved mark. */
   protected draftOf(row: MarkSheetRowDto): string {
