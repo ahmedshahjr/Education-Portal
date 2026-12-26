@@ -40,3 +40,17 @@ export function markSheetStatusKey(status: MarkSheetStatus): 'draft' | 'submitte
       return 'approved';
   }
 }
+
+/**
+ * A mark typed into the roster, or null when it is not a number from 0 to the paper's maximum. The server refuses the same
+ * values (EDP-36, the score range), so the grid shows them before any request is sent.
+ */
+export function parseMarkDraft(draft: string, maximum: number): number | null {
+  const text = draft.trim();
+  if (text === '') {
+    return null;
+  }
+  const value = Number(text);
+  return Number.isFinite(value) && value >= 0 && value <= maximum ? value : null;
+}
+
