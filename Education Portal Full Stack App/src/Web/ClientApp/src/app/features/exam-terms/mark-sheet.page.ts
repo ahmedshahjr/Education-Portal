@@ -25,7 +25,15 @@ import {
   ScoresClient,
   SubmitMarkSheetCommand,
 } from '../../web-api-client';
-import { canReview, canSubmit, markSheetStatusKey, parseMarkDraft, RETURN_REMARKS_MAX_LENGTH } from './exam-terms.logic';
+import { canReview, canSubmit, markSheetStatusKey, PaperFlag, parseMarkDraft, RETURN_REMARKS_MAX_LENGTH, savedFlagOf } from './exam-terms.logic';
+
+/** One roster row that will be saved: its mark, its flag and the remarks typed (when any). */
+interface RosterChange {
+  row: MarkSheetRowDto;
+  value: number;
+  flag: PaperFlag;
+  remarks: string | undefined;
+}
 
 /**
  * One paper's mark sheet (EDP-36): the roster with each student's marks as entered in the course, the class average and pass
@@ -72,6 +80,8 @@ export class MarkSheetPage implements OnInit {
   protected readonly drafts = signal<Readonly<Record<string, string>>>({});
   /** Remarks typed per student (EDP-10). A remark is saved with the student's mark, so a row needs a mark to save a remark. */
   protected readonly remarkDrafts = signal<Readonly<Record<string, string>>>({});
+  /** The absent or exempt choice typed per student (EDP-10). A student not in the map keeps the saved flag. */
+  protected readonly flagDrafts = signal<Readonly<Record<string, PaperFlag>>>({});
   protected readonly savingMarks = signal(false);
 
   protected readonly canSubmitSheet = computed(() => {
@@ -137,6 +147,21 @@ export class MarkSheetPage implements OnInit {
     this.drafts.update((current) => ({ ...current, [row.studentId]: text }));
   }
 
+  /** The flag shown for a row: the choice typed, else the saved one. */
+  protected flagOf(row: MarkSheetRowDto): PaperFlag {
+    return this.flagDrafts()[row.studentId] ?? savedFlagOf(row);
+  }
+
+  protected setFlag(row: MarkSheetRowDto, flag: string): void {
+    this.flagDrafts.update((current) => ({ ...current, [row.studentId]: flag as PaperFlag }));
+  }
+
+  /** True when a row was absent or exempt and is set back to a mark without one typed: the server needs the mark first. */
+  protected needsMarkToClearFlag(row: MarkSheetRowDto): boolean {
+    const typed = this.drafts()[row.studentId];
+    return this.flagOf(row) === 'none' && savedFlagOf(row) !== 'none' && (typed === undefined || typed.trim() === '');
+  }
+
   protected remarkOf(row: MarkSheetRowDto): string {
     return this.remarkDrafts()[row.studentId] ?? row.remarks ?? '';
   }
@@ -146,36 +171,53 @@ export class MarkSheetPage implements OnInit {
   }
 
   /**
-   * The rows whose mark or remark differs from the saved ones. A blank mark box is not a change, so a mark cannot be cleared here.
-   * A remark needs a mark on the row; a blank remark clears the saved one.
+   * The rows whose mark, flag or remark differs from the saved ones. A blank mark box is not a change, so a mark cannot be cleared
+   * here. An absent or exempt row is saved with its flag and no mark. A remark needs a row; a blank remark clears the saved one.
    */
-  protected changedMarks(current: MarkSheetDetailDto): { row: MarkSheetRowDto; value: number; remarks: string | undefined }[] {
-    const changes: { row: MarkSheetRowDto; value: number; remarks: string | undefined }[] = [];
+  protected changedMarks(current: MarkSheetDetailDto): RosterChange[] {
+    const changes: RosterChange[] = [];
     for (const row of current.rows) {
+      const flag = this.flagOf(row);
+      const flagChanged = flag !== savedFlagOf(row);
       const typed = this.drafts()[row.studentId];
       const remarkTyped = this.remarkDrafts()[row.studentId];
+      const remarkChanged = remarkTyped !== undefined && (remarkTyped.trim() || null) !== (row.remarks ?? null);
+      if (flag !== 'none') {
+        if (flagChanged || remarkChanged) {
+          changes.push({ row, value: 0, flag, remarks: remarkTyped });
+        }
+        continue;
+      }
       const value = typed === undefined ? row.obtainedMarks : parseMarkDraft(typed, current.maximumMarks);
       if (value == null) {
         continue;
       }
       const markChanged = typed !== undefined && value !== row.obtainedMarks;
-      const remarkChanged = remarkTyped !== undefined && (remarkTyped.trim() || null) !== (row.remarks ?? null);
-      if (markChanged || remarkChanged) {
-        changes.push({ row, value, remarks: remarkTyped });
+      if (markChanged || flagChanged || remarkChanged) {
+        changes.push({ row, value, flag, remarks: remarkTyped });
       }
     }
     return changes;
   }
 
-  /** True when every typed mark is valid and at least one differs from the saved mark. */
+  /** True when every typed mark is valid, every flag change has its mark, and at least one row differs from the saved one. */
   protected canSaveMarks(current: MarkSheetDetailDto): boolean {
     const noInvalidMark = current.rows.every((row) => !this.isInvalidDraft(row, current.maximumMarks));
-    return noInvalidMark && this.changedMarks(current).length > 0 && !this.busy() && !this.savingMarks();
+    const noUnfinishedFlag = current.rows.every((row) => !this.needsMarkToClearFlag(row));
+    return noInvalidMark && noUnfinishedFlag && this.changedMarks(current).length > 0 && !this.busy() && !this.savingMarks();
   }
 
   protected isInvalidDraft(row: MarkSheetRowDto, maximum: number): boolean {
     const typed = this.drafts()[row.studentId];
-    return typed !== undefined && typed.trim() !== '' && parseMarkDraft(typed, maximum) === null;
+    return this.flagOf(row) === 'none' && typed !== undefined && typed.trim() !== '' && parseMarkDraft(typed, maximum) === null;
+  }
+
+  /** The command for one changed row: a mark with its remarks, or an absent or exempt flag with no mark (EDP-10). */
+  private scoreCommand({ value, flag, remarks }: RosterChange): RecordScoreCommand {
+    if (flag === 'none') {
+      return new RecordScoreCommand(remarks === undefined ? { value } : { value, remarks });
+    }
+    return new RecordScoreCommand({ value: 0, ...(flag === 'absent' ? { absent: true } : { exempt: true }), ...(remarks === undefined ? {} : { remarks }) });
   }
 
   protected saveMarks(): void {
@@ -187,14 +229,13 @@ export class MarkSheetPage implements OnInit {
     this.savingMarks.set(true);
     this.errors.set([]);
     forkJoin(
-      changes.map(({ row, value, remarks }) =>
-        this.scores.recordScore(current.assessmentId, row.studentId, new RecordScoreCommand({ value, remarks }))
-      )
+      changes.map((change) => this.scores.recordScore(current.assessmentId, change.row.studentId, this.scoreCommand(change)))
     ).subscribe({
       next: () => {
         this.savingMarks.set(false);
         this.drafts.set({});
         this.remarkDrafts.set({});
+        this.flagDrafts.set({});
         this.toast.success($localize`:@@examTerms.marksSaved:Marks saved.`);
         this.load();
       },

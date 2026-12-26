@@ -54,3 +54,13 @@ export function parseMarkDraft(draft: string, maximum: number): number | null {
   return Number.isFinite(value) && value >= 0 && value <= maximum ? value : null;
 }
 
+/** How a student's paper is marked on the roster: a mark, absent (counts as zero) or exempt (left out of the totals) (EDP-10). */
+export type PaperFlag = 'none' | 'absent' | 'exempt';
+
+/** The flag a roster row was saved with. */
+export function savedFlagOf(row: { isAbsent: boolean; isExempt: boolean }): PaperFlag {
+  if (row.isExempt) {
+    return 'exempt';
+  }
+  return row.isAbsent ? 'absent' : 'none';
+}

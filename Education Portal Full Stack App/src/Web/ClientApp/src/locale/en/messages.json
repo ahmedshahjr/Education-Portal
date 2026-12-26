@@ -4085,5 +4085,15 @@
   "examTerms.colRemarks": "Remarks",
   "examReports.attendance": "Attendance",
   "examReports.allCampuses": "All campuses",
-  "examReports.colCampus": "Campus"
+  "examReports.colCampus": "Campus",
+  "examReports.downloadPdf": "Download PDF",
+  "examReports.allYears": "All years",
+  "examReports.colYear": "Academic year",
+  "examReports.resultAll": "All students",
+  "examReports.resultPassed": "Passed only",
+  "examReports.resultFailed": "Not passed only",
+  "examReports.colPassFail": "Pass or fail",
+  "examTerms.colFlag": "Absent or exempt",
+  "examTerms.flagNone": "Marked",
+  "examTerms.markToClearFlag": "Enter a mark to remove the absent or exempt flag."
 }

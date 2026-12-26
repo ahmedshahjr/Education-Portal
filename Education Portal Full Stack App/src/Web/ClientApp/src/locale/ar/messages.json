@@ -4069,5 +4069,15 @@
   "examTerms.colRemarks": "ملاحظات",
   "examReports.attendance": "الحضور",
   "examReports.allCampuses": "كل الفروع",
-  "examReports.colCampus": "الفرع"
+  "examReports.colCampus": "الفرع",
+  "examReports.downloadPdf": "تنزيل ملف PDF",
+  "examReports.allYears": "كل السنوات",
+  "examReports.colYear": "السنة الأكاديمية",
+  "examReports.resultAll": "كل الطلاب",
+  "examReports.resultPassed": "الناجحون فقط",
+  "examReports.resultFailed": "غير الناجحين فقط",
+  "examReports.colPassFail": "ناجح أو راسب",
+  "examTerms.colFlag": "غائب أو معفى",
+  "examTerms.flagNone": "بدرجة",
+  "examTerms.markToClearFlag": "أدخل درجة لإزالة علامة الغياب أو الإعفاء."
 }

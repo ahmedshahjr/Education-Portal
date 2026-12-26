@@ -4069,5 +4069,15 @@
   "examTerms.colRemarks": "ریمارکس",
   "examReports.attendance": "حاضری",
   "examReports.allCampuses": "تمام کیمپس",
-  "examReports.colCampus": "کیمپس"
+  "examReports.colCampus": "کیمپس",
+  "examReports.downloadPdf": "PDF ڈاؤن لوڈ کریں",
+  "examReports.allYears": "تمام سال",
+  "examReports.colYear": "تعلیمی سال",
+  "examReports.resultAll": "تمام طلباء",
+  "examReports.resultPassed": "صرف کامیاب",
+  "examReports.resultFailed": "صرف ناکام",
+  "examReports.colPassFail": "کامیاب یا ناکام",
+  "examTerms.colFlag": "غیر حاضر یا مستثنیٰ",
+  "examTerms.flagNone": "نمبر دیے گئے",
+  "examTerms.markToClearFlag": "غیر حاضر یا مستثنیٰ کا نشان ہٹانے کے لیے نمبر درج کریں۔"
 }
