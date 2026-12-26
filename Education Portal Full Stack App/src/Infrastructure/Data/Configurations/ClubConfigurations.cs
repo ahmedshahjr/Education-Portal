@@ -31,3 +31,18 @@ public class ClubMembershipConfiguration : IEntityTypeConfiguration<ClubMembersh
         builder.HasIndex(m => new { m.SchoolId, m.ClubId, m.StudentUserDetailsId }).IsUnique();
     }
 }
+
+public class ClubJoinRequestConfiguration : IEntityTypeConfiguration<ClubJoinRequest>
+{
+    public void Configure(EntityTypeBuilder<ClubJoinRequest> builder)
+    {
+        builder.HasOne<Club>().WithMany().HasForeignKey(r => r.ClubId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(r => r.StudentUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(r => r.IsApproved).IsRequired();
+
+        // At most one pending request per student and club; decided requests stay as history.
+        builder.HasIndex(r => new { r.SchoolId, r.ClubId, r.StudentUserDetailsId })
+            .IsUnique()
+            .HasFilter("\"DecidedAt\" IS NULL");
+    }
+}

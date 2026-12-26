@@ -40,3 +40,27 @@ export function markSheetStatusKey(status: MarkSheetStatus): 'draft' | 'submitte
       return 'approved';
   }
 }
+
+/**
+ * A mark typed into the roster, or null when it is not a number from 0 to the paper's maximum. The server refuses the same
+ * values (EDP-36, the score range), so the grid shows them before any request is sent.
+ */
+export function parseMarkDraft(draft: string, maximum: number): number | null {
+  const text = draft.trim();
+  if (text === '') {
+    return null;
+  }
+  const value = Number(text);
+  return Number.isFinite(value) && value >= 0 && value <= maximum ? value : null;
+}
+
+/** How a student's paper is marked on the roster: a mark, absent (counts as zero) or exempt (left out of the totals) (EDP-10). */
+export type PaperFlag = 'none' | 'absent' | 'exempt';
+
+/** The flag a roster row was saved with. */
+export function savedFlagOf(row: { isAbsent: boolean; isExempt: boolean }): PaperFlag {
+  if (row.isExempt) {
+    return 'exempt';
+  }
+  return row.isAbsent ? 'absent' : 'none';
+}

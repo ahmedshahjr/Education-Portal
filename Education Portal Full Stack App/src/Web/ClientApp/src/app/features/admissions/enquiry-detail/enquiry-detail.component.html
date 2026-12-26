@@ -29,7 +29,7 @@
           <mat-label i18n="@@enquiryDetail.officerLabel">Assigned officer</mat-label>
           <mat-select formControlName="officerId">
             @for (member of staff(); track member.id) {
-              <mat-option [value]="member.id">{{ member.firstName }} {{ member.lastName }}</mat-option>
+              <mat-option [value]="member.personId">{{ member.firstName }} {{ member.lastName }}</mat-option>
             }
           </mat-select>
           <mat-error i18n="@@enquiryDetail.officerRequired">Choose a staff member.</mat-error>

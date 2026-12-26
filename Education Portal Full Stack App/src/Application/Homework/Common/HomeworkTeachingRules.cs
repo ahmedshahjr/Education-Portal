@@ -52,4 +52,44 @@ public static class HomeworkTeachingRules
             throw new ForbiddenAccessException();
         }
     }
+
+    /// <summary>
+    /// Who may read, grade and manage the homework of a course (EDP-61): the course's own teacher, or an active substitute
+    /// covering a lesson of the course today (EDP-60), or an administrator. Unlike <see cref="EnsureCanTeachCourseAsync"/>, a
+    /// teacher of another section of the same class is refused, as grading belongs to the course's teacher.
+    /// </summary>
+    public static async Task EnsureCanGradeCourseAsync(
+        IApplicationDbContext context,
+        IIdentityService identityService,
+        IUser user,
+        int courseId,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        if (CourseOwnership.IsAdministrator(user))
+        {
+            return;
+        }
+
+        var personId = await identityService.FindPersonIdOfAccountAsync(user.Id ?? string.Empty);
+        if (personId is not { } teacherId)
+        {
+            throw new ForbiddenAccessException();
+        }
+
+        var course = await context.Courses.AsNoTracking()
+            .Where(c => c.Id == courseId)
+            .Select(c => new { c.SchoolId, c.TeacherUserDetailsId })
+            .SingleAsync(cancellationToken);
+        if (course.TeacherUserDetailsId == teacherId)
+        {
+            return;
+        }
+
+        var today = await SubstituteAccess.TodayAsync(context, clock, course.SchoolId, cancellationToken);
+        if (!await SubstituteAccess.CoversCourseOnAsync(context, teacherId, courseId, today, cancellationToken))
+        {
+            throw new ForbiddenAccessException();
+        }
+    }
 }

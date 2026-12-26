@@ -489,6 +489,9 @@
   <data name="AssessmentWeightsTooHigh" xml:space="preserve">
     <value>لا يمكن أن يتجاوز مجموع أوزان تقييمات المقرر 100.</value>
   </data>
+  <data name="ScoreAbsentAndExempt" xml:space="preserve">
+    <value>لا يمكن أن يكون الطالب غائبًا ومعفىً من الورقة نفسها.</value>
+  </data>
   <data name="ScoreOutOfRange" xml:space="preserve">
     <value>الدرجة من 0 إلى الحد الأقصى للتقييم.</value>
   </data>
@@ -840,6 +843,33 @@
   <data name="FeeConcessionHeadsRepeated" xml:space="preserve">
     <value>يمكن ذكر كل نوع رسوم مرة واحدة فقط.</value>
   </data>
+  <data name="FeeConcessionNotApproved" xml:space="preserve">
+    <value>يمكن إلغاء الخصم المعتمد فقط.</value>
+  </data>
+  <data name="SubstituteWrongWeekday" xml:space="preserve">
+    <value>لا تقع الحصة في ذلك اليوم من الأسبوع.</value>
+  </data>
+  <data name="SubstituteNoApprovedLeave" xml:space="preserve">
+    <value>ليس لمعلم الحصة إجازة معتمدة في ذلك اليوم.</value>
+  </data>
+  <data name="SubstituteAlreadyCovered" xml:space="preserve">
+    <value>لهذه الحصة بديل بالفعل في ذلك اليوم.</value>
+  </data>
+  <data name="SubstituteSelf" xml:space="preserve">
+    <value>لا يمكن للمعلم الغائب أن يكون بديلاً عن نفسه.</value>
+  </data>
+  <data name="SubstituteNotEligible" xml:space="preserve">
+    <value>هذا الموظف ليس معلم بديل مؤهلاً في هذا الفرع.</value>
+  </data>
+  <data name="SubstituteOnLeave" xml:space="preserve">
+    <value>هذا الموظف في إجازة في ذلك اليوم.</value>
+  </data>
+  <data name="SubstituteTeachingClash" xml:space="preserve">
+    <value>هذا الموظف يدرّس بالفعل في ذلك الوقت.</value>
+  </data>
+  <data name="SubstituteCoveringClash" xml:space="preserve">
+    <value>هذا الموظف يغطي حصة أخرى في ذلك الوقت بالفعل.</value>
+  </data>
   <data name="FeeHeadLedgerAccountInactive" xml:space="preserve">
     <value>حساب الدفتر هذا غير نشط. اختر حسابا نشطا.</value>
   </data>
@@ -987,6 +1017,12 @@
   </data>
   <data name="ClubFull" xml:space="preserve">
     <value>لم يعد في هذا النادي مقاعد شاغرة.</value>
+  </data>
+  <data name="ClubJoinAlreadyPending" xml:space="preserve">
+    <value>لدى هذا الطالب طلب انضمام معلّق لهذا النادي.</value>
+  </data>
+  <data name="ClubJoinNotPending" xml:space="preserve">
+    <value>تم البت في طلب الانضمام هذا بالفعل.</value>
   </data>
   <data name="ClubAdvisorNotOnCampus" xml:space="preserve">
     <value>يجب أن يكون المشرف الأكاديمي عضوًا في موظفي هذا الفرع.</value>

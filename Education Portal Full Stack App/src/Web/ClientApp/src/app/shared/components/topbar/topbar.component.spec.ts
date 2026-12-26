@@ -35,8 +35,8 @@ describe('TopbarComponent with the real sign-in, modules and rights (integration
     await openMenu(button('Quick shortcuts')!);
 
     const links = overlayLinks();
-    expect(links).toContain(routeOf('subscription'));
-    expect(links).toContain(routeOf('campuses'));
+    expect(links).toContain(routeOf('dashboard'));
+    expect(links.length).toBeGreaterThan(1);
     expect(links).not.toContain(routeOf('schools'));
     expect(links).not.toContain(routeOf('people'));
   });

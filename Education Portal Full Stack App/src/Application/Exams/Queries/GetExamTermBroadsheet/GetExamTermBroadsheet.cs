@@ -1,0 +1,94 @@
+using System.Globalization;
+using System.Text;
+using EducationPortal.Application.AcademicCalendar.Common;
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Exams.Common;
+using EducationPortal.Application.Exams.Queries.GetExamResults;
+using EducationPortal.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace EducationPortal.Application.Exams.Queries.GetExamTermBroadsheet;
+
+/// <summary>
+/// The class broadsheet of a published exam term as CSV (EDP-37): one row per student, one column per subject, then the total,
+/// the percentage, the attendance and the pass or fail result. Only approved marks are written. Needs the Exams module and the
+/// Export right on the term's campus. The file starts with a byte order mark so spreadsheets read Arabic and Urdu names.
+/// </summary>
+[Authorize(Module = ModuleCode.Exams, Right = AccessRight.Export)]
+public record GetExamTermBroadsheetQuery
+{
+    public Guid ExamTermId { get; init; }
+}
+
+public class GetExamTermBroadsheetQueryHandler
+{
+    private readonly IApplicationDbContext _context;
+    private readonly ICampusAccess _campusAccess;
+    private readonly GetExamResultsQueryHandler _results;
+
+    public GetExamTermBroadsheetQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, GetExamResultsQueryHandler results)
+    {
+        _context = context;
+        _campusAccess = campusAccess;
+        _results = results;
+    }
+
+    /// <summary>Returns the CSV bytes and their file name. The file holds marks of students, so it is not logged.</summary>
+    public async Task<(byte[] Content, string FileName)> Handle(GetExamTermBroadsheetQuery request, CancellationToken cancellationToken)
+    {
+        var termId = await _context.ExamTerms.ResolveIdAsync(request.ExamTermId, cancellationToken);
+        var term = await _context.ExamTerms.AsNoTracking().SingleAsync(t => t.Id == termId, cancellationToken);
+        await _campusAccess.EnsureCampusAsync(term.CampusId, ModuleCode.Exams, AccessRight.Export, cancellationToken);
+
+        if (!term.IsPublished)
+        {
+            throw CalendarRules.Invalid(nameof(request.ExamTermId), ValidationMessages.ExamTermNotPublished);
+        }
+
+        var rows = await _results.Handle(new GetExamResultsQuery { ExamTermId = request.ExamTermId }, cancellationToken);
+        var subjects = rows.SelectMany(r => r.Subjects.Select(s => s.Subject)).Distinct().ToList();
+
+        var csv = new StringBuilder();
+        csv.Append(string.Join(',', new[] { "Student" }.Concat(subjects).Concat(["Total", "Maximum", "Percentage", "Attendance %", "Result"]).Select(ExamCsv.Cell)));
+        csv.Append("\r\n");
+        foreach (var row in rows)
+        {
+            var marks = subjects.Select(name => MarkOf(row.Subjects.SingleOrDefault(s => s.Subject == name)));
+            var cells = new List<string> { ExamCsv.Cell(row.StudentName) };
+            cells.AddRange(marks);
+            cells.Add(row.Total.ToString("0.##", CultureInfo.InvariantCulture));
+            cells.Add(row.Maximum.ToString("0.##", CultureInfo.InvariantCulture));
+            cells.Add(row.Percentage is { } percentage ? percentage.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty);
+            cells.Add(row.AttendancePercentage is { } attendance ? attendance.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty);
+            cells.Add(ResultOf(row));
+            csv.Append(string.Join(',', cells));
+            csv.Append("\r\n");
+        }
+
+        // The UTF-8 byte order mark lets spreadsheets read Arabic and Urdu names.
+        return (new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetBytes(csv.ToString()), $"broadsheet-{request.ExamTermId:N}.csv");
+    }
+
+    private static string MarkOf(ExamResultSubjectDto? subject) =>
+        subject switch
+        {
+            null => string.Empty,
+            { IsExempt: true } => "Exempt",
+            { IsAbsent: true } => "Absent",
+            { IsPending: true } => "Pending",
+            _ => subject.Obtained.ToString("0.##", CultureInfo.InvariantCulture),
+        };
+
+    /// <summary>Pending while a counted paper has no score; otherwise passed when every counted paper is passed.</summary>
+    private static string ResultOf(ExamResultRowDto row)
+    {
+        if (row.Subjects.Any(s => s.IsPending))
+        {
+            return "Pending";
+        }
+        return row.Subjects.Where(s => !s.IsExempt).All(s => s.Passed) ? "Passed" : "Not passed";
+    }
+}

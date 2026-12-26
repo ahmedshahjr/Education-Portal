@@ -14,6 +14,9 @@ using EducationPortal.Application.Exams.Commands.ReviewMarkSheet;
 using EducationPortal.Application.Exams.Commands.SubmitMarkSheet;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetExamResults;
+using EducationPortal.Application.Exams.Queries.GetExamTermBroadsheet;
+using EducationPortal.Application.Exams.Queries.GetExamTermReportCards;
+using EducationPortal.Application.Exams.Queries.GetExamTermResultPdf;
 using EducationPortal.Application.Exams.Queries.GetExamTerms;
 using EducationPortal.Application.Exams.Queries.GetMarkSheet;
 using EducationPortal.Application.Exams.Queries.GetMarkSheets;
@@ -24,9 +27,13 @@ using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using System.IO.Compression;
+using System.Text;
 
 namespace EducationPortal.Application.FunctionalTests.Exams;
 
@@ -172,6 +179,188 @@ public class MarkSheetApprovalTests : TestBase
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = theirPaper }));
     }
 
+    [Test]
+    public async Task ShouldCountAnAbsentPaperAsZeroAndLeaveAnExemptPaperOutOfTheTotals()
+    {
+        var setUp = await SetUpAsync("Exam Absent Exempt", "exam-absent-exempt.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 999m, Absent = true });
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Sara, Value = 0m, Exempt = true });
+        await RecordAsync(assessmentId, setUp.Zain, 50m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        var results = await TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId });
+        var ali = results.Single(r => r.StudentName == "Ali Khan").Subjects.ShouldHaveSingleItem();
+        ali.IsAbsent.ShouldBeTrue();
+        ali.IsPending.ShouldBeFalse();
+        ali.Obtained.ShouldBe(0m);
+        ali.Passed.ShouldBeFalse();
+        results.Single(r => r.StudentName == "Ali Khan").Percentage.ShouldBe(0m);
+
+        var sara = results.Single(r => r.StudentName == "Sara Khan");
+        sara.Subjects.ShouldHaveSingleItem().IsExempt.ShouldBeTrue();
+        sara.Maximum.ShouldBe(0m);
+        sara.Total.ShouldBe(0m);
+
+        var zain = results.Single(r => r.StudentName == "Zain Khan");
+        zain.Percentage.ShouldBe(50m);
+        zain.Subjects.ShouldHaveSingleItem().IsAbsent.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldKeepTheFinalResultPendingWhileAPaperHasNoScore()
+    {
+        var setUp = await SetUpAsync("Exam Pending", "exam-pending.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        var results = await TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId });
+        var sara = results.Single(r => r.StudentName == "Sara Khan");
+        sara.Subjects.ShouldHaveSingleItem().IsPending.ShouldBeTrue();
+        sara.Percentage.ShouldBeNull();
+        results.Single(r => r.StudentName == "Ali Khan").Percentage.ShouldBe(80m);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAStudentWhoIsBothAbsentAndExempt()
+    {
+        var setUp = await SetUpAsync("Exam Both", "exam-both.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RecordScoreCommand
+        {
+            AssessmentId = assessmentId,
+            StudentId = setUp.Ali,
+            Value = 0m,
+            Absent = true,
+            Exempt = true,
+        }));
+    }
+
+    [Test]
+    public async Task ShouldShowTheGradeAndLeaveAnExemptStudentOutOfTheAverage()
+    {
+        var setUp = await SetUpAsync("Exam Grade Row", "exam-grade-row.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 0m, Absent = true });
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Sara, Value = 0m, Exempt = true });
+        await RecordAsync(assessmentId, setUp.Zain, 50m);
+
+        var sheet = await DetailAsync(paperId);
+
+        var ali = sheet.Rows.Single(r => r.StudentId == setUp.Ali);
+        ali.IsAbsent.ShouldBeTrue();
+        ali.Grade.ShouldBe("F");
+        var sara = sheet.Rows.Single(r => r.StudentId == setUp.Sara);
+        sara.IsExempt.ShouldBeTrue();
+        sara.ObtainedMarks.ShouldBeNull();
+        sara.Grade.ShouldBeNull();
+        var zain = sheet.Rows.Single(r => r.StudentId == setUp.Zain);
+        zain.Grade.ShouldBe("A");
+        // Average of Ali (absent, zero) and Zain (50); Sara is exempt and left out.
+        sheet.ClassAverage.ShouldBe(25m);
+    }
+
+    [Test]
+    public async Task ShouldKeepAStudentsRemarksWithTheirScoreAndRefuseTooLongOnes()
+    {
+        var setUp = await SetUpAsync("Exam Remarks", "exam-remarks.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 70m, Remarks = "  Good effort  " });
+        var sheet = await DetailAsync(paperId);
+        sheet.Rows.Single(r => r.StudentId == setUp.Ali).Remarks.ShouldBe("Good effort");
+
+        // A save without remarks keeps them; a blank remark clears them.
+        await RecordAsync(assessmentId, setUp.Ali, 75m);
+        (await DetailAsync(paperId)).Rows.Single(r => r.StudentId == setUp.Ali).Remarks.ShouldBe("Good effort");
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = setUp.Ali, Value = 75m, Remarks = " " });
+        (await DetailAsync(paperId)).Rows.Single(r => r.StudentId == setUp.Ali).Remarks.ShouldBeNull();
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RecordScoreCommand
+        {
+            AssessmentId = assessmentId,
+            StudentId = setUp.Sara,
+            Value = 10m,
+            Remarks = new string('x', 501),
+        }));
+    }
+
+    [Test]
+    public async Task ShouldShowTheStudentsAttendanceOverTheAcademicYearOfTheTerm()
+    {
+        var setUp = await SetUpAsync("Exam Attendance", "exam-attendance.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+
+        // The academic year named like the term, and two registers of the course's section, one with Ali present and one absent.
+        var (schoolId, campusId, classOfferingId, sectionId, aliId) = await SeedAttendanceAsync(setUp);
+        await TestApp.AddAsync(AcademicYear.Create(schoolId, "2026-27", Today.AddDays(-30), Today.AddDays(30)));
+        var first = AttendanceRegister.Create(schoolId, campusId, sectionId, Today.AddDays(-2), null);
+        var second = AttendanceRegister.Create(schoolId, campusId, sectionId, Today.AddDays(-1), null);
+        await TestApp.AddAsync(first);
+        await TestApp.AddAsync(second);
+        await TestApp.AddAsync(AttendanceMark.Create(schoolId, first.Id, aliId, AttendanceStatus.Present, null));
+        await TestApp.AddAsync(AttendanceMark.Create(schoolId, second.Id, aliId, AttendanceStatus.Absent, null));
+
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        var results = await TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId });
+        results.Single(r => r.StudentName == "Ali Khan").AttendancePercentage.ShouldBe(50m);
+        results.Single(r => r.StudentName == "Zain Khan").AttendancePercentage.ShouldBeNull();
+    }
+
+    private static async Task<(int SchoolId, int CampusId, int ClassOfferingId, int SectionId, int AliId)> SeedAttendanceAsync(Setup setUp)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(setUp.School.Id, isMaster: false));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var course = await context.Courses.AsNoTracking().SingleAsync(c => c.PublicId == setUp.CourseId);
+        var aliId = await context.UserDetails.AsNoTracking().Where(u => u.PublicId == setUp.Ali).Select(u => u.Id).SingleAsync();
+        var section = Section.Create(setUp.School.Id, course.CampusId, course.ClassOfferingId, "A");
+        await TestApp.AddAsync(section);
+        return (setUp.School.Id, course.CampusId, course.ClassOfferingId, section.Id, aliId);
+    }
+
+    [Test]
+    public async Task ShouldListOnlyTheTermsOfTheChosenCampusAndRefuseAnUnknownOne()
+    {
+        var setUp = await SetUpAsync("Exam Campus Filter", "exam-campus-filter.localhost");
+        var termId = await CreateTermAsync(setUp);
+
+        var terms = await TestApp.SendAsync<IReadOnlyList<ExamTermDto>>(new GetExamTermsQuery { CampusId = setUp.CampusPublicId });
+        terms.Single().Id.ShouldBe(termId);
+        terms.Single().CampusName.ShouldNotBeNullOrWhiteSpace();
+
+        await Should.ThrowAsync<Ardalis.GuardClauses.NotFoundException>(() =>
+            TestApp.SendAsync<IReadOnlyList<ExamTermDto>>(new GetExamTermsQuery { CampusId = Guid.NewGuid() }));
+    }
+
     private static async Task<Setup> SetUpAsync(string name, string domain, ModuleCode[]? modules = null)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
@@ -282,6 +471,245 @@ public class MarkSheetApprovalTests : TestBase
         await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = approvedPaper });
 
         await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId }));
+    }
+
+    [Test]
+    public async Task ShouldDrawAStudentsReportCardForStaffOnlyOnceTheTermIsPublished()
+    {
+        var setUp = await SetUpAsync("Exam Staff Pdf", "exam-staff-pdf.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await RecordAsync(assessmentId, setUp.Sara, 35m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermResultPdfQuery { ExamTermId = termId, StudentId = setUp.Ali }));
+
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(
+            new GetExamTermResultPdfQuery { ExamTermId = termId, StudentId = setUp.Ali });
+
+        Encoding.ASCII.GetString(content, 0, 5).ShouldBe("%PDF-");
+        fileName.ShouldStartWith("report-card-");
+    }
+
+    [Test]
+    public async Task ShouldNotDrawAReportCardOfAnotherSchoolsTerm()
+    {
+        var mine = await SetUpAsync("Exam Pdf Mine", "exam-pdf-mine.localhost");
+        var theirs = await SetUpAsync("Exam Pdf Theirs", "exam-pdf-theirs.localhost");
+        var theirTerm = await CreateTermAsync(theirs);
+
+        AsSubmitter(mine);
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermResultPdfQuery { ExamTermId = theirTerm, StudentId = mine.Ali }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheStaffReportCardWhenTheExamsModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Exam Pdf No Module", "exam-pdf-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermResultPdfQuery { ExamTermId = Guid.NewGuid(), StudentId = setUp.Ali }));
+        refused.ModuleCode.ShouldBe(ModuleCode.Exams);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheStaffReportCardForAUserNotAssignedToTheTermsCampus()
+    {
+        var setUp = await SetUpAsync("Exam Pdf Campus", "exam-pdf-campus.localhost");
+        var termId = await CreateTermAsync(setUp);
+        await SignInWithExamsRightAsync(setUp, canExport: true, assignCampus: false);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermResultPdfQuery { ExamTermId = termId, StudentId = setUp.Ali }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheStaffReportCardWithoutTheExportRight()
+    {
+        var setUp = await SetUpAsync("Exam Pdf No Export", "exam-pdf-no-export.localhost");
+        var termId = await CreateTermAsync(setUp);
+        await SignInWithExamsRightAsync(setUp, canExport: false, assignCampus: true);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermResultPdfQuery { ExamTermId = termId, StudentId = setUp.Ali }));
+    }
+
+    [Test]
+    public async Task ShouldPackageOneReportCardPerStudentForStaffOnlyOnceTheTermIsPublished()
+    {
+        var setUp = await SetUpAsync("Exam Batch Zip", "exam-batch-zip.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await RecordAsync(assessmentId, setUp.Sara, 35m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermReportCardsQuery { ExamTermId = termId }));
+
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermReportCardsQuery { ExamTermId = termId });
+
+        fileName.ShouldBe($"report-cards-{termId:N}.zip");
+        using var archive = new ZipArchive(new MemoryStream(content), ZipArchiveMode.Read);
+        archive.Entries.Count.ShouldBe(3);
+        foreach (var entry in archive.Entries)
+        {
+            entry.Name.ShouldEndWith(".pdf");
+            using var reader = new BinaryReader(entry.Open());
+            Encoding.ASCII.GetString(reader.ReadBytes(5)).ShouldBe("%PDF-");
+        }
+    }
+
+    [Test]
+    public async Task ShouldExportTheBroadsheetAsCsvWithTheApprovedMarksOnly()
+    {
+        var setUp = await SetUpAsync("Exam Broadsheet", "exam-broadsheet.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await RecordAsync(assessmentId, setUp.Sara, 35m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId });
+
+        fileName.ShouldBe($"broadsheet-{termId:N}.csv");
+        var text = Encoding.UTF8.GetString(content).TrimStart('\uFEFF');
+        var lines = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        lines[0].ShouldBe("Student,Math,Total,Maximum,Percentage,Attendance %,Result");
+        lines.ShouldContain("Ali Khan,80,80,100,80,,Passed");
+        lines.ShouldContain("Sara Khan,35,35,100,35,,Not passed");
+    }
+
+    [Test]
+    public async Task ShouldStopAFormulaInAStudentsNameFromRunningInTheBroadsheet()
+    {
+        var setUp = await SetUpAsync("Exam Csv Formula", "exam-csv-formula.localhost");
+        var offeringId = await ClassOfferingPublicIdAsync(setUp.School.Id);
+        await AdmitAndEnrolAsync("=Eve", offeringId);
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        var (content, _) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId });
+
+        var lines = Encoding.UTF8.GetString(content).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        lines.ShouldContain(line => line.StartsWith("'=Eve Khan,"));
+        lines.ShouldNotContain(line => line.StartsWith("=Eve"));
+    }
+
+    private static async Task<Guid> ClassOfferingPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.ClassOfferings.Where(o => o.SchoolId == schoolId).Select(o => o.PublicId).SingleAsync();
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheBatchExportsUntilTheTermIsPublished()
+    {
+        var setUp = await SetUpAsync("Exam Batch Unpublished", "exam-batch-unpublished.localhost");
+        var termId = await CreateTermAsync(setUp);
+
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId }));
+    }
+
+    [Test]
+    public async Task ShouldNotExportAnotherSchoolsBatch()
+    {
+        var mine = await SetUpAsync("Exam Batch Mine", "exam-batch-mine.localhost");
+        var theirs = await SetUpAsync("Exam Batch Theirs", "exam-batch-theirs.localhost");
+        var theirTerm = await CreateTermAsync(theirs);
+
+        AsSubmitter(mine);
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermReportCardsQuery { ExamTermId = theirTerm }));
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = theirTerm }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheBatchExportsWithoutTheExportRightOrTheTermsCampus()
+    {
+        var setUp = await SetUpAsync("Exam Batch Denied", "exam-batch-denied.localhost");
+        var termId = await CreateTermAsync(setUp);
+
+        await SignInWithExamsRightAsync(setUp, canExport: false, assignCampus: true);
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermReportCardsQuery { ExamTermId = termId }));
+
+        await SignInWithExamsRightAsync(setUp, canExport: true, assignCampus: false);
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheBatchExportsWhenTheExamsModuleIsOff()
+    {
+        var setUp = await SetUpAsync("Exam Batch No Module", "exam-batch-no-module.localhost", modules: [ModuleCode.Students, ModuleCode.AcademicSetup]);
+
+        var refused = await Should.ThrowAsync<ModuleNotEnabledException>(() =>
+            TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = Guid.NewGuid() }));
+        refused.ModuleCode.ShouldBe(ModuleCode.Exams);
+    }
+
+    /// <summary>Signs in a staff account whose role gives View on the Exams module, with Export only when asked, and the campus only when asked.</summary>
+    private static async Task SignInWithExamsRightAsync(Setup setUp, bool canExport, bool assignCampus)
+    {
+        var userId = await TestApp.RunAsUserAsync(setUp.School.Id, $"reader-{Guid.NewGuid():N}@{setUp.Domain}", TestApp.AdministratorPassword, []);
+        Guid personPublicId;
+        using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope())
+        {
+            TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+            var role = SchoolRole.Create(setUp.School.Id, $"Exams reader {Guid.NewGuid():N}");
+            context.SchoolRoles.Add(role);
+            await context.SaveChangesAsync();
+
+            var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Exams);
+            var campus = await context.Campuses.SingleAsync(c => c.PublicId == setUp.CampusPublicId);
+            context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, canView: true, canCreate: false, canEdit: false, canDelete: false, canApprove: false, canExport: canExport, canViewHistory: false));
+            context.AccountRoles.Add(AccountRole.Create(setUp.School.Id, userId, role.Id));
+
+            var person = UserDetails.Create(setUp.School.Id, "Reader", null, "Office", UserType.Staff, null);
+            context.UserDetails.Add(person);
+            await context.SaveChangesAsync();
+            personPublicId = person.PublicId;
+
+            var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+            user.UserDetailsId = person.Id;
+            await userManager.UpdateAsync(user);
+        }
+
+        if (assignCampus)
+        {
+            AsSubmitter(setUp);
+            await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = personPublicId, CampusIds = [setUp.CampusPublicId] });
+        }
+        TestApp.RunAsExistingUser(setUp.School.Id, userId, []);
     }
 
     private static void AsSubmitter(Setup setUp) => TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);

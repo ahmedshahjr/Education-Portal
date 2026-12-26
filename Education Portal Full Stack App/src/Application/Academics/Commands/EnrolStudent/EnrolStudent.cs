@@ -1,10 +1,11 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Enums;
 using FluentValidation.Results;
+using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Academics.Commands.EnrolStudent;
 
@@ -59,9 +60,33 @@ public class EnrolStudentCommandHandler
                 [new ValidationFailure(nameof(request.StudentId), ValidationMessages.StudentAlreadyEnrolled)]);
         }
 
+        // A graduated enrolment is terminal (EDP-38): the student cannot be enrolled again.
+        var graduated = await _context.Enrolments.AnyAsync(
+            e => e.StudentUserDetailsId == studentId && e.Status == EnrolmentStatus.Graduated, cancellationToken);
+        if (graduated)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                [new ValidationFailure(nameof(request.StudentId), ValidationMessages.StudentStatusNotAllowed)]);
+        }
+
         var enrolment = Domain.Entities.Enrolment.Create(schoolId, studentId, classOfferingId);
         _context.Enrolments.Add(enrolment);
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Two requests can pass the check at once; the unique index lets only one save. The other is refused cleanly.
+            if (await _context.Enrolments.AsNoTracking().AnyAsync(
+                    e => e.StudentUserDetailsId == studentId && e.ClassOfferingId == classOfferingId, cancellationToken))
+            {
+                throw new EducationPortal.Application.Common.Exceptions.ValidationException(
+                    [new ValidationFailure(nameof(request.StudentId), ValidationMessages.StudentAlreadyEnrolled)]);
+            }
+
+            throw;
+        }
 
         return enrolment.PublicId;
     }

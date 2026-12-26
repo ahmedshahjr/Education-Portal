@@ -10,6 +10,11 @@
     <PackageReference Include="MailKit" />
     <PackageReference Include="ClosedXML" />
     <PackageReference Include="PdfSharpCore" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="HarfBuzzSharp" />
+    <!-- The native libraries for Linux (the Windows and macOS ones come with the packages above). -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" />
@@ -34,6 +39,11 @@
     <EmbeddedResource Include="Identity\CommonPasswords.txt.gz" LogicalName="EducationPortal.Infrastructure.Identity.CommonPasswords.txt.gz" />
     <!-- Countries, states and cities for the address dropdowns (LocationDataImporter). Source and licence: the file's "source" block; rebuild with scripts/update-location-data.cs -->
     <EmbeddedResource Include="Data\Locations\locations.json" LogicalName="EducationPortal.Infrastructure.Data.Locations.locations.json" />
+    <!-- Fonts for the report card PDFs (ScriptPdfPage): SIL Open Font License 1.1, see the OFL.txt files next to them. -->
+    <EmbeddedResource Include="Documents\Fonts\NotoNaskhArabic-Regular.ttf" LogicalName="EducationPortal.Infrastructure.Documents.Fonts.NotoNaskhArabic-Regular.ttf" />
+    <EmbeddedResource Include="Documents\Fonts\NotoNaskhArabic-Bold.ttf" LogicalName="EducationPortal.Infrastructure.Documents.Fonts.NotoNaskhArabic-Bold.ttf" />
+    <EmbeddedResource Include="Documents\Fonts\NotoSans-Regular.ttf" LogicalName="EducationPortal.Infrastructure.Documents.Fonts.NotoSans-Regular.ttf" />
+    <EmbeddedResource Include="Documents\Fonts\NotoSans-Bold.ttf" LogicalName="EducationPortal.Infrastructure.Documents.Fonts.NotoSans-Bold.ttf" />
   </ItemGroup>
 
   <ItemGroup>

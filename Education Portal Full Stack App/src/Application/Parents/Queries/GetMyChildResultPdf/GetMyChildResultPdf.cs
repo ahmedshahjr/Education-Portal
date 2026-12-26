@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Branding.Queries.GetBrandingImage;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Parents.Common;
@@ -11,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.Parents.Queries.GetMyChildResultPdf;
 
 /// <summary>What the report card PDF of one published term holds: the child's name and the term's result.</summary>
-public sealed record PublishedResultPdfModel(string StudentName, MyTermResultDto Term);
+public sealed record PublishedResultPdfModel(string StudentName, MyTermResultDto Term, BrandingImageDto? Logo = null);
 
 /// <summary>
 /// The PDF of one published exam term of a linked child, for the signed-in parent (EDP-65). The parent must be linked to the child

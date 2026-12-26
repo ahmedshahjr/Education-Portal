@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -79,7 +79,7 @@ export class GradingScalesPanelComponent implements OnInit {
       minPercent: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
       maxPercent: [100, [Validators.required, Validators.min(0), Validators.max(100)]],
       letter: ['', [Validators.required, Validators.maxLength(5)]],
-      points: [0, [Validators.required, Validators.min(0)]],
+      points: new FormControl<number | null>(null, [Validators.min(0)]),
     });
   }
 

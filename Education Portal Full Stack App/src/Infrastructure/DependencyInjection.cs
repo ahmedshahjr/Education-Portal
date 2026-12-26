@@ -41,7 +41,7 @@ public static class DependencyInjection
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeInvoicePdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeInvoiceRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IRouteRosterPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpRouteRosterRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeReceiptPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeReceiptRenderer>();
-        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPublishedResultRenderer, EducationPortal.Infrastructure.Documents.PdfSharpPublishedResultRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPublishedResultRenderer, EducationPortal.Infrastructure.Documents.ReportCardPdfRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFinancialStatementPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFinancialStatementRenderer>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFinancialStatementExcelWriter, EducationPortal.Infrastructure.StudentImport.ClosedXmlFinancialStatementWorkbook>();
 
@@ -81,6 +81,7 @@ public static class DependencyInjection
 
         builder.Services.AddScoped<DevelopmentDataSeeder>();
         builder.Services.AddScoped<LocationDataImporter>();
+        builder.Services.AddScoped<CountryPackSeeder>();
         builder.Services.AddScoped<IDevelopmentDataGenerator, DevelopmentDataGenerator>();
 
         builder.Services.AddSingleton(TimeProvider.System);

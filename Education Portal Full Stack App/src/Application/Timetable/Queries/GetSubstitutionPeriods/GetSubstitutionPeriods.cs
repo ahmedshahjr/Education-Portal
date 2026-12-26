@@ -77,10 +77,11 @@ public class GetSubstitutionPeriodsQueryHandler
         var slots = await (
             from slot in _context.TimetableSlots.AsNoTracking()
             join course in _context.Courses.AsNoTracking() on slot.CourseId equals course.Id
+            join offering in _context.ClassOfferings.AsNoTracking() on course.ClassOfferingId equals offering.Id
             where teacherIds.Contains(course.TeacherUserDetailsId)
                 && (allowed == null || allowed.Contains(slot.CampusId))
                 && (campusFilter == null || slot.CampusId == campusFilter)
-            select new SlotLine(slot.Id, slot.PublicId, slot.CampusId, slot.Day, slot.Start, slot.End, course.Name, course.TeacherUserDetailsId))
+            select new SlotLine(slot.Id, slot.PublicId, slot.CampusId, slot.Day, slot.Start, slot.End, course.Name, offering.Level, course.TeacherUserDetailsId))
             .ToListAsync(cancellationToken);
         var slotsByTeacher = slots.ToLookup(s => s.TeacherId);
 
@@ -129,43 +130,80 @@ public class GetSubstitutionPeriodsQueryHandler
             .ToListAsync(cancellationToken);
         var coverByLesson = assignments.ToDictionary(a => (a.TimetableSlotId, a.Date));
 
+        var cancellations = await (
+            from assignment in _context.SubstituteAssignments.AsNoTracking()
+            join substitute in _context.UserDetails.AsNoTracking() on assignment.SubstituteUserDetailsId equals substitute.Id
+            where assignment.SchoolId == schoolId
+                && assignment.Status == SubstitutionStatus.Cancelled
+                && assignment.Date >= request.From && assignment.Date <= request.To
+            select new { assignment.TimetableSlotId, assignment.Date, AssignmentId = assignment.PublicId, SubstituteId = substitute.PublicId, substitute.FirstName, substitute.LastName })
+            .ToListAsync(cancellationToken);
+        var cancelledByLesson = cancellations.ToLookup(a => (a.TimetableSlotId, a.Date));
         var teachers = await _context.UserDetails.AsNoTracking()
             .Where(u => teacherIds.Contains(u.Id))
             .Select(u => new { u.Id, u.PublicId, u.FirstName, u.LastName })
             .ToDictionaryAsync(u => u.Id, cancellationToken);
         var campuses = await _context.Campuses.AsNoTracking()
             .Where(c => c.SchoolId == schoolId)
-            .Select(c => new { c.Id, c.PublicId })
+            .Select(c => new { c.Id, c.PublicId, c.Name })
             .ToDictionaryAsync(c => c.Id, cancellationToken);
 
         var rows = new List<SubstitutionPeriodDto>();
         foreach (var (slot, date) in lessonDays)
         {
+            var teacherRow = teachers[slot.TeacherId];
+            var teacher = (teacherRow.PublicId, teacherRow.FirstName, teacherRow.LastName);
+            var campusRow = campuses[slot.CampusId];
+            var campus = (campusRow.PublicId, campusRow.Name);
+
+            // The cancelled covers of the lesson stay as history rows above the lesson's current row.
+            if (!request.UncoveredOnly)
+            {
+                foreach (var cancelled in cancelledByLesson[(slot.Id, date)])
+                {
+                    rows.Add(ToRow(slot, date, teacher, campus, SubstitutionStatus.Cancelled, cancelled.AssignmentId, cancelled.SubstituteId, $"{cancelled.FirstName} {cancelled.LastName}"));
+                }
+            }
+
             coverByLesson.TryGetValue((slot.Id, date), out var cover);
             if (request.UncoveredOnly && cover is not null)
             {
                 continue;
             }
 
-            var teacher = teachers[slot.TeacherId];
-            rows.Add(new SubstitutionPeriodDto(
-                slot.PublicId,
-                date,
-                slot.Day,
-                slot.Start,
-                slot.End,
-                campuses[slot.CampusId].PublicId,
-                slot.CourseName,
-                teacher.PublicId,
-                $"{teacher.FirstName} {teacher.LastName}",
-                cover is null ? SubstitutionStatus.Uncovered : SubstitutionStatus.Covered,
-                cover?.AssignmentId,
-                cover?.SubstituteId,
-                cover is null ? null : $"{cover.FirstName} {cover.LastName}"));
+            rows.Add(cover is null
+                ? ToRow(slot, date, teacher, campus, SubstitutionStatus.Uncovered, null, null, null)
+                : ToRow(slot, date, teacher, campus, SubstitutionStatus.Covered, cover.AssignmentId, cover.SubstituteId, $"{cover.FirstName} {cover.LastName}"));
         }
 
         return rows.OrderBy(r => r.Date).ThenBy(r => r.Start).ThenBy(r => r.SlotId).ToList();
     }
 
-    private sealed record SlotLine(int Id, Guid PublicId, int CampusId, Weekday Day, TimeOnly Start, TimeOnly End, string CourseName, int TeacherId);
+    private static SubstitutionPeriodDto ToRow(
+        SlotLine slot,
+        DateOnly date,
+        (Guid PublicId, string FirstName, string LastName) teacher,
+        (Guid PublicId, string Name) campus,
+        SubstitutionStatus status,
+        Guid? assignmentId,
+        Guid? substituteId,
+        string? substituteName) =>
+        new(
+            slot.PublicId,
+            date,
+            slot.Day,
+            slot.Start,
+            slot.End,
+            campus.PublicId,
+            campus.Name,
+            slot.CourseName,
+            slot.Level,
+            teacher.PublicId,
+            $"{teacher.FirstName} {teacher.LastName}",
+            status,
+            assignmentId,
+            substituteId,
+            substituteName);
+
+    private sealed record SlotLine(int Id, Guid PublicId, int CampusId, Weekday Day, TimeOnly Start, TimeOnly End, string CourseName, ClassLevel Level, int TeacherId);
 }

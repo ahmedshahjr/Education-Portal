@@ -2,7 +2,7 @@
   <app-page-header
     title="Report cards and broadsheet"
     i18n-title="@@examReports.title"
-    subtitle="Print the report card of each student, or the class broadsheet, for a published exam term. Use Print, or Save as PDF in the print dialog."
+    subtitle="Print the report card of each student, or the class broadsheet, for a published exam term. Use Print, or Save as PDF in the print dialog. Each report card can also be downloaded as a PDF."
     i18n-subtitle="@@examReports.subtitle"
   ></app-page-header>
 
@@ -10,15 +10,44 @@
     <mat-card-content>
       <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="show()" novalidate>
         <mat-form-field appearance="outline">
+          <mat-label>{{ campusLabel }}</mat-label>
+          <mat-select formControlName="campusId" (selectionChange)="onCampusChange()">
+            <mat-option value="">{{ allCampusesLabel }}</mat-option>
+            @for (campus of campuses(); track campus.id) {
+              <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>{{ yearLabel }}</mat-label>
+          <mat-select [value]="academicYear()" (selectionChange)="onYearChange($event.value)">
+            <mat-option value="">{{ allYearsLabel }}</mat-option>
+            @for (year of academicYears(); track year) {
+              <mat-option [value]="year">{{ year }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
           <mat-label i18n="@@examReports.colTerm">Exam term</mat-label>
           <mat-select formControlName="termId">
-            @for (term of terms(); track term.id) {
+            @for (term of visibleTerms(); track term.id) {
               <mat-option [value]="term.id">{{ term.name }}</mat-option>
             }
           </mat-select>
           @if (form.controls.termId.hasError('required')) {
             <mat-error i18n="@@examReports.required">This field is required.</mat-error>
           }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>{{ resultFilterLabel }}</mat-label>
+          <mat-select [value]="resultFilter()" (selectionChange)="onResultFilterChange($event.value)">
+            <mat-option value="all">{{ resultLabelAll }}</mat-option>
+            <mat-option value="passed">{{ resultLabelPassed }}</mat-option>
+            <mat-option value="failed">{{ resultLabelFailed }}</mat-option>
+          </mat-select>
         </mat-form-field>
 
         <mat-form-field appearance="outline">
@@ -33,6 +62,10 @@
           <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@examReports.show">Show</button>
           @if (results() !== null && results()!.length > 0) {
             <button mat-stroked-button type="button" (click)="print()" i18n="@@examReports.print">Print</button>
+            @if (canExport()) {
+              <button mat-stroked-button type="button" (click)="downloadReportCards()">{{ zipLabel }}</button>
+              <button mat-stroked-button type="button" (click)="downloadBroadsheet()">{{ csvLabel }}</button>
+            }
           }
         </div>
       </form>
@@ -40,12 +73,15 @@
       @if (loadError(); as message) {
         <p class="mm-ac__error" role="alert">{{ message }}</p>
       }
+      @if (pdfError(); as message) {
+        <p class="mm-ac__error" role="alert">{{ message }}</p>
+      }
     </mat-card-content>
   </mat-card>
 </div>
 
-@if (results(); as rows) {
-  @if (rows.length === 0) {
+@if (results() !== null) {
+  @if (shownRows().length === 0) {
     <p class="no-print" i18n="@@examReports.noStudents">No student has marks in this term yet.</p>
   } @else if (form.getRawValue().layout === 'broadsheet') {
     <section class="print-sheet broadsheet">
@@ -77,18 +113,20 @@
       </table>
     </section>
   } @else {
-    @for (row of rows; track row.studentId) {
+    @for (row of shownRows(); track row.studentId) {
       <section class="print-sheet report-card">
         <header class="print-header">
           <h2>{{ branding.schoolName() }}</h2>
           <p>{{ selectedTerm()?.name }}, {{ selectedTerm()?.academicYear }}</p>
           <p class="student-name"><span i18n="@@examReports.student">Student</span>: {{ row.studentName }}</p>
+          <button class="no-print" mat-stroked-button type="button" (click)="downloadCard(row)">{{ downloadLabel }}</button>
         </header>
         <table class="report-table">
           <thead>
             <tr>
               <th i18n="@@examReports.colSubject">Subject</th>
               <th i18n="@@examReports.colMarks">Marks</th>
+              <th i18n="@@examTerms.colRemarks">Remarks</th>
               <th i18n="@@examReports.colResult">Result</th>
             </tr>
           </thead>
@@ -96,8 +134,19 @@
             @for (subject of row.subjects; track subject.subject) {
               <tr>
                 <td>{{ subject.subject }}</td>
-                <td>{{ subject.obtained }}/{{ subject.maximum }}</td>
-                <td>{{ subject.passed ? passedLabel : notPassedLabel }}</td>
+                <td>{{ subject.isExempt ? '' : subject.obtained + '/' + subject.maximum }}</td>
+                <td>{{ subject.remarks ?? '' }}</td>
+                <td>
+                  @if (subject.isPending) {
+                    {{ pendingLabel }}
+                  } @else if (subject.isExempt) {
+                    {{ exemptLabel }}
+                  } @else if (subject.isAbsent) {
+                    {{ absentLabel }}
+                  } @else {
+                    {{ subject.passed ? passedLabel : notPassedLabel }}
+                  }
+                </td>
               </tr>
             }
           </tbody>
@@ -105,7 +154,15 @@
             <tr>
               <th i18n="@@examReports.colTotal">Total</th>
               <td>{{ row.total }}/{{ row.maximum }}</td>
-              <td>{{ row.percentage }}%</td>
+              <td>{{ row.percentage === null ? pendingLabel : row.percentage + '%' }}</td>
+            </tr>
+            <tr>
+              <th i18n="@@examReports.colPassFail">Pass or fail</th>
+              <td colspan="2">{{ resultOf(row) }}</td>
+            </tr>
+            <tr>
+              <th i18n="@@examReports.attendance">Attendance</th>
+              <td colspan="2">{{ row.attendancePercentage === null ? dashLabel : row.attendancePercentage + '%' }}</td>
             </tr>
           </tfoot>
         </table>
