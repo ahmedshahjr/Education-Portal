@@ -1,7 +1,10 @@
 namespace EducationPortal.Domain.Academics;
 
-/// <summary>One band of a grading scale: the percents it covers (both ends included), its letter and its grade points.</summary>
-public readonly record struct GradeBand(decimal MinPercent, decimal MaxPercent, string Letter, decimal Points);
+/// <summary>
+/// One band of a grading scale: the percents it covers (both ends included), its letter and its grade points. The points are
+/// optional: a band without points shows no grade points and is left out of the GPA.
+/// </summary>
+public readonly record struct GradeBand(decimal MinPercent, decimal MaxPercent, string Letter, decimal? Points);
 
 /// <summary>
 /// The grading rules of a school (pure, no storage): a scale of bands that covers 0 to 100 exactly once, the percent of a
@@ -42,7 +45,7 @@ public static class GradeScale
                 throw new ArgumentException("Every band needs a letter of up to 5 characters.", nameof(bands));
             }
 
-            if (band.Points < 0)
+            if (band.Points is < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(bands), band.Points, "Grade points are zero or more.");
             }
@@ -109,16 +112,20 @@ public static class GradeScale
         return Round(weighted / totalWeight * 100m);
     }
 
-    /// <summary>The GPA: the mean of the graded courses' grade points, rounded to 2 decimals. Null when no course is graded.</summary>
-    public static decimal? Gpa(IReadOnlyCollection<decimal> gradePoints)
+    /// <summary>
+    /// The GPA: the grade points of the graded courses, each weighted by its course weight (the sum of its assessment weights),
+    /// rounded to 2 decimals. Null when no course has points to count.
+    /// </summary>
+    public static decimal? Gpa(IReadOnlyCollection<(decimal Points, decimal Weight)> courses)
     {
-        ArgumentNullException.ThrowIfNull(gradePoints);
-        if (gradePoints.Count == 0)
+        ArgumentNullException.ThrowIfNull(courses);
+        var totalWeight = courses.Sum(c => c.Weight);
+        if (courses.Count == 0 || totalWeight <= 0)
         {
             return null;
         }
 
-        return Round(gradePoints.Average());
+        return Round(courses.Sum(c => c.Points * c.Weight) / totalWeight);
     }
 
     /// <summary>Rounds to 2 decimals, half away from zero (the usual school rule: 79.555 is 79.56).</summary>

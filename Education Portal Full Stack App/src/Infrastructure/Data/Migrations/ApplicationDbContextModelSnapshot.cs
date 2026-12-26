@@ -3795,7 +3795,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
-                    b.Property<decimal>("Points")
+                    b.Property<decimal?>("Points")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
