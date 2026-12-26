@@ -126,9 +126,9 @@ export class FeeSchedulesPage {
     { key: 'year', header: $localize`:@@fees.schedule.colYear:Year`, valueFn: (s) => s.academicYear, sortable: true },
     { key: 'grade', header: $localize`:@@fees.schedule.colGrade:Grade`, valueFn: (s) => s.level, sortable: true },
     { key: 'head', header: $localize`:@@fees.schedule.colHead:Fee head`, valueFn: (s) => s.feeHeadCode, sortable: true },
-    { key: 'amount', header: $localize`:@@fees.schedule.colAmount:Amount`, valueFn: (s) => `${s.currencyCode} ${s.amount.toFixed(2)}`, sortable: true },
+    { key: 'amount', header: $localize`:@@fees.schedule.colAmount:Amount`, valueFn: (s) => `${s.currencyCode} ${s.amount.toFixed(s.currencyDecimals)}`, sortable: true },
     { key: 'due', header: $localize`:@@fees.schedule.colDue:Due day`, valueFn: (s) => String(s.dueDay) },
-    { key: 'lateFine', header: $localize`:@@fees.schedule.colLateFine:Late fine / cap`, valueFn: (s) => `${s.lateFeePerDay.toFixed(2)} / ${s.lateFeeCap.toFixed(2)}` },
+    { key: 'lateFine', header: $localize`:@@fees.schedule.colLateFine:Late fine / cap`, valueFn: (s) => `${s.lateFeePerDay.toFixed(s.currencyDecimals)} / ${s.lateFeeCap.toFixed(s.currencyDecimals)}` },
     { key: 'sibling', header: $localize`:@@fees.schedule.colSibling:Sibling discount`, valueFn: (s) => `${s.siblingDiscountPercent}%` },
     { key: 'actions', header: $localize`:@@fees.schedule.colActions:Actions`, sortable: false, cell: this.actionsCell() },
   ]);

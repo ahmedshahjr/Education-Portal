@@ -35,6 +35,7 @@ public class FeeScheduleTests : TestBase
         var row = rows.Single();
         row.Amount.ShouldBe(1500.50m);
         row.CurrencyCode.ShouldBe("AED");
+        row.CurrencyDecimals.ShouldBe(2);
         row.FeeHeadCode.ShouldBe("TUITION");
         row.Level.ShouldBe(ClassLevel.Class1);
         row.DueDay.ShouldBe(5);
