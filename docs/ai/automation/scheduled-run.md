@@ -40,6 +40,15 @@ Start each as a separate agent with its own context, one after the other:
 
 Repeat 3 and 4 until the verdict is `clean`, at most **3 rounds** (ENG-FLOW-08). A push after a `clean` verdict needs a new review. The orchestrator posts each round's findings as one pull request comment.
 
+## Build tools in the cloud container
+
+A new container has Node and Docker, but no .NET SDK. The orchestrator prepares it once, before it starts the developer or the review solver:
+
+1. Run `apt-get update && apt-get install -y dotnet-sdk-10.0`. Without the update, the package looks missing.
+2. The packaged SDK is older than the version pinned in `Education Portal Full Stack App/global.json`. Move that file to `/tmp` while `dotnet` commands run, then put it back at the same path. Never commit a change to it or its removal: check `git status` before every commit.
+3. For tests that need PostgreSQL, start Docker (`dockerd > /tmp/dockerd.log 2>&1 &`). If Docker Hub refuses a pull, pull `mirror.gcr.io/library/postgres:17` and tag it `postgres:17`.
+4. If the setup fails, stop before writing code and report the exact error. Never report a build or test as passed when it did not run.
+
 ## Merge
 
 The orchestrator squash-merges into `development` only when all of these hold on the current head commit:
