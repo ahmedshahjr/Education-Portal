@@ -42,6 +42,17 @@ The planner keeps two tickets out of the same batch when both:
 
 Translation files, `navigation.ts` and `ValidationMessages` change in most tickets. They do not block a batch: the later pull request merges `development` in and keeps both sides' entries.
 
+## Record for each ticket
+
+The board and the pull request must show the true state at any moment, because the next run reads only them. For each ticket, in this order:
+
+1. Move it to AI Development In Progress before its developer starts.
+2. Post the verdicts of both reviewers on the pull request, with the reviewed commit, before the merge. No posted verdicts, no merge.
+3. Merge, and confirm it ([Merge](#merge)).
+4. Move it to AI Development Done, then comment once: the pull request, the agents that ran, the verdicts, the check result, and the start and end time in UTC.
+
+Never write that something was posted, merged or moved before you have read it back.
+
 ## Agents for one ticket
 
 Start each role as a **separate agent with its own context**. The queen never does a role itself, however small the change, and a review done by the queen or the developer does not count.
@@ -77,7 +88,9 @@ Only the queen merges, **one pull request at a time**. It squash-merges into `de
 - there is no conflict
 - the diff does not touch `.github/`, `.githooks/`, `.claude/`, `docs/ai/*.py` or `docs/ai/automation/agents/`. Those files control the automation and its guards, so a person merges them.
 
-After each merge, the next pull request in the batch first takes the latest `development`, and its checks run again. A merge of `development` that changed nothing but list entries needs no new review round; the queen confirms that by reading the merge's diff. Anything more goes back to the reviewers.
+A ticket moves to AI Development Done only after the merge is confirmed: read the pull request again and see `merged` as true and the merge commit on `development`. A merge that was refused, queued or only started does not count, and the ticket stays in AI Development In Progress.
+
+Never merge two pull requests back to back on checks that ran before the first merge. After each merge, the next pull request in the batch first takes the latest `development`, and its checks run again, also when GitHub shows no conflict: two changes can each be green and still break the build together. A merge of `development` that changed nothing but list entries needs no new review round; the queen confirms that by reading the merge's diff. Anything more goes back to the reviewers.
 
 If checks are still running, wait for them within the run. If the run has to end first, leave the ticket for the next run.
 
@@ -86,6 +99,17 @@ If checks are still running, wait for them within the run. If the run has to end
 - **Grooming questions.** Ask them all once, on the ticket, and move it to AI Grooming Done. The person answers and moves it to AI Development In Progress. The run does not ask again.
 - **3 review rounds, or 3 failed attempts** at the same build or check. Leave the pull request open, move the ticket to **Further Investigation**, and comment what failed and what was tried.
 - **A protected file changed**, or a rule would have to be weakened.
+- **A step is refused**, by a permission check, auto mode or the person. See below.
+
+### When a step is refused
+
+A refusal is an answer, not an error to get around.
+
+1. Do not repeat the step, reword it, or reach the same result with another tool, agent, branch or account. Ask the project's coordinator once for the person's own words about that step. Only if those words approve it, try it one more time.
+2. Leave the ticket in the column that is true now. Undo nothing that is correct, and record nothing as done that did not happen.
+3. Report it once, in the run's message to the person: the ticket, the exact step, its target and the reason given. If the refused step was a ticket comment, put its text there.
+4. Remove `ai-running`. Later runs skip this ticket, without a new message, until the person has approved the step in their own words.
+5. Carry on with the other tickets. If the same kind of step is refused for a second ticket, stop the run: the rest would be refused too.
 
 One stopped ticket does not stop the others in the batch. Tell the person in one or two lines when a ticket is waiting on them, has stopped or has reached QA, with all tickets of the run in one message. Otherwise the ticket comments are the record.
 
