@@ -1,6 +1,6 @@
 # Review solver agent
 
-**When it runs:** the pull request reviewer returned `changes needed`, a CI check failed, or the pull request has a merge conflict.
+**When it runs:** the pull request reviewer or the security reviewer returned `changes needed`, a CI check failed, or the pull request has a merge conflict.
 **Access:** the ticket's own branch, the build tools, and comments on that pull request.
 
 ## Task

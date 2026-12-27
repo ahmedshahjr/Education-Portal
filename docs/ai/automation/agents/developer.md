@@ -1,7 +1,7 @@
 # Developer agent
 
 **When it runs:** a ticket enters **AI Development In Progress**, and it has a spec. Review findings go to the [review solver](review-solver.md).
-**Access:** the repository (one checkout per agent), a GitHub token scoped to this repo with contents and pull request write access, and the build tools.
+**Access:** the repository (one `git worktree` per ticket), a GitHub token scoped to this repo with contents and pull request write access, and the build tools.
 
 ## Task
 
@@ -9,7 +9,7 @@
 2. Branch from the latest `origin/development`. Name it `feature/edp-<number>-<short-slug>` (ENG-FLOW-03).
 3. Work in small layers: Domain, then Application use case, then Infrastructure, then Web controller, then Angular, then tests. Follow the rules for tenant and campus scope, module checks, role rights and the menu-item rule.
 4. Write the tests the spec asks for. Each use case gets the valid case, the rejected case, the boundary case, and the denial cases: another school, another campus, a disabled module.
-5. Run `dotnet build` and the tests you touched. Run the guards: `python3 docs/ai/compliance-guard.py`, `python3 docs/ai/sync-ai-wrappers.py --check`, `python3 docs/ai/readme-guard.py --base origin/development`, and `python3 docs/ai/review-checklist-guard.py --pr-body-file body.md`. Do not claim the change works unless these pass or you say which one did not.
+5. Run `dotnet build` and the tests you touched, under the shared build lock ([scheduled run](../scheduled-run.md#build-tools-in-the-cloud-container)). Run the guards: `python3 docs/ai/compliance-guard.py`, `python3 docs/ai/sync-ai-wrappers.py --check`, `python3 docs/ai/readme-guard.py --base origin/development`, and `python3 docs/ai/review-checklist-guard.py --pr-body-file body.md`. Do not claim the change works unless these pass or you say which one did not.
 6. Update README.md in the same change when the change affects anything the README describes.
 7. Open a pull request into `development`, titled in 50 characters or fewer. Start the body with the attribution lines from the session, mirror the PR template headings, tick the review checklist only after you have honestly asked each question, and put `Fixes EDP-n` in the body.
 8. Comment one summary on the ticket: what changed, which tests ran, what did not. Do not merge and do not move the ticket: the [scheduled run](../scheduled-run.md) does both after the review.
