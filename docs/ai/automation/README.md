@@ -9,11 +9,25 @@ The board is the It's a Plan project **EDP** (Education Portal QA). Its existing
 | Step | Column the ticket is in | Who acts | Output |
 |---|---|---|---|
 | 1. Grooming | AI Grooming | Grooming agent ([agents/grooming.md](agents/grooming.md)) | One comment with every question and a proposed default for each; the spec block |
-| 2. Answers | AI Grooming Done | Person | Answers in the ticket; moves the ticket on |
+| 2. Answers, only when grooming left questions | AI Grooming Done | Person | Answers in the ticket; moves it to AI Development In Progress. A ticket with no open question skips this step |
 | 3. Development | AI Development In Progress | Developer agent ([agents/developer.md](agents/developer.md)) | Branch, commits, tests, pull request with `Fixes EDP-n` |
 | 4. Review | Pull request open | CI AI review, one run per lens ([ai_review.py](ai_review.py), [workflow](../../../.github/workflows/ai-review.yml)); Reviewer agent ([agents/reviewer.md](agents/reviewer.md)) | Advisory comments, one per lens |
 | 5. Merge | Pull request | Person, or automatic under the merge rule in project memory | Squash merge into `development` only when checks are green and there are no conflicts |
-| 6. Done for development | AI Development Done | Developer agent | One line on the ticket; the person moves it to QA and later to Done |
+| 6. Done for development | AI Development Done | Developer agent, after the merge | One line on the ticket |
+| 7. Staging | AI Development Done | Promotion step (below) | `development` promoted to `staging` and deployed |
+| 8. Ready for QA | QA Environment Manual AI/Testing | Promotion step, after the deploy succeeds | The ticket moves; a person tests it on staging and later moves it to Done |
+
+## From merge to QA
+
+QA tests on staging, and a merge into `development` does not update staging: `deploy-staging.yml` runs on a push to `staging`. So a ticket moves to QA only after its code is deployed there.
+
+1. When no ticket is left in AI Development In Progress, and at least once a day while merged work is waiting, open one pull request from `development` into `staging`. Batching keeps staging from changing under a tester after every small merge.
+2. Merge it with a merge commit, never a squash, once its checks are green. A squash makes the two branches diverge.
+3. Wait for the `Deploy Staging (OCI)` run of that merge commit to succeed.
+4. Move each ticket in AI Development Done to QA Environment Manual AI/Testing only when its merge commit is an ancestor of the deployed commit (`git merge-base --is-ancestor <ticket merge commit> <deployed commit>`).
+5. If the checks or the deploy fail, move nothing, and tell the person which run failed.
+
+This step follows fixed rules, so it is a script or workflow and not an AI agent. It is designed here and **not built yet**.
 
 Production always needs a person's approval. Nothing moves to Done automatically.
 

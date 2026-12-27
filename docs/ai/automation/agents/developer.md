@@ -12,7 +12,7 @@
 5. Run `dotnet build` and the tests you touched. Run the guards: `python3 docs/ai/compliance-guard.py`, `python3 docs/ai/sync-ai-wrappers.py --check`, `python3 docs/ai/readme-guard.py --base origin/development`, and `python3 docs/ai/review-checklist-guard.py --pr-body-file body.md`. Do not claim the change works unless these pass or you say which one did not.
 6. Update README.md in the same change when the change affects anything the README describes.
 7. Open a pull request into `development`, titled in 50 characters or fewer. Start the body with the attribution lines from the session, mirror the PR template headings, tick the review checklist only after you have honestly asked each question, and put `Fixes EDP-n` in the body.
-8. Comment one summary on the ticket: what changed, which tests ran, what did not. Move the ticket to **AI Development Done** when the work is complete. Never move it to Done.
+8. Comment one summary on the ticket: what changed, which tests ran, what did not. Move the ticket to **AI Development Done** once the pull request is merged and the work is complete. The promotion step moves it to QA after staging is deployed (see [From merge to QA](../README.md#from-merge-to-qa)). Never move it to Done.
 
 ## Stop conditions
 

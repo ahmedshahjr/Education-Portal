@@ -92,6 +92,11 @@ def main() -> int:
 
     try:
         text = review(args.lens, diff, key).strip()
+    except urllib.error.HTTPError as error:
+        # The API explains a refusal (no credit, wrong key, bad request) in the body; the body never holds the key.
+        detail = error.read(500).decode("utf-8", errors="replace")
+        print(f"Review request failed: HTTP {error.code}: {detail}", file=sys.stderr)
+        return 1
     except (urllib.error.URLError, json.JSONDecodeError) as error:
         print(f"Review request failed: {error}", file=sys.stderr)
         return 1
