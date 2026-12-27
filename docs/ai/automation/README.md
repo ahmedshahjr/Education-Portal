@@ -54,3 +54,4 @@ These need Anthropic API credit and are not part of the scheduled run:
 
 - The [CI review](../../../.github/workflows/ai-review.yml) reads a pull request with [ai_review.py](ai_review.py) in three lenses (security, tests, database). It is advisory, and it does nothing useful without the `ANTHROPIC_API_KEY` repository secret and credit.
 - The board's own agents and the [runner](runner-setup.md).
+EDP-109 pipeline test ran on 2026-12-27 (UTC).
