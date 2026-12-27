@@ -95,6 +95,8 @@ export class SubstitutesPage implements OnInit {
   protected readonly columns = computed<DataTableColumn<PeriodRow>[]>(() => [
     { key: 'date', header: $localize`:@@substitutes.colDate:Date`, valueFn: (r) => r.dateText },
     { key: 'times', header: $localize`:@@substitutes.colTime:Time`, valueFn: (r) => r.times },
+    { key: 'campus', header: $localize`:@@substitutes.colCampus:Campus`, valueFn: (r) => r.campusName },
+    { key: 'grade', header: $localize`:@@substitutes.colGrade:Grade`, valueFn: (r) => r.grade },
     { key: 'course', header: $localize`:@@substitutes.colCourse:Course`, valueFn: (r) => r.courseName },
     { key: 'absent', header: $localize`:@@substitutes.colAbsent:Absent teacher`, valueFn: (r) => r.absentTeacherName },
     { key: 'substitute', header: $localize`:@@substitutes.colSubstitute:Substitute`, valueFn: (r) => r.substituteName ?? '' },

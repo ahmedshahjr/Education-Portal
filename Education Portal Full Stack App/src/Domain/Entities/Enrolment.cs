@@ -93,6 +93,19 @@ public class Enrolment : BaseAuditableEntity, ITenantOwned
         return new Enrolment(SchoolId, StudentUserDetailsId, nextClassOfferingId) { PreviousEnrolmentId = Id };
     }
 
+    /// <summary>
+    /// Closes this enrolment as <see cref="EnrolmentStatus.Transferred"/> and returns the enrolment in
+    /// <paramref name="targetClassOfferingId"/>, chained to this one. Refused unless this enrolment is active.
+    /// </summary>
+    public Enrolment TransferTo(int targetClassOfferingId)
+    {
+        EnsureActive();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(targetClassOfferingId);
+
+        Status = EnrolmentStatus.Transferred;
+        return new Enrolment(SchoolId, StudentUserDetailsId, targetClassOfferingId) { PreviousEnrolmentId = Id };
+    }
+
     /// <summary>Closes this enrolment as <see cref="EnrolmentStatus.Graduated"/>. Terminal. Refused unless this enrolment is active.</summary>
     public void Graduate()
     {

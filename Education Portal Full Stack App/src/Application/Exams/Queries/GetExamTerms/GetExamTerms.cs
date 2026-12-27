@@ -1,3 +1,4 @@
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -6,9 +7,15 @@ using EducationPortal.Application.Exams.Common;
 
 namespace EducationPortal.Application.Exams.Queries.GetExamTerms;
 
-/// <summary>The exam terms the user can see, newest academic year first, with how many mark sheets are approved (EDP-36). Needs the Exams module and the View right.</summary>
+/// <summary>
+/// The exam terms the user can see, newest academic year first, with how many mark sheets are approved (EDP-36). An optional campus
+/// limits the list to that campus; a campus the user may not access is refused with 403. Needs the Exams module and the View right.
+/// </summary>
 [Authorize(Module = ModuleCode.Exams, Right = AccessRight.View)]
-public record GetExamTermsQuery;
+public record GetExamTermsQuery
+{
+    public Guid? CampusId { get; init; }
+}
 
 public class GetExamTermsQueryHandler
 {
@@ -24,13 +31,20 @@ public class GetExamTermsQueryHandler
     public async Task<IReadOnlyList<ExamTermDto>> Handle(GetExamTermsQuery request, CancellationToken cancellationToken)
     {
         var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Exams, AccessRight.View, cancellationToken))?.ToList();
+        int? onlyCampus = null;
+        if (request.CampusId is { } campusPublicId)
+        {
+            var campusId = await _context.Campuses.ResolveIdAsync(campusPublicId, cancellationToken);
+            await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Exams, AccessRight.View, cancellationToken);
+            onlyCampus = campusId;
+        }
 
         var rows = await (
             from term in _context.ExamTerms.AsNoTracking()
             join campus in _context.Campuses.AsNoTracking() on term.CampusId equals campus.Id
-            where allowed == null || allowed.Contains(term.CampusId)
+            where (allowed == null || allowed.Contains(term.CampusId)) && (onlyCampus == null || term.CampusId == onlyCampus)
             orderby term.AcademicYear descending, term.Name
-            select new { term.Id, term.PublicId, term.Name, term.AcademicYear, CampusPublicId = campus.PublicId })
+            select new { term.Id, term.PublicId, term.Name, term.AcademicYear, CampusPublicId = campus.PublicId, CampusName = campus.Name })
             .ToListAsync(cancellationToken);
 
         var termIds = rows.Select(r => r.Id).ToList();
@@ -48,7 +62,7 @@ public class GetExamTermsQueryHandler
             .Select(r =>
             {
                 var termPapers = papers.Where(p => p.ExamTermId == r.Id).Select(p => p.Id).ToList();
-                return new ExamTermDto(r.PublicId, r.Name, r.AcademicYear, r.CampusPublicId, termPapers.Count, termPapers.Count(approvedPaperIds.Contains));
+                return new ExamTermDto(r.PublicId, r.Name, r.AcademicYear, r.CampusPublicId, r.CampusName, termPapers.Count, termPapers.Count(approvedPaperIds.Contains));
             })
             .ToList();
     }

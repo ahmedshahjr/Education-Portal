@@ -1,5 +1,4 @@
 using EducationPortal.Application.Common.Models;
-using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Homework.Common;
@@ -23,22 +22,23 @@ public class GetAssignmentsQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
-    public GetAssignmentsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user)
+    public GetAssignmentsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user, TimeProvider clock)
     {
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
         _user = user;
+        _clock = clock;
     }
 
     public async Task<IReadOnlyList<AssignmentDto>> Handle(GetAssignmentsQuery request, CancellationToken cancellationToken)
     {
         var courseId = await _context.Courses.ResolveIdAsync(request.CourseId, cancellationToken);
-        var teacherId = await _context.Courses.Where(c => c.Id == courseId).Select(c => c.TeacherUserDetailsId).SingleAsync(cancellationToken);
         // A teacher lists the assignments of their own courses only (AGENTS.md section 2). Students read them through their own
         // portal (EDP-64), not through this query.
-        await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, teacherId, cancellationToken);
+        await HomeworkTeachingRules.EnsureCanGradeCourseAsync(_context, _identityService, _user, courseId, _clock, cancellationToken);
         var allowedCampuses = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Lms, AccessRight.View, cancellationToken);
         var allowedIds = allowedCampuses?.ToList();
 

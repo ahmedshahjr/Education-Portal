@@ -2,11 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
-import { APP_NAV_SECTIONS } from '../../../core/layout/navigation';
+import { navRouteOf } from '../../../core/layout/navigation';
 import { configureSignedIn } from '../../../testing/signed-in';
 import { QuickSearchDialogComponent } from './quick-search-dialog.component';
 
-const routeOf = (id: string) => APP_NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.id === id)!.route;
+const routeOf = navRouteOf;
 
 /** Signs in through the real services and renders the dialog; only the dialog reference is faked. */
 async function renderDialog(options: Parameters<typeof configureSignedIn>[0]) {
@@ -69,7 +69,7 @@ describe('QuickSearchDialogComponent with the real menu (integration)', () => {
     press('ArrowDown');
     press('Enter');
     expect(close).toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith(routeOf('subscription'));
+    expect(navigate).toHaveBeenCalledWith(routeOf('calendar'));
   });
 
   it('opens nothing on Enter when the list is empty', async () => {

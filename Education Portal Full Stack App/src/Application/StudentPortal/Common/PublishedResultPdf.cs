@@ -1,6 +1,8 @@
+using EducationPortal.Application.Branding.Queries.GetBrandingImage;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Parents.Queries.GetMyChildResultPdf;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
+using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.StudentPortal.Common;
@@ -20,6 +22,12 @@ public static class PublishedResultPdf
             .Select(u => u.FirstName + " " + u.LastName)
             .SingleAsync(cancellationToken);
 
-        return (renderer.Render(new PublishedResultPdfModel(studentName.Trim(), term)), $"report-card-{term.ExamTermName}.pdf");
+        // The school's logo (the request's school, so the tenant filter applies); a school without one gets a report card without it.
+        var logo = await context.BrandingImages.AsNoTracking()
+            .Where(i => i.Kind == BrandingImageKind.Logo)
+            .Select(i => new BrandingImageDto(i.ContentType, i.Content))
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return (renderer.Render(new PublishedResultPdfModel(studentName.Trim(), term, logo)), $"report-card-{term.ExamTermName}.pdf");
     }
 }

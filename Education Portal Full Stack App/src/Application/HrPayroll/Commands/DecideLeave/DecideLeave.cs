@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.Timetable.Substitutes;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Common;
@@ -75,6 +76,17 @@ public class DecideLeaveCommandHandler
         {
             var unpaidDays = await LeaveUnpaidDays.CountAsync(_context, leave, cancellationToken);
             leave.Approve(request.Remarks, unpaidDays, decidedBy, decidedAt);
+
+            // The approver is told when the leave leaves lessons without a substitute (EDP-60), in the same save.
+            if (!string.IsNullOrEmpty(decidedBy))
+            {
+                var teacherName = await _context.UserDetails.AsNoTracking()
+                    .Where(u => u.Id == leave.UserDetailsId)
+                    .Select(u => u.FirstName + " " + u.LastName)
+                    .SingleAsync(cancellationToken);
+                await SubstituteAlerts.QueueUncoveredAsync(
+                    _context, schoolId, leave.CampusId, leave.UserDetailsId, teacherName, leave.StartDate, leave.EndDate, decidedBy, decidedAt, cancellationToken);
+            }
         }
         else
         {

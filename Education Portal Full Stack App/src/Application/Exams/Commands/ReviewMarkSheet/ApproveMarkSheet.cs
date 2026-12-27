@@ -1,5 +1,6 @@
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -46,6 +47,7 @@ public class ApproveMarkSheetCommandHandler
         var paperId = await _context.ExamPapers.ResolveIdAsync(request.ExamPaperId, cancellationToken);
         var paper = await _context.ExamPapers.AsNoTracking().SingleAsync(p => p.Id == paperId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(paper.CampusId, ModuleCode.Exams, AccessRight.Approve, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _clock, paper.CampusId, DataLockSection.ExamsMarkSheets, DataLockRules.Today(_clock), cancellationToken);
 
         var sheet = await _context.MarkSheets.SingleAsync(s => s.ExamPaperId == paperId, cancellationToken);
         if (sheet.Status != MarkSheetStatus.Submitted)

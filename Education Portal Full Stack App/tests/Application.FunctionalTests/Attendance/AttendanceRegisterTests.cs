@@ -319,6 +319,38 @@ public class AttendanceRegisterTests : TestBase
     }
 
     [Test]
+    public async Task ShouldAnswer422WithTheLockCodeOverHttpForAClosedDay()
+    {
+        const string domain = "register-lock-http.localhost";
+        var setUp = await SetUpClassAsync("Register Lock Http", domain, withDataLocks: true);
+        TestApp.UseTenant(setUp.School.Id);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand
+        {
+            CampusId = await CampusPublicIdAsync(setUp.School.Id),
+            Section = DataLockSection.AttendanceStudentDaily,
+            CutoffDate = Today.AddDays(-3),
+        });
+
+        using var session = TestHttp.CreateDevelopmentSession(domain);
+        (await session.SignInAsync($"admin@{domain}", TestApp.AdministratorPassword)).Dispose();
+        using var response = await session.PutAsync("/api/AttendanceRegisters/daily", new
+        {
+            sectionId = setUp.SectionId,
+            date = Today.AddDays(-3),
+            marks = new[]
+            {
+                new { studentId = setUp.Ali, status = "Present", remarks = (string?)null },
+                new { studentId = setUp.Sara, status = "Present", remarks = (string?)null },
+                new { studentId = setUp.Zain, status = "Present", remarks = (string?)null },
+            },
+        });
+
+        response.StatusCode.ShouldBe(System.Net.HttpStatusCode.UnprocessableEntity);
+        var problem = await System.Net.Http.Json.HttpContentJsonExtensions.ReadFromJsonAsync<System.Text.Json.JsonElement>(response.Content);
+        problem.GetProperty("code").GetString().ShouldBe("DATA_LOCK_VIOLATION");
+    }
+
+    [Test]
     public async Task ShouldRefuseAClosedDayOfTheCampusPeriodLock()
     {
         var setUp = await SetUpClassAsync("Register Locked", "register-locked.localhost", withDataLocks: true);

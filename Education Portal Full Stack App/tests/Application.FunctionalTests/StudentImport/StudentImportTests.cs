@@ -323,6 +323,50 @@ public class StudentImportTests : TestBase
     }
 
     [Test]
+    public async Task ShouldGiveTwoNewSiblingsInOneFileOneNewHousehold()
+    {
+        var school = await SetUpSchoolAsync("Import Same File", "import-same-file.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+
+        var result = await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand
+        {
+            CampusId = campus,
+            Content = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"), TestWorkbook.ValidRow("Sara", "Khan")),
+        });
+
+        result.HouseholdsLinked.ShouldBe(2);
+        var ali = await HouseholdLinkOfAsync(school.Id, await PublicIdOfAsync("Ali"));
+        var sara = await HouseholdLinkOfAsync(school.Id, await PublicIdOfAsync("Sara"));
+        ali.HouseholdId.ShouldNotBeNull();
+        ali.HouseholdId.ShouldBe(sara.HouseholdId);
+        ali.HouseholdLinkReason.ShouldBe(SiblingHouseholdFinder.AutoLinkReason);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAFormulaCellEvenWhenItShowsAPlainResult()
+    {
+        var school = await SetUpSchoolAsync("Import Formula Cell", "import-formula-cell.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+
+        // The cell's result is "Ali", its formula is not a plain value: the import must still refuse it.
+        using var workbook = new XLWorkbook(new MemoryStream(TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan"))));
+        var sheet = workbook.Worksheet(1);
+        var column = StudentImportColumns.All.ToList().IndexOf(StudentImportColumns.FirstName) + 1;
+        sheet.Cell(2, column).FormulaA1 = "\"Ali\"";
+        using var output = new MemoryStream();
+        workbook.SaveAs(output);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = output.ToArray() }));
+
+        var directory = await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery());
+        directory.ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task ShouldRefuseTheWholeFileWhenTheClassHasFewerFreeSeatsThanRows()
     {
         var school = await SetUpSchoolAsync("Import Seats", "import-seats.localhost");

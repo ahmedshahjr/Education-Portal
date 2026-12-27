@@ -122,7 +122,6 @@ describe('YearEndPromotionsPage', () => {
       { studentId: 's2', firstName: 'Sara', lastName: 'Ahmed', status: 'Active', finalResult: 'Fail' },
     ]));
     fixture.componentInstance['promoteToId'].set('b');
-    fixture.componentInstance['closeSourceYear'].set(true);
     fixture.detectChanges();
 
     await vi.waitFor(() => {
@@ -133,7 +132,12 @@ describe('YearEndPromotionsPage', () => {
       expect(text).toContain('Active');
     });
 
-    fixture.componentInstance['submit']();
+    // The checkbox is clicked as a user would, and the Run promotion button sends what the checkbox holds.
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLInputElement>('mat-checkbox input[type="checkbox"]')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['closeSourceYear']()).toBe(true);
+    [...element.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Run promotion'))!.click();
     const post = http.expectOne('/api/Enrolments/promotions');
     expect(JSON.parse(post.request.body as string).closeSourceYear).toBe(true);
     post.flush(json({ promoted: 2, repeated: 0, graduated: 0, skipped: 0 }));

@@ -178,6 +178,20 @@ public class OnboardStaffTests : TestBase
     }
 
     [Test]
+    public async Task ShouldListEachStaffMemberWithThePersonIdThatEnquiryOfficersUse()
+    {
+        var school = await SetUpSchoolAsync("Staff Person Id", "staff-person-id.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var person = await AddPersonAsync("Hina", "Zafar", UserType.Teacher);
+        await TestApp.SendAsync<Guid>(TeachingCommand(person, campusId));
+
+        var listed = await TestApp.SendAsync<IReadOnlyList<StaffProfileListItemDto>>(new GetStaffProfilesQuery());
+
+        listed.Single().PersonId.ShouldBe(person);
+    }
+
+    [Test]
     public async Task ShouldListTheDirectoryFilteredByTrack()
     {
         var school = await SetUpSchoolAsync("Directory", "directory.localhost");

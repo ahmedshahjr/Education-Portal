@@ -58,6 +58,7 @@ public class GetStaffProfilesQueryHandler
             select new StaffProfileListItemDto
             {
                 Id = staff.PublicId,
+                PersonId = person.PublicId,
                 EmployeeCode = staff.EmployeeCode,
                 FirstName = person.FirstName,
                 LastName = person.LastName,

@@ -3,14 +3,14 @@ export interface BandLike {
   readonly minPercent: number;
   readonly maxPercent: number;
   readonly letter: string;
-  readonly points: number;
+  readonly points?: number | null;
 }
 
 /** A scale's bands in one line, from the highest percent down: "A 90-100 (4)  B 80-89.99 (3)". */
 export function describeBands(bands: readonly BandLike[]): string {
   return [...bands]
     .sort((a, b) => b.minPercent - a.minPercent)
-    .map((band) => `${band.letter} ${band.minPercent}-${band.maxPercent} (${band.points})`)
+    .map((band) => `${band.letter} ${band.minPercent}-${band.maxPercent} (${band.points ?? '—'})`)
     .join('  ');
 }
 

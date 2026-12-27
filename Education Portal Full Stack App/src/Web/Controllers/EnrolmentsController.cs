@@ -1,6 +1,7 @@
 using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.PromoteStudents;
 using EducationPortal.Application.Academics.Commands.SetEnrolmentRollNumber;
+using EducationPortal.Application.Academics.Commands.TransferStudent;
 using EducationPortal.Application.Academics.Queries.GetClassEnrolments;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Web.Filters;
@@ -11,7 +12,7 @@ namespace EducationPortal.Web.Controllers;
 /// <summary>Enrolments of students in class offerings (ADR-019).</summary>
 [Route("api/Enrolments")]
 [Microsoft.AspNetCore.Authorization.Authorize]
-public class EnrolmentsController(IRequestRules rules, EnrolStudentCommandHandler enrolStudent, PromoteStudentsCommandHandler promoteStudents, GetClassEnrolmentsQueryHandler getClassEnrolments, SetEnrolmentRollNumberCommandHandler setEnrolmentRollNumber) : ApiControllerBase
+public class EnrolmentsController(IRequestRules rules, EnrolStudentCommandHandler enrolStudent, PromoteStudentsCommandHandler promoteStudents, GetClassEnrolmentsQueryHandler getClassEnrolments, SetEnrolmentRollNumberCommandHandler setEnrolmentRollNumber, TransferStudentCommandHandler transferStudent) : ApiControllerBase
 {
     [HttpPost]
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
@@ -42,6 +43,16 @@ public class EnrolmentsController(IRequestRules rules, EnrolStudentCommandHandle
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await promoteStudents.Handle(command, cancellationToken));
+    }
+
+    [HttpPost("transfers")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Transfer a student to another class")]
+    [EndpointDescription("Moves an active enrolment to another class offering of the school in the same year. Needs the Academic setup module and the Edit right on both campuses.")]
+    public async Task<ActionResult<Guid>> TransferStudent(TransferStudentCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        return Ok(await transferStudent.Handle(command, cancellationToken));
     }
 
     [HttpGet]

@@ -489,6 +489,9 @@
   <data name="AssessmentWeightsTooHigh" xml:space="preserve">
     <value>کورس کے جائزوں کے وزن کا مجموعہ 100 سے زیادہ نہیں ہو سکتا۔</value>
   </data>
+  <data name="ScoreAbsentAndExempt" xml:space="preserve">
+    <value>طالب ایک پرچے سے بیک وقت غیر حاضر اور مستثنیٰ نہیں ہو سکتا۔</value>
+  </data>
   <data name="ScoreOutOfRange" xml:space="preserve">
     <value>نمبر 0 سے جائزے کی زیادہ سے زیادہ حد تک ہونا چاہیے۔</value>
   </data>
@@ -840,6 +843,33 @@
   <data name="FeeConcessionHeadsRepeated" xml:space="preserve">
     <value>ہر فیس ہیڈ صرف ایک بار شامل کیا جا سکتا ہے۔</value>
   </data>
+  <data name="FeeConcessionNotApproved" xml:space="preserve">
+    <value>صرف منظور شدہ رعایت ہی منسوخ کی جا سکتی ہے۔</value>
+  </data>
+  <data name="SubstituteWrongWeekday" xml:space="preserve">
+    <value>یہ پیریڈ اس دن کا نہیں ہے۔</value>
+  </data>
+  <data name="SubstituteNoApprovedLeave" xml:space="preserve">
+    <value>اس پیریڈ کے استاد کی اس دن منظور شدہ چھٹی نہیں ہے۔</value>
+  </data>
+  <data name="SubstituteAlreadyCovered" xml:space="preserve">
+    <value>اس پیریڈ کا اس دن پہلے سے متبادل موجود ہے۔</value>
+  </data>
+  <data name="SubstituteSelf" xml:space="preserve">
+    <value>غیر حاضر استاد خود اپنا متبادل نہیں ہو سکتا۔</value>
+  </data>
+  <data name="SubstituteNotEligible" xml:space="preserve">
+    <value>یہ عملہ کا رکن اس کیمپس پر متبادل استاد کے لیے اہل نہیں ہے۔</value>
+  </data>
+  <data name="SubstituteOnLeave" xml:space="preserve">
+    <value>یہ عملہ کا رکن اس دن چھٹی پر ہے۔</value>
+  </data>
+  <data name="SubstituteTeachingClash" xml:space="preserve">
+    <value>یہ عملہ کا رکن اس وقت پہلے ہی پڑھا رہا ہے۔</value>
+  </data>
+  <data name="SubstituteCoveringClash" xml:space="preserve">
+    <value>یہ عملہ کا رکن اس وقت پہلے ہی ایک اور پیریڈ کا متبادل ہے۔</value>
+  </data>
   <data name="FeeHeadLedgerAccountInactive" xml:space="preserve">
     <value>یہ لیجر اکاؤنٹ غیر فعال ہے۔ کوئی فعال اکاؤنٹ منتخب کریں۔</value>
   </data>
@@ -987,6 +1017,12 @@
   </data>
   <data name="ClubFull" xml:space="preserve">
     <value>اس کلب میں اب کوئی خالی نشست نہیں ہے۔</value>
+  </data>
+  <data name="ClubJoinAlreadyPending" xml:space="preserve">
+    <value>اس طالب علم کی اس کلب میں شامل ہونے کی درخواست پہلے ہی زیر التوا ہے۔</value>
+  </data>
+  <data name="ClubJoinNotPending" xml:space="preserve">
+    <value>اس شمولیت کی درخواست پر فیصلہ ہو چکا ہے۔</value>
   </data>
   <data name="ClubAdvisorNotOnCampus" xml:space="preserve">
     <value>فیکلٹی ایڈوائزر اس کیمپس کا عملہ رکن ہونا چاہیے۔</value>

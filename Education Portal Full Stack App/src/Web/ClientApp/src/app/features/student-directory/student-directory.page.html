@@ -42,6 +42,26 @@
         <input matInput formControlName="academicYear" autocomplete="off" placeholder="2026-27" />
       </mat-form-field>
 
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@students.filterGrade">Grade</mat-label>
+        <mat-select formControlName="grade">
+          <mat-option value="" i18n="@@students.filterAny">Any</mat-option>
+          @for (option of gradeOptions; track option) {
+            <mat-option [value]="option">{{ gradeLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@students.filterSection">Section</mat-label>
+        <mat-select formControlName="section">
+          <mat-option value="" i18n="@@students.filterAny">Any</mat-option>
+          @for (section of sections(); track section.sectionId) {
+            <mat-option [value]="section.sectionId">{{ section.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
       <button mat-stroked-button type="button" class="mm-students__export" [disabled]="!campusScope.selectedId()" (click)="exportCsv()" i18n="@@students.exportCsv">Export CSV</button>
     </form>
 
@@ -107,6 +127,8 @@
         emptyDescription="This student is not in a class on a campus you can see."
         i18n-emptyDescription="@@students.noEnrolmentsDescription"
       />
+
+      <app-student-transfer [studentEnrolments]="p.enrolments" (transferred)="reloadProfile()" />
 
       <h3 class="mm-students__subheading" i18n="@@students.timelineHeading">Enrolment history</h3>
       @if (timeline().length) {

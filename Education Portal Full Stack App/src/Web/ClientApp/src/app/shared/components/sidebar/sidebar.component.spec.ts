@@ -233,7 +233,7 @@ describe('SidebarComponent groups the menu by business area (EDP-7, integration)
     });
     const headings = [...element.querySelectorAll('.mm-nav-caption--text')].map((h) => h.textContent?.trim());
 
-    expect(headings).toContain('School operations');
+    expect(headings).toContain('Administration');
     expect(headings).toContain('Finance');
     expect(headings).not.toContain('Academics');
     expect(headings).not.toContain('Master portal');
@@ -268,5 +268,43 @@ describe('SidebarComponent groups the menu by business area (EDP-7, integration)
     fixture.detectChanges();
     expect(examLink()).not.toBeNull();
     expect(feeLink()).not.toBeNull();
+  });
+});
+
+describe('SidebarComponent submenus (EDP-98)', () => {
+  const groupButton = (element: HTMLElement, label: string) =>
+    [...element.querySelectorAll<HTMLButtonElement>('button.mm-nav-item--parent')].find((button) => button.textContent?.includes(label));
+
+  it('keeps every submenu closed on load, and says so with aria-expanded', async () => {
+    const { element } = await renderSidebar({
+      administrator: true,
+      master: false,
+      modules: [MODULE_CODES.fees],
+      rights: [{ module: MODULE_CODES.fees, rights: [{ right: 'View' }] }],
+      openGroups: false,
+    });
+
+    const fees = groupButton(element, 'Fees');
+    expect(fees?.getAttribute('aria-expanded')).toBe('false');
+    expect(element.querySelector('a[href="/fees/invoices"]')).toBeNull();
+  });
+
+  it('opens the submenu of the page the user opens, on refresh and on navigation', async () => {
+    const { fixture, element } = await renderSidebar({
+      administrator: true,
+      master: false,
+      modules: [MODULE_CODES.fees],
+      rights: [{ module: MODULE_CODES.fees, rights: [{ right: 'View' }] }],
+      routes: [{ path: 'fees/invoices', children: [] }],
+      openGroups: false,
+    });
+
+    await TestBed.inject(Router).navigateByUrl('/fees/invoices');
+    await tick();
+    fixture.detectChanges();
+
+    const fees = groupButton(element, 'Fees');
+    expect(fees?.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('a[href="/fees/invoices"]')).not.toBeNull();
   });
 });

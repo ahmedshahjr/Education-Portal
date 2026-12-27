@@ -9,6 +9,10 @@
   <data name="BroadcastFooter" xml:space="preserve"><value>یہ پیغام آپ کے اسکول نے ایجوکیشن پورٹل کے ذریعے بھیجا ہے۔</value><comment>Added under every broadcast, in the school's language.</comment></data>
   <data name="HomeworkPublishedSubject" xml:space="preserve"><value>نیا ہوم ورک: {0}</value><comment>{0} is the homework title.</comment></data>
   <data name="HomeworkPublishedBody" xml:space="preserve"><value>{0} کی آخری تاریخ {1} ہے۔ تفصیلات کے لیے ہوم ورک کھولیں۔</value><comment>{0} is the homework title and {1} the due date, formatted in the school’s culture.</comment></data>
+  <data name="SubstituteAssignedSubject" xml:space="preserve"><value>متبادل پیریڈ، {0}</value></data>
+  <data name="SubstituteAssignedBody" xml:space="preserve"><value>آپ {0} کے متبادل ہیں، {1} کو {2} سے {3} تک۔</value></data>
+  <data name="UncoveredPeriodsSubject" xml:space="preserve"><value>{0} کے پیریڈ جن کا متبادل نہیں</value></data>
+  <data name="UncoveredPeriodsBody" xml:space="preserve"><value>{0} {1} سے {2} تک منظور شدہ چھٹی پر ہیں۔ {3} پیریڈ کو متبادل کی ضرورت ہے۔ انہیں تفویض کرنے کے لیے متبادل اساتذہ کھولیں۔</value></data>
   <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>عملے کی ایک سند جلد ختم ہو رہی ہے</value></data>
   <data name="StaffClearanceAlertBody" xml:space="preserve"><value>آپ کے اسکول میں عملے کی ایک سند {0} کو ختم ہو رہی ہے۔ اس سے پہلے عملے کی سندوں کی فہرست کھول کر اسے تجدید کریں۔</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
   <data name="PayslipReadySubject" xml:space="preserve"><value>آپ کی تنخواہ کی پرچی تیار ہے</value></data>

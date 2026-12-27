@@ -86,8 +86,8 @@ public class GetStudentProfileQueryHandler
         var all = await _context.Enrolments
             .AsNoTracking()
             .Where(e => e.SchoolId == schoolId && e.StudentUserDetailsId == row.UserDetailsId)
-            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { EnrolmentId = e.Id, e.PreviousEnrolmentId, e.Status, o.CampusId, o.Level, o.AcademicYear, o.PublicId })
-            .Join(_context.Campuses, x => x.CampusId, c => c.Id, (x, c) => new { x.EnrolmentId, x.PreviousEnrolmentId, x.Status, x.CampusId, x.Level, x.AcademicYear, x.PublicId, CampusPublicId = c.PublicId })
+            .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { EnrolmentId = e.Id, EnrolmentPublicId = e.PublicId, e.PreviousEnrolmentId, e.Status, o.CampusId, o.Level, o.AcademicYear, o.PublicId })
+            .Join(_context.Campuses, x => x.CampusId, c => c.Id, (x, c) => new { x.EnrolmentId, x.EnrolmentPublicId, x.PreviousEnrolmentId, x.Status, x.CampusId, x.Level, x.AcademicYear, x.PublicId, CampusPublicId = c.PublicId })
             .ToListAsync(cancellationToken);
 
         var visible = all.Where(x => allowed == null || allowed.Contains(x.CampusId)).ToList();
@@ -104,7 +104,7 @@ public class GetStudentProfileQueryHandler
                 var previous = x.PreviousEnrolmentId is { } previousId && byId.TryGetValue(previousId, out var earlier) && (allowed == null || allowed.Contains(earlier.CampusId))
                     ? earlier
                     : null;
-                return new StudentEnrolmentDto(x.PublicId, x.CampusPublicId, x.Level, x.AcademicYear, x.Status, previous?.Level, previous?.AcademicYear);
+                return new StudentEnrolmentDto(x.EnrolmentPublicId, x.PublicId, x.CampusPublicId, x.Level, x.AcademicYear, x.Status, previous?.Level, previous?.AcademicYear);
             })
             .ToList();
 

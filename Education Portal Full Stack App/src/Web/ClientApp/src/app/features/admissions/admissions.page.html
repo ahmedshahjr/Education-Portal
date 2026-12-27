@@ -55,7 +55,7 @@
         <mat-select formControlName="officer" (selectionChange)="loadEnquiries()">
           <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
           @for (member of staff(); track member.id) {
-            <mat-option [value]="member.id">{{ member.firstName }} {{ member.lastName }}</mat-option>
+            <mat-option [value]="member.personId">{{ member.firstName }} {{ member.lastName }}</mat-option>
           }
         </mat-select>
       </mat-form-field>

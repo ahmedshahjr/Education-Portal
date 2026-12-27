@@ -124,6 +124,8 @@ public interface IApplicationDbContext
 
     DbSet<ClubMembership> ClubMemberships { get; }
 
+    DbSet<ClubJoinRequest> ClubJoinRequests { get; }
+
     DbSet<HomeroomAssignment> HomeroomAssignments { get; }
 
     DbSet<HostelBuilding> HostelBuildings { get; }

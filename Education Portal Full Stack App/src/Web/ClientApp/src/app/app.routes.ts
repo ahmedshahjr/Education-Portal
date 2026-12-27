@@ -548,6 +548,18 @@ export const routes: Routes = [
           import('./features/clubs/clubs.page').then((m) => m.ClubsPage),
       },
       {
+        path: 'clubs/join-requests',
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
+          moduleGuard(MODULE_CODES.academicSetup),
+          moduleGuard(MODULE_CODES.clubs),
+        ],
+        loadComponent: () =>
+          import('./features/club-join-requests/club-join-requests.page').then(
+            (m) => m.ClubJoinRequestsPage,
+          ),
+      },
+      {
         path: 'homerooms',
         canActivate: [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit),

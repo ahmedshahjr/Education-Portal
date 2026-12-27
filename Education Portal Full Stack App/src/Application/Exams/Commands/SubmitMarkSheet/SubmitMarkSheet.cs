@@ -1,5 +1,6 @@
 using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -54,6 +55,7 @@ public class SubmitMarkSheetCommandHandler
         var paperId = await _context.ExamPapers.ResolveIdAsync(request.ExamPaperId, cancellationToken);
         var paper = await _context.ExamPapers.AsNoTracking().SingleAsync(p => p.Id == paperId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(paper.CampusId, ModuleCode.Exams, AccessRight.Edit, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _clock, paper.CampusId, DataLockSection.ExamsMarkSheets, DataLockRules.Today(_clock), cancellationToken);
 
         var course = await _context.Courses.AsNoTracking().SingleAsync(c => c.Id == paper.CourseId, cancellationToken);
         await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, course.TeacherUserDetailsId, cancellationToken);

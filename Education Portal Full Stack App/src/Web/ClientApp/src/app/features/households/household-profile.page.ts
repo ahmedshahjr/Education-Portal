@@ -88,7 +88,7 @@ export class HouseholdProfilePage implements OnInit {
 
   ngOnInit(): void {
     this.load();
-    this.students.getDirectory(undefined, undefined, undefined, undefined, undefined).subscribe({
+    this.students.getDirectory(undefined, undefined, undefined, undefined, undefined, undefined, undefined).subscribe({
       next: (list) => this.directory.set(list),
       error: (err) => this.actionErrors.set(problemMessages(err)),
     });
@@ -174,7 +174,7 @@ export class HouseholdProfilePage implements OnInit {
         this.busy.set(false);
         onDone();
         this.load();
-        this.students.getDirectory(undefined, undefined, undefined, undefined, undefined).subscribe((list) => this.directory.set(list));
+        this.students.getDirectory(undefined, undefined, undefined, undefined, undefined, undefined, undefined).subscribe((list) => this.directory.set(list));
       },
       error: (err) => {
         this.busy.set(false);

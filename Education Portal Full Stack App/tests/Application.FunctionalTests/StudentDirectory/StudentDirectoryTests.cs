@@ -186,6 +186,28 @@ public class StudentDirectoryTests : TestBase
     }
 
     [Test]
+    public async Task ShouldFilterTheDirectoryByGradeAndBySection()
+    {
+        var school = await SetUpSchoolAsync("Directory Grade", "directory-grade.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var class1 = await ClassOfferingAsync(campus, ClassLevel.Class1);
+        var class2 = await ClassOfferingAsync(campus, ClassLevel.Class2);
+        var ali = await AdmitAsync("Ali", "Khan");
+        var sara = await AdmitAsync("Sara", "Ahmed");
+        await EnrolAsync(ali, class1);
+        await EnrolAsync(sara, class2);
+        var section = await TestApp.SendAsync<Guid>(new CreateSectionCommand { ClassOfferingId = class1, Name = "Class 1 - A" });
+        await TestApp.SendAsync(new SetSectionRosterCommand { SectionId = section, StudentIds = [ali] });
+
+        (await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery { Grade = ClassLevel.Class2 }))
+            .Select(s => s.Id).ShouldBe([sara]);
+        (await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery { SectionId = section }))
+            .Select(s => s.Id).ShouldBe([ali]);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery { SectionId = Guid.NewGuid() }));
+    }
+
+    [Test]
     public async Task ShouldExportTheDirectoryAsCsvAndAuditTheExportWithoutNames()
     {
         var school = await SetUpSchoolAsync("Directory Export", "directory-export.localhost");

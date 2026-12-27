@@ -1,4 +1,6 @@
 ﻿using EducationPortal.Application.Clubs.Commands.AddClubMember;
+using EducationPortal.Application.Clubs.Commands.DecideClubJoinRequest;
+using EducationPortal.Application.Clubs.Queries.GetClubJoinRequests;
 using EducationPortal.Application.Clubs.Commands.CreateClub;
 using EducationPortal.Application.Clubs.Commands.RemoveClubMember;
 using EducationPortal.Application.Clubs.Commands.SetClubStatus;
@@ -24,7 +26,9 @@ public class ClubsController(
     AddClubMemberCommandHandler addClubMember,
     RemoveClubMemberCommandHandler removeClubMember,
     UpdateClubCommandHandler updateClub,
-    SetClubStatusCommandHandler setClubStatus) : ApiControllerBase
+    SetClubStatusCommandHandler setClubStatus,
+    GetClubJoinRequestsQueryHandler getClubJoinRequests,
+    DecideClubJoinRequestCommandHandler decideClubJoinRequest) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List clubs")]
@@ -93,6 +97,40 @@ public class ClubsController(
         var request = command with { SchoolId = schoolId, ClubId = id };
         await rules.CheckAsync(request, cancellationToken);
         await addClubMember.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("join-requests")]
+    [EndpointSummary("List pending join requests")]
+    [EndpointDescription("Returns the pending requests from students to join the school's clubs, oldest first. Needs the Academic setup module.")]
+    public async Task<ActionResult<IReadOnlyList<ClubJoinRequestDto>>> GetJoinRequests(Guid? schoolId, Guid? clubId, CancellationToken cancellationToken)
+    {
+        var query = new GetClubJoinRequestsQuery { SchoolId = schoolId, ClubId = clubId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getClubJoinRequests.Handle(query, cancellationToken));
+    }
+
+    [HttpPost("join-requests/{id:guid}/approve")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Approve a join request")]
+    [EndpointDescription("Approves a student's request and puts the student on the club's roster. Needs the Academic setup module.")]
+    public Task<IActionResult> ApproveJoinRequest(Guid? schoolId, Guid id, CancellationToken cancellationToken) =>
+        DecideJoinRequest(schoolId, id, approve: true, cancellationToken);
+
+    [HttpPost("join-requests/{id:guid}/reject")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Reject a join request")]
+    [EndpointDescription("Rejects a student's request to join a club. Needs the Academic setup module.")]
+    public Task<IActionResult> RejectJoinRequest(Guid? schoolId, Guid id, CancellationToken cancellationToken) =>
+        DecideJoinRequest(schoolId, id, approve: false, cancellationToken);
+
+    private async Task<IActionResult> DecideJoinRequest(Guid? schoolId, Guid id, bool approve, CancellationToken cancellationToken)
+    {
+        var command = new DecideClubJoinRequestCommand { SchoolId = schoolId, RequestId = id, Approve = approve };
+        await rules.CheckAsync(command, cancellationToken);
+        await decideClubJoinRequest.Handle(command, cancellationToken);
         return NoContent();
     }
 
