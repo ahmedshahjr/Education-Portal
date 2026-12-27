@@ -66,6 +66,7 @@ public static class DatabaseSchemas
         [typeof(HostelRollCallEntry)] = Hostel,
         [typeof(HostelBuildingWarden)] = Hostel,
         [typeof(ClubMembership)] = Academics,
+        [typeof(ClubJoinRequest)] = Academics,
         [typeof(HomeroomAssignment)] = Academics,
         [typeof(InventoryUnit)] = Schools,
         [typeof(AssetCustodyLog)] = Schools,

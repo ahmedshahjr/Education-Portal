@@ -36,24 +36,33 @@ export interface GradeBreakdown {
   readonly totalAfterSibling: number;
 }
 
+/** Rounds an amount to the given number of minor-unit decimals (half away from zero for positive amounts). */
+export function roundMoney(value: number, decimals: number): number {
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
+}
+
 /**
  * The fee of one grade for one year on one campus, head by head (EDP-39). The sibling discount is the schedule's percentage
  * taken from the amount, which applies to the second and later children; the preview shows the second child's fee. Tax is
  * shown as its class only; the tax amount is not computed here.
  */
 export function gradeBreakdown(schedules: readonly FeeScheduleDto[], heads: readonly FeeHeadDto[]): GradeBreakdown {
+  // The minor-unit decimals of the school's currency (EDP-39), taken from its country; every schedule of a school shares them.
+  const decimals = schedules[0]?.currencyDecimals ?? 2;
+  const round = (value: number) => roundMoney(value, decimals);
   const lines = schedules.map((s): GradeFeeLine => {
-    const siblingDiscount = Math.round((s.amount * s.siblingDiscountPercent)) / 100;
+    const siblingDiscount = round((s.amount * s.siblingDiscountPercent) / 100);
     return {
       feeHeadCode: s.feeHeadCode,
       taxClassification: heads.find((h) => h.code === s.feeHeadCode)?.taxClassification ?? null,
       amount: s.amount,
-      siblingDiscount: Math.round(siblingDiscount * 100) / 100,
-      afterSibling: Math.round((s.amount - siblingDiscount) * 100) / 100,
+      siblingDiscount,
+      afterSibling: round(s.amount - siblingDiscount),
     };
   });
 
-  const sum = (values: readonly number[]) => Math.round(values.reduce((a, b) => a + b, 0) * 100) / 100;
+  const sum = (values: readonly number[]) => round(values.reduce((a, b) => a + b, 0));
   return {
     lines,
     total: sum(lines.map((l) => l.amount)),

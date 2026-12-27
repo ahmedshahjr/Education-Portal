@@ -274,6 +274,36 @@ public class PeriodLockTests : TestBase
     }
 
     [Test]
+    public async Task ShouldWriteASecurityAuditEventForAnUnlockAndForTheRelock()
+    {
+        var school = await SetUpSchoolAsync("Locks Audit", "locks-audit.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.FeesBilling, CutoffDate = Today.AddDays(-5) });
+
+        await TestApp.SendAsync(new GrantPeriodUnlockCommand
+        {
+            CampusId = campus,
+            Section = DataLockSection.FeesBilling,
+            Reason = "Wrong invoice amount",
+        });
+        await TestApp.SendAsync<bool>(new RelockPeriodCommand { CampusId = campus, Section = DataLockSection.FeesBilling });
+
+        var events = await PeriodLockAuditEventsAsync(school.Id);
+        events.Count(e => e.EventType == SecurityAuditEventType.PeriodLockChanged).ShouldBeGreaterThanOrEqualTo(2);
+    }
+
+    private static async Task<List<SecurityAuditEvent>> PeriodLockAuditEventsAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.SecurityAuditEvents.AsNoTracking()
+            .Where(e => e.ActorSchoolId == schoolId && e.EventType == SecurityAuditEventType.PeriodLockChanged)
+            .ToListAsync();
+    }
+
+    [Test]
     public async Task ShouldRefuseALockOfAnotherSchoolsCampusGroup()
     {
         var two = await SetUpSchoolAsync("Locks Group Iso Two", "locks-group-iso-two.localhost");

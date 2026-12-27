@@ -55,6 +55,8 @@
                   [class.is-open]="isExpanded(item.id)"
                   [matTooltip]="layout.isMiniSidebar() ? item.label : ''"
                   matTooltipPosition="after"
+                  [attr.aria-expanded]="isExpanded(item.id)"
+                  [attr.aria-controls]="'nav-group-' + item.id"
                   (click)="toggleGroup(item)"
                 >
                   <app-icon [name]="item.icon" [size]="20" iconClass="mm-nav-item__icon" />
@@ -72,7 +74,7 @@
                 </button>
 
                 @if (!layout.isMiniSidebar() && isExpanded(item.id)) {
-                  <ul class="mm-nav-sublist">
+                  <ul class="mm-nav-sublist" [id]="'nav-group-' + item.id">
                     @for (child of item.children; track child.id) {
                       <li>
                         <a

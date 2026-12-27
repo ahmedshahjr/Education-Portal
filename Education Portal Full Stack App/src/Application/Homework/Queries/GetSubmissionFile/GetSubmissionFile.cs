@@ -1,4 +1,3 @@
-using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
@@ -29,13 +28,15 @@ public class GetSubmissionFileQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
-    public GetSubmissionFileQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user)
+    public GetSubmissionFileQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user, TimeProvider clock)
     {
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
         _user = user;
+        _clock = clock;
     }
 
     public async Task<HomeworkFileDto> Handle(GetSubmissionFileQuery request, CancellationToken cancellationToken)
@@ -47,12 +48,7 @@ public class GetSubmissionFileQueryHandler
             .SingleAsync(cancellationToken);
 
         await _campusAccess.EnsureCampusAsync(assignment.CampusId, ModuleCode.Lms, AccessRight.View, cancellationToken);
-
-        var course = await _context.Courses.AsNoTracking()
-            .Where(c => c.Id == assignment.CourseId)
-            .Select(c => new { c.TeacherUserDetailsId })
-            .SingleAsync(cancellationToken);
-        await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, course.TeacherUserDetailsId, cancellationToken);
+        await HomeworkTeachingRules.EnsureCanGradeCourseAsync(_context, _identityService, _user, assignment.CourseId, _clock, cancellationToken);
 
         var studentId = await _context.UserDetails.ResolveIdAsync(request.StudentId, cancellationToken);
 

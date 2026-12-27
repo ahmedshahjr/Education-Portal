@@ -53,7 +53,75 @@
 
       <p i18n="@@examTerms.sheetAverage">Class average {{ current.classAverage ?? '–' }}, pass rate {{ current.passPercentage ?? '–' }}%.</p>
 
-      <app-data-table [data]="current.rows" [columns]="columns" [searchable]="false" [paginated]="false" />
+      @if (current.editable) {
+        <div class="mm-ac__form">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" i18n="@@examTerms.colRoll">Roll #</th>
+                <th scope="col" i18n="@@examTerms.colStudent">Student</th>
+                <th scope="col" i18n="@@examTerms.colAdmission">Admission #</th>
+                <th scope="col" i18n="@@examTerms.colObtained">Marks obtained</th>
+                <th scope="col" i18n="@@examTerms.colFlag">Absent or exempt</th>
+                <th scope="col" i18n="@@examTerms.colGrade">Grade</th>
+                <th scope="col" i18n="@@examTerms.colRemarks">Remarks</th>
+                <th scope="col" i18n="@@examTerms.colResult">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of current.rows; track row.studentId) {
+                <tr>
+                  <td>{{ row.rollNumber ?? '' }}</td>
+                  <td>{{ row.studentName }}</td>
+                  <td>{{ row.admissionNumber ?? '' }}</td>
+                  <td>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      [attr.max]="current.maximumMarks"
+                      [attr.aria-label]="row.studentName"
+                      [attr.aria-invalid]="isInvalidDraft(row, current.maximumMarks)"
+                      [disabled]="flagOf(row) !== 'none'"
+                      [value]="draftOf(row)"
+                      (input)="setDraft(row, $any($event.target).value)"
+                    />
+                    @if (isInvalidDraft(row, current.maximumMarks)) {
+                      <span class="mm-ac__error" role="alert" i18n="@@examTerms.markOutOfRange">Enter a mark from 0 to {{ current.maximumMarks }}.</span>
+                    }
+                    @if (needsMarkToClearFlag(row)) {
+                      <span class="mm-ac__error" role="alert" i18n="@@examTerms.markToClearFlag">Enter a mark to remove the absent or exempt flag.</span>
+                    }
+                  </td>
+                  <td>
+                    <select [attr.aria-label]="row.studentName + ' absent or exempt'" [value]="flagOf(row)" (change)="setFlag(row, $any($event.target).value)">
+                      <option value="none" i18n="@@examTerms.flagNone">Marked</option>
+                      <option value="absent" i18n="@@examTerms.absent">Absent</option>
+                      <option value="exempt" i18n="@@examTerms.exempt">Exempt</option>
+                    </select>
+                  </td>
+                  <td>{{ row.grade ?? '' }}</td>
+                  <td>
+                    <input
+                      type="text"
+                      maxlength="500"
+                      [attr.aria-label]="row.studentName + ' remarks'"
+                      [value]="remarkOf(row)"
+                      (input)="setRemark(row, $any($event.target).value)"
+                    />
+                  </td>
+                  <td>{{ resultLabel(row) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <div class="mm-ac__actions">
+            <button mat-flat-button type="button" [disabled]="!canSaveMarks(current)" (click)="saveMarks()" i18n="@@examTerms.saveMarks">Save marks</button>
+          </div>
+        </div>
+      } @else {
+        <app-data-table [data]="current.rows" [columns]="columns" [searchable]="false" [paginated]="false" />
+      }
     </mat-card-content>
   </mat-card>
 }

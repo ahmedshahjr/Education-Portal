@@ -208,6 +208,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
 
+    public DbSet<ClubJoinRequest> ClubJoinRequests => Set<ClubJoinRequest>();
+
     public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();
 
     public DbSet<HostelBuilding> HostelBuildings => Set<HostelBuilding>();

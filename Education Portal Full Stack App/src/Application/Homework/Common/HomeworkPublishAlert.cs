@@ -32,7 +32,7 @@ public static class HomeworkPublishAlert
         }
 
         var accounts = await identityService.FindAccountIdsAsync(schoolId, studentIds);
-        var language = await SchoolLanguageAsync(context, schoolId, cancellationToken);
+        var language = await SchoolLanguage.ForSchoolAsync(context, schoolId, cancellationToken);
         var (subject, body) = HomeworkPublishedMessage.Render(language, assignment.Title, assignment.DueAt);
         var sourceKey = $"homework:{assignment.PublicId:N}";
         foreach (var account in accounts)
@@ -49,22 +49,5 @@ public static class HomeworkPublishAlert
             await GuardianMessages.QueueForGuardianAsync(
                 context, identityService, schoolId, guardianId, subject, body, sourceKey, now, cancellationToken, assignment.CampusId);
         }
-    }
-
-    private static async Task<string?> SchoolLanguageAsync(IApplicationDbContext context, int schoolId, CancellationToken cancellationToken)
-    {
-        var countryId = await context.Schools.AsNoTracking()
-            .Where(s => s.Id == schoolId)
-            .Select(s => s.CountryId)
-            .SingleAsync(cancellationToken);
-        if (countryId is not { } id)
-        {
-            return null;
-        }
-
-        return await context.Countries.AsNoTracking()
-            .Where(c => c.Id == id)
-            .Select(c => c.DefaultLanguage)
-            .SingleOrDefaultAsync(cancellationToken);
     }
 }

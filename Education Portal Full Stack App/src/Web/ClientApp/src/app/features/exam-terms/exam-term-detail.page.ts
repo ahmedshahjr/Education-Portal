@@ -98,7 +98,7 @@ export class ExamTermDetailPage implements OnInit {
 
   private load(): void {
     this.loadError.set(null);
-    this.termsClient.getExamTerms().subscribe({
+    this.termsClient.getExamTerms(undefined).subscribe({
       next: (terms) => this.term.set(terms.find((t) => t.id === this.termId) ?? null),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });

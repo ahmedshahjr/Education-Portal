@@ -9,6 +9,10 @@
   <data name="BroadcastFooter" xml:space="preserve"><value>أُرسلت من مدرستك عبر بوابة التعليم.</value><comment>Added under every broadcast, in the school's language.</comment></data>
   <data name="HomeworkPublishedSubject" xml:space="preserve"><value>واجب منزلي جديد: {0}</value><comment>{0} is the homework title.</comment></data>
   <data name="HomeworkPublishedBody" xml:space="preserve"><value>موعد تسليم {0} هو {1}. افتح الواجبات المنزلية لمعرفة التعليمات.</value><comment>{0} is the homework title and {1} the due date, formatted in the school’s culture.</comment></data>
+  <data name="SubstituteAssignedSubject" xml:space="preserve"><value>حصة بديلة بتاريخ {0}</value></data>
+  <data name="SubstituteAssignedBody" xml:space="preserve"><value>أنت البديل لحصة {0} بتاريخ {1}، من {2} إلى {3}.</value></data>
+  <data name="UncoveredPeriodsSubject" xml:space="preserve"><value>حصص بلا بديل لـ {0}</value></data>
+  <data name="UncoveredPeriodsBody" xml:space="preserve"><value>{0} في إجازة معتمدة من {1} إلى {2}. {3} حصة تحتاج إلى بديل. افتح معلمو البديل لتعيينها.</value></data>
   <data name="StaffClearanceAlertSubject" xml:space="preserve"><value>تنتهي إحدى شهادات الموظفين قريباً</value></data>
   <data name="StaffClearanceAlertBody" xml:space="preserve"><value>تنتهي إحدى شهادات الموظفين في مدرستك في {0}. افتح قائمة شهادات الموظفين لتجديدها قبل ذلك.</value><comment>{0} is the expiry date, formatted in the school’s culture and time zone.</comment></data>
   <data name="PayslipReadySubject" xml:space="preserve"><value>كشف راتبك جاهز</value></data>

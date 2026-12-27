@@ -86,7 +86,7 @@ describe('GradingScalesPanelComponent', () => {
     element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
     const request = http.expectOne((r) => r.url === '/api/GradingScales' && r.method === 'POST');
-    expect(JSON.parse(request.request.body as string)).toMatchObject({ name: 'Simple', bands: [{ minPercent: 0, maxPercent: 100, letter: 'P', points: 0 }] });
+    expect(JSON.parse(request.request.body as string)).toMatchObject({ name: 'Simple', bands: [{ minPercent: 0, maxPercent: 100, letter: 'P', points: null }] });
     request.flush(blob('s2'), { status: 200, statusText: 'OK' });
     await settled(fixture);
   });
