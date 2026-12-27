@@ -86,3 +86,37 @@
     </mat-card>
   }
 }
+
+@if (available(); as rows) {
+  @if (rows.length > 0) {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <table class="student-clubs__table">
+          <caption class="student-clubs__caption" i18n="@@studentClubs.joinCaption">Clubs you can join</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@studentClubs.club">Club</th>
+              <th scope="col" i18n="@@studentClubs.about">About</th>
+              <th scope="col" i18n="@@studentClubs.joinColumn">Join</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (club of rows; track club.id) {
+              <tr>
+                <td><span class="student-clubs__name">{{ club.name }}</span></td>
+                <td>{{ club.description ?? '' }}</td>
+                <td>
+                  @if (club.hasPendingRequest) {
+                    <span i18n="@@studentClubs.requestSent">Request sent</span>
+                  } @else {
+                    <button mat-stroked-button type="button" (click)="requestJoin(club)" i18n="@@studentClubs.requestJoin">Request to join</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </mat-card-content>
+    </mat-card>
+  }
+}

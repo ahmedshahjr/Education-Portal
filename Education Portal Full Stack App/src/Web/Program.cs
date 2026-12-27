@@ -39,6 +39,13 @@ else
     app.UseHsts();
 }
 
+// Country packs for every environment: the missing ones are added and unbound schools are bound (EDP-5). Not while the build
+// runs this program to write the OpenAPI document (GetDocument.Insider), which has no database.
+if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
+{
+    await app.SeedCountryPacksAsync();
+}
+
 app.UseHttpsRedirection();
 app.UseExceptionHandler(options => { });
 app.UseSecurityHeaders(app.Environment.IsDevelopment());

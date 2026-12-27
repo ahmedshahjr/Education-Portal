@@ -1,4 +1,3 @@
-using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -22,13 +21,15 @@ public class GetAssignmentWorksheetsQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
-    public GetAssignmentWorksheetsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user)
+    public GetAssignmentWorksheetsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user, TimeProvider clock)
     {
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
         _user = user;
+        _clock = clock;
     }
 
     public async Task<IReadOnlyList<HomeworkFileInfoDto>> Handle(GetAssignmentWorksheetsQuery request, CancellationToken cancellationToken)
@@ -36,12 +37,7 @@ public class GetAssignmentWorksheetsQueryHandler
         var assignmentId = await _context.Assignments.ResolveIdAsync(request.AssignmentId, cancellationToken);
         var assignment = await _context.Assignments.AsNoTracking().SingleAsync(a => a.Id == assignmentId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(assignment.CampusId, ModuleCode.Lms, AccessRight.View, cancellationToken);
-
-        var teacherId = await _context.Courses
-            .Where(c => c.Id == assignment.CourseId)
-            .Select(c => c.TeacherUserDetailsId)
-            .SingleAsync(cancellationToken);
-        await CourseOwnership.EnsureCanGradeAsync(_identityService, _user, teacherId, cancellationToken);
+        await HomeworkTeachingRules.EnsureCanGradeCourseAsync(_context, _identityService, _user, assignment.CourseId, _clock, cancellationToken);
 
         return await _context.AssignmentWorksheets.AsNoTracking()
             .Where(w => w.AssignmentId == assignmentId)

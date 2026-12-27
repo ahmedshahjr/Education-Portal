@@ -13,4 +13,7 @@ public enum EnrolmentStatus
 
     /// <summary>The student finished the final class at a year-end promotion.</summary>
     Graduated = 3,
+
+    /// <summary>Closed when the student moves to another class offering in the same year; the new enrolment points back to this one.</summary>
+    Transferred = 4,
 }

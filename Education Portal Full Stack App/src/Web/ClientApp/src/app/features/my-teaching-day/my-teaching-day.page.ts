@@ -160,7 +160,7 @@ export class MyTeachingDayPage {
 
   /** The exam terms for the term filter. If they cannot be loaded the filter stays hidden and the sheets still list. */
   protected loadExamTerms(): void {
-    this.examTerms.getExamTerms().subscribe({
+    this.examTerms.getExamTerms(undefined).subscribe({
       next: (terms) => this.examTermOptions.set(terms),
       error: () => this.examTermOptions.set([]),
     });

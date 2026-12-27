@@ -12,11 +12,17 @@
       (change)="toggleMultiSiblings($event.checked)"
       i18n="@@households.multiSiblings">Only families with two or more students</mat-checkbox>
 
+    <app-search-input
+      [value]="search()"
+      (valueChange)="onSearch($event)"
+      [placeholder]="searchPlaceholder"
+      [ariaLabel]="searchPlaceholder"
+    />
+
     <app-data-table
       [data]="rows()"
       [columns]="columns"
-      searchPlaceholder="Search by code, guardian or phone..."
-      i18n-searchPlaceholder="@@households.search"
+      [searchable]="false"
       emptyTitle="No households yet"
       i18n-emptyTitle="@@households.empty"
       emptyDescription="Households appear here when a student is placed in one."

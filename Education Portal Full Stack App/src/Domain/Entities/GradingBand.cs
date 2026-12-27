@@ -37,5 +37,6 @@ public class GradingBand : BaseAuditableEntity, ITenantOwned
 
     public string Letter { get; private set; } = string.Empty;
 
-    public decimal Points { get; private set; }
+    /// <summary>The grade points of the band, or null when the school has not set them.</summary>
+    public decimal? Points { get; private set; }
 }

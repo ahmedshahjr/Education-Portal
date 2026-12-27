@@ -48,6 +48,18 @@ public class FeeConcessionTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseRevokingAConcessionThatIsNotApproved()
+    {
+        var (_, campus, student) = await SetUpSchoolWithStudentAsync("Concession Revoke Pending", "concession-revoke-pending.localhost");
+        var concession = await ProposeAsync(campus, student);
+
+        // A pending concession is a validation error (400), not an unhandled exception (500).
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(
+            new RevokeFeeConcessionCommand { ConcessionId = concession, EffectiveDate = new DateOnly(2026, 12, 31), Reason = "Too early" }));
+        (await ListAsync()).Single(c => c.Id == concession).Status.ShouldBe(FeeConcessionStatus.Pending);
+    }
+
+    [Test]
     public async Task ShouldRefuseAnApprovalByTheProposer()
     {
         var (_, campus, student) = await SetUpSchoolWithStudentAsync("Concession Self", "concession-self.localhost");

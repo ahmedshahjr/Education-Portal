@@ -69,7 +69,8 @@ export type AppIconName =
   | 'chevron-right'
   | 'sliders-horizontal'
   | 'info'
-  | 'log-out';
+  | 'users-round'
+  | 'log-out' | 'alarm-clock' | 'archive' | 'award' | 'book-marked' | 'box' | 'briefcase' | 'building' | 'building-2' | 'bus' | 'calculator' | 'calendar-check' | 'calendar-days' | 'chart-bar' | 'chart-line' | 'clipboard-check' | 'clipboard-list' | 'coins' | 'contact' | 'database' | 'door-closed' | 'door-open' | 'file-check' | 'file-clock' | 'file-spreadsheet' | 'fingerprint' | 'graduation-cap' | 'hand-coins' | 'handshake' | 'heart-pulse' | 'history' | 'hourglass' | 'house' | 'id-card' | 'image' | 'landmark' | 'layers-2' | 'library' | 'library-big' | 'list-checks' | 'map' | 'message-square' | 'notebook' | 'notebook-pen' | 'package' | 'palette' | 'pen-line' | 'percent' | 'presentation' | 'qr-code' | 'receipt-text' | 'repeat' | 'school' | 'settings-2' | 'shield' | 'shield-user' | 'sparkles' | 'star' | 'sunrise' | 'tag' | 'trophy' | 'umbrella' | 'upload' | 'user-check' | 'user-cog' | 'user-round' | 'user-round-plus';
 
 export interface NavItem {
   readonly id: string;

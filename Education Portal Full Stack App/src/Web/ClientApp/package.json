@@ -24,15 +24,15 @@
     "@angular/material": "22.3.4",
     "@angular/platform-browser": "^22.3.4",
     "@angular/router": "^22.3.4",
-    "@lucide/angular": "^1.92.0",
+    "@lucide/angular": "^1.95.0",
     "jspdf": "4.2.1",
-    "read-excel-file": "9.3.29",
+    "read-excel-file": "9.3.32",
     "run-script-os": "^1.1.6",
     "rxjs": "~7.8.1",
     "tslib": "^2.5.0"
   },
   "devDependencies": {
-    "@angular/build": "^22.3.1",
+    "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^22.3.0",
     "@types/node": "^26.6.12",

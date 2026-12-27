@@ -1,0 +1,22 @@
+.club-join__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.club-join__table th,
+.club-join__table td {
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+}
+
+.club-join__caption {
+  caption-side: top;
+  text-align: start;
+  font-weight: 600;
+  padding-bottom: 0.5rem;
+}
+
+.club-join__actions {
+  display: flex;
+  gap: 0.5rem;
+}
