@@ -62,3 +62,5 @@ These need Anthropic API credit and are not part of the scheduled run:
 ## Test record
 
 EDP-109 pipeline test ran on 2026-12-27 (UTC).
+
+Batch pipeline test with several tickets ran on 2026-12-27 (UTC).
