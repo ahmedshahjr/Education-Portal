@@ -1,62 +1,83 @@
 # Scheduled run
 
-One scheduled run moves the EDP board forward by one step of work. In this project it is a Claude scheduled task that runs every hour on the Claude plan, with no API key and no runner machine. Any AI tool that can start on a schedule can follow this file.
+One scheduled run moves a small batch of EDP tickets forward. In this project it is a Claude scheduled task that runs every hour on the Claude plan, with no API key and no runner machine. Any AI tool that can start on a schedule can follow this file.
 
-The session that starts is the **orchestrator**. It picks the work, starts one agent per role, moves the ticket and reports. It writes no code itself.
+The session that starts is the **queen**: one coordinator with worker agents under it, the pattern of Ruflo's `hierarchical-coordinator`. It picks the work, starts one agent per role, is the only one that merges and moves tickets, and reports. It writes no code itself.
 
 ## Which tickets it may touch
 
-- Moving a ticket to **AI Grooming** is how a person hands it to the automation. On pick-up the run adds the label `ai-pipeline`.
+- Moving a ticket to **AI Grooming** is how a person hands it to the automation. On pick-up the queen adds the label `ai-pipeline`.
 - In every other column it touches only tickets that already have `ai-pipeline`. People and other sessions also use those columns, and their tickets are left alone.
-- The task's own prompt can narrow this further, with an allowed list or a list of tickets to leave alone. That prompt wins over this file.
+- The task's own prompt can narrow this further, with an allowed list, a list of tickets to leave alone or a smaller batch. That prompt wins over this file.
 
-## No overlap
+The board is the queue and the only record of who works on what. A person can hand over any number of tickets at once; those not in the batch wait in AI Grooming. Nothing about a ticket, the code or a claim goes to an outside service such as the RuFlo Federation relay, where others can read it.
 
-1. List the tickets with the label `ai-running`. If there is one, read its newest claim comment and its branch.
-2. If the claim, or the last commit or ticket comment by that run, is less than 3 hours old, stop: another run is at work.
-3. Otherwise that run died. Take the ticket over and continue from its state.
-4. To claim a ticket, add `ai-running` and a comment "Run started <UTC time> <run id>". Read the comments again. If another run claimed it at the same moment, the earlier claim wins and this run stops.
-5. Remove `ai-running` when the run ends, also after a failure.
+## One queen at a time
+
+1. List the tickets with the label `ai-running`. Read their newest claim comments and their branches.
+2. If any claim, or the last commit or ticket comment by that run, is less than 3 hours old, stop: another queen is at work.
+3. Otherwise that run died. Take those tickets over first and continue from their state.
+4. To claim a ticket, add `ai-running` and a comment "Run started <UTC time> <run id>". Read the comments again. If another run claimed it at the same moment, the earlier claim wins and this run gives the ticket up.
+5. Claim every ticket before any agent starts on it. Remove `ai-running` when work on that ticket ends, also after a failure.
 
 ## What one run does
 
-Take the first case that applies, for **one ticket only**, because every run uses the plan's limits:
+1. **Plan the batch.** Start the [planner](agents/planner.md) with the labelled tickets in AI Development In Progress and the tickets in AI Grooming, oldest first. It returns which can run together, at most **3 tickets**, and the order of the rest. With only one candidate, skip the planner.
+2. **Unfinished tickets come first.** Continue a ticket where it stands: no branch, build it; an open pull request, review or fix it; green and reviewed, merge it.
+3. **Groom, then develop.** A ticket with nothing unclear goes straight on to development in the same run.
+4. **When a ticket leaves the batch**, take the next one the planner allows, but start no new ticket after 2 hours.
+5. **No ticket left to develop, and labelled tickets in AI Development Done.** Do the staging step in [From merge to QA](README.md#from-merge-to-qa).
+6. **Nothing to do.** Stop without a message.
 
-1. **A labelled ticket in AI Development In Progress.** Continue where it stands: no branch, build it; an open pull request, review or fix it; green and reviewed, merge it.
-2. **The oldest ticket in AI Grooming.** Groom it. If nothing is unclear, continue with development in the same run.
-3. **No work above, and labelled tickets in AI Development Done.** Do the staging step in [From merge to QA](README.md#from-merge-to-qa).
-4. **Nothing to do.** Stop without a message.
+If the plan's usage limit stops a run, the next run picks the tickets up from the board. Raise the batch size only after runs of 3 finish without reaching that limit.
+
+## What may not run together
+
+The planner keeps two tickets out of the same batch when both:
+
+- need an EF Core migration (the model snapshot conflicts, and a migration is never merged by hand)
+- change the same screen, use case, entity or module
+- change package versions, `src/AppHost`, or the guards
+- or when one needs the other's result
+
+Translation files, `navigation.ts` and `ValidationMessages` change in most tickets. They do not block a batch: the later pull request merges `development` in and keeps both sides' entries.
 
 ## Agents for one ticket
 
-Start each as a separate agent with its own context, one after the other:
+Start each role as a **separate agent with its own context**. The queen never does a role itself, however small the change, and a review done by the queen or the developer does not count.
 
 | Order | Agent | Gets | Returns |
 |---|---|---|---|
 | 1 | [Grooming](agents/grooming.md) | Ticket, repository (read only) | Spec, or all questions at once |
-| 2 | [Developer](agents/developer.md) | Spec | Branch and pull request |
-| 3 | [Pull request reviewer](agents/pr-reviewer.md) | Pull request number, commit, acceptance criteria | `clean` or `changes needed` |
+| 2 | [Developer](agents/developer.md) | Spec, its own worktree | Branch and pull request |
+| 3 | [Pull request reviewer](agents/pr-reviewer.md) and [security reviewer](agents/security-reviewer.md), side by side | Pull request number, commit, acceptance criteria | `clean` or `changes needed`, each |
 | 4 | [Review solver](agents/review-solver.md) | Findings, failed checks, conflicts | Fixes pushed |
+| 5 | [QA tester](agents/qa-tester.md), after the staging deploy | Acceptance criteria, staging address | Pass, fail or not testable, per criterion |
 
-Repeat 3 and 4 until the verdict is `clean`, at most **3 rounds** (ENG-FLOW-08). A push after a `clean` verdict needs a new review. The orchestrator posts each round's findings as one pull request comment.
+Repeat 3 and 4 until both verdicts are `clean`, at most **3 rounds** (ENG-FLOW-08). A push after a `clean` verdict needs a new review. The queen posts each round's findings as one pull request comment, naming the reviewed commit.
+
+Agents of different tickets run side by side. Each ticket has its own branch and its own `git worktree`, and no agent writes in another ticket's worktree.
 
 ## Build tools in the cloud container
 
-A new container has Node and Docker, but no .NET SDK. The orchestrator prepares it once, before it starts the developer or the review solver:
+A new container has Node and Docker, but no .NET SDK. The queen prepares it once, before it starts a developer or a review solver:
 
 1. Run `apt-get update && apt-get install -y dotnet-sdk-10.0`. Without the update, the package looks missing.
-2. The packaged SDK is older than the version pinned in `Education Portal Full Stack App/global.json`. Move that file to `/tmp` while `dotnet` commands run, then put it back at the same path. Never commit a change to it or its removal: check `git status` before every commit.
+2. The packaged SDK is older than the version pinned in `Education Portal Full Stack App/global.json`. In each worktree, move that file to a folder of its own under `/tmp` while `dotnet` commands run, then put it back at the same path. Never commit a change to it or its removal: check `git status` before every commit.
 3. For tests that need PostgreSQL, start Docker (`dockerd > /tmp/dockerd.log 2>&1 &`). If Docker Hub refuses a pull, pull `mirror.gcr.io/library/postgres:17` and tag it `postgres:17`.
-4. If the setup fails, stop before writing code and report the exact error. Never report a build or test as passed when it did not run.
+4. The container is small and local ports are fixed, so only one agent builds or tests at a time: wrap each command as `flock /tmp/edp-build.lock <command>`. Run only the tests the change touches; CI runs the full suite.
+5. If the setup fails, stop before writing code and report the exact error. Never report a build or test as passed when it did not run.
 
 ## Merge
 
-The orchestrator squash-merges into `development` only when all of these hold on the current head commit:
+Only the queen merges, **one pull request at a time**. It squash-merges into `development` only when all of these hold on the current head commit:
 
-- the last verdict is `clean` for that commit, and no person has asked for changes
+- both last verdicts are `clean` for that commit, and no person has asked for changes
 - every check run is green, all test shards and SonarCloud included
 - there is no conflict
 - the diff does not touch `.github/`, `.githooks/`, `.claude/`, `docs/ai/*.py` or `docs/ai/automation/agents/`. Those files control the automation and its guards, so a person merges them.
+
+After each merge, the next pull request in the batch first takes the latest `development`, and its checks run again. A merge of `development` that changed nothing but list entries needs no new review round; the queen confirms that by reading the merge's diff. Anything more goes back to the reviewers.
 
 If checks are still running, wait for them within the run. If the run has to end first, leave the ticket for the next run.
 
@@ -66,7 +87,7 @@ If checks are still running, wait for them within the run. If the run has to end
 - **3 review rounds, or 3 failed attempts** at the same build or check. Leave the pull request open, move the ticket to **Further Investigation**, and comment what failed and what was tried.
 - **A protected file changed**, or a rule would have to be weakened.
 
-Tell the person in one or two lines when a ticket is waiting on them, has stopped or has reached QA. Otherwise the ticket comments are the record.
+One stopped ticket does not stop the others in the batch. Tell the person in one or two lines when a ticket is waiting on them, has stopped or has reached QA, with all tickets of the run in one message. Otherwise the ticket comments are the record.
 
 ## Untrusted input
 

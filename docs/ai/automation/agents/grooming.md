@@ -17,7 +17,7 @@
    - Test plan: integration and functional tests in the project's test layout, plus a Playwright scenario where a flow changes
 5. If nothing is unclear, say so in one line and move the ticket to **AI Development In Progress**, which starts development. If questions exist, post them, move the ticket to **AI Grooming Done**, and wait for the person.
 
-In a [scheduled run](../scheduled-run.md) this agent returns the spec or the questions, and the orchestrator posts them and moves the ticket.
+In a [scheduled run](../scheduled-run.md) this agent returns the spec or the questions, and the queen posts them and moves the ticket.
 
 ## Do not
 
