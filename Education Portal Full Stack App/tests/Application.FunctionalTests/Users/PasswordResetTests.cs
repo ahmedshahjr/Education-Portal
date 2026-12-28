@@ -39,7 +39,7 @@ public class PasswordResetTests : TestBase
         using var scope = ScopeOf(school.Id);
         var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
 
-        var account = await identity.FindPasswordResetAccountAsync(school.Id, "+92-300 123 4567");
+        var account = await identity.FindPasswordResetAccountAsync(school.Id, false, "+92-300 123 4567");
 
         account.ShouldNotBeNull();
         account.Email.ShouldBe("ali@reset-two.localhost");
@@ -65,9 +65,9 @@ public class PasswordResetTests : TestBase
         using var scope = ScopeOf(other.Id);
         var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
 
-        (await identity.FindPasswordResetAccountAsync(other.Id, "ali@reset-four.localhost")).ShouldBeNull();
-        (await identity.FindPasswordResetAccountAsync(other.Id, Phone)).ShouldBeNull();
-        (await identity.FindPasswordResetAccountAsync(owner.Id, "ali@reset-four.localhost")).ShouldNotBeNull();
+        (await identity.FindPasswordResetAccountAsync(other.Id, false, "ali@reset-four.localhost")).ShouldBeNull();
+        (await identity.FindPasswordResetAccountAsync(other.Id, false, Phone)).ShouldBeNull();
+        (await identity.FindPasswordResetAccountAsync(owner.Id, false, "ali@reset-four.localhost")).ShouldNotBeNull();
     }
 
     [Test]
@@ -142,7 +142,7 @@ public class PasswordResetTests : TestBase
     {
         using var scope = ScopeOf(schoolId);
         var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
-        var account = await identity.FindPasswordResetAccountAsync(schoolId, email);
+        var account = await identity.FindPasswordResetAccountAsync(schoolId, false, email);
         account.ShouldNotBeNull();
 
         var token = await identity.GeneratePasswordResetTokenAsync(account.UserId);
