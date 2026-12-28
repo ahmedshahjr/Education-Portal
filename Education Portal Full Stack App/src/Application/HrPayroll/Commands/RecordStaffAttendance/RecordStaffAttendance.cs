@@ -1,3 +1,4 @@
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
@@ -79,6 +80,11 @@ public class RecordStaffAttendanceCommandHandler
 
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.Create, cancellationToken);
         await DataLockRules.EnsureOpenAsync(_context, _clock, campusId, DataLockSection.HrStaffAttendanceAndLeaves, request.Date, cancellationToken);
+        if (request.Date > today)
+        {
+            throw CalendarRules.Invalid(nameof(request.Date), ValidationMessages.AttendanceFutureDate);
+        }
+
         var attendance = StaffAttendance.Record(schoolId, campusId, staffId, request.Date, request.Status, today, request.Remarks);
         _context.StaffAttendances.Add(attendance);
         await _context.SaveChangesAsync(cancellationToken);

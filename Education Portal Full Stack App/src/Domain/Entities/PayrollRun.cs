@@ -80,7 +80,7 @@ public class PayrollRun : BaseAuditableEntity, ITenantOwned
             var statutory = PayrollLine.StatutoryAmount(person.Basic, statutoryRates);
             if (deducted + unpaid + statutory > person.Basic)
             {
-                throw new InvalidOperationException("The deductions of a staff member are more than their basic pay.");
+                throw new PayrollDeductionsExceedBasicException();
             }
 
             run._lines.Add(PayrollLine.Create(schoolId, person.UserDetailsId, person.Basic, person.Allowances, unpaid, deducted, statutory));

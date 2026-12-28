@@ -73,10 +73,30 @@ public class RecordStaffTimesCommandHandler
         var right = attendance is null ? AccessRight.Create : AccessRight.Edit;
         await _campusAccess.EnsureCampusAsync(recordCampusId, ModuleCode.HrPayroll, right, cancellationToken);
         await DataLockRules.EnsureOpenAsync(_context, _clock, recordCampusId, DataLockSection.HrStaffAttendanceAndLeaves, request.Date, cancellationToken);
+        if (attendance is null && request.Date > today)
+        {
+            throw CalendarRules.Invalid(nameof(request.Date), ValidationMessages.AttendanceFutureDate);
+        }
+
+        // The day's times after this request: a value that is not sent keeps what is recorded.
+        var newCheckIn = request.CheckInTime ?? attendance?.CheckInTime;
+        var newCheckOut = request.CheckOutTime ?? attendance?.CheckOutTime;
+        if (newCheckIn > newCheckOut)
+        {
+            throw CalendarRules.Invalid(nameof(request.CheckOutTime), ValidationMessages.AttendanceCheckOutBeforeCheckIn);
+        }
+
         if (attendance is null)
         {
             attendance = StaffAttendance.Record(schoolId, campusId, staffId, request.Date, StaffAttendanceStatus.Present, today, null);
             _context.StaffAttendances.Add(attendance);
+        }
+
+        // A new pair that lies wholly after the recorded check-out is written check-out first, so no half of it is refused.
+        var checkOutFirst = request.CheckOutTime is not null && request.CheckInTime > attendance.CheckOutTime;
+        if (checkOutFirst)
+        {
+            attendance.RecordCheckOut(request.CheckOutTime!.Value);
         }
 
         if (request.CheckInTime is { } checkIn)
@@ -85,7 +105,7 @@ public class RecordStaffTimesCommandHandler
             await MarkLateIfPastShiftStartAsync(attendance, checkIn, cancellationToken);
         }
 
-        if (request.CheckOutTime is { } checkOut)
+        if (!checkOutFirst && request.CheckOutTime is { } checkOut)
         {
             attendance.RecordCheckOut(checkOut);
         }

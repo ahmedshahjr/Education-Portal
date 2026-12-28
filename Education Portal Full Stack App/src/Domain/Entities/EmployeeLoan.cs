@@ -76,8 +76,7 @@ public class EmployeeLoan : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfLessThan(installmentCount, 1, nameof(installmentCount));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(installmentCount, MaxInstallments, nameof(installmentCount));
 
-        var (first, regular) = Split(rounded, installmentCount, currencyDecimals);
-        if (first <= 0 || regular <= 0)
+        if (!CanSplit(rounded, installmentCount, currencyDecimals))
         {
             throw new ArgumentException("The principal is too small to split into that many instalments.", nameof(principal));
         }
@@ -91,6 +90,13 @@ public class EmployeeLoan : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, ReasonMaxLength, nameof(reason));
 
         return new EmployeeLoan(schoolId, campusId, userDetailsId, rounded, installmentCount, startRecoveryMonth, trimmed, loanNumber, currencyDecimals);
+    }
+
+    /// <summary>Whether every instalment of the principal is above zero after rounding to the currency.</summary>
+    public static bool CanSplit(decimal principal, int installmentCount, int currencyDecimals)
+    {
+        var (first, regular) = Split(decimal.Round(principal, currencyDecimals), installmentCount, currencyDecimals);
+        return first > 0 && regular > 0;
     }
 
     public int SchoolId { get; private set; }

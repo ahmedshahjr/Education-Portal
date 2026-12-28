@@ -1219,7 +1219,55 @@
   <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
     <value>تم حفظ قبول آخر في الوقت نفسه. حاول مرة أخرى.</value>
   </data>
-  <data name="FeeConcessionNotStarted" xml:space="preserve">
-    <value>لا يمكن إلغاء الخصم إلا بعد أول يوم من سريانه.</value>
+  <data name="LeaveOverlaps" xml:space="preserve">
+    <value>لدى هذا الموظف إجازة تتداخل مع هذه الأيام.</value>
+  </data>
+  <data name="LeaveNoWorkingDay" xml:space="preserve">
+    <value>لا تتضمن هذه التواريخ أي يوم عمل، لذا لا توجد إجازة لتقديمها.</value>
+  </data>
+  <data name="LeaveAccountNotLinked" xml:space="preserve">
+    <value>حسابك غير مرتبط بسجل موظف.</value>
+  </data>
+  <data name="LeaveNoCampus" xml:space="preserve">
+    <value>لم يتم تعيينك في أي فرع، لذا لا يمكنك التقدم بطلب إجازة.</value>
+  </data>
+  <data name="LeaveDecisionNotPending" xml:space="preserve">
+    <value>لا يمكن الموافقة على طلب الإجازة أو رفضه إلا إذا كان قيد الانتظار.</value>
+  </data>
+  <data name="LoanAlreadyOpen" xml:space="preserve">
+    <value>لدى هذا الموظف قرض قيد الانتظار أو نشط بالفعل.</value>
+  </data>
+  <data name="LoanNotPending" xml:space="preserve">
+    <value>لا يمكن الموافقة على القرض أو رفضه إلا إذا كان قيد الانتظار.</value>
+  </data>
+  <data name="LoanSelfDecision" xml:space="preserve">
+    <value>لا يمكن لمن طلب القرض أن يوافق عليه أو يرفضه.</value>
+  </data>
+  <data name="LoanInstalmentsTooSmall" xml:space="preserve">
+    <value>المبلغ أصغر من أن يقسم على هذا العدد من الأقساط.</value>
+  </data>
+  <data name="PayrollRunExists" xml:space="preserve">
+    <value>توجد بالفعل مسيرة رواتب لهذا الفرع وهذا الشهر.</value>
+  </data>
+  <data name="PayrollNoSalariedStaff" xml:space="preserve">
+    <value>لا يوجد في هذا الفرع موظف لديه راتب يدفع.</value>
+  </data>
+  <data name="PayrollDeductionsExceedBasic" xml:space="preserve">
+    <value>استقطاعات أحد الموظفين تتجاوز راتبه الأساسي.</value>
+  </data>
+  <data name="PayrollRunNotDraft" xml:space="preserve">
+    <value>لا يمكن اعتماد سوى مسيرة رواتب في حالة مسودة.</value>
+  </data>
+  <data name="PayrollSelfApproval" xml:space="preserve">
+    <value>لا يمكن لمن أعد مسيرة الرواتب أن يعتمدها.</value>
+  </data>
+  <data name="PayrollInstalmentNotOpen" xml:space="preserve">
+    <value>تم بالفعل استرداد أحد أقساط القروض في هذه المسيرة.</value>
+  </data>
+  <data name="AttendanceFutureDate" xml:space="preserve">
+    <value>لا يمكن تسجيل الحضور لتاريخ مستقبلي.</value>
+  </data>
+  <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
+    <value>لا يمكن أن يكون وقت الانصراف قبل وقت الحضور.</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.HrPayroll.Commands.DecideEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
@@ -69,6 +69,7 @@ public class EmployeeLoanTests : TestBase
         var row = (await TestApp.SendAsync<IReadOnlyList<EmployeeLoanDto>>(new GetEmployeeLoansQuery { CampusId = campus })).ShouldHaveSingleItem();
         row.Status.ShouldBe(EmployeeLoanStatus.Pending);
         row.Installments.ShouldBeEmpty();
+        row.RemainingBalance.ShouldBe(500m);
     }
 
     [Test]
@@ -81,7 +82,7 @@ public class EmployeeLoanTests : TestBase
         TestApp.UseTenant(school.Id);
         var loan = await TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand { StaffId = teacher, CampusId = campus, Principal = 200m, InstallmentCount = 2, StartRecoveryMonth = StartMonth, Reason = "Books." });
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new DecideEmployeeLoanCommand { LoanId = loan, Approve = true }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new DecideEmployeeLoanCommand { LoanId = loan, Approve = true }));
     }
 
     [Test]
@@ -149,7 +150,7 @@ public class EmployeeLoanTests : TestBase
         var row = (await TestApp.SendAsync<IReadOnlyList<EmployeeLoanDto>>(new GetEmployeeLoansQuery { CampusId = campus })).ShouldHaveSingleItem();
         row.Status.ShouldBe(EmployeeLoanStatus.Rejected);
         row.Installments.ShouldBeEmpty();
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new DecideEmployeeLoanCommand { LoanId = loan, Approve = true }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new DecideEmployeeLoanCommand { LoanId = loan, Approve = true }));
     }
 
     [Test]
@@ -162,7 +163,7 @@ public class EmployeeLoanTests : TestBase
         TestApp.UseTenant(school.Id);
         await TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand { StaffId = teacher, CampusId = campus, Principal = 400m, InstallmentCount = 4, StartRecoveryMonth = StartMonth, Reason = "Travel." });
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand { StaffId = teacher, CampusId = campus, Principal = 100m, InstallmentCount = 1, StartRecoveryMonth = StartMonth, Reason = "Another." }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand { StaffId = teacher, CampusId = campus, Principal = 100m, InstallmentCount = 1, StartRecoveryMonth = StartMonth, Reason = "Another." }));
     }
 
     [Test]
@@ -173,7 +174,7 @@ public class EmployeeLoanTests : TestBase
         var teacher = await AddStaffAsync(school.Id, "Yusuf", "Teacher");
 
         TestApp.UseTenant(school.Id);
-        await Should.ThrowAsync<ArgumentException>(() => TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand { StaffId = teacher, CampusId = campus, Principal = 0.05m, InstallmentCount = 10, StartRecoveryMonth = StartMonth, Reason = "Tiny." }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand { StaffId = teacher, CampusId = campus, Principal = 0.05m, InstallmentCount = 10, StartRecoveryMonth = StartMonth, Reason = "Tiny." }));
     }
 
     [Test]

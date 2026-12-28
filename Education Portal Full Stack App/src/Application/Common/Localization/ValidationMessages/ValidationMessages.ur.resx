@@ -1219,7 +1219,55 @@
   <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
     <value>اسی وقت ایک اور داخلہ محفوظ ہوا۔ دوبارہ کوشش کریں۔</value>
   </data>
-  <data name="FeeConcessionNotStarted" xml:space="preserve">
-    <value>رعایت صرف اس کے نافذ ہونے کے پہلے دن کے بعد ہی منسوخ کی جا سکتی ہے۔</value>
+  <data name="LeaveOverlaps" xml:space="preserve">
+    <value>اس ملازم کی ان دنوں سے ٹکرانے والی رخصت پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="LeaveNoWorkingDay" xml:space="preserve">
+    <value>ان تاریخوں میں کوئی کام کا دن نہیں، اس لیے رخصت کی درخواست نہیں دی جا سکتی۔</value>
+  </data>
+  <data name="LeaveAccountNotLinked" xml:space="preserve">
+    <value>آپ کا اکاؤنٹ کسی ملازم کے ریکارڈ سے منسلک نہیں ہے۔</value>
+  </data>
+  <data name="LeaveNoCampus" xml:space="preserve">
+    <value>آپ کسی کیمپس پر تعینات نہیں، اس لیے رخصت کی درخواست نہیں دے سکتے۔</value>
+  </data>
+  <data name="LeaveDecisionNotPending" xml:space="preserve">
+    <value>صرف زیرِ التوا رخصت کی درخواست منظور یا مسترد کی جا سکتی ہے۔</value>
+  </data>
+  <data name="LoanAlreadyOpen" xml:space="preserve">
+    <value>اس ملازم کا ایک زیرِ التوا یا فعال قرض پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="LoanNotPending" xml:space="preserve">
+    <value>صرف زیرِ التوا قرض منظور یا مسترد کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="LoanSelfDecision" xml:space="preserve">
+    <value>قرض کی درخواست دینے والا شخص اسے خود منظور یا مسترد نہیں کر سکتا۔</value>
+  </data>
+  <data name="LoanInstalmentsTooSmall" xml:space="preserve">
+    <value>رقم اتنی قسطوں میں تقسیم کرنے کے لیے بہت کم ہے۔</value>
+  </data>
+  <data name="PayrollRunExists" xml:space="preserve">
+    <value>اس کیمپس اور مہینے کے لیے تنخواہوں کا رن پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="PayrollNoSalariedStaff" xml:space="preserve">
+    <value>اس کیمپس کے کسی ملازم کی تنخواہ مقرر نہیں ہے۔</value>
+  </data>
+  <data name="PayrollDeductionsExceedBasic" xml:space="preserve">
+    <value>کسی ملازم کی کٹوتیاں اس کی بنیادی تنخواہ سے زیادہ ہیں۔</value>
+  </data>
+  <data name="PayrollRunNotDraft" xml:space="preserve">
+    <value>صرف مسودہ تنخواہ رن منظور کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="PayrollSelfApproval" xml:space="preserve">
+    <value>تنخواہ رن تیار کرنے والا شخص اسے خود منظور نہیں کر سکتا۔</value>
+  </data>
+  <data name="PayrollInstalmentNotOpen" xml:space="preserve">
+    <value>اس رن میں شامل قرض کی ایک قسط پہلے ہی وصول ہو چکی ہے۔</value>
+  </data>
+  <data name="AttendanceFutureDate" xml:space="preserve">
+    <value>آنے والی تاریخ کی حاضری درج نہیں کی جا سکتی۔</value>
+  </data>
+  <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
+    <value>چھٹی کا وقت آمد کے وقت سے پہلے نہیں ہو سکتا۔</value>
   </data>
 </root>

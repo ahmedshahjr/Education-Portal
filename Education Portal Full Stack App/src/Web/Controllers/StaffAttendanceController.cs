@@ -27,7 +27,8 @@ public class StaffAttendanceController(
     [EndpointDescription("Returns each day's attendance for a date range of at most 62 days, newest first. Needs the HR and payroll module.")]
     public async Task<ActionResult<IReadOnlyList<StaffAttendanceDto>>> GetRegister(Guid? schoolId, Guid? campusId, DateTime from, DateTime to, StaffTrack? track, NonTeachingDepartment? department, CancellationToken cancellationToken)
     {
-        // The generated client sends ISO date-times, so the calendar day is taken from each one (as the my-attendance query does).
+        // The generated client sends ISO date-times (for example 2026-12-26T00:00:00.000Z), which DateOnly does not bind,
+        // so the day is taken from the date-time instead (EDP-56), the same as GetMyStaffAttendance.
         var query = new GetStaffAttendanceQuery { SchoolId = schoolId, CampusId = campusId, From = DateOnly.FromDateTime(from), To = DateOnly.FromDateTime(to), Track = track, Department = department };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getAttendance.Handle(query, cancellationToken));
