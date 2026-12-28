@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
@@ -8,8 +8,9 @@ import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
-import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { AllocationState, CampusesClient, DriverCompliance, TransportAllocationDto, TransportClient, TransportRouteDto, VehicleDto } from '../../web-api-client';
 import { TransportDriverData, TransportDriverDialog } from './transport-driver.dialog';
@@ -69,14 +70,18 @@ export class TransportPage {
   /** The route the stop, vehicle and delay forms act on, or null when none is chosen. */
   readonly selectedRoute = computed(() => this.routes().find((route) => route.id === this.routeId()) ?? null);
 
-  readonly vehicleColumns: DataTableColumn<VehicleDto>[] = [
+  /** The delete button of a vehicle row. Its template is read after the view is created, so the vehicle columns are computed. */
+  private readonly removeVehicleCell = viewChild<TemplateRef<DataTableCellContext<VehicleDto>>>('removeVehicleCell');
+
+  readonly vehicleColumns = computed<DataTableColumn<VehicleDto>[]>(() => [
     { key: 'plate', header: $localize`:@@transport.column.plate:Plate number`, valueFn: (v) => v.plateNumber, sortable: true },
-    { key: 'seats', header: $localize`:@@transport.column.seats:Seats`, valueFn: (v) => v.seatCapacity, align: 'right' },
+    { key: 'seats', header: $localize`:@@transport.column.seatsTaken:Assigned / Total`, valueFn: (v) => `${v.seatsTaken} / ${v.seatCapacity}`, align: 'right' },
     { key: 'fitness', header: $localize`:@@transport.column.fitness:Fitness expiry`, valueFn: (v) => calendarDateText(v.fitnessExpiry) },
     { key: 'insurance', header: $localize`:@@transport.column.insurance:Insurance expiry`, valueFn: (v) => calendarDateText(v.insuranceExpiry) },
     { key: 'driver', header: $localize`:@@transport.column.driver:Driver clearance`, valueFn: (v) => driverStatusText(v.driverStatus) },
     { key: 'conductor', header: $localize`:@@transport.column.conductor:Conductor clearance`, valueFn: (v) => conductorStatusText(v.conductorStatus) },
-  ];
+    { key: 'actions', header: $localize`:@@transport.column.actions:Actions`, valueFn: () => null, cell: this.removeVehicleCell() },
+  ]);
 
   readonly seatColumns: DataTableColumn<TransportAllocationDto>[] = [
     { key: 'student', header: $localize`:@@transport.column.student:Student`, valueFn: (s) => s.studentName, sortable: true },
@@ -143,6 +148,29 @@ export class TransportPage {
       .subscribe((saved: boolean | undefined) => {
         if (saved) {
           this.load();
+        }
+      });
+  }
+
+  /** Asks first, then deletes a vehicle. The server refuses a vehicle that is on a route. */
+  confirmRemove(vehicle: VehicleDto): void {
+    const data: ConfirmDialogData = {
+      title: $localize`:@@transport.removeVehicleTitle:Delete the vehicle?`,
+      message: $localize`:@@transport.removeVehicleMessage:The vehicle ${vehicle.plateNumber}:plate: is deleted. A vehicle that is on a route cannot be deleted.`,
+      confirmLabel: $localize`:@@transport.removeVehicle:Delete`,
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
+      .afterClosed()
+      .subscribe((confirmed: boolean | undefined) => {
+        if (confirmed) {
+          this.transport.deleteVehicle(undefined, vehicle.id).subscribe({
+            next: () => {
+              this.toast.success($localize`:@@transport.vehicleRemoved:The vehicle is deleted.`);
+              this.load();
+            },
+            error: (error: unknown) => this.toast.error(error),
+          });
         }
       });
   }
