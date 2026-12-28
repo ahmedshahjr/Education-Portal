@@ -3584,6 +3584,7 @@
     "transport.route.back": "العودة إلى النقل",
     "transport.route.notFoundTitle": "لم يُعثر على المسار",
     "transport.route.notFound": "تعذر العثور على هذا المسار.",
+    "transport.route.vehicleHeading": "المركبة",
     "transport.route.stopsHeading": "المحطات",
     "transport.route.noStops": "لا توجد محطات بعد",
     "transport.route.noStopsDescription": "أضف أول محطة من شاشة النقل.",

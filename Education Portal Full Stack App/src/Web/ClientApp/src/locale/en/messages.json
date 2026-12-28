@@ -3914,6 +3914,7 @@
     "transport.saved.rename": "The route is renamed.",
     "transport.route.back": "Back to transport",
     "transport.route.notFoundTitle": "Route not found",
+    "transport.route.vehicleHeading": "Vehicle",
     "transport.route.stopsHeading": "Stops",
     "transport.route.noStops": "No stops yet",
     "transport.route.noStopsDescription": "Add the first stop from the transport screen.",
