@@ -973,6 +973,15 @@
   <data name="ExamTermNotAllApproved" xml:space="preserve">
     <value>دور شائع کرنے سے پہلے ہر پرچے کی مارک شیٹ منظور ہونی چاہیے۔</value>
   </data>
+  <data name="ExamTermPublishedNoPapers" xml:space="preserve">
+    <value>یہ امتحانی دور شائع ہو چکا ہے۔ پرچہ شامل کرنے سے پہلے نتائج واپس لیں۔</value>
+  </data>
+  <data name="ExamTermPublishedNoReopen" xml:space="preserve">
+    <value>یہ امتحانی دور شائع ہو چکا ہے۔ مارک شیٹ دوبارہ کھولنے سے پہلے نتائج واپس لیں۔</value>
+  </data>
+  <data name="ExamReasonRequired" xml:space="preserve">
+    <value>وجہ درج کریں۔</value>
+  </data>
   <data name="ExamTermAlreadyPublished" xml:space="preserve">
     <value>یہ امتحانی دور پہلے ہی شائع ہو چکا ہے۔</value>
   </data>

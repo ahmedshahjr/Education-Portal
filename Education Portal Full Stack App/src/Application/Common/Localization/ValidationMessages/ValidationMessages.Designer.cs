@@ -2196,7 +2196,16 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Results are not published yet. The principal publishes the term once every mark sheet is approved.
+        ///   Looks up a localized string similar to Every subject paper must have an approved mark sheet before the term can be published.
+        /// </summary>
+        internal static string ExamTermNotAllApproved {
+            get {
+                return ResourceManager.GetString("ExamTermNotAllApproved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This exam term is not published.
         /// </summary>
         internal static string ExamTermNotPublished {
             get {
@@ -2205,11 +2214,29 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Every subject paper must have an approved mark sheet before the term can be published.
+        ///   Looks up a localized string similar to This exam term is published. Take the results back before you add a paper.
         /// </summary>
-        internal static string ExamTermNotAllApproved {
+        internal static string ExamTermPublishedNoPapers {
             get {
-                return ResourceManager.GetString("ExamTermNotAllApproved", resourceCulture);
+                return ResourceManager.GetString("ExamTermPublishedNoPapers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This exam term is published. Take the results back before you reopen a mark sheet.
+        /// </summary>
+        internal static string ExamTermPublishedNoReopen {
+            get {
+                return ResourceManager.GetString("ExamTermPublishedNoReopen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the reason.
+        /// </summary>
+        internal static string ExamReasonRequired {
+            get {
+                return ResourceManager.GetString("ExamReasonRequired", resourceCulture);
             }
         }
         

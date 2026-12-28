@@ -13077,6 +13077,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 88,
                             Name = "HouseholdStudentUnlinked"
+                        },
+                        new
+                        {
+                            Id = 89,
+                            Name = "MarkSheetReopened"
+                        },
+                        new
+                        {
+                            Id = 90,
+                            Name = "ExamTermUnpublished"
                         });
                 });
 
