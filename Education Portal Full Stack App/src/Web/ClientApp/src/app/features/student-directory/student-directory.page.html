@@ -176,7 +176,9 @@
           @for (change of p.statusHistory; track $index) {
             <li>
               <strong>{{ day(change.effectiveDate) | calendarDate }}</strong>
-              <span>{{ statusLabel(change.from) }}</span>
+              @if (change.from !== change.to) {
+                <span>{{ statusLabel(change.from) }}</span>
+              }
               <span>{{ statusLabel(change.to) }}</span>
               <span>{{ change.reason }}</span>
             </li>

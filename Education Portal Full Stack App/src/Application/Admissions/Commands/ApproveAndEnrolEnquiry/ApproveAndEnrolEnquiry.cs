@@ -95,7 +95,7 @@ public class ApproveAndEnrolEnquiryCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly ISecurityAuditLog _auditLog;
     private readonly TimeProvider _timeProvider;
-    private readonly SiblingHouseholdFinder _siblings;
+    private readonly AdmissionHouseholdPlacer _households;
 
     public ApproveAndEnrolEnquiryCommandHandler(
         IApplicationDbContext context,
@@ -103,14 +103,14 @@ public class ApproveAndEnrolEnquiryCommandHandler
         ICurrentTenant tenant,
         ISecurityAuditLog auditLog,
         TimeProvider timeProvider,
-        SiblingHouseholdFinder siblings)
+        AdmissionHouseholdPlacer households)
     {
         _context = context;
         _campusAccess = campusAccess;
         _tenant = tenant;
         _auditLog = auditLog;
         _timeProvider = timeProvider;
-        _siblings = siblings;
+        _households = households;
     }
 
     public async Task<Guid> Handle(ApproveAndEnrolEnquiryCommand request, CancellationToken cancellationToken)
@@ -203,13 +203,7 @@ public class ApproveAndEnrolEnquiryCommandHandler
                         request.GuardianPhone,
                         today),
                     today);
-                // A sibling in one household with the same guardian phone brings the child into it (EDP-31), as on a direct admission.
-                var siblingHouseholds = await _siblings.MatchingHouseholdIdsAsync(request.GuardianPhone, excludeProfileId: null, ct);
-                if (siblingHouseholds is [var householdId])
-                {
-                    var household = await _context.Households.FirstAsync(h => h.Id == householdId, ct);
-                    profile.AssignToHousehold(household, SiblingHouseholdFinder.AutoLinkReason);
-                }
+                await _households.PlaceAsync(profile, request.GuardianPhone, ct);
 
                 _context.StudentProfiles.Add(profile);
 
@@ -220,6 +214,9 @@ public class ApproveAndEnrolEnquiryCommandHandler
                 }
 
                 _context.Enrolments.Add(enrolment);
+                // The first line of the child's status history (EDP-29, SEC-LOG-03).
+                _context.StudentStatusChanges.Add(StudentStatusChange.Create(
+                    schoolId, student.Id, StudentStatus.Active, StudentStatus.Active, $"Admitted from enquiry {enquiry.Code}", today));
                 offering.ReserveSeat();
                 enquiry.Enrol(student.Id, now);
                 // An enrolled child leaves every waitlist (EDP-29). The other places keep their positions.

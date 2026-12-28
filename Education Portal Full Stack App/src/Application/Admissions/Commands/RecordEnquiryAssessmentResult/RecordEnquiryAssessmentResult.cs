@@ -1,3 +1,4 @@
+using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -39,11 +40,13 @@ public class RecordEnquiryAssessmentResultCommandHandler
 {
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
+    private readonly TimeProvider _timeProvider;
 
-    public RecordEnquiryAssessmentResultCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    public RecordEnquiryAssessmentResultCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider timeProvider)
     {
         _context = context;
         _campusAccess = campusAccess;
+        _timeProvider = timeProvider;
     }
 
     public async Task Handle(RecordEnquiryAssessmentResultCommand request, CancellationToken cancellationToken)
@@ -51,6 +54,7 @@ public class RecordEnquiryAssessmentResultCommandHandler
         var assessmentId = await _context.EnquiryAssessments.ResolveIdAsync(request.AssessmentId, cancellationToken);
         var assessment = await _context.EnquiryAssessments.FirstAsync(a => a.Id == assessmentId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(assessment.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
+        await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, assessment.CampusId, cancellationToken);
 
         if (assessment.Status != AssessmentStatus.Scheduled)
         {
