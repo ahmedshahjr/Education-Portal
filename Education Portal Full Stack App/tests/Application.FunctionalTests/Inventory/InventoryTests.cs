@@ -1,4 +1,5 @@
-﻿using System.Net;
+using System.Net;
+using EducationPortal.Application.Users.Commands.DeleteUserDetails;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
@@ -156,6 +157,22 @@ public class InventoryTests : TestBase
         var two = await SetUpSchoolAsync("Inventory History Two", "inventory-hist-two.localhost");
         TestApp.UseTenant(two.Id);
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new GetAssetCustodyHistoryQuery { UnitId = unit }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseToDeleteAPersonWhoStillHoldsAnAsset()
+    {
+        var school = await SetUpSchoolAsync("Inventory Holder", "inventory-holder.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Sara", "Ahmed");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "TAB-1", Name = "Tablet", Category = "IT" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new DeleteUserDetailsCommand { Id = teacher }));
+
+        await TestApp.SendAsync(new ReturnAssetCustodyCommand { UnitId = unit });
+        await TestApp.SendAsync(new DeleteUserDetailsCommand { Id = teacher });
     }
 
     [Test]

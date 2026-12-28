@@ -3812,6 +3812,8 @@
     "staffAttendance.correct.title": "تصحيح سجل مسجل",
     "staffAttendance.correct.save": "حفظ التصحيح",
     "staffAttendance.correct.cancel": "إلغاء",
+    "hostel.outPass.column.room": "الغرفة",
+    "hostel.outPass.overdue": "تأخر في العودة",
     "hostel.outPass.column.student": "الطالب الداخلي",
     "hostel.outPass.column.guardian": "ولي الأمر",
     "hostel.outPass.column.reason": "السبب",

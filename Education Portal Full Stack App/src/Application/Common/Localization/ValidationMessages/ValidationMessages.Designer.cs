@@ -823,6 +823,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
 
         /// <summary>
+        ///   Looks up a localized string similar to This person still holds library books or school assets..
+        /// </summary>
+        internal static string UserDetailsHoldsItems {
+            get {
+                return ResourceManager.GetString("UserDetailsHoldsItems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This person is the principal of a campus. Choose another principal there first..
         /// </summary>
         internal static string UserDetailsIsPrincipal {
