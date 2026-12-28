@@ -4124,6 +4124,8 @@
     "dataTable.empty": "کوئی مماثل قطار نہیں",
     "dataTable.emptyHint": "نتائج دیکھنے کے لیے تلاش یا فلٹر تبدیل کریں۔",
     "dataTable.clearSearch": "تلاش صاف کریں",
+    "yearEnd.suggestionHint": "ناکام طلبہ کا فیصلہ شروع میں دہرائیں ہوتا ہے۔ ترقی چلانے سے پہلے ہر فیصلہ دیکھ لیں۔",
+    "yearEnd.pendingHint": "ابھی زیر التوا نتائج: {$INTERPOLATION}۔ ان طلبہ کا فیصلہ شروع میں ترقی ہوتا ہے۔",
     "nav.markSheets": "مارک شیٹس",
     "examTerms.termPublished": "شائع شدہ",
     "examTerms.termNotPublished": "شائع نہیں ہوا",

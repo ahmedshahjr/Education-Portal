@@ -4124,6 +4124,8 @@
     "dataTable.empty": "لا توجد صفوف مطابقة",
     "dataTable.emptyHint": "عدّل البحث أو عوامل التصفية لعرض النتائج.",
     "dataTable.clearSearch": "مسح البحث",
+    "yearEnd.suggestionHint": "يبدأ الطلاب الراسبون بقرار الإعادة. راجع كل قرار قبل تنفيذ الترفيع.",
+    "yearEnd.pendingHint": "نتائج لا تزال معلّقة: {$INTERPOLATION}. يبدأ هؤلاء الطلاب بقرار الترفيع.",
     "nav.markSheets": "كشوف الدرجات",
     "examTerms.termPublished": "منشورة",
     "examTerms.termNotPublished": "غير منشورة",

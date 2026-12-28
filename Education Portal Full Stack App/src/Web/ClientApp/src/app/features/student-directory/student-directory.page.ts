@@ -1,5 +1,5 @@
 ﻿import { achievementCategoryLabel } from '../clubs/clubs.logic';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, computed, effect, ElementRef, inject, Injector, signal, untracked, viewChild } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
@@ -158,6 +158,8 @@ export class StudentDirectoryPage {
 
   protected readonly students = signal<readonly StudentDirectoryItemDto[]>([]);
   protected readonly loadError = signal<string | null>(null);
+  private readonly injector = inject(Injector);
+  private readonly profilePanel = viewChild<unknown, ElementRef<HTMLElement>>('profilePanel', { read: ElementRef });
   protected readonly profile = signal<StudentProfileDto | null>(null);
   protected readonly achievementLabel = achievementCategoryLabel;
   protected readonly profileError = signal<string | null>(null);
@@ -290,13 +292,21 @@ export class StudentDirectoryPage {
     this.clearance.set(null);
     this.clearanceError.set(null);
     this.client.getProfile(row.id).subscribe({
-      next: (p) => this.profile.set(p),
+      next: (p) => {
+        this.profile.set(p);
+        this.showProfile();
+      },
       error: (err) => this.profileError.set(problemMessages(err)[0] ?? ''),
     });
     this.leaving.getLeavingClearance(row.id).subscribe({
       next: (blockers) => this.clearance.set(blockers),
       error: (err) => this.clearanceError.set(problemMessages(err)[0] ?? ''),
     });
+  }
+
+  /** Brings the opened student into view: the panel is below the table, out of sight on most screens (EDP-38). */
+  private showProfile(): void {
+    afterNextRender(() => this.profilePanel()?.nativeElement.scrollIntoView?.({ block: 'start' }), { injector: this.injector });
   }
 
   /** Downloads the directory of the selected campus as CSV, with the filters applied. The server checks the Export right. */
