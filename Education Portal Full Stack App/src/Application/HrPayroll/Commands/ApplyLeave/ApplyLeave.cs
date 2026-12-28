@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -52,9 +53,11 @@ public class ApplyLeaveCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly TimeProvider _clock;
 
-    public ApplyLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public ApplyLeaveCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider clock)
     {
+        _clock = clock;
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
@@ -66,6 +69,8 @@ public class ApplyLeaveCommandHandler
         var campusId = await _context.Campuses.Where(c => c.SchoolId == schoolId).ResolveIdAsync(request.CampusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.Create, cancellationToken);
         var staffId = await _context.UserDetails.Where(u => u.SchoolId == schoolId).ResolveIdAsync(request.StaffId, cancellationToken);
+
+        await DataLockRules.EnsureOpenRangeAsync(_context, _clock, campusId, DataLockSection.HrStaffAttendanceAndLeaves, request.StartDate, request.EndDate, cancellationToken);
 
         await LeaveRequestRules.EnsureNoOverlapAsync(_context, staffId, request.StartDate, request.EndDate, cancellationToken);
         var billableDays = await LeaveRequestRules.CountBillableDaysAsync(_context, schoolId, campusId, request.StartDate, request.EndDate, cancellationToken);

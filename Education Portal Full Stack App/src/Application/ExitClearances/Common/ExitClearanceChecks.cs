@@ -36,6 +36,7 @@ public static class ExitClearanceChecks
     {
         // The instalments are not mapped as a queryable set, so the open loans are read and their schedules checked in memory.
         var loans = await context.EmployeeLoans
+            .Include("_installments")
             .Where(l => l.UserDetailsId == staffUserDetailsId
                         && (l.Status == EmployeeLoanStatus.Pending || l.Status == EmployeeLoanStatus.Active))
             .ToListAsync(cancellationToken);

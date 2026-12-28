@@ -1,3 +1,4 @@
+using EducationPortal.Application.HrPayroll.Commands.RecordStaffTimes;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -178,6 +179,25 @@ public class StaffAttendanceTests : TestBase
         var register = await TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { From = Today, To = Today });
         register.Select(r => r.CampusName).ShouldBe(["Main campus"]);
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = north, From = Today, To = Today }));
+    }
+
+    [Test]
+    public async Task ShouldNotLetCheckTimesChangeAnotherCampusesRecordedDay()
+    {
+        var school = await SetUpSchoolAsync("Attendance Times", "attendance-times.localhost");
+        var main = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.AddAsync(Campus.Create(school.Id, "North", "0002"));
+        var north = await CampusPublicIdByNameAsync(school.Id, "North");
+        var teacher = await AddStaffAsync(school.Id, "Omar", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = north, Date = Today, Status = StaffAttendanceStatus.Present });
+
+        var clerk = await TestApp.RunAsUserAsync(school.Id, "clerk@attendance-times.localhost", TestApp.AdministratorPassword, []);
+        await GiveHrRightsAsync(school.Id, clerk, canCreate: true, canEdit: true, "Main campus");
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new RecordStaffTimesCommand { StaffId = teacher, CampusId = main, Date = Today, CheckInTime = new TimeOnly(8, 0) }));
     }
 
     /// <summary>Gives the account the HR and payroll View right on every campus, with the Create and Edit rights as asked, makes it a person of the school and assigns the named campuses.</summary>
