@@ -26,7 +26,7 @@ The board is the queue and the only record of who works on what. A person can ha
 2. **Unfinished tickets come first.** Continue a ticket where it stands: no branch, build it; an open pull request, review or fix it; green and reviewed, merge it.
 3. **Groom, then develop.** A ticket with nothing unclear goes straight on to development in the same run.
 4. **When a ticket leaves the batch**, take the next one the planner allows, but start no new ticket after 2 hours.
-5. **No ticket left to develop, and merged work that is not on staging.** Do the [staging step](README.md#staging-step), only if the task's prompt turns it on. Also move any labelled ticket still in AI Development Done to QA, after confirming its merge.
+5. **Staging is not this run's job.** A daily task does the [staging step](README.md#staging-step). Move any labelled ticket still in AI Development Done to QA, after confirming its merge.
 6. **Nothing to do.** Stop without a message.
 
 If the plan's usage limit stops a run, the next run picks the tickets up from the board. Raise the batch size only after runs of 3 finish without reaching that limit.
@@ -63,7 +63,7 @@ Start each role as a **separate agent with its own context**. The queen never do
 | 2 | [Developer](agents/developer.md) | Spec, its own worktree | Branch and pull request |
 | 3 | [Pull request reviewer](agents/pr-reviewer.md) and [security reviewer](agents/security-reviewer.md), side by side | Pull request number, commit, acceptance criteria | `clean` or `changes needed`, each |
 | 4 | [Review solver](agents/review-solver.md) | Findings, failed checks, conflicts | Fixes pushed |
-| 5 | [QA tester](agents/qa-tester.md), after the staging deploy | Acceptance criteria, staging address | Pass, fail or not testable, per criterion |
+| 5 | [QA tester](agents/qa-tester.md), after the daily staging update | Acceptance criteria, staging address | Pass, fail or not testable, per criterion |
 
 Repeat 3 and 4 until both verdicts are `clean`, at most **3 rounds** (ENG-FLOW-08). A push after a `clean` verdict needs a new review. The queen posts each round's findings as one pull request comment, naming the reviewed commit.
 
