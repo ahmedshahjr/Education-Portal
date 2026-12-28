@@ -2,20 +2,22 @@
 
 <form [formGroup]="form" (ngSubmit)="save()" class="transport-form">
   <mat-dialog-content class="transport-form__content">
+    @if (data.kind === 'vehicle' || data.kind === 'route') {
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@transport.field.campus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          @for (campus of data.campuses; track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.campusId.hasError('required')) {
+          <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+        }
+      </mat-form-field>
+    }
+
     @switch (data.kind) {
       @case ('vehicle') {
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@transport.field.campus">Campus</mat-label>
-          <mat-select formControlName="campusId">
-            @for (campus of data.campuses; track campus.id) {
-              <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
-            }
-          </mat-select>
-          @if (form.controls.campusId.hasError('required')) {
-            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
-          }
-        </mat-form-field>
-
         <mat-form-field appearance="outline">
           <mat-label i18n="@@transport.field.plate">Plate number</mat-label>
           <input matInput formControlName="plateNumber" [maxlength]="plateMax" />
@@ -117,21 +119,7 @@
         </mat-form-field>
       }
       @default {
-        <!-- Adding and renaming a route share the name field; only a new route picks a campus. -->
-        @if (data.kind === 'route') {
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@transport.field.campus">Campus</mat-label>
-            <mat-select formControlName="campusId">
-              @for (campus of data.campuses; track campus.id) {
-                <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
-              }
-            </mat-select>
-            @if (form.controls.campusId.hasError('required')) {
-              <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
-            }
-          </mat-form-field>
-        }
-
+        <!-- Adding and renaming a route share the name field. -->
         <mat-form-field appearance="outline">
           <mat-label i18n="@@transport.field.routeName">Route name</mat-label>
           <input matInput formControlName="name" [maxlength]="routeNameMax" />
