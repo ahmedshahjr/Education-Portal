@@ -242,10 +242,10 @@ describe('ChartOfAccountsPage', () => {
     const host = fixture.nativeElement as HTMLElement;
     await settle(fixture, () => host.querySelectorAll('tbody tr').length === 2);
 
-    const details = Array.from(host.querySelectorAll<HTMLButtonElement>('tbody button')).filter(
-      (b) => b.textContent?.trim() === 'Details',
+    const edit = Array.from(host.querySelectorAll<HTMLButtonElement>('tbody button')).filter(
+      (b) => b.textContent?.trim() === 'Edit',
     );
-    details[1].click();
+    edit[1].click();
     fixture.detectChanges();
     const input = host.querySelector<HTMLInputElement>('.account-rename input')!;
     expect(input.value).toBe('Cash');
