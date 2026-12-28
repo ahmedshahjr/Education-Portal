@@ -230,7 +230,7 @@ export const routes: Routes = [
       {
         // A person's own page: `new` adds one, an id changes one (large entities get pages, ADR-024).
         path: 'people/:id',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.staff)],
+        canActivate: [moduleGuard(MODULE_CODES.staff), rightsGuard(MODULE_CODES.staff, AccessRight.View)],
         loadComponent: () =>
           import('./features/people/person-page.component').then(
             (m) => m.PersonPageComponent,
@@ -246,7 +246,7 @@ export const routes: Routes = [
       {
         // Changing a role has its own page too (its rights grid is too large for a dialog, ADR-024).
         path: 'roles/:id',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.usersRoles)],
+        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.View)],
         loadComponent: () =>
           import('./features/roles/role-page.component').then(
             (m) => m.RolePageComponent,
@@ -255,7 +255,7 @@ export const routes: Routes = [
       {
         // Adding a role has its own page, not a dialog (requested).
         path: 'roles/new',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.usersRoles)],
+        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.Create)],
         loadComponent: () =>
           import('./features/roles/role-page.component').then(
             (m) => m.RolePageComponent,
@@ -537,7 +537,7 @@ export const routes: Routes = [
       },
       {
         path: 'school-page',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
         loadComponent: () =>
           import('./features/school-page/school-page.page').then(
             (m) => m.SchoolPagePage,
