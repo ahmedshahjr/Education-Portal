@@ -13,6 +13,7 @@ namespace EducationPortal.Application.Clubs.Queries.GetClubs;
 /// A user limited to some campuses sees only their clubs.
 /// </summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.View)]
+[Authorize(Module = ModuleCode.Clubs)]
 public record GetClubsQuery
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

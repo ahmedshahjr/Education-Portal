@@ -66,6 +66,7 @@ export type AppIconName =
   | 'check'
   | 'x'
   | 'chevron-down'
+  | 'chevron-left'
   | 'chevron-right'
   | 'sliders-horizontal'
   | 'info'
