@@ -13,9 +13,12 @@ internal static class FeePdfLayout
     public const double Left = 40;
     public const double Width = 515;
 
-    public static readonly XFont Title = new("Helvetica", 18, XFontStyle.Bold);
-    public static readonly XFont Body = new("Helvetica", 11, XFontStyle.Regular);
-    public static readonly XFont Bold = new("Helvetica", 11, XFontStyle.Bold);
+    /// <summary>The font the container installs (Dockerfile). Where it is missing, PdfSharpCore uses another installed font.</summary>
+    private const string FontFamily = "DejaVu Sans";
+
+    public static readonly XFont Title = new(FontFamily, 18, XFontStyle.Bold);
+    public static readonly XFont Body = new(FontFamily, 11, XFontStyle.Regular);
+    public static readonly XFont Bold = new(FontFamily, 11, XFontStyle.Bold);
 
     public static PdfPage NewPage(PdfDocument document)
     {
