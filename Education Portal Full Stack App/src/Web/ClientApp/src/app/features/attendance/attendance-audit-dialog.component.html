@@ -1,0 +1,33 @@
+<h2 mat-dialog-title class="mm-audit__title" i18n="@@attendance.auditTitle">Audit of the register</h2>
+<mat-dialog-content>
+  <p class="mm-audit__summary">{{ data.sectionName }} · {{ data.date }}</p>
+
+  <h3 class="mm-audit__heading" i18n="@@attendance.correctionsHeading">Correction log</h3>
+  <app-data-table
+    [data]="corrections() ?? []"
+    [columns]="correctionColumns"
+    [loading]="corrections() === null"
+    [searchable]="false"
+    [paginated]="false"
+    emptyTitle="No corrections yet"
+    i18n-emptyTitle="@@attendance.emptyCorrections"
+    emptyDescription="A changed status of this register appears here."
+    i18n-emptyDescription="@@attendance.auditEmptyCorrectionsDescription"
+  />
+
+  <h3 class="mm-audit__heading" i18n="@@attendance.lockHistoryHeading">Lock history</h3>
+  <app-data-table
+    [data]="dayLocks()"
+    [columns]="lockColumns"
+    [loading]="locks() === null"
+    [searchable]="false"
+    [paginated]="false"
+    emptyTitle="No lock changes yet"
+    i18n-emptyTitle="@@attendance.emptyLockHistory"
+    emptyDescription="A locked or unlocked register appears here, with the unlock reason."
+    i18n-emptyDescription="@@attendance.emptyLockHistoryDescription"
+  />
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="dialogRef.close()" i18n="@@attendance.auditClose">Close</button>
+</mat-dialog-actions>

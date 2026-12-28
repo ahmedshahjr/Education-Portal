@@ -1,6 +1,7 @@
-import { provideHttpClient } from '@angular/common/http';
+﻿import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ApplicationRef } from '@angular/core';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { dateKey } from '../academic-calendar/academic-calendar.logic';
@@ -458,7 +459,41 @@ describe('AttendanceRegisterPage', () => {
     const audit = Array.from((ctx.element as HTMLElement).querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'View audit');
     audit[0].click();
 
-    ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters/corrections' && r.params.get('sectionId') === SECTION && r.params.get('from') === todayKey() && r.params.get('to') === todayKey()).flush([]);
+    // The dialog loads its own corrections for the register's day; it is drawn once Angular checks it.
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      const requests = ctx.http.match((r) => r.url === '/api/AttendanceRegisters/corrections' && r.params.get('sectionId') === SECTION && r.params.get('from') === todayKey() && r.params.get('to') === todayKey());
+      expect(requests.length).toBe(1);
+      requests[0].flush([]);
+    });
+    await vi.waitFor(() => expect(document.querySelector('app-attendance-audit-dialog')).not.toBeNull());
+  });
+
+  it('shows only the lock changes of the register\'s own day in its audit dialog', async () => {
+    const ctx = await render();
+    await openRegister(ctx, dailyRegister(), todayKey(), [unlockedSavedRow()]);
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      expect(ctx.element.textContent).toContain('Hina Khan');
+    });
+
+    const audit = Array.from((ctx.element as HTMLElement).querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'View audit');
+    audit[0].click();
+
+    const dayLock = { changedAt: '2026-12-23T08:00:00Z', campusId: CAMPUS, campusName: 'Main', sectionId: SECTION, sectionName: 'Grade 5 - A', date: todayKey(), locked: true, reason: 'Today lock', changedBy: 'Ms. Nadia' };
+    const otherDayLock = { ...dayLock, date: '2000-01-01', locked: false, reason: 'Other day unlock' };
+    await vi.waitFor(() => {
+      ctx.fixture.detectChanges();
+      const requests = ctx.http.match((r) => r.url === '/api/AttendanceRegisters/lock-history');
+      expect(requests.length).toBeGreaterThan(0);
+      requests.forEach((r) => r.flush([dayLock, otherDayLock]));
+    });
+    await vi.waitFor(() => {
+      TestBed.inject(ApplicationRef).tick();
+      const dialog = document.querySelector('app-attendance-audit-dialog')?.textContent ?? '';
+      expect(dialog).toContain('Today lock');
+      expect(dialog).not.toContain('Other day unlock');
+    });
   });
 
   it('locks a saved register from its row Lock button and reloads the list', async () => {
