@@ -29,3 +29,9 @@
   gap: 12px;
   margin-block: 8px 12px;
 }
+
+.mm-adm__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-2, 8px);
+}

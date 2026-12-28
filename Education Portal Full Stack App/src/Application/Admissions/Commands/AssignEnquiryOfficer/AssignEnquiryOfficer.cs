@@ -34,8 +34,6 @@ public class AssignEnquiryOfficerCommandValidator : AbstractValidator<AssignEnqu
 
 public class AssignEnquiryOfficerCommandHandler
 {
-    private static readonly UserType[] StaffTypes = [UserType.Principal, UserType.Teacher, UserType.Staff];
-
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly TimeProvider _timeProvider;
@@ -58,7 +56,7 @@ public class AssignEnquiryOfficerCommandHandler
 
         var officerId = await _context.UserDetails.ResolveIdAsync(request.OfficerId, cancellationToken);
         var officer = await _context.UserDetails.FirstAsync(u => u.Id == officerId, cancellationToken);
-        if (!StaffTypes.Contains(officer.UserType))
+        if (!EnquiryRules.OfficerTypes.Contains(officer.UserType))
         {
             throw new ValidationException([new ValidationFailure(nameof(request.OfficerId), ValidationMessages.EnquiryOfficerNotStaff)]);
         }
