@@ -1,5 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
+using EducationPortal.Domain.Academics;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.StudentPortal.Common;
@@ -23,6 +25,8 @@ internal static class PublishedResultsReader
             join course in context.Courses.AsNoTracking() on enrolment.ClassOfferingId equals course.ClassOfferingId
             join paper in context.ExamPapers.AsNoTracking() on course.Id equals paper.CourseId
             join term in context.ExamTerms.AsNoTracking() on paper.ExamTermId equals term.Id
+            join campus in context.Campuses.AsNoTracking() on term.CampusId equals campus.Id
+            join offering in context.ClassOfferings.AsNoTracking() on enrolment.ClassOfferingId equals offering.Id
             join assessment in context.Assessments.AsNoTracking() on paper.AssessmentId equals assessment.Id
             join sheet in context.MarkSheets.AsNoTracking() on paper.Id equals sheet.ExamPaperId
             where enrolment.StudentUserDetailsId == studentPersonId
@@ -34,10 +38,16 @@ internal static class PublishedResultsReader
                 term.CampusId,
                 term.Name,
                 term.AcademicYear,
+                term.GradingScaleId,
+                CampusName = campus.Name,
+                ClassOfferingId = offering.Id,
+                offering.Level,
+                enrolment.RollNumber,
                 Subject = course.Name,
                 EnrolmentId = enrolment.Id,
                 AssessmentId = assessment.Id,
                 assessment.MaximumScore,
+                assessment.Weight,
                 paper.PassingMarks,
                 term.PublishedAt,
             })
@@ -64,27 +74,55 @@ internal static class PublishedResultsReader
 
         var enrolmentIds = rows.Select(r => r.EnrolmentId).Distinct().ToList();
         var assessmentIds = rows.Select(r => r.AssessmentId).Distinct().ToList();
-        var scores = await context.Scores.AsNoTracking()
+        var scores = (await context.Scores.AsNoTracking()
             .Where(s => enrolmentIds.Contains(s.EnrolmentId) && assessmentIds.Contains(s.AssessmentId))
-            .Select(s => new { s.EnrolmentId, s.AssessmentId, s.Value })
-            .ToListAsync(cancellationToken);
+            .Select(s => new { s.EnrolmentId, s.AssessmentId, Score = new ExamScoreValue(s.Value, s.IsAbsent, s.IsExempt, s.Remarks) })
+            .ToListAsync(cancellationToken))
+            .ToDictionary(s => (s.EnrolmentId, s.AssessmentId), s => s.Score);
+
+        var scaleIds = rows.Select(r => r.GradingScaleId).Distinct().ToList();
+        var bands = (await context.GradingBands.AsNoTracking()
+            .Where(b => scaleIds.Contains(b.GradingScaleId))
+            .Select(b => new { b.GradingScaleId, Band = new GradeBand(b.MinPercent, b.MaxPercent, b.Letter, b.Points) })
+            .ToListAsync(cancellationToken))
+            .ToLookup(b => b.GradingScaleId, b => b.Band);
+
+        var classIds = rows.Select(r => r.ClassOfferingId).Distinct().ToList();
+        var sections = await ExamStudentReader.SectionNamesAsync(context, classIds, [studentPersonId], cancellationToken);
+        var attendance = new Dictionary<string, decimal?>();
+        foreach (var year in rows.Select(r => r.AcademicYear).Distinct())
+        {
+            attendance[year] = (await ExamStudentReader.AttendanceAsync(context, year, [studentPersonId], cancellationToken)).GetValueOrDefault(studentPersonId);
+        }
 
         return rows
-            .GroupBy(r => new { r.TermId, r.Name, r.AcademicYear, r.PublishedAt })
-            .OrderBy(g => g.Key.Name)
+            .GroupBy(r => r.TermId)
+            .OrderBy(g => g.First().Name)
             .Select(g =>
             {
-                var subjects = g.Select(r =>
-                    {
-                        var obtained = scores.FirstOrDefault(s => s.EnrolmentId == r.EnrolmentId && s.AssessmentId == r.AssessmentId)?.Value ?? 0m;
-                        return new MyResultSubjectDto(r.Subject, obtained, r.MaximumScore, obtained >= r.PassingMarks);
-                    })
-                    .OrderBy(s => s.Subject)
-                    .ToList();
-                var total = subjects.Sum(s => s.Obtained);
-                var maximum = subjects.Sum(s => s.Maximum);
-                var percentage = maximum == 0 ? 0m : Math.Round(total * 100m / maximum, 1);
-                return new MyTermResultDto(g.Key.TermId, g.Key.Name, g.Key.AcademicYear, subjects, total, maximum, percentage, g.Key.PublishedAt);
+                var term = g.First();
+                var outcome = ExamOutcome.Of(
+                    g.OrderBy(r => r.Subject)
+                        .Select(r => new ExamPaperScore(r.Subject, r.MaximumScore, r.PassingMarks, r.Weight, scores.GetValueOrDefault((r.EnrolmentId, r.AssessmentId))))
+                        .ToList(),
+                    bands[term.GradingScaleId].ToList());
+                return new MyTermResultDto(
+                    term.TermId,
+                    term.Name,
+                    term.AcademicYear,
+                    term.CampusName,
+                    term.Level,
+                    sections.GetValueOrDefault((term.ClassOfferingId, studentPersonId)),
+                    term.RollNumber,
+                    outcome.Subjects,
+                    outcome.Total,
+                    outcome.Maximum,
+                    outcome.Percentage,
+                    outcome.Passed,
+                    outcome.Grade,
+                    outcome.GradePoints,
+                    attendance[term.AcademicYear],
+                    term.PublishedAt);
             })
             .ToList();
     }

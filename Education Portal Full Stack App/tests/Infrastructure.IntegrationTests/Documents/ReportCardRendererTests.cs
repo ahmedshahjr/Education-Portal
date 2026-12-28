@@ -1,7 +1,9 @@
 using System.Text;
 using EducationPortal.Application.Branding.Queries.GetBrandingImage;
+using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Parents.Queries.GetMyChildResultPdf;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Documents;
 using EducationPortal.Infrastructure.Documents.Typesetting;
 using SkiaSharp;
@@ -114,19 +116,29 @@ public class ReportCardRendererTests
     {
         string[] names = ["ریاضی", "Science", "اردو"];
         var subjects = Enumerable.Range(0, subjectCount)
-            .Select(index => new MyResultSubjectDto(subjectCount == 3 ? names[index] : $"Subject {index + 1}", 40, 50, Passed: true))
+            .Select(index => new ExamResultSubjectDto(subjectCount == 3 ? names[index] : $"Subject {index + 1}", 40, 50, true, false, false, false, null, "A"))
             .ToList();
 
         return new(
+            "Test School",
             name,
+            "ADM-0001",
             new MyTermResultDto(
                 Guid.NewGuid(),
                 "Annual 2026",
                 "2026-2027",
+                "Main campus",
+                ClassLevel.Class5,
+                "Blue",
+                "7",
                 subjects,
                 40m * subjectCount,
                 50m * subjectCount,
                 80m,
+                true,
+                "A",
+                4m,
+                95.5m,
                 null),
             logo);
     }

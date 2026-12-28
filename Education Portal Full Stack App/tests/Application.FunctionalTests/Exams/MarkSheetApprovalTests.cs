@@ -588,11 +588,14 @@ public class MarkSheetApprovalTests : TestBase
         var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId });
 
         fileName.ShouldBe($"broadsheet-{termId:N}.csv");
+        // The byte order mark makes a spreadsheet read Arabic and Urdu names.
+        content.Take(3).ShouldBe(new byte[] { 0xEF, 0xBB, 0xBF });
         var text = Encoding.UTF8.GetString(content).TrimStart('\uFEFF');
         var lines = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        lines[0].ShouldBe("Student,Math,Total,Maximum,Percentage,Attendance %,Result");
-        lines.ShouldContain("Ali Khan,80,80,100,80,,Passed");
-        lines.ShouldContain("Sara Khan,35,35,100,35,,Not passed");
+        lines[0].ShouldBe("Roll number,Admission number,Student,Math,Total,Maximum,Percentage,Grade,Grade points,Attendance %,Result");
+        lines.ShouldContain(l => l.EndsWith(",Ali Khan,80,80,100,80,A,4,,Passed"));
+        lines.ShouldContain(l => l.EndsWith(",Sara Khan,35,35,100,35,F,0,,Not passed"));
+        lines.ShouldContain(l => l.EndsWith(",Zain Khan,Pending,0,100,,,,,Pending"));
     }
 
     [Test]
@@ -613,8 +616,8 @@ public class MarkSheetApprovalTests : TestBase
         var (content, _) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId });
 
         var lines = Encoding.UTF8.GetString(content).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        lines.ShouldContain(line => line.StartsWith("'=Eve Khan,"));
-        lines.ShouldNotContain(line => line.StartsWith("=Eve"));
+        lines.ShouldContain(line => line.Contains(",'=Eve Khan,"));
+        lines.ShouldNotContain(line => line.Contains(",=Eve"));
     }
 
     private static async Task<Guid> ClassOfferingPublicIdAsync(int schoolId)

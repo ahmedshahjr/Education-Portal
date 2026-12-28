@@ -5,6 +5,7 @@ using EducationPortal.Application.Exams.Commands.CreateExamTerm;
 using EducationPortal.Application.Exams.Commands.PublishExamTerm;
 using EducationPortal.Application.Exams.Commands.ReviewMarkSheet;
 using EducationPortal.Application.Exams.Common;
+using EducationPortal.Application.Exams.Queries.GetExamResults;
 using EducationPortal.Application.Exams.Queries.GetMarkSheet;
 using EducationPortal.Application.Exams.Commands.SubmitMarkSheet;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -34,7 +35,7 @@ public class GetMyPublishedResultsTests : TestBase
 {
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
-    private sealed record Setup(EntityIds School, Guid CampusPublicId, Guid CourseId, Guid GradingScaleId, Guid Ali, Guid Sara, string SubmitterId, string PrincipalId, IReadOnlyDictionary<Guid, string> StudentAccounts);
+    private sealed record Setup(EntityIds School, Guid CampusPublicId, Guid CourseId, Guid GradingScaleId, Guid Ali, Guid Sara, string SubmitterId, string PrincipalId, IReadOnlyDictionary<Guid, string> StudentAccounts, Course Course);
 
     [Test]
     public async Task ShouldShowAStudentOnlyTheirOwnApprovedMarksInAPublishedTerm()
@@ -80,6 +81,65 @@ public class GetMyPublishedResultsTests : TestBase
 
         await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(
             new GetMyPublishedResultsQuery { Subject = new string('x', GetMyPublishedResultsQuery.SubjectMaxLength + 1) }));
+    }
+
+    [Test]
+    public async Task ShouldShowTheStudentTheSameWeightedResultAsTheStaffScreens()
+    {
+        var setUp = await SetUpAsync("Student Weighted", "student-weighted.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var mathId = await CreatePaperAsync(setUp, termId);
+        var scienceId = await CreatePaperAsync(setUp, termId, await AddCourseAsync(setUp, "Science"), weight: 80m);
+        var artId = await CreatePaperAsync(setUp, termId, await AddCourseAsync(setUp, "Art"), weight: 50m);
+        var urduId = await CreatePaperAsync(setUp, termId, await AddCourseAsync(setUp, "Urdu"), weight: 0m);
+        await RecordAsync(mathId, setUp.Ali, 100m, remarks: "Strong math");
+        await RecordAsync(scienceId, setUp.Ali, 50m);
+        await RecordAsync(artId, setUp.Ali, 0m, exempt: true);
+        await RecordAsync(urduId, setUp.Ali, 0m, absent: true);
+        await PublishAsync(setUp, termId, [mathId, scienceId, artId, urduId]);
+
+        var staff = (await TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId })).Single(r => r.StudentId == setUp.Ali);
+        AsStudent(setUp, setUp.Ali);
+        var mine = (await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery())).ShouldHaveSingleItem();
+
+        // Math 100% of weight 20 and Science 50% of weight 80 give 60%. The exempt paper does not count and the absent one fails.
+        mine.Percentage.ShouldBe(60m);
+        mine.Total.ShouldBe(150m);
+        mine.Maximum.ShouldBe(300m);
+        mine.Passed.ShouldBe(false);
+        mine.Grade.ShouldBe("A");
+        mine.GradePoints.ShouldBe(4m);
+        mine.ClassLevel.ShouldBe(ClassLevel.Class1);
+        mine.Subjects.Select(s => s.Subject).ShouldBe(["Art", "Math", "Science", "Urdu"]);
+        mine.Subjects[0].IsExempt.ShouldBeTrue();
+        mine.Subjects[1].Remarks.ShouldBe("Strong math");
+        mine.Subjects[3].IsAbsent.ShouldBeTrue();
+
+        staff.Percentage.ShouldBe(mine.Percentage);
+        staff.Passed.ShouldBe(mine.Passed);
+        staff.Subjects.ShouldBe(mine.Subjects);
+        staff.ClassLevel.ShouldBe(ClassLevel.Class1);
+    }
+
+    [Test]
+    public async Task ShouldKeepTheStudentsResultPendingWhileAPaperHasNoScoreAndUsePlainPercentWithoutWeights()
+    {
+        var setUp = await SetUpAsync("Student Pending", "student-pending.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var mathId = await CreatePaperAsync(setUp, termId, weight: 0m);
+        await RecordAsync(mathId, setUp.Ali, 80m);
+        await PublishAsync(setUp, termId, [mathId]);
+
+        AsStudent(setUp, setUp.Ali);
+        var ali = (await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery())).ShouldHaveSingleItem();
+        ali.Percentage.ShouldBe(80m);
+        ali.Passed.ShouldBe(true);
+
+        AsStudent(setUp, setUp.Sara);
+        var sara = (await TestApp.SendAsync<IReadOnlyList<MyTermResultDto>>(new GetMyPublishedResultsQuery())).ShouldHaveSingleItem();
+        sara.Percentage.ShouldBeNull();
+        sara.Passed.ShouldBeNull();
+        sara.Subjects.ShouldHaveSingleItem().IsPending.ShouldBeTrue();
     }
 
     [Test]
@@ -170,6 +230,36 @@ public class GetMyPublishedResultsTests : TestBase
         return termId;
     }
 
+    private static async Task<Guid> AddCourseAsync(Setup setUp, string name)
+    {
+        var course = Course.Create(setUp.School.Id, setUp.Course.ClassOfferingId, name, setUp.Course.TeacherUserDetailsId, setUp.Course.CampusId);
+        await TestApp.AddAsync(course);
+        return course.PublicId;
+    }
+
+    private static async Task RecordAsync(Guid paperId, Guid studentId, decimal value, bool absent = false, bool exempt = false, string? remarks = null)
+    {
+        var assessmentId = (await TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = paperId })).AssessmentId;
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessmentId, StudentId = studentId, Value = value, Absent = absent, Exempt = exempt, Remarks = remarks });
+    }
+
+    /// <summary>Submits every sheet as the submitter, then approves them and publishes the term as the principal.</summary>
+    private static async Task PublishAsync(Setup setUp, Guid termId, IReadOnlyList<Guid> paperIds)
+    {
+        foreach (var paperId in paperIds)
+        {
+            await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        }
+
+        AsPrincipal(setUp);
+        foreach (var paperId in paperIds)
+        {
+            await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        }
+
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+    }
+
     private static void AsPrincipal(Setup setUp) => TestApp.RunAsExistingUser(setUp.School.Id, setUp.PrincipalId, [Roles.Administrator]);
 
     private static void AsStudent(Setup setUp, Guid studentPublicId)
@@ -190,15 +280,15 @@ public class GetMyPublishedResultsTests : TestBase
         });
     }
 
-    private static async Task<Guid> CreatePaperAsync(Setup setUp, Guid termId) =>
+    private static async Task<Guid> CreatePaperAsync(Setup setUp, Guid termId, Guid? courseId = null, decimal weight = 20m) =>
         await TestApp.SendAsync<Guid>(new CreateExamPaperCommand
         {
             ExamTermId = termId,
-            CourseId = setUp.CourseId,
+            CourseId = courseId ?? setUp.CourseId,
             PaperDate = Today,
             MaximumMarks = 100m,
             PassingMarks = 40m,
-            Weight = 20m,
+            Weight = weight,
         });
 
     private static async Task<Setup> SetUpAsync(string name, string domain)
@@ -229,7 +319,7 @@ public class GetMyPublishedResultsTests : TestBase
         };
 
         TestApp.RunAsExistingUser(school.Id, submitterId, [Roles.Administrator]);
-        return new Setup(school, await CampusPublicIdAsync(campusId), course.PublicId, scale.PublicId, ali, sara, submitterId, principalId, accounts);
+        return new Setup(school, await CampusPublicIdAsync(campusId), course.PublicId, scale.PublicId, ali, sara, submitterId, principalId, accounts, course);
     }
 
     private static async Task<Guid> CampusPublicIdAsync(int campusId)
