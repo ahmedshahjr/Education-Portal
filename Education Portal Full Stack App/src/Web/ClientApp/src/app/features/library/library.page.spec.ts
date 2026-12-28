@@ -331,4 +331,19 @@ describe('LibraryPage (integration)', () => {
 
     expect(writeOff.querySelectorAll('.mat-form-field-invalid').length).toBe(0);
   });
+
+  it('offers the students of the campus by name when the borrower list is opened', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+
+    const page = fixture.componentInstance;
+    page.loadBorrowers();
+    const sent = http.expectOne((request) => request.url.startsWith('/api/Library/borrowers'));
+    expect(query(sent.request.urlWithParams).get('borrowerType')).toBe('Student');
+    sent.flush(json([{ id: 'person-1', name: 'Zain Ali' }]));
+    await vi.waitFor(() => expect(page.borrowers().map((b) => b.name)).toEqual(['Zain Ali']));
+  });
 });

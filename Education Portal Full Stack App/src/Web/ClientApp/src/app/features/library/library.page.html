@@ -174,14 +174,18 @@
           <input matInput formControlName="barcode" [maxlength]="maxBarcode" required />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label i18n="@@library.borrowerId">Borrower ID</mat-label>
-          <input matInput formControlName="borrowerId" required />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
           <mat-label i18n="@@library.borrowerType">Borrower</mat-label>
           <mat-select formControlName="borrowerType">
             @for (type of borrowerTypes; track type) {
               <mat-option [value]="type">{{ borrowerTypeLabel(type) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.borrowerName">Borrower name</mat-label>
+          <mat-select formControlName="borrowerId" required (openedChange)="$event && loadBorrowers()">
+            @for (person of borrowers(); track person.id) {
+              <mat-option [value]="person.id">{{ person.name }}</mat-option>
             }
           </mat-select>
         </mat-form-field>

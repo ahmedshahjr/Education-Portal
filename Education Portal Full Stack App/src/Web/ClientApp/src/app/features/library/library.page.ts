@@ -18,6 +18,7 @@ import {
   CampusesClient,
   IssueLibraryLoanCommand,
   LibraryBookDetailDto,
+  LibraryBorrowerDto,
   LibraryBorrowerType,
   LibraryCatalogDto,
   LibraryClient,
@@ -98,6 +99,8 @@ export class LibraryPage {
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
   readonly catalog = signal<LibraryCatalogDto | null>(null);
+  /** The people the lending form offers: the students or the staff of the chosen campus. */
+  readonly borrowers = signal<readonly LibraryBorrowerDto[]>([]);
   readonly loadError = signal<string | null>(null);
   readonly saving = signal(false);
 
@@ -221,6 +224,7 @@ export class LibraryPage {
   constructor() {
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
     this.loadRules();
+    this.issueForm.controls.borrowerType.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.clearBorrowers());
     this.filterForm.valueChanges.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => {
       // A search over the server limit is shown in the field and not sent.
       if (this.filterForm.valid) {
@@ -258,7 +262,32 @@ export class LibraryPage {
 
   selectCampus(id: string): void {
     this.campusId.set(id);
+    this.clearBorrowers();
     this.load();
+  }
+
+  /** Loads the borrowers when the list is opened, so it is only asked for by someone who is lending. */
+  loadBorrowers(): void {
+    const campus = this.campusId();
+    if (campus === null) {
+      return;
+    }
+
+    const type = this.issueForm.controls.borrowerType.value;
+    this.library.getBorrowers(campus, type).subscribe({
+      next: (people) => {
+        // An answer for a campus or borrower type that is no longer chosen is dropped.
+        if (campus === this.campusId() && type === this.issueForm.controls.borrowerType.value) {
+          this.borrowers.set(people);
+        }
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  private clearBorrowers(): void {
+    this.borrowers.set([]);
+    this.issueForm.controls.borrowerId.setValue('');
   }
 
   load(): void {

@@ -8,6 +8,7 @@ using EducationPortal.Application.Library.Queries.GetLibrarySettings;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryCopy;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryLoan;
 using EducationPortal.Application.Library.Queries.GetLibraryBook;
+using EducationPortal.Application.Library.Queries.GetLibraryBorrowers;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
 using EducationPortal.Web.Filters;
@@ -22,6 +23,7 @@ public class LibraryController(
     IRequestRules rules,
     GetLibraryCatalogQueryHandler getCatalog,
     GetLibraryBookQueryHandler getBook,
+    GetLibraryBorrowersQueryHandler getBorrowers,
     AddLibraryBookCommandHandler addBook,
     IssueLibraryLoanCommandHandler issueLoan,
     ReturnLibraryLoanCommandHandler returnLoan,
@@ -55,6 +57,16 @@ public class LibraryController(
         var query = new GetLibraryBookQuery { BookId = id };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getBook.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("borrowers")]
+    [EndpointSummary("The people a copy can be lent to")]
+    [EndpointDescription("Returns the students or the staff of the campus by name, for the lending form. Needs the Library module and the Edit right on the campus.")]
+    public async Task<ActionResult<IReadOnlyList<LibraryBorrowerDto>>> GetBorrowers([FromQuery] Guid campusId, [FromQuery] LibraryBorrowerType borrowerType, CancellationToken cancellationToken)
+    {
+        var query = new GetLibraryBorrowersQuery { CampusId = campusId, BorrowerType = borrowerType };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getBorrowers.Handle(query, cancellationToken));
     }
 
     [HttpPost("books")]
