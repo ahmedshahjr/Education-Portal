@@ -10,6 +10,7 @@ using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
 using EducationPortal.Application.Parents.Queries.GetMyChildPublishedResults;
 using EducationPortal.Application.Parents.Queries.GetMyChildResultPdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildTimetable;
+using EducationPortal.Application.Parents.Queries.GetMyChildTransport;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoice;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoicePdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeReceipt;
@@ -48,6 +49,7 @@ public class ParentsController(
     GetMyChildPublishedResultsQueryHandler getMyChildPublishedResults,
     GetMyChildResultPdfQueryHandler getMyChildResultPdf,
     GetMyChildTimetableQueryHandler getMyChildTimetable,
+    GetMyChildTransportQueryHandler getMyChildTransport,
     ApplyStudentLeaveCommandHandler applyStudentLeave,
     CancelStudentLeaveCommandHandler cancelStudentLeave,
     GetMyChildLeaveRequestsQueryHandler getMyChildLeaveRequests,
@@ -244,5 +246,15 @@ public class ParentsController(
         await rules.CheckAsync(command, cancellationToken);
         await cancelStudentLeave.Handle(command, cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("me/children/{studentId:guid}/transport")]
+    [EndpointSummary("A child's school transport")]
+    [EndpointDescription("Returns the linked child's route, stop, pickup time and vehicle, or nothing when the child has no seat. Another child is refused. Needs the Transport module.")]
+    public async Task<ActionResult<IReadOnlyList<MyChildTransportDto>>> GetMyChildTransport(Guid studentId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildTransportQuery { StudentId = studentId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyChildTransport.Handle(query, cancellationToken));
     }
 }
