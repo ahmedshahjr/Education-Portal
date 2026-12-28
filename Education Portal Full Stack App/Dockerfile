@@ -32,7 +32,9 @@ RUN dotnet ef migrations script \
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends libgssapi-krb5-2 curl \
+# PDFs (EDP-114): SkiaSharp (report cards) cannot load without libfontconfig1, and PdfSharpCore (receipts, rosters, letters)
+# needs an installed font: DejaVu Sans, named in FeePdfLayout. The Arabic and Urdu report card fonts are embedded in the app.
+RUN apt-get update && apt-get install -y --no-install-recommends libgssapi-krb5-2 libfontconfig1 fonts-dejavu-core curl \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build --chown=app:app /app/publish ./
 ENV ASPNETCORE_URLS=http://0.0.0.0:8080
