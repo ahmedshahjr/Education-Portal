@@ -1,4 +1,4 @@
-using EducationPortal.Application.Academics.Common;
+using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
@@ -19,31 +19,21 @@ public record GetSectionsQuery;
 
 public class GetSectionsQueryHandler
 {
-    private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
-    private readonly IIdentityService _identityService;
-    private readonly IUser _user;
+    private readonly AttendanceSectionScope _scope;
 
-    public GetSectionsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identityService, IUser user)
+    public GetSectionsQueryHandler(IApplicationDbContext context, AttendanceSectionScope scope)
     {
-        _campusAccess = campusAccess;
         _context = context;
-        _identityService = identityService;
-        _user = user;
+        _scope = scope;
     }
 
     public async Task<IReadOnlyList<SectionListItemDto>> Handle(GetSectionsQuery request, CancellationToken cancellationToken)
     {
-        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Attendance, AccessRight.View, cancellationToken))?.ToList();
+        var visible = await _scope.VisibleSectionIdsAsync(cancellationToken);
 
         var sections = _context.Sections.AsNoTracking()
-            .Where(s => allowed == null || allowed.Contains(s.CampusId));
-        if (!CourseOwnership.IsAdministrator(_user))
-        {
-            // A teacher sees only the sections they are assigned to. A user without a person record sees none.
-            var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty) ?? -1;
-            sections = sections.Where(s => _context.TeacherSectionAssignments.Any(a => a.SectionId == s.Id && a.TeacherUserDetailsId == personId));
-        }
+            .Where(s => visible.Contains(s.Id));
 
         return await (
             from section in sections

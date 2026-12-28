@@ -124,3 +124,9 @@
   align-items: center;
   gap: var(--mm-space-2) var(--mm-space-3);
 }
+
+.mm-ac__wrap {
+  display: inline-block;
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+}
