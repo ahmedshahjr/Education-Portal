@@ -52,6 +52,8 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
         { id: 'my-attendance', label: $localize`:@@nav.myAttendance:My attendance`, icon: 'clipboard-check', route: '/my-attendance', access: 'student', module: MODULE_CODES.attendance, right: AccessRight.View },
         { id: 'my-results', label: $localize`:@@nav.myResults:My results`, icon: 'award', route: '/my-results', access: 'student', module: MODULE_CODES.exams, right: AccessRight.View },
         { id: 'my-clubs', label: $localize`:@@nav.myClubs:My clubs`, icon: 'trophy', route: '/my-clubs', access: 'student', module: MODULE_CODES.clubs, right: AccessRight.View },
+        { id: 'my-borrowed-books', label: $localize`:@@nav.myBorrowedBooks:My borrowed books`, icon: 'newspaper', route: '/my-borrowed-books', access: 'school-user', module: MODULE_CODES.library },
+        { id: 'my-borrowed-books-student', label: $localize`:@@nav.myBorrowedBooks:My borrowed books`, icon: 'ticket', route: '/my-borrowed-books', access: 'student', module: MODULE_CODES.library },
         { id: 'my-children', label: $localize`:@@nav.myChildren:My children`, icon: 'contact', route: '/my-children', access: 'parent', module: MODULE_CODES.students },
       ]),
   ]),
