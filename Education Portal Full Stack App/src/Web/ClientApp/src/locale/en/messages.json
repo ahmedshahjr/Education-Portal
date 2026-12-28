@@ -852,7 +852,6 @@
     "examReports.subtitle": "Print the report card of each student, or the class broadsheet, for a published exam term. Use Print, or Save as PDF in the print dialog. Each report card can also be downloaded as a PDF.",
     "examReports.title": "Report cards and broadsheet",
     "examResults.back": "Back to the exam term",
-    "examResults.colNotPassed": "Subjects not passed",
     "examResults.colStudent": "Student",
     "examResults.colSubjects": "Subjects",
     "examResults.colTotal": "Total",
@@ -2501,8 +2500,6 @@
     "studentResults.emptyDescription": "Results appear here once the school publishes the exam term.",
     "studentResults.loadError": "Your results could not be loaded",
     "studentResults.marks": "Marks",
-    "studentResults.notPassed": "Not passed",
-    "studentResults.passed": "Passed",
     "studentResults.result": "Result",
     "studentResults.subject": "Subject",
     "studentResults.subtitle": "Your approved marks in published exam terms.",
@@ -4081,6 +4078,19 @@
     "roles.editSubtitle": "Change the role's name, description and what it may do in each module.",
     "roles.addSubtitle": "Name the role and choose what it may do in each module.",
     "invoices.issuedNotice": "Invoice issued.",
-    "schools.brandingOfThis": "Branding of this school"
+    "schools.brandingOfThis": "Branding of this school",
+    "examReports.classSection": "Class and section",
+    "examReports.allClasses": "All classes",
+    "examReports.colPercentage": "Percentage",
+    "examReports.colGrade": "Grade (points)",
+    "examReports.teacherRemarks": "Class teacher's remarks:",
+    "examReports.principalRemarks": "Principal's remarks:",
+    "studentResults.outcome": "Result: {$INTERPOLATION}",
+    "studentResults.grade": "Grade (points): {$INTERPOLATION}",
+    "studentResults.attendance": "Attendance: {$INTERPOLATION}%",
+    "dataTable.search": "Search records...",
+    "dataTable.empty": "No matching rows",
+    "dataTable.emptyHint": "Adjust your search or filter to see results.",
+    "dataTable.clearSearch": "Clear search"
   }
 }

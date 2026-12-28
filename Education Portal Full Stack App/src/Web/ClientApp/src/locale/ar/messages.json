@@ -852,7 +852,6 @@
     "examReports.subtitle": "اطبع كشف درجات كل طالب، أو الكشف الجماعي للصف، لفترة امتحان منشورة. استخدم الطباعة، أو الحفظ كملف PDF من نافذة الطباعة. يمكن أيضًا تنزيل كل كشف درجات كملف PDF.",
     "examReports.title": "كشوف الدرجات والكشف الجماعي",
     "examResults.back": "العودة إلى فترة الامتحان",
-    "examResults.colNotPassed": "المواد غير الناجحة",
     "examResults.colStudent": "الطالب",
     "examResults.colSubjects": "المواد",
     "examResults.colTotal": "المجموع",
@@ -2497,8 +2496,6 @@
     "studentResults.emptyDescription": "تظهر النتائج هنا بعد أن تنشر المدرسة فترة الامتحان.",
     "studentResults.loadError": "تعذر تحميل نتائجك",
     "studentResults.marks": "الدرجات",
-    "studentResults.notPassed": "غير ناجح",
-    "studentResults.passed": "ناجح",
     "studentResults.result": "النتيجة",
     "studentResults.subject": "المادة",
     "studentResults.subtitle": "درجاتك المعتمدة في فترات الامتحانات المنشورة.",
@@ -4081,6 +4078,19 @@
     "roles.addSubtitle": "سمِّ الدور واختر ما يمكنه فعله في كل وحدة.",
     "dataLocks.unlockReason": "السبب",
     "schools.brandingOfThis": "هوية هذه المدرسة",
-    "invoices.issuedNotice": "تم إصدار الفاتورة."
+    "invoices.issuedNotice": "تم إصدار الفاتورة.",
+    "examReports.classSection": "الصف والشعبة",
+    "examReports.allClasses": "كل الصفوف",
+    "examReports.colPercentage": "النسبة المئوية",
+    "examReports.colGrade": "التقدير (النقاط)",
+    "examReports.teacherRemarks": "ملاحظات معلم الصف:",
+    "examReports.principalRemarks": "ملاحظات المدير:",
+    "studentResults.outcome": "النتيجة: {$INTERPOLATION}",
+    "studentResults.grade": "التقدير (النقاط): {$INTERPOLATION}",
+    "studentResults.attendance": "الحضور: {$INTERPOLATION}%",
+    "dataTable.search": "ابحث في السجلات...",
+    "dataTable.empty": "لا توجد صفوف مطابقة",
+    "dataTable.emptyHint": "عدّل البحث أو عوامل التصفية لعرض النتائج.",
+    "dataTable.clearSearch": "مسح البحث"
   }
 }

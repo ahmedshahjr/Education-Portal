@@ -21,6 +21,16 @@
   margin: 4px 0;
 }
 
+.print-logo {
+  max-block-size: 64px;
+  max-inline-size: 200px;
+}
+
+.remarks-line {
+  margin-block: 24px 0;
+  border-block-end: 1px solid var(--mm-outline-variant);
+}
+
 .report-table {
   width: 100%;
   border-collapse: collapse;

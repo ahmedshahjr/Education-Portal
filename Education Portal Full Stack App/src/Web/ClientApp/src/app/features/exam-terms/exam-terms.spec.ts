@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { ExamResultsPage } from './exam-results.page';
 import { ExamTermDetailPage } from './exam-term-detail.page';
@@ -366,33 +367,74 @@ describe('MarkSheetPage remarks, columns and absent or exempt', () => {
 });
 
 describe('ExamResultsPage', () => {
-  it('lists each student with the subjects not passed and the total', async () => {
+  const student = {
+    studentId: CAMPUS,
+    studentName: 'Ali Raza',
+    rollNumber: '7',
+    admissionNumber: 'ADM-0007',
+    classLevel: 'Class5',
+    sectionName: 'Blue',
+    subjects: [
+      { subject: 'Mathematics', obtained: 45, maximum: 50, passed: true },
+      { subject: 'Physics', obtained: 20, maximum: 50, passed: false },
+    ],
+    total: 65,
+    maximum: 100,
+    percentage: 65,
+    passed: false,
+    grade: 'B',
+    gradePoints: 3,
+    attendancePercentage: 92.5,
+  };
+
+  async function render(canExport: boolean) {
     configure(TERM);
+    if (canExport) {
+      TestBed.overrideProvider(RightsService, { useValue: { can: () => true } });
+    }
     const fixture = TestBed.createComponent(ExamResultsPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    http.expectOne(`/api/ExamTerms/${TERM}/results`).flush(
-      blob([
-        {
-          studentId: CAMPUS,
-          studentName: 'Ali Raza',
-          subjects: [
-            { subject: 'Mathematics', obtained: 45, maximum: 50, passed: true },
-            { subject: 'Physics', obtained: 20, maximum: 50, passed: false },
-          ],
-          total: 65,
-          maximum: 100,
-          percentage: 65,
-        },
-      ])
-    );
+    http
+      .expectOne(`/api/ExamTerms/${TERM}/results`)
+      .flush(blob([student, { ...student, studentId: COURSE, studentName: 'Sana Iqbal', classLevel: 'Class6', sectionName: null, passed: true }]));
     const element = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('Ali Raza');
-    });
+    await until(fixture, element, 'Ali Raza');
+    return { fixture, http, element };
+  }
 
-    expect(element.textContent).toContain('Physics');
-    expect(element.textContent).toContain('65/100 (65%)');
+  it('shows the numbers, class, marks, grade, result and attendance of each student', async () => {
+    const { element } = await render(false);
+
+    const cells = [...element.querySelectorAll('tbody tr')[0].querySelectorAll('td')].map((td) => td.textContent?.trim());
+    expect(cells).toEqual(['7', 'ADM-0007', 'Ali Raza', 'Class 5 - Blue', 'Mathematics 45/50, Physics 20/50', '65/100', '65%', 'B (3)', 'Not passed', '92.5%']);
+  });
+
+  it('narrows the list by class and by pass or fail', async () => {
+    const { fixture, element } = await render(false);
+    const page = fixture.componentInstance as unknown as { classSection: { set(v: string): void }; resultFilter: { set(v: string): void } };
+
+    page.classSection.set('Class 6');
+    await until(fixture, element, 'Sana Iqbal');
+    expect(element.textContent).not.toContain('Ali Raza');
+
+    page.classSection.set('');
+    page.resultFilter.set('failed');
+    await until(fixture, element, 'Ali Raza');
+    expect(element.textContent).not.toContain('Sana Iqbal');
+  });
+
+  it('offers the downloads only with the Export right', async () => {
+    const without = await render(false);
+    expect(without.element.textContent).not.toContain('Download');
+    expect(without.element.textContent).not.toContain('Export broadsheet');
+
+    TestBed.resetTestingModule();
+    const { http, element } = await render(true);
+    [...element.querySelectorAll<HTMLButtonElement>('tbody button')][0].click();
+    http
+      .expectOne(`/api/ExamTerms/${TERM}/results/${CAMPUS}/pdf`)
+      .flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { headers: { 'Content-Type': 'application/pdf' } });
+    expect(element.textContent).toContain('Download report cards (ZIP)');
   });
 });

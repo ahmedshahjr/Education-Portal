@@ -41,6 +41,18 @@
           }
         </mat-form-field>
 
+        @if (classSections().length > 1) {
+          <mat-form-field appearance="outline">
+            <mat-label i18n="@@examReports.classSection">Class and section</mat-label>
+            <mat-select [value]="classSection()" (selectionChange)="classSection.set($event.value)">
+              <mat-option value="" i18n="@@examReports.allClasses">All classes</mat-option>
+              @for (label of classSections(); track label) {
+                <mat-option [value]="label">{{ label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+
         <mat-form-field appearance="outline">
           <mat-label>{{ resultFilterLabel }}</mat-label>
           <mat-select [value]="resultFilter()" (selectionChange)="onResultFilterChange($event.value)">
@@ -87,26 +99,37 @@
     <section class="print-sheet broadsheet">
       <header class="print-header">
         <h2>{{ branding.schoolName() }}</h2>
+        <p>{{ selectedTerm()?.campusName }}</p>
         <p>{{ selectedTerm()?.name }}, {{ selectedTerm()?.academicYear }}</p>
       </header>
       <table class="report-table">
         <thead>
           <tr>
+            <th i18n="@@examTerms.colRoll">Roll #</th>
+            <th i18n="@@examTerms.colAdmission">Admission #</th>
             <th i18n="@@examReports.colStudent">Student</th>
             @for (subject of subjects(); track subject) {
               <th>{{ subject }}</th>
             }
             <th i18n="@@examReports.colTotal">Total</th>
+            <th i18n="@@examReports.colPercentage">Percentage</th>
+            <th i18n="@@examReports.colGrade">Grade (points)</th>
+            <th i18n="@@examReports.colResult">Result</th>
           </tr>
         </thead>
         <tbody>
           @for (row of broadsheet(); track $index) {
             <tr>
+              <td>{{ row.rollNumber }}</td>
+              <td>{{ row.admissionNumber }}</td>
               <td>{{ row.studentName }}</td>
               @for (subject of subjects(); track subject) {
                 <td>{{ row.marks.get(subject) ?? '' }}</td>
               }
               <td>{{ row.total }}</td>
+              <td>{{ row.percentage }}</td>
+              <td>{{ row.grade }}</td>
+              <td>{{ row.result }}</td>
             </tr>
           }
         </tbody>
@@ -116,16 +139,30 @@
     @for (row of shownRows(); track row.studentId) {
       <section class="print-sheet report-card">
         <header class="print-header">
+          @if (branding.logoUrl(); as logo) {
+            <img class="print-logo" [src]="logo" alt="" />
+          }
           <h2>{{ branding.schoolName() }}</h2>
+          <p>{{ selectedTerm()?.campusName }}</p>
           <p>{{ selectedTerm()?.name }}, {{ selectedTerm()?.academicYear }}</p>
           <p class="student-name"><span i18n="@@examReports.student">Student</span>: {{ row.studentName }}</p>
-          <button class="no-print" mat-stroked-button type="button" (click)="downloadCard(row)">{{ downloadLabel }}</button>
+          <p><span i18n="@@examReports.classSection">Class and section</span>: {{ classLabel(row) }}</p>
+          @if (row.rollNumber) {
+            <p><span i18n="@@examTerms.colRoll">Roll #</span>: {{ row.rollNumber }}</p>
+          }
+          @if (row.admissionNumber) {
+            <p><span i18n="@@examTerms.colAdmission">Admission #</span>: {{ row.admissionNumber }}</p>
+          }
+          @if (canExport()) {
+            <button class="no-print" mat-stroked-button type="button" (click)="downloadCard(row)">{{ downloadLabel }}</button>
+          }
         </header>
         <table class="report-table">
           <thead>
             <tr>
               <th i18n="@@examReports.colSubject">Subject</th>
               <th i18n="@@examReports.colMarks">Marks</th>
+              <th i18n="@@examTerms.colGrade">Grade</th>
               <th i18n="@@examTerms.colRemarks">Remarks</th>
               <th i18n="@@examReports.colResult">Result</th>
             </tr>
@@ -134,19 +171,10 @@
             @for (subject of row.subjects; track subject.subject) {
               <tr>
                 <td>{{ subject.subject }}</td>
-                <td>{{ subject.isExempt ? '' : subject.obtained + '/' + subject.maximum }}</td>
+                <td>{{ subjectMarks(subject) }}</td>
+                <td>{{ subject.grade ?? '' }}</td>
                 <td>{{ subject.remarks ?? '' }}</td>
-                <td>
-                  @if (subject.isPending) {
-                    {{ pendingLabel }}
-                  } @else if (subject.isExempt) {
-                    {{ exemptLabel }}
-                  } @else if (subject.isAbsent) {
-                    {{ absentLabel }}
-                  } @else {
-                    {{ subject.passed ? passedLabel : notPassedLabel }}
-                  }
-                </td>
+                <td>{{ subjectResult(subject) }}</td>
               </tr>
             }
           </tbody>
@@ -154,18 +182,27 @@
             <tr>
               <th i18n="@@examReports.colTotal">Total</th>
               <td>{{ row.total }}/{{ row.maximum }}</td>
-              <td>{{ row.percentage === null ? pendingLabel : row.percentage + '%' }}</td>
+              <td colspan="3">{{ percentageText(row) }}</td>
             </tr>
+            @if (gradeText(row); as grade) {
+              <tr>
+                <th i18n="@@examReports.colGrade">Grade (points)</th>
+                <td colspan="4">{{ grade }}</td>
+              </tr>
+            }
             <tr>
               <th i18n="@@examReports.colPassFail">Pass or fail</th>
-              <td colspan="2">{{ resultOf(row) }}</td>
+              <td colspan="4">{{ overallResult(row) }}</td>
             </tr>
             <tr>
               <th i18n="@@examReports.attendance">Attendance</th>
-              <td colspan="2">{{ row.attendancePercentage === null ? dashLabel : row.attendancePercentage + '%' }}</td>
+              <td colspan="4">{{ row.attendancePercentage == null ? dashLabel : row.attendancePercentage + '%' }}</td>
             </tr>
           </tfoot>
         </table>
+        <!-- Written by hand on the printed card. -->
+        <p class="remarks-line" i18n="@@examReports.teacherRemarks">Class teacher's remarks:</p>
+        <p class="remarks-line" i18n="@@examReports.principalRemarks">Principal's remarks:</p>
       </section>
     }
   }

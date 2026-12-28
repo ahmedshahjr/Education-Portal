@@ -13,8 +13,8 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.Exams.Queries.GetExamTermBroadsheet;
 
 /// <summary>
-/// The class broadsheet of a published exam term as CSV (EDP-37): one row per student, one column per subject, then the total,
-/// the percentage, the attendance and the pass or fail result. Only approved marks are written. Needs the Exams module and the
+/// The class broadsheet of a published exam term as CSV (EDP-37): one row per student with the roll and admission
+/// numbers, one column per subject, then the total, the percentage, the grade, the attendance and the pass or fail result. Only approved marks are written. Needs the Exams module and the
 /// Export right on the term's campus. The file starts with a byte order mark so spreadsheets read Arabic and Urdu names.
 /// </summary>
 [Authorize(Module = ModuleCode.Exams, Right = AccessRight.Export)]
@@ -52,24 +52,26 @@ public class GetExamTermBroadsheetQueryHandler
         var subjects = rows.SelectMany(r => r.Subjects.Select(s => s.Subject)).Distinct().ToList();
 
         var csv = new StringBuilder();
-        csv.Append(string.Join(',', new[] { "Student" }.Concat(subjects).Concat(["Total", "Maximum", "Percentage", "Attendance %", "Result"]).Select(ExamCsv.Cell)));
+        csv.Append(string.Join(',', new[] { "Roll number", "Admission number", "Student" }.Concat(subjects).Concat(["Total", "Maximum", "Percentage", "Grade", "Grade points", "Attendance %", "Result"]).Select(ExamCsv.Cell)));
         csv.Append("\r\n");
         foreach (var row in rows)
         {
             var marks = subjects.Select(name => MarkOf(row.Subjects.SingleOrDefault(s => s.Subject == name)));
-            var cells = new List<string> { ExamCsv.Cell(row.StudentName) };
+            var cells = new List<string> { ExamCsv.Cell(row.RollNumber ?? string.Empty), ExamCsv.Cell(row.AdmissionNumber ?? string.Empty), ExamCsv.Cell(row.StudentName) };
             cells.AddRange(marks);
             cells.Add(row.Total.ToString("0.##", CultureInfo.InvariantCulture));
             cells.Add(row.Maximum.ToString("0.##", CultureInfo.InvariantCulture));
-            cells.Add(row.Percentage is { } percentage ? percentage.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty);
-            cells.Add(row.AttendancePercentage is { } attendance ? attendance.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty);
+            cells.Add(NumberOf(row.Percentage));
+            cells.Add(ExamCsv.Cell(row.Grade ?? string.Empty));
+            cells.Add(NumberOf(row.GradePoints));
+            cells.Add(NumberOf(row.AttendancePercentage));
             cells.Add(ResultOf(row));
             csv.Append(string.Join(',', cells));
             csv.Append("\r\n");
         }
 
-        // The UTF-8 byte order mark lets spreadsheets read Arabic and Urdu names.
-        return (new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetBytes(csv.ToString()), $"broadsheet-{request.ExamTermId:N}.csv");
+        // The UTF-8 byte order mark lets spreadsheets read Arabic and Urdu names. GetBytes never writes it, so it is put in front.
+        return ([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(csv.ToString())], $"broadsheet-{request.ExamTermId:N}.csv");
     }
 
     private static string MarkOf(ExamResultSubjectDto? subject) =>
@@ -82,13 +84,14 @@ public class GetExamTermBroadsheetQueryHandler
             _ => subject.Obtained.ToString("0.##", CultureInfo.InvariantCulture),
         };
 
-    /// <summary>Pending while a counted paper has no score; otherwise passed when every counted paper is passed.</summary>
-    private static string ResultOf(ExamResultRowDto row)
-    {
-        if (row.Subjects.Any(s => s.IsPending))
+    private static string NumberOf(decimal? value) => value?.ToString("0.##", CultureInfo.InvariantCulture) ?? string.Empty;
+
+    /// <summary>Pending while a counted paper has no score, exempt when every paper is; otherwise passed when every counted paper is passed.</summary>
+    private static string ResultOf(ExamResultRowDto row) =>
+        row.Passed switch
         {
-            return "Pending";
-        }
-        return row.Subjects.Where(s => !s.IsExempt).All(s => s.Passed) ? "Passed" : "Not passed";
-    }
+            true => "Passed",
+            false => "Not passed",
+            null => row.Subjects.Any(s => s.IsPending) ? "Pending" : "Exempt",
+        };
 }

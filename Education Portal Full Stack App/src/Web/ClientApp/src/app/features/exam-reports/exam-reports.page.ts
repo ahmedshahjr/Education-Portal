@@ -11,16 +11,23 @@ import { problemMessages } from '../../core/http/problem-details';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { saveDownload } from '../../shared/files/save-file';
 import { AccessRight, ExamResultRowDto, ExamTermDto, ExamTermsClient } from '../../web-api-client';
-import { academicYearsOf, filterByResult, overallPassed, ResultFilter, termsOfYear } from './exam-reports.logic';
+import { gradeText, overallResult, percentageText, subjectMarks, subjectResult } from '../../shared/exams/exam-result-labels';
+import { classSectionLabel } from '../school-page/school-page.labels';
+import { academicYearsOf, classSectionsOf, filterByClassSection, filterByResult, publishedTerms, ResultFilter, termsOfYear } from './exam-reports.logic';
 
 /** Which printed layout the page shows: one report card per student, or the class broadsheet with every subject in one table. */
 export type PrintLayout = 'cards' | 'broadsheet';
 
-/** One row of the broadsheet: the marks of each subject by its name, then the total. */
+/** One row of the broadsheet: the marks of each subject by its name, then the total, percentage, grade and result. */
 export interface BroadsheetRow {
+  readonly rollNumber: string;
+  readonly admissionNumber: string;
   readonly studentName: string;
   readonly marks: ReadonlyMap<string, string>;
   readonly total: string;
+  readonly percentage: string;
+  readonly grade: string;
+  readonly result: string;
 }
 
 /**
@@ -41,19 +48,20 @@ export class ExamReportsPage implements OnInit {
   protected readonly branding = inject(BrandingService);
   protected readonly rights = inject(RightsService);
 
-  /** Every term the user may see; the campus filter is applied by the server, the year filter here. */
+  /** Every published term the user may see (an unpublished one has no results); the campus filter is applied by the server, the year filter here. */
   protected readonly terms = signal<readonly ExamTermDto[]>([]);
   protected readonly results = signal<readonly ExamResultRowDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly pdfError = signal<string | null>(null);
 
-  protected readonly passedLabel = $localize`:@@examReports.passed:Passed`;
   protected readonly dashLabel = '—';
-  protected readonly notPassedLabel = $localize`:@@examReports.notPassed:Not passed`;
-  protected readonly pendingLabel = $localize`:@@examReports.pending:Pending`;
-  protected readonly absentLabel = $localize`:@@examReports.absent:Absent`;
-  protected readonly exemptLabel = $localize`:@@examReports.exempt:Exempt`;
+  protected readonly subjectMarks = subjectMarks;
+  protected readonly subjectResult = subjectResult;
+  protected readonly overallResult = overallResult;
+  protected readonly percentageText = percentageText;
+  protected readonly gradeText = gradeText;
+  protected readonly classLabel = (row: ExamResultRowDto): string => classSectionLabel(row.classLevel, row.sectionName);
   protected readonly downloadLabel = $localize`:@@examReports.downloadPdf:Download PDF`;
   protected readonly zipLabel = $localize`:@@examReports.downloadZip:Download report cards (ZIP)`;
   protected readonly csvLabel = $localize`:@@examReports.exportCsv:Export broadsheet (CSV)`;
@@ -86,8 +94,14 @@ export class ExamReportsPage implements OnInit {
 
   protected readonly selectedTerm = computed(() => this.terms().find((t) => t.id === this.form.getRawValue().termId) ?? null);
 
-  /** The students shown: the results narrowed by the pass or fail choice. */
-  protected readonly shownRows = computed<readonly ExamResultRowDto[]>(() => filterByResult(this.results() ?? [], this.resultFilter()));
+  /** The classes and sections of the results, and the one chosen (empty for all). */
+  protected readonly classSections = computed(() => classSectionsOf(this.results() ?? []));
+  protected readonly classSection = signal('');
+
+  /** The students shown: the results narrowed by the class and section, and by the pass or fail choice. */
+  protected readonly shownRows = computed<readonly ExamResultRowDto[]>(() =>
+    filterByResult(filterByClassSection(this.results() ?? [], this.classSection()), this.resultFilter())
+  );
 
   /** The subjects in the order they first appear, so the broadsheet columns follow the results. */
   protected readonly subjects = computed<readonly string[]>(() => {
@@ -104,29 +118,25 @@ export class ExamReportsPage implements OnInit {
 
   protected readonly broadsheet = computed<readonly BroadsheetRow[]>(() =>
     this.shownRows().map((row) => ({
+      rollNumber: row.rollNumber ?? '',
+      admissionNumber: row.admissionNumber ?? '',
       studentName: row.studentName,
-      marks: new Map(row.subjects.map((s) => [s.subject, `${s.obtained}/${s.maximum}`])),
-      total: `${row.total}/${row.maximum} (${row.percentage}%)`,
+      marks: new Map(row.subjects.map((s) => [s.subject, subjectMarks(s)])),
+      total: `${row.total}/${row.maximum}`,
+      percentage: percentageText(row),
+      grade: gradeText(row),
+      result: overallResult(row),
     }))
   );
 
   ngOnInit(): void {
     this.termsClient.getExamTerms(undefined).subscribe({
       next: (terms) => {
-        this.terms.set(terms);
-        this.campuses.set(uniqueCampuses(terms));
+        this.terms.set(publishedTerms(terms));
+        this.campuses.set(uniqueCampuses(this.terms()));
       },
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
-  }
-
-  /** The pass or fail result of a student, shown as a badge on the report card (EDP-37). */
-  protected resultOf(row: ExamResultRowDto): string {
-    const passed = overallPassed(row);
-    if (passed === null) {
-      return this.pendingLabel;
-    }
-    return passed ? this.passedLabel : this.notPassedLabel;
   }
 
   /** Narrows the terms to one campus; the server checks the user may see it. An empty choice lists every campus. */
@@ -135,7 +145,7 @@ export class ExamReportsPage implements OnInit {
     this.form.patchValue({ termId: '' });
     this.results.set(null);
     this.termsClient.getExamTerms(campusId || undefined).subscribe({
-      next: (terms) => this.terms.set(terms),
+      next: (terms) => this.terms.set(publishedTerms(terms)),
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
   }
@@ -163,6 +173,7 @@ export class ExamReportsPage implements OnInit {
     this.termsClient.getExamResults(termId).subscribe({
       next: (rows) => {
         this.busy.set(false);
+        this.classSection.set('');
         this.results.set(rows);
       },
       error: (error: unknown) => {
