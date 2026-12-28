@@ -69,7 +69,6 @@ public static class DependencyInjection
         // The controllers live in this assembly. It is named here because a test host's entry assembly is the test project.
         builder.Services.AddControllers(options =>
             {
-                options.ModelBinderProviders.Insert(0, new DateOnlyQueryModelBinderProvider());
                 options.Filters.Add(new TypeFilterAttribute(typeof(LoggingFilter)) { Order = FilterOrder.Logging });
                 options.Filters.Add(new TypeFilterAttribute(typeof(UnhandledExceptionFilter)) { Order = FilterOrder.UnhandledException });
                 options.Filters.Add(new TypeFilterAttribute(typeof(PerformanceFilter)) { Order = FilterOrder.Performance });
