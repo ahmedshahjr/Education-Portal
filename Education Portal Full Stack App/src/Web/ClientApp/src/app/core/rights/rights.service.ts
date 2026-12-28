@@ -17,6 +17,9 @@ export class RightsService {
   /** True when the signed-in user's person is a parent: only parents see "My children" (R5.3). */
   readonly isParent = computed(() => this.rights()?.isParent ?? false);
 
+  /** True when the signed-in user's person is a student: only students see their own portal pages (EDP-18). */
+  readonly isStudent = computed(() => this.rights()?.isStudent ?? false);
+
   /** True when the account holds the school's Principal role: it may change a verified identity number with a reason (EDP-27). */
   readonly isPrincipal = computed(() => this.rights()?.isPrincipal ?? false);
 

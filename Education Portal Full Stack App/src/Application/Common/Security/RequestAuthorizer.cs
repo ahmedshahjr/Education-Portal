@@ -17,14 +17,17 @@ public sealed class RequestAuthorizer : IRequestAuthorizer
     private readonly ICurrentTenant _tenant;
     private readonly IModuleAccess _moduleAccess;
     private readonly IRoleRights _roleRights;
+    private readonly IFamilyAccountRule _familyAccounts;
 
     public RequestAuthorizer(
         IUser user,
         IIdentityService identityService,
         ICurrentTenant tenant,
         IModuleAccess moduleAccess,
-        IRoleRights roleRights)
+        IRoleRights roleRights,
+        IFamilyAccountRule familyAccounts)
     {
+        _familyAccounts = familyAccounts;
         _user = user;
         _identityService = identityService;
         _tenant = tenant;
@@ -131,6 +134,8 @@ public sealed class RequestAuthorizer : IRequestAuthorizer
                     throw new ForbiddenAccessException();
                 }
             }
+
+            await _familyAccounts.EnsureMayRunAsync(requestType, cancellationToken);
         }
 
         // Policy-based authorization
