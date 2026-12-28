@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -55,7 +56,9 @@ public sealed record LibraryBookDetailDto(
     decimal ReplacementCost,
     IReadOnlyList<LibraryCopyDto> Copies,
     IReadOnlyList<LibraryCirculationEntryDto> History,
-    bool HistoryTruncated);
+    bool HistoryTruncated,
+    string? CurrencyCode,
+    int CurrencyDecimals);
 
 public class GetLibraryBookQueryValidator : AbstractValidator<GetLibraryBookQuery>
 {
@@ -72,11 +75,13 @@ public class GetLibraryBookQueryHandler
 
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
+    private readonly ICurrentTenant _tenant;
 
-    public GetLibraryBookQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    public GetLibraryBookQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, ICurrentTenant tenant)
     {
         _context = context;
         _campusAccess = campusAccess;
+        _tenant = tenant;
     }
 
     public async Task<LibraryBookDetailDto> Handle(GetLibraryBookQuery request, CancellationToken cancellationToken)
@@ -90,6 +95,8 @@ public class GetLibraryBookQueryHandler
             select new { b.CampusId, CampusPublicId = campus.PublicId, b.Isbn, b.Title, b.Author, b.Category, b.ShelfLocation, b.ReplacementCost }).SingleAsync(cancellationToken);
 
         await _campusAccess.EnsureCampusAsync(book.CampusId, ModuleCode.Library, AccessRight.View, cancellationToken);
+
+        var currency = await SchoolCurrency.FindAsync(_context, _tenant.SchoolId, cancellationToken);
 
         var copies = await _context.LibraryBookCopies.AsNoTracking()
             .Where(c => c.LibraryBookId == bookId)
@@ -148,6 +155,8 @@ public class GetLibraryBookQueryHandler
                     c.WriteOffReason);
             }).ToList(),
             history.Take(HistoryLimit).Select(h => new LibraryCirculationEntryDto(h.PublicId, h.Barcode, h.FirstName + " " + h.LastName, h.BorrowerType, h.IssueDate, h.DueDate, h.ReturnDate, h.FineAmount, h.LostOn)).ToList(),
-            history.Count > HistoryLimit);
+            history.Count > HistoryLimit,
+            currency.CurrencyCode,
+            currency.CurrencyDecimals);
     }
 }

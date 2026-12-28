@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -51,7 +52,8 @@ public sealed record LibraryLoanDto(
     LibraryLoanStatus Status);
 
 /// <summary>The catalogue and the open loans of the school. <see cref="Categories"/> lists every category of the campuses the user may view, unfiltered, for the category filter.</summary>
-public sealed record LibraryCatalogDto(IReadOnlyList<LibraryBookDto> Books, IReadOnlyList<LibraryLoanDto> OpenLoans, IReadOnlyList<string> Categories);
+/// <remarks>The fines and replacement costs are in the school's currency (<see cref="CurrencyCode"/>, shown with <see cref="CurrencyDecimals"/> decimals).</remarks>
+public sealed record LibraryCatalogDto(IReadOnlyList<LibraryBookDto> Books, IReadOnlyList<LibraryLoanDto> OpenLoans, IReadOnlyList<string> Categories, string? CurrencyCode, int CurrencyDecimals);
 
 /// <summary>Search and category text limits, the same as the Angular filter form.</summary>
 public static class LibraryCatalogFilters
@@ -76,12 +78,14 @@ public class GetLibraryCatalogQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
     private readonly TimeProvider _timeProvider;
+    private readonly ICurrentTenant _tenant;
 
-    public GetLibraryCatalogQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider timeProvider)
+    public GetLibraryCatalogQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider timeProvider, ICurrentTenant tenant)
     {
         _context = context;
         _campusAccess = campusAccess;
         _timeProvider = timeProvider;
+        _tenant = tenant;
     }
 
     public async Task<LibraryCatalogDto> Handle(GetLibraryCatalogQuery request, CancellationToken cancellationToken)
@@ -172,6 +176,8 @@ public class GetLibraryCatalogQueryHandler
             .OrderBy(name => name)
             .ToListAsync(cancellationToken);
 
+        var currency = await SchoolCurrency.FindAsync(_context, _tenant.SchoolId, cancellationToken);
+
         return new LibraryCatalogDto(
             books.Select(b => new LibraryBookDto(b.PublicId, b.CampusId, b.Isbn, b.Title, b.Author, b.Category, b.ShelfLocation, b.Copies, b.AvailableCopies)).ToList(),
             loans.Select(l =>
@@ -180,6 +186,8 @@ public class GetLibraryCatalogQueryHandler
                 var status = today > l.DueDate ? LibraryLoanStatus.Overdue : LibraryLoanStatus.Issued;
                 return new LibraryLoanDto(l.PublicId, l.CampusId, l.Barcode, l.Title, l.FirstName + " " + l.LastName, l.BorrowerType, l.IssueDate, l.DueDate, overdue, LibraryRules.FineFor(l.DueDate, today, rules.DailyFine, rules.FineCap), status);
             }).ToList(),
-            categories);
+            categories,
+            currency.CurrencyCode,
+            currency.CurrencyDecimals);
     }
 }
