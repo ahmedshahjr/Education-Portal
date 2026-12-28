@@ -793,4 +793,18 @@ describe('MyChildrenPage receipts', () => {
     expect(element.textContent).toContain('07:30');
     expect(element.textContent).toContain('ABC-1');
   });
+
+  it("shows the child's room and out-passes on the hostel tab when the module is on", async () => {
+    const { fixture, http, element } = setup([ModuleCode.Students, ModuleCode.Hostel]);
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/hostel')).flush(
+      json({ buildingName: 'North House', roomNumber: 'N-12', outPasses: [{ outAt: '2026-12-26T08:00:00Z', expectedReturnAt: '2026-12-26T18:00:00Z', status: 'Authorized' }] }),
+    );
+
+    await waitForText(fixture, element, 'North House');
+    expect(element.textContent).toContain('N-12');
+    expect(element.textContent).toContain('Out on pass');
+  });
 });
