@@ -18,6 +18,7 @@ using EducationPortal.Application.Transport.Commands.CreateTransportRoute;
 using EducationPortal.Application.Transport.Commands.CreateVehicle;
 using EducationPortal.Application.Transport.Commands.EndStudentSeat;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Web.Jobs;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
@@ -388,6 +389,25 @@ public class BulkBillingTests : TestBase
         user.UserDetailsId = person.Id;
         await userManager.UpdateAsync(user);
         await context.SaveChangesAsync();
+    }
+
+    [Test]
+    public async Task ShouldSweepLateFinesFromTheDailyJobOnceForEachDay()
+    {
+        var (_, campus) = await SetUpSchoolAsync("Bill Job Sweep", "bill-job-sweep.localhost");
+        await AdmitAsync("Ali", "Khan", "+15555550440", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+        var runAt = new DateTimeOffset(2026, 4, 10, 0, 15, 0, TimeSpan.Zero);
+
+        await FeeLateFineJob.RunAsMasterAsync(FunctionalTestSetup.SetupScopeFactory, runAt, CancellationToken.None);
+        var first = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" })).Single();
+        await FeeLateFineJob.RunAsMasterAsync(FunctionalTestSetup.SetupScopeFactory, runAt, CancellationToken.None);
+        var second = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { BillingPeriod = "2026-04" })).Single();
+
+        first.Status.ShouldBe(FeeInvoiceStatus.Overdue);
+        first.LateFine.ShouldBeGreaterThan(0m);
+        second.LateFine.ShouldBe(first.LateFine);
+        second.Balance.ShouldBe(first.Balance);
     }
 
     private static async Task<(EntityIds School, Guid Campus)> SetUpSchoolAsync(string name, string domain, params ModuleCode[] extraModules)
