@@ -1,4 +1,6 @@
-﻿using EducationPortal.Application.Attendance.Common;
+using EducationPortal.Application.Parents.Queries.GetMyChildLeaveRequests;
+using EducationPortal.Application.Parents.Queries.GetMyChildSummaries;
+using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.FunctionalTests.StudentPortal;
@@ -106,6 +108,32 @@ public class ParentChildPortalTests : TestBase
             TestApp.SendAsync<IReadOnlyList<ChildHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId }));
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
             TestApp.SendAsync<IReadOnlyList<MySectionAttendanceDto>>(new GetMyChildAttendanceQuery { StudentId = setUp.AliId }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseLeaveRequestsAndReportTheFlagsWhenAcademicNoticesAreOff()
+    {
+        var setUp = await ParentFixtures.SetUpAsync("Parent Leave Off", "parent-leave-off.localhost", ParentFixtures.ModulesWithParentCommunication);
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
+        await TestApp.SendAsync(new SetGuardianAuthorityCommand
+        {
+            ParentId = setUp.ParentPublicId,
+            StudentId = setUp.AliId,
+            HasLegalCustody = true,
+            CanCollectStudent = true,
+            ReceivesAcademicNotices = false,
+            ReceivesFinancialNotices = true,
+        });
+
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<IReadOnlyList<MyChildLeaveRequestDto>>(new GetMyChildLeaveRequestsQuery { StudentId = setUp.AliId }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => ParentFixtures.ApplyLeaveForAliAsync(setUp));
+
+        var summaries = await TestApp.SendAsync<IReadOnlyList<MyChildSummaryDto>>(new GetMyChildSummariesQuery());
+        var ali = summaries.Single(c => c.Id == setUp.AliId);
+        ali.ReceivesAcademicNotices.ShouldBeFalse();
+        ali.ReceivesFinancialNotices.ShouldBeTrue();
     }
 
     [Test]
