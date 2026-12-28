@@ -98,14 +98,14 @@
 
 <ng-template #actionsCell let-campus>
   <span class="mm-crud-actions">
-    <button mat-icon-button type="button" [attr.aria-label]="'View ' + campus.name" i18n-aria-label="@@campuses.viewCampus" (click)="$event.stopPropagation(); openDetails(campus)">
+    <button mat-icon-button type="button" [attr.aria-label]="viewCampusAria(campus.name)" (click)="$event.stopPropagation(); openDetails(campus)">
       <app-icon name="eye" [size]="16" />
     </button>
-    <button *appHasRight="[campusModule, rightEdit]" mat-icon-button type="button" [disabled]="busy() || formOpen()" [attr.aria-label]="'Edit ' + campus.name" i18n-aria-label="@@campuses.editCampus" (click)="$event.stopPropagation(); startEdit(campus)">
+    <button *appHasRight="[campusModule, rightEdit]" mat-icon-button type="button" [disabled]="busy() || formOpen()" [attr.aria-label]="editCampusAria(campus.name)" (click)="$event.stopPropagation(); startEdit(campus)">
       <app-icon name="edit-3" [size]="16" />
     </button>
     @if (campus.kind !== kinds.Main) {
-      <button *appHasRight="[campusModule, rightDelete]" mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy() || formOpen()" [attr.aria-label]="'Delete ' + campus.name" i18n-aria-label="@@campuses.deleteCampus" (click)="$event.stopPropagation(); confirmDelete(campus)">
+      <button *appHasRight="[campusModule, rightDelete]" mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy() || formOpen()" [attr.aria-label]="deleteCampusAria(campus.name)" (click)="$event.stopPropagation(); confirmDelete(campus)">
         <app-icon name="trash-2" [size]="16" />
       </button>
     }

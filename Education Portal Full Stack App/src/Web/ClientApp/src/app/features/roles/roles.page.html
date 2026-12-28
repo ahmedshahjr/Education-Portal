@@ -54,11 +54,11 @@
 
 <ng-template #actionsCell let-role>
   <span class="mm-crud-actions">
-    <button mat-icon-button type="button" [disabled]="busy()" [attr.aria-label]="'Edit ' + role.name" i18n-aria-label="@@roles.editRole" (click)="$event.stopPropagation(); editRole(role)">
+    <button mat-icon-button type="button" [disabled]="busy()" [attr.aria-label]="editRoleAria(role.name)" (click)="$event.stopPropagation(); editRole(role)">
       <app-icon name="edit-3" [size]="16" />
     </button>
     @if (!role.isSystem) {
-      <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy()" [attr.aria-label]="'Delete ' + role.name" i18n-aria-label="@@roles.deleteRole" (click)="$event.stopPropagation(); confirmDelete(role)">
+      <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy()" [attr.aria-label]="deleteRoleAria(role.name)" (click)="$event.stopPropagation(); confirmDelete(role)">
         <app-icon name="trash-2" [size]="16" />
       </button>
     }

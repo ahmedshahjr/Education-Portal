@@ -34,7 +34,7 @@
       @if (returning()) {
         <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="sendBack()" novalidate>
           <mat-form-field appearance="outline">
-            <mat-label i18n="@@examTerms.colRemarks">Remarks for the teacher</mat-label>
+            <mat-label i18n="@@examTerms.remarksForTeacher">Remarks for the teacher</mat-label>
             <textarea matInput formControlName="remarks" rows="3" [maxlength]="remarksMax"></textarea>
             @if (form.controls.remarks.hasError('required')) {
               <mat-error i18n="@@examTerms.remarksRequired">Say what must be corrected.</mat-error>

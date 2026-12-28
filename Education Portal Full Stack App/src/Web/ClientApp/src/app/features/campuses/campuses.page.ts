@@ -343,4 +343,16 @@ export class CampusesPage {
       },
     });
   }
+
+  protected viewCampusAria(name: string): string {
+    return $localize`:@@campuses.viewCampus:View ${name}:INTERPOLATION:`;
+  }
+
+  protected editCampusAria(name: string): string {
+    return $localize`:@@campuses.editCampus:Edit ${name}:INTERPOLATION:`;
+  }
+
+  protected deleteCampusAria(name: string): string {
+    return $localize`:@@campuses.deleteCampus:Delete ${name}:INTERPOLATION:`;
+  }
 }

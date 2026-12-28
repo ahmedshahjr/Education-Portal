@@ -333,4 +333,24 @@ export class AcademicYearsPanelComponent {
       },
     });
   }
+
+  protected editTermAria(name: string): string {
+    return $localize`:@@academicCalendar.editTerm:Edit ${name}:INTERPOLATION:`;
+  }
+
+  protected deleteTermAria(name: string): string {
+    return $localize`:@@academicCalendar.deleteTerm:Delete ${name}:INTERPOLATION:`;
+  }
+
+  protected makeCurrentAria(name: string): string {
+    return $localize`:@@academicCalendar.makeCurrentAria:Make ${name}:INTERPOLATION: current`;
+  }
+
+  protected editYearAria(name: string): string {
+    return $localize`:@@academicCalendar.editYear:Edit ${name}:INTERPOLATION:`;
+  }
+
+  protected deleteYearAria(name: string): string {
+    return $localize`:@@academicCalendar.deleteYear:Delete ${name}:INTERPOLATION:`;
+  }
 }

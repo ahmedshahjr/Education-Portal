@@ -96,7 +96,7 @@ export class SchoolInvoicesComponent {
   protected issue(nextPeriod: boolean): void {
     this.run(
       this.invoicesClient.createInvoice(new CreateInvoiceCommand({ schoolId: this.school().id, nextPeriod })),
-      $localize`:@@invoices.issued:Invoice issued.`
+      $localize`:@@invoices.issuedNotice:Invoice issued.`
     );
   }
 

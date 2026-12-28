@@ -148,7 +148,7 @@
           <h2 class="data-locks__heading" i18n="@@dataLocks.unlockHeading">Open the section for a time</h2>
           <form class="data-locks__form" [formGroup]="unlockForm" (ngSubmit)="saveUnlock()" novalidate>
             <mat-form-field appearance="outline">
-              <mat-label i18n="@@dataLocks.reason">Reason</mat-label>
+              <mat-label i18n="@@dataLocks.unlockReason">Reason</mat-label>
               <input matInput formControlName="reason" [attr.maxlength]="maxReason" autocomplete="off" />
               @if (unlockForm.controls.reason.hasError('required')) {
                 <mat-error i18n="@@dataLocks.reasonRequired">Give a reason for this change.</mat-error>

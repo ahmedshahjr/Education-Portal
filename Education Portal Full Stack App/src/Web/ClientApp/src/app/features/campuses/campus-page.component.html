@@ -68,7 +68,7 @@
           <mat-error i18n="@@campuses.required">This field is required.</mat-error>
         }
         @if (form.controls.postalCode.hasError('postalCode')) {
-          <mat-error i18n="@@campuses.postalCodeInvalid">Use up to 10 letters, digits, spaces or hyphens.</mat-error>
+          <mat-error i18n="@@campuses.postalCodeInvalid">Use letters, digits, spaces or hyphens, up to 10 characters.</mat-error>
         }
       </mat-form-field>
 
@@ -112,7 +112,7 @@
         <input matInput formControlName="website" maxlength="2048" autocomplete="off" dir="ltr" />
         <mat-hint i18n="@@campuses.optional">Optional.</mat-hint>
         @if (form.controls.website.hasError('website')) {
-          <mat-error i18n="@@campuses.websiteInvalid">Use a full web address starting with http:// or https://.</mat-error>
+          <mat-error i18n="@@campuses.websiteInvalid">Enter a full web address that starts with http:// or https://.</mat-error>
         }
       </mat-form-field>
 
