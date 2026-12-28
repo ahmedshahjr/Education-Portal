@@ -1,25 +1,19 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { RightsService } from '../../../core/rights/rights.service';
-import { AccessRight, API_BASE_URL, ModuleCode } from '../../../web-api-client';
+import { configureSignedIn, json } from '../../../testing/signed-in';
+import { AccessRight, ModuleCode } from '../../../web-api-client';
 import { EnquiryDocumentsComponent } from './enquiry-documents.component';
 
-const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 const URL = '/api/Admissions/enquiries/e-1/documents';
 const missing = { documentId: 'd-1', name: 'Birth certificate', isCritical: true, received: false, receivedAt: null };
 
 async function render(rights: AccessRight[]) {
-  TestBed.configureTestingModule({
-    providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
+  const http = await configureSignedIn({
+    administrator: false,
+    master: false,
+    modules: [ModuleCode.Admissions],
+    rights: [{ module: ModuleCode.Admissions, rights: rights.map((right) => ({ right, allCampuses: true, campusIds: [] })) }],
   });
-  const http = TestBed.inject(HttpTestingController);
-  TestBed.inject(RightsService).load().subscribe();
-  http.expectOne('/api/Users/me/rights').flush(
-    json({ modules: [{ module: ModuleCode.Admissions, rights: rights.map((right) => ({ right, allCampuses: true, campusIds: [] })) }], isParent: false, isPrincipal: false }),
-  );
-  await vi.waitFor(() => expect(TestBed.inject(RightsService).loaded()).toBe(true));
   const fixture = TestBed.createComponent(EnquiryDocumentsComponent);
   fixture.componentRef.setInput('enquiryId', 'e-1');
   fixture.detectChanges();
