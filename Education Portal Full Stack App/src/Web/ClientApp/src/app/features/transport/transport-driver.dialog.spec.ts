@@ -47,4 +47,30 @@ describe('TransportDriverDialog conductor (integration)', () => {
     request.flush(null, { status: 204, statusText: 'No Content' });
     await vi.waitFor(() => expect(close).toHaveBeenCalledWith(true));
   });
+
+  it.each([
+    [422, { title: 'A verified clearance is required.' }, 'A verified clearance is required.'],
+    [503, '<html>Bad gateway</html>', 'Something went wrong'],
+  ])('shows why the server refused the person (%i)', async (status, body, message) => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: '' },
+        { provide: MAT_DIALOG_DATA, useValue: data },
+        { provide: MatDialogRef, useValue: { close: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(TransportDriverDialog);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    fixture.componentInstance['form'].patchValue({ vehicleId: VEHICLE, driverId: PERSON });
+    fixture.componentInstance['save']();
+
+    http
+      .expectOne((r) => r.method === 'PUT')
+      .flush(typeof body === 'string' ? new Blob([body]) : blob(body), { status, statusText: 'Refused' });
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(message));
+  });
 });

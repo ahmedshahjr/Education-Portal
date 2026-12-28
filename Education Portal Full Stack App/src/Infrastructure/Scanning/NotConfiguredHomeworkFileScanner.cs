@@ -1,3 +1,4 @@
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 
 namespace EducationPortal.Infrastructure.Scanning;
@@ -6,5 +7,5 @@ namespace EducationPortal.Infrastructure.Scanning;
 public sealed class NotConfiguredHomeworkFileScanner : IHomeworkFileScanner
 {
     public Task<bool> IsCleanAsync(byte[] content, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException("No malware scanner is configured, so homework files cannot be uploaded (Scanning:ClamAv).");
+        throw new ServiceUnavailableException("No malware scanner is configured, so homework files cannot be uploaded (Scanning:ClamAv).");
 }

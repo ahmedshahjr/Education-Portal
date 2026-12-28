@@ -144,6 +144,15 @@ public class ProblemDetailsExceptionHandler(
                     ["clearanceType"] = clearance.Type.ToString(),
                 },
             }),
+            // The secret store or the malware scanner is not configured or does not answer (EDP-112, EDP-113). The reason is
+            // in the log only (SEC-WEB-06).
+            ServiceUnavailableException or SecretProviderException => (StatusCodes.Status503ServiceUnavailable, new ProblemDetails
+            {
+                Status = StatusCodes.Status503ServiceUnavailable,
+                Title = localizer["A service this action needs is not available. Nothing was saved. Contact your administrator."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.6.4",
+                Extensions = { ["code"] = ServiceUnavailableException.ErrorCode },
+            }),
             PasswordChangeRequiredException => (StatusCodes.Status403Forbidden, new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,

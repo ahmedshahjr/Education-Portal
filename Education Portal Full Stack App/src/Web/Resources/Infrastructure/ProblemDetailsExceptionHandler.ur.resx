@@ -15,4 +15,13 @@
   <data name="The operation is being applied by another request. Send the batch again." xml:space="preserve">
     <value>یہ عمل کسی دوسری درخواست سے لاگو ہو رہا ہے۔ بیچ دوبارہ بھیجیں۔</value>
   </data>
+  <data name="The period is closed for this section." xml:space="preserve">
+    <value>اس حصے کے لیے مدت بند ہے۔</value>
+  </data>
+  <data name="A verified clearance that has not expired is required for this duty." xml:space="preserve">
+    <value>اس ذمہ داری کے لیے ایک تصدیق شدہ کلیئرنس درکار ہے جس کی میعاد ختم نہ ہوئی ہو۔</value>
+  </data>
+  <data name="A service this action needs is not available. Nothing was saved. Contact your administrator." xml:space="preserve">
+    <value>اس عمل کے لیے درکار ایک سروس دستیاب نہیں ہے۔ کچھ محفوظ نہیں ہوا۔ اپنے منتظم سے رابطہ کریں۔</value>
+  </data>
 </root>
