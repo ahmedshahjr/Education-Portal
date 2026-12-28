@@ -28,7 +28,7 @@
         <mat-select formControlName="level" (selectionChange)="loadEnquiries()">
           <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
           @for (level of levels; track level) {
-            <mat-option [value]="level">{{ level }}</mat-option>
+            <mat-option [value]="level">{{ levelLabel(level) }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
@@ -54,8 +54,8 @@
         <mat-label i18n="@@admissions.filterOfficer">Officer</mat-label>
         <mat-select formControlName="officer" (selectionChange)="loadEnquiries()">
           <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
-          @for (member of staff(); track member.id) {
-            <mat-option [value]="member.personId">{{ member.firstName }} {{ member.lastName }}</mat-option>
+          @for (officer of officers(); track officer.id) {
+            <mat-option [value]="officer.id">{{ officer.name }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
@@ -100,19 +100,18 @@
       }
     </ng-template>
 
-    <ng-template #detailCell let-row>
-      <button mat-stroked-button type="button" (click)="openDetail(row)" i18n="@@admissions.openDetail">Details</button>
+    <ng-template #actionsCell let-row>
+      <div class="mm-adm__row-actions">
+        <button mat-stroked-button type="button" (click)="openDetail(row)" i18n="@@admissions.openDetail">Details</button>
+        @if (isEnrolled(row)) {
+          <button mat-stroked-button type="button" (click)="downloadOfferLetter(row)" i18n="@@admissions.offerLetter">Offer letter</button>
+        }
+      </div>
     </ng-template>
 
     @for (enquiry of selectedList(); track enquiry.id) {
-      <app-enquiry-detail [enquiry]="enquiry" [staff]="staff()" (officerChanged)="loadEnquiries()" />
+      <app-enquiry-detail [enquiry]="enquiry" (changed)="loadEnquiries()" />
     }
-
-    <ng-template #offerCell let-row>
-      @if (isEnrolled(row)) {
-        <button mat-stroked-button type="button" (click)="downloadOfferLetter(row)" i18n="@@admissions.offerLetter">Offer letter</button>
-      }
-    </ng-template>
   </mat-card-content>
 </mat-card>
 
@@ -142,6 +141,28 @@
           <mat-label i18n="@@admissions.childName">Child's name</mat-label>
           <input matInput formControlName="childName" [maxlength]="childMax" autocomplete="off" />
           @if (form.controls.childName.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.enrolDob">Date of birth</mat-label>
+          <input matInput type="date" formControlName="dateOfBirth" />
+          @if (form.controls.dateOfBirth.hasError('required')) {
+            <mat-error i18n="@@admissions.required">This field is required.</mat-error>
+          } @else if (form.controls.dateOfBirth.hasError('childAge')) {
+            <mat-error i18n="@@admissions.childAge">The child must be 3 to 30 years old.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@admissions.targetGrade">Grade applied for</mat-label>
+          <mat-select formControlName="level">
+            @for (level of levels; track level) {
+              <mat-option [value]="level">{{ levelLabel(level) }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.level.hasError('required')) {
             <mat-error i18n="@@admissions.required">This field is required.</mat-error>
           }
         </mat-form-field>
@@ -245,7 +266,7 @@
             <mat-label i18n="@@admissions.enrolClass">Class</mat-label>
             <mat-select formControlName="classOfferingId">
               @for (offering of offerings(); track offering.id) {
-                <mat-option [value]="offering.id" i18n="@@admissions.enrolClassOption">{{ offering.academicYear }} ({{ offering.seatsAvailable }} seats left)</mat-option>
+                <mat-option [value]="offering.id" i18n="@@admissions.classOption">{{ levelLabel(offering.level) }}, {{ offering.academicYear }} ({{ offering.seatsAvailable }} seats left)</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -255,14 +276,14 @@
               <mat-label i18n="@@admissions.waitlistClass">Full class</mat-label>
               <mat-select formControlName="waitlistClassId" (selectionChange)="pickWaitlistClass($event.value)">
                 @for (offering of fullOfferings(); track offering.id) {
-                  <mat-option [value]="offering.id" i18n="@@admissions.waitlistClassOption">{{ offering.academicYear }} (full)</mat-option>
+                  <mat-option [value]="offering.id" i18n="@@admissions.fullClassOption">{{ levelLabel(offering.level) }}, {{ offering.academicYear }} (full)</mat-option>
                 }
               </mat-select>
             </mat-form-field>
             @if (waitlist().length) {
               <ol class="mm-adm__hint" aria-label="Waiting children, in line order" i18n-aria-label="@@admissions.waitlistHeading">
                 @for (entry of waitlist(); track entry.enquiryId) {
-                  <li i18n="@@admissions.waitlistEntry">{{ entry.position }}. {{ entry.childName }} ({{ entry.parentName }})</li>
+                  <li i18n="@@admissions.waitingChild">{{ entry.childName }} ({{ entry.parentName }})</li>
                 }
               </ol>
             }
