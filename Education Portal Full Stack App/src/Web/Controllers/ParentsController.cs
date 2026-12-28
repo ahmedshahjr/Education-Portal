@@ -11,6 +11,7 @@ using EducationPortal.Application.Parents.Queries.GetMyChildPublishedResults;
 using EducationPortal.Application.Parents.Queries.GetMyChildResultPdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildTimetable;
 using EducationPortal.Application.Parents.Queries.GetMyChildTransport;
+using EducationPortal.Application.Parents.Queries.GetMyChildHostel;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoice;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoicePdf;
 using EducationPortal.Application.Parents.Queries.GetMyChildFeeReceipt;
@@ -50,6 +51,7 @@ public class ParentsController(
     GetMyChildResultPdfQueryHandler getMyChildResultPdf,
     GetMyChildTimetableQueryHandler getMyChildTimetable,
     GetMyChildTransportQueryHandler getMyChildTransport,
+    GetMyChildHostelQueryHandler getMyChildHostel,
     ApplyStudentLeaveCommandHandler applyStudentLeave,
     CancelStudentLeaveCommandHandler cancelStudentLeave,
     GetMyChildLeaveRequestsQueryHandler getMyChildLeaveRequests,
@@ -246,6 +248,16 @@ public class ParentsController(
         await rules.CheckAsync(command, cancellationToken);
         await cancelStudentLeave.Handle(command, cancellationToken);
         return NoContent();
+    }
+
+    [HttpGet("me/children/{studentId:guid}/hostel")]
+    [EndpointSummary("A child's hostel room and out-passes")]
+    [EndpointDescription("Returns the linked child's current room and latest out-passes. Another child is refused. Needs the Hostel module.")]
+    public async Task<ActionResult<MyChildHostelDto>> GetMyChildHostel(Guid studentId, CancellationToken cancellationToken)
+    {
+        var query = new GetMyChildHostelQuery { StudentId = studentId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyChildHostel.Handle(query, cancellationToken));
     }
 
     [HttpGet("me/children/{studentId:guid}/transport")]

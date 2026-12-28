@@ -297,6 +297,9 @@
   <data name="SchoolMasterNotDeletable" xml:space="preserve">
     <value>The master tenant cannot be deleted.</value>
   </data>
+  <data name="PersonAlreadyHasLogin" xml:space="preserve">
+    <value>This person already has a login.</value>
+  </data>
   <data name="EmailTaken" xml:space="preserve">
     <value>Another account already uses this email.</value>
   </data>
@@ -813,6 +816,9 @@
   <data name="FeeInvoiceNotPayable" xml:space="preserve">
     <value>This invoice is voided and takes no payment.</value>
   </data>
+  <data name="FeeAmountDecimals" xml:space="preserve">
+    <value>The amount has more decimal places than the school's currency uses.</value>
+  </data>
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>The amount has at most two decimal places.</value>
   </data>
@@ -918,6 +924,9 @@
   </data>
   <data name="LibraryBarcodeTaken" xml:space="preserve">
     <value>Another copy on this campus already has this barcode.</value>
+  </data>
+  <data name="LibraryHasLoanHistory" xml:space="preserve">
+    <value>This has loan history, so it is kept. Write the copy off instead.</value>
   </data>
   <data name="LibraryCopyNotAvailable" xml:space="preserve">
     <value>This copy is not available to borrow.</value>
@@ -1180,6 +1189,15 @@
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>Only an approved leave can be cancelled.</value>
   </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>A staff member in this run has no bank account, so the bank file cannot be made.</value>
+  </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>The bank file is available only after the payroll run is approved.</value>
+  </data>
+  <data name="CampusCityNeedsState" xml:space="preserve">
+    <value>Choose a state before choosing a city.</value>
+  </data>
   <data name="EnquiryFinished" xml:space="preserve">
     <value>This enquiry is already enrolled or closed and cannot be changed.</value>
   </data>
@@ -1201,6 +1219,7 @@
   <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
     <value>Another admission was saved at the same time. Try again.</value>
   </data>
+<<<<<<< HEAD
   <data name="LeaveOverlaps" xml:space="preserve">
     <value>This staff member already has leave that overlaps these days.</value>
   </data>
@@ -1257,5 +1276,9 @@
   </data>
   <data name="BankFileRunNotApproved" xml:space="preserve">
     <value>Only an approved payroll run can be exported to a bank file.</value>
+=======
+  <data name="FeeConcessionNotStarted" xml:space="preserve">
+    <value>A concession can be revoked only after its first valid day.</value>
+>>>>>>> origin/development
   </data>
 </root>

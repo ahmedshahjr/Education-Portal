@@ -3,6 +3,7 @@ using EducationPortal.Application.Parents.Commands.LinkStudent;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
 using EducationPortal.Application.Parents.Commands.UnlinkStudent;
 using EducationPortal.Application.Parents.Queries.GetChildren;
+using EducationPortal.Application.Users.Commands.CreatePersonLogin;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Application.Users.Commands.DeleteUserDetails;
 using EducationPortal.Application.Users.Commands.SavePersonAccess;
@@ -31,6 +32,7 @@ public class UserDetailsController(
     IRequestRules rules,
     GetUserDetailsQueryHandler getUserDetails,
     CreateUserDetailsCommandHandler createUserDetails,
+    CreatePersonLoginCommandHandler createPersonLogin,
     UpdateUserDetailsCommandHandler updateUserDetails,
     VerifyIdentityNumberCommandHandler verifyIdentityNumber,
     DeleteUserDetailsCommandHandler deleteUserDetails,
@@ -89,6 +91,20 @@ public class UserDetailsController(
         var command = new VerifyIdentityNumberCommand { Id = id };
         await rules.CheckAsync(command, cancellationToken);
         await verifyIdentityNumber.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/login")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Give a person a login")]
+    [EndpointDescription("Creates the login of a person who has none, such as an admitted student, with a one-time password. Administrator only; needs the Staff module.")]
+    public async Task<IActionResult> CreatePersonLogin(Guid id, CreatePersonLoginCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the person; an id in the body is ignored.
+        var request = command with { PersonId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await createPersonLogin.Handle(request, cancellationToken);
         return NoContent();
     }
 

@@ -76,7 +76,8 @@ public class GetClassEnrolmentsQueryHandler
 
     /// <summary>
     /// The result of each enrolment over the approved papers of the class. Fail when an approved paper is below its passing marks;
-    /// Pending when no paper is approved yet or a paper has no score for the student; otherwise Pass.
+    /// Pending when no paper is approved yet or a paper has no score for the student; otherwise Pass. A paper the student is exempt
+    /// from is left out, as in the published results, so a student exempt from every paper stays Pending.
     /// </summary>
     private async Task<Dictionary<int, FinalExamResult>> FinalResultsAsync(int classOfferingId, IReadOnlyList<int> enrolmentIds, CancellationToken cancellationToken)
     {
@@ -91,14 +92,14 @@ public class GetClassEnrolmentsQueryHandler
         var assessmentIds = papers.Select(p => p.AssessmentId).Distinct().ToList();
         var scores = await _context.Scores
             .Where(s => enrolmentIds.Contains(s.EnrolmentId) && assessmentIds.Contains(s.AssessmentId))
-            .Select(s => new { s.EnrolmentId, s.AssessmentId, s.Value })
+            .Select(s => new { s.EnrolmentId, s.AssessmentId, s.Value, s.IsExempt })
             .ToListAsync(cancellationToken);
-        var scoreByKey = scores.ToDictionary(s => (s.EnrolmentId, s.AssessmentId), s => s.Value);
+        var scoreByKey = scores.ToDictionary(s => (s.EnrolmentId, s.AssessmentId), s => new PaperScore(s.Value, s.IsExempt));
 
         return enrolmentIds.ToDictionary(id => id, id => ResultFor(id, papers, scoreByKey));
     }
 
-    private static FinalExamResult ResultFor(int enrolmentId, IReadOnlyList<ApprovedPaper> papers, IReadOnlyDictionary<(int EnrolmentId, int AssessmentId), decimal> scoreByKey)
+    private static FinalExamResult ResultFor(int enrolmentId, IReadOnlyList<ApprovedPaper> papers, IReadOnlyDictionary<(int EnrolmentId, int AssessmentId), PaperScore> scoreByKey)
     {
         if (papers.Count == 0)
         {
@@ -106,22 +107,31 @@ public class GetClassEnrolmentsQueryHandler
         }
 
         var missing = false;
+        var marked = 0;
         foreach (var paper in papers)
         {
-            if (!scoreByKey.TryGetValue((enrolmentId, paper.AssessmentId), out var value))
+            if (!scoreByKey.TryGetValue((enrolmentId, paper.AssessmentId), out var score))
             {
                 missing = true;
                 continue;
             }
 
-            if (value < paper.PassingMarks)
+            if (score.IsExempt)
+            {
+                continue;
+            }
+
+            marked++;
+            if (score.Value < paper.PassingMarks)
             {
                 return FinalExamResult.Fail;
             }
         }
 
-        return missing ? FinalExamResult.Pending : FinalExamResult.Pass;
+        return missing || marked == 0 ? FinalExamResult.Pending : FinalExamResult.Pass;
     }
+
+    private sealed record PaperScore(decimal Value, bool IsExempt);
 
     private sealed record ApprovedPaper(int AssessmentId, decimal PassingMarks);
 }

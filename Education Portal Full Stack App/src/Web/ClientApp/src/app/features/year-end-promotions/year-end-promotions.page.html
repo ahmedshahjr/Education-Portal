@@ -65,6 +65,10 @@
 
 @if (rows().length > 0) {
   <mat-card class="panel">
+    <p class="summary" i18n="@@yearEnd.suggestionHint">Students who failed start as Repeat. Check each decision before you run the promotion.</p>
+    @if (pendingCount() > 0) {
+      <p class="summary" role="status" i18n="@@yearEnd.pendingHint">Results still pending: {{ pendingCount() }}. These students start as Promote.</p>
+    }
     <table class="students">
       <thead>
         <tr>

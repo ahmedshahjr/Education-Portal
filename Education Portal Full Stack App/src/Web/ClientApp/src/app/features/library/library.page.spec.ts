@@ -346,4 +346,25 @@ describe('LibraryPage (integration)', () => {
     sent.flush(json([{ id: 'person-1', name: 'Zain Ali' }]));
     await vi.waitFor(() => expect(page.borrowers().map((b) => b.name)).toEqual(['Zain Ali']));
   });
+
+  it('removes a title only after the confirmation', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+
+    fixture.componentInstance.removeBook({ id: 'book-1', title: 'Dune' });
+    http.expectNone((request) => request.method === 'DELETE');
+    const confirm = await vi.waitFor(() => {
+      const button = [...document.querySelectorAll('mat-dialog-container button')].find((b) => b.textContent?.trim() === 'Remove');
+      expect(button).toBeTruthy();
+      return button as HTMLButtonElement;
+    });
+    confirm.click();
+
+    const sent = await vi.waitFor(() => http.expectOne((request) => request.method === 'DELETE' && request.url === '/api/Library/books/book-1'));
+    sent.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] })));
+  });
 });

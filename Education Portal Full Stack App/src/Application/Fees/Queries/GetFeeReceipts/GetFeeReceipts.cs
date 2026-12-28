@@ -115,7 +115,7 @@ public class GetFeeReceiptsQueryHandler
                 r.CollectedBy))
             .ToListAsync(cancellationToken);
 
-        var names = await CollectorNames.ResolveAsync(_identity, receipts.Select(r => r.CollectedBy).OfType<string>());
+        var names = await AccountNames.ResolveAsync(_identity, receipts.Select(r => r.CollectedBy).OfType<string>());
         return receipts.Select(r => r.CollectedBy is { } id ? r with { CollectedBy = names[id] } : r).ToList();
     }
 }

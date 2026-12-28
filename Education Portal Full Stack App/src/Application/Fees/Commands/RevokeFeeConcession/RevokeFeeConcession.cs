@@ -62,6 +62,12 @@ public class RevokeFeeConcessionCommandHandler
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.ConcessionId), ValidationMessages.FeeConcessionNotApproved)]);
         }
 
+        // A concession that has not started by the effective date is rejected, not revoked: the entity refuses it (400 here, not 500).
+        if (request.EffectiveDate <= concession.ValidFrom)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.EffectiveDate), ValidationMessages.FeeConcessionNotStarted)]);
+        }
+
         var revokedBy = _user.Id ?? throw new ForbiddenAccessException();
         concession.Revoke(revokedBy, request.Reason, request.EffectiveDate, _clock.GetUtcNow());
         await _context.SaveChangesAsync(cancellationToken);

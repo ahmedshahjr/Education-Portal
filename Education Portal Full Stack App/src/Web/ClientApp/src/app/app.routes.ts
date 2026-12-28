@@ -273,6 +273,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admission-documents',
+        canActivate: [
+          moduleGuard(MODULE_CODES.admissions),
+          rightsGuard(MODULE_CODES.admissions, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/admissions/document-checklist/document-checklist.page').then(
+            (m) => m.DocumentChecklistPage,
+          ),
+      },
+      {
         path: 'data-locks',
         canActivate: [
           moduleGuard(MODULE_CODES.dataLocks),
@@ -403,6 +414,11 @@ export const routes: Routes = [
         path: 'employee-loans',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View)],
         loadComponent: () => import('./features/employee-loans/employee-loans.page').then((m) => m.EmployeeLoansPage),
+      },
+      {
+        path: 'my-borrowed-books',
+        canActivate: [moduleGuard(MODULE_CODES.library)],
+        loadComponent: () => import('./features/my-borrowed-books/my-borrowed-books.page').then((m) => m.MyBorrowedBooksPage),
       },
       {
         path: 'my-payslips',

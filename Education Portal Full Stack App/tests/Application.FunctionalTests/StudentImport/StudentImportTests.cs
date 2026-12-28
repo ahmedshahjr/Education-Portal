@@ -5,6 +5,7 @@ using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
 using EducationPortal.Application.Households.Common;
+using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
@@ -342,6 +343,26 @@ public class StudentImportTests : TestBase
         ali.HouseholdId.ShouldNotBeNull();
         ali.HouseholdId.ShouldBe(sara.HouseholdId);
         ali.HouseholdLinkReason.ShouldBe(SiblingHouseholdFinder.AutoLinkReason);
+    }
+
+    [Test]
+    public async Task ShouldGiveAnImportedChildAHouseholdAndAGuardian()
+    {
+        var school = await SetUpSchoolAsync("Import Guardian", "import-guardian.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+
+        var result = await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand
+        {
+            CampusId = campus,
+            Content = TestWorkbook.Create(TestWorkbook.ValidRow("Ali", "Khan")),
+        });
+
+        result.HouseholdsLinked.ShouldBe(0);
+        var profile = await TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(await PublicIdOfAsync("Ali")));
+        profile.HouseholdCode.ShouldNotBeNull();
+        profile.Guardians.ShouldHaveSingleItem();
     }
 
     [Test]

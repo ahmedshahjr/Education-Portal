@@ -156,6 +156,10 @@ describe('StudentDirectoryPage', () => {
 
   it('opens a student overview with its enrolments', async () => {
     const { fixture, http } = setup();
+    const scrolledTo: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolledTo.push(this);
+    };
     fixture.detectChanges();
     http.expectOne((r) => r.url === '/api/Students?campusId=campus-1').flush(json([student]));
 
@@ -178,6 +182,8 @@ describe('StudentDirectoryPage', () => {
       expect(fixture.nativeElement.textContent).toContain('Imran Khan');
       expect(fixture.nativeElement.textContent).toContain('2026-27');
     });
+    // The panel is below the table, so opening a student brings it into view (EDP-38).
+    expect(scrolledTo.map((e) => e.textContent).join()).toContain('Imran Khan');
     answerLeaving(http);
     http.verify();
   });
