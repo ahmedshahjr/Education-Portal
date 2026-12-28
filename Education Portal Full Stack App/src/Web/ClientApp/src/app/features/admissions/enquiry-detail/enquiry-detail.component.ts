@@ -27,6 +27,7 @@ import {
   RequestCampusVisitCommand,
   ScheduleEnquiryAssessmentCommand,
 } from '../../../web-api-client';
+import { EnquiryDocumentsComponent } from '../enquiry-documents/enquiry-documents.component';
 
 /** The limits the server checks on a follow-up note and an interviewer's remarks, repeated here (EnquiryFollowUp, EnquiryAssessment). */
 export const FOLLOW_UP_NOTE_MAX_LENGTH = 1000;
@@ -41,7 +42,7 @@ const STEPS: readonly EnquiryStatus[] = [EnquiryStatus.New, EnquiryStatus.Contac
  */
 @Component({
   selector: 'app-enquiry-detail',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTabsModule, LocalDatePipe],
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatTabsModule, LocalDatePipe, EnquiryDocumentsComponent],
   templateUrl: './enquiry-detail.component.html',
   styleUrl: './enquiry-detail.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
