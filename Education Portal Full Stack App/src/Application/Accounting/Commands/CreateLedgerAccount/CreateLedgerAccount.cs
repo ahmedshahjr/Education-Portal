@@ -69,6 +69,7 @@ public class CreateLedgerAccountCommandHandler
 
         var tier = LedgerAccountRules.TierUnder(parent);
         LedgerAccountRules.EnsureSameTypeAsParent(parent, request.Type);
+        await LedgerAccountRules.EnsureNoPostingsAsync(_context, parent, cancellationToken);
         await LedgerAccountRules.EnsureCodeFreeAsync(_context, schoolId, request.Code, cancellationToken);
 
         var account = LedgerAccount.Create(schoolId, parent?.Id, tier, request.Code, request.Name, request.Type, isSystemControl: false);

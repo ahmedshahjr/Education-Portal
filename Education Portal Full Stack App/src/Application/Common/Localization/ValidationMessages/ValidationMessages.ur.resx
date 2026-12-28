@@ -777,6 +777,12 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>سسٹم کنٹرول اکاؤنٹ کو غیر فعال نہیں کیا جا سکتا۔</value>
   </data>
+  <data name="AccountWithPostingsNoSubAccount" xml:space="preserve">
+    <value>جس اکاؤنٹ میں اندراجات ہوں اس کے ذیلی اکاؤنٹ نہیں بن سکتے۔</value>
+  </data>
+  <data name="AccountWithBalanceNotDeactivated" xml:space="preserve">
+    <value>بیلنس والے اکاؤنٹ کو غیر فعال نہیں کیا جا سکتا۔</value>
+  </data>
   <data name="JournalLinesRequired" xml:space="preserve">
     <value>واؤچر میں کم از کم دو لائنیں ہونی چاہئیں۔</value>
   </data>

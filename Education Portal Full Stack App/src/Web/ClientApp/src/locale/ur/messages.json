@@ -3510,6 +3510,8 @@
     "accounting.periodOrder": "اختتامی تاریخ آغازی تاریخ کے دن یا اس کے بعد ہونی چاہیے۔",
     "accounting.noPostingsForAccount": "اس مدت میں اس اکاؤنٹ کے کوئی مرحّلہ واؤچر نہیں ہیں۔",
     "accounting.closeDetails": "بند کریں",
+    "accounting.rename.field": "نیا نام",
+    "accounting.rename.save": "نام بدلیں",
     "accounting.detailHeading": "کھاتے کی تفصیلات",
     "accounting.detail.parent": "بڑا کھاتہ",
     "accounting.detail.children": "ذیلی کھاتے",

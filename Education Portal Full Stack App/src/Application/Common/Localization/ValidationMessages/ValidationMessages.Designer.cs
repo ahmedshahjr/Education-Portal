@@ -2719,6 +2719,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to An account with postings cannot get sub-accounts..
+        /// </summary>
+        internal static string AccountWithPostingsNoSubAccount {
+            get {
+                return ResourceManager.GetString("AccountWithPostingsNoSubAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An account with a balance cannot be deactivated..
+        /// </summary>
+        internal static string AccountWithBalanceNotDeactivated {
+            get {
+                return ResourceManager.GetString("AccountWithBalanceNotDeactivated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A voucher needs at least two lines..
         /// </summary>
         internal static string JournalLinesRequired {

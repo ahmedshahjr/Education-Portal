@@ -144,6 +144,50 @@ public class LedgerAccountTests : TestBase
     }
 
     [Test]
+    public async Task ShouldKeepAccountsWithPostingsAsActiveLeaves()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Ledger Posted", "ledger-posted.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new EnsureDefaultChartOfAccountsCommand());
+        var expenses = (await TestApp.SendAsync<IReadOnlyList<LedgerAccountDto>>(new GetLedgerAccountsQuery())).Single(a => a.Code == "5101");
+        var spent = await TestApp.SendAsync<Guid>(new CreateLedgerAccountCommand
+        {
+            ParentId = expenses.Id, Code = "5116", Name = "Water", Type = AccountType.Expense,
+        });
+        var cash = (await TestApp.SendAsync<IReadOnlyList<LedgerAccountDto>>(new GetLedgerAccountsQuery())).Single(a => a.Code == "1101");
+        await PostAsync(school.Id, spent, cash.Id);
+
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new CreateLedgerAccountCommand
+        {
+            ParentId = spent, Code = "51161", Name = "Bottled", Type = AccountType.Expense,
+        }))).Errors.ShouldContainKey("ParentId");
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new UpdateLedgerAccountCommand
+        {
+            AccountId = spent, Name = "Water", IsActive = false,
+        }))).Errors.ShouldContainKey("IsActive");
+
+        // A rename stays possible.
+        await TestApp.SendAsync(new UpdateLedgerAccountCommand { AccountId = spent, Name = "Water bills", IsActive = true });
+    }
+
+    private static async Task PostAsync(int schoolId, Guid debitAccount, Guid creditAccount)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        var debit = await context.LedgerAccounts.SingleAsync(a => a.PublicId == debitAccount);
+        var credit = await context.LedgerAccounts.SingleAsync(a => a.PublicId == creditAccount);
+        context.JournalEntries.Add(JournalEntry.Post(
+            schoolId, campus.Id, VoucherType.Journal, "JV-2026-0001", new DateOnly(2026, 1, 15), "Water", JournalSource.Manual,
+            [(debit.Id, 100m, 0m), (credit.Id, 0m, 100m)]));
+        await context.SaveChangesAsync();
+    }
+
+    [Test]
     public async Task ShouldHideTheChartFromAnotherSchoolAndRefuseASchoolWithoutTheModule()
     {
         await TestApp.RunAsAdministratorAsync();

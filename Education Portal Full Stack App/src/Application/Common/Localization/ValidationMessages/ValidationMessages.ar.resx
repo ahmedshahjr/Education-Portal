@@ -777,6 +777,12 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>لا يمكن تعطيل حساب التحكم في النظام.</value>
   </data>
+  <data name="AccountWithPostingsNoSubAccount" xml:space="preserve">
+    <value>لا يمكن إضافة حسابات فرعية إلى حساب عليه قيود.</value>
+  </data>
+  <data name="AccountWithBalanceNotDeactivated" xml:space="preserve">
+    <value>لا يمكن إلغاء تنشيط حساب له رصيد.</value>
+  </data>
   <data name="JournalLinesRequired" xml:space="preserve">
     <value>يحتاج القيد إلى سطرين على الأقل.</value>
   </data>
