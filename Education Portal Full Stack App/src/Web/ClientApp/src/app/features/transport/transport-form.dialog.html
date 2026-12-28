@@ -77,6 +77,17 @@
           }
         </mat-form-field>
       }
+      @case ('rename') {
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.routeName">Route name</mat-label>
+          <input matInput formControlName="name" [maxlength]="routeNameMax" />
+          @if (form.controls.name.hasError('required') || form.controls.name.hasError('pattern')) {
+            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+          } @else if (form.controls.name.hasError('maxlength')) {
+            <mat-error i18n="@@transport.error.routeNameLength">The route name is at most 200 characters.</mat-error>
+          }
+        </mat-form-field>
+      }
       @case ('stop') {
         <mat-form-field appearance="outline">
           <mat-label i18n="@@transport.field.stopName">Stop name</mat-label>

@@ -17,6 +17,7 @@ import {
   CreateTransportRouteCommand,
   CreateVehicleCommand,
   ReportRouteDelayCommand,
+  UpdateTransportRouteCommand,
   TransportClient,
   TransportRouteDto,
   VehicleDto,
@@ -55,6 +56,7 @@ const CONTROLS_BY_KIND: Record<TransportFormKind, readonly string[]> = {
   stop: ['name', 'pickupTime', 'sequence', 'monthlyFee'],
   assignVehicle: ['vehicleId'],
   delay: ['delayMinutes', 'reason'],
+  rename: ['name'],
 };
 
 /**
@@ -132,6 +134,9 @@ export class TransportFormDialog {
         this.form.controls[name].disable({ emitEvent: false });
       }
     }
+    if (this.data.kind === 'rename') {
+      this.form.controls.name.setValue(this.data.routes.find((r) => r.id === this.data.routeId)?.name ?? '');
+    }
   }
 
   protected get heading(): string {
@@ -146,6 +151,8 @@ export class TransportFormDialog {
         return $localize`:@@transport.form.assignTitle:Put a vehicle on the route`;
       case 'delay':
         return $localize`:@@transport.form.delayTitle:Report a delay`;
+      case 'rename':
+        return $localize`:@@transport.form.renameTitle:Rename the route`;
       default:
         throw new Error(`Unknown transport form kind: ${String(this.data.kind)}`);
     }
@@ -201,6 +208,8 @@ export class TransportFormDialog {
           routeId,
           new ReportRouteDelayCommand({ routeId, delayMinutes: v.delayMinutes, reason: v.reason.trim() || undefined }),
         );
+      case 'rename':
+        return this.transport.renameRoute(undefined, routeId, new UpdateTransportRouteCommand({ routeId, name: v.name.trim() }));
     }
   }
 
@@ -216,6 +225,8 @@ export class TransportFormDialog {
         return $localize`:@@transport.saved.assign:The vehicle is on the route.`;
       case 'delay':
         return $localize`:@@transport.saved.delay:The delay is reported and the guardians are notified.`;
+      case 'rename':
+        return $localize`:@@transport.saved.rename:The route is renamed.`;
     }
   }
 }

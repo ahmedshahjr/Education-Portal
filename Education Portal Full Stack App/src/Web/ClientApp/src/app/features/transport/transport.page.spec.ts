@@ -17,6 +17,7 @@ const vehicle = {
   campusId: CAMPUS,
   plateNumber: 'LEB-1234',
   seatCapacity: 40,
+  seatsTaken: 12,
   fitnessExpiry: '2027-03-01',
   insuranceExpiry: '2027-06-30',
   driverStatus: 'NoDriver',
@@ -167,7 +168,7 @@ describe('TransportPage', () => {
     const { element } = await render();
 
     const actions = [...element.querySelectorAll<HTMLButtonElement>('.transport__route-actions button')];
-    expect(actions.map((b) => b.textContent?.trim())).toEqual(['Add stop', 'Put a vehicle on the route', 'Report a delay']);
+    expect(actions.map((b) => b.textContent?.trim())).toEqual(['Add stop', 'Put a vehicle on the route', 'Report a delay', 'Rename the route']);
     expect(actions.every((b) => b.disabled)).toBe(true);
   });
 
@@ -289,5 +290,18 @@ describe('TransportPage', () => {
 
     expect(document.documentElement.dir).toBe('rtl');
     expect(element.querySelector('table')).not.toBeNull();
+  });
+
+  it('shows seats taken over capacity and deletes a vehicle after a confirmation', async () => {
+    const { fixture, http, element } = await render();
+    expect(element.textContent).toContain('12 / 40');
+
+    await openDialog(element, fixture, 'Delete');
+    http.expectNone((r) => r.method === 'DELETE');
+    [...document.querySelectorAll<HTMLButtonElement>('mat-dialog-container button')].find((b) => b.textContent?.includes('Delete'))!.click();
+    await vi.waitFor(() => {
+      TestBed.inject(ApplicationRef).tick();
+      http.expectOne((r) => r.method === 'DELETE' && r.url === `/api/Transport/vehicles/${VEHICLE}`).flush(null, { status: 204, statusText: 'No Content' });
+    });
   });
 });
