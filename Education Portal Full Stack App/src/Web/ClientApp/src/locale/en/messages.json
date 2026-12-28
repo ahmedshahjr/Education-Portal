@@ -1317,6 +1317,7 @@
     "employeeLoans.form.request": "Request loan",
     "employeeLoans.col.number": "Loan #",
     "employeeLoans.col.employee": "Employee",
+    "employeeLoans.col.campus": "Campus",
     "employeeLoans.col.principal": "Principal",
     "employeeLoans.col.instalments": "Instalments",
     "employeeLoans.col.recovered": "Recovered",

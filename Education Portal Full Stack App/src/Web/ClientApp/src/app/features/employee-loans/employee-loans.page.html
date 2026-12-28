@@ -75,6 +75,7 @@
       <tr>
         <th i18n="@@employeeLoans.col.number">Loan #</th>
         <th i18n="@@employeeLoans.col.employee">Employee</th>
+        <th i18n="@@employeeLoans.col.campus">Campus</th>
         <th i18n="@@employeeLoans.col.principal">Principal</th>
         <th i18n="@@employeeLoans.col.instalments">Instalments</th>
         <th i18n="@@employeeLoans.col.recovered">Recovered</th>
@@ -88,6 +89,7 @@
         <tr>
           <td>{{ row.loanNumber }}</td>
           <td>{{ row.staffName }}</td>
+          <td>{{ campusName() }}</td>
           <td>{{ row.principal }}</td>
           <td>{{ row.installmentCount }}</td>
           <td>{{ recoveredCount(row) }} / {{ row.installmentCount }}</td>
