@@ -6,6 +6,10 @@
       <p class="mm-households__error" role="alert">{{ message }}</p>
     }
 
+    @if (canCreate()) {
+      <app-new-household-form (created)="openCreated($event)" />
+    }
+
     <mat-checkbox
       class="mm-households__filter"
       [checked]="multiSiblingsOnly()"
