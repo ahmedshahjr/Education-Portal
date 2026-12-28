@@ -8,6 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { GuardianAuthorityFormComponent } from './guardian-authority-form.component';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -31,7 +32,7 @@ const HOUSEHOLD_REASON_MAX_LENGTH = 500;
  */
 @Component({
   selector: 'app-household-profile-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, GuardianAuthorityFormComponent],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, GuardianAuthorityFormComponent, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './household-profile.page.html',
   styleUrl: './households.css',
@@ -73,14 +74,19 @@ export class HouseholdProfilePage implements OnInit {
 
   private readonly findCell = viewChild.required<TemplateRef<{ $implicit: HouseholdSiblingDto }>>('findCell');
 
-  protected readonly guardianColumns: DataTableColumn<HouseholdGuardianDto>[] = [
+  private readonly custodyCell = viewChild.required<TemplateRef<{ $implicit: HouseholdGuardianDto }>>('custodyCell');
+  private readonly pickupCell = viewChild.required<TemplateRef<{ $implicit: HouseholdGuardianDto }>>('pickupCell');
+  private readonly academicCell = viewChild.required<TemplateRef<{ $implicit: HouseholdGuardianDto }>>('academicCell');
+  private readonly financialCell = viewChild.required<TemplateRef<{ $implicit: HouseholdGuardianDto }>>('financialCell');
+
+  protected readonly guardianColumns = computed<DataTableColumn<HouseholdGuardianDto>[]>(() => [
     { key: 'guardianName', header: $localize`:@@households.gColGuardian:Guardian`, valueFn: (g) => g.guardianName },
     { key: 'studentName', header: $localize`:@@households.gColStudent:Student`, valueFn: (g) => g.studentName },
-    { key: 'custody', header: $localize`:@@households.gColCustody:Legal custody`, sortable: false, valueFn: (g) => this.yesNo(g.hasLegalCustody) },
-    { key: 'pickup', header: $localize`:@@households.gColPickup:Can collect`, sortable: false, valueFn: (g) => this.yesNo(g.canCollectStudent) },
-    { key: 'academic', header: $localize`:@@households.gColAcademic:Academic notices`, sortable: false, valueFn: (g) => this.yesNo(g.receivesAcademicNotices) },
-    { key: 'financial', header: $localize`:@@households.gColFinancial:Financial notices`, sortable: false, valueFn: (g) => this.yesNo(g.receivesFinancialNotices) },
-  ];
+    { key: 'custody', header: $localize`:@@households.gColCustody:Legal custody`, sortable: false, valueFn: (g) => this.yesNo(g.hasLegalCustody), cell: this.custodyCell() },
+    { key: 'pickup', header: $localize`:@@households.gColPickup:Can collect`, sortable: false, valueFn: (g) => this.yesNo(g.canCollectStudent), cell: this.pickupCell() },
+    { key: 'academic', header: $localize`:@@households.gColAcademic:Academic notices`, sortable: false, valueFn: (g) => this.yesNo(g.receivesAcademicNotices), cell: this.academicCell() },
+    { key: 'financial', header: $localize`:@@households.gColFinancial:Financial notices`, sortable: false, valueFn: (g) => this.yesNo(g.receivesFinancialNotices), cell: this.financialCell() },
+  ]);
 
   protected readonly siblingColumns = computed<DataTableColumn<HouseholdSiblingDto>[]>(() => [
     { key: 'name', header: $localize`:@@households.sColName:Name`, valueFn: (s) => `${s.firstName} ${s.lastName}` },
@@ -189,7 +195,7 @@ export class HouseholdProfilePage implements OnInit {
     });
   }
 
-  private yesNo(value: boolean): string {
+  protected yesNo(value: boolean): string {
     return value ? $localize`:@@households.yes:Yes` : $localize`:@@households.no:No`;
   }
 }

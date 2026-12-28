@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, TemplateRef, untracked, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
@@ -28,7 +29,7 @@ interface HouseholdRow {
  */
 @Component({
   selector: 'app-households-page',
-  imports: [MatCardModule, MatCheckboxModule, DataTableComponent, PageHeaderComponent, SearchInputComponent, NewHouseholdFormComponent],
+  imports: [MatButtonModule, MatCardModule, MatCheckboxModule, DataTableComponent, PageHeaderComponent, SearchInputComponent, NewHouseholdFormComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './households.page.html',
   styleUrl: './households.css',
@@ -58,13 +59,16 @@ export class HouseholdsPage {
     })),
   );
 
-  protected readonly columns: DataTableColumn<HouseholdRow>[] = [
+  private readonly actionsCell = viewChild.required<TemplateRef<{ $implicit: HouseholdRow }>>('actionsCell');
+
+  protected readonly columns = computed<DataTableColumn<HouseholdRow>[]>(() => [
     { key: 'code', header: $localize`:@@households.colCode:Household code`, valueFn: (r) => r.code },
     { key: 'guardian', header: $localize`:@@households.colGuardian:Primary guardian`, valueFn: (r) => r.guardian },
     { key: 'phone', header: $localize`:@@households.colPhone:Phone`, valueFn: (r) => r.phone },
     { key: 'students', header: $localize`:@@households.colStudents:Students`, valueFn: (r) => String(r.students) },
     { key: 'campuses', header: $localize`:@@households.colCampuses:Campuses`, sortable: false, valueFn: (r) => r.campuses },
-  ];
+    { key: 'actions', header: $localize`:@@households.colActions:Actions`, sortable: false, valueFn: () => '', cell: this.actionsCell() },
+  ]);
 
   constructor() {
     // Reload whenever the staff member picks another campus; the server still checks the campus on every request.
