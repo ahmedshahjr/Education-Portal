@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -43,9 +44,11 @@ public class SubmitMyLeaveCommandHandler
     private readonly IIdentityService _identityService;
     private readonly ICurrentTenant _tenant;
     private readonly IUser _user;
+    private readonly TimeProvider _clock;
 
-    public SubmitMyLeaveCommandHandler(IApplicationDbContext context, IIdentityService identityService, ICurrentTenant tenant, IUser user)
+    public SubmitMyLeaveCommandHandler(IApplicationDbContext context, IIdentityService identityService, ICurrentTenant tenant, IUser user, TimeProvider clock)
     {
+        _clock = clock;
         _context = context;
         _identityService = identityService;
         _tenant = tenant;
@@ -62,6 +65,7 @@ public class SubmitMyLeaveCommandHandler
         // The dates arrive as DateTime (the JSON binder for DateOnly rejects ISO strings), so they are cut to the calendar day here.
         var start = DateOnly.FromDateTime(request.StartDate);
         var end = DateOnly.FromDateTime(request.EndDate);
+        await DataLockRules.EnsureOpenRangeAsync(_context, _clock, campusId, DataLockSection.HrStaffAttendanceAndLeaves, start, end, cancellationToken);
         await LeaveRequestRules.EnsureNoOverlapAsync(_context, personId, start, end, cancellationToken);
         var billableDays = await LeaveRequestRules.CountBillableDaysAsync(_context, schoolId, campusId, start, end, cancellationToken);
 

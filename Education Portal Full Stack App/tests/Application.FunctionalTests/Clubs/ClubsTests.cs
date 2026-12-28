@@ -27,6 +27,7 @@ public class ClubsTests : TestBase
     {
         await TestApp.RunAsAdministratorAsync();
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Clubs]);
         using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
         var campus = await MainCampusAsync(admin);
         var studentId = await CreateStudentAsync(admin, "Ali", "Khan");
@@ -72,6 +73,7 @@ public class ClubsTests : TestBase
     {
         await TestApp.RunAsAdministratorAsync();
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Clubs]);
         using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
         var campus = await MainCampusAsync(admin);
         var studentId = await CreateStudentAsync(admin, "Ali", "Khan");
@@ -94,6 +96,7 @@ public class ClubsTests : TestBase
     {
         await TestApp.RunAsAdministratorAsync();
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Clubs]);
         using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
         var campus = await MainCampusAsync(admin);
         var first = await CreateStudentAsync(admin, "Ali", "Khan");
@@ -116,6 +119,7 @@ public class ClubsTests : TestBase
     {
         await TestApp.RunAsAdministratorAsync();
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Clubs]);
         using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
         var campus = await MainCampusAsync(admin);
 
@@ -128,6 +132,7 @@ public class ClubsTests : TestBase
     {
         await TestApp.RunAsAdministratorAsync();
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Clubs]);
         using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
         var campus = await MainCampusAsync(admin);
         var first = await CreateStudentAsync(admin, "Ali", "Khan");
@@ -166,7 +171,7 @@ public class ClubsTests : TestBase
     {
         await TestApp.RunAsAdministratorAsync();
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll, ModuleCode.Staff]);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.HrPayroll, ModuleCode.Staff, ModuleCode.Clubs]);
         using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
         var campus = await MainCampusAsync(admin);
         var student = await CreateStudentAsync(admin, "Ali", "Khan");
@@ -203,6 +208,7 @@ public class ClubsTests : TestBase
     {
         await TestApp.RunAsAdministratorAsync();
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Clubs]);
         using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
         var campus = await MainCampusAsync(admin);
         var studentId = await CreateStudentAsync(admin, "Ali", "Khan");
@@ -246,7 +252,9 @@ public class ClubsTests : TestBase
     {
         await TestApp.RunAsAdministratorAsync();
         var one = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(one.Id, [ModuleCode.Clubs]);
         var two = await TestApp.AddSchoolAsync("School Two", OtherSchoolDomain);
+        await TestApp.SubscribeAsync(two.Id, [ModuleCode.Clubs]);
         using var adminOne = await SignInToSchoolAsync(one.Id, SchoolDomain, AdminEmail);
         using var adminTwo = await SignInToSchoolAsync(two.Id, OtherSchoolDomain, OtherAdminEmail);
         var campusOne = await MainCampusAsync(adminOne);
@@ -263,6 +271,7 @@ public class ClubsTests : TestBase
     {
         await TestApp.RunAsAdministratorAsync();
         var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Clubs]);
         using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
         using var master = TestHttp.CreateDevelopmentSession();
         (await master.SignInAsync(TestApp.AdministratorEmail, TestApp.AdministratorPassword)).StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -277,6 +286,18 @@ public class ClubsTests : TestBase
 
         (await admin.GetAsync("/api/Clubs")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await admin.PostAsync("/api/Clubs", Club("Robotics", Guid.NewGuid()))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheStaffClubScreensWhenTheClubsModuleIsOff()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        var campus = await MainCampusAsync(admin);
+
+        (await admin.GetAsync("/api/Clubs")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await admin.PostAsync("/api/Clubs", Club("Robotics", campus))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     private static object Club(string name, Guid campus, int seatCapacity = 30) => new { campusId = campus, name, description = "Meets on Thursdays.", seatCapacity };

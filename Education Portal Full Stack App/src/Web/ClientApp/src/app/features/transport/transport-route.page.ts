@@ -19,9 +19,10 @@ import {
   RouteStopDto,
   TransportClient,
   TransportRouteDetailDto,
+  VehicleDto,
 } from '../../web-api-client';
 import { TransportSeatData, TransportSeatDialog } from './transport-seat.dialog';
-import { calendarDateText } from './transport.logic';
+import { calendarDateText, conductorStatusText, driverStatusText } from './transport.logic';
 
 /** One stop's pickup time as `HH:mm`, from the server's `HH:mm:ss`. */
 export function pickupTimeText(value: string): string {
@@ -57,6 +58,10 @@ export class TransportRoutePage implements OnInit {
   readonly route = signal<TransportRouteDetailDto | null>(null);
   readonly loadError = signal<string | null>(null);
   readonly loading = signal(false);
+  /** The vehicle on this route with its driver and conductor clearance state, or null while none is assigned (EDP-71). */
+  readonly vehicle = signal<VehicleDto | null>(null);
+  protected readonly driverStatusText = driverStatusText;
+  protected readonly conductorStatusText = conductorStatusText;
   readonly seats = signal<readonly RouteAllocationDto[]>([]);
   /** Today's logged boardings and drop-offs of this route, oldest first (EDP-71). */
   readonly boardings = signal<readonly RouteBoardingDto[]>([]);
@@ -97,12 +102,25 @@ export class TransportRoutePage implements OnInit {
         this.loadSeats();
         this.loadHistory();
         this.loadBoardings();
+        this.loadVehicle(detail);
       },
       error: () => {
         this.route.set(null);
         this.loadError.set($localize`:@@transport.route.notFound:This route could not be found.`);
         this.loading.set(false);
       },
+    });
+  }
+
+  private loadVehicle(detail: TransportRouteDetailDto): void {
+    if (!detail.vehicleId) {
+      this.vehicle.set(null);
+      return;
+    }
+
+    this.transport.getVehicles(undefined, detail.campusId).subscribe({
+      next: (vehicles) => this.vehicle.set(vehicles.find((v) => v.id === detail.vehicleId) ?? null),
+      error: (error: unknown) => this.toast.error(error),
     });
   }
 

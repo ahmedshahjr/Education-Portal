@@ -36,6 +36,7 @@ import {
   MyTermResultDto,
   ClassLevel,
   MyChildSummaryDto,
+  MyChildTransportDto,
   ApplyStudentLeaveCommand,
   ParentsClient,
   TimetableSlotDto,
@@ -79,6 +80,7 @@ export class MyChildrenPage {
   /** Each tab and its request is shown only when its module is on for the school (EDP-65, graceful per-tab gating). */
   protected readonly attendanceEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.attendance));
   protected readonly resultsEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.exams));
+  protected readonly transportEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.transport));
   protected readonly timetableEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.timetable));
   protected readonly homeworkEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.lms));
   protected readonly communicationEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.parentCommunication));
@@ -108,6 +110,8 @@ export class MyChildrenPage {
   protected readonly downloadError = signal<string | null>(null);
   protected readonly timetable = signal<readonly TimetableSlotDto[] | null>(null);
   protected readonly timetableError = signal<string | null>(null);
+  protected readonly transport = signal<readonly MyChildTransportDto[] | null>(null);
+  protected readonly transportError = signal<string | null>(null);
   protected readonly fees = signal<MyChildFeesDto | null>(null);
   protected readonly feesError = signal<string | null>(null);
   /** Client-side filters over the loaded invoices (EDP-66). They only narrow what the server returned; the server stays the authority. */
@@ -206,6 +210,8 @@ export class MyChildrenPage {
     this.resultsError.set(null);
     this.timetable.set(null);
     this.timetableError.set(null);
+    this.transport.set(null);
+    this.transportError.set(null);
     this.leaves.set(null);
     this.leavesError.set(null);
     this.leaveSent.set(false);
@@ -237,6 +243,12 @@ export class MyChildrenPage {
       this.parents.getMyChildResults(childId).subscribe({
         next: (rows) => this.ifSelected(childId, () => this.results.set(rows)),
         error: (error: unknown) => this.ifSelected(childId, () => this.resultsError.set(problemMessages(error)[0])),
+      });
+    }
+    if (this.transportEnabled()) {
+      this.parents.getMyChildTransport(childId).subscribe({
+        next: (rows) => this.ifSelected(childId, () => this.transport.set(rows)),
+        error: (error: unknown) => this.ifSelected(childId, () => this.transportError.set(problemMessages(error)[0])),
       });
     }
     if (this.timetableEnabled()) {

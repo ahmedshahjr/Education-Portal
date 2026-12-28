@@ -181,6 +181,9 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
     /// <summary>The student (a <see cref="UserDetails"/> of the same school) this enquiry was admitted as (EDP-29).</summary>
     public int? EnrolledUserDetailsId { get; private set; }
 
+    /// <summary>True once the enquiry is Enrolled or Closed. Both are final.</summary>
+    public bool IsFinished => Status is EnquiryStatus.Enrolled or EnquiryStatus.Closed;
+
     public void AssignTo(int userDetailsId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userDetailsId);
@@ -251,7 +254,7 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
 
     private void EnsureOpen()
     {
-        if (Status is EnquiryStatus.Enrolled or EnquiryStatus.Closed)
+        if (IsFinished)
         {
             throw new InvalidOperationException("A finished enquiry cannot be changed.");
         }

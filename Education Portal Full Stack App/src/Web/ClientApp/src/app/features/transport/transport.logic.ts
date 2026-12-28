@@ -19,7 +19,7 @@ export const DELAY_MAX_MINUTES = 240;
 export const DELAY_REASON_MAX_LENGTH = 200;
 
 /** The forms the transport screens open. Each one is checked against the size rule (ADR-024) before it is a dialog. */
-export type TransportFormKind = 'vehicle' | 'route' | 'stop' | 'assignVehicle' | 'delay';
+export type TransportFormKind = 'vehicle' | 'route' | 'stop' | 'assignVehicle' | 'delay' | 'rename';
 
 /** The number of fields each form shows (a select counts as one). No form has a grid, so every one fits a dialog. */
 export const TRANSPORT_FORM_SIZES: Record<TransportFormKind, FormSize> = {
@@ -28,6 +28,7 @@ export const TRANSPORT_FORM_SIZES: Record<TransportFormKind, FormSize> = {
   stop: { fields: 4, gridRows: 0 },
   assignVehicle: { fields: 1, gridRows: 0 },
   delay: { fields: 2, gridRows: 0 },
+  rename: { fields: 1, gridRows: 0 },
 };
 
 /** True when a form of this kind fits a dialog (ADR-024). */

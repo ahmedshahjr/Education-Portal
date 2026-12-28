@@ -1,4 +1,5 @@
 using EducationPortal.Application.Accounting.Commands.PostFeePostings;
+using EducationPortal.Application.Accounting.Commands.SeedMissingCharts;
 using EducationPortal.Application.HrPayroll.Commands.PostPayrollPostings;
 using EducationPortal.Application.Accounting.Commands.PostFeeReceiptPostings;
 using EducationPortal.Application.Common.Interfaces;
@@ -69,6 +70,10 @@ public sealed class FeePostingJob : IJob
         var currentTenant = services.GetRequiredService<CurrentTenant>();
         currentTenant.Set(new ResolvedTenant(master.Id, master.TenantId, IsMaster: true));
         currentTenant.GrantMasterBypass();
+
+        // Postings need the accounts, so a school without a chart gets the standard one first (EDP-44).
+        var charts = services.GetRequiredService<SeedMissingChartsCommandHandler>();
+        await charts.Handle(new SeedMissingChartsCommand(), cancellationToken);
 
         var handler = services.GetRequiredService<PostFeePostingsCommandHandler>();
         var result = await handler.Handle(new PostFeePostingsCommand { Now = now }, cancellationToken);

@@ -101,3 +101,6 @@ export function filterAssets<T extends { status: InventoryStatus; category: stri
       (filter.holderId === null || unit.holderId === filter.holderId),
   );
 }
+
+/** The server's limit for the reason of a disposal (InventoryUnit.RetirementReasonMaxLength). */
+export const RETIRE_REASON_MAX_LENGTH = 200;

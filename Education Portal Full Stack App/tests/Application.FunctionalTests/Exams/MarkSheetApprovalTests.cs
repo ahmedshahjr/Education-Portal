@@ -846,6 +846,59 @@ public class MarkSheetApprovalTests : TestBase
         TestApp.RunAsExistingUser(setUp.School.Id, userId, []);
     }
 
+    [Test]
+    public async Task ShouldLetATeacherOpenOnlyTheMarkSheetsOfTheirOwnCourses()
+    {
+        var setUp = await SetUpAsync("Exam Owner", "exam-owner.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+
+        await SignInAsTeacherAsync(setUp, courseTeacher: true);
+        (await DetailAsync(paperId)).CourseName.ShouldBe("Math");
+
+        await SignInAsTeacherAsync(setUp, courseTeacher: false);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => DetailAsync(paperId));
+    }
+
+    private static async Task SignInAsTeacherAsync(Setup setUp, bool courseTeacher)
+    {
+        var userId = await TestApp.RunAsUserAsync(setUp.School.Id, $"teacher-{Guid.NewGuid():N}@{setUp.Domain}", TestApp.AdministratorPassword, []);
+        Guid personPublicId;
+        using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope())
+        {
+            TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+            var role = SchoolRole.Create(setUp.School.Id, $"Teaching {Guid.NewGuid():N}");
+            context.SchoolRoles.Add(role);
+            await context.SaveChangesAsync();
+            var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Exams);
+            var campus = await context.Campuses.SingleAsync(c => c.PublicId == setUp.CampusPublicId);
+            context.RolePermissions.Add(RolePermission.Create(role, module, campus, true, true, false, false, false, false, false, false));
+            context.AccountRoles.Add(AccountRole.Create(setUp.School.Id, userId, role.Id));
+
+            var person = courseTeacher
+                ? await context.UserDetails.SingleAsync(u => u.SchoolId == setUp.School.Id && u.FirstName == "Sara" && u.UserType == UserType.Teacher)
+                : UserDetails.Create(setUp.School.Id, "Other", null, "Teacher", UserType.Teacher, null);
+            if (!courseTeacher)
+            {
+                context.UserDetails.Add(person);
+            }
+
+            await context.SaveChangesAsync();
+            personPublicId = person.PublicId;
+
+            var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+            user.UserDetailsId = person.Id;
+            await userManager.UpdateAsync(user);
+        }
+
+        AsSubmitter(setUp);
+        await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = personPublicId, CampusIds = [setUp.CampusPublicId] });
+        TestApp.RunAsExistingUser(setUp.School.Id, userId, []);
+    }
+
     private static void AsSubmitter(Setup setUp) => TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
 
     private static void AsPrincipal(Setup setUp) => TestApp.RunAsExistingUser(setUp.School.Id, setUp.PrincipalId, [Roles.Administrator]);

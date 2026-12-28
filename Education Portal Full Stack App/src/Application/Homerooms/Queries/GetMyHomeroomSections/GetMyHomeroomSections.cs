@@ -5,8 +5,11 @@ using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Homerooms.Queries.GetMyHomeroomSections;
 
-/// <summary>One homeroom section the signed-in teacher is the homeroom teacher of (EDP-63).</summary>
-public sealed record MyHomeroomSectionDto(Guid Id, string Level, string AcademicYear, string Section, Guid CampusId);
+/// <summary>
+/// One homeroom section the signed-in teacher is the homeroom teacher of (EDP-63). <see cref="SectionId"/> is the class
+/// section of the same name, which the attendance register opens by; it is null when the class has no section of that name.
+/// </summary>
+public sealed record MyHomeroomSectionDto(Guid Id, string Level, string AcademicYear, string Section, Guid CampusId, Guid? SectionId);
 
 /// <summary>
 /// The homeroom sections the signed-in teacher is the homeroom teacher of, on the campuses the user can act on. An account with
@@ -51,7 +54,11 @@ public class GetMyHomeroomSectionsQueryHandler
                 offering.Level.ToString(),
                 offering.AcademicYear,
                 homeroom.Section,
-                campus.PublicId))
+                campus.PublicId,
+                _context.Sections
+                    .Where(s => s.ClassOfferingId == homeroom.ClassOfferingId && s.CampusId == homeroom.CampusId && s.Name == homeroom.Section)
+                    .Select(s => (Guid?)s.PublicId)
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken);
     }
 }

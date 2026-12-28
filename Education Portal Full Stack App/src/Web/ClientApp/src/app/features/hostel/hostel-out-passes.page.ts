@@ -66,17 +66,19 @@ export class HostelOutPassesPage implements OnInit {
     return outPassStatusText(status);
   }
 
+  private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<HostelOutPassDto>>>('statusCell');
   private readonly actionCell = viewChild.required<TemplateRef<DataTableCellContext<HostelOutPassDto>>>('actionCell');
   columns: DataTableColumn<HostelOutPassDto>[] = [];
 
   ngOnInit(): void {
     this.columns = [
       { key: 'student', header: $localize`:@@hostel.outPass.column.student:Boarder`, valueFn: (p) => p.studentName, sortable: true },
+      { key: 'room', header: $localize`:@@hostel.outPass.column.room:Room`, valueFn: (p) => p.room ?? null },
       { key: 'guardian', header: $localize`:@@hostel.outPass.column.guardian:Guardian`, valueFn: (p) => p.guardianName },
       { key: 'reason', header: $localize`:@@hostel.outPass.column.reason:Reason`, valueFn: (p) => p.reason },
       { key: 'outAt', header: $localize`:@@hostel.outPass.column.outAt:Leaves`, valueFn: (p) => this.dateTime(p.outAt) },
       { key: 'expected', header: $localize`:@@hostel.outPass.column.expected:Expected back`, valueFn: (p) => this.dateTime(p.expectedReturnAt) },
-      { key: 'status', header: $localize`:@@hostel.outPass.column.status:Status`, valueFn: (p) => outPassStatusText(p.status) },
+      { key: 'status', header: $localize`:@@hostel.outPass.column.status:Status`, valueFn: (p) => outPassStatusText(p.status), cell: this.statusCell() },
       { key: 'actions', header: '', cell: this.actionCell() },
     ];
   }

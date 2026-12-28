@@ -13,6 +13,7 @@ using EducationPortal.Application.Library.Queries.GetLibrarySettings;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryCopy;
 using EducationPortal.Application.Library.Commands.WriteOffLibraryLoan;
 using EducationPortal.Application.Library.Queries.GetLibraryBook;
+using EducationPortal.Application.Library.Queries.GetLibraryBorrowers;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -49,6 +50,30 @@ public class LibraryCirculationTests : TestBase
         var fine = await TestApp.SendAsync<decimal>(new ReturnLibraryLoanCommand { CampusId = campus, Barcode = "BK-100" });
         fine.ShouldBe(0m);
         (await CatalogAsync(campus)).Books.Single().AvailableCopies.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldListStudentsAndStaffAsBorrowersSeparatelyAndOnlyForThisSchool()
+    {
+        var other = await SetUpSchoolAsync("Library Borrowers Other", "library-borrowers-other.localhost");
+        TestApp.UseTenant(other.Id);
+        await TestApp.PersonAsync(other.Id, "Elsewhere", UserType.Student);
+
+        var school = await SetUpSchoolAsync("Library Borrowers", "library-borrowers.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Zain", UserType.Student);
+        var teacher = await TestApp.PersonAsync(school.Id, "Ali", UserType.Teacher);
+
+        var students = await TestApp.SendAsync<IReadOnlyList<LibraryBorrowerDto>>(new GetLibraryBorrowersQuery { CampusId = campus, BorrowerType = LibraryBorrowerType.Student });
+        students.Select(b => b.Id).ShouldBe([student]);
+        var staff = await TestApp.SendAsync<IReadOnlyList<LibraryBorrowerDto>>(new GetLibraryBorrowersQuery { CampusId = campus, BorrowerType = LibraryBorrowerType.Staff });
+        staff.Select(b => b.Id).ShouldBe([teacher]);
+
+        var off = await SetUpSchoolAsync("Library Borrowers Off", "library-borrowers-off.localhost", includeLibrary: false);
+        var campusOfOff = await TestApp.MainCampusPublicIdAsync(off.Id);
+        TestApp.UseTenant(off.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<LibraryBorrowerDto>>(new GetLibraryBorrowersQuery { CampusId = campusOfOff, BorrowerType = LibraryBorrowerType.Student }));
     }
 
     [Test]

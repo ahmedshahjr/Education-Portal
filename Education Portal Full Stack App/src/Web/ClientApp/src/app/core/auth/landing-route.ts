@@ -6,6 +6,7 @@ export interface LandingInput {
   readonly isMaster: boolean;
   readonly isAdministrator: boolean;
   readonly isParent: boolean;
+  readonly isStudent: boolean;
   /** True when the module is on for the school and the user holds the right in it (the menu and guard question). */
   readonly canUse: (module: ModuleCode, right: AccessRight) => boolean;
 }
@@ -24,7 +25,7 @@ export interface LandingInput {
  * - Accountant (Fees view): fee invoices
  * - Academic Coordinator (Academic setup view): courses and enrolments
  * - Teacher (Timetable edit): My teaching day
- * - Student (LMS and Timetable view, no timetable edit): My day
+ * - student: My day
  */
 export function landingRouteFor(input: LandingInput): string {
   if (input.isMaster) {
@@ -36,6 +37,9 @@ export function landingRouteFor(input: LandingInput): string {
   if (input.isParent) {
     return '/my-children';
   }
+  if (input.isStudent) {
+    return input.canUse(MODULE_CODES.timetable, AccessRight.View) ? '/my-student-day' : '/';
+  }
 
   const { canUse } = input;
   const areas: { route: string; matches: boolean }[] = [
@@ -45,13 +49,6 @@ export function landingRouteFor(input: LandingInput): string {
     { route: '/fees/invoices', matches: canUse(MODULE_CODES.fees, AccessRight.View) },
     { route: '/academics', matches: canUse(MODULE_CODES.academicSetup, AccessRight.View) },
     { route: '/my-teaching-day', matches: canUse(MODULE_CODES.timetable, AccessRight.Edit) },
-    {
-      route: '/my-student-day',
-      matches:
-        canUse(MODULE_CODES.timetable, AccessRight.View) &&
-        canUse(MODULE_CODES.lms, AccessRight.View) &&
-        !canUse(MODULE_CODES.timetable, AccessRight.Edit),
-    },
   ];
 
   const matched = areas.filter((area) => area.matches);

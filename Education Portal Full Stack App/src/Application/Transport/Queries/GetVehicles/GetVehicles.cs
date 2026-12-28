@@ -64,6 +64,16 @@ public class GetVehiclesQueryHandler
             .Select(c => new { c.UserDetailsId, c.Type, Expiry = c.ExpiryDate!.Value })
             .ToListAsync(cancellationToken);
 
+        // The open seats of every route that runs each vehicle, the same count the seat cap uses.
+        var vehicleIds = vehicles.Select(x => x.Vehicle.Id).ToList();
+        var seatsTaken = await (
+            from a in _context.StudentTransportAllocations.AsNoTracking()
+            join r in _context.TransportRoutes.AsNoTracking() on a.RouteId equals r.Id
+            where a.SchoolId == schoolId && a.EndedOn == null && r.VehicleId != null && vehicleIds.Contains(r.VehicleId.Value)
+            group a by r.VehicleId!.Value into g
+            select new { VehicleId = g.Key, Taken = g.Count() })
+            .ToDictionaryAsync(x => x.VehicleId, x => x.Taken, cancellationToken);
+
         var today = DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
         return vehicles
             .Select(x => new VehicleDto(
@@ -80,7 +90,8 @@ public class GetVehiclesQueryHandler
                 DriverComplianceRules.Evaluate(
                     x.Vehicle.ConductorUserDetailsId is not null,
                     clearances.Where(c => c.UserDetailsId == x.Vehicle.ConductorUserDetailsId).Select(c => (c.Type, c.Expiry)),
-                    today)))
+                    today),
+                seatsTaken.GetValueOrDefault(x.Vehicle.Id)))
             .ToList();
     }
 }

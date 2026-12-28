@@ -7,6 +7,8 @@ import { dateKey } from '../academic-calendar/academic-calendar.logic';
 import { API_BASE_URL, AttendanceStatus } from '../../web-api-client';
 import { AttendanceRegisterPage } from './attendance-register.page';
 import { todayKey } from './attendance-register.logic';
+import { RightsService } from '../../core/rights/rights.service';
+import { AccessRight, ModuleCode } from '../../web-api-client';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
 
@@ -49,7 +51,14 @@ function dailyRegister(overrides: Record<string, unknown> = {}) {
   };
 }
 
-async function render(query: Record<string, string> = {}) {
+/** A principal's rights: view and approve attendance, and view the campus and staff lists. */
+const PRINCIPAL_RIGHTS = [
+  { module: ModuleCode.Attendance, rights: [AccessRight.View, AccessRight.Approve] },
+  { module: ModuleCode.Campus, rights: [AccessRight.View] },
+  { module: ModuleCode.Staff, rights: [AccessRight.View] },
+];
+
+async function render(query: Record<string, string> = {}, rights = PRINCIPAL_RIGHTS) {
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
@@ -58,9 +67,18 @@ async function render(query: Record<string, string> = {}) {
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
     ],
   });
-  const fixture = TestBed.createComponent(AttendanceRegisterPage);
   const http = TestBed.inject(HttpTestingController);
+  TestBed.inject(RightsService).load().subscribe();
+  http.expectOne('/api/Users/me/rights').flush(
+    blob({ modules: rights.map((m) => ({ module: m.module, rights: m.rights.map((right) => ({ right, allCampuses: true, campusIds: [] })) })), isParent: false, isPrincipal: false })
+  );
+  await vi.waitFor(() => expect(TestBed.inject(RightsService).loaded()).toBe(true));
+  const fixture = TestBed.createComponent(AttendanceRegisterPage);
   fixture.detectChanges();
+  // The lists load as soon as the page opens, unless it opens on a linked section.
+  if (!query['sectionId']) {
+    http.match((r) => r.url.startsWith('/api/AttendanceRegisters')).forEach((request) => request.flush([]));
+  }
   http.expectOne((r) => r.url.startsWith('/api/Sections')).flush(blob([{ sectionId: SECTION, name: 'Grade 5 - A', campusId: CAMPUS, campusName: 'Main' }]));
   fixture.detectChanges();
   return {
@@ -458,6 +476,21 @@ describe('AttendanceRegisterPage', () => {
     expect(put.request.body).toMatchObject({ registerId: 'reg-1', locked: true });
     put.flush(null);
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
+  });
+
+  it('lists the registers as soon as the page opens, without opening a section', async () => {
+    const ctx = await render();
+
+    expect(ctx.element.textContent).toContain('No saved registers yet');
+  });
+
+  it('asks for no campus or staff list and offers no lock to someone without those rights', async () => {
+    const ctx = await render({}, [{ module: ModuleCode.Attendance, rights: [AccessRight.View] }]);
+    await openRegister(ctx, dailyRegister({ saved: true, registerId: 'reg-1' }), todayKey(), [unlockedSavedRow()]);
+
+    ctx.http.expectNone((r) => r.url.startsWith('/api/Campuses') || r.url.startsWith('/api/UserDetails'));
+    expect(button(ctx.element, 'Lock register')).toBeUndefined();
+    expect([...ctx.element.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Lock')).toBe(false);
   });
 
   it('shows the lock history with the reason of each unlock', async () => {

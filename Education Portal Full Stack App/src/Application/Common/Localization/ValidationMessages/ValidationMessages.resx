@@ -351,6 +351,9 @@
   <data name="LatitudeInvalid" xml:space="preserve">
     <value>Latitude must be between -90 and 90.</value>
   </data>
+  <data name="UserDetailsHoldsItems" xml:space="preserve">
+    <value>This person still holds library books or school assets. Take them back first.</value>
+  </data>
   <data name="UserDetailsIsPrincipal" xml:space="preserve">
     <value>This person is the principal of a campus. Choose another principal there first.</value>
   </data>
@@ -777,6 +780,12 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>A system control account cannot be deactivated.</value>
   </data>
+  <data name="AccountWithPostingsNoSubAccount" xml:space="preserve">
+    <value>An account with postings cannot get sub-accounts.</value>
+  </data>
+  <data name="AccountWithBalanceNotDeactivated" xml:space="preserve">
+    <value>An account with a balance cannot be deactivated.</value>
+  </data>
   <data name="JournalLinesRequired" xml:space="preserve">
     <value>A voucher needs at least two lines.</value>
   </data>
@@ -1012,6 +1021,9 @@
   <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
     <value>The student already has an open transport allocation.</value>
   </data>
+  <data name="TransportStudentNotActive" xml:space="preserve">
+    <value>Only an active student can be given a seat.</value>
+  </data>
   <data name="TransportStudentNotOnCampus" xml:space="preserve">
     <value>The student is not assigned to this campus.</value>
   </data>
@@ -1167,6 +1179,27 @@
   </data>
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>Only an approved leave can be cancelled.</value>
+  </data>
+  <data name="EnquiryFinished" xml:space="preserve">
+    <value>This enquiry is already enrolled or closed and cannot be changed.</value>
+  </data>
+  <data name="EnquiryStatusBackwards" xml:space="preserve">
+    <value>An enquiry can only move forward in its steps.</value>
+  </data>
+  <data name="EnquiryEnrolOnlyByApproval" xml:space="preserve">
+    <value>A child is enrolled only with Approve and enrol.</value>
+  </data>
+  <data name="AssessmentResultAlreadyRecorded" xml:space="preserve">
+    <value>A result is already recorded for this assessment.</value>
+  </data>
+  <data name="AssessmentScoreAboveMaximum" xml:space="preserve">
+    <value>The score cannot be more than {0}.</value>
+  </data>
+  <data name="CampusVisitInPast" xml:space="preserve">
+    <value>Choose a visit time in the future.</value>
+  </data>
+  <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
+    <value>Another admission was saved at the same time. Try again.</value>
   </data>
   <data name="FeeConcessionNotStarted" xml:space="preserve">
     <value>A concession can be revoked only after its first valid day.</value>

@@ -1,13 +1,14 @@
 using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Domain.Enums;
 using EducationPortal.Application.Timetable.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace EducationPortal.Application.Attendance.Common;
 
 /// <summary>
-/// Who may take the daily register of a section (EDP-33, SEC-AUTHZ-04): an administrator, a teacher assigned to the section
+/// Who may take the daily register of a section (EDP-33, SEC-AUTHZ-04): an administrator, whoever holds the Approve right on the campus, a teacher assigned to the section
 /// through <c>TeacherSectionAssignment</c>, or a substitute covering a lesson of the section's class on that date (EDP-60).
 /// Any other teacher is refused.
 /// </summary>
@@ -18,10 +19,23 @@ public static class RegisterTeachingRules
         IIdentityService identityService,
         IUser user,
         int sectionId,
+        ICampusAccess campusAccess,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (CourseOwnership.IsAdministrator(user))
+        {
+            return;
+        }
+
+        var section = await context.Sections.AsNoTracking()
+            .Where(s => s.Id == sectionId)
+            .Select(s => new { s.SchoolId, s.CampusId, s.ClassOfferingId })
+            .SingleAsync(cancellationToken);
+
+        // Whoever may approve the campus's registers (a principal) may open any of them.
+        var approvable = await campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Attendance, AccessRight.Approve, cancellationToken);
+        if (approvable is null || approvable.Contains(section.CampusId))
         {
             return;
         }
@@ -31,11 +45,6 @@ public static class RegisterTeachingRules
         {
             throw new ForbiddenAccessException();
         }
-
-        var section = await context.Sections.AsNoTracking()
-            .Where(s => s.Id == sectionId)
-            .Select(s => new { s.SchoolId, s.ClassOfferingId })
-            .SingleAsync(cancellationToken);
 
         var assigned = await context.TeacherSectionAssignments.AsNoTracking()
             .AnyAsync(a => a.SectionId == sectionId && a.TeacherUserDetailsId == teacherId, cancellationToken);

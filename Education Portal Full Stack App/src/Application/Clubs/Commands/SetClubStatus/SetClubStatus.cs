@@ -15,6 +15,7 @@ namespace EducationPortal.Application.Clubs.Commands.SetClubStatus;
 /// its roster and achievements. Needs the Academic setup module with the Edit right. Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Edit)]
+[Authorize(Module = ModuleCode.Clubs)]
 public record SetClubStatusCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

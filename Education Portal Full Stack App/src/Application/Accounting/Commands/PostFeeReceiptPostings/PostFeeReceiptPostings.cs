@@ -45,7 +45,9 @@ public class PostFeeReceiptPostingsCommandHandler
         var due = await _context.FeeReceiptPostings
             .Include(p => p.Receipt)
             .Where(p => p.Status != FeePostingStatus.Posted)
-            .Where(p => request.PostingIds == null || request.PostingIds.Contains(p.Id))
+            .Where(p => request.PostingIds == null
+                ? p.Attempts < PostingRetryPolicy.MaxAutomaticAttempts
+                : request.PostingIds.Contains(p.Id))
             .OrderBy(p => p.Id)
             .Take(request.Limit)
             .ToListAsync(cancellationToken);

@@ -351,6 +351,9 @@
   <data name="LatitudeInvalid" xml:space="preserve">
     <value>يجب أن يكون خط العرض بين -90 و90.</value>
   </data>
+  <data name="UserDetailsHoldsItems" xml:space="preserve">
+    <value>لا يزال لدى هذا الشخص كتب من المكتبة أو أصول للمدرسة. استرجعها أولاً.</value>
+  </data>
   <data name="UserDetailsIsPrincipal" xml:space="preserve">
     <value>هذا الشخص مدير لحرم. اختر مديرًا آخر لذلك الحرم أولًا.</value>
   </data>
@@ -777,6 +780,12 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>لا يمكن تعطيل حساب التحكم في النظام.</value>
   </data>
+  <data name="AccountWithPostingsNoSubAccount" xml:space="preserve">
+    <value>لا يمكن إضافة حسابات فرعية إلى حساب عليه قيود.</value>
+  </data>
+  <data name="AccountWithBalanceNotDeactivated" xml:space="preserve">
+    <value>لا يمكن إلغاء تنشيط حساب له رصيد.</value>
+  </data>
   <data name="JournalLinesRequired" xml:space="preserve">
     <value>يحتاج القيد إلى سطرين على الأقل.</value>
   </data>
@@ -1012,6 +1021,9 @@
   <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
     <value>لدى الطالب تخصيص نقل مفتوح بالفعل.</value>
   </data>
+  <data name="TransportStudentNotActive" xml:space="preserve">
+    <value>لا يمكن تخصيص مقعد إلا لطالب نشط.</value>
+  </data>
   <data name="TransportStudentNotOnCampus" xml:space="preserve">
     <value>الطالب غير مسجل في هذا الفرع.</value>
   </data>
@@ -1167,6 +1179,27 @@
   </data>
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>يمكن إلغاء الإجازة المعتمدة فقط.</value>
+  </data>
+  <data name="EnquiryFinished" xml:space="preserve">
+    <value>هذا الاستفسار مسجَّل أو مغلق بالفعل ولا يمكن تغييره.</value>
+  </data>
+  <data name="EnquiryStatusBackwards" xml:space="preserve">
+    <value>لا يمكن للاستفسار إلا التقدم إلى الأمام في خطواته.</value>
+  </data>
+  <data name="EnquiryEnrolOnlyByApproval" xml:space="preserve">
+    <value>لا يتم تسجيل الطفل إلا من خلال «الموافقة والتسجيل».</value>
+  </data>
+  <data name="AssessmentResultAlreadyRecorded" xml:space="preserve">
+    <value>تم تسجيل نتيجة لهذا التقييم من قبل.</value>
+  </data>
+  <data name="AssessmentScoreAboveMaximum" xml:space="preserve">
+    <value>لا يمكن أن تزيد الدرجة على {0}.</value>
+  </data>
+  <data name="CampusVisitInPast" xml:space="preserve">
+    <value>اختر وقتًا للزيارة في المستقبل.</value>
+  </data>
+  <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
+    <value>تم حفظ قبول آخر في الوقت نفسه. حاول مرة أخرى.</value>
   </data>
   <data name="FeeConcessionNotStarted" xml:space="preserve">
     <value>لا يمكن إلغاء الخصم إلا بعد أول يوم من سريانه.</value>

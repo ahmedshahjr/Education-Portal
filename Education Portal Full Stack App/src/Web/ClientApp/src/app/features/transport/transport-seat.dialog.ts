@@ -5,7 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { ToastService } from '../../shared/services/toast.service';
-import { AllocateStudentToStopCommand, RouteStopDto, StudentDirectoryItemDto, StudentsClient, TransportClient } from '../../web-api-client';
+import { AllocateStudentToStopCommand, RouteStopDto, StudentDirectoryItemDto, StudentsClient, TransportClient, StudentStatus } from '../../web-api-client';
 
 /** What the seat dialog needs: the route, its stops and the campus whose students it lists. */
 export interface TransportSeatData {
@@ -42,7 +42,7 @@ export class TransportSeatDialog implements OnInit {
   });
 
   ngOnInit(): void {
-    this.studentsClient.getDirectory(undefined, this.data.campusId, undefined, undefined, undefined, undefined, undefined).subscribe({
+    this.studentsClient.getDirectory(undefined, this.data.campusId, StudentStatus.Active, undefined, undefined, undefined, undefined).subscribe({
       next: (students) => this.students.set(students),
       error: (error: unknown) => this.toast.error(error),
     });

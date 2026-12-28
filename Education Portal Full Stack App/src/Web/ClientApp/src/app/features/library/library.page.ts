@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -18,6 +18,7 @@ import {
   CampusesClient,
   IssueLibraryLoanCommand,
   LibraryBookDetailDto,
+  LibraryBorrowerDto,
   LibraryBorrowerType,
   LibraryCatalogDto,
   LibraryClient,
@@ -29,6 +30,7 @@ import {
   ReturnLibraryLoanCommand,
   SettleLibraryFineCommand,
   UpdateLibrarySettingsCommand,
+  WriteOffLibraryCopyCommand,
   WriteOffLibraryLoanCommand,
 } from '../../web-api-client';
 import {
@@ -45,6 +47,7 @@ import {
   borrowerTypeLabel,
   calendarDateText,
   CATEGORY_MAX_LENGTH,
+  ISBN_MAX_LENGTH,
   parseBarcodes,
   SHELF_MAX_LENGTH,
   TITLE_MAX_LENGTH,
@@ -52,6 +55,18 @@ import {
 
 /** The text shown in the history for a loan that is still open. */
 const openLoanLabel = $localize`:@@library.openLoan:On loan`;
+
+/**
+ * Clears a sent form. Resetting through the form directive also clears its submitted state, so the emptied required fields do not
+ * show as errors next to the success message.
+ */
+function resetForm(form: { reset(value: object): void }, directive: FormGroupDirective | undefined, value: object): void {
+  if (directive) {
+    directive.resetForm(value);
+  } else {
+    form.reset(value);
+  }
+}
 
 /**
  * The library (EDP-67): the catalogue of a campus with its copies, the open loans with their overdue days and the fine so far, and
@@ -84,6 +99,8 @@ export class LibraryPage {
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
   readonly catalog = signal<LibraryCatalogDto | null>(null);
+  /** The people the lending form offers: the students or the staff of the chosen campus. */
+  readonly borrowers = signal<readonly LibraryBorrowerDto[]>([]);
   readonly loadError = signal<string | null>(null);
   readonly saving = signal(false);
 
@@ -145,6 +162,7 @@ export class LibraryPage {
   ]);
 
   readonly addForm = this.formBuilder.nonNullable.group({
+    isbn: ['', [Validators.maxLength(ISBN_MAX_LENGTH)]],
     title: ['', [Validators.required, Validators.maxLength(TITLE_MAX_LENGTH)]],
     author: ['', [Validators.required, Validators.maxLength(AUTHOR_MAX_LENGTH)]],
     category: ['', [Validators.required, Validators.maxLength(CATEGORY_MAX_LENGTH)]],
@@ -174,6 +192,15 @@ export class LibraryPage {
     reason: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(REASON_MAX_LENGTH)]],
   });
 
+  /** The form that writes off a copy on the shelf as lost or damaged. A copy on loan is closed with the lost-loan form instead. */
+  readonly copyWriteOffForm = this.formBuilder.nonNullable.group({
+    barcode: ['', [Validators.required, Validators.maxLength(BARCODE_MAX_LENGTH)]],
+    status: [LibraryCopyStatus.Damaged, Validators.required],
+    reason: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(REASON_MAX_LENGTH)]],
+  });
+
+  readonly writeOffStatuses = [LibraryCopyStatus.Damaged, LibraryCopyStatus.Lost];
+  readonly maxIsbn = ISBN_MAX_LENGTH;
   readonly maxBarcode = BARCODE_MAX_LENGTH;
   readonly maxReason = REASON_MAX_LENGTH;
   readonly maxTitle = TITLE_MAX_LENGTH;
@@ -197,6 +224,7 @@ export class LibraryPage {
   constructor() {
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
     this.loadRules();
+    this.issueForm.controls.borrowerType.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.clearBorrowers());
     this.filterForm.valueChanges.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => {
       // A search over the server limit is shown in the field and not sent.
       if (this.filterForm.valid) {
@@ -234,7 +262,32 @@ export class LibraryPage {
 
   selectCampus(id: string): void {
     this.campusId.set(id);
+    this.clearBorrowers();
     this.load();
+  }
+
+  /** Loads the borrowers when the list is opened, so it is only asked for by someone who is lending. */
+  loadBorrowers(): void {
+    const campus = this.campusId();
+    if (campus === null) {
+      return;
+    }
+
+    const type = this.issueForm.controls.borrowerType.value;
+    this.library.getBorrowers(campus, type).subscribe({
+      next: (people) => {
+        // An answer for a campus or borrower type that is no longer chosen is dropped.
+        if (campus === this.campusId() && type === this.issueForm.controls.borrowerType.value) {
+          this.borrowers.set(people);
+        }
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  private clearBorrowers(): void {
+    this.borrowers.set([]);
+    this.issueForm.controls.borrowerId.setValue('');
   }
 
   load(): void {
@@ -286,7 +339,7 @@ export class LibraryPage {
     });
   }
 
-  addBook(): void {
+  addBook(formDirective?: FormGroupDirective): void {
     const campus = this.campusId();
     const barcodes = parseBarcodes(this.addForm.controls.barcodes.value);
     if (campus === null || this.addForm.invalid || barcodes.length === 0) {
@@ -297,11 +350,11 @@ export class LibraryPage {
     const value = this.addForm.getRawValue();
     this.saving.set(true);
     this.library
-      .addBook(new AddLibraryBookCommand({ campusId: campus, title: value.title, author: value.author, category: value.category, shelfLocation: value.shelfLocation || undefined, replacementCost: value.replacementCost, barcodes }))
+      .addBook(new AddLibraryBookCommand({ campusId: campus, isbn: value.isbn.trim() || undefined, title: value.title, author: value.author, category: value.category, shelfLocation: value.shelfLocation || undefined, replacementCost: value.replacementCost, barcodes }))
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.addForm.reset({ title: '', author: '', category: '', shelfLocation: '', replacementCost: 0, barcodes: '' });
+          resetForm(this.addForm, formDirective, { isbn: '', title: '', author: '', category: '', shelfLocation: '', replacementCost: 0, barcodes: '' });
           this.toast.success($localize`:@@library.added:The title and its copies are added.`);
           this.load();
         },
@@ -312,7 +365,7 @@ export class LibraryPage {
       });
   }
 
-  issue(): void {
+  issue(formDirective?: FormGroupDirective): void {
     const campus = this.campusId();
     if (campus === null || this.issueForm.invalid) {
       this.issueForm.markAllAsTouched();
@@ -326,7 +379,7 @@ export class LibraryPage {
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.issueForm.reset({ barcode: '', borrowerId: '', borrowerType: LibraryBorrowerType.Student });
+          resetForm(this.issueForm, formDirective, { barcode: '', borrowerId: '', borrowerType: LibraryBorrowerType.Student });
           this.toast.success($localize`:@@library.issuedLoan:The copy is lent.`);
           this.load();
         },
@@ -337,7 +390,7 @@ export class LibraryPage {
       });
   }
 
-  returnCopy(): void {
+  returnCopy(formDirective?: FormGroupDirective): void {
     const campus = this.campusId();
     if (campus === null || this.returnForm.invalid) {
       this.returnForm.markAllAsTouched();
@@ -348,7 +401,7 @@ export class LibraryPage {
     this.library.returnLoan(new ReturnLibraryLoanCommand({ campusId: campus, barcode: this.returnForm.getRawValue().barcode })).subscribe({
       next: (fine) => {
         this.saving.set(false);
-        this.returnForm.reset({ barcode: '' });
+        resetForm(this.returnForm, formDirective, { barcode: '' });
         this.toast.success(fine > 0 ? $localize`:@@library.returnedFine:The copy is back. A fine of ${fine}:fine: is charged.` : $localize`:@@library.returned:The copy is back.`);
         this.load();
       },
@@ -359,7 +412,7 @@ export class LibraryPage {
     });
   }
 
-  settleFine(): void {
+  settleFine(formDirective?: FormGroupDirective): void {
     const campus = this.campusId();
     if (campus === null || this.settleForm.invalid) {
       this.settleForm.markAllAsTouched();
@@ -370,7 +423,7 @@ export class LibraryPage {
     this.library.settleFine(new SettleLibraryFineCommand({ campusId: campus, barcode: this.settleForm.getRawValue().barcode })).subscribe({
       next: (amount) => {
         this.saving.set(false);
-        this.settleForm.reset({ barcode: '' });
+        resetForm(this.settleForm, formDirective, { barcode: '' });
         this.toast.success($localize`:@@library.fineSettled:The fine of ${amount}:amount: is paid.`);
         this.load();
       },
@@ -381,7 +434,7 @@ export class LibraryPage {
     });
   }
 
-  closeLostLoan(): void {
+  closeLostLoan(formDirective?: FormGroupDirective): void {
     const campus = this.campusId();
     if (campus === null || this.lostForm.invalid) {
       this.lostForm.markAllAsTouched();
@@ -393,8 +446,31 @@ export class LibraryPage {
     this.library.writeOffLoan(new WriteOffLibraryLoanCommand({ campusId: campus, barcode: value.barcode, reason: value.reason })).subscribe({
       next: (charge) => {
         this.saving.set(false);
-        this.lostForm.reset({ barcode: '', reason: '' });
+        resetForm(this.lostForm, formDirective, { barcode: '', reason: '' });
         this.toast.success($localize`:@@library.lostClosed:The copy is written off. A charge of ${charge}:charge: is raised.`);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.toast.error(error);
+      },
+    });
+  }
+
+  writeOffCopy(formDirective?: FormGroupDirective): void {
+    const campus = this.campusId();
+    if (campus === null || this.copyWriteOffForm.invalid) {
+      this.copyWriteOffForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.copyWriteOffForm.getRawValue();
+    this.saving.set(true);
+    this.library.writeOff(new WriteOffLibraryCopyCommand({ campusId: campus, barcode: value.barcode, status: value.status, reason: value.reason })).subscribe({
+      next: () => {
+        this.saving.set(false);
+        resetForm(this.copyWriteOffForm, formDirective, { barcode: '', status: LibraryCopyStatus.Damaged, reason: '' });
+        this.toast.success($localize`:@@library.copyWrittenOff:The copy is written off.`);
         this.load();
       },
       error: (error: unknown) => {
