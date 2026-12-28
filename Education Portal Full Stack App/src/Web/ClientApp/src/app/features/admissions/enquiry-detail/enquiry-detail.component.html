@@ -48,6 +48,12 @@
       }
     </mat-tab>
 
+    <mat-tab label="Documents" i18n-label="@@enquiryDetail.tabDocuments">
+      <ng-template matTabContent>
+        <app-enquiry-documents [enquiryId]="enquiry().id" />
+      </ng-template>
+    </mat-tab>
+
     <mat-tab label="Follow-ups" i18n-label="@@enquiryDetail.tabFollowUps">
       <ul class="mm-enq-detail__list" aria-label="Follow-up timeline" i18n-aria-label="@@enquiryDetail.followUpsLabel">
         @for (item of followUps(); track $index) {

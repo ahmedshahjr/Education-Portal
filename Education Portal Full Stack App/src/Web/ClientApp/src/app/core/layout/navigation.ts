@@ -58,6 +58,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
   section('admissions-students', $localize`:@@nav.area.admissionsStudents:Admissions & Students`, [
       group('admissions-group', $localize`:@@nav.group.admissions:Admissions`, 'door-open', [
         { id: 'admissions', label: $localize`:@@nav.admissions:Admissions`, icon: 'user-plus', route: '/admissions', access: 'school-user', module: MODULE_CODES.admissions, right: AccessRight.View },
+        { id: 'admission-documents', label: $localize`:@@nav.admissionDocuments:Admission documents`, icon: 'file-stack', route: '/admission-documents', access: 'school-user', module: MODULE_CODES.admissions, right: AccessRight.View },
         { id: 'student-admissions', label: $localize`:@@nav.studentAdmissions:Admit a student`, icon: 'user-round-plus', route: '/student-admissions', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.Create },
       ]),
       group('students-group', $localize`:@@nav.group.students:Students`, 'graduation-cap', [
