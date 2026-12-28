@@ -2,6 +2,7 @@ using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 
@@ -52,6 +53,7 @@ public class AddEnquiryFollowUpCommandHandler
         var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
         await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, DataLockSection.AdmissionsEnquiries, DataLockRules.Today(_timeProvider), cancellationToken);
 
         var followUp = EnquiryFollowUp.Create(enquiry, request.Kind, request.Note, request.OccurredAt ?? _timeProvider.GetUtcNow(), request.ScheduledFor);
         _context.EnquiryFollowUps.Add(followUp);
