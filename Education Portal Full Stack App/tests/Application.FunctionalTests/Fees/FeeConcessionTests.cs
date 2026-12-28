@@ -44,7 +44,9 @@ public class FeeConcessionTests : TestBase
         var revoked = (await ListAsync()).Single(c => c.Id == proposer);
         revoked.Status.ShouldBe(FeeConcessionStatus.Revoked);
         revoked.ValidTo.ShouldBe(new DateOnly(2026, 12, 30));
-        revoked.DecisionBy.ShouldNotBeNullOrEmpty();
+        // The history names accounts by user name, never by account id (EDP-40).
+        revoked.DecisionBy.ShouldBe("principal@concession-flow.localhost");
+        revoked.ProposedBy.ShouldContain("@");
     }
 
     [Test]
