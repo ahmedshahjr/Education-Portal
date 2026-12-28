@@ -9,7 +9,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EducationPortal.Web.Controllers;
 
-/// <summary>Financial statements and account ledgers built from posted journal lines (Accounting module, EDP-47).</summary>
+/// <summary>
+/// Financial statements and account ledgers built from posted journal lines (Accounting module, EDP-47). The period is read as
+/// ISO date-times, which the generated client sends, and the calendar day of each is used.
+/// </summary>
 [Route("api/FinancialStatements")]
 [Microsoft.AspNetCore.Authorization.Authorize]
 public class FinancialStatementsController(
@@ -27,11 +30,11 @@ public class FinancialStatementsController(
         Guid? schoolId,
         Guid? campusId,
         FinancialStatementKind kind,
-        DateOnly from,
-        DateOnly to,
+        DateTime from,
+        DateTime to,
         CancellationToken cancellationToken)
     {
-        var query = new GetFinancialStatementQuery { SchoolId = schoolId, CampusId = campusId, Kind = kind, From = from, To = to };
+        var query = new GetFinancialStatementQuery { SchoolId = schoolId, CampusId = campusId, Kind = kind, From = DateOnly.FromDateTime(from), To = DateOnly.FromDateTime(to) };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getStatement.Handle(query, cancellationToken));
     }
@@ -44,11 +47,11 @@ public class FinancialStatementsController(
         Guid? schoolId,
         Guid? campusId,
         FinancialStatementKind kind,
-        DateOnly from,
-        DateOnly to,
+        DateTime from,
+        DateTime to,
         CancellationToken cancellationToken)
     {
-        var query = new ExportFinancialStatementCsvQuery { SchoolId = schoolId, CampusId = campusId, Kind = kind, From = from, To = to };
+        var query = new ExportFinancialStatementCsvQuery { SchoolId = schoolId, CampusId = campusId, Kind = kind, From = DateOnly.FromDateTime(from), To = DateOnly.FromDateTime(to) };
         await rules.CheckAsync(query, cancellationToken);
         var csv = await exportStatement.Handle(query, cancellationToken);
         var bytes = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetBytes(csv);
@@ -63,11 +66,11 @@ public class FinancialStatementsController(
         Guid? schoolId,
         Guid? campusId,
         FinancialStatementKind kind,
-        DateOnly from,
-        DateOnly to,
+        DateTime from,
+        DateTime to,
         CancellationToken cancellationToken)
     {
-        var query = new ExportFinancialStatementPdfQuery { SchoolId = schoolId, CampusId = campusId, Kind = kind, From = from, To = to };
+        var query = new ExportFinancialStatementPdfQuery { SchoolId = schoolId, CampusId = campusId, Kind = kind, From = DateOnly.FromDateTime(from), To = DateOnly.FromDateTime(to) };
         await rules.CheckAsync(query, cancellationToken);
         var bytes = await exportPdf.Handle(query, cancellationToken);
         return File(bytes, "application/pdf", $"{kind}-{from:yyyyMMdd}-{to:yyyyMMdd}.pdf");
@@ -81,11 +84,11 @@ public class FinancialStatementsController(
         Guid? schoolId,
         Guid? campusId,
         FinancialStatementKind kind,
-        DateOnly from,
-        DateOnly to,
+        DateTime from,
+        DateTime to,
         CancellationToken cancellationToken)
     {
-        var query = new ExportFinancialStatementExcelQuery { SchoolId = schoolId, CampusId = campusId, Kind = kind, From = from, To = to };
+        var query = new ExportFinancialStatementExcelQuery { SchoolId = schoolId, CampusId = campusId, Kind = kind, From = DateOnly.FromDateTime(from), To = DateOnly.FromDateTime(to) };
         await rules.CheckAsync(query, cancellationToken);
         var bytes = await exportExcel.Handle(query, cancellationToken);
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"{kind}-{from:yyyyMMdd}-{to:yyyyMMdd}.xlsx");
@@ -98,11 +101,11 @@ public class FinancialStatementsController(
         Guid? schoolId,
         Guid id,
         Guid? campusId,
-        DateOnly from,
-        DateOnly to,
+        DateTime from,
+        DateTime to,
         CancellationToken cancellationToken)
     {
-        var query = new GetAccountLedgerQuery { SchoolId = schoolId, AccountId = id, CampusId = campusId, From = from, To = to };
+        var query = new GetAccountLedgerQuery { SchoolId = schoolId, AccountId = id, CampusId = campusId, From = DateOnly.FromDateTime(from), To = DateOnly.FromDateTime(to) };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getLedger.Handle(query, cancellationToken));
     }

@@ -159,6 +159,7 @@ public class TransportTests : TestBase
         var assigned = await CreateAsync(adminOne, "/api/Transport/vehicles", Vehicle("ASG-0002", campus, seats: 30));
         var route = await CreateAsync(adminOne, "/api/Transport/routes", new { campusId = campus, name = "East loop" });
         (await adminOne.PutAsync($"/api/Transport/routes/{route}/vehicle", new { vehicleId = assigned })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await ReadJsonAsync(adminOne, $"/api/Transport/routes/{route}")).GetProperty("vehicleId").GetGuid().ShouldBe(assigned);
 
         // Another school cannot delete it.
         (await adminTwo.DeleteAsync($"/api/Transport/vehicles/{spare}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);

@@ -60,8 +60,13 @@ describe('FeeCounterPage (integration)', () => {
     const page = fixture.componentInstance;
     page.form.patchValue({ invoiceId: 'a', amount: 700, receivedOn: new Date(2026, 3, 10) });
     page.collect();
+    fixture.detectChanges();
 
     http.expectNone((r) => r.method === 'POST');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('more than the balance');
+    });
   });
 
   it('sends a valid payment once and shows the receipt number', async () => {

@@ -1,0 +1,181 @@
+/* The layout shared by the sign-in, forgot password and reset password pages. */
+.mm-auth-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.mm-auth-shell {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background-color: var(--mm-bg-surface);
+}
+
+.mm-auth-aside {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--mm-auth-aside-bg);
+  color: var(--mm-auth-aside-text);
+  padding: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mm-auth-aside__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 460px;
+  width: 100%;
+}
+
+.mm-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.mm-auth-logo {
+  max-height: 64px;
+  max-width: 240px;
+  object-fit: contain;
+}
+
+.mm-auth-hero {
+  margin: 0;
+  font-size: 2.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.mm-auth-copy {
+  margin: 0;
+  font-size: var(--mm-text-base);
+  line-height: 1.65;
+  opacity: 0.85;
+}
+
+.mm-auth-decor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mm-auth-decor__ring {
+  position: absolute;
+  top: -33%;
+  inset-inline-start: -14%;
+  width: 700px;
+  height: 700px;
+  border-radius: 50%;
+  border: 120px solid rgba(255, 255, 255, 0.045);
+}
+
+.mm-auth-decor__mark {
+  position: absolute;
+  bottom: -16px;
+  inset-inline-end: 24px;
+  width: 280px;
+  height: 228px;
+  color: var(--mm-auth-aside-text);
+  opacity: 0.08;
+}
+
+.mm-auth-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 28px;
+  background-color: var(--mm-bg-surface);
+}
+
+.mm-auth-language {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+}
+
+.mm-auth-panel {
+  width: 100%;
+  max-width: 420px;
+}
+
+.mm-auth-mark {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.mm-auth-mark__logo {
+  max-height: 36px;
+  max-width: 140px;
+  object-fit: contain;
+}
+
+.mm-auth-title {
+  margin: 0 0 6px;
+  font-size: var(--mm-text-2xl);
+  font-weight: 700;
+  color: var(--mm-text-primary);
+}
+
+.mm-auth-sub {
+  margin: 0 0 28px;
+  font-size: var(--mm-text-sm);
+  color: var(--mm-text-muted);
+}
+
+.mm-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mm-auth-error {
+  margin: 0;
+  font-size: var(--mm-text-sm);
+  color: var(--mm-error);
+}
+
+.mm-auth-submit,
+.mm-auth-register {
+  height: 40px;
+  border-radius: var(--mm-radius-pill);
+  font-weight: 600;
+}
+
+.mm-auth-submit {
+  margin-top: 8px;
+}
+
+.mm-auth-register {
+  border-color: var(--mm-border-pill);
+  color: var(--mm-text-primary);
+}
+
+@media (max-width: 900px) {
+  .mm-auth-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .mm-auth-aside {
+    padding: 32px 24px;
+  }
+}
+
+/* A page with no aside, such as forgot password, centres its one panel. */
+.mm-auth-shell--single {
+  min-height: 100vh;
+  grid-template-columns: 1fr;
+}

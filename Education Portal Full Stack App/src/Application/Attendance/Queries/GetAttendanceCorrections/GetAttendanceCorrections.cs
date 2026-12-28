@@ -1,4 +1,4 @@
-using EducationPortal.Application.Academics.Common;
+using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -45,21 +45,15 @@ public record GetAttendanceCorrectionsQuery
 
 public class GetAttendanceCorrectionsQueryHandler
 {
-    private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
-    private readonly IIdentityService _identityService;
-    private readonly IUser _user;
+    private readonly AttendanceSectionScope _scope;
 
     public GetAttendanceCorrectionsQueryHandler(
         IApplicationDbContext context,
-        ICampusAccess campusAccess,
-        IIdentityService identityService,
-        IUser user)
+        AttendanceSectionScope scope)
     {
-        _campusAccess = campusAccess;
         _context = context;
-        _identityService = identityService;
-        _user = user;
+        _scope = scope;
     }
 
     public async Task<IReadOnlyList<AttendanceCorrectionDto>> Handle(GetAttendanceCorrectionsQuery request, CancellationToken cancellationToken)
@@ -76,15 +70,14 @@ public class GetAttendanceCorrectionsQueryHandler
         var changedById = request.ChangedById is { } changerPublicId
             ? await _context.UserDetails.ResolveIdAsync(changerPublicId, cancellationToken)
             : (int?)null;
-        var allowedCampuses = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Attendance, AccessRight.View, cancellationToken);
-        var allowedIds = allowedCampuses?.ToList();
+        var visible = await _scope.VisibleSectionIdsAsync(cancellationToken);
 
         var audits = from audit in _context.AttendanceCorrectionAudits.AsNoTracking()
                      join register in _context.AttendanceRegisters.AsNoTracking() on audit.RegisterId equals register.Id
                      join section in _context.Sections.AsNoTracking() on register.SectionId equals section.Id
                      join campus in _context.Campuses.AsNoTracking() on audit.CampusId equals campus.Id
                      join student in _context.UserDetails.AsNoTracking() on audit.StudentUserDetailsId equals student.Id
-                     where (allowedIds == null || allowedIds.Contains(audit.CampusId))
+                     where visible.Contains(register.SectionId ?? 0)
                          && (campusId == null || audit.CampusId == campusId)
                          && (sectionId == null || register.SectionId == sectionId)
                          && (studentId == null || audit.StudentUserDetailsId == studentId)
@@ -93,12 +86,6 @@ public class GetAttendanceCorrectionsQueryHandler
                          && (request.To == null || register.Date <= request.To)
                      select new { audit, register.Date, section, campus, student };
 
-        if (!CourseOwnership.IsAdministrator(_user))
-        {
-            // A teacher sees only the corrections of the sections they are assigned to. A user without a person record sees none.
-            var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty) ?? -1;
-            audits = audits.Where(a => _context.TeacherSectionAssignments.Any(t => t.SectionId == a.section.Id && t.TeacherUserDetailsId == personId));
-        }
 
         var rows = await audits
             .OrderByDescending(a => a.audit.ChangedAt)

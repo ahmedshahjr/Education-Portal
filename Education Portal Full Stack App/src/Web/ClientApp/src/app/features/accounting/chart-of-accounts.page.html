@@ -120,6 +120,7 @@
           </td>
           <td>
             <button mat-button type="button" (click)="showDetails(account)" i18n="@@accounting.details">Details</button>
+            <button mat-button type="button" (click)="showDetails(account)" i18n="@@accounting.edit">Edit</button>
             <button mat-button type="button" (click)="addChild(account)" i18n="@@accounting.addChild">Add child</button>
             <a mat-button [routerLink]="['/financial-reports']" [queryParams]="{ account: account.id }" i18n="@@accounting.viewLedger">View ledger</a>
             <button
@@ -178,6 +179,7 @@
       <dd>{{ formatBalance(account.balance) }}</dd>
     </dl>
     <p class="chart-page__hint" i18n="@@accounting.detail.balanceNote">The balance is debits minus credits over the posted vouchers you can view.</p>
+    <app-account-rename-form [account]="account" (renamed)="applyRename(account, $event)" />
     <div class="chart-page__detail-actions">
       <a mat-stroked-button [routerLink]="['/financial-reports']" [queryParams]="{ account: account.id }" i18n="@@accounting.viewLedger">View ledger</a>
       <button mat-button type="button" (click)="closeDetails()" i18n="@@accounting.closeDetails">Close</button>

@@ -19,5 +19,8 @@ public class AssetCustodyLogConfiguration : IEntityTypeConfiguration<AssetCustod
         // The exit gate reads the open periods of one person: index by holder and open return date.
         builder.HasIndex(l => new { l.SchoolId, l.UserDetailsId, l.ReturnedOn });
         builder.HasIndex(l => new { l.InventoryUnitId, l.ReturnedOn });
+
+        // One custodian at a time, also when two requests issue the same asset at once (EDP-68).
+        builder.HasIndex(l => l.InventoryUnitId).IsUnique().HasFilter("\"ReturnedOn\" IS NULL");
     }
 }

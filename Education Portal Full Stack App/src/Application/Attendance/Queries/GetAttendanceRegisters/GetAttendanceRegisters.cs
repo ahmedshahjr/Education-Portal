@@ -1,4 +1,3 @@
-using EducationPortal.Application.Academics.Common;
 using EducationPortal.Application.Attendance.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
@@ -28,21 +27,15 @@ public record GetAttendanceRegistersQuery
 
 public class GetAttendanceRegistersQueryHandler
 {
-    private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
-    private readonly IIdentityService _identityService;
-    private readonly IUser _user;
+    private readonly AttendanceSectionScope _scope;
 
     public GetAttendanceRegistersQueryHandler(
         IApplicationDbContext context,
-        ICampusAccess campusAccess,
-        IIdentityService identityService,
-        IUser user)
+        AttendanceSectionScope scope)
     {
-        _campusAccess = campusAccess;
         _context = context;
-        _identityService = identityService;
-        _user = user;
+        _scope = scope;
     }
 
     public async Task<IReadOnlyList<AttendanceRegisterSummaryDto>> Handle(GetAttendanceRegistersQuery request, CancellationToken cancellationToken)
@@ -50,22 +43,15 @@ public class GetAttendanceRegistersQueryHandler
         var sectionId = request.SectionId is { } publicId
             ? await _context.Sections.ResolveIdAsync(publicId, cancellationToken)
             : (int?)null;
-        var allowedCampuses = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Attendance, AccessRight.View, cancellationToken);
-        var allowedIds = allowedCampuses?.ToList();
+        var visible = await _scope.VisibleSectionIdsAsync(cancellationToken);
 
         var registers = _context.AttendanceRegisters.AsNoTracking()
-            .Where(r => (allowedIds == null || allowedIds.Contains(r.CampusId))
+            .Where(r => visible.Contains(r.SectionId ?? 0)
                 && (sectionId == null || r.SectionId == sectionId)
                 && (request.From == null || r.Date >= request.From)
                 && (request.To == null || r.Date <= request.To)
                 && (request.Locked == null || r.IsLocked == request.Locked));
 
-        if (!CourseOwnership.IsAdministrator(_user))
-        {
-            // A teacher sees only the registers of the sections they are assigned to. A user without a person record sees none.
-            var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty) ?? -1;
-            registers = registers.Where(r => _context.TeacherSectionAssignments.Any(a => a.SectionId == r.SectionId && a.TeacherUserDetailsId == personId));
-        }
 
         var rows = await (
             from register in registers

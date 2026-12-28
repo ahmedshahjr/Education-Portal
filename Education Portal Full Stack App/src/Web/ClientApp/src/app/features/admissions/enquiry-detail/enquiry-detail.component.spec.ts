@@ -58,6 +58,7 @@ const setup = async () => {
   await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/follow-ups`, [followUp]);
   await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/visits`, []);
   await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/assessments`, [assessment]);
+  await answer(http, (r) => r.method === 'GET' && r.url.startsWith('/api/Admissions/officers'), [{ id: 'staff-1', name: 'Hina Ali' }]);
   // The Overview tab opens first, so the follow-ups are read from their own tab.
   const followUpsTab = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('[role="tab"]')).find((t) => t.textContent?.includes('Follow-ups'));
   followUpsTab?.click();
@@ -80,14 +81,18 @@ describe('EnquiryDetailComponent', () => {
   it('adds a follow-up and then reloads the timeline', async () => {
     const { fixture, http } = await setup();
     const component = fixture.componentInstance as unknown as {
-      followUpForm: { setValue: (v: { kind: FollowUpKind; note: string }) => void };
+      followUpForm: { setValue: (v: { kind: FollowUpKind; note: string; scheduledFor: string }) => void };
       addFollowUp: () => void;
     };
-    component.followUpForm.setValue({ kind: FollowUpKind.Email, note: 'Sent the prospectus' });
+    component.followUpForm.setValue({ kind: FollowUpKind.Email, note: 'Sent the prospectus', scheduledFor: '2027-01-05T10:00' });
     component.addFollowUp();
 
     const post = http.expectOne((r) => r.method === 'POST' && r.url === `${ENQUIRY}/follow-ups`);
-    expect(JSON.parse(post.request.body as string)).toMatchObject({ kind: FollowUpKind.Email, note: 'Sent the prospectus' });
+    expect(JSON.parse(post.request.body as string)).toMatchObject({
+      kind: FollowUpKind.Email,
+      note: 'Sent the prospectus',
+      scheduledFor: new Date('2027-01-05T10:00').toISOString(),
+    });
     post.flush(null);
 
     await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/follow-ups`, [followUp]);
@@ -96,8 +101,7 @@ describe('EnquiryDetailComponent', () => {
   it('saves the staff member the enquiry is given to, and tells the page to reload', async () => {
     const { fixture, http } = await setup();
     const changed = vi.fn();
-    fixture.componentRef.setInput('staff', [{ id: 'staff-1', firstName: 'Hina', lastName: 'Ali' }]);
-    fixture.componentInstance.officerChanged.subscribe(changed);
+    fixture.componentInstance.changed.subscribe(changed);
     const component = fixture.componentInstance as unknown as {
       officerForm: { setValue: (v: { officerId: string }) => void };
       assignOfficer: () => void;
@@ -123,5 +127,23 @@ describe('EnquiryDetailComponent', () => {
 
     expect(component.errors()).toHaveLength(1);
     expect(http.match((r) => r.method === 'POST')).toHaveLength(0);
+  });
+
+  it('offers only the steps ahead and moves the enquiry on', async () => {
+    const { fixture, http, element } = await setup();
+    const overview = Array.from<HTMLElement>(element.querySelectorAll('[role="tab"]')).find((t) => t.textContent?.includes('Overview'));
+    overview?.click();
+    let applied: HTMLButtonElement | undefined;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      applied = Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Mark as applied');
+      expect(applied).toBeDefined();
+    });
+    expect(element.textContent).not.toContain('Mark as contacted');
+
+    applied?.click();
+
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${ENQUIRY}/status`);
+    expect(JSON.parse(put.request.body as string)).toMatchObject({ enquiryId: 'e-1', status: EnquiryStatus.Applied });
   });
 });

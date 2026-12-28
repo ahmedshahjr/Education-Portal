@@ -74,9 +74,6 @@ public class CommitStudentImportCommandHandler
         _siblings = siblings;
     }
 
-    /// <summary>A new household code for siblings of one file: "IMP-" and twelve random hex digits, unique in practice.</summary>
-    private static string NewHouseholdCode() => "IMP-" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
-
     public async Task<StudentImportCommitDto> Handle(CommitStudentImportCommand request, CancellationToken cancellationToken)
     {
         var schoolId = _tenant.SchoolId;
@@ -158,7 +155,7 @@ public class CommitStudentImportCommandHandler
             // saved first so that each student can point at its id (EDP-31). A phone with one new student gets none.
             foreach (var siblings in unmatched.GroupBy(u => u.GuardianPhone).Where(g => g.Count() >= 2))
             {
-                var household = Household.Create(schoolId, NewHouseholdCode());
+                var household = Household.Create(schoolId, HouseholdCodes.New("IMP"));
                 _context.Households.Add(household);
                 await _context.SaveChangesAsync(token);
 

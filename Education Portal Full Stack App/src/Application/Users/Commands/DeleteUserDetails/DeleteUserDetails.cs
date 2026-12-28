@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentStatusChanges.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using FluentValidation.Results;
@@ -57,6 +58,13 @@ public class DeleteUserDetailsCommandHandler
         if (isPrincipalOfACampus)
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(DeleteUserDetailsCommand.Id), ValidationMessages.UserDetailsIsPrincipal)]);
+        }
+
+        // Library books and school assets must come back first, or nothing would be left to chase them (EDP-20).
+        var held = await StudentLeavingBlockers.ReadAsync(_context, person.Id, cancellationToken);
+        if (held.OpenLibraryLoans > 0 || held.HeldAssets > 0)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(DeleteUserDetailsCommand.Id), ValidationMessages.UserDetailsHoldsItems)]);
         }
 
         person.Delete(_timeProvider.GetUtcNow(), _user.Id);

@@ -1,0 +1,12 @@
+<form class="account-rename" (submit)="$event.preventDefault(); save()">
+  <mat-form-field>
+    <mat-label i18n="@@accounting.rename.field">New name</mat-label>
+    <input matInput [formControl]="name" [attr.maxlength]="nameMaxLength" />
+    @if (name.invalid) {
+    <mat-error i18n="@@accounting.error.nameRequired">Enter a name.</mat-error>
+    }
+  </mat-form-field>
+  <button mat-stroked-button type="submit" [disabled]="saving() || name.invalid" i18n="@@accounting.rename.save">
+    Rename
+  </button>
+</form>

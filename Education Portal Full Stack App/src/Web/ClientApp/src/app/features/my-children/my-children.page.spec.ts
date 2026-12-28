@@ -778,4 +778,19 @@ describe('MyChildrenPage receipts', () => {
     });
     expect(http.match((request) => request.url.endsWith('/attendance'))).toHaveLength(0);
   });
+
+  it("shows the child's route, stop and pickup time on the transport tab when the module is on", async () => {
+    const { fixture, http, element } = setup([ModuleCode.Students, ModuleCode.Transport]);
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/transport')).flush(
+      json([{ routeName: 'North line', stopName: 'Model Town', pickupTime: '07:30:00', plateNumber: 'ABC-1' }]),
+    );
+
+    await waitForText(fixture, element, 'North line');
+    expect(element.textContent).toContain('Model Town');
+    expect(element.textContent).toContain('07:30');
+    expect(element.textContent).toContain('ABC-1');
+  });
 });

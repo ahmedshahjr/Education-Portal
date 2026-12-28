@@ -59,7 +59,7 @@ public class RequestPasswordResetCommandHandler
 
     public async Task Handle(RequestPasswordResetCommand request, CancellationToken cancellationToken)
     {
-        var account = await _identityService.FindPasswordResetAccountAsync(_tenant.SchoolId, request.Identifier.Trim());
+        var account = await _identityService.FindPasswordResetAccountAsync(_tenant.SchoolId, _tenant.IsMaster, request.Identifier.Trim());
 
         await _auditLog.WriteAsync(
             SecurityAuditEventType.PasswordResetRequested,

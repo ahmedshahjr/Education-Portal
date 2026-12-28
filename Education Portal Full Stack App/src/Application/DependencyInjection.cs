@@ -10,6 +10,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<EducationPortal.Application.Common.Interfaces.IModuleAccess, EducationPortal.Application.Modules.Common.ModuleAccess>();
         builder.Services.AddScoped<EducationPortal.Application.Common.Interfaces.IRoleRights, EducationPortal.Application.SchoolRoles.Common.RoleRights>();
         builder.Services.AddScoped<EducationPortal.Application.Common.Security.IRequestAuthorizer, EducationPortal.Application.Common.Security.RequestAuthorizer>();
+        builder.Services.AddScoped<EducationPortal.Application.Common.Security.IFamilyAccountRule, EducationPortal.Application.Common.Security.FamilyAccountRule>();
+        builder.Services.AddScoped<EducationPortal.Application.Exams.Common.IMarkSheetReaders, EducationPortal.Application.Exams.Common.MarkSheetReaders>();
         builder.Services.AddScoped<EducationPortal.Application.Common.Security.IRequestRules, EducationPortal.Application.Common.Security.RequestRules>();
         builder.Services.AddScoped<EducationPortal.Application.Common.Interfaces.ICampusAccess, EducationPortal.Application.Campuses.Common.CampusAccess>();
         builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPaymentProvider, EducationPortal.Application.Invoices.Common.ManualPaymentProvider>();
@@ -24,6 +26,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<EducationPortal.Application.Subscriptions.Lifecycle.SubscriptionLifecycle>();
         builder.Services.AddScoped<EducationPortal.Application.Communication.Common.AudienceRecipients>();
         builder.Services.AddScoped<EducationPortal.Application.Households.Common.SiblingHouseholdFinder>();
+        builder.Services.AddScoped<EducationPortal.Application.Households.Common.AdmissionHouseholdPlacer>();
+        builder.Services.AddScoped<EducationPortal.Application.Attendance.Common.AttendanceSectionScope>();
 
 
         // Every use case is a plain service named ...Handler (ADR-025). Each is registered here so a controller can inject it.
