@@ -67,10 +67,6 @@ public sealed class FeePostingJob : IJob
         var charts = services.GetRequiredService<SeedMissingChartsCommandHandler>();
         await charts.Handle(new SeedMissingChartsCommand(), cancellationToken);
 
-        // Postings need the accounts, so a school without a chart gets the standard one first (EDP-44).
-        var charts = services.GetRequiredService<SeedMissingChartsCommandHandler>();
-        await charts.Handle(new SeedMissingChartsCommand(), cancellationToken);
-
         var handler = services.GetRequiredService<PostFeePostingsCommandHandler>();
         var result = await handler.Handle(new PostFeePostingsCommand { Now = now }, cancellationToken);
 
