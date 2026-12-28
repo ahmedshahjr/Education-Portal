@@ -1219,4 +1219,7 @@
   <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
     <value>اسی وقت ایک اور داخلہ محفوظ ہوا۔ دوبارہ کوشش کریں۔</value>
   </data>
+  <data name="FeeConcessionNotStarted" xml:space="preserve">
+    <value>رعایت صرف اس کے نافذ ہونے کے پہلے دن کے بعد ہی منسوخ کی جا سکتی ہے۔</value>
+  </data>
 </root>

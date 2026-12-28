@@ -95,7 +95,7 @@ public class GetFeeInvoiceDetailQueryHandler
             .OrderBy(r => r.ReceivedOn).ThenBy(r => r.Number)
             .Select(r => new FeeInvoiceDetailReceipt(r.PublicId, r.Number, r.Amount, r.Method, r.ReceivedOn, r.Reference, r.CollectedBy))
             .ToListAsync(cancellationToken);
-        var names = await CollectorNames.ResolveAsync(_identity, receipts.Select(r => r.CollectedBy));
+        var names = await AccountNames.ResolveAsync(_identity, receipts.Select(r => r.CollectedBy));
         receipts = receipts.Select(r => r with { CollectedBy = names[r.CollectedBy] }).ToList();
 
         return new FeeInvoiceDetailDto(
