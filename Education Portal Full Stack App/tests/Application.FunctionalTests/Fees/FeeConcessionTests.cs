@@ -44,7 +44,9 @@ public class FeeConcessionTests : TestBase
         var revoked = (await ListAsync()).Single(c => c.Id == proposer);
         revoked.Status.ShouldBe(FeeConcessionStatus.Revoked);
         revoked.ValidTo.ShouldBe(new DateOnly(2026, 12, 30));
-        revoked.DecisionBy.ShouldNotBeNullOrEmpty();
+        // The history names accounts by user name, never by account id (EDP-40).
+        revoked.DecisionBy.ShouldBe("principal@concession-flow.localhost");
+        revoked.ProposedBy.ShouldContain("@");
     }
 
     [Test]
@@ -57,6 +59,22 @@ public class FeeConcessionTests : TestBase
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(
             new RevokeFeeConcessionCommand { ConcessionId = concession, EffectiveDate = new DateOnly(2026, 12, 31), Reason = "Too early" }));
         (await ListAsync()).Single(c => c.Id == concession).Status.ShouldBe(FeeConcessionStatus.Pending);
+    }
+
+    // ProposeAsync makes a concession that starts on 2026-04-01: a revocation on or before that day is a 400, not a 500.
+    [TestCase("2026-04-01")]
+    [TestCase("2026-03-01")]
+    public async Task ShouldRefuseRevokingOnOrBeforeTheFirstValidDay(string effectiveDate)
+    {
+        var (school, campus, student) = await SetUpSchoolWithStudentAsync("Concession Early", "concession-early.localhost");
+        var concession = await ProposeAsync(campus, student);
+        await TestApp.RunAsUserAsync(school.Id, "principal@concession-early.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = concession, Decision = FeeConcessionDecision.Approve, Reason = "Merit list" });
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(
+            new RevokeFeeConcessionCommand { ConcessionId = concession, EffectiveDate = DateOnly.Parse(effectiveDate, System.Globalization.CultureInfo.InvariantCulture), Reason = "Too early" }));
+
+        (await ListAsync()).Single(c => c.Id == concession).Status.ShouldBe(FeeConcessionStatus.Approved);
     }
 
     [Test]

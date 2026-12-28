@@ -4198,6 +4198,7 @@
     "markSheets.colTeacher": "استاد",
     "markSheets.colSubmittedBy": "بھیجنے والا",
     "markSheets.administrator": "ایڈمنسٹریٹر",
-    "markSheets.openSheet": "{$INTERPOLATION} کی مارک شیٹ کھولیں"
+    "markSheets.openSheet": "{$INTERPOLATION} کی مارک شیٹ کھولیں",
+    "fees.concession.notStarted": "رعایت صرف اس کے نافذ ہونے کے پہلے دن کے بعد ہی منسوخ کی جا سکتی ہے۔"
   }
 }

@@ -4198,6 +4198,7 @@
     "markSheets.colTeacher": "المعلم",
     "markSheets.colSubmittedBy": "أرسله",
     "markSheets.administrator": "مدير النظام",
-    "markSheets.openSheet": "فتح كشف درجات {$INTERPOLATION}"
+    "markSheets.openSheet": "فتح كشف درجات {$INTERPOLATION}",
+    "fees.concession.notStarted": "لا يمكن إلغاء الخصم إلا بعد أول يوم من سريانه."
   }
 }

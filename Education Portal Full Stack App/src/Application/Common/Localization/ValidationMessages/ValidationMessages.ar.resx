@@ -1216,4 +1216,7 @@
   <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
     <value>تم حفظ قبول آخر في الوقت نفسه. حاول مرة أخرى.</value>
   </data>
+  <data name="FeeConcessionNotStarted" xml:space="preserve">
+    <value>لا يمكن إلغاء الخصم إلا بعد أول يوم من سريانه.</value>
+  </data>
 </root>

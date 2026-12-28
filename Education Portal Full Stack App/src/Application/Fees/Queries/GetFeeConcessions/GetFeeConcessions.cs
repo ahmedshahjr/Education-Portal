@@ -29,10 +29,13 @@ public class GetFeeConcessionsQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
 
-    public GetFeeConcessionsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    private readonly IIdentityService _identity;
+
+    public GetFeeConcessionsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identity)
     {
         _context = context;
         _campusAccess = campusAccess;
+        _identity = identity;
     }
 
     public async Task<IReadOnlyList<FeeConcessionDto>> Handle(GetFeeConcessionsQuery request, CancellationToken cancellationToken)
@@ -101,6 +104,8 @@ public class GetFeeConcessionsQueryHandler
             .ToListAsync(cancellationToken);
         var headsByConcession = heads.GroupBy(h => h.FeeConcessionId).ToDictionary(g => g.Key, g => g.OrderBy(h => h.Code).ToList());
 
+        var names = await AccountNames.ResolveAsync(_identity, rows.SelectMany(r => new[] { r.ProposedBy, r.DecisionBy }).OfType<string>());
+
         return rows.Select(r =>
         {
             var named = headsByConcession.TryGetValue(r.Key, out var list) ? list : [];
@@ -116,8 +121,8 @@ public class GetFeeConcessionsQueryHandler
                 r.ValidFrom,
                 r.ValidTo,
                 r.Reason,
-                r.ProposedBy,
-                r.DecisionBy,
+                names[r.ProposedBy],
+                r.DecisionBy is { } decider ? names[decider] : null,
                 r.DecisionReason,
                 named.Select(h => h.PublicId).ToList(),
                 named.Select(h => h.Code).ToList());

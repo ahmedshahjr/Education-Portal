@@ -1636,6 +1636,7 @@
     "fees.concession.discount.amount": "Amount",
     "fees.concession.approved": "The concession is approved.",
     "fees.concession.rejected": "The concession is rejected.",
+    "fees.concession.notStarted": "A concession can be revoked only after its first valid day.",
     "fees.concession.revokedDone": "The concession is revoked from today.",
     "fees.concession.proposed": "The concession is proposed and waits for approval.",
     "fees.counter.method.cash": "Cash",
