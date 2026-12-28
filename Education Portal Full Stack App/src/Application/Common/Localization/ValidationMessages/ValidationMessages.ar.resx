@@ -1270,12 +1270,4 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>لا يمكن أن يكون وقت الانصراف قبل وقت الحضور.</value>
   </data>
-  <data name="BankFileMissingIban" xml:space="preserve">
-    <value>لا يوجد لدى أحد الموظفين في هذه المسيرة رقم IBAN، لذا لا يمكن إنشاء ملف البنك.</value>
-  </data>
-  <data name="BankFileRunNotApproved" xml:space="preserve">
-    <value>لا يمكن تصدير سوى مسيرة رواتب معتمدة إلى ملف البنك.</value>
-  <data name="FeeConcessionNotStarted" xml:space="preserve">
-    <value>لا يمكن إلغاء الخصم إلا بعد أول يوم من سريانه.</value>
-  </data>
 </root>

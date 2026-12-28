@@ -1271,14 +1271,4 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>The check-out cannot be before the check-in.</value>
   </data>
-  <data name="BankFileMissingIban" xml:space="preserve">
-    <value>A staff member on this run has no IBAN, so the bank file cannot be made.</value>
-  </data>
-  <data name="BankFileRunNotApproved" xml:space="preserve">
-    <value>Only an approved payroll run can be exported to a bank file.</value>
-=======
-  <data name="FeeConcessionNotStarted" xml:space="preserve">
-    <value>A concession can be revoked only after its first valid day.</value>
->>>>>>> origin/development
-  </data>
 </root>

@@ -1270,12 +1270,4 @@
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>چھٹی کا وقت آمد کے وقت سے پہلے نہیں ہو سکتا۔</value>
   </data>
-  <data name="BankFileMissingIban" xml:space="preserve">
-    <value>اس رن کے ایک ملازم کا IBAN موجود نہیں، اس لیے بینک فائل نہیں بن سکتی۔</value>
-  </data>
-  <data name="BankFileRunNotApproved" xml:space="preserve">
-    <value>صرف منظور شدہ تنخواہ رن کو بینک فائل میں برآمد کیا جا سکتا ہے۔</value>
-  <data name="FeeConcessionNotStarted" xml:space="preserve">
-    <value>رعایت صرف اس کے نافذ ہونے کے پہلے دن کے بعد ہی منسوخ کی جا سکتی ہے۔</value>
-  </data>
 </root>
