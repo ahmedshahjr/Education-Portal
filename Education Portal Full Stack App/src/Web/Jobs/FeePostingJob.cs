@@ -2,6 +2,7 @@ using EducationPortal.Application.Accounting.Commands.PostFeePostings;
 using EducationPortal.Application.Accounting.Commands.SeedMissingCharts;
 using EducationPortal.Application.HrPayroll.Commands.PostPayrollPostings;
 using EducationPortal.Application.Accounting.Commands.PostFeeReceiptPostings;
+using EducationPortal.Application.Accounting.Commands.PostFeeReversalPostings;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Web.Services;
 using Microsoft.EntityFrameworkCore;
@@ -81,6 +82,10 @@ public sealed class FeePostingJob : IJob
         // The counter receipts of EDP-42 are posted in the same run.
         var receipts = services.GetRequiredService<PostFeeReceiptPostingsCommandHandler>();
         await receipts.Handle(new PostFeeReceiptPostingsCommand { Now = now }, cancellationToken);
+
+        // A reversed receipt's entry is reversed after the receipts are posted.
+        var reversals = services.GetRequiredService<PostFeeReversalPostingsCommandHandler>();
+        await reversals.Handle(new PostFeeReversalPostingsCommand { Now = now }, cancellationToken);
 
         // The approved payroll runs of EDP-59 are posted in the same run.
         var payroll = services.GetRequiredService<PostPayrollPostingsCommandHandler>();
