@@ -30,6 +30,7 @@ import {
   UserDetailsClient,
   UserDetailsDto,
   WriteOffIssuedInventoryUnitCommand,
+  RetireInventoryUnitCommand,
 } from '../../web-api-client';
 import {
   AssetRegisterFilter,
@@ -46,6 +47,7 @@ import {
   CONDITION_MAX_LENGTH,
   PURCHASE_COST_MAX,
   SERIAL_NUMBER_MAX_LENGTH,
+  RETIRE_REASON_MAX_LENGTH,
   WRITE_OFF_REASON_MAX_LENGTH,
 } from './inventory.logic';
 
@@ -102,6 +104,7 @@ export class InventoryPage {
   readonly statusFilter = signal<InventoryStatus | null>(null);
   readonly categoryFilter = signal<string | null>(null);
   readonly holderFilter = signal<string | null>(null);
+  readonly maxRetireReason = RETIRE_REASON_MAX_LENGTH;
   readonly statuses = [InventoryStatus.Available, InventoryStatus.Issued, InventoryStatus.Maintenance, InventoryStatus.Retired];
   /** The distinct categories and custodians of the loaded assets, for the filter choices. */
   readonly categories = computed(() => [...new Set((this.units() ?? []).map((u) => u.category))].sort((a, b) => a.localeCompare(b)));
@@ -220,6 +223,7 @@ export class InventoryPage {
   /** The disposal form: an asset that is retired for good (write-off or disposal). */
   readonly retireForm = this.formBuilder.nonNullable.group({
     unitId: ['', Validators.required],
+    reason: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(RETIRE_REASON_MAX_LENGTH)]],
   });
 
   /** Writing off an asset that is still held: the holder's custody closes with this reason. The reason is mandatory. */
@@ -420,12 +424,12 @@ export class InventoryPage {
       return;
     }
 
-    const unitId = this.retireForm.getRawValue().unitId;
+    const { unitId, reason } = this.retireForm.getRawValue();
     this.saving.set(true);
-    this.inventory.retire(unitId).subscribe({
+    this.inventory.retire(unitId, new RetireInventoryUnitCommand({ unitId, reason })).subscribe({
       next: () => {
         this.saving.set(false);
-        this.retireForm.reset({ unitId: '' });
+        this.retireForm.reset({ unitId: '', reason: '' });
         this.toast.success($localize`:@@inventory.retired:The asset is retired.`);
         this.load();
       },

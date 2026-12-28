@@ -22,6 +22,9 @@ public record RetireInventoryUnitCommand
 {
     /// <summary>The asset's public id. The route names it; an id in the body is ignored.</summary>
     public Guid UnitId { get; init; }
+
+    /// <summary>Why the asset is disposed of. Required.</summary>
+    public string Reason { get; init; } = string.Empty;
 }
 
 public class RetireInventoryUnitCommandValidator : AbstractValidator<RetireInventoryUnitCommand>
@@ -29,6 +32,10 @@ public class RetireInventoryUnitCommandValidator : AbstractValidator<RetireInven
     public RetireInventoryUnitCommandValidator()
     {
         RuleFor(c => c.UnitId).NotEmpty();
+        RuleFor(c => c.Reason)
+            .NotEmpty()
+            .MaximumLength(InventoryUnit.RetirementReasonMaxLength)
+            .WithMessage(_ => ValidationMessages.InventoryFieldInvalid);
     }
 }
 
@@ -60,7 +67,7 @@ public class RetireInventoryUnitCommandHandler
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.UnitId), ValidationMessages.InventoryRetireIssued)]);
         }
 
-        unit.Retire();
+        unit.Retire(request.Reason);
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(

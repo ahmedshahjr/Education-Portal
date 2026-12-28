@@ -1412,6 +1412,7 @@
     "inventory.writeOff": "شطب",
     "inventory.writtenOff": "تم شطب الأصل وإخلاء ذمة الحائز.",
     "inventory.retireHeading": "إخراج أصل من الخدمة",
+    "inventory.retireReason": "سبب الاستبعاد",
     "inventory.retired": "تم إخراج الأصل من الخدمة.",
     "inventory.return": "استرداد",
     "inventory.returnCondition": "الحالة عند الإرجاع",

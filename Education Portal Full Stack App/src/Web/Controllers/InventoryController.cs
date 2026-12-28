@@ -110,9 +110,9 @@ public class InventoryController(
     [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
     [EndpointSummary("Retire an asset")]
     [EndpointDescription("Retires an asset for disposal or write-off. An issued asset must be returned first. Needs the Inventory module and the Approve right on the campus.")]
-    public async Task<IActionResult> Retire(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Retire(Guid id, RetireInventoryUnitCommand command, CancellationToken cancellationToken)
     {
-        var request = new RetireInventoryUnitCommand { UnitId = id };
+        var request = command with { UnitId = id };
         await rules.CheckAsync(request, cancellationToken);
         await retire.Handle(request, cancellationToken);
         return NoContent();
