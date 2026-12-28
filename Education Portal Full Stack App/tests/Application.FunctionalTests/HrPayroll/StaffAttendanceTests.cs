@@ -1,5 +1,6 @@
 using System.Net;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffTimes;
+using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -45,6 +46,36 @@ public class StaffAttendanceTests : TestBase
         row.StaffName.ShouldBe("Nadia Teacher");
         row.Status.ShouldBe(StaffAttendanceStatus.Present);
         row.Remarks.ShouldBe("Came in late, checked by HR.");
+    }
+
+    [Test]
+    public async Task ShouldReturnTheCheckInCheckOutTimesAndEmployeeCodeInTheRegister()
+    {
+        var school = await SetUpSchoolAsync("Attendance Times", "attendance-times.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Omar", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new OnboardStaffCommand
+        {
+            UserDetailsId = teacher,
+            CampusId = campus,
+            Track = StaffTrack.NonTeaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = new DateOnly(1990, 5, 1),
+            JoiningDate = new DateOnly(2026, 8, 1),
+            Department = NonTeachingDepartment.Admin,
+            Designation = "Front Office",
+            ShiftRoster = ShiftRoster.Morning,
+        });
+        await TestApp.SendAsync(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = campus, Date = Today, Status = StaffAttendanceStatus.Present });
+        await TestApp.SendAsync(new RecordStaffTimesCommand { StaffId = teacher, CampusId = campus, Date = Today, CheckInTime = new TimeOnly(8, 5), CheckOutTime = new TimeOnly(14, 30) });
+
+        var register = await TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = campus, From = Today, To = Today });
+        var row = register.ShouldHaveSingleItem();
+        row.CheckIn.ShouldBe(new TimeOnly(8, 5));
+        row.CheckOut.ShouldBe(new TimeOnly(14, 30));
+        row.EmployeeCode.ShouldNotBeNullOrWhiteSpace();
     }
 
     [Test]
