@@ -1,3 +1,4 @@
+using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -58,6 +59,17 @@ public class DecideEmployeeLoanCommandHandler
         await _campusAccess.EnsureCampusAsync(loan.CampusId, ModuleCode.HrPayroll, AccessRight.Approve, cancellationToken);
 
         var decider = _user.Id ?? string.Empty;
+        if (loan.Status != EmployeeLoanStatus.Pending)
+        {
+            throw CalendarRules.Invalid(nameof(request.LoanId), ValidationMessages.LoanNotPending);
+        }
+
+        // Segregation of duties: the requester never decides their own loan (the domain refuses it too).
+        if (string.Equals(decider, loan.CreatedBy, StringComparison.Ordinal))
+        {
+            throw CalendarRules.Invalid(nameof(request.LoanId), ValidationMessages.LoanSelfDecision);
+        }
+
         var now = _clock.GetUtcNow();
         if (request.Approve)
         {

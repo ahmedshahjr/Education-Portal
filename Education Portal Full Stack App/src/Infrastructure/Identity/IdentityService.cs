@@ -22,6 +22,7 @@ public class IdentityService : IIdentityService
     private readonly IAuthorizationService _authorizationService;
     private readonly ITenantResolver _tenantResolver;
     private readonly IApplicationDbContext _context;
+    private readonly ITenantSystemScope _systemScope;
 
     public IdentityService(
         UserManager<ApplicationUser> userManager,
@@ -29,7 +30,8 @@ public class IdentityService : IIdentityService
         IUserClaimsPrincipalFactory<ApplicationUser> userClaimsPrincipalFactory,
         IAuthorizationService authorizationService,
         ITenantResolver tenantResolver,
-        IApplicationDbContext context)
+        IApplicationDbContext context,
+        ITenantSystemScope systemScope)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -37,6 +39,7 @@ public class IdentityService : IIdentityService
         _authorizationService = authorizationService;
         _tenantResolver = tenantResolver;
         _context = context;
+        _systemScope = systemScope;
     }
 
     public async Task<string?> GetUserNameAsync(string userId)
@@ -134,6 +137,29 @@ public class IdentityService : IIdentityService
         await _userManager.UpdateSecurityStampAsync(user);
     }
 
+    public async Task DisableAccountsOfPersonAsync(int schoolId, int userDetailsId)
+    {
+        var accounts = await _userManager.Users
+            .Where(u => u.SchoolId == schoolId && u.UserDetailsId == userDetailsId)
+            .ToListAsync();
+
+        foreach (var user in accounts)
+        {
+            Ensure(await _userManager.SetLockoutEnabledAsync(user, true));
+            Ensure(await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue));
+            Ensure(await _userManager.UpdateSecurityStampAsync(user));
+        }
+
+        // A closed account that stayed open must fail the request, not pass silently (SEC-AUTHN-08).
+        static void Ensure(IdentityResult result)
+        {
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException("The account of a removed person could not be closed.");
+            }
+        }
+    }
+
     public async Task<IReadOnlyList<string>> FindAccountIdsAsync(int schoolId, IReadOnlyCollection<int>? personIds)
     {
         var accounts = _userManager.Users.Where(u => u.SchoolId == schoolId);
@@ -148,10 +174,11 @@ public class IdentityService : IIdentityService
     }
 
     /// <summary>
-    /// The account a sign-in identifier names: an email (it contains <c>@</c>) or an international phone number in the school.
-    /// A phone that more than one person of the school has matches no account, so the sign-in is refused rather than guessed.
+    /// The account a sign-in identifier names: an email (it contains <c>@</c>) or an international phone number. A phone is
+    /// matched in the host's school and, on the master domain, in the schools that have no domain (ADR-020). A phone that
+    /// more than one person of those schools has matches no account, so the sign-in is refused rather than guessed.
     /// </summary>
-    private async Task<ApplicationUser?> FindSignInAccountAsync(int schoolId, string identifier)
+    private async Task<ApplicationUser?> FindSignInAccountAsync(int schoolId, bool hostIsMaster, string identifier)
     {
         if (identifier.Contains('@'))
         {
@@ -164,18 +191,40 @@ public class IdentityService : IIdentityService
             return null;
         }
 
-        var personIds = await _context.UserDetails.AsNoTracking()
-            .Where(p => p.SchoolId == schoolId && p.PhoneE164 == phone)
-            .Select(p => p.Id)
-            .Take(2)
-            .ToListAsync();
-        if (personIds.Count != 1)
+        var person = await FindPersonByPhoneAsync(schoolId, hostIsMaster, phone);
+        if (person is null)
         {
             return null;
         }
 
-        return await _userManager.Users.FirstOrDefaultAsync(u => u.SchoolId == schoolId && u.UserDetailsId == personIds[0]);
+        return await _userManager.Users.FirstOrDefaultAsync(u => u.SchoolId == person.SchoolId && u.UserDetailsId == person.Id);
     }
+
+    private sealed record PhonePerson(int Id, int SchoolId);
+
+    private async Task<PhonePerson?> FindPersonByPhoneAsync(int schoolId, bool hostIsMaster, string phone)
+    {
+        // The request runs as the master tenant's school, whose filter hides the people of every other school. The system
+        // scope (SEC-AUTHZ-14) is open only for this lookup, which returns two ids and is narrowed to the schools that may
+        // sign in on the master domain. Soft-deleted people and schools stay hidden.
+        using var scope = hostIsMaster ? _systemScope.Enter() : null;
+
+        var people = _context.UserDetails.AsNoTracking().Where(p => p.PhoneE164 == phone);
+        people = hostIsMaster
+            ? people.Where(p => p.SchoolId == schoolId
+                || _context.Schools.Any(s => s.Id == p.SchoolId && s.Domain == null && !s.IsMaster && s.IsActive))
+            : people.Where(p => p.SchoolId == schoolId);
+
+        var matches = await people.Select(p => new PhonePerson(p.Id, p.SchoolId)).Take(2).ToListAsync();
+
+        return matches.Count == 1 ? matches[0] : null;
+    }
+
+    /// <summary>True when the account is of a school without a domain and the request came to the master tenant's domain.</summary>
+    private async Task<bool> IsHostedOnMasterAsync(ApplicationUser user, int schoolId, bool hostIsMaster) =>
+        user.SchoolId != schoolId
+        && hostIsMaster
+        && await _tenantResolver.ResolveSchoolWithoutDomainAsync(user.SchoolId, CancellationToken.None) is not null;
 
     public async Task<int?> FindPersonIdOfAccountAsync(string userId)
     {
@@ -287,13 +336,10 @@ public class IdentityService : IIdentityService
 
     public async Task<PasswordSignInResult> PasswordSignInAsync(int schoolId, bool hostIsMaster, string identifier, string password)
     {
-        var user = await FindSignInAccountAsync(schoolId, identifier.Trim());
+        var user = await FindSignInAccountAsync(schoolId, hostIsMaster, identifier.Trim());
 
         // An account of a school without a domain may sign in on the master tenant's domain, and only there.
-        var hostedOnMaster = user is not null
-            && user.SchoolId != schoolId
-            && hostIsMaster
-            && await _tenantResolver.ResolveSchoolWithoutDomainAsync(user.SchoolId, CancellationToken.None) is not null;
+        var hostedOnMaster = user is not null && await IsHostedOnMasterAsync(user, schoolId, hostIsMaster);
 
         if (user is null || (user.SchoolId != schoolId && !hostedOnMaster))
         {
@@ -335,12 +381,13 @@ public class IdentityService : IIdentityService
         return new PasswordSignInResult(status, user.Id, hostedOnMaster && result.Succeeded ? user.SchoolId : null);
     }
 
-    public async Task<PasswordResetAccount?> FindPasswordResetAccountAsync(int schoolId, string identifier)
+    public async Task<PasswordResetAccount?> FindPasswordResetAccountAsync(int schoolId, bool hostIsMaster, string identifier)
     {
-        // The same lookup as sign-in: a phone is matched only inside this school, and an email only for an account of this school.
-        var user = await FindSignInAccountAsync(schoolId, identifier);
+        // The same lookup and the same rule as sign-in: only an account that can sign in on this host is found.
+        var user = await FindSignInAccountAsync(schoolId, hostIsMaster, identifier);
 
-        if (user is null || user.SchoolId != schoolId || string.IsNullOrWhiteSpace(user.Email))
+        if (user is null || string.IsNullOrWhiteSpace(user.Email)
+            || (user.SchoolId != schoolId && !await IsHostedOnMasterAsync(user, schoolId, hostIsMaster)))
         {
             return null;
         }

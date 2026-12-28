@@ -103,6 +103,19 @@ public class FeeScheduleTests : TestBase
         row.AcademicYear.ShouldBe("2026-27");
     }
 
+    [Test]
+    public async Task ShouldRefuseMoreDecimalsThanTheSchoolCurrencyHas()
+    {
+        var (_, campus) = await SetUpSchoolWithCountryAsync("Schedule Decimals", "schedule-decimals.localhost", "PK", "PKR");
+        var head = await TestApp.SendAsync<Guid>(new CreateFeeHeadCommand { Code = "TUITION", Name = "Tuition", TaxClassification = FeeTaxClassification.Exempt });
+
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(NewSchedule(campus, head, amount: 100.005m))))
+            .Errors.ShouldContainKey("Amount");
+        var schedule = await TestApp.SendAsync<Guid>(NewSchedule(campus, head, amount: 100.25m));
+        (await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new UpdateFeeScheduleCommand { ScheduleId = schedule, Amount = 100m, DueDay = 5, LateFeePerDay = 0.001m })))
+            .Errors.ShouldContainKey("LateFeePerDay");
+    }
+
     private static CreateFeeScheduleCommand NewSchedule(Guid campus, Guid head, decimal amount = 100m, int dueDay = 5, decimal siblingDiscount = 0m) => new()
     {
         CampusId = campus,

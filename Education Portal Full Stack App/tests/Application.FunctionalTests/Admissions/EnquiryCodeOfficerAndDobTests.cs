@@ -4,6 +4,7 @@ using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
+using EducationPortal.Application.Admissions.Queries.GetEnquiryOfficers;
 using EducationPortal.Application.Admissions.Queries.GetEnrolmentPreview;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
@@ -290,6 +291,53 @@ public class EnquiryCodeOfficerAndDobTests : TestBase
         TestApp.UseTenant(school.Id);
 
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new AssignEnquiryOfficerCommand { EnquiryId = Guid.NewGuid(), OfficerId = Guid.NewGuid() }));
+    }
+
+    [Test]
+    public async Task ShouldOfferOnlyStaffAssignedToTheAskedCampusAsOfficers()
+    {
+        var school = await SetUpSchoolAsync("Officer List", "officer-list.localhost");
+        await TestApp.AddAsync(Campus.Create(school.Id, "North", "0002"));
+        var teacher = await AddStaffAsync(school.Id, UserType.Teacher, await MainCampusIdAsync(school.Id));
+        var ofNorth = await AddStaffAsync(school.Id, UserType.Staff, await CampusIdAsync(school.Id, "North"));
+        await AddStaffAsync(school.Id, UserType.Student, await MainCampusIdAsync(school.Id));
+        var other = await SetUpSchoolAsync("Officer List Other", "officer-list-other.localhost");
+        await AddStaffAsync(other.Id, UserType.Teacher, await MainCampusIdAsync(other.Id));
+        var main = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.RunAsUserAsync(school.Id, "admin2@officer-list.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+
+        var onMain = await TestApp.SendAsync<IReadOnlyList<EnquiryOfficerDto>>(new GetEnquiryOfficersQuery { CampusId = main });
+        var everywhere = await TestApp.SendAsync<IReadOnlyList<EnquiryOfficerDto>>(new GetEnquiryOfficersQuery());
+
+        onMain.Select(o => o.Id).ShouldBe([teacher.PublicId]);
+        everywhere.Select(o => o.Id).ShouldBe([teacher.PublicId, ofNorth.PublicId], ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheOfficerListWithoutTheViewRight()
+    {
+        var school = await SetUpSchoolAsync("Officer List Denied", "officer-list-denied.localhost");
+        await TestApp.RunAsUserAsync(school.Id, "clerk@officer-list-denied.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(school.Id);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<EnquiryOfficerDto>>(new GetEnquiryOfficersQuery()));
+    }
+
+    [Test]
+    public async Task ShouldFindAnEnquiryByItsCodeAndNameItsCampus()
+    {
+        var school = await SetUpSchoolAsync("Code Search", "code-search.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(Enquiry(campus, "First Child", "+15555561001"));
+        var second = await TestApp.SendAsync<Guid>(Enquiry(campus, "Second Child", "+15555561002"));
+        var code = (await ListedAsync(second)).Code;
+
+        var found = await TestApp.SendAsync<IReadOnlyList<AdmissionEnquiryDto>>(new GetAdmissionEnquiriesQuery { Search = code.ToLowerInvariant() });
+
+        found.Select(e => e.Id).ShouldBe([second]);
+        found.Single().CampusName.ShouldNotBeNullOrWhiteSpace();
     }
 
     private static CreateAdmissionEnquiryCommand Enquiry(Guid campus, string childName, string phone) => new()

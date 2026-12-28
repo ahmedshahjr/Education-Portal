@@ -6,6 +6,7 @@ import {
   masterAdministratorGuard,
   moduleGuard,
   parentGuard,
+  studentGuard,
   rightsGuard,
   signedInGuard,
 } from './core/auth/auth.guards';
@@ -229,7 +230,7 @@ export const routes: Routes = [
       {
         // A person's own page: `new` adds one, an id changes one (large entities get pages, ADR-024).
         path: 'people/:id',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.staff)],
+        canActivate: [moduleGuard(MODULE_CODES.staff), rightsGuard(MODULE_CODES.staff, AccessRight.View)],
         loadComponent: () =>
           import('./features/people/person-page.component').then(
             (m) => m.PersonPageComponent,
@@ -245,7 +246,7 @@ export const routes: Routes = [
       {
         // Changing a role has its own page too (its rights grid is too large for a dialog, ADR-024).
         path: 'roles/:id',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.usersRoles)],
+        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.View)],
         loadComponent: () =>
           import('./features/roles/role-page.component').then(
             (m) => m.RolePageComponent,
@@ -254,7 +255,7 @@ export const routes: Routes = [
       {
         // Adding a role has its own page, not a dialog (requested).
         path: 'roles/new',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.usersRoles)],
+        canActivate: [moduleGuard(MODULE_CODES.usersRoles), rightsGuard(MODULE_CODES.usersRoles, AccessRight.Create)],
         loadComponent: () =>
           import('./features/roles/role-page.component').then(
             (m) => m.RolePageComponent,
@@ -269,6 +270,17 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admissions/admissions.page').then(
             (m) => m.AdmissionsPage,
+          ),
+      },
+      {
+        path: 'admission-documents',
+        canActivate: [
+          moduleGuard(MODULE_CODES.admissions),
+          rightsGuard(MODULE_CODES.admissions, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/admissions/document-checklist/document-checklist.page').then(
+            (m) => m.DocumentChecklistPage,
           ),
       },
       {
@@ -404,6 +416,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/employee-loans/employee-loans.page').then((m) => m.EmployeeLoansPage),
       },
       {
+        path: 'my-borrowed-books',
+        canActivate: [moduleGuard(MODULE_CODES.library)],
+        loadComponent: () => import('./features/my-borrowed-books/my-borrowed-books.page').then((m) => m.MyBorrowedBooksPage),
+      },
+      {
         path: 'my-payslips',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll)],
         loadComponent: () => import('./features/my-payslips/my-payslips.page').then((m) => m.MyPayslipsPage),
@@ -520,7 +537,7 @@ export const routes: Routes = [
       },
       {
         path: 'school-page',
-        canActivate: [administratorGuard, moduleGuard(MODULE_CODES.school)],
+        canActivate: [moduleGuard(MODULE_CODES.school), rightsGuard(MODULE_CODES.school, AccessRight.View)],
         loadComponent: () =>
           import('./features/school-page/school-page.page').then(
             (m) => m.SchoolPagePage,
@@ -619,6 +636,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'mark-sheets',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/mark-sheets/mark-sheets.page').then((m) => m.MarkSheetsPage),
+      },
+      {
         path: 'exam-terms',
         canActivate: [
           rightsGuard(MODULE_CODES.exams, AccessRight.View),
@@ -711,6 +737,7 @@ export const routes: Routes = [
         // The student's own day (EDP-64): the lessons of the classes the student is enrolled in.
         path: 'my-student-day',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.timetable, AccessRight.View),
           moduleGuard(MODULE_CODES.timetable),
         ],
@@ -777,6 +804,7 @@ export const routes: Routes = [
       {
         path: 'my-clubs',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.clubs, AccessRight.View),
           moduleGuard(MODULE_CODES.clubs),
         ],
@@ -788,6 +816,7 @@ export const routes: Routes = [
       {
         path: 'my-homework',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.lms, AccessRight.View),
           moduleGuard(MODULE_CODES.lms),
         ],
@@ -799,6 +828,7 @@ export const routes: Routes = [
       {
         path: 'my-attendance',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.attendance, AccessRight.View),
           moduleGuard(MODULE_CODES.attendance),
         ],
@@ -810,6 +840,7 @@ export const routes: Routes = [
       {
         path: 'my-results',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.exams, AccessRight.View),
           moduleGuard(MODULE_CODES.exams),
         ],
@@ -821,6 +852,7 @@ export const routes: Routes = [
       {
         path: 'my-timetable',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.timetable, AccessRight.View),
           moduleGuard(MODULE_CODES.timetable),
         ],

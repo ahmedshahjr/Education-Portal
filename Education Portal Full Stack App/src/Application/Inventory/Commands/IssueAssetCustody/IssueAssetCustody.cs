@@ -76,7 +76,15 @@ public class IssueAssetCustodyCommandHandler
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
         unit.Issue(holderId);
         _context.AssetCustodyLogs.Add(AssetCustodyLog.Open(unit.SchoolId, unit.CampusId, unit.Id, holderId, today, request.IssueCondition));
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Another request issued the asset first: the unique index on the open custody period refuses the second one.
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.UnitId), ValidationMessages.InventoryNotAvailable)]);
+        }
 
         await _auditLog.WriteAsync(
             SecurityAuditEventType.InventoryChanged,

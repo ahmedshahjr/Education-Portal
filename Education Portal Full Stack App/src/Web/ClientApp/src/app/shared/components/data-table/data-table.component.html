@@ -16,7 +16,7 @@
     <app-empty-state
       [title]="emptyTitle()"
       [description]="emptyDescription()"
-      [actionLabel]="searchTerm() ? 'Clear search' : ''"
+      [actionLabel]="searchTerm() ? clearSearchLabel : ''"
       (action)="searchTerm.set('')"
     />
   } @else {

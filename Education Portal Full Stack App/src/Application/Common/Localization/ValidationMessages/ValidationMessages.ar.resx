@@ -297,6 +297,9 @@
   <data name="SchoolMasterNotDeletable" xml:space="preserve">
     <value>لا يمكن حذف المستأجر الرئيسي.</value>
   </data>
+  <data name="PersonAlreadyHasLogin" xml:space="preserve">
+    <value>لدى هذا الشخص حساب دخول بالفعل.</value>
+  </data>
   <data name="EmailTaken" xml:space="preserve">
     <value>يستخدم حساب آخر هذا البريد الإلكتروني بالفعل.</value>
   </data>
@@ -350,6 +353,9 @@
   </data>
   <data name="LatitudeInvalid" xml:space="preserve">
     <value>يجب أن يكون خط العرض بين -90 و90.</value>
+  </data>
+  <data name="UserDetailsHoldsItems" xml:space="preserve">
+    <value>لا يزال لدى هذا الشخص كتب من المكتبة أو أصول للمدرسة. استرجعها أولاً.</value>
   </data>
   <data name="UserDetailsIsPrincipal" xml:space="preserve">
     <value>هذا الشخص مدير لحرم. اختر مديرًا آخر لذلك الحرم أولًا.</value>
@@ -777,6 +783,12 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>لا يمكن تعطيل حساب التحكم في النظام.</value>
   </data>
+  <data name="AccountWithPostingsNoSubAccount" xml:space="preserve">
+    <value>لا يمكن إضافة حسابات فرعية إلى حساب عليه قيود.</value>
+  </data>
+  <data name="AccountWithBalanceNotDeactivated" xml:space="preserve">
+    <value>لا يمكن إلغاء تنشيط حساب له رصيد.</value>
+  </data>
   <data name="JournalLinesRequired" xml:space="preserve">
     <value>يحتاج القيد إلى سطرين على الأقل.</value>
   </data>
@@ -803,6 +815,9 @@
   </data>
   <data name="FeeInvoiceNotPayable" xml:space="preserve">
     <value>هذه الفاتورة ملغاة ولا تقبل أي دفعة.</value>
+  </data>
+  <data name="FeeAmountDecimals" xml:space="preserve">
+    <value>يحتوي المبلغ على خانات عشرية أكثر مما تستخدمه عملة المدرسة.</value>
   </data>
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>يجب ألا يزيد المبلغ على منزلتين عشريتين.</value>
@@ -910,6 +925,9 @@
   <data name="LibraryBarcodeTaken" xml:space="preserve">
     <value>نسخة أخرى في هذا الفرع تحمل هذا الباركود.</value>
   </data>
+  <data name="LibraryHasLoanHistory" xml:space="preserve">
+    <value>لهذا العنصر سجل إعارة، لذلك يتم الاحتفاظ به. يمكنك شطب النسخة بدلاً من ذلك.</value>
+  </data>
   <data name="LibraryCopyNotAvailable" xml:space="preserve">
     <value>هذه النسخة غير متاحة للإعارة.</value>
   </data>
@@ -973,6 +991,15 @@
   <data name="ExamTermNotAllApproved" xml:space="preserve">
     <value>يجب اعتماد كشف كل مادة قبل نشر الفترة الامتحانية.</value>
   </data>
+  <data name="ExamTermPublishedNoPapers" xml:space="preserve">
+    <value>هذه الفترة الامتحانية منشورة. اسحب النتائج قبل إضافة ورقة.</value>
+  </data>
+  <data name="ExamTermPublishedNoReopen" xml:space="preserve">
+    <value>هذه الفترة الامتحانية منشورة. اسحب النتائج قبل إعادة فتح كشف الدرجات.</value>
+  </data>
+  <data name="ExamReasonRequired" xml:space="preserve">
+    <value>أدخل السبب.</value>
+  </data>
   <data name="ExamTermAlreadyPublished" xml:space="preserve">
     <value>هذه الفترة الامتحانية منشورة بالفعل.</value>
   </data>
@@ -1002,6 +1029,9 @@
   </data>
   <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
     <value>لدى الطالب تخصيص نقل مفتوح بالفعل.</value>
+  </data>
+  <data name="TransportStudentNotActive" xml:space="preserve">
+    <value>لا يمكن تخصيص مقعد إلا لطالب نشط.</value>
   </data>
   <data name="TransportStudentNotOnCampus" xml:space="preserve">
     <value>الطالب غير مسجل في هذا الفرع.</value>
@@ -1158,5 +1188,86 @@
   </data>
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>يمكن إلغاء الإجازة المعتمدة فقط.</value>
+  </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>أحد الموظفين في هذه الدفعة ليس لديه حساب مصرفي، لذلك لا يمكن إنشاء ملف البنك.</value>
+  </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>لا يتوفر ملف البنك إلا بعد اعتماد دفعة الرواتب.</value>
+  </data>
+  <data name="CampusCityNeedsState" xml:space="preserve">
+    <value>اختر الولاية قبل اختيار المدينة.</value>
+  </data>
+  <data name="EnquiryFinished" xml:space="preserve">
+    <value>هذا الاستفسار مسجَّل أو مغلق بالفعل ولا يمكن تغييره.</value>
+  </data>
+  <data name="EnquiryStatusBackwards" xml:space="preserve">
+    <value>لا يمكن للاستفسار إلا التقدم إلى الأمام في خطواته.</value>
+  </data>
+  <data name="EnquiryEnrolOnlyByApproval" xml:space="preserve">
+    <value>لا يتم تسجيل الطفل إلا من خلال «الموافقة والتسجيل».</value>
+  </data>
+  <data name="AssessmentResultAlreadyRecorded" xml:space="preserve">
+    <value>تم تسجيل نتيجة لهذا التقييم من قبل.</value>
+  </data>
+  <data name="AssessmentScoreAboveMaximum" xml:space="preserve">
+    <value>لا يمكن أن تزيد الدرجة على {0}.</value>
+  </data>
+  <data name="CampusVisitInPast" xml:space="preserve">
+    <value>اختر وقتًا للزيارة في المستقبل.</value>
+  </data>
+  <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
+    <value>تم حفظ قبول آخر في الوقت نفسه. حاول مرة أخرى.</value>
+  </data>
+  <data name="LeaveOverlaps" xml:space="preserve">
+    <value>لدى هذا الموظف إجازة تتداخل مع هذه الأيام.</value>
+  </data>
+  <data name="LeaveNoWorkingDay" xml:space="preserve">
+    <value>لا تتضمن هذه التواريخ أي يوم عمل، لذا لا توجد إجازة لتقديمها.</value>
+  </data>
+  <data name="LeaveAccountNotLinked" xml:space="preserve">
+    <value>حسابك غير مرتبط بسجل موظف.</value>
+  </data>
+  <data name="LeaveNoCampus" xml:space="preserve">
+    <value>لم يتم تعيينك في أي فرع، لذا لا يمكنك التقدم بطلب إجازة.</value>
+  </data>
+  <data name="LeaveDecisionNotPending" xml:space="preserve">
+    <value>لا يمكن الموافقة على طلب الإجازة أو رفضه إلا إذا كان قيد الانتظار.</value>
+  </data>
+  <data name="LoanAlreadyOpen" xml:space="preserve">
+    <value>لدى هذا الموظف قرض قيد الانتظار أو نشط بالفعل.</value>
+  </data>
+  <data name="LoanNotPending" xml:space="preserve">
+    <value>لا يمكن الموافقة على القرض أو رفضه إلا إذا كان قيد الانتظار.</value>
+  </data>
+  <data name="LoanSelfDecision" xml:space="preserve">
+    <value>لا يمكن لمن طلب القرض أن يوافق عليه أو يرفضه.</value>
+  </data>
+  <data name="LoanInstalmentsTooSmall" xml:space="preserve">
+    <value>المبلغ أصغر من أن يقسم على هذا العدد من الأقساط.</value>
+  </data>
+  <data name="PayrollRunExists" xml:space="preserve">
+    <value>توجد بالفعل مسيرة رواتب لهذا الفرع وهذا الشهر.</value>
+  </data>
+  <data name="PayrollNoSalariedStaff" xml:space="preserve">
+    <value>لا يوجد في هذا الفرع موظف لديه راتب يدفع.</value>
+  </data>
+  <data name="PayrollDeductionsExceedBasic" xml:space="preserve">
+    <value>استقطاعات أحد الموظفين تتجاوز راتبه الأساسي.</value>
+  </data>
+  <data name="PayrollRunNotDraft" xml:space="preserve">
+    <value>لا يمكن اعتماد سوى مسيرة رواتب في حالة مسودة.</value>
+  </data>
+  <data name="PayrollSelfApproval" xml:space="preserve">
+    <value>لا يمكن لمن أعد مسيرة الرواتب أن يعتمدها.</value>
+  </data>
+  <data name="PayrollInstalmentNotOpen" xml:space="preserve">
+    <value>تم بالفعل استرداد أحد أقساط القروض في هذه المسيرة.</value>
+  </data>
+  <data name="AttendanceFutureDate" xml:space="preserve">
+    <value>لا يمكن تسجيل الحضور لتاريخ مستقبلي.</value>
+  </data>
+  <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
+    <value>لا يمكن أن يكون وقت الانصراف قبل وقت الحضور.</value>
   </data>
 </root>

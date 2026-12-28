@@ -109,15 +109,90 @@
                       @for (term of terms; track term.examTermId) {
                         <li class="mm-my-children__row">
                           <span>{{ term.examTermName }} <span class="mm-my-children__meta">({{ term.academicYear }})</span></span>
-                          <span class="mm-my-children__meta" i18n="@@myChildren.resultsTotal">Total {{ term.total }} of {{ term.maximum }}, {{ percentage(term.percentage) }}</span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.resultsTotal">Total {{ term.total }} of {{ term.maximum }}, {{ percentageText(term) }}</span>
+                          <span class="mm-my-children__meta">{{ overallResult(term) }}@if (gradeText(term); as grade) {, {{ grade }}}</span>
                           <button mat-stroked-button type="button" (click)="downloadResult(term)" i18n="@@myChildren.downloadResult">Download report card PDF</button>
                         </li>
                         @for (subject of term.subjects; track subject.subject) {
                           <li class="mm-my-children__row mm-my-children__row--sub">
                             <span>{{ subject.subject }}</span>
-                            <span class="mm-my-children__meta">{{ subject.obtained }} / {{ subject.maximum }}</span>
+                            <span class="mm-my-children__meta">{{ subjectMarks(subject) }}@if (subject.remarks) {, {{ subject.remarks }}}</span>
                           </li>
                         }
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+          }
+
+          @if (hostelEnabled()) {
+          <mat-tab label="Hostel" i18n-label="@@myChildren.tabHostel">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (hostelError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Hostel could not be loaded"
+                    i18n-title="@@myChildren.hostelError"
+                    [description]="message"
+                  />
+                } @else if (hostel(); as stay) {
+                  @if (stay.roomNumber) {
+                    <p i18n="@@myChildren.hostelRoom">Room {{ stay.roomNumber }}, {{ stay.buildingName }}</p>
+                  } @else {
+                    <p class="mm-my-children__meta" i18n="@@myChildren.hostelNoBed">No hostel bed at the moment.</p>
+                  }
+                  @if (stay.outPasses.length > 0) {
+                    <ul class="mm-my-children__list" aria-label="Out-passes" i18n-aria-label="@@myChildren.outPassesLabel">
+                      @for (pass of stay.outPasses; track $index) {
+                        <li class="mm-my-children__row">
+                          <span>{{ outPassLabel(pass.status) }}</span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.outPassTimes">Leaves {{ pass.outAt | localDate: 'dateTime' }}, due back {{ pass.expectedReturnAt | localDate: 'dateTime' }}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+          }
+
+          @if (transportEnabled()) {
+          <mat-tab label="Transport" i18n-label="@@myChildren.tabTransport">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (transportError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Transport could not be loaded"
+                    i18n-title="@@myChildren.transportError"
+                    [description]="message"
+                  />
+                } @else if (transport(); as seats) {
+                  @if (seats.length === 0) {
+                    <app-empty-state
+                      icon="bus"
+                      title="No seat on a school route"
+                      i18n-title="@@myChildren.transportEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="School transport" i18n-aria-label="@@myChildren.transportLabel">
+                      @for (seat of seats; track seat.routeName) {
+                        <li class="mm-my-children__row">
+                          <span>{{ seat.routeName }}</span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.transportStop">Stop {{ seat.stopName }}, pickup at {{ clock(seat.pickupTime) }}</span>
+                          @if (seat.plateNumber) {
+                            <span class="mm-my-children__meta" i18n="@@myChildren.transportVehicle">Vehicle {{ seat.plateNumber }}</span>
+                          }
+                        </li>
                       }
                     </ul>
                   }
@@ -365,7 +440,7 @@
             </ng-template>
           </mat-tab>
           }
-          @if (communicationEnabled()) {
+          @if (leaveEnabled()) {
           <mat-tab label="Leave requests" i18n-label="@@myChildren.tabLeave">
             <ng-template matTabContent>
               <div class="mm-my-children__tab">

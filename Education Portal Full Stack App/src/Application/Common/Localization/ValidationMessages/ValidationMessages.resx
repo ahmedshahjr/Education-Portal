@@ -297,6 +297,9 @@
   <data name="SchoolMasterNotDeletable" xml:space="preserve">
     <value>The master tenant cannot be deleted.</value>
   </data>
+  <data name="PersonAlreadyHasLogin" xml:space="preserve">
+    <value>This person already has a login.</value>
+  </data>
   <data name="EmailTaken" xml:space="preserve">
     <value>Another account already uses this email.</value>
   </data>
@@ -350,6 +353,9 @@
   </data>
   <data name="LatitudeInvalid" xml:space="preserve">
     <value>Latitude must be between -90 and 90.</value>
+  </data>
+  <data name="UserDetailsHoldsItems" xml:space="preserve">
+    <value>This person still holds library books or school assets. Take them back first.</value>
   </data>
   <data name="UserDetailsIsPrincipal" xml:space="preserve">
     <value>This person is the principal of a campus. Choose another principal there first.</value>
@@ -777,6 +783,12 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>A system control account cannot be deactivated.</value>
   </data>
+  <data name="AccountWithPostingsNoSubAccount" xml:space="preserve">
+    <value>An account with postings cannot get sub-accounts.</value>
+  </data>
+  <data name="AccountWithBalanceNotDeactivated" xml:space="preserve">
+    <value>An account with a balance cannot be deactivated.</value>
+  </data>
   <data name="JournalLinesRequired" xml:space="preserve">
     <value>A voucher needs at least two lines.</value>
   </data>
@@ -803,6 +815,9 @@
   </data>
   <data name="FeeInvoiceNotPayable" xml:space="preserve">
     <value>This invoice is voided and takes no payment.</value>
+  </data>
+  <data name="FeeAmountDecimals" xml:space="preserve">
+    <value>The amount has more decimal places than the school's currency uses.</value>
   </data>
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>The amount has at most two decimal places.</value>
@@ -910,6 +925,9 @@
   <data name="LibraryBarcodeTaken" xml:space="preserve">
     <value>Another copy on this campus already has this barcode.</value>
   </data>
+  <data name="LibraryHasLoanHistory" xml:space="preserve">
+    <value>This has loan history, so it is kept. Write the copy off instead.</value>
+  </data>
   <data name="LibraryCopyNotAvailable" xml:space="preserve">
     <value>This copy is not available to borrow.</value>
   </data>
@@ -973,6 +991,15 @@
   <data name="ExamTermNotAllApproved" xml:space="preserve">
     <value>Every subject paper must have an approved mark sheet before the term can be published.</value>
   </data>
+  <data name="ExamTermPublishedNoPapers" xml:space="preserve">
+    <value>This exam term is published. Take the results back before you add a paper.</value>
+  </data>
+  <data name="ExamTermPublishedNoReopen" xml:space="preserve">
+    <value>This exam term is published. Take the results back before you reopen a mark sheet.</value>
+  </data>
+  <data name="ExamReasonRequired" xml:space="preserve">
+    <value>Enter the reason.</value>
+  </data>
   <data name="ExamTermAlreadyPublished" xml:space="preserve">
     <value>This exam term is already published.</value>
   </data>
@@ -1002,6 +1029,9 @@
   </data>
   <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
     <value>The student already has an open transport allocation.</value>
+  </data>
+  <data name="TransportStudentNotActive" xml:space="preserve">
+    <value>Only an active student can be given a seat.</value>
   </data>
   <data name="TransportStudentNotOnCampus" xml:space="preserve">
     <value>The student is not assigned to this campus.</value>
@@ -1158,5 +1188,86 @@
   </data>
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>Only an approved leave can be cancelled.</value>
+  </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>A staff member in this run has no bank account, so the bank file cannot be made.</value>
+  </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>The bank file is available only after the payroll run is approved.</value>
+  </data>
+  <data name="CampusCityNeedsState" xml:space="preserve">
+    <value>Choose a state before choosing a city.</value>
+  </data>
+  <data name="EnquiryFinished" xml:space="preserve">
+    <value>This enquiry is already enrolled or closed and cannot be changed.</value>
+  </data>
+  <data name="EnquiryStatusBackwards" xml:space="preserve">
+    <value>An enquiry can only move forward in its steps.</value>
+  </data>
+  <data name="EnquiryEnrolOnlyByApproval" xml:space="preserve">
+    <value>A child is enrolled only with Approve and enrol.</value>
+  </data>
+  <data name="AssessmentResultAlreadyRecorded" xml:space="preserve">
+    <value>A result is already recorded for this assessment.</value>
+  </data>
+  <data name="AssessmentScoreAboveMaximum" xml:space="preserve">
+    <value>The score cannot be more than {0}.</value>
+  </data>
+  <data name="CampusVisitInPast" xml:space="preserve">
+    <value>Choose a visit time in the future.</value>
+  </data>
+  <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
+    <value>Another admission was saved at the same time. Try again.</value>
+  </data>
+  <data name="LeaveOverlaps" xml:space="preserve">
+    <value>This staff member already has leave that overlaps these days.</value>
+  </data>
+  <data name="LeaveNoWorkingDay" xml:space="preserve">
+    <value>These dates contain no working day, so there is no leave to apply for.</value>
+  </data>
+  <data name="LeaveAccountNotLinked" xml:space="preserve">
+    <value>Your account is not linked to a staff record.</value>
+  </data>
+  <data name="LeaveNoCampus" xml:space="preserve">
+    <value>You are not assigned to a campus, so you cannot apply for leave.</value>
+  </data>
+  <data name="LeaveDecisionNotPending" xml:space="preserve">
+    <value>Only a pending leave request can be approved or rejected.</value>
+  </data>
+  <data name="LoanAlreadyOpen" xml:space="preserve">
+    <value>This staff member already has a loan that is pending or active.</value>
+  </data>
+  <data name="LoanNotPending" xml:space="preserve">
+    <value>Only a pending loan can be approved or rejected.</value>
+  </data>
+  <data name="LoanSelfDecision" xml:space="preserve">
+    <value>The person who requested a loan cannot approve or reject it.</value>
+  </data>
+  <data name="LoanInstalmentsTooSmall" xml:space="preserve">
+    <value>The amount is too small to split into that many instalments.</value>
+  </data>
+  <data name="PayrollRunExists" xml:space="preserve">
+    <value>A payroll run already exists for this campus and month.</value>
+  </data>
+  <data name="PayrollNoSalariedStaff" xml:space="preserve">
+    <value>No staff member on this campus has a salary to pay.</value>
+  </data>
+  <data name="PayrollDeductionsExceedBasic" xml:space="preserve">
+    <value>The deductions of a staff member are more than their basic pay.</value>
+  </data>
+  <data name="PayrollRunNotDraft" xml:space="preserve">
+    <value>Only a draft payroll run can be approved.</value>
+  </data>
+  <data name="PayrollSelfApproval" xml:space="preserve">
+    <value>The person who prepared a payroll run cannot approve it.</value>
+  </data>
+  <data name="PayrollInstalmentNotOpen" xml:space="preserve">
+    <value>A loan instalment in this run has already been recovered.</value>
+  </data>
+  <data name="AttendanceFutureDate" xml:space="preserve">
+    <value>Attendance cannot be marked for a future date.</value>
+  </data>
+  <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
+    <value>The check-out cannot be before the check-in.</value>
   </data>
 </root>

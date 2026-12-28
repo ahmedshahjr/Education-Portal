@@ -1,3 +1,4 @@
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.FunctionalTests.Users;
 using EducationPortal.Application.HrPayroll.Commands.SubmitMyLeave;
@@ -53,7 +54,7 @@ public class SubmitMyLeaveTests : TestBase
 
         await TestApp.SendAsync<Guid>(new SubmitMyLeaveCommand { Type = LeaveType.Sick, StartDate = Today.AddDays(50), EndDate = Today.AddDays(52), Reason = "Flu." });
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(new SubmitMyLeaveCommand { Type = LeaveType.Annual, StartDate = Today.AddDays(51), EndDate = Today.AddDays(53), Reason = "Trip." }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new SubmitMyLeaveCommand { Type = LeaveType.Annual, StartDate = Today.AddDays(51), EndDate = Today.AddDays(53), Reason = "Trip." }));
     }
 
     [Test]
@@ -64,6 +65,6 @@ public class SubmitMyLeaveTests : TestBase
         await TestApp.RunAsUserAsync(school.Id, "admin@my-leave-unlinked.localhost", Password, [Roles.Administrator]);
         await TestApp.RunAsUserAsync(school.Id, "unlinked@my-leave-unlinked.localhost", Password, []);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(new SubmitMyLeaveCommand { Type = LeaveType.Annual, StartDate = Today.AddDays(60), EndDate = Today.AddDays(61), Reason = "Rest." }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new SubmitMyLeaveCommand { Type = LeaveType.Annual, StartDate = Today.AddDays(60), EndDate = Today.AddDays(61), Reason = "Rest." }));
     }
 }

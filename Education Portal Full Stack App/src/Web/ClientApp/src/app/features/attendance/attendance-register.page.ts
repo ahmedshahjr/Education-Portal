@@ -9,12 +9,14 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { MODULE_CODES } from '../../core/modules/modules.service';
+import { RightsService } from '../../core/rights/rights.service';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
-import { AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, CampusesClient, DailyRegisterDto, SectionListItemDto, SectionsClient, UnmarkedSectionDto, UserDetailsClient } from '../../web-api-client';
+import { AccessRight, AttendanceCorrectionDto, AttendanceLockChangeDto, AttendanceRegisterSummaryDto, AttendanceStatus, CampusesClient, DailyRegisterDto, SectionListItemDto, SectionsClient, UnmarkedSectionDto, UserDetailsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
@@ -85,6 +87,7 @@ export class AttendanceRegisterPage implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly teachingDay = inject(MyTeachingDayApi);
+  private readonly rights = inject(RightsService);
 
   protected readonly statuses = ATTENDANCE_STATUSES;
   protected readonly statusLabel = attendanceStatusLabel;
@@ -137,6 +140,8 @@ export class AttendanceRegisterPage implements OnInit {
 
   protected readonly counts = computed(() => countStatuses(this.rows().map((row) => row.status)));
   protected readonly locked = computed(() => this.register()?.locked === true);
+  /** Locking and unlocking need the Approve right; the server checks it again (EDP-34). */
+  protected readonly canLock = computed(() => this.rights.can(MODULE_CODES.attendance, AccessRight.Approve));
   /** True while a principal has locked the saved register (EDP-34). */
   protected readonly registerLocked = computed(() => this.register()?.registerLocked === true);
   /** A saved register with a status changed needs a reason before it is saved (EDP-34). */
@@ -159,7 +164,7 @@ export class AttendanceRegisterPage implements OnInit {
     { key: 'student', header: $localize`:@@attendance.colStudent:Student`, valueFn: (c) => c.studentName },
     { key: 'change', header: $localize`:@@attendance.colChange:Change`, valueFn: (c) => `${attendanceStatusLabel(c.oldStatus)} → ${attendanceStatusLabel(c.newStatus)}` },
     { key: 'reason', header: $localize`:@@attendance.colReason:Reason`, valueFn: (c) => c.reason },
-    { key: 'by', header: $localize`:@@attendance.colChangedBy:Changed by`, valueFn: (c) => c.changedBy ?? '' },
+    { key: 'by', header: $localize`:@@attendance.colChangedBy:Changed by`, valueFn: (c) => c.changedBy ?? $localize`:@@attendance.changedByAdministrator:School administrator` },
   ];
 
   protected readonly lockColumns: DataTableColumn<AttendanceLockChangeDto>[] = [
@@ -167,7 +172,7 @@ export class AttendanceRegisterPage implements OnInit {
     { key: 'date', header: $localize`:@@attendance.colDate:Date`, valueFn: (c) => dateKey(fromApiDate(c.date)) },
     { key: 'state', header: $localize`:@@attendance.colLockState:State`, valueFn: (c) => (c.locked ? $localize`:@@attendance.stateLocked:Locked` : $localize`:@@attendance.stateUnlocked:Unlocked`) },
     { key: 'reason', header: $localize`:@@attendance.colReason:Reason`, valueFn: (c) => c.reason ?? '' },
-    { key: 'by', header: $localize`:@@attendance.colChangedBy:Changed by`, valueFn: (c) => c.changedBy ?? '' },
+    { key: 'by', header: $localize`:@@attendance.colChangedBy:Changed by`, valueFn: (c) => c.changedBy ?? $localize`:@@attendance.changedByAdministrator:School administrator` },
   ];
 
   /** The lock filter of the saved registers: null shows both, true only locked, false only open. */
@@ -188,10 +193,9 @@ export class AttendanceRegisterPage implements OnInit {
     this.loadHistory();
   }
 
-  /** The Open button of each list's row, shown in its Action column. */
-  @ViewChild('openSavedAction', { static: true }) private readonly openSavedAction!: TemplateRef<DataTableCellContext<AttendanceRegisterSummaryDto>>;
-  @ViewChild('auditSavedAction', { static: true }) private readonly auditSavedAction!: TemplateRef<DataTableCellContext<AttendanceRegisterSummaryDto>>;
-  @ViewChild('lockSavedAction', { static: true }) private readonly lockSavedAction!: TemplateRef<DataTableCellContext<AttendanceRegisterSummaryDto>>;
+  /** The buttons of each row: of a saved register (open, audit, lock) and of a section not yet marked (open). */
+  @ViewChild('savedActions', { static: true }) private readonly savedActions!: TemplateRef<DataTableCellContext<AttendanceRegisterSummaryDto>>;
+  @ViewChild('reasonCell', { static: true }) private readonly reasonCell!: TemplateRef<DataTableCellContext<{ reason?: string }>>;
   @ViewChild('openUnmarkedAction', { static: true }) private readonly openUnmarkedAction!: TemplateRef<DataTableCellContext<UnmarkedSectionDto>>;
 
   /** The sections not yet marked on the register's day (EDP-33). Null while it loads. */
@@ -238,6 +242,7 @@ export class AttendanceRegisterPage implements OnInit {
   protected viewAudit(row: OpenableRow): void {
     const date = row.date ? dateKey(fromApiDate(row.date)) : (this.form.getRawValue().date || dateKey(new Date()));
     this.form.patchValue({ sectionId: row.sectionId, date });
+    this.correctionSectionId.set(row.sectionId);
     this.correctionFrom.set(date);
     this.correctionTo.set(date);
     this.loadCorrections();
@@ -267,19 +272,31 @@ export class AttendanceRegisterPage implements OnInit {
         error: (error: unknown) => this.errors.set(problemMessages(error)),
       });
     }
-    this.historyColumns.push({ key: 'audit', header: $localize`:@@attendance.colAudit:Audit`, sortable: false, cell: this.auditSavedAction });
-    this.historyColumns.push({ key: 'lock', header: $localize`:@@attendance.colLock:Lock`, sortable: false, cell: this.lockSavedAction });
-    this.historyColumns.push({ key: 'open', header: $localize`:@@attendance.colAction:Action`, sortable: false, cell: this.openSavedAction });
+    this.historyColumns.push({ key: 'actions', header: $localize`:@@attendance.colAction:Action`, sortable: false, cell: this.savedActions });
+    // A long reason without spaces wraps inside its cell instead of stretching the table.
+    for (const columns of [this.correctionColumns, this.lockColumns] as DataTableColumn<{ reason?: string }>[][]) {
+      const at = columns.findIndex((column) => column.key === 'reason');
+      columns[at] = { ...columns[at], cell: this.reasonCell };
+    }
     this.unmarkedColumns.push({ key: 'open', header: $localize`:@@attendance.colAction:Action`, sortable: false, cell: this.openUnmarkedAction });
     this.sectionsClient.getSections().subscribe({
       next: (list) => this.sections.set(list),
       error: () => this.sections.set([]),
     });
-    loadCampusOptions(this.campusesClient, this.campusOptions, () => undefined);
-    this.peopleClient.getUserDetails(undefined).subscribe({
-      next: (people) => this.changerOptions.set(people.map((person) => ({ id: person.id, name: `${person.firstName} ${person.lastName}` }))),
-      error: () => this.changerOptions.set([]),
-    });
+    // The filter lists need rights a teacher may not have; without them the calls would only be refused.
+    if (this.rights.can(MODULE_CODES.campus, AccessRight.View)) {
+      loadCampusOptions(this.campusesClient, this.campusOptions, () => undefined);
+    }
+    if (this.rights.can(MODULE_CODES.staff, AccessRight.View)) {
+      this.peopleClient.getUserDetails(undefined).subscribe({
+        next: (people) => this.changerOptions.set(people.map((person) => ({ id: person.id, name: `${person.firstName} ${person.lastName}` }))),
+        error: () => this.changerOptions.set([]),
+      });
+    }
+    // The lists show at once; opening a register reloads them for its section.
+    if (!linkedSection) {
+      this.loadHistory();
+    }
   }
 
   /** The staff who may have changed a mark, for the "Changed by" filter (EDP-34). */
@@ -287,6 +304,14 @@ export class AttendanceRegisterPage implements OnInit {
 
   /** The person the correction log is filtered to, or null for everyone (EDP-34). */
   protected readonly correctionChangedById = signal<string | null>(null);
+
+  /** The section the correction log is filtered to, or null for every section the user may see (EDP-34). */
+  protected readonly correctionSectionId = signal<string | null>(null);
+
+  protected setCorrectionSection(sectionId: string | null): void {
+    this.correctionSectionId.set(sectionId);
+    this.loadCorrections();
+  }
 
   /** The student whose correction timeline is shown, or null for the whole section (EDP-34). */
   protected readonly correctionStudentId = signal<string | null>(null);
@@ -341,6 +366,7 @@ export class AttendanceRegisterPage implements OnInit {
             remarks: student.remarks ?? '',
           }))
         );
+        this.correctionSectionId.set(register.sectionId);
         this.loadHistory();
       },
       error: (error: unknown) => {
@@ -425,10 +451,9 @@ export class AttendanceRegisterPage implements OnInit {
 
   /** The correction audit log of the section in the chosen date range (EDP-34). */
   private loadCorrections(): void {
-    const sectionId = this.form.getRawValue().sectionId ?? '';
     this.corrections.set(null);
     this.api
-      .listCorrections(sectionId, this.correctionFrom(), this.correctionTo(), this.correctionCampusId(), this.correctionChangedById(), this.correctionStudentId())
+      .listCorrections(this.correctionSectionId(), this.correctionFrom(), this.correctionTo(), this.correctionCampusId(), this.correctionChangedById(), this.correctionStudentId())
       .subscribe({
       next: (rows) => this.corrections.set(rows),
       error: () => this.corrections.set([]),

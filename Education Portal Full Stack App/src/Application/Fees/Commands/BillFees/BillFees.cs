@@ -87,10 +87,12 @@ public class BillFeesCommandHandler
             return new BillFeesResult(0, 0);
         }
 
+        // A boarder or rider of this campus is billed even without a campus assignment: the charge itself places them here.
+        var charged = seatCharges.Keys.Concat(boardingCharges.Keys).Concat(mealCharges.Keys).Distinct().ToList();
         var students = await (
-            from uc in _context.UserCampuses.AsNoTracking()
-            join p in _context.StudentProfiles.AsNoTracking() on uc.UserDetailsId equals p.UserDetailsId
-            where uc.CampusId == campusId && p.Status == StudentStatus.Active
+            from p in _context.StudentProfiles.AsNoTracking()
+            where p.SchoolId == schoolId && p.Status == StudentStatus.Active
+                && (charged.Contains(p.UserDetailsId) || _context.UserCampuses.Any(uc => uc.UserDetailsId == p.UserDetailsId && uc.CampusId == campusId))
             select new { p.UserDetailsId, p.HouseholdId, p.ClassApplied })
             .ToListAsync(cancellationToken);
 

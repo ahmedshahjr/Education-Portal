@@ -1,13 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, TemplateRef, untracked, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
+import { MODULE_CODES } from '../../core/modules/modules.service';
+import { RightsService } from '../../core/rights/rights.service';
 import { problemMessages } from '../../core/http/problem-details';
+import { NewHouseholdFormComponent } from './new-household-form.component';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { SearchInputComponent } from '../../shared/components/search-input/search-input.component';
-import { HouseholdListItemDto, HouseholdsClient } from '../../web-api-client';
+import { AccessRight, HouseholdListItemDto, HouseholdsClient } from '../../web-api-client';
 
 /** A row of the households table. */
 interface HouseholdRow {
@@ -25,7 +29,7 @@ interface HouseholdRow {
  */
 @Component({
   selector: 'app-households-page',
-  imports: [MatCardModule, MatCheckboxModule, DataTableComponent, PageHeaderComponent, SearchInputComponent],
+  imports: [MatButtonModule, MatCardModule, MatCheckboxModule, DataTableComponent, PageHeaderComponent, SearchInputComponent, NewHouseholdFormComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './households.page.html',
   styleUrl: './households.css',
@@ -33,6 +37,8 @@ interface HouseholdRow {
 export class HouseholdsPage {
   private readonly client = inject(HouseholdsClient);
   private readonly router = inject(Router);
+  private readonly rights = inject(RightsService);
+  protected readonly canCreate = computed(() => this.rights.can(MODULE_CODES.students, AccessRight.Create));
   protected readonly campusScope = inject(CampusScopeService);
 
   protected readonly households = signal<readonly HouseholdListItemDto[]>([]);
@@ -53,13 +59,16 @@ export class HouseholdsPage {
     })),
   );
 
-  protected readonly columns: DataTableColumn<HouseholdRow>[] = [
+  private readonly actionsCell = viewChild.required<TemplateRef<{ $implicit: HouseholdRow }>>('actionsCell');
+
+  protected readonly columns = computed<DataTableColumn<HouseholdRow>[]>(() => [
     { key: 'code', header: $localize`:@@households.colCode:Household code`, valueFn: (r) => r.code },
     { key: 'guardian', header: $localize`:@@households.colGuardian:Primary guardian`, valueFn: (r) => r.guardian },
     { key: 'phone', header: $localize`:@@households.colPhone:Phone`, valueFn: (r) => r.phone },
     { key: 'students', header: $localize`:@@households.colStudents:Students`, valueFn: (r) => String(r.students) },
     { key: 'campuses', header: $localize`:@@households.colCampuses:Campuses`, sortable: false, valueFn: (r) => r.campuses },
-  ];
+    { key: 'actions', header: $localize`:@@households.colActions:Actions`, sortable: false, valueFn: () => '', cell: this.actionsCell() },
+  ]);
 
   constructor() {
     // Reload whenever the staff member picks another campus; the server still checks the campus on every request.
@@ -85,6 +94,10 @@ export class HouseholdsPage {
       next: (list) => this.households.set(list),
       error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
     });
+  }
+
+  protected openCreated(id: string): void {
+    void this.router.navigate(['/households', id]);
   }
 
   protected open(row: HouseholdRow): void {

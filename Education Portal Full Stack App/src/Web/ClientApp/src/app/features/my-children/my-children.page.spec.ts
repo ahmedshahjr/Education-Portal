@@ -281,6 +281,24 @@ const waitForText = (fixture: ComponentFixture<MyChildrenPage>, element: HTMLEle
   });
 
 describe('MyChildrenPage', () => {
+  it('hides the academic tabs and asks for none of them when academic notices are off', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(
+      json([{ ...summaries[0], receivesAcademicNotices: false, receivesFinancialNotices: true }]),
+    );
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const tabs = [...element.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
+    expect(tabs).toContain('Fees');
+    expect(tabs).not.toContain('Attendance');
+    expect(tabs).not.toContain('Leave requests');
+    http.expectNone((request) => request.url.includes('/attendance') || request.url.includes('/homework'));
+  });
+
   it('shows the first linked child attendance and homework', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();
@@ -777,5 +795,34 @@ describe('MyChildrenPage receipts', () => {
       expect(labels.some((label) => label.includes('Homework'))).toBe(true);
     });
     expect(http.match((request) => request.url.endsWith('/attendance'))).toHaveLength(0);
+  });
+
+  it("shows the child's route, stop and pickup time on the transport tab when the module is on", async () => {
+    const { fixture, http, element } = setup([ModuleCode.Students, ModuleCode.Transport]);
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/transport')).flush(
+      json([{ routeName: 'North line', stopName: 'Model Town', pickupTime: '07:30:00', plateNumber: 'ABC-1' }]),
+    );
+
+    await waitForText(fixture, element, 'North line');
+    expect(element.textContent).toContain('Model Town');
+    expect(element.textContent).toContain('07:30');
+    expect(element.textContent).toContain('ABC-1');
+  });
+
+  it("shows the child's room and out-passes on the hostel tab when the module is on", async () => {
+    const { fixture, http, element } = setup([ModuleCode.Students, ModuleCode.Hostel]);
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(json(summaries));
+    (await expectRequest(http, '/api/Parents/me/children/c-1/hostel')).flush(
+      json({ buildingName: 'North House', roomNumber: 'N-12', outPasses: [{ outAt: '2026-12-26T08:00:00Z', expectedReturnAt: '2026-12-26T18:00:00Z', status: 'Authorized' }] }),
+    );
+
+    await waitForText(fixture, element, 'North House');
+    expect(element.textContent).toContain('N-12');
+    expect(element.textContent).toContain('Out on pass');
   });
 });

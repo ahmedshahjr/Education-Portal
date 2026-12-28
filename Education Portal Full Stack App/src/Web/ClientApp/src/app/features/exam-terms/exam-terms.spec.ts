@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { API_BASE_URL } from '../../web-api-client';
+import { RightsService } from '../../core/rights/rights.service';
+import { AccessRight, API_BASE_URL } from '../../web-api-client';
 import { ExamResultsPage } from './exam-results.page';
 import { ExamTermDetailPage } from './exam-term-detail.page';
 import { ExamTermsPage } from './exam-terms.page';
@@ -85,7 +86,7 @@ describe('ExamTermsPage', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/ExamTerms').flush(
-      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: CAMPUS, paperCount: 3, approvedCount: 1 }])
+      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: CAMPUS, campusName: 'Main campus', gradingScaleName: 'Standard', paperCount: 3, approvedCount: 1, isPublished: false }])
     );
     http.expectOne('/api/Campuses').flush(blob([{ id: CAMPUS, name: 'Main campus' }]));
     http.expectOne('/api/GradingScales').flush(blob([{ id: SCALE, name: 'Standard', bands: [] }]));
@@ -98,7 +99,22 @@ describe('ExamTermsPage', () => {
     const { element } = await render();
 
     expect(element.textContent).toContain('Mid-term');
-    expect(element.textContent).toContain('3 papers');
+    expect([...element.querySelectorAll('th')].map((th) => th.textContent?.trim())).toEqual(['Name', 'Academic year', 'Campus', 'Grading scale', 'Approved mark sheets', 'Status', 'Actions']);
+    expect(element.textContent).toContain('1/3');
+    expect(element.querySelector('app-status-badge')?.textContent).toContain('Not published');
+    expect(element.querySelector(`a[href="/exam-terms/${TERM}"]`)?.textContent).toContain('Mid-term');
+  });
+
+  it('narrows the terms by their status', async () => {
+    const { fixture, element } = await render();
+    const page = fixture.componentInstance as unknown as { narrow(change: object): void };
+
+    page.narrow({ status: 'published' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.querySelector(`a[href="/exam-terms/${TERM}"]`)).toBeNull();
   });
 
   it('hides the new term button when the signed-in user has no Create right (fails closed)', async () => {
@@ -119,18 +135,19 @@ describe('ExamTermsPage', () => {
 });
 
 describe('ExamTermDetailPage', () => {
-  async function render() {
+  async function render(isPublished = false, rights: readonly AccessRight[] = []) {
     configure(TERM);
+    vi.spyOn(TestBed.inject(RightsService), 'can').mockImplementation((_module, right) => rights.includes(right));
     const fixture = TestBed.createComponent(ExamTermDetailPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/ExamTerms').flush(
-      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: CAMPUS, paperCount: 0, approvedCount: 0 }])
+      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: CAMPUS, campusName: 'Main campus', gradingScaleName: 'Standard', paperCount: 0, approvedCount: 0, isPublished }])
     );
     http.expectOne(`/api/ExamTerms/${TERM}/mark-sheets`).flush(blob([]));
     http.expectOne('/api/Courses').flush(blob([{ id: COURSE, name: 'Mathematics', classOfferingId: CAMPUS, teacherId: CAMPUS }]));
     const element = fixture.nativeElement as HTMLElement;
-    await until(fixture, element, 'All exam terms');
+    await until(fixture, element, 'Main campus');
     return { fixture, http, element };
   }
 
@@ -146,6 +163,38 @@ describe('ExamTermDetailPage', () => {
 
     http.expectNone(`/api/ExamTerms/papers`);
     expect(element.textContent).toContain('The passing marks must be from 0 up to the maximum marks.');
+  });
+
+  it('offers publishing and adding papers only while the results are not out', async () => {
+    const { element } = await render(false, [AccessRight.Approve, AccessRight.Create]);
+
+    expect(element.textContent).toContain('Publish results');
+    expect(element.textContent).toContain('Add paper');
+    expect(element.textContent).not.toContain('View results');
+    expect(element.textContent).not.toContain('Take results back');
+  });
+
+  it('takes published results back only with a reason, then reads the term again', async () => {
+    const { fixture, http, element } = await render(true, [AccessRight.Approve, AccessRight.Create]);
+    expect(element.querySelector('app-status-badge')?.textContent).toContain('Published');
+    expect(element.textContent).not.toContain('Publish results');
+    expect(element.textContent).not.toContain('Add paper');
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Take results back'))!.click();
+    fixture.detectChanges();
+    const form = element.querySelector('app-exam-reason-form form')!;
+    typeInto(element, 'textarea[formControlName="reason"]', '   ');
+    form.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    http.expectNone(`/api/ExamTerms/${TERM}/unpublish`);
+    expect(element.textContent).toContain('Enter the reason.');
+
+    typeInto(element, 'textarea[formControlName="reason"]', ' A mark is wrong ');
+    form.dispatchEvent(new Event('submit'));
+    const request = http.expectOne(`/api/ExamTerms/${TERM}/unpublish`);
+    expect(JSON.parse(request.request.body)).toEqual({ examTermId: TERM, reason: 'A mark is wrong' });
+    request.flush(blob(null), { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne('/api/ExamTerms'));
   });
 
   it('shows no publish button without the Approve right', async () => {
@@ -172,8 +221,9 @@ describe('ExamTermDetailPage', () => {
 });
 
 describe('MarkSheetPage', () => {
-  async function render() {
+  async function render(sheet: object = {}, rights: readonly AccessRight[] = []) {
     configure(TERM);
+    vi.spyOn(TestBed.inject(RightsService), 'can').mockImplementation((_module, right) => rights.includes(right));
     const fixture = TestBed.createComponent(MarkSheetPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -190,7 +240,9 @@ describe('MarkSheetPage', () => {
         editable: false,
         classAverage: 62.5,
         passPercentage: 80,
+        termPublished: false,
         rows: [{ studentId: CAMPUS, studentName: 'Sara Khan', obtainedMarks: 35, passed: false }],
+        ...sheet,
       })
     );
     const element = fixture.nativeElement as HTMLElement;
@@ -198,7 +250,7 @@ describe('MarkSheetPage', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Sara Khan');
     });
-    return { fixture, element };
+    return { fixture, element, http };
   }
 
   it('shows the roster with the result of each student and the class average', async () => {
@@ -206,6 +258,28 @@ describe('MarkSheetPage', () => {
 
     expect(element.textContent).toContain('Failed');
     expect(element.textContent).toContain('Class average 62.5');
+  });
+
+  it('reopens an approved sheet with a reason', async () => {
+    const { fixture, element, http } = await render({ status: 'Approved' }, [AccessRight.Approve]);
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Reopen for correction'))!.click();
+    fixture.detectChanges();
+    typeInto(element, 'textarea[formControlName="reason"]', 'Wrong total');
+    element.querySelector('app-exam-reason-form form')!.dispatchEvent(new Event('submit'));
+
+    const request = http.expectOne('/api/MarkSheets/reopen');
+    expect(JSON.parse(request.request.body)).toEqual({ examPaperId: PAPER, reason: 'Wrong total' });
+  });
+
+  it.each([
+    ['the results are published', { status: 'Approved', termPublished: true }, [AccessRight.Approve]],
+    ['the user has no Approve right', { status: 'Approved' }, []],
+    ['the sheet is not approved', { status: 'Submitted' }, [AccessRight.Approve]],
+  ])('offers no reopening while %s', async (_case, sheet, rights) => {
+    const { element } = await render(sheet, rights);
+
+    expect(element.textContent).not.toContain('Reopen for correction');
   });
 
   it('offers no approve or send-back step without the Approve right', async () => {
@@ -366,33 +440,74 @@ describe('MarkSheetPage remarks, columns and absent or exempt', () => {
 });
 
 describe('ExamResultsPage', () => {
-  it('lists each student with the subjects not passed and the total', async () => {
+  const student = {
+    studentId: CAMPUS,
+    studentName: 'Ali Raza',
+    rollNumber: '7',
+    admissionNumber: 'ADM-0007',
+    classLevel: 'Class5',
+    sectionName: 'Blue',
+    subjects: [
+      { subject: 'Mathematics', obtained: 45, maximum: 50, passed: true },
+      { subject: 'Physics', obtained: 20, maximum: 50, passed: false },
+    ],
+    total: 65,
+    maximum: 100,
+    percentage: 65,
+    passed: false,
+    grade: 'B',
+    gradePoints: 3,
+    attendancePercentage: 92.5,
+  };
+
+  async function render(canExport: boolean) {
     configure(TERM);
+    if (canExport) {
+      TestBed.overrideProvider(RightsService, { useValue: { can: () => true } });
+    }
     const fixture = TestBed.createComponent(ExamResultsPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    http.expectOne(`/api/ExamTerms/${TERM}/results`).flush(
-      blob([
-        {
-          studentId: CAMPUS,
-          studentName: 'Ali Raza',
-          subjects: [
-            { subject: 'Mathematics', obtained: 45, maximum: 50, passed: true },
-            { subject: 'Physics', obtained: 20, maximum: 50, passed: false },
-          ],
-          total: 65,
-          maximum: 100,
-          percentage: 65,
-        },
-      ])
-    );
+    http
+      .expectOne(`/api/ExamTerms/${TERM}/results`)
+      .flush(blob([student, { ...student, studentId: COURSE, studentName: 'Sana Iqbal', classLevel: 'Class6', sectionName: null, passed: true }]));
     const element = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('Ali Raza');
-    });
+    await until(fixture, element, 'Ali Raza');
+    return { fixture, http, element };
+  }
 
-    expect(element.textContent).toContain('Physics');
-    expect(element.textContent).toContain('65/100 (65%)');
+  it('shows the numbers, class, marks, grade, result and attendance of each student', async () => {
+    const { element } = await render(false);
+
+    const cells = [...element.querySelectorAll('tbody tr')[0].querySelectorAll('td')].map((td) => td.textContent?.trim());
+    expect(cells).toEqual(['7', 'ADM-0007', 'Ali Raza', 'Class 5 - Blue', 'Mathematics 45/50, Physics 20/50', '65/100', '65%', 'B (3)', 'Not passed', '92.5%']);
+  });
+
+  it('narrows the list by class and by pass or fail', async () => {
+    const { fixture, element } = await render(false);
+    const page = fixture.componentInstance as unknown as { classSection: { set(v: string): void }; resultFilter: { set(v: string): void } };
+
+    page.classSection.set('Class 6');
+    await until(fixture, element, 'Sana Iqbal');
+    expect(element.textContent).not.toContain('Ali Raza');
+
+    page.classSection.set('');
+    page.resultFilter.set('failed');
+    await until(fixture, element, 'Ali Raza');
+    expect(element.textContent).not.toContain('Sana Iqbal');
+  });
+
+  it('offers the downloads only with the Export right', async () => {
+    const without = await render(false);
+    expect(without.element.textContent).not.toContain('Download');
+    expect(without.element.textContent).not.toContain('Export broadsheet');
+
+    TestBed.resetTestingModule();
+    const { http, element } = await render(true);
+    [...element.querySelectorAll<HTMLButtonElement>('tbody button')][0].click();
+    http
+      .expectOne(`/api/ExamTerms/${TERM}/results/${CAMPUS}/pdf`)
+      .flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { headers: { 'Content-Type': 'application/pdf' } });
+    expect(element.textContent).toContain('Download report cards (ZIP)');
   });
 });

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -7,6 +8,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { dateKey } from '../academic-calendar/academic-calendar.logic';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
@@ -100,9 +102,11 @@ export class FeeConcessionsPage {
   readonly siblingRank = signal<SiblingRankDto | null>(null);
   /** The fee the preview applies the discount to. The server does not compute it here; it is a sample amount the user types. */
   readonly sampleFee = new FormControl(1000, { nonNullable: true, validators: [Validators.min(0)] });
+  /** The typed sample as a signal: a computed does not see a form control's value change. */
+  private readonly sampleAmount = toSignal(this.sampleFee.valueChanges, { initialValue: this.sampleFee.value });
   protected readonly previewDiscount = computed(() => {
     const row = this.selected();
-    return row ? concessionDiscountOn(row, this.sampleFee.value) : 0;
+    return row ? concessionDiscountOn(row, this.sampleAmount()) : 0;
   });
 
   /** Opens the details of a concession and reads its student's place among the siblings (EDP-40). */
@@ -247,6 +251,12 @@ export class FeeConcessionsPage {
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    // The server's rule: it revokes only from a day after the first valid day. Valid-from arrives as UTC midnight of that day.
+    if (dateKey(today) <= row.validFrom.toISOString().slice(0, 10)) {
+      this.toast.error($localize`:@@fees.concession.notStarted:A concession can be revoked only after its first valid day.`);
+      return;
+    }
+
     sendFeeChange(
       this.concessions.revokeFeeConcession(row.id, new RevokeFeeConcessionCommand({ concessionId: row.id, effectiveDate: today, reason: this.decisionReason.value })),
       this.saving,

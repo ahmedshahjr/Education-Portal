@@ -12,6 +12,7 @@ using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryAssessments;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryFollowUps;
+using EducationPortal.Application.Admissions.Queries.GetEnquiryOfficers;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryVisits;
 using EducationPortal.Application.Admissions.Queries.GetEnrolmentPreview;
 using EducationPortal.Application.Admissions.Queries.GetOfferLetter;
@@ -44,11 +45,12 @@ public class AdmissionsController(
     AssignEnquiryOfficerCommandHandler assignOfficer,
     GetOfferLetterQueryHandler getOfferLetter,
     GetEnrolmentPreviewQueryHandler getEnrolmentPreview,
+    GetEnquiryOfficersQueryHandler getOfficers,
     IOfferLetterRenderer offerLetterRenderer) : ApiControllerBase
 {
     [HttpGet("enquiries")]
     [EndpointSummary("List admission enquiries")]
-    [EndpointDescription("Returns the enquiries on the campuses the user may view, newest first. Optional filters combine: search (child name, parent name or phone), campus, grade, status, channel and a submitted-date range. Needs the Admissions module and the View right.")]
+    [EndpointDescription("Returns the enquiries on the campuses the user may view, newest first. Optional filters combine: search (enquiry code, child name, parent name or phone), campus, grade, status, channel and a submitted-date range. Needs the Admissions module and the View right.")]
     public async Task<ActionResult<IReadOnlyList<AdmissionEnquiryDto>>> GetEnquiries(
         [FromQuery] string? search,
         [FromQuery] Guid? campusId,
@@ -73,6 +75,16 @@ public class AdmissionsController(
         };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getEnquiries.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("officers")]
+    [EndpointSummary("List the staff an enquiry can be given to")]
+    [EndpointDescription("Returns the staff assigned to a campus the user may view, or to one campus when campusId is given. Needs the Admissions module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<EnquiryOfficerDto>>> GetOfficers([FromQuery] Guid? campusId, CancellationToken cancellationToken)
+    {
+        var query = new GetEnquiryOfficersQuery { CampusId = campusId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getOfficers.Handle(query, cancellationToken));
     }
 
     [HttpPost("enquiries")]

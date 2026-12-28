@@ -25,14 +25,14 @@ public static class BuiltInRoles
     [
         (Principal, Enum.GetValues<ModuleCode>().Where(m => m != ModuleCode.None).Select(m => new RolePermissionDto(m, true, true, true, true, true, true, CanViewHistory: true)).ToList()),
         (Teacher, Editing(ModuleCode.Students, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Lms)),
-        (Student, Viewing(ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Lms)),
-        (Parent, Viewing(ModuleCode.Students, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Fees, ModuleCode.Timetable)
+        (Student, Viewing(ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Lms, ModuleCode.Clubs)),
+        (Parent, Viewing(ModuleCode.Students, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Fees, ModuleCode.Timetable, ModuleCode.Lms)
             .Append(new RolePermissionDto(ModuleCode.ParentCommunication, true, true, false, false, false, false))
             .ToList()),
-        (AdmissionsOfficer, Editing(ModuleCode.Admissions, ModuleCode.Students)),
-        (AcademicCoordinator, Editing(ModuleCode.AcademicSetup, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Students)),
-        (Accountant, Editing(ModuleCode.Fees).Concat(Viewing(ModuleCode.Students)).ToList()),
-        (HrManager, Editing(ModuleCode.HrPayroll, ModuleCode.Staff)),
+        (AdmissionsOfficer, Editing(ModuleCode.Admissions, ModuleCode.Students).Concat(Viewing(ModuleCode.Campus)).ToList()),
+        (AcademicCoordinator, Editing(ModuleCode.AcademicSetup, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Students).Concat(Viewing(ModuleCode.Campus)).ToList()),
+        (Accountant, Editing(ModuleCode.Fees).Concat(Viewing(ModuleCode.Students, ModuleCode.Campus)).ToList()),
+        (HrManager, Editing(ModuleCode.HrPayroll, ModuleCode.Staff).Concat(Viewing(ModuleCode.Campus)).ToList()),
         (NonTeachingStaff, Viewing(ModuleCode.Timetable)),
     ];
 

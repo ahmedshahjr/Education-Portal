@@ -65,6 +65,7 @@ export class LoginPage {
       isMaster: this.branding.isMaster(),
       isAdministrator: this.auth.isAdministrator(),
       isParent: this.rights.isParent(),
+      isStudent: this.rights.isStudent(),
       canUse: (module, right) => this.modules.isEnabled(module) && this.rights.can(module, right),
     });
   }

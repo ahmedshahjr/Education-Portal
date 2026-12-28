@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -8,17 +9,20 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { problemMessages } from '../../core/http/problem-details';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { RightsService } from '../../core/rights/rights.service';
+import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
-import { AccessRight, ExamTermDto, ExamTermsClient, MarkSheetStatus, MarkSheetSummaryDto } from '../../web-api-client';
+import { AccessRight, ExamTermDto, ExamTermsClient, MarkSheetSummaryDto, UnpublishExamTermCommand } from '../../web-api-client';
 import { ExamPaperApi } from './exam-terms.api';
-import { markSheetStatusKey, paperMarksProblem, PAPER_WEIGHT_MAX } from './exam-terms.logic';
+import { markSheetStatusLabel, markSheetStatusTone, termStatusLabel, termStatusTone } from './exam-labels';
+import { ExamReasonFormComponent } from './exam-reason-form.component';
+import { paperMarksProblem, PAPER_WEIGHT_MAX } from './exam-terms.logic';
 
 
 /**
@@ -36,7 +40,10 @@ import { markSheetStatusKey, paperMarksProblem, PAPER_WEIGHT_MAX } from './exam-
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    CalendarDatePipe,
+    ExamReasonFormComponent,
     PageHeaderComponent,
+    StatusBadgeComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,24 +67,20 @@ export class ExamTermDetailPage implements OnInit {
   protected readonly sheets = signal<readonly MarkSheetSummaryDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly adding = signal(false);
+  protected readonly takingBack = signal(false);
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
 
-  /** The paper's date as a calendar day (the API sends a date without a time). */
-  protected readonly paperDay = (sheet: MarkSheetSummaryDto): string => dateKey(fromApiDate(sheet.paperDate));
+  protected readonly statusLabel = markSheetStatusLabel;
+  protected readonly statusTone = markSheetStatusTone;
+  protected readonly termStatusLabel = termStatusLabel;
+  protected readonly termStatusTone = termStatusTone;
+  protected readonly takeBackLabel = $localize`:@@examTerms.takeBack:Take results back`;
 
-  protected readonly statusLabel = (status: MarkSheetStatus): string => {
-    switch (markSheetStatusKey(status)) {
-      case 'draft':
-        return $localize`:@@examTerms.statusDraft:Draft`;
-      case 'submitted':
-        return $localize`:@@examTerms.statusSubmitted:Submitted`;
-      case 'returned':
-        return $localize`:@@examTerms.statusReturned:Returned for correction`;
-      case 'approved':
-        return $localize`:@@examTerms.statusApproved:Approved`;
-    }
-  };
+  /** The papers can change only while the results are not out. The server refuses them otherwise. */
+  protected readonly canAddPaper = computed(() => this.term()?.isPublished === false && this.rights.can(MODULE_CODES.exams, AccessRight.Create));
+  protected readonly canPublish = computed(() => this.term()?.isPublished === false && this.rights.can(MODULE_CODES.exams, AccessRight.Approve));
+  protected readonly canTakeBack = computed(() => this.term()?.isPublished === true && this.rights.can(MODULE_CODES.exams, AccessRight.Approve));
 
   protected readonly toPickerDate = toPickerDate;
   protected readonly fromPickerDate = fromPickerDate;
@@ -158,12 +161,28 @@ export class ExamTermDetailPage implements OnInit {
 
   /** Publishes the term once every paper is approved (EDP-37). The server refuses it otherwise, and says why. */
   protected publish(): void {
+    this.adding.set(false);
+    this.change(this.termsClient.publishExamTerm(this.termId), $localize`:@@examTerms.published:Results published.`);
+  }
+
+  /** Takes the published results back with a reason, so a mark can be corrected (EDP-37). */
+  protected takeBack(reason: string): void {
+    this.change(
+      this.termsClient.unpublishExamTerm(this.termId, new UnpublishExamTermCommand({ examTermId: this.termId, reason })),
+      $localize`:@@examTerms.takenBack:Results taken back.`
+    );
+  }
+
+  /** Runs one step on the term, then reads the term again so the badge and the buttons follow. */
+  private change(call: Observable<unknown>, done: string): void {
     this.busy.set(true);
     this.errors.set([]);
-    this.termsClient.publishExamTerm(this.termId).subscribe({
+    call.subscribe({
       next: () => {
         this.busy.set(false);
-        this.toast.success($localize`:@@examTerms.published:Results published.`);
+        this.takingBack.set(false);
+        this.toast.success(done);
+        this.load();
       },
       error: (error: unknown) => {
         this.busy.set(false);

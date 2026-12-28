@@ -23,8 +23,8 @@ namespace EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry
 /// </summary>
 /// <remarks>
 /// Idempotent: an enquiry that is already Enrolled returns its student's public id and creates nothing. Two approvals at
-/// once: the second save fails on the enquiry's and the class's concurrency token, and the second call then answers with
-/// the student the first one created.
+/// once: the second save fails on a concurrency token or on the unique admission number, and the second call then answers
+/// with the student the first one created.
 /// </remarks>
 [Authorize(Module = ModuleCode.Admissions, Right = AccessRight.Approve)]
 public record ApproveAndEnrolEnquiryCommand
@@ -95,7 +95,8 @@ public class ApproveAndEnrolEnquiryCommandHandler
     private readonly ICurrentTenant _tenant;
     private readonly ISecurityAuditLog _auditLog;
     private readonly TimeProvider _timeProvider;
-    private readonly SiblingHouseholdFinder _siblings;
+    private readonly AdmissionHouseholdPlacer _households;
+    private readonly GuardianLinker _guardians;
 
     public ApproveAndEnrolEnquiryCommandHandler(
         IApplicationDbContext context,
@@ -103,14 +104,16 @@ public class ApproveAndEnrolEnquiryCommandHandler
         ICurrentTenant tenant,
         ISecurityAuditLog auditLog,
         TimeProvider timeProvider,
-        SiblingHouseholdFinder siblings)
+        AdmissionHouseholdPlacer households,
+        GuardianLinker guardians)
     {
         _context = context;
         _campusAccess = campusAccess;
         _tenant = tenant;
         _auditLog = auditLog;
         _timeProvider = timeProvider;
-        _siblings = siblings;
+        _households = households;
+        _guardians = guardians;
     }
 
     public async Task<Guid> Handle(ApproveAndEnrolEnquiryCommand request, CancellationToken cancellationToken)
@@ -177,13 +180,15 @@ public class ApproveAndEnrolEnquiryCommandHandler
 
         var schoolId = _tenant.SchoolId;
         var now = _timeProvider.GetUtcNow();
+        string? admissionNumber = null;
 
         try
         {
             var studentPublicId = await _context.ExecuteInTransactionAsync(async ct =>
             {
                 var student = UserDetails.Create(schoolId, request.FirstName, request.MiddleName, request.LastName, UserType.Student, enquiry.Phone);
-                student.AssignAdmissionNumber(await StudentAdmissionNumberIssuer.NextAsync(_context, schoolId, enquiry.CampusId, now.UtcDateTime.Year, ct));
+                admissionNumber = await StudentAdmissionNumberIssuer.NextAsync(_context, schoolId, enquiry.CampusId, now.UtcDateTime.Year, ct);
+                student.AssignAdmissionNumber(admissionNumber);
                 _context.UserDetails.Add(student);
                 await _context.SaveChangesAsync(ct);
 
@@ -201,13 +206,7 @@ public class ApproveAndEnrolEnquiryCommandHandler
                         request.GuardianPhone,
                         today),
                     today);
-                // A sibling in one household with the same guardian phone brings the child into it (EDP-31), as on a direct admission.
-                var siblingHouseholds = await _siblings.MatchingHouseholdIdsAsync(request.GuardianPhone, excludeProfileId: null, ct);
-                if (siblingHouseholds is [var householdId])
-                {
-                    var household = await _context.Households.FirstAsync(h => h.Id == householdId, ct);
-                    profile.AssignToHousehold(household, SiblingHouseholdFinder.AutoLinkReason);
-                }
+                await _households.PlaceAsync(profile, request.GuardianPhone, ct);
 
                 _context.StudentProfiles.Add(profile);
 
@@ -218,12 +217,16 @@ public class ApproveAndEnrolEnquiryCommandHandler
                 }
 
                 _context.Enrolments.Add(enrolment);
+                // The first line of the child's status history (EDP-29, SEC-LOG-03).
+                _context.StudentStatusChanges.Add(StudentStatusChange.Create(
+                    schoolId, student.Id, StudentStatus.Active, StudentStatus.Active, $"Admitted from enquiry {enquiry.Code}", today));
                 offering.ReserveSeat();
                 enquiry.Enrol(student.Id, now);
                 // An enrolled child leaves every waitlist (EDP-29). The other places keep their positions.
                 var waitingPlaces = await _context.ClassWaitlistEntries.Where(w => w.EnquiryId == enquiry.Id).ToListAsync(ct);
                 _context.ClassWaitlistEntries.RemoveRange(waitingPlaces);
                 await _context.SaveChangesAsync(ct);
+                await _guardians.LinkAsync(schoolId, enquiry.CampusId, [new AdmittedChild(student.Id, student.LastName, request.FatherName, request.GuardianPhone)], ct);
 
                 return student.PublicId;
             }, cancellationToken);
@@ -236,9 +239,10 @@ public class ApproveAndEnrolEnquiryCommandHandler
 
             return studentPublicId;
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateException)
         {
-            // The transaction rolled back. If the other call admitted the enquiry, answer with its student.
+            // The transaction rolled back. A concurrent approval shows as a concurrency token or as the unique index on the
+            // admission number, whichever the database checks first. If the other call admitted the enquiry, answer with its student.
             var current = await _context.AdmissionEnquiries.AsNoTracking()
                 .Where(e => e.Id == enquiryId)
                 .Select(e => new { e.Status, e.EnrolledUserDetailsId })
@@ -247,6 +251,12 @@ public class ApproveAndEnrolEnquiryCommandHandler
             if (current.Status == EnquiryStatus.Enrolled && current.EnrolledUserDetailsId is { } winnerId)
             {
                 return await StudentPublicIdAsync(winnerId, cancellationToken);
+            }
+
+            // Another child took the same admission number at the same moment: the user can try again.
+            if (admissionNumber is not null && await _context.UserDetails.AsNoTracking().AnyAsync(u => u.AdmissionNumber == admissionNumber, cancellationToken))
+            {
+                throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.EnquiryId), ValidationMessages.AdmissionSavedAtTheSameTime)]);
             }
 
             throw;

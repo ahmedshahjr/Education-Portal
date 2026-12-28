@@ -43,7 +43,7 @@ public class GetMyChildLeaveRequestsQueryHandler
         var parentId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty)
             ?? throw new ForbiddenAccessException();
         var studentId = await _context.UserDetails.ResolveIdAsync(request.StudentId, cancellationToken);
-        await ParentChildren.RequireAnyLinkAsync(_context, parentId, studentId, cancellationToken);
+        await ParentChildren.RequireAcademicLinkAsync(_context, parentId, studentId, cancellationToken);
 
         return await _context.StudentLeaveRequests
             .AsNoTracking()

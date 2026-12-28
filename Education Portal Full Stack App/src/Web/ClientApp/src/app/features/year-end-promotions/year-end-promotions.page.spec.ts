@@ -114,12 +114,13 @@ describe('YearEndPromotionsPage', () => {
   it('shows each student\'s final result and status, and sends the choice to read only the source year', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
-    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), offering('b', '2027-28')]));
+    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), offering('b', '2027-28'), offering('c', '2027-28')]));
 
     fixture.componentInstance['chooseSource']('a');
     http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).flush(json([
       { studentId: 's1', firstName: 'Ali', lastName: 'Khan', status: 'Active', finalResult: 'Pass' },
       { studentId: 's2', firstName: 'Sara', lastName: 'Ahmed', status: 'Active', finalResult: 'Fail' },
+      { studentId: 's3', firstName: 'Omar', lastName: 'Malik', status: 'Active', finalResult: 'Pending' },
     ]));
     fixture.componentInstance['promoteToId'].set('b');
     fixture.detectChanges();
@@ -130,7 +131,13 @@ describe('YearEndPromotionsPage', () => {
       expect(text).toContain('Pass');
       expect(text).toContain('Fail');
       expect(text).toContain('Active');
+      expect(text).toContain('Results still pending: 1.');
     });
+    // A failed student starts as Repeat, so the run waits for the class to repeat in; a pending one starts as Promote.
+    expect(fixture.componentInstance['rows']().map((r: { choice: string }) => r.choice)).toEqual(['Promote', 'Repeat', 'Promote']);
+    expect(fixture.componentInstance['canSubmit']()).toBe(false);
+    fixture.componentInstance['repeatInId'].set('c');
+    fixture.detectChanges();
 
     // The checkbox is clicked as a user would, and the Run promotion button sends what the checkbox holds.
     const element = fixture.nativeElement as HTMLElement;

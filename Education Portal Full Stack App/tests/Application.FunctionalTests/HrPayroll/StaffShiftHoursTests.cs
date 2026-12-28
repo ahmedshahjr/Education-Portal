@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffAttendance;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffTimes;
@@ -79,7 +79,21 @@ public class StaffShiftHoursTests : TestBase
         var row = register.ShouldHaveSingleItem();
         row.Status.ShouldBe(StaffAttendanceStatus.Present);
 
-        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => TestApp.SendAsync(new RecordStaffTimesCommand { StaffId = clerk, CampusId = campus, Date = Today, CheckOutTime = new TimeOnly(7, 0) }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RecordStaffTimesCommand { StaffId = clerk, CampusId = campus, Date = Today, CheckOutTime = new TimeOnly(7, 0) }));
+    }
+
+    [Test]
+    public async Task ShouldReplaceBothTimesWithALaterPair()
+    {
+        var school = await SetUpSchoolAsync("Shift Later", "shift-later.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var clerk = await AddStaffAsync(school.Id, "Hira", "Clerk");
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new RecordStaffTimesCommand { StaffId = clerk, CampusId = campus, Date = Today, CheckInTime = new TimeOnly(7, 0), CheckOutTime = new TimeOnly(8, 0) });
+        await TestApp.SendAsync(new RecordStaffTimesCommand { StaffId = clerk, CampusId = campus, Date = Today, CheckInTime = new TimeOnly(9, 0), CheckOutTime = new TimeOnly(10, 0) });
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RecordStaffTimesCommand { StaffId = clerk, CampusId = campus, Date = Today.AddDays(1), CheckInTime = new TimeOnly(9, 0) }));
     }
 
     [Test]

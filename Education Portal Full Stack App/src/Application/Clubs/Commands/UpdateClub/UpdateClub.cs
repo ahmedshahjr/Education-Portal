@@ -17,6 +17,7 @@ namespace EducationPortal.Application.Clubs.Commands.UpdateClub;
 /// may not go below the current roster. Needs the Academic setup module with the Edit right. Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Edit)]
+[Authorize(Module = ModuleCode.Clubs)]
 public record UpdateClubCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

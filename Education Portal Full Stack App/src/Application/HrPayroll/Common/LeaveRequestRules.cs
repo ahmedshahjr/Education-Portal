@@ -1,3 +1,4 @@
+using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -22,7 +23,7 @@ public static class LeaveRequestRules
             cancellationToken);
         if (overlaps)
         {
-            throw new InvalidOperationException("This staff member already has leave that overlaps these days.");
+            throw CalendarRules.Invalid("StartDate", ValidationMessages.LeaveOverlaps);
         }
     }
 
@@ -33,7 +34,7 @@ public static class LeaveRequestRules
         var billableDays = LeaveDayCounter.Count(start, end, weekendDays, holidays);
         if (billableDays == 0)
         {
-            throw new ArgumentException("The leave covers no working day, so there is nothing to apply for.");
+            throw CalendarRules.Invalid("StartDate", ValidationMessages.LeaveNoWorkingDay);
         }
 
         return billableDays;

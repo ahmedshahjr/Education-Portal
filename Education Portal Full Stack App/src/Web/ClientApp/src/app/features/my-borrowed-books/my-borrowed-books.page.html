@@ -1,0 +1,36 @@
+<app-page-header
+  title="My borrowed books"
+  i18n-title="@@myBooks.title"
+  subtitle="The books you have borrowed from the library."
+  i18n-subtitle="@@myBooks.subtitle"
+/>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    @if (loadError(); as message) {
+      <app-empty-state icon="alert-triangle" title="Your books could not be loaded" i18n-title="@@myBooks.loadError" [description]="message" />
+    } @else if (loans(); as items) {
+      @if (items.length === 0) {
+        <app-empty-state icon="book-open" title="No borrowed books" i18n-title="@@myBooks.empty" />
+      } @else {
+        <ul class="my-books__list">
+          @for (loan of items; track $index) {
+            <li class="my-books__row">
+              <strong>{{ loan.title }}</strong>
+              <span>{{ loan.author }}</span>
+              <span i18n="@@myBooks.borrowed">Borrowed {{ loan.borrowedOn | calendarDate }}, due {{ loan.dueDate | calendarDate }}</span>
+              @if (loan.returnedOn) {
+                <span i18n="@@myBooks.returned">Returned {{ loan.returnedOn | calendarDate }}</span>
+              }
+              @if (loan.fine > 0) {
+                <span i18n="@@myBooks.fine">Fine {{ loan.fine }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <app-loading-state />
+    }
+  </mat-card-content>
+</mat-card>

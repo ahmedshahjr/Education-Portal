@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators, ValidationErrors } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -24,6 +24,7 @@ import {
   UpdateFeeScheduleCommand,
 } from '../../web-api-client';
 import {
+  fitsCurrency,
   FEE_SCHEDULE_ACADEMIC_YEAR_MAX_LENGTH,
   FEE_SCHEDULE_MAX_DUE_DAY,
   FEE_SCHEDULE_MAX_PERCENT,
@@ -138,12 +139,17 @@ export class FeeSchedulesPage {
     academicYear: ['', [Validators.required, Validators.maxLength(FEE_SCHEDULE_ACADEMIC_YEAR_MAX_LENGTH)]],
     level: [ClassLevel.Class1 as ClassLevel, Validators.required],
     feeHeadId: ['', Validators.required],
-    amount: [0, [Validators.required, Validators.min(0)]],
+    amount: [0, [Validators.required, Validators.min(0), (control: AbstractControl) => this.tooPrecise(control)]],
     dueDay: [FEE_SCHEDULE_MIN_DUE_DAY, [Validators.required, Validators.min(FEE_SCHEDULE_MIN_DUE_DAY), Validators.max(FEE_SCHEDULE_MAX_DUE_DAY)]],
-    lateFeePerDay: [0, [Validators.required, Validators.min(0)]],
-    lateFeeCap: [0, [Validators.required, Validators.min(0)]],
+    lateFeePerDay: [0, [Validators.required, Validators.min(0), (control: AbstractControl) => this.tooPrecise(control)]],
+    lateFeeCap: [0, [Validators.required, Validators.min(0), (control: AbstractControl) => this.tooPrecise(control)]],
     siblingDiscountPercent: [0, [Validators.required, Validators.min(0), Validators.max(FEE_SCHEDULE_MAX_PERCENT)]],
   });
+
+  /** The server's rule: no more decimals than the school's currency, which the loaded schedules name. */
+  private tooPrecise(control: AbstractControl): ValidationErrors | null {
+    return fitsCurrency(control.value, this.rows()?.[0]?.currencyDecimals ?? null) ? null : { decimals: true };
+  }
 
   protected readonly levelOptions = Object.values(ClassLevel);
   protected readonly maxAcademicYear = FEE_SCHEDULE_ACADEMIC_YEAR_MAX_LENGTH;

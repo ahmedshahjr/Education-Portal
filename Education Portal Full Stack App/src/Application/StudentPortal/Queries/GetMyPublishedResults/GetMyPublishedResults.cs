@@ -1,22 +1,31 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.StudentPortal.Common;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
 
-/// <summary>One subject of a student's published result: the marks obtained of the maximum, and whether it passed.</summary>
-public sealed record MyResultSubjectDto(string Subject, decimal Obtained, decimal Maximum, bool Passed);
-
-/// <summary>A student's result in one published exam term: the subjects, the total and the percentage.</summary>
+/// <summary>
+/// A student's result in one published exam term: the campus and class, the subjects, and what <see cref="ExamOutcome"/> makes of
+/// them, the same figures the staff screens show. The attendance is the percent over the term's academic year.
+/// </summary>
 public sealed record MyTermResultDto(
     Guid ExamTermId,
     string ExamTermName,
     string AcademicYear,
-    IReadOnlyList<MyResultSubjectDto> Subjects,
+    string CampusName,
+    ClassLevel ClassLevel,
+    string? SectionName,
+    string? RollNumber,
+    IReadOnlyList<ExamResultSubjectDto> Subjects,
     decimal Total,
     decimal Maximum,
-    decimal Percentage,
+    decimal? Percentage,
+    bool? Passed,
+    string? Grade,
+    decimal? GradePoints,
+    decimal? AttendancePercentage,
     DateTimeOffset? PublishedAt);
 
 /// <summary>

@@ -4,6 +4,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { gradeText, overallResult, percentageText, subjectMarks, subjectResult } from '../../shared/exams/exam-result-labels';
 import { saveDownload } from '../../shared/files/save-file';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
@@ -34,6 +35,12 @@ export class StudentResultsPage {
   protected readonly terms = signal<readonly MyTermResultDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly pdfError = signal<string | null>(null);
+
+  protected readonly subjectMarks = subjectMarks;
+  protected readonly subjectResult = subjectResult;
+  protected readonly overallResult = overallResult;
+  protected readonly percentageText = percentageText;
+  protected readonly gradeText = gradeText;
 
   /** The chosen filters. An empty value means no filter. */
   protected readonly subjectFilter = signal('');
@@ -83,10 +90,6 @@ export class StudentResultsPage {
       `report-card-${term.examTermName}.pdf`,
       (error: unknown) => this.pdfError.set(problemMessages(error)[0]),
     );
-  }
-
-  protected percentage(value: number): string {
-    return `${value}%`;
   }
 }
 

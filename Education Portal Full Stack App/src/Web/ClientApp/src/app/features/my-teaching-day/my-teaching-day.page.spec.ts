@@ -315,7 +315,7 @@ describe('MyTeachingDayPage', () => {
     http.expectOne((r) => r.url.startsWith('/api/TeacherPortal/my-day')).flush(json([]));
     http.expectOne((r) => r.url === '/api/TeacherPortal/my-registers').flush(json([]));
     http.expectOne('/api/Homerooms/mine').flush(
-      new Blob([JSON.stringify([{ id: 'h1', level: 'Class1', academicYear: '2026-27', section: 'A', campusId: 'k1' }])], { type: 'application/json' })
+      new Blob([JSON.stringify([{ id: 'h1', level: 'Class1', academicYear: '2026-27', section: 'A', campusId: 'k1', sectionId: 's1' }])], { type: 'application/json' })
     );
     const element = fixture.nativeElement as HTMLElement;
     await vi.waitFor(() => {
@@ -324,9 +324,9 @@ describe('MyTeachingDayPage', () => {
     });
 
     const rows = [...element.querySelectorAll('li')].map((li) => li.textContent ?? '');
-    expect(rows.some((row) => row.includes('Class1') && row.includes('2026-27') && row.includes('section A'))).toBe(true);
-    const mark = element.querySelector('a[href*="sectionId=h1"]');
-    expect(mark?.getAttribute('href')).toContain('/attendance?sectionId=h1');
+    expect(rows.some((row) => row.includes('Class 1') && !row.includes('Class Class') && row.includes('2026-27') && row.includes('section A'))).toBe(true);
+    const mark = element.querySelector('a[href*="sectionId=s1"]');
+    expect(mark?.getAttribute('href')).toContain('/attendance?sectionId=s1');
   });
   it('shows the signed-in teacher’s own leave balance when the HR and payroll module is on', async () => {
     const { http, fixture, element } = await renderWithModules(['HrPayroll']);

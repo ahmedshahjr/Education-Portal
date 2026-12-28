@@ -45,7 +45,7 @@
         </mat-form-field>
         <app-data-table
           [data]="filteredVehicles()"
-          [columns]="vehicleColumns"
+          [columns]="vehicleColumns()"
           [loading]="loading()"
           [paginated]="false"
           [searchable]="false"
@@ -55,6 +55,10 @@
           i18n-emptyDescription="@@transport.noVehiclesDescription"
         />
       </section>
+
+      <ng-template #removeVehicleCell let-row>
+        <button mat-button type="button" (click)="confirmRemove(row)" i18n="@@transport.removeVehicle">Delete</button>
+      </ng-template>
 
       <section class="transport__section" aria-labelledby="transport-routes">
         <div class="transport__heading">
@@ -87,6 +91,7 @@
             <button mat-stroked-button type="button" [disabled]="!selectedRoute()" (click)="openForm('stop')" i18n="@@transport.addStop">Add stop</button>
             <button mat-stroked-button type="button" [disabled]="!selectedRoute()" (click)="openForm('assignVehicle')" i18n="@@transport.assignVehicle">Put a vehicle on the route</button>
             <button mat-stroked-button type="button" [disabled]="!selectedRoute()" (click)="openForm('delay')" i18n="@@transport.reportDelay">Report a delay</button>
+            <button mat-stroked-button type="button" [disabled]="!selectedRoute()" (click)="openForm('rename')" i18n="@@transport.renameRoute">Rename the route</button>
           </div>
         }
       </section>

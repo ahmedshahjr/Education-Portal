@@ -4,6 +4,22 @@
   <p class="mm-households__error" role="alert">{{ message }}</p>
 }
 
+<ng-template #custodyCell let-row>
+  <app-status-badge [tone]="row.hasLegalCustody ? 'success' : 'warning'">{{ yesNo(row.hasLegalCustody) }}</app-status-badge>
+</ng-template>
+
+<ng-template #pickupCell let-row>
+  <app-status-badge [tone]="row.canCollectStudent ? 'success' : 'warning'">{{ yesNo(row.canCollectStudent) }}</app-status-badge>
+</ng-template>
+
+<ng-template #academicCell let-row>
+  <app-status-badge [tone]="row.receivesAcademicNotices ? 'success' : 'warning'">{{ yesNo(row.receivesAcademicNotices) }}</app-status-badge>
+</ng-template>
+
+<ng-template #financialCell let-row>
+  <app-status-badge [tone]="row.receivesFinancialNotices ? 'success' : 'warning'">{{ yesNo(row.receivesFinancialNotices) }}</app-status-badge>
+</ng-template>
+
 <ng-template #findCell let-row>
   <button mat-stroked-button type="button" [disabled]="busy()" (click)="findSiblings(row.studentId)" i18n="@@households.findSiblingsButton">Find siblings</button>
 </ng-template>
@@ -16,7 +32,7 @@
       <h3 class="mm-households__subheading" i18n="@@households.guardians">Guardians</h3>
       <app-data-table
         [data]="p.guardians"
-        [columns]="guardianColumns"
+        [columns]="guardianColumns()"
         searchPlaceholder="Search guardians..."
         i18n-searchPlaceholder="@@households.searchGuardians"
         emptyTitle="No guardians yet"
@@ -24,6 +40,11 @@
         emptyDescription="Link a guardian to a student to see them here."
         i18n-emptyDescription="@@households.noGuardiansDescription"
       />
+
+      @if (isAdministrator() && p.guardians.length) {
+        <h3 class="mm-households__subheading" i18n="@@households.authorityHeading">Change what a guardian may do</h3>
+        <app-guardian-authority-form [guardians]="p.guardians" (saved)="load()" />
+      }
 
       <h3 class="mm-households__subheading" i18n="@@households.students">Students</h3>
       <app-data-table

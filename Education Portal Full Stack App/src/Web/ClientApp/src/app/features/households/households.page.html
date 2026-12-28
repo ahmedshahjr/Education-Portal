@@ -1,9 +1,17 @@
+<ng-template #actionsCell let-row>
+  <button mat-stroked-button type="button" (click)="$event.stopPropagation(); open(row)" i18n="@@households.viewFamily">View family</button>
+</ng-template>
+
 <app-page-header i18n-title="@@households.title" title="Households"></app-page-header>
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     @if (loadError(); as message) {
       <p class="mm-households__error" role="alert">{{ message }}</p>
+    }
+
+    @if (canCreate()) {
+      <app-new-household-form (created)="openCreated($event)" />
     }
 
     <mat-checkbox
@@ -21,7 +29,7 @@
 
     <app-data-table
       [data]="rows()"
-      [columns]="columns"
+      [columns]="columns()"
       [searchable]="false"
       emptyTitle="No households yet"
       i18n-emptyTitle="@@households.empty"

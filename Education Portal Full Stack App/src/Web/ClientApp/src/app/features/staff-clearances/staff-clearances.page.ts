@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -40,6 +40,13 @@ const STATUS_CHOICES: readonly ClearanceStatus[] = [ClearanceStatus.Pending, Cle
 
 /** The day a date-only value falls on, as yyyy-mm-dd, in UTC (the same day the server compares with). */
 const dayKey = (date: Date): string => date.toISOString().slice(0, 10);
+
+/** A verified clearance needs an expiry date after today: the same rule the server applies (the picker shows this error). */
+const expiryRequiredValidator: ValidatorFn = (control: AbstractControl) => {
+  const status = control.parent?.get('status')?.value;
+  const expiry = control.value as string;
+  return status === ClearanceStatus.Verified && (!expiry || expiry <= dayKey(new Date())) ? { expiryRequired: true } : null;
+};
 
 /**
  * The staff clearances of one campus (HR & Payroll, EDP-53): each licence or certificate with its standing today, a form to
@@ -92,7 +99,7 @@ export class StaffClearancesPage {
 
   protected readonly update = this.fb.nonNullable.group({
     status: [ClearanceStatus.Pending as ClearanceStatus, [Validators.required]],
-    expiry: [''],
+    expiry: ['', [expiryRequiredValidator]],
   });
 
   constructor() {
@@ -110,6 +117,7 @@ export class StaffClearancesPage {
       error: (error: unknown) => this.toast.error(error),
     });
     this.view.valueChanges.subscribe(() => this.load());
+    this.update.controls.status.valueChanges.subscribe(() => this.update.controls.expiry.updateValueAndValidity());
     this.load();
   }
 

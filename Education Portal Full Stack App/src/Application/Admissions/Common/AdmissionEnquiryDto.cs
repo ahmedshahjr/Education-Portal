@@ -11,6 +11,7 @@ public record AdmissionEnquiryDto(
     Guid Id,
     string Code,
     Guid CampusId,
+    string CampusName,
     ClassLevel? Level,
     EnquiryChannel Channel,
     EnquiryStatus Status,

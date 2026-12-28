@@ -21,9 +21,11 @@ public class GetMarkSheetQueryHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
+    private readonly IMarkSheetReaders _markSheetReaders;
 
-    public GetMarkSheetQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    public GetMarkSheetQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IMarkSheetReaders markSheetReaders)
     {
+        _markSheetReaders = markSheetReaders;
         _context = context;
         _campusAccess = campusAccess;
     }
@@ -35,6 +37,7 @@ public class GetMarkSheetQueryHandler
         await _campusAccess.EnsureCampusAsync(paper.CampusId, ModuleCode.Exams, AccessRight.View, cancellationToken);
 
         var course = await _context.Courses.AsNoTracking().SingleAsync(c => c.Id == paper.CourseId, cancellationToken);
+        await _markSheetReaders.EnsureMayReadAsync(course.TeacherUserDetailsId, paper.CampusId, cancellationToken);
         var assessment = await _context.Assessments.AsNoTracking().SingleAsync(a => a.Id == paper.AssessmentId, cancellationToken);
         var sheet = await _context.MarkSheets.AsNoTracking().SingleAsync(s => s.ExamPaperId == paperId, cancellationToken);
         var bands = await (
@@ -89,6 +92,8 @@ public class GetMarkSheetQueryHandler
         var average = entered.Count == 0 ? (decimal?)null : Math.Round(entered.Average(), 1);
         var passPercentage = entered.Count == 0 ? (decimal?)null : Math.Round(rows.Count(r => r.Passed) * 100m / entered.Count, 1);
 
+        var termPublished = await _context.ExamTerms.AnyAsync(t => t.Id == paper.ExamTermId && t.IsPublished, cancellationToken);
+
         return new MarkSheetDetailDto(
             paper.PublicId,
             assessment.PublicId,
@@ -99,6 +104,7 @@ public class GetMarkSheetQueryHandler
             sheet.Status,
             sheet.ReturnRemarks,
             sheet.IsEditable,
+            termPublished,
             average,
             passPercentage,
             rows);

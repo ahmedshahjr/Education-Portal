@@ -6,7 +6,7 @@ namespace EducationPortal.Domain.Entities;
 /// <summary>
 /// The general ledger outbox for counter receipts (EDP-42, the table <c>FeeReceiptPostings</c>). Taking a payment writes one row
 /// in the same save as the receipt. The ledger job then posts the cash receipt journal entry and links it here, in one save, so
-/// a receipt is posted exactly once. A failed row keeps its reason and is retried. Reversals are not queued yet.
+/// a receipt is posted exactly once. A failed row keeps its reason and is retried. A reversed receipt's entry is reversed by its own job step.
 /// </summary>
 public class FeeReceiptPosting : BaseAuditableEntity, ITenantOwned
 {

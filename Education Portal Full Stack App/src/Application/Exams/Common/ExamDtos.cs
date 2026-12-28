@@ -2,8 +2,9 @@ using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Exams.Common;
 
-/// <summary>An exam term in a list: its name, academic year and campus, and how many of its mark sheets are approved.</summary>
-public sealed record ExamTermDto(Guid Id, string Name, string AcademicYear, Guid CampusId, string CampusName, int PaperCount, int ApprovedCount);
+/// <summary>An exam term in a list: its name, academic year, campus and grading scale, how many of its mark sheets are approved, and whether it is published.</summary>
+public sealed record ExamTermDto(
+    Guid Id, string Name, string AcademicYear, Guid CampusId, string CampusName, string GradingScaleName, int PaperCount, int ApprovedCount, bool IsPublished);
 
 /// <summary>One subject paper in a list, with the state of its mark sheet.</summary>
 public sealed record MarkSheetSummaryDto(
@@ -16,6 +17,25 @@ public sealed record MarkSheetSummaryDto(
     decimal PassingMarks,
     MarkSheetStatus Status,
     string? ReturnRemarks);
+
+/// <summary>
+/// One mark sheet in the list across terms: its term, campus, class with the sections the class has, subject, teacher, who sent it
+/// for review and when, and its state. SubmittedByName is null when it was not sent yet or an account without a person sent it.
+/// </summary>
+public sealed record MarkSheetListItemDto(
+    Guid PaperId,
+    Guid ExamTermId,
+    string TermName,
+    string AcademicYear,
+    Guid CampusId,
+    string CampusName,
+    ClassLevel ClassLevel,
+    IReadOnlyList<string> SectionNames,
+    string CourseName,
+    string TeacherName,
+    string? SubmittedByName,
+    DateTimeOffset? SubmittedAt,
+    MarkSheetStatus Status);
 
 /// <summary>
 /// One student's row on a mark sheet: the obtained marks (null while none is entered, and for an exempt student), whether it passed,
@@ -35,7 +55,7 @@ public sealed record MarkSheetRowDto(
 
 /// <summary>
 /// A mark sheet with its roster, for the teacher's entry grid and the principal's review. The average and pass percentage cover
-/// the students who have marks. Editable is true while the teacher may change the marks.
+/// the students who have marks. Editable is true while the teacher may change the marks. TermPublished is true while the term's results are published, when an approved sheet cannot be reopened.
 /// </summary>
 public sealed record MarkSheetDetailDto(
     Guid PaperId,
@@ -47,6 +67,7 @@ public sealed record MarkSheetDetailDto(
     MarkSheetStatus Status,
     string? ReturnRemarks,
     bool Editable,
+    bool TermPublished,
     decimal? ClassAverage,
     decimal? PassPercentage,
     IReadOnlyList<MarkSheetRowDto> Rows);

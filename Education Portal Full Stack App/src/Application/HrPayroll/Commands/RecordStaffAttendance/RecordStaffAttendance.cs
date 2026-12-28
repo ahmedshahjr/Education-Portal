@@ -1,3 +1,4 @@
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
@@ -63,7 +64,6 @@ public class RecordStaffAttendanceCommandHandler
     {
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
         var campusId = await _context.Campuses.Where(c => c.SchoolId == schoolId).ResolveIdAsync(request.CampusId, cancellationToken);
-        await DataLockRules.EnsureOpenAsync(_context, _clock, campusId, DataLockSection.HrStaffAttendanceAndLeaves, request.Date, cancellationToken);
         var staffId = await _context.UserDetails.Where(u => u.SchoolId == schoolId).ResolveIdAsync(request.StaffId, cancellationToken);
         var today = DateOnly.FromDateTime(_clock.GetUtcNow().UtcDateTime);
 
@@ -72,12 +72,19 @@ public class RecordStaffAttendanceCommandHandler
         if (existing is not null)
         {
             await _campusAccess.EnsureCampusAsync(existing.CampusId, ModuleCode.HrPayroll, AccessRight.Edit, cancellationToken);
+            await DataLockRules.EnsureOpenAsync(_context, _clock, existing.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, request.Date, cancellationToken);
             existing.ChangeStatus(request.Status, request.Remarks);
             await _context.SaveChangesAsync(cancellationToken);
             return existing.PublicId;
         }
 
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.HrPayroll, AccessRight.Create, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _clock, campusId, DataLockSection.HrStaffAttendanceAndLeaves, request.Date, cancellationToken);
+        if (request.Date > today)
+        {
+            throw CalendarRules.Invalid(nameof(request.Date), ValidationMessages.AttendanceFutureDate);
+        }
+
         var attendance = StaffAttendance.Record(schoolId, campusId, staffId, request.Date, request.Status, today, request.Remarks);
         _context.StaffAttendances.Add(attendance);
         await _context.SaveChangesAsync(cancellationToken);

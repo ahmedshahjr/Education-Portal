@@ -297,6 +297,9 @@
   <data name="SchoolMasterNotDeletable" xml:space="preserve">
     <value>ماسٹر ٹیننٹ حذف نہیں ہو سکتا۔</value>
   </data>
+  <data name="PersonAlreadyHasLogin" xml:space="preserve">
+    <value>اس شخص کا لاگ ان پہلے سے موجود ہے۔</value>
+  </data>
   <data name="EmailTaken" xml:space="preserve">
     <value>یہ ای میل پہلے ہی کوئی دوسرا اکاؤنٹ استعمال کر رہا ہے۔</value>
   </data>
@@ -350,6 +353,9 @@
   </data>
   <data name="LatitudeInvalid" xml:space="preserve">
     <value>عرض البلد -90 اور 90 کے درمیان ہونا چاہیے۔</value>
+  </data>
+  <data name="UserDetailsHoldsItems" xml:space="preserve">
+    <value>اس شخص کے پاس ابھی لائبریری کی کتابیں یا اسکول کے اثاثے ہیں۔ پہلے واپس لیں۔</value>
   </data>
   <data name="UserDetailsIsPrincipal" xml:space="preserve">
     <value>یہ شخص ایک کیمپس کا پرنسپل ہے۔ پہلے اس کیمپس کے لیے دوسرا پرنسپل منتخب کریں۔</value>
@@ -777,6 +783,12 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>سسٹم کنٹرول اکاؤنٹ کو غیر فعال نہیں کیا جا سکتا۔</value>
   </data>
+  <data name="AccountWithPostingsNoSubAccount" xml:space="preserve">
+    <value>جس اکاؤنٹ میں اندراجات ہوں اس کے ذیلی اکاؤنٹ نہیں بن سکتے۔</value>
+  </data>
+  <data name="AccountWithBalanceNotDeactivated" xml:space="preserve">
+    <value>بیلنس والے اکاؤنٹ کو غیر فعال نہیں کیا جا سکتا۔</value>
+  </data>
   <data name="JournalLinesRequired" xml:space="preserve">
     <value>واؤچر میں کم از کم دو لائنیں ہونی چاہئیں۔</value>
   </data>
@@ -803,6 +815,9 @@
   </data>
   <data name="FeeInvoiceNotPayable" xml:space="preserve">
     <value>یہ انوائس منسوخ ہے اور اس پر کوئی ادائیگی قبول نہیں ہوتی۔</value>
+  </data>
+  <data name="FeeAmountDecimals" xml:space="preserve">
+    <value>رقم میں اسکول کی کرنسی سے زیادہ اعشاری ہندسے ہیں۔</value>
   </data>
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>رقم میں زیادہ سے زیادہ دو اعشاریہ ہو سکتے ہیں۔</value>
@@ -910,6 +925,9 @@
   <data name="LibraryBarcodeTaken" xml:space="preserve">
     <value>اس کیمپس میں ایک اور کاپی یہی بارکوڈ رکھتی ہے۔</value>
   </data>
+  <data name="LibraryHasLoanHistory" xml:space="preserve">
+    <value>اس کا اجرا ریکارڈ موجود ہے، اس لیے اسے رکھا جاتا ہے۔ اس کے بجائے نسخہ خارج کریں۔</value>
+  </data>
   <data name="LibraryCopyNotAvailable" xml:space="preserve">
     <value>یہ کاپی عاریتاً دستیاب نہیں۔</value>
   </data>
@@ -973,6 +991,15 @@
   <data name="ExamTermNotAllApproved" xml:space="preserve">
     <value>دور شائع کرنے سے پہلے ہر پرچے کی مارک شیٹ منظور ہونی چاہیے۔</value>
   </data>
+  <data name="ExamTermPublishedNoPapers" xml:space="preserve">
+    <value>یہ امتحانی دور شائع ہو چکا ہے۔ پرچہ شامل کرنے سے پہلے نتائج واپس لیں۔</value>
+  </data>
+  <data name="ExamTermPublishedNoReopen" xml:space="preserve">
+    <value>یہ امتحانی دور شائع ہو چکا ہے۔ مارک شیٹ دوبارہ کھولنے سے پہلے نتائج واپس لیں۔</value>
+  </data>
+  <data name="ExamReasonRequired" xml:space="preserve">
+    <value>وجہ درج کریں۔</value>
+  </data>
   <data name="ExamTermAlreadyPublished" xml:space="preserve">
     <value>یہ امتحانی دور پہلے ہی شائع ہو چکا ہے۔</value>
   </data>
@@ -1002,6 +1029,9 @@
   </data>
   <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
     <value>طالب علم کی پہلے سے ایک کھلی ٹرانسپورٹ مختص ہے۔</value>
+  </data>
+  <data name="TransportStudentNotActive" xml:space="preserve">
+    <value>صرف فعال طالب علم کو نشست دی جا سکتی ہے۔</value>
   </data>
   <data name="TransportStudentNotOnCampus" xml:space="preserve">
     <value>طالب علم اس برانچ کو تفویض نہیں ہے۔</value>
@@ -1158,5 +1188,86 @@
   </data>
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>صرف منظور شدہ رخصت منسوخ ہو سکتی ہے۔</value>
+  </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>اس رن میں ایک عملے کے رکن کا بینک اکاؤنٹ نہیں ہے، اس لیے بینک فائل نہیں بن سکتی۔</value>
+  </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>بینک فائل صرف پے رول رن کی منظوری کے بعد دستیاب ہوتی ہے۔</value>
+  </data>
+  <data name="CampusCityNeedsState" xml:space="preserve">
+    <value>شہر چننے سے پہلے صوبہ چنیں۔</value>
+  </data>
+  <data name="EnquiryFinished" xml:space="preserve">
+    <value>یہ انکوائری پہلے ہی داخل یا بند ہو چکی ہے اور اسے تبدیل نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="EnquiryStatusBackwards" xml:space="preserve">
+    <value>انکوائری اپنے مراحل میں صرف آگے بڑھ سکتی ہے۔</value>
+  </data>
+  <data name="EnquiryEnrolOnlyByApproval" xml:space="preserve">
+    <value>بچے کو صرف «منظور کریں اور داخل کریں» کے ذریعے داخل کیا جاتا ہے۔</value>
+  </data>
+  <data name="AssessmentResultAlreadyRecorded" xml:space="preserve">
+    <value>اس تشخیص کا نتیجہ پہلے ہی درج ہو چکا ہے۔</value>
+  </data>
+  <data name="AssessmentScoreAboveMaximum" xml:space="preserve">
+    <value>اسکور {0} سے زیادہ نہیں ہو سکتا۔</value>
+  </data>
+  <data name="CampusVisitInPast" xml:space="preserve">
+    <value>ملاقات کے لیے مستقبل کا وقت منتخب کریں۔</value>
+  </data>
+  <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
+    <value>اسی وقت ایک اور داخلہ محفوظ ہوا۔ دوبارہ کوشش کریں۔</value>
+  </data>
+  <data name="LeaveOverlaps" xml:space="preserve">
+    <value>اس ملازم کی ان دنوں سے ٹکرانے والی رخصت پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="LeaveNoWorkingDay" xml:space="preserve">
+    <value>ان تاریخوں میں کوئی کام کا دن نہیں، اس لیے رخصت کی درخواست نہیں دی جا سکتی۔</value>
+  </data>
+  <data name="LeaveAccountNotLinked" xml:space="preserve">
+    <value>آپ کا اکاؤنٹ کسی ملازم کے ریکارڈ سے منسلک نہیں ہے۔</value>
+  </data>
+  <data name="LeaveNoCampus" xml:space="preserve">
+    <value>آپ کسی کیمپس پر تعینات نہیں، اس لیے رخصت کی درخواست نہیں دے سکتے۔</value>
+  </data>
+  <data name="LeaveDecisionNotPending" xml:space="preserve">
+    <value>صرف زیرِ التوا رخصت کی درخواست منظور یا مسترد کی جا سکتی ہے۔</value>
+  </data>
+  <data name="LoanAlreadyOpen" xml:space="preserve">
+    <value>اس ملازم کا ایک زیرِ التوا یا فعال قرض پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="LoanNotPending" xml:space="preserve">
+    <value>صرف زیرِ التوا قرض منظور یا مسترد کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="LoanSelfDecision" xml:space="preserve">
+    <value>قرض کی درخواست دینے والا شخص اسے خود منظور یا مسترد نہیں کر سکتا۔</value>
+  </data>
+  <data name="LoanInstalmentsTooSmall" xml:space="preserve">
+    <value>رقم اتنی قسطوں میں تقسیم کرنے کے لیے بہت کم ہے۔</value>
+  </data>
+  <data name="PayrollRunExists" xml:space="preserve">
+    <value>اس کیمپس اور مہینے کے لیے تنخواہوں کا رن پہلے سے موجود ہے۔</value>
+  </data>
+  <data name="PayrollNoSalariedStaff" xml:space="preserve">
+    <value>اس کیمپس کے کسی ملازم کی تنخواہ مقرر نہیں ہے۔</value>
+  </data>
+  <data name="PayrollDeductionsExceedBasic" xml:space="preserve">
+    <value>کسی ملازم کی کٹوتیاں اس کی بنیادی تنخواہ سے زیادہ ہیں۔</value>
+  </data>
+  <data name="PayrollRunNotDraft" xml:space="preserve">
+    <value>صرف مسودہ تنخواہ رن منظور کیا جا سکتا ہے۔</value>
+  </data>
+  <data name="PayrollSelfApproval" xml:space="preserve">
+    <value>تنخواہ رن تیار کرنے والا شخص اسے خود منظور نہیں کر سکتا۔</value>
+  </data>
+  <data name="PayrollInstalmentNotOpen" xml:space="preserve">
+    <value>اس رن میں شامل قرض کی ایک قسط پہلے ہی وصول ہو چکی ہے۔</value>
+  </data>
+  <data name="AttendanceFutureDate" xml:space="preserve">
+    <value>آنے والی تاریخ کی حاضری درج نہیں کی جا سکتی۔</value>
+  </data>
+  <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
+    <value>چھٹی کا وقت آمد کے وقت سے پہلے نہیں ہو سکتا۔</value>
   </data>
 </root>

@@ -7,11 +7,14 @@ using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.RecordScore;
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.Exams.Commands.CreateExamPaper;
 using EducationPortal.Application.Exams.Commands.CreateExamTerm;
 using EducationPortal.Application.Exams.Commands.PublishExamTerm;
+using EducationPortal.Application.Exams.Commands.ReopenMarkSheet;
 using EducationPortal.Application.Exams.Commands.ReviewMarkSheet;
 using EducationPortal.Application.Exams.Commands.SubmitMarkSheet;
+using EducationPortal.Application.Exams.Commands.UnpublishExamTerm;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetExamResults;
 using EducationPortal.Application.Exams.Queries.GetExamTermBroadsheet;
@@ -19,6 +22,7 @@ using EducationPortal.Application.Exams.Queries.GetExamTermReportCards;
 using EducationPortal.Application.Exams.Queries.GetExamTermResultPdf;
 using EducationPortal.Application.Exams.Queries.GetExamTerms;
 using EducationPortal.Application.Exams.Queries.GetMarkSheet;
+using EducationPortal.Application.Exams.Queries.GetMarkSheetList;
 using EducationPortal.Application.Exams.Queries.GetMarkSheets;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.StudentAdmissions.Commands.CreateStudentAdmission;
@@ -361,6 +365,133 @@ public class MarkSheetApprovalTests : TestBase
             TestApp.SendAsync<IReadOnlyList<ExamTermDto>>(new GetExamTermsQuery { CampusId = Guid.NewGuid() }));
     }
 
+    [Test]
+    public async Task ShouldReopenAnApprovedSheetWithAReasonAndKeepTheReasonInTheAuditLog()
+    {
+        var setUp = await SetUpAsync("Exam Reopen", "exam-reopen.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await ApprovedPaperAsync(setUp, termId);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ReopenMarkSheetCommand { ExamPaperId = paperId, Reason = " " }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ReopenMarkSheetCommand { ExamPaperId = paperId, Reason = new string('x', 501) }));
+        AsSubmitter(setUp);
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ReopenMarkSheetCommand { ExamPaperId = paperId, Reason = "Wrong total" }));
+
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ReopenMarkSheetCommand { ExamPaperId = paperId, Reason = "Wrong total" });
+
+        var sheet = await DetailAsync(paperId);
+        sheet.Status.ShouldBe(MarkSheetStatus.ReturnedForCorrection);
+        sheet.Editable.ShouldBeTrue();
+        sheet.ReturnRemarks.ShouldBe("Wrong total");
+        (await AuditDetailsAsync(SecurityAuditEventType.MarkSheetReopened)).ShouldHaveSingleItem()!.ShouldContain("Wrong total");
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ReopenMarkSheetCommand { ExamPaperId = paperId, Reason = "Again" }));
+    }
+
+    [Test]
+    public async Task ShouldTakePublishedResultsBackSoThatAMarkCanBeCorrectedAndPublishedAgain()
+    {
+        var setUp = await SetUpAsync("Exam Unpublish", "exam-unpublish.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await ApprovedPaperAsync(setUp, termId);
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new UnpublishExamTermCommand { ExamTermId = termId, Reason = "Not published yet" }));
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        // While the results are out, nothing about the term changes.
+        (await DetailAsync(paperId)).TermPublished.ShouldBeTrue();
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ReopenMarkSheetCommand { ExamPaperId = paperId, Reason = "Wrong total" }));
+        await Should.ThrowAsync<ValidationException>(() => CreatePaperAsync(setUp, termId, 100m, 40m, 10m));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new UnpublishExamTermCommand { ExamTermId = termId, Reason = "" }));
+
+        await TestApp.SendAsync(new UnpublishExamTermCommand { ExamTermId = termId, Reason = "A mark is wrong" });
+
+        (await TestApp.SendAsync<IReadOnlyList<ExamTermDto>>(new GetExamTermsQuery())).ShouldHaveSingleItem().IsPublished.ShouldBeFalse();
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId }));
+        (await AuditDetailsAsync(SecurityAuditEventType.ExamTermUnpublished)).ShouldHaveSingleItem()!.ShouldContain("A mark is wrong");
+
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        (await TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId })).Count.ShouldBe(3);
+    }
+
+    [Test]
+    public async Task ShouldRefuseCorrectionsAndNewPapersInAClosedPeriod()
+    {
+        var setUp = await SetUpAsync("Exam Closed Period", "exam-closed-period.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await ApprovedPaperAsync(setUp, termId);
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        await CloseAsync(setUp, DataLockSection.ExamsPublishing);
+        await CloseAsync(setUp, DataLockSection.ExamsMarkSheets);
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new UnpublishExamTermCommand { ExamTermId = termId, Reason = "A mark is wrong" }));
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new ReopenMarkSheetCommand { ExamPaperId = paperId, Reason = "A mark is wrong" }));
+        await Should.ThrowAsync<DataLockViolationException>(() => CreatePaperAsync(setUp, termId, 100m, 40m, 10m));
+    }
+
+    [Test]
+    public async Task ShouldRefuseCorrectionsWithoutTheApproveRightAndForAnotherSchool()
+    {
+        var setUp = await SetUpAsync("Exam Correct Rights", "exam-correct-rights.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await ApprovedPaperAsync(setUp, termId);
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+
+        await SignInWithExamsRightAsync(setUp, canExport: true, assignCampus: true);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new UnpublishExamTermCommand { ExamTermId = termId, Reason = "A mark is wrong" }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new ReopenMarkSheetCommand { ExamPaperId = paperId, Reason = "A mark is wrong" }));
+
+        await SetUpAsync("Exam Correct Other", "exam-correct-other.localhost");
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new UnpublishExamTermCommand { ExamTermId = termId, Reason = "A mark is wrong" }));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new ReopenMarkSheetCommand { ExamPaperId = paperId, Reason = "A mark is wrong" }));
+    }
+
+    [Test]
+    public async Task ShouldListTheMarkSheetsOfEveryTermOfTheUsersCampusesOnly()
+    {
+        var setUp = await SetUpAsync("Exam Sheet List", "exam-sheet-list.localhost");
+        var termId = await CreateTermAsync(setUp);
+        await SeedAttendanceAsync(setUp);
+        var paperId = await ApprovedPaperAsync(setUp, termId);
+
+        var row = (await TestApp.SendAsync<IReadOnlyList<MarkSheetListItemDto>>(new GetMarkSheetListQuery())).ShouldHaveSingleItem();
+        row.PaperId.ShouldBe(paperId);
+        row.TermName.ShouldBe("Mid Term");
+        row.ClassLevel.ShouldBe(ClassLevel.Class1);
+        row.SectionNames.ShouldBe(["A"]);
+        row.TeacherName.ShouldBe("Sara Teacher");
+        row.SubmittedAt.ShouldNotBeNull();
+        row.SubmittedByName.ShouldBeNull();
+        row.Status.ShouldBe(MarkSheetStatus.Approved);
+
+        // Someone with the right but no campus sees nothing, and another school sees nothing.
+        await SignInWithExamsRightAsync(setUp, canExport: false, assignCampus: false);
+        (await TestApp.SendAsync<IReadOnlyList<MarkSheetListItemDto>>(new GetMarkSheetListQuery())).ShouldBeEmpty();
+        await SetUpAsync("Exam Sheet Other", "exam-sheet-other.localhost");
+        (await TestApp.SendAsync<IReadOnlyList<MarkSheetListItemDto>>(new GetMarkSheetListQuery())).ShouldBeEmpty();
+    }
+
+    /// <summary>Adds a paper, sends its sheet for review and approves it. The principal is signed in afterwards.</summary>
+    private static async Task<Guid> ApprovedPaperAsync(Setup setUp, Guid termId)
+    {
+        AsSubmitter(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        return paperId;
+    }
+
+    private static async Task CloseAsync(Setup setUp, DataLockSection section) =>
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = setUp.CampusPublicId, Section = section, CutoffDate = Today });
+
+    private static async Task<IReadOnlyList<string?>> AuditDetailsAsync(SecurityAuditEventType eventType)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.SecurityAuditEvents.AsNoTracking().Where(e => e.EventType == eventType).Select(e => e.Details).ToListAsync();
+    }
+
     private static async Task<Setup> SetUpAsync(string name, string domain, ModuleCode[]? modules = null)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
@@ -588,11 +719,14 @@ public class MarkSheetApprovalTests : TestBase
         var (content, fileName) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId });
 
         fileName.ShouldBe($"broadsheet-{termId:N}.csv");
+        // The byte order mark makes a spreadsheet read Arabic and Urdu names.
+        content.Take(3).ShouldBe(new byte[] { 0xEF, 0xBB, 0xBF });
         var text = Encoding.UTF8.GetString(content).TrimStart('\uFEFF');
         var lines = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        lines[0].ShouldBe("Student,Math,Total,Maximum,Percentage,Attendance %,Result");
-        lines.ShouldContain("Ali Khan,80,80,100,80,,Passed");
-        lines.ShouldContain("Sara Khan,35,35,100,35,,Not passed");
+        lines[0].ShouldBe("Roll number,Admission number,Student,Math,Total,Maximum,Percentage,Grade,Grade points,Attendance %,Result");
+        lines.ShouldContain(l => l.EndsWith(",Ali Khan,80,80,100,80,A,4,,Passed"));
+        lines.ShouldContain(l => l.EndsWith(",Sara Khan,35,35,100,35,F,0,,Not passed"));
+        lines.ShouldContain(l => l.EndsWith(",Zain Khan,Pending,0,100,,,,,Pending"));
     }
 
     [Test]
@@ -613,8 +747,8 @@ public class MarkSheetApprovalTests : TestBase
         var (content, _) = await TestApp.SendAsync<(byte[] Content, string FileName)>(new GetExamTermBroadsheetQuery { ExamTermId = termId });
 
         var lines = Encoding.UTF8.GetString(content).TrimStart('\uFEFF').Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        lines.ShouldContain(line => line.StartsWith("'=Eve Khan,"));
-        lines.ShouldNotContain(line => line.StartsWith("=Eve"));
+        lines.ShouldContain(line => line.Contains(",'=Eve Khan,"));
+        lines.ShouldNotContain(line => line.Contains(",=Eve"));
     }
 
     private static async Task<Guid> ClassOfferingPublicIdAsync(int schoolId)
@@ -709,6 +843,59 @@ public class MarkSheetApprovalTests : TestBase
             AsSubmitter(setUp);
             await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = personPublicId, CampusIds = [setUp.CampusPublicId] });
         }
+        TestApp.RunAsExistingUser(setUp.School.Id, userId, []);
+    }
+
+    [Test]
+    public async Task ShouldLetATeacherOpenOnlyTheMarkSheetsOfTheirOwnCourses()
+    {
+        var setUp = await SetUpAsync("Exam Owner", "exam-owner.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+
+        await SignInAsTeacherAsync(setUp, courseTeacher: true);
+        (await DetailAsync(paperId)).CourseName.ShouldBe("Math");
+
+        await SignInAsTeacherAsync(setUp, courseTeacher: false);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => DetailAsync(paperId));
+    }
+
+    private static async Task SignInAsTeacherAsync(Setup setUp, bool courseTeacher)
+    {
+        var userId = await TestApp.RunAsUserAsync(setUp.School.Id, $"teacher-{Guid.NewGuid():N}@{setUp.Domain}", TestApp.AdministratorPassword, []);
+        Guid personPublicId;
+        using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope())
+        {
+            TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+            var role = SchoolRole.Create(setUp.School.Id, $"Teaching {Guid.NewGuid():N}");
+            context.SchoolRoles.Add(role);
+            await context.SaveChangesAsync();
+            var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Exams);
+            var campus = await context.Campuses.SingleAsync(c => c.PublicId == setUp.CampusPublicId);
+            context.RolePermissions.Add(RolePermission.Create(role, module, campus, true, true, false, false, false, false, false, false));
+            context.AccountRoles.Add(AccountRole.Create(setUp.School.Id, userId, role.Id));
+
+            var person = courseTeacher
+                ? await context.UserDetails.SingleAsync(u => u.SchoolId == setUp.School.Id && u.FirstName == "Sara" && u.UserType == UserType.Teacher)
+                : UserDetails.Create(setUp.School.Id, "Other", null, "Teacher", UserType.Teacher, null);
+            if (!courseTeacher)
+            {
+                context.UserDetails.Add(person);
+            }
+
+            await context.SaveChangesAsync();
+            personPublicId = person.PublicId;
+
+            var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+            user.UserDetailsId = person.Id;
+            await userManager.UpdateAsync(user);
+        }
+
+        AsSubmitter(setUp);
+        await TestApp.SendAsync(new SetPersonCampusesCommand { PersonId = personPublicId, CampusIds = [setUp.CampusPublicId] });
         TestApp.RunAsExistingUser(setUp.School.Id, userId, []);
     }
 

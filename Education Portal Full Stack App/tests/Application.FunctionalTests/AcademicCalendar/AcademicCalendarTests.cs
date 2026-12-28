@@ -60,6 +60,7 @@ public class AcademicCalendarTests : TestBase
         (await admin.PutAsync($"/api/AcademicYears/{first}", YearUpdate("2025-26", "2025-08-01", "2026-06-30", "Closed"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await admin.PutAsync($"/api/AcademicYears/{first}", YearUpdate("Renamed", "2025-08-01", "2026-06-30", "Closed"))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await admin.PutAsync($"/api/AcademicYears/{first}/current", new { })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await admin.DeleteAsync($"/api/AcademicYears/{first}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await admin.PutAsync($"/api/AcademicYears/{first}", YearUpdate("Renamed", "2025-08-01", "2026-06-30", "Active"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         (await admin.DeleteAsync($"/api/AcademicYears/terms/{term}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);

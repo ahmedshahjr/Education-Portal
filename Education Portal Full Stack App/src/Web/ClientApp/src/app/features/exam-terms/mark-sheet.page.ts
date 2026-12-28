@@ -12,6 +12,7 @@ import { MODULE_CODES } from '../../core/modules/modules.service';
 import { RightsService } from '../../core/rights/rights.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
@@ -21,11 +22,14 @@ import {
   MarkSheetsClient,
   MarkSheetStatus,
   RecordScoreCommand,
+  ReopenMarkSheetCommand,
   ReturnMarkSheetCommand,
   ScoresClient,
   SubmitMarkSheetCommand,
 } from '../../web-api-client';
-import { canReview, canSubmit, markSheetStatusKey, PaperFlag, parseMarkDraft, RETURN_REMARKS_MAX_LENGTH, savedFlagOf } from './exam-terms.logic';
+import { markSheetStatusLabel, markSheetStatusTone } from './exam-labels';
+import { ExamReasonFormComponent } from './exam-reason-form.component';
+import { canReopen, canReview, canSubmit, PaperFlag, parseMarkDraft, RETURN_REMARKS_MAX_LENGTH, savedFlagOf } from './exam-terms.logic';
 
 /** One roster row that will be saved: its mark, its flag and the remarks typed (when any). */
 interface RosterChange {
@@ -51,7 +55,9 @@ interface RosterChange {
     MatInputModule,
     CalendarDatePipe,
     DataTableComponent,
+    ExamReasonFormComponent,
     PageHeaderComponent,
+    StatusBadgeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mark-sheet.page.html',
@@ -97,18 +103,16 @@ export class MarkSheetPage implements OnInit {
     remarks: ['', [Validators.required, Validators.maxLength(RETURN_REMARKS_MAX_LENGTH)]],
   });
 
-  protected readonly statusLabel = (status: MarkSheetStatus): string => {
-    switch (markSheetStatusKey(status)) {
-      case 'draft':
-        return $localize`:@@examTerms.statusDraft:Draft`;
-      case 'submitted':
-        return $localize`:@@examTerms.statusSubmitted:Submitted`;
-      case 'returned':
-        return $localize`:@@examTerms.statusReturned:Returned for correction`;
-      case 'approved':
-        return $localize`:@@examTerms.statusApproved:Approved`;
-    }
-  };
+  /** The principal can open an approved sheet again while the term's results are not out (EDP-36). */
+  protected readonly canReopenSheet = computed(() => {
+    const current = this.sheet();
+    return current !== null && canReopen(current.status, current.termPublished) && this.rights.can(MODULE_CODES.exams, AccessRight.Approve);
+  });
+  protected readonly reopening = signal(false);
+  protected readonly reopenLabel = $localize`:@@examTerms.reopen:Reopen for correction`;
+
+  protected readonly statusLabel = markSheetStatusLabel;
+  protected readonly statusTone = markSheetStatusTone;
 
   protected readonly columns: DataTableColumn<MarkSheetRowDto>[] = [
     { key: 'roll', header: $localize`:@@examTerms.colRoll:Roll #`, valueFn: (r) => r.rollNumber ?? '' },
@@ -282,6 +286,14 @@ export class MarkSheetPage implements OnInit {
       () => this.client.returnMarkSheet(new ReturnMarkSheetCommand({ examPaperId: this.paperId, remarks })),
       $localize`:@@examTerms.returned:Mark sheet sent back for correction.`,
       () => this.returning.set(false)
+    );
+  }
+
+  protected reopen(reason: string): void {
+    this.act(
+      () => this.client.reopenMarkSheet(new ReopenMarkSheetCommand({ examPaperId: this.paperId, reason })),
+      $localize`:@@examTerms.reopened:Mark sheet reopened for correction.`,
+      () => this.reopening.set(false)
     );
   }
 

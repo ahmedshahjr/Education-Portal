@@ -1,0 +1,26 @@
+@for (message of errors(); track $index) {
+  <p class="mm-enq-detail__error" role="alert">{{ message }}</p>
+}
+
+@if (documents(); as list) {
+  <ul class="mm-enq-detail__list" aria-label="Admission documents" i18n-aria-label="@@enquiryDocuments.label">
+    @for (document of list; track document.documentId) {
+      <li>
+        <span>{{ document.name }}</span>
+        @if (document.isCritical) {
+          <span class="mm-enq-detail__meta" i18n="@@enquiryDocuments.critical">Needed before enrolment</span>
+        }
+        @if (document.received) {
+          <span><span i18n="@@enquiryDocuments.received">Received</span> {{ document.receivedAt | localDate: 'date' }}</span>
+        } @else {
+          <span class="mm-enq-detail__meta" i18n="@@enquiryDocuments.missing">Missing</span>
+          @if (canRecord()) {
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="markReceived(document)" i18n="@@enquiryDocuments.markReceived">Mark received</button>
+          }
+        }
+      </li>
+    } @empty {
+      <li class="mm-enq-detail__meta" i18n="@@enquiryDocuments.empty">The school has no admission documents on its checklist.</li>
+    }
+  </ul>
+}

@@ -102,7 +102,7 @@ public class LeaveApplicationTests : TestBase
 
         TestApp.UseTenant(school.Id);
         var first = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(30), EndDate = Today.AddDays(32), Reason = "Errand." });
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(31), EndDate = Today.AddDays(33), Reason = "Another errand." }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(31), EndDate = Today.AddDays(33), Reason = "Another errand." }));
 
         await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = first, Approve = false });
         await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(31), EndDate = Today.AddDays(33), Reason = "Another errand." });
@@ -234,6 +234,21 @@ public class LeaveApplicationTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseToApplyOrDecideLeaveInAClosedPeriod()
+    {
+        var school = await SetUpSchoolAsync("Leave Apply Lock", "leave-apply-lock.localhost", ModuleCode.DataLocks);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Nida", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var pending = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Annual, StartDate = Today.AddDays(-9), EndDate = Today.AddDays(-8), Reason = "Trip." });
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.HrStaffAttendanceAndLeaves, CutoffDate = Today.AddDays(-5) });
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new DecideLeaveCommand { LeaveId = pending, Approve = true }));
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Annual, StartDate = Today.AddDays(-7), EndDate = Today.AddDays(-6), Reason = "Trip." }));
+    }
+
+    [Test]
     public async Task ShouldSplitTheCalendarDaysOfALeaveIntoHolidaysAndSandwichedDays()
     {
         var school = await SetUpSchoolAsync("Leave Breakdown", "leave-breakdown.localhost");
@@ -302,6 +317,8 @@ public class LeaveApplicationTests : TestBase
         var row = (await TestApp.SendAsync<IReadOnlyList<LeaveApplicationDto>>(new GetLeaveApplicationsQuery { CampusId = campus })).ShouldHaveSingleItem();
         row.BillableDays.ShouldBe(5);
         row.UnpaidDays.ShouldBe(3);
+        var detail = await TestApp.SendAsync<LeaveApplicationDetailDto>(new GetLeaveApplicationDetailQuery { LeaveId = leave });
+        detail.Leave.UnpaidDays.ShouldBe(3);
     }
 
     [Test]

@@ -17,7 +17,9 @@ public sealed record HostelOutPassDto(
     DateTimeOffset OutAt,
     DateTimeOffset ExpectedReturnAt,
     DateTimeOffset? ConsentRecordedAt,
-    DateTimeOffset? ReturnedAt);
+    DateTimeOffset? ReturnedAt,
+    bool IsOverdue,
+    string? Room);
 
 /// <summary>Out-passes of the school's campuses the user may view, newest first. Needs the Hostel module and the View right.</summary>
 [Authorize(Module = ModuleCode.Hostel, Right = AccessRight.View)]
@@ -41,12 +43,14 @@ public class GetHostelOutPassesQueryHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly TimeProvider _time;
 
-    public GetHostelOutPassesQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public GetHostelOutPassesQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider time)
     {
         _context = context;
         _tenant = tenant;
         _campusAccess = campusAccess;
+        _time = time;
     }
 
     public async Task<IReadOnlyList<HostelOutPassDto>> Handle(GetHostelOutPassesQuery request, CancellationToken cancellationToken)
@@ -76,6 +80,7 @@ public class GetHostelOutPassesQueryHandler
             passes = passes.Where(p => p.Status == status);
         }
 
+        var now = _time.GetUtcNow();
         return await (from p in passes
                       join s in _context.UserDetails.AsNoTracking() on p.StudentUserDetailsId equals s.Id
                       join g in _context.UserDetails.AsNoTracking() on p.GuardianUserDetailsId equals g.Id
@@ -89,7 +94,14 @@ public class GetHostelOutPassesQueryHandler
                           p.OutAt,
                           p.ExpectedReturnAt,
                           p.ConsentRecordedAt,
-                          p.ReturnedAt))
+                          p.ReturnedAt,
+                          p.Status == OutPassStatus.Authorized && p.ExpectedReturnAt < now,
+                          // The room the boarder holds now: building and room number.
+                          (from a in _context.HostelBedAllocations
+                           join r in _context.HostelRooms on a.RoomId equals r.Id
+                           join b in _context.HostelBuildings on r.BuildingId equals b.Id
+                           where a.StudentUserDetailsId == p.StudentUserDetailsId && a.EndedOn == null
+                           select b.Name + " " + r.RoomNumber).FirstOrDefault()))
             .Take(MaxRows)
             .ToListAsync(cancellationToken);
     }

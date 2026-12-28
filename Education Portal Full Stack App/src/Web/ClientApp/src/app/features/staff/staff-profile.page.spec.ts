@@ -86,6 +86,35 @@ describe('StaffProfilePage', () => {
     });
   });
 
+  it('shows the subjects, grade levels and current salary of a teacher', async () => {
+    const { fixture, http, element } = setup('staff-1');
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/StaffProfiles/staff-1').flush(
+      json({
+        id: 'staff-1',
+        employeeCode: 'EMP-0002-0001',
+        firstName: 'Hina',
+        lastName: 'Khan',
+        campusName: 'North Campus',
+        track: 'Teaching',
+        contractType: 'Permanent',
+        subjectSpecialisations: ['Mathematics', 'Urdu'],
+        eligibleGradeLevels: ['Class9', 'Class10'],
+        monthlySalary: 85000,
+        joiningDate: '2026-08-01',
+      }),
+    );
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      openTab(fixture, element, 1);
+      expect(element.textContent).toContain('Mathematics, Urdu');
+      expect(element.textContent).toContain('Eligible grade levels');
+      openTab(fixture, element, 2);
+      expect(element.textContent).toMatch(/Current monthly salary: 85,?000\.00/);
+    });
+  });
+
   it('lists the salary changes of the staff member and shows that a pending one is waiting', async () => {
     const { fixture, http, element } = setup('staff-2');
     fixture.detectChanges();

@@ -15,6 +15,7 @@ namespace EducationPortal.Application.Clubs.Commands.AddClubMember;
 /// Puts a student on a club's roster. The student must be on the club's campus and not on the roster already. Needs the Academic setup module. Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Edit)]
+[Authorize(Module = ModuleCode.Clubs)]
 public record AddClubMemberCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

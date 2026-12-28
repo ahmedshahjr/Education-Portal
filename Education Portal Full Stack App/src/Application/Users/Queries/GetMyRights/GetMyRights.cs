@@ -17,8 +17,9 @@ namespace EducationPortal.Application.Users.Queries.GetMyRights;
 public record GetMyRightsQuery;
 
 /// <param name="IsParent">True when the signed-in user's person is a parent: only parents see "My children" (R5.3).</param>
+/// <param name="IsStudent">True when the signed-in user's person is a student: students see their own portal, not the staff screens (EDP-18).</param>
 /// <param name="IsPrincipal">True when the account holds the school's Principal role: it may change a verified identity number with a reason (EDP-27).</param>
-public record MyRightsDto(IReadOnlyList<ModuleRightsDto> Modules, bool IsParent = false, bool IsPrincipal = false);
+public record MyRightsDto(IReadOnlyList<ModuleRightsDto> Modules, bool IsParent = false, bool IsPrincipal = false, bool IsStudent = false);
 
 public record ModuleRightsDto(ModuleCode Module, IReadOnlyList<RightGrantDto> Rights);
 
@@ -58,7 +59,9 @@ public class GetMyRightsQueryHandler
         var schoolId = _tenant.SchoolId;
 
         var enabled = await EnabledModules.ForTenantAsync(_context, _moduleAccess, schoolId, _tenant.IsMaster, cancellationToken);
-        var isParent = await IsParentAsync(userId, cancellationToken);
+        var userType = await UserTypeOfAsync(userId, cancellationToken);
+        var isParent = userType == UserType.Parent;
+        var isStudent = userType == UserType.Student;
         var isPrincipal = await PrincipalRole.HeldByAsync(_context, schoolId, userId, cancellationToken);
 
         // Administrators (the school's owners) and the master tenant hold every right on every campus (ADR-018).
@@ -66,7 +69,7 @@ public class GetMyRightsQueryHandler
         {
             var everything = AllRights.Select(r => new RightGrantDto(r, AllCampuses: true, [])).ToList();
 
-            return new MyRightsDto(enabled.Select(m => new ModuleRightsDto(m, everything)).ToList(), isParent, isPrincipal);
+            return new MyRightsDto(enabled.Select(m => new ModuleRightsDto(m, everything)).ToList(), isParent, isPrincipal, isStudent);
         }
 
         var assigned = await _campusAccess.GetAllowedCampusIdsAsync(cancellationToken);
@@ -129,19 +132,19 @@ public class GetMyRightsQueryHandler
             }
         }
 
-        return new MyRightsDto(modules, isParent, isPrincipal);
+        return new MyRightsDto(modules, isParent, isPrincipal, isStudent);
     }
 
-    /// <summary>True when the account's person is a parent (UserType.Parent). An account with no person is not a parent.</summary>
-    private async Task<bool> IsParentAsync(string userId, CancellationToken cancellationToken)
+    /// <summary>What kind of person the account belongs to; null for an account with no person.</summary>
+    private async Task<UserType?> UserTypeOfAsync(string userId, CancellationToken cancellationToken)
     {
         var personId = await _identityService.FindPersonIdOfAccountAsync(userId);
         if (personId is not { } id)
         {
-            return false;
+            return null;
         }
 
-        return await _context.UserDetails.AnyAsync(u => u.Id == id && u.UserType == UserType.Parent, cancellationToken);
+        return await _context.UserDetails.Where(u => u.Id == id).Select(u => (UserType?)u.UserType).FirstOrDefaultAsync(cancellationToken);
     }
 
     private static bool Has(bool view, bool create, bool edit, bool delete, bool approve, bool export, bool history, bool unmask, AccessRight right) => right switch

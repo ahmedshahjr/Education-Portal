@@ -51,15 +51,17 @@ export class DataTableComponent<T extends object> {
   readonly data = input.required<readonly T[]>();
   readonly columns = input.required<readonly DataTableColumn<T>[]>();
   readonly searchable = input<boolean>(true);
-  readonly searchPlaceholder = input<string>('Search records...');
+  readonly searchPlaceholder = input<string>($localize`:@@dataTable.search:Search records...`);
   readonly paginated = input<boolean>(true);
   readonly pageSize = input<number>(10);
   readonly loading = input<boolean>(false);
-  readonly emptyTitle = input<string>('No matching rows');
-  readonly emptyDescription = input<string>('Adjust your search or filter to see results.');
+  readonly emptyTitle = input<string>($localize`:@@dataTable.empty:No matching rows`);
+  readonly emptyDescription = input<string>($localize`:@@dataTable.emptyHint:Adjust your search or filter to see results.`);
 
   readonly searchTerm = model<string>('');
   readonly rowClick = output<T>();
+
+  protected readonly clearSearchLabel = $localize`:@@dataTable.clearSearch:Clear search`;
 
   protected readonly paginator = viewChild(MatPaginator);
   protected readonly sort = viewChild(MatSort);

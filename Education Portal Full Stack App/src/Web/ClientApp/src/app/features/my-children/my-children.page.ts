@@ -9,10 +9,12 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { gradeText, overallResult, percentageText, subjectMarks } from '../../shared/exams/exam-result-labels';
 import { saveDownload } from '../../shared/files/save-file';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -35,6 +37,9 @@ import {
   MyTermResultDto,
   ClassLevel,
   MyChildSummaryDto,
+  MyChildHostelDto,
+  OutPassStatus,
+  MyChildTransportDto,
   ApplyStudentLeaveCommand,
   ParentsClient,
   TimetableSlotDto,
@@ -73,13 +78,20 @@ export class MyChildrenPage {
   private readonly parents = inject(ParentsClient);
   private readonly modules = inject(ModulesService);
 
+  /** The selected child's notice flags (split custody, EDP-19). Unknown means shown: the server still refuses what the link does not allow. */
+  private readonly academicNotices = computed(() => this.selectedSummary()?.receivesAcademicNotices ?? true);
+  private readonly financialNotices = computed(() => this.selectedSummary()?.receivesFinancialNotices ?? true);
+  /** Leave requests need the module and academic notices. */
+  protected readonly leaveEnabled = computed(() => this.communicationEnabled() && this.academicNotices());
   /** The Fees tab and its request are shown only when the Fees module is on for the school (the server refuses it otherwise, SEC-AUTHZ-01). */
-  protected readonly feesEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.fees));
+  protected readonly feesEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.fees) && this.financialNotices());
   /** Each tab and its request is shown only when its module is on for the school (EDP-65, graceful per-tab gating). */
-  protected readonly attendanceEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.attendance));
-  protected readonly resultsEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.exams));
-  protected readonly timetableEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.timetable));
-  protected readonly homeworkEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.lms));
+  protected readonly attendanceEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.attendance) && this.academicNotices());
+  protected readonly resultsEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.exams) && this.academicNotices());
+  protected readonly hostelEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.hostel) && this.academicNotices());
+  protected readonly transportEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.transport) && this.academicNotices());
+  protected readonly timetableEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.timetable) && this.academicNotices());
+  protected readonly homeworkEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.lms) && this.academicNotices());
   protected readonly communicationEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.parentCommunication));
 
   protected readonly children = signal<readonly UserDetailsDto[] | null>(null);
@@ -97,12 +109,20 @@ export class MyChildrenPage {
   protected readonly attendanceError = signal<string | null>(null);
   protected readonly homework = signal<readonly ChildHomeworkDto[] | null>(null);
   protected readonly homeworkError = signal<string | null>(null);
+  protected readonly subjectMarks = subjectMarks;
+  protected readonly overallResult = overallResult;
+  protected readonly percentageText = percentageText;
+  protected readonly gradeText = gradeText;
   protected readonly results = signal<readonly MyTermResultDto[] | null>(null);
   protected readonly resultsError = signal<string | null>(null);
   /** The last download of a report card or a homework file that failed or had nothing to save. */
   protected readonly downloadError = signal<string | null>(null);
   protected readonly timetable = signal<readonly TimetableSlotDto[] | null>(null);
   protected readonly timetableError = signal<string | null>(null);
+  protected readonly transport = signal<readonly MyChildTransportDto[] | null>(null);
+  protected readonly transportError = signal<string | null>(null);
+  protected readonly hostel = signal<MyChildHostelDto | null>(null);
+  protected readonly hostelError = signal<string | null>(null);
   protected readonly fees = signal<MyChildFeesDto | null>(null);
   protected readonly feesError = signal<string | null>(null);
   /** Client-side filters over the loaded invoices (EDP-66). They only narrow what the server returned; the server stays the authority. */
@@ -165,12 +185,13 @@ export class MyChildrenPage {
     if (this.communicationEnabled()) {
       this.loadNotices();
     }
-    this.parents.getMyChildSummaries().subscribe({
-      next: (summaries) => this.summaries.set(summaries),
-      error: () => this.summaries.set([]),
-    });
-    this.parents.getMyChildren().subscribe({
-      next: (children) => {
+    // The summaries carry each child's notice flags, so the first child is selected only once both have answered.
+    forkJoin({
+      summaries: this.parents.getMyChildSummaries().pipe(catchError(() => of([]))),
+      children: this.parents.getMyChildren(),
+    }).subscribe({
+      next: ({ summaries, children }) => {
+        this.summaries.set(summaries);
         this.children.set(children);
         if (children.length > 0 && this.selectedId() === null) {
           this.select(children[0].id);
@@ -201,13 +222,17 @@ export class MyChildrenPage {
     this.resultsError.set(null);
     this.timetable.set(null);
     this.timetableError.set(null);
+    this.transport.set(null);
+    this.transportError.set(null);
+    this.hostel.set(null);
+    this.hostelError.set(null);
     this.leaves.set(null);
     this.leavesError.set(null);
     this.leaveSent.set(false);
     this.leaveSaveError.set(null);
     this.leaveForm.reset();
 
-    if (this.communicationEnabled()) {
+    if (this.leaveEnabled()) {
       this.loadLeaves(childId);
     }
     if (this.feesEnabled()) {
@@ -232,6 +257,18 @@ export class MyChildrenPage {
       this.parents.getMyChildResults(childId).subscribe({
         next: (rows) => this.ifSelected(childId, () => this.results.set(rows)),
         error: (error: unknown) => this.ifSelected(childId, () => this.resultsError.set(problemMessages(error)[0])),
+      });
+    }
+    if (this.hostelEnabled()) {
+      this.parents.getMyChildHostel(childId).subscribe({
+        next: (hostel) => this.ifSelected(childId, () => this.hostel.set(hostel)),
+        error: (error: unknown) => this.ifSelected(childId, () => this.hostelError.set(problemMessages(error)[0])),
+      });
+    }
+    if (this.transportEnabled()) {
+      this.parents.getMyChildTransport(childId).subscribe({
+        next: (rows) => this.ifSelected(childId, () => this.transport.set(rows)),
+        error: (error: unknown) => this.ifSelected(childId, () => this.transportError.set(problemMessages(error)[0])),
       });
     }
     if (this.timetableEnabled()) {
@@ -314,6 +351,17 @@ export class MyChildrenPage {
         return $localize`:@@myChildren.leaveStatusCancelled:Cancelled`;
       default:
         return $localize`:@@myChildren.leaveStatusPending:Waiting for the school`;
+    }
+  }
+
+  protected outPassLabel(status: OutPassStatus): string {
+    switch (status) {
+      case OutPassStatus.Authorized:
+        return $localize`:@@myChildren.outPassAuthorized:Out on pass`;
+      case OutPassStatus.Returned:
+        return $localize`:@@myChildren.outPassReturned:Returned`;
+      default:
+        return $localize`:@@myChildren.outPassRequested:Waiting for the warden`;
     }
   }
 

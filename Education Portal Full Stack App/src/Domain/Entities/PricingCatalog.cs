@@ -21,7 +21,7 @@ public static class PricingCatalog
             [ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Admissions, ModuleCode.Fees, ModuleCode.ParentCommunication, ModuleCode.Timetable]),
         (Full, "Full", "Every module.",
             [ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Admissions, ModuleCode.Fees, ModuleCode.ParentCommunication, ModuleCode.Timetable,
-             ModuleCode.HrPayroll, ModuleCode.Transport, ModuleCode.Library, ModuleCode.Lms, ModuleCode.Hostel]),
+             ModuleCode.HrPayroll, ModuleCode.Transport, ModuleCode.Library, ModuleCode.Lms, ModuleCode.Hostel, ModuleCode.Clubs]),
     ];
 
     /// <summary>

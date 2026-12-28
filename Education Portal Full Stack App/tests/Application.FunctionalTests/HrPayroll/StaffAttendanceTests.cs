@@ -1,3 +1,5 @@
+using System.Net;
+using EducationPortal.Application.HrPayroll.Commands.RecordStaffTimes;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -53,7 +55,7 @@ public class StaffAttendanceTests : TestBase
         var teacher = await AddStaffAsync(school.Id, "Omar", "Teacher");
 
         TestApp.UseTenant(school.Id);
-        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand
         {
             StaffId = teacher,
             CampusId = campus,
@@ -69,7 +71,7 @@ public class StaffAttendanceTests : TestBase
         var campus = await MainCampusPublicIdAsync(school.Id);
 
         TestApp.UseTenant(school.Id);
-        await Should.ThrowAsync<ArgumentException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery
         {
             CampusId = campus,
             From = Today.AddDays(-63),
@@ -178,6 +180,39 @@ public class StaffAttendanceTests : TestBase
         var register = await TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { From = Today, To = Today });
         register.Select(r => r.CampusName).ShouldBe(["Main campus"]);
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = north, From = Today, To = Today }));
+    }
+
+    [Test]
+    public async Task ShouldReadTheRegisterWhenTheDaysAreSentAsDateTimes()
+    {
+        await SetUpSchoolAsync("Attendance Dates", "attendance-dates.localhost");
+        using var session = TestHttp.CreateDevelopmentSession("attendance-dates.localhost");
+        using var signIn = await session.SignInAsync("admin@attendance-dates.localhost", TestApp.AdministratorPassword);
+
+        using var response = await session.GetAsync("/api/StaffAttendance?from=2026-12-01T00%3A00%3A00.000Z&to=2026-12-02");
+        using var invalid = await session.GetAsync("/api/StaffAttendance?from=soon&to=2026-12-02");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        invalid.IsSuccessStatusCode.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldNotLetCheckTimesChangeAnotherCampusesRecordedDay()
+    {
+        var school = await SetUpSchoolAsync("Attendance Times", "attendance-times.localhost");
+        var main = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.AddAsync(Campus.Create(school.Id, "North", "0002"));
+        var north = await CampusPublicIdByNameAsync(school.Id, "North");
+        var teacher = await AddStaffAsync(school.Id, "Omar", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = north, Date = Today, Status = StaffAttendanceStatus.Present });
+
+        var clerk = await TestApp.RunAsUserAsync(school.Id, "clerk@attendance-times.localhost", TestApp.AdministratorPassword, []);
+        await GiveHrRightsAsync(school.Id, clerk, canCreate: true, canEdit: true, "Main campus");
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new RecordStaffTimesCommand { StaffId = teacher, CampusId = main, Date = Today, CheckInTime = new TimeOnly(8, 0) }));
     }
 
     /// <summary>Gives the account the HR and payroll View right on every campus, with the Create and Edit rights as asked, makes it a person of the school and assigns the named campuses.</summary>

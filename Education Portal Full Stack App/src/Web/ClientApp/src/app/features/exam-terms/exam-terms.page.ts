@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,7 +9,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { RightsService } from '../../core/rights/rights.service';
 import { MODULE_CODES } from '../../core/modules/modules.service';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   CampusDto,
@@ -21,7 +23,9 @@ import {
   GradingScaleDto,
   GradingScalesClient,
 } from '../../web-api-client';
-import { ACADEMIC_YEAR_MAX_LENGTH, EXAM_TERM_NAME_MAX_LENGTH } from './exam-terms.logic';
+import { academicYearsOf } from '../exam-reports/exam-reports.logic';
+import { termStatusLabel, termStatusTone } from './exam-labels';
+import { ACADEMIC_YEAR_MAX_LENGTH, EXAM_TERM_NAME_MAX_LENGTH, filterTerms, TermFilter } from './exam-terms.logic';
 
 /**
  * The exam terms of the school (EDP-36): a term groups the papers of one examination (for example "Mid-term 2026") for a campus,
@@ -37,7 +41,9 @@ import { ACADEMIC_YEAR_MAX_LENGTH, EXAM_TERM_NAME_MAX_LENGTH } from './exam-term
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    DataTableComponent,
     PageHeaderComponent,
+    StatusBadgeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './exam-terms.page.html',
@@ -64,6 +70,28 @@ export class ExamTermsPage implements OnInit {
   protected readonly adding = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
 
+  protected readonly filter = signal<TermFilter>({ campusId: '', academicYear: '', status: '' });
+  protected readonly rows = computed(() => filterTerms(this.terms() ?? [], this.filter()));
+  protected readonly years = computed(() => academicYearsOf(this.terms() ?? []));
+  /** The campuses of the listed terms, so the filter works without the right to read the campus list. */
+  protected readonly termCampuses = computed(() => [...new Map((this.terms() ?? []).map((t) => [t.campusId, t.campusName])).entries()].map(([id, name]) => ({ id, name })));
+
+  protected readonly statusLabel = termStatusLabel;
+  protected readonly statusTone = termStatusTone;
+  private readonly nameCell = viewChild.required<TemplateRef<DataTableCellContext<ExamTermDto>>>('nameCell');
+  private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<ExamTermDto>>>('statusCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<ExamTermDto>>>('actionsCell');
+
+  protected readonly columns = computed<DataTableColumn<ExamTermDto>[]>(() => [
+    { key: 'name', header: $localize`:@@examTerms.colName:Name`, valueFn: (t) => t.name, cell: this.nameCell() },
+    { key: 'academicYear', header: $localize`:@@examTerms.colYear:Academic year` },
+    { key: 'campusName', header: $localize`:@@examTerms.colCampus:Campus` },
+    { key: 'gradingScaleName', header: $localize`:@@examTerms.colScale:Grading scale` },
+    { key: 'approved', header: $localize`:@@examTerms.colApproved:Approved mark sheets`, valueFn: (t) => `${t.approvedCount}/${t.paperCount}` },
+    { key: 'status', header: $localize`:@@examTerms.colStatus:Status`, valueFn: termStatusLabel, cell: this.statusCell() },
+    { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, cell: this.actionsCell() },
+  ]);
+
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(EXAM_TERM_NAME_MAX_LENGTH)]],
     academicYear: ['', [Validators.required, Validators.maxLength(ACADEMIC_YEAR_MAX_LENGTH)]],
@@ -83,6 +111,14 @@ export class ExamTermsPage implements OnInit {
     });
     this.campusesClient.getCampuses().subscribe({ next: (rows) => this.campuses.set(rows), error: () => this.campuses.set([]) });
     this.scalesClient.getGradingScales().subscribe({ next: (rows) => this.scales.set(rows), error: () => this.scales.set([]) });
+  }
+
+  protected narrow(change: Partial<TermFilter>): void {
+    this.filter.update((current) => ({ ...current, ...change }));
+  }
+
+  protected openLabel(term: ExamTermDto): string {
+    return $localize`:@@examTerms.openTerm:Open ${term.name}:INTERPOLATION:`;
   }
 
   protected startAdd(): void {

@@ -1,4 +1,5 @@
-﻿using EducationPortal.Application.Academics.Commands.EnrolStudent;
+﻿using EducationPortal.Application.Academics.Queries.GetSections;
+using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.SetEnrolmentRollNumber;
 using EducationPortal.Application.Academics.Commands.SetSectionRoster;
 using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
@@ -807,6 +808,46 @@ public class AttendanceRegisterTests : TestBase
 
         var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
         user.UserDetailsId = person;
+        await userManager.UpdateAsync(user);
+        await context.SaveChangesAsync();
+    }
+
+    [Test]
+    public async Task ShouldShowEverySectionAndRegisterOfTheCampusToAPrincipalWithTheApproveRight()
+    {
+        var setUp = await SetUpClassAsync("Register Principal", "register-principal.localhost");
+        await SaveAllPresentAsync(setUp, Today);
+        var other = await CreateOtherTeachersSectionAsync(setUp);
+        await MakePrincipalAccountAsync(setUp, "principal@register-principal.localhost");
+
+        var sections = await TestApp.SendAsync<IReadOnlyList<SectionListItemDto>>(new GetSectionsQuery());
+        sections.Select(s => s.SectionId).ShouldBe([setUp.SectionId, other], ignoreOrder: true);
+        (await TestApp.SendAsync<IReadOnlyList<AttendanceRegisterSummaryDto>>(new GetAttendanceRegistersQuery())).ShouldHaveSingleItem();
+        (await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today })).Saved.ShouldBeTrue();
+    }
+
+    /// <summary>Signs in as a principal: not assigned to teach any section, with the Attendance View and Approve rights.</summary>
+    private static async Task MakePrincipalAccountAsync(Class setUp, string email)
+    {
+        var schoolId = setUp.School.Id;
+        var userId = await TestApp.RunAsUserAsync(schoolId, email, TestApp.AdministratorPassword, []);
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var person = UserDetails.Create(schoolId, "Head", null, "Principal", UserType.Principal, null);
+        context.UserDetails.Add(person);
+        var role = SchoolRole.Create(schoolId, "Attendance principal");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Attendance);
+        var campus = await context.Campuses.SingleAsync(c => c.Id == setUp.CampusId);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, true, true, false, false, false, true, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+        context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, setUp.CampusId));
+        var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
+        user.UserDetailsId = person.Id;
         await userManager.UpdateAsync(user);
         await context.SaveChangesAsync();
     }

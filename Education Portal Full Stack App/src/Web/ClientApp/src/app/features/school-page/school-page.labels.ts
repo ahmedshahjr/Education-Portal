@@ -105,6 +105,11 @@ export function admissionStatusLabel(status: AdmissionStatus): string {
   }
 }
 
+/** A class and its section as one label, such as "Class 5 - Blue". A student without a section shows the class only. */
+export function classSectionLabel(level: ClassLevel, sectionName: string | null | undefined): string {
+  return sectionName ? `${classLevelLabel(level)} - ${sectionName}` : classLevelLabel(level);
+}
+
 export function classLevelLabel(level: ClassLevel): string {
   switch (level) {
     case ClassLevel.Playgroup:

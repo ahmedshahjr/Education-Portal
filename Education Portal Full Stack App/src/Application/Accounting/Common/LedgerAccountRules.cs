@@ -6,7 +6,7 @@ using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Accounting.Common;
 
-/// <summary>The checks a new account must pass against its parent and the chart's other accounts.</summary>
+/// <summary>The checks a change to the chart must pass against the account, its parent, the other accounts and what is posted.</summary>
 public static class LedgerAccountRules
 {
     /// <summary>The tier of a new account under <paramref name="parent"/>, or 1 for a root. Refuses a tier past the maximum.</summary>
@@ -41,6 +41,30 @@ public static class LedgerAccountRules
         if (await context.LedgerAccounts.AnyAsync(a => a.SchoolId == schoolId && a.Code == code, cancellationToken))
         {
             throw CalendarRules.Invalid("Code", ValidationMessages.AccountCodeTaken);
+        }
+    }
+
+    /// <summary>
+    /// Refuses a sub-account under an account that already has postings: the parent would stop being a leaf while still
+    /// holding entries of its own.
+    /// </summary>
+    public static async Task EnsureNoPostingsAsync(IApplicationDbContext context, LedgerAccount? parent, CancellationToken cancellationToken)
+    {
+        if (parent is not null && await context.JournalLines.AnyAsync(l => l.SchoolId == parent.SchoolId && l.LedgerAccountId == parent.Id, cancellationToken))
+        {
+            throw CalendarRules.Invalid("ParentId", ValidationMessages.AccountWithPostingsNoSubAccount);
+        }
+    }
+
+    /// <summary>Refuses to switch off an account that still holds a balance on any campus.</summary>
+    public static async Task EnsureZeroBalanceAsync(IApplicationDbContext context, LedgerAccount account, CancellationToken cancellationToken)
+    {
+        var balance = await context.JournalLines
+            .Where(l => l.SchoolId == account.SchoolId && l.LedgerAccountId == account.Id)
+            .SumAsync(l => l.Debit - l.Credit, cancellationToken);
+        if (balance != 0)
+        {
+            throw CalendarRules.Invalid("IsActive", ValidationMessages.AccountWithBalanceNotDeactivated);
         }
     }
 

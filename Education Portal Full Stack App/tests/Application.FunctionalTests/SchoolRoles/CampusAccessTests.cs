@@ -58,6 +58,7 @@ public class CampusAccessTests : TestBase
     {
         await TestApp.RunAsAdministratorAsync();
         var school = await TestApp.AddSchoolAsync("Campus Access", SchoolDomain);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Clubs]);
         using var admin = await SignInAdministratorAsync(school.Id, SchoolDomain, "admin@campus-access.local");
         var main = await MainCampusAsync(admin);
         var north = await AddCampusAsync(school.Id, "North", "0002");

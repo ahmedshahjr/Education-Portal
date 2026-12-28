@@ -1,3 +1,5 @@
+using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.HrPayroll.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
@@ -65,7 +67,18 @@ public class ApprovePayrollRunCommandHandler
         await DataLockRules.EnsureOpenAsync(_context, _clock, run.CampusId, DataLockSection.HrPayrollRuns, run.BillingMonth, cancellationToken);
 
         // The run refuses a second approval and the preparer itself; nothing changes before that check passes.
-        run.Approve(_user.Id ?? string.Empty, _clock.GetUtcNow());
+        if (run.Status != PayrollRunStatus.Draft)
+        {
+            throw CalendarRules.Invalid(nameof(request.RunId), ValidationMessages.PayrollRunNotDraft);
+        }
+
+        var approver = _user.Id ?? string.Empty;
+        if (string.Equals(approver, run.PreparedBy, StringComparison.Ordinal))
+        {
+            throw CalendarRules.Invalid(nameof(request.RunId), ValidationMessages.PayrollSelfApproval);
+        }
+
+        run.Approve(approver, _clock.GetUtcNow());
 
         var instalmentIds = run.LoanRecoveries.Select(r => r.EmployeeLoanInstallmentId).ToHashSet();
         if (instalmentIds.Count > 0)
@@ -75,16 +88,15 @@ public class ApprovePayrollRunCommandHandler
                 .Where(l => l.CampusId == run.CampusId && l.SchoolId == schoolId)
                 .ToListAsync(cancellationToken);
 
-            var recovered = 0;
-            foreach (var installment in loans.SelectMany(l => l.Installments).Where(i => instalmentIds.Contains(i.Id)))
+            var due = loans.SelectMany(l => l.Installments).Where(i => instalmentIds.Contains(i.Id)).ToList();
+            if (due.Count != instalmentIds.Count || due.Any(i => i.IsRecovered))
             {
-                installment.MarkRecovered();
-                recovered++;
+                throw CalendarRules.Invalid(nameof(request.RunId), ValidationMessages.PayrollInstalmentNotOpen);
             }
 
-            if (recovered != instalmentIds.Count)
+            foreach (var installment in due)
             {
-                throw new InvalidOperationException("A loan instalment of this run is no longer open.");
+                installment.MarkRecovered();
             }
         }
 

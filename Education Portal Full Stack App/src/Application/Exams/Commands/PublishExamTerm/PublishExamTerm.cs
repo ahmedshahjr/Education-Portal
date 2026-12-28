@@ -90,7 +90,8 @@ public class PublishExamTermCommandHandler
 
     /// <summary>
     /// Tells each guardian with academic notices on, of a student enrolled on the term's campus, that the results are published (EDP-13).
-    /// The message carries no score: the guardian opens the exams section to see it.
+    /// The message carries no score: the guardian opens the exams section to see it. The key holds the publishing time, because a term
+    /// that was taken back and published again sends a new notice.
     /// </summary>
     private async Task QueueResultNoticesAsync(EducationPortal.Domain.Entities.ExamTerm term, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -111,7 +112,7 @@ public class PublishExamTermCommandHandler
         foreach (var guardianId in links.Select(l => l.GuardianUserDetailsId).Distinct())
         {
             await GuardianMessages.QueueForGuardianAsync(
-                _context, _identityService, term.SchoolId, guardianId, subject, body, $"exam-results:{term.PublicId:N}:{guardianId}", now, cancellationToken);
+                _context, _identityService, term.SchoolId, guardianId, subject, body, $"exam-results:{term.PublicId:N}:{now:yyyyMMddHHmmss}:{guardianId}", now, cancellationToken);
         }
     }
 }

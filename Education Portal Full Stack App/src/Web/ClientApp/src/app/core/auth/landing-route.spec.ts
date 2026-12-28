@@ -11,6 +11,7 @@ const person = (grants: Grant[], overrides: Partial<LandingInput> = {}): string 
     isMaster: false,
     isAdministrator: false,
     isParent: false,
+    isStudent: false,
     canUse: (module, right) => grants.some(([m, r]) => m === module && r === right),
     ...overrides,
   });
@@ -67,12 +68,12 @@ describe('landingRouteFor (the page after sign-in, by role)', () => {
         [MODULE_CODES.lms, V],
         [MODULE_CODES.exams, V],
         [MODULE_CODES.attendance, V],
-      ]),
+      ], { isStudent: true }),
     ).toBe('/my-student-day');
   });
 
   it('sends a student without the timetable right to the dashboard, not to a page they cannot open', () => {
-    expect(person([[MODULE_CODES.lms, V]])).toBe('/');
+    expect(person([[MODULE_CODES.lms, V]], { isStudent: true })).toBe('/');
   });
 
   it('sends a user who holds several areas (a principal) to the dashboard', () => {

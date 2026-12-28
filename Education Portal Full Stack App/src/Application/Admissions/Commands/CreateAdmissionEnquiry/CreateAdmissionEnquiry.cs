@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Domain.ValueObjects;
@@ -75,6 +76,8 @@ public class CreateAdmissionEnquiryCommandHandler
         var campusId = await _context.Campuses.ResolveIdAsync(request.CampusId, cancellationToken);
         var campus = await _context.Campuses.FirstAsync(c => c.Id == campusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campus.Id, ModuleCode.Admissions, AccessRight.Create, cancellationToken);
+        await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, campus.Id, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _timeProvider, campus.Id, DataLockSection.AdmissionsEnquiries, DataLockRules.Today(_timeProvider), cancellationToken);
 
         var now = _timeProvider.GetUtcNow();
         await EnquiryIntake.EnsureNoOpenDuplicateAsync(_context, campus.SchoolId, request.Phone, request.ChildName, cancellationToken);

@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Timetable.Substitutes;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -67,8 +68,10 @@ public class DecideLeaveCommandHandler
         // A decided leave is final: refuse it with a message the form can show, not a server error.
         if (leave.Status != LeaveStatus.Pending)
         {
-            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(LeaveApplication.Status), ValidationMessages.LeaveRequestNotPending)]);
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(LeaveApplication.Status), ValidationMessages.LeaveDecisionNotPending)]);
         }
+
+        await DataLockRules.EnsureOpenRangeAsync(_context, _clock, leave.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, leave.StartDate, leave.EndDate, cancellationToken);
 
         var decidedBy = _user.Id ?? string.Empty;
         var decidedAt = _clock.GetUtcNow();

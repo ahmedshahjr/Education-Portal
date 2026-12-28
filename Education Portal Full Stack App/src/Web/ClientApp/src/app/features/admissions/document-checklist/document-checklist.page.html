@@ -1,0 +1,38 @@
+<app-page-header
+  title="Admission documents"
+  i18n-title="@@documentChecklist.title"
+  subtitle="The documents a child needs to be admitted. Mark them received on each enquiry."
+  i18n-subtitle="@@documentChecklist.subtitle"
+></app-page-header>
+
+@for (message of errors(); track $index) {
+  <p role="alert">{{ message }}</p>
+}
+
+@if (canAdd()) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <form [formGroup]="form" #formDirective="ngForm" (ngSubmit)="add(formDirective)" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@documentChecklist.name">Document name</mat-label>
+          <input matInput formControlName="name" [maxlength]="nameMax" />
+          <mat-error i18n="@@documentChecklist.nameRequired">Enter the name of the document.</mat-error>
+        </mat-form-field>
+        <mat-checkbox formControlName="isCritical" i18n="@@documentChecklist.critical">Needed before enrolment</mat-checkbox>
+        <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@documentChecklist.add">Add document</button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+}
+
+<app-data-table
+  [data]="documents() ?? []"
+  [columns]="columns"
+  [loading]="documents() === null"
+  searchPlaceholder="Search documents..."
+  i18n-searchPlaceholder="@@documentChecklist.search"
+  emptyTitle="No documents yet"
+  i18n-emptyTitle="@@documentChecklist.empty"
+  emptyDescription="Add the documents your school asks for at admission."
+  i18n-emptyDescription="@@documentChecklist.emptyDescription"
+></app-data-table>

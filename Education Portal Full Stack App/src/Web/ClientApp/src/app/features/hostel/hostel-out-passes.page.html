@@ -42,6 +42,14 @@
 </mat-card>
 
 <!-- Action cells of the table above. They sit outside the @if block so the page can read them at start-up. -->
+<ng-template #statusCell let-pass>
+  @if (pass.isOverdue) {
+    <span class="hostel-out-passes__overdue" i18n="@@hostel.outPass.overdue">Overdue return</span>
+  } @else {
+    <span>{{ outPassStatusLabel(pass.status) }}</span>
+  }
+</ng-template>
+
 <ng-template #actionCell let-pass>
   @if (pass.status === statusRequested) {
     <button *appHasRight="[moduleHostel, rightEdit]" mat-button type="button" (click)="authorize(pass)" i18n="@@hostel.outPass.authorizeAction">Authorize</button>

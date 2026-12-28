@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
+import { percentageText } from '../../shared/exams/exam-result-labels';
 import { MyHomeworkDto, MySectionAttendanceDto, MyTermResultDto, StudentPortalClient } from '../../web-api-client';
 
 /** How many homework items the dashboard lists. */
@@ -24,6 +25,7 @@ export class StudentDashboardComponent {
   /** Null when the card is not available: the source failed or the module is off. Undefined while it loads. */
   protected readonly homework = signal<MyHomeworkDto[] | null | undefined>(undefined);
   protected readonly attendance = signal<MySectionAttendanceDto[] | null | undefined>(undefined);
+  protected readonly percentageText = percentageText;
   protected readonly results = signal<MyTermResultDto[] | null | undefined>(undefined);
 
   /** Homework not yet past its due time, earliest due first. Null when the card is not available. */
