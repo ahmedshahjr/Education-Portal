@@ -10,6 +10,7 @@ namespace EducationPortal.Application.Clubs.Commands.RemoveClubMember;
 
 /// <summary>Takes a student off a club's roster. The student's achievements stay. Needs the Academic setup module. Audited (SEC-LOG-03).</summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Edit)]
+[Authorize(Module = ModuleCode.Clubs)]
 public record RemoveClubMemberCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

@@ -42,3 +42,7 @@ The maintainer asked for .NET best practice on the server and the framework's ow
 - Every new user-visible string needs an `i18n` marker or `$localize` with a custom id, and a translation in every language folder's `messages.json`; a unit test (`translations.spec.ts`) fails when a translation or placeholder is missing.
 - Adding a new language needs its translations (frontend `<code>/messages.json`, backend `.resx`), Angular locale data in `app-locale.ts`, and an entry in `Language.All`.
 - Translations are machine-quality first drafts until a native speaker reviews them.
+
+## Amendment (EDP-78): the master portal offers every language
+
+The master tenant has no country, so it showed English only and the platform owner could not use Arabic or Urdu. When the request's tenant is the master (`ICurrentTenant.IsMaster`), the portal now offers every language in `Language.All`, with English as the default, UTC and no currency. Schools are unchanged: each offers its country's languages, and a school without a domain that signs in on the master domain keeps its own country's languages.

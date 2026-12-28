@@ -15,6 +15,7 @@ namespace EducationPortal.Application.Clubs.Commands.RecordStudentAchievement;
 /// are not edited or deleted afterwards. Needs the Academic setup module and the Create right. Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Create)]
+[Authorize(Module = ModuleCode.Clubs)]
 public record RecordStudentAchievementCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

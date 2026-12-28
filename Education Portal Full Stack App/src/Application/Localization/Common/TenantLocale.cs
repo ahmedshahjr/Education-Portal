@@ -18,6 +18,9 @@ public sealed record TenantLocale(
     /// <summary>The settings of a school without a country: English only, UTC, no currency.</summary>
     public static TenantLocale Default { get; } = new(null, [Language.English.Code], Language.English.Code, "UTC", null);
 
+    /// <summary>The master portal's settings: every language the portal ships, English first, UTC and no currency (EDP-78).</summary>
+    public static TenantLocale Master { get; } = new(null, [.. Language.All.Select(l => l.Code)], Language.English.Code, "UTC", null);
+
     public bool Offers(string? language) =>
         language is not null && Languages.Contains(language, StringComparer.OrdinalIgnoreCase);
 

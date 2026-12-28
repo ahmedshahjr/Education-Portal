@@ -16,6 +16,7 @@ namespace EducationPortal.Application.Clubs.Commands.DecideClubJoinRequest;
 /// Approval adds the student to the roster in the same transaction, and refuses a full or inactive club. Audited (SEC-LOG-03).
 /// </summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Edit)]
+[Authorize(Module = ModuleCode.Clubs)]
 public record DecideClubJoinRequestCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
