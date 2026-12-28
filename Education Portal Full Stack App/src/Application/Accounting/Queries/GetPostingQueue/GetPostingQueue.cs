@@ -66,13 +66,16 @@ public class GetPostingQueueQueryHandler
             }
         }
 
+        // A deleted campus is gone from every screen, so its postings are not listed either.
+        var listed = campuses.Keys.Where(id => allowed == null || allowed.Contains(id)).ToList();
+
         var fromAt = request.From is { } from ? (DateTimeOffset?)new DateTimeOffset(from.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero) : null;
         var toAt = request.To is { } to ? (DateTimeOffset?)new DateTimeOffset(to.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero) : null;
 
         var invoices = await _context.FeePostings
             .AsNoTracking()
             .Where(p => p.SchoolId == schoolId)
-            .Where(p => allowed == null || allowed.Contains(p.CampusId))
+            .Where(p => listed.Contains(p.CampusId))
             .Where(p => campusId == null || p.CampusId == campusId)
             .Where(p => request.Status == null || p.Status == request.Status)
             .Where(p => fromAt == null || p.Created >= fromAt)
@@ -96,7 +99,7 @@ public class GetPostingQueueQueryHandler
         var receipts = await _context.FeeReceiptPostings
             .AsNoTracking()
             .Where(p => p.SchoolId == schoolId)
-            .Where(p => allowed == null || allowed.Contains(p.CampusId))
+            .Where(p => listed.Contains(p.CampusId))
             .Where(p => campusId == null || p.CampusId == campusId)
             .Where(p => request.Status == null || p.Status == request.Status)
             .Where(p => fromAt == null || p.Created >= fromAt)

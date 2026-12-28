@@ -81,9 +81,9 @@ public class AccountingController(
     [HttpGet("reconciliation")]
     [EndpointSummary("Bank and gateway payout reconciliation")]
     [EndpointDescription("Compares the payouts booked out of the bank and gateway clearing account with the payouts recorded from the statements, as at a date. Zero drift means they agree. Needs the Accounting module with the View right.")]
-    public async Task<ActionResult<PayoutReconciliationDto>> GetReconciliation(Guid? schoolId, Guid? campusId, DateOnly asAt, CancellationToken cancellationToken)
+    public async Task<ActionResult<PayoutReconciliationDto>> GetReconciliation(Guid? schoolId, Guid? campusId, DateTime asAt, CancellationToken cancellationToken)
     {
-        var query = new GetPayoutReconciliationQuery { SchoolId = schoolId, CampusId = campusId, AsAt = asAt };
+        var query = new GetPayoutReconciliationQuery { SchoolId = schoolId, CampusId = campusId, AsAt = DateOnly.FromDateTime(asAt) };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getReconciliation.Handle(query, cancellationToken));
     }

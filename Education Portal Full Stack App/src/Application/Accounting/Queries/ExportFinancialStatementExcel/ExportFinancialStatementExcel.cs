@@ -33,6 +33,7 @@ public class ExportFinancialStatementExcelQueryValidator : AbstractValidator<Exp
 {
     public ExportFinancialStatementExcelQueryValidator()
     {
+        RuleFor(x => x.Kind).IsInEnum();
         RuleFor(x => x.To)
             .GreaterThanOrEqualTo(x => x.From)
             .WithMessage(_ => ValidationMessages.StatementPeriodInvalid);
