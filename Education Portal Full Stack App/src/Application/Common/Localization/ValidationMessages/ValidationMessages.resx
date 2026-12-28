@@ -813,6 +813,9 @@
   <data name="FeeInvoiceNotPayable" xml:space="preserve">
     <value>This invoice is voided and takes no payment.</value>
   </data>
+  <data name="FeeAmountDecimals" xml:space="preserve">
+    <value>The amount has more decimal places than the school's currency uses.</value>
+  </data>
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>The amount has at most two decimal places.</value>
   </data>

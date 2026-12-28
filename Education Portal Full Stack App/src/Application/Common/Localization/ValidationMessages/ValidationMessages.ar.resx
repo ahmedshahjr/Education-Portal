@@ -813,6 +813,9 @@
   <data name="FeeInvoiceNotPayable" xml:space="preserve">
     <value>هذه الفاتورة ملغاة ولا تقبل أي دفعة.</value>
   </data>
+  <data name="FeeAmountDecimals" xml:space="preserve">
+    <value>يحتوي المبلغ على خانات عشرية أكثر مما تستخدمه عملة المدرسة.</value>
+  </data>
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>يجب ألا يزيد المبلغ على منزلتين عشريتين.</value>
   </data>

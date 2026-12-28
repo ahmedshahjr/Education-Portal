@@ -76,7 +76,12 @@ public class CreateFeeScheduleCommandHandler
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Fees, AccessRight.Create, cancellationToken);
 
         // Refuses a school without a country: its fees have no currency.
-        await SchoolCurrency.LoadAsync(_context, schoolId, cancellationToken);
+        var currency = await SchoolCurrency.LoadAsync(_context, schoolId, cancellationToken);
+        FeeAmountPrecision.Ensure(
+            currency,
+            (nameof(request.Amount), request.Amount),
+            (nameof(request.LateFeePerDay), request.LateFeePerDay),
+            (nameof(request.LateFeeCap), request.LateFeeCap));
 
         var feeHeadId = await _context.FeeHeads.ResolveIdAsync(request.FeeHeadId, cancellationToken);
         var feeHead = await _context.FeeHeads.AsNoTracking().SingleAsync(f => f.Id == feeHeadId, cancellationToken);

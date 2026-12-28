@@ -2746,6 +2746,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The amount has more decimal places than the school&apos;s currency uses..
+        /// </summary>
+        internal static string FeeAmountDecimals {
+            get {
+                return ResourceManager.GetString("FeeAmountDecimals", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A voucher needs at least two lines..
         /// </summary>
         internal static string JournalLinesRequired {

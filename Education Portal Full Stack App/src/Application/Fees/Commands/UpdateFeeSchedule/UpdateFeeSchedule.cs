@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -62,6 +63,13 @@ public class UpdateFeeScheduleCommandHandler
 
         await _campusAccess.EnsureCampusAsync(schedule.CampusId, ModuleCode.Fees, AccessRight.Edit, cancellationToken);
         await DataLockRules.EnsureOpenAsync(_context, _clock, schedule.CampusId, DataLockSection.FeesBilling, DataLockRules.Today(_clock), cancellationToken);
+
+        var currency = await SchoolCurrency.LoadAsync(_context, schedule.SchoolId, cancellationToken);
+        FeeAmountPrecision.Ensure(
+            currency,
+            (nameof(request.Amount), request.Amount),
+            (nameof(request.LateFeePerDay), request.LateFeePerDay),
+            (nameof(request.LateFeeCap), request.LateFeeCap));
 
         schedule.Change(schedule.AcademicYear, request.Amount, request.DueDay, request.LateFeePerDay, request.LateFeeCap, request.SiblingDiscountPercent);
         await _context.SaveChangesAsync(cancellationToken);
