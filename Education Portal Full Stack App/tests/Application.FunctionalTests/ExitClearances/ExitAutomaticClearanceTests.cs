@@ -5,6 +5,7 @@ using EducationPortal.Application.ExitClearances.Commands.RecheckExitClearance;
 using EducationPortal.Application.ExitClearances.Commands.StartExitClearance;
 using EducationPortal.Application.ExitClearances.Queries.GetExitClearances;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.HrPayroll.Commands.DecideEmployeeLoan;
 using EducationPortal.Application.HrPayroll.Commands.RequestEmployeeLoan;
 using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
 using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
@@ -65,6 +66,31 @@ public class ExitAutomaticClearanceTests : TestBase
         exit.Loans.Cleared.ShouldBeFalse();
         exit.Library.Cleared.ShouldBeTrue();
         exit.Inventory.Cleared.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldLeaveLoansOpenWhileAnApprovedLoanStillHasInstalments()
+    {
+        var school = await SetUpSchoolAsync("Auto Active Loan", "auto-active-loan.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await TestApp.PersonAsync(school.Id, "Rabia", UserType.Teacher, "Noor");
+        var loan = await TestApp.SendAsync<Guid>(new RequestEmployeeLoanCommand
+        {
+            StaffId = teacher,
+            CampusId = campus,
+            Principal = 1000m,
+            InstallmentCount = 2,
+            StartRecoveryMonth = new DateOnly(2027, 2, 1),
+            Reason = "Advance for a family emergency.",
+        });
+        await TestApp.RunAsUserAsync(school.Id, "second@auto-active-loan.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new DecideEmployeeLoanCommand { LoanId = loan, Approve = true });
+
+        await TestApp.SendAsync<Guid>(Start(campus, teacher));
+
+        (await ListAsync(campus)).Single().Loans.Cleared.ShouldBeFalse();
     }
 
     [Test]
