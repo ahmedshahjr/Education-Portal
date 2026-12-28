@@ -58,14 +58,6 @@ describe('HostelOutPassesPage', () => {
     expect(rows[0].textContent).toContain('Requested');
   });
 
-  it('shows the room and marks an overdue return', async () => {
-    const { element } = await render([{ ...pass, status: OutPassStatus.Authorized, isOverdue: true, room: 'North 12' }]);
-
-    const row = element.querySelector('tbody tr')!;
-    expect(row.textContent).toContain('North 12');
-    expect(row.textContent).toContain('Overdue return');
-  });
-
   it('hides the authorize and mark-back actions when the user has no Edit right', async () => {
     const { element } = await render();
 
@@ -83,5 +75,13 @@ describe('HostelOutPassesPage', () => {
     expect(query.get('campusId')).toBe(CAMPUS);
     expect(query.get('status')).toBe(OutPassStatus.Authorized);
     request.flush(blob([]));
+  });
+
+  it('shows the room and marks an overdue return', async () => {
+    const { element } = await render([{ ...pass, status: OutPassStatus.Authorized, isOverdue: true, room: 'North 12' }]);
+
+    const row = element.querySelector('tbody tr')!;
+    expect(row.textContent).toContain('North 12');
+    expect(row.textContent).toContain('Overdue return');
   });
 });
