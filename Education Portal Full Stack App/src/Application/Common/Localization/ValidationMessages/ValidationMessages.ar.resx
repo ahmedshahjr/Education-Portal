@@ -1168,4 +1168,7 @@
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>يمكن إلغاء الإجازة المعتمدة فقط.</value>
   </data>
+  <data name="FeeConcessionNotStarted" xml:space="preserve">
+    <value>لا يمكن إلغاء الخصم إلا بعد أول يوم من سريانه.</value>
+  </data>
 </root>

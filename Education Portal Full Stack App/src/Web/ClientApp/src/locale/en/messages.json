@@ -4112,6 +4112,7 @@
     "markSheets.colTeacher": "Teacher",
     "markSheets.colSubmittedBy": "Submitted by",
     "markSheets.administrator": "Administrator",
-    "markSheets.openSheet": "Open the mark sheet of {$INTERPOLATION}"
+    "markSheets.openSheet": "Open the mark sheet of {$INTERPOLATION}",
+    "fees.concession.notStarted": "A concession can be revoked only after its first valid day."
   }
 }

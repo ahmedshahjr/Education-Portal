@@ -1168,4 +1168,7 @@
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>صرف منظور شدہ رخصت منسوخ ہو سکتی ہے۔</value>
   </data>
+  <data name="FeeConcessionNotStarted" xml:space="preserve">
+    <value>رعایت صرف اس کے نافذ ہونے کے پہلے دن کے بعد ہی منسوخ کی جا سکتی ہے۔</value>
+  </data>
 </root>

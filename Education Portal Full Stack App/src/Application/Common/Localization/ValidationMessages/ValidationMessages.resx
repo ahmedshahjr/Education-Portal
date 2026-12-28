@@ -1168,4 +1168,7 @@
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>Only an approved leave can be cancelled.</value>
   </data>
+  <data name="FeeConcessionNotStarted" xml:space="preserve">
+    <value>A concession can be revoked only after its first valid day.</value>
+  </data>
 </root>
