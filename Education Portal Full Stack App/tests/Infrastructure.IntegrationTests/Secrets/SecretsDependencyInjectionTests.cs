@@ -20,7 +20,7 @@ public class SecretsDependencyInjectionTests
         var provider = services.GetRequiredService<ISecretProvider>();
 
         provider.ShouldBeOfType<NotConfiguredSecretProvider>();
-        await Should.ThrowAsync<InvalidOperationException>(
+        await Should.ThrowAsync<Application.Common.Exceptions.ServiceUnavailableException>(
             () => provider.GetSecretAsync(Application.Common.Secrets.SecretKey.Platform("x"), CancellationToken.None));
     }
 

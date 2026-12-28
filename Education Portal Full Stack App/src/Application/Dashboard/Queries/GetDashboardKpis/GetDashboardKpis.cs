@@ -90,6 +90,8 @@ public class GetDashboardKpisQueryHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IModuleAccess _moduleAccess;
     private readonly ITenantLocaleSettings _locale;
+    private readonly IIdentityService _identityService;
+    private readonly IUser _user;
     private readonly TimeProvider _time;
 
     public GetDashboardKpisQueryHandler(
@@ -98,6 +100,8 @@ public class GetDashboardKpisQueryHandler
         ICampusAccess campusAccess,
         IModuleAccess moduleAccess,
         ITenantLocaleSettings locale,
+        IIdentityService identityService,
+        IUser user,
         TimeProvider time)
     {
         _time = time;
@@ -106,11 +110,13 @@ public class GetDashboardKpisQueryHandler
         _campusAccess = campusAccess;
         _moduleAccess = moduleAccess;
         _locale = locale;
+        _identityService = identityService;
+        _user = user;
     }
 
     public async Task<DashboardKpisDto> Handle(GetDashboardKpisQuery request, CancellationToken cancellationToken)
     {
-        if (_tenant.IsMaster)
+        if (_tenant.IsMaster || await IsParentOrStudentAsync(cancellationToken))
         {
             return new DashboardKpisDto([], []);
         }
@@ -230,6 +236,23 @@ public class GetDashboardKpisQueryHandler
         return new DashboardKpisDto(
             cards.Where(c => InView(request.View, c.Key)).ToList(),
             moneyCards.Where(c => InView(request.View, c.Key)).ToList());
+    }
+
+    /// <summary>
+    /// True when the signed-in account belongs to a parent or a student (EDP-115). Those accounts use the portal for their own
+    /// children or their own record, so the school-wide counts and money totals of this dashboard are never shown to them, even
+    /// when a role gives them the View right of a module.
+    /// </summary>
+    private async Task<bool> IsParentOrStudentAsync(CancellationToken cancellationToken)
+    {
+        var personId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty);
+        if (personId is not { } id)
+        {
+            return false;
+        }
+
+        return await _context.UserDetails.AsNoTracking()
+            .AnyAsync(u => u.Id == id && (u.UserType == UserType.Parent || u.UserType == UserType.Student), cancellationToken);
     }
 
     /// <summary>

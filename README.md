@@ -1216,7 +1216,7 @@ All engineering skills in the repository (generated from `docs/ai/engineering/` 
 
 ### AI delivery automation
 
-The agent instructions for the EDP board live in [docs/ai/automation](docs/ai/automation/README.md): a grooming agent, a developer agent and a reviewer agent, all as plain Markdown that any AI tool can read. The board's existing columns carry each ticket from AI Grooming to AI Development Done. Pull requests get an advisory AI review in CI, one pass per lens (security, tests and database), from [.github/workflows/ai-review.yml](.github/workflows/ai-review.yml). The review step skips until the `ANTHROPIC_API_KEY` repository secret is set. The developer runner's machine setup is in [runner-setup.md](docs/ai/automation/runner-setup.md).
+The instructions for the AI agents that work the EDP board live in [docs/ai/automation](docs/ai/automation/README.md), as plain Markdown that any AI tool can read: planner, grooming, developer, pull request reviewer and security reviewer (both with fresh context), review solver and QA tester. An hourly [scheduled run](docs/ai/automation/scheduled-run.md) acts as the queen: it picks up every ticket in AI Grooming, builds those that do not overlap at the same time, and takes them through development, review and merge into `development`, and moves each ticket to QA as soon as its pull request is merged. It runs on the Claude plan and needs no API key. The CI review in [.github/workflows/ai-review.yml](.github/workflows/ai-review.yml) is optional and needs the `ANTHROPIC_API_KEY` repository secret with API credit.
 
 ### Roadmap
 

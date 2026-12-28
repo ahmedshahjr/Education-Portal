@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Secrets;
 using EducationPortal.Domain.Enums;
@@ -76,12 +77,12 @@ public sealed class AeadFieldEncryptor(
     private async Task<AesGcm> LoadKeyAsync(CancellationToken cancellationToken)
     {
         var encoded = await secrets.GetSecretAsync(SecretKey.Platform(KeySecretName), cancellationToken)
-            ?? throw new InvalidOperationException("The field encryption key is not configured in the secret store.");
+            ?? throw new ServiceUnavailableException("The field encryption key is not configured in the secret store.");
 
         var key = Convert.FromBase64String(encoded);
         if (key.Length != KeyBytes)
         {
-            throw new InvalidOperationException("The field encryption key must be 32 bytes (AES-256).");
+            throw new ServiceUnavailableException("The field encryption key must be 32 bytes (AES-256).");
         }
 
         return new AesGcm(key, TagBytes);

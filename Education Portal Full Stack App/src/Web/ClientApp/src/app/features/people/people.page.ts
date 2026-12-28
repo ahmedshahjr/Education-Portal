@@ -138,4 +138,12 @@ export class PeoplePage {
       },
     });
   }
+
+  protected editUserAria(name: string): string {
+    return $localize`:@@people.editUser:Edit ${name}:INTERPOLATION:`;
+  }
+
+  protected deleteUserAria(name: string): string {
+    return $localize`:@@people.deleteUser:Delete ${name}:INTERPOLATION:`;
+  }
 }

@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using System.Net;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.FunctionalTests.Security;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -61,6 +63,30 @@ public class UserDetailsIdentityTests : TestBase
         var body = await response.Content.ReadAsStringAsync();
         body.ShouldContain(new string('*', 11) + "67-1");
         body.ShouldNotContain("35202-1234567-1");
+    }
+
+    [Test]
+    public async Task ShouldAnswer503AndSaveNobodyWhenNoSecretStoreIsConfigured()
+    {
+        using var session = await SignInSchoolAsync("PK", "Pakistan");
+        FakeSecretStore.IsConfigured = false;
+        try
+        {
+            using var response = await session.PostAsync("/api/UserDetails", Person(IdentityDocumentType.Cnic, "35202-1234567-1", "Unsaved"));
+
+            response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+            var body = await response.Content.ReadAsStringAsync();
+            body.ShouldContain(ServiceUnavailableException.ErrorCode);
+            // The setting to check is in the log only (SEC-WEB-06).
+            body.ShouldNotContain("Secrets:Provider");
+        }
+        finally
+        {
+            FakeSecretStore.IsConfigured = true;
+        }
+
+        using var list = await session.GetAsync("/api/UserDetails");
+        (await list.Content.ReadAsStringAsync()).ShouldNotContain("Unsaved");
     }
 
     [Test]

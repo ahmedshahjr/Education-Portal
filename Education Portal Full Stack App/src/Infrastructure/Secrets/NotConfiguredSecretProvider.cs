@@ -1,3 +1,4 @@
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Secrets;
 
@@ -13,11 +14,11 @@ public sealed class NotConfiguredSecretProvider : ISecretProvider
         "No secret store is configured. Set Secrets:Provider to HashiCorp, AzureKeyVault, Aws or Gcp.";
 
     public Task<string?> GetSecretAsync(SecretKey key, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException(Message);
+        throw new ServiceUnavailableException(Message);
 
     public Task SetSecretAsync(SecretKey key, string value, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException(Message);
+        throw new ServiceUnavailableException(Message);
 
     public Task DeleteSecretAsync(SecretKey key, CancellationToken cancellationToken) =>
-        throw new InvalidOperationException(Message);
+        throw new ServiceUnavailableException(Message);
 }

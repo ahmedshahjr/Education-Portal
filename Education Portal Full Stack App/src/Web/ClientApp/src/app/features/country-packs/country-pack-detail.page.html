@@ -1,6 +1,5 @@
 <app-page-header
-  [title]="pack() ? pack()!.name + ' (' + pack()!.code + ')' : 'Country pack'"
-  i18n-title="@@countryPackDetail.title"
+  [title]="pack() ? pack()!.name + ' (' + pack()!.code + ')' : fallbackTitle"
   subtitle="The regional rules of this country pack version. Read only in Phase 1."
   i18n-subtitle="@@countryPackDetail.subtitle"
 />

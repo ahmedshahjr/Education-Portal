@@ -2,6 +2,8 @@
 
 The developer agent runs Claude Code through the It's a Plan runner (`@itsaplan/runner`) on a machine you control. This page lists what that machine needs. The runner's own README is the source for its commands: https://github.com/croffasia/itsaplan/blob/main/packages/runner/README.md
 
+> This page is optional for the hourly scheduled run, which does not need this runner. It runs as a Claude scheduled task with no runner machine. See [scheduled-run.md](scheduled-run.md).
+
 ## Machine
 
 - Linux or Windows with WSL2, 4 or more cores, 16 GB RAM or more, 60 GB free disk.
@@ -27,4 +29,4 @@ The runner runs one task at a time per checkout. For more than one ticket at onc
 
 ## Before you turn on real tickets
 
-Run the test ticket (EDP, Backlog, "Pipeline test") through the whole flow once. Check that the branch is named correctly, the pull request targets `development`, the body carries the attribution and review checklist, and the ticket moves to AI Development Done. Turn on status schedules for real tickets only after this passes.
+Run the test ticket (EDP, Backlog, "Pipeline test") through the whole flow once. Check that the branch is named correctly, the pull request targets `development`, the body carries the attribution and review checklist, and the ticket moves to QA Environment Manual AI/Testing. Turn on status schedules for real tickets only after this passes.

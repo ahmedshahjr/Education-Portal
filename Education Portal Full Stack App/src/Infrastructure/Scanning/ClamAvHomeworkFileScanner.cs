@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Net.Sockets;
 using System.Text;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using Microsoft.Extensions.Options;
 
@@ -29,11 +30,23 @@ public sealed class ClamAvHomeworkFileScanner(IOptions<ClamAvOptions> options) :
         var settings = options.Value;
         if (string.IsNullOrWhiteSpace(settings.Host))
         {
-            throw new InvalidOperationException("ClamAV is not configured (Scanning:ClamAv:Host).");
+            throw new ServiceUnavailableException("ClamAV is not configured (Scanning:ClamAv:Host).");
         }
 
+        try
+        {
+            return await ScanAsync(settings.Host, settings.Port, content, cancellationToken);
+        }
+        catch (Exception exception) when (exception is SocketException or IOException)
+        {
+            throw new ServiceUnavailableException("ClamAV could not be reached (Scanning:ClamAv), so the file was not stored.", exception);
+        }
+    }
+
+    private static async Task<bool> ScanAsync(string host, int port, byte[] content, CancellationToken cancellationToken)
+    {
         using var client = new TcpClient();
-        await client.ConnectAsync(settings.Host, settings.Port, cancellationToken);
+        await client.ConnectAsync(host, port, cancellationToken);
         await using var stream = client.GetStream();
 
         await stream.WriteAsync("zINSTREAM\0"u8.ToArray(), cancellationToken);
@@ -62,6 +75,6 @@ public sealed class ClamAvHomeworkFileScanner(IOptions<ClamAvOptions> options) :
             return false;
         }
 
-        throw new InvalidOperationException("ClamAV returned an unexpected reply, so the file was not stored.");
+        throw new ServiceUnavailableException("ClamAV returned an unexpected reply, so the file was not stored.");
     }
 }

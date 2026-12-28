@@ -176,4 +176,12 @@ export class ShiftsPanelComponent {
       },
     });
   }
+
+  protected editShiftAria(name: string): string {
+    return $localize`:@@academicCalendar.editShift:Edit ${name}:INTERPOLATION:`;
+  }
+
+  protected deleteShiftAria(name: string): string {
+    return $localize`:@@academicCalendar.deleteShift:Delete ${name}:INTERPOLATION:`;
+  }
 }

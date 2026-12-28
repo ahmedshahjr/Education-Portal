@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Secrets;
+using EducationPortal.Infrastructure.Secrets;
 
 namespace EducationPortal.Application.FunctionalTests.Security;
 
@@ -12,8 +13,12 @@ internal sealed class FakeSecretStore : ISecretProvider
 {
     public static readonly string FieldKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
+    /// <summary>False while a test checks what happens when the host has no secret store. The test sets it back.</summary>
+    public static bool IsConfigured { get; set; } = true;
+
     public Task<string?> GetSecretAsync(SecretKey key, CancellationToken cancellationToken) =>
-        Task.FromResult(key.Path == SecretKey.Platform("field-encryption-key").Path ? FieldKey : null);
+        !IsConfigured ? new NotConfiguredSecretProvider().GetSecretAsync(key, cancellationToken)
+        : Task.FromResult(key.Path == SecretKey.Platform("field-encryption-key").Path ? FieldKey : null);
 
     public Task SetSecretAsync(SecretKey key, string value, CancellationToken cancellationToken) =>
         throw new NotSupportedException("The test store is read only.");

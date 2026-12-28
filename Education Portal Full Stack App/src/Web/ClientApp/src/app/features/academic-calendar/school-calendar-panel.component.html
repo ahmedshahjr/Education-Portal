@@ -248,10 +248,10 @@
         </span>
         @if (entry.kind !== 'school') {
           <span class="mm-crud-actions">
-            <button mat-icon-button type="button" [disabled]="busy() || editing() !== null" [attr.aria-label]="'Edit ' + entry.title" i18n-aria-label="@@academicCalendar.editEntry" (click)="startEdit(entry)">
+            <button mat-icon-button type="button" [disabled]="busy() || editing() !== null" [attr.aria-label]="editEntryAria(entry.title)" (click)="startEdit(entry)">
               <app-icon name="edit-3" [size]="16" />
             </button>
-            <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy() || editing() !== null" [attr.aria-label]="'Delete ' + entry.title" i18n-aria-label="@@academicCalendar.deleteEntry" (click)="confirmDelete(entry)">
+            <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy() || editing() !== null" [attr.aria-label]="deleteEntryAria(entry.title)" (click)="confirmDelete(entry)">
               <app-icon name="trash-2" [size]="16" />
             </button>
           </span>

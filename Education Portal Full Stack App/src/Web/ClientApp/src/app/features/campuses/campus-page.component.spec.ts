@@ -90,7 +90,7 @@ describe('CampusPageComponent', () => {
     page['form'].controls.postalCode.setValue('AB#1');
     page['form'].controls.postalCode.markAsTouched();
     fixture.detectChanges();
-    expect(element.textContent).toContain('Use up to 10 letters, digits, spaces or hyphens.');
+    expect(element.textContent).toContain('Use letters, digits, spaces or hyphens, up to 10 characters.');
 
     for (const code of ['SW1A 1AA', '75008', 'AB-12']) {
       page['form'].controls.postalCode.setValue(code);
