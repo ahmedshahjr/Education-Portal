@@ -130,6 +130,45 @@
           </mat-tab>
           }
 
+          @if (transportEnabled()) {
+          <mat-tab label="Transport" i18n-label="@@myChildren.tabTransport">
+            <ng-template matTabContent>
+              <div class="mm-my-children__tab">
+                @if (transportError(); as message) {
+                  <app-empty-state
+                    icon="alert-triangle"
+                    title="Transport could not be loaded"
+                    i18n-title="@@myChildren.transportError"
+                    [description]="message"
+                  />
+                } @else if (transport(); as seats) {
+                  @if (seats.length === 0) {
+                    <app-empty-state
+                      icon="bus"
+                      title="No seat on a school route"
+                      i18n-title="@@myChildren.transportEmpty"
+                    />
+                  } @else {
+                    <ul class="mm-my-children__list" aria-label="School transport" i18n-aria-label="@@myChildren.transportLabel">
+                      @for (seat of seats; track seat.routeName) {
+                        <li class="mm-my-children__row">
+                          <span>{{ seat.routeName }}</span>
+                          <span class="mm-my-children__meta" i18n="@@myChildren.transportStop">Stop {{ seat.stopName }}, pickup at {{ clock(seat.pickupTime) }}</span>
+                          @if (seat.plateNumber) {
+                            <span class="mm-my-children__meta" i18n="@@myChildren.transportVehicle">Vehicle {{ seat.plateNumber }}</span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <app-loading-state />
+                }
+              </div>
+            </ng-template>
+          </mat-tab>
+          }
+
           @if (timetableEnabled()) {
           <mat-tab label="Timetable" i18n-label="@@myChildren.tabTimetable">
             <ng-template matTabContent>
