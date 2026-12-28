@@ -1,3 +1,4 @@
+using System.Net;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -178,6 +179,20 @@ public class StaffAttendanceTests : TestBase
         var register = await TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { From = Today, To = Today });
         register.Select(r => r.CampusName).ShouldBe(["Main campus"]);
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = north, From = Today, To = Today }));
+    }
+
+    [Test]
+    public async Task ShouldReadTheRegisterWhenTheDaysAreSentAsDateTimes()
+    {
+        await SetUpSchoolAsync("Attendance Dates", "attendance-dates.localhost");
+        using var session = TestHttp.CreateDevelopmentSession("attendance-dates.localhost");
+        using var signIn = await session.SignInAsync("admin@attendance-dates.localhost", TestApp.AdministratorPassword);
+
+        using var response = await session.GetAsync("/api/StaffAttendance?from=2026-12-01T00%3A00%3A00.000Z&to=2026-12-02");
+        using var invalid = await session.GetAsync("/api/StaffAttendance?from=soon&to=2026-12-02");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        invalid.IsSuccessStatusCode.ShouldBeFalse();
     }
 
     /// <summary>Gives the account the HR and payroll View right on every campus, with the Create and Edit rights as asked, makes it a person of the school and assigns the named campuses.</summary>

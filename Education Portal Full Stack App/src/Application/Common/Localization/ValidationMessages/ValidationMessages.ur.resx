@@ -1168,4 +1168,13 @@
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>صرف منظور شدہ رخصت منسوخ ہو سکتی ہے۔</value>
   </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>اس رن میں ایک عملے کے رکن کا بینک اکاؤنٹ نہیں ہے، اس لیے بینک فائل نہیں بن سکتی۔</value>
+  </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>بینک فائل صرف پے رول رن کی منظوری کے بعد دستیاب ہوتی ہے۔</value>
+  </data>
+  <data name="CampusCityNeedsState" xml:space="preserve">
+    <value>شہر چننے سے پہلے صوبہ چنیں۔</value>
+  </data>
 </root>

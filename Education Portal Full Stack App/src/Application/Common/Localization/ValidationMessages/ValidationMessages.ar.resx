@@ -1168,4 +1168,13 @@
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>يمكن إلغاء الإجازة المعتمدة فقط.</value>
   </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>أحد الموظفين في هذه الدفعة ليس لديه حساب مصرفي، لذلك لا يمكن إنشاء ملف البنك.</value>
+  </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>لا يتوفر ملف البنك إلا بعد اعتماد دفعة الرواتب.</value>
+  </data>
+  <data name="CampusCityNeedsState" xml:space="preserve">
+    <value>اختر الولاية قبل اختيار المدينة.</value>
+  </data>
 </root>

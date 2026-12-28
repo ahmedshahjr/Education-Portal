@@ -26,7 +26,7 @@
       }
       <mat-select formControlName="driverId">
         @for (member of staff(); track member.id) {
-          <mat-option [value]="member.id">{{ member.firstName }} {{ member.lastName }}</mat-option>
+          <mat-option [value]="member.personId">{{ member.firstName }} {{ member.lastName }}</mat-option>
         }
       </mat-select>
       @if (form.controls.driverId.touched && form.controls.driverId.hasError('required')) {
