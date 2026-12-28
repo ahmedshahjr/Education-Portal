@@ -420,6 +420,7 @@
     "accounting.yes": "Yes",
     "accounting.no": "No",
     "accounting.details": "Details",
+    "accounting.edit": "Edit",
     "accounting.addChild": "Add child",
     "accounting.viewLedger": "View ledger",
     "accounting.deactivate": "Deactivate",
