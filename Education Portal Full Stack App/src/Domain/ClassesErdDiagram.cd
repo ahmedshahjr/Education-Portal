@@ -2024,5 +2024,12 @@
       <FileName>Entities\ClubJoinRequest.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Class Name="EducationPortal.Domain.Common.PayrollDeductionsExceedBasicException" Collapsed="true">
+    <Position X="0.5" Y="206.75" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Common\PayrollDeductionsExceedBasicException.cs</FileName>
+    </TypeIdentifier>
+  </Class>
   <Font Name="Calibri" Size="10" />
 </ClassDiagram>

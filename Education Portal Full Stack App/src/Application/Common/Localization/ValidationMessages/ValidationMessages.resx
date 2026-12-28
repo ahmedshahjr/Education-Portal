@@ -1219,7 +1219,6 @@
   <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
     <value>Another admission was saved at the same time. Try again.</value>
   </data>
-<<<<<<< HEAD
   <data name="LeaveOverlaps" xml:space="preserve">
     <value>This staff member already has leave that overlaps these days.</value>
   </data>
