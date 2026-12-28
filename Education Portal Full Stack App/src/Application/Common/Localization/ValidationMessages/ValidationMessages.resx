@@ -919,6 +919,9 @@
   <data name="LibraryBarcodeTaken" xml:space="preserve">
     <value>Another copy on this campus already has this barcode.</value>
   </data>
+  <data name="LibraryHasLoanHistory" xml:space="preserve">
+    <value>This has loan history, so it is kept. Write the copy off instead.</value>
+  </data>
   <data name="LibraryCopyNotAvailable" xml:space="preserve">
     <value>This copy is not available to borrow.</value>
   </data>

@@ -2800,6 +2800,14 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to This copy is not available to borrow.
         /// </summary>
+        internal static string LibraryHasLoanHistory {
+            get {
+                return ResourceManager.GetString("LibraryHasLoanHistory", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This copy is not available to borrow.
+        /// </summary>
         internal static string LibraryCopyNotAvailable {
             get {
                 return ResourceManager.GetString("LibraryCopyNotAvailable", resourceCulture);
