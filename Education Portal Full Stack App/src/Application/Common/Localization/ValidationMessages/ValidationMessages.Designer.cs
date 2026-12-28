@@ -2719,6 +2719,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to An account with postings cannot get sub-accounts..
+        /// </summary>
+        internal static string AccountWithPostingsNoSubAccount {
+            get {
+                return ResourceManager.GetString("AccountWithPostingsNoSubAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An account with a balance cannot be deactivated..
+        /// </summary>
+        internal static string AccountWithBalanceNotDeactivated {
+            get {
+                return ResourceManager.GetString("AccountWithBalanceNotDeactivated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A voucher needs at least two lines..
         /// </summary>
         internal static string JournalLinesRequired {
@@ -2904,6 +2922,15 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string TransportStudentAlreadyAllocated {
             get {
                 return ResourceManager.GetString("TransportStudentAlreadyAllocated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only an active student can be given a seat..
+        /// </summary>
+        internal static string TransportStudentNotActive {
+            get {
+                return ResourceManager.GetString("TransportStudentNotActive", resourceCulture);
             }
         }
         
@@ -3156,6 +3183,69 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string HostelWardenAlreadyAssigned {
             get {
                 return ResourceManager.GetString("HostelWardenAlreadyAssigned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This enquiry is already enrolled or closed and cannot be changed.
+        /// </summary>
+        internal static string EnquiryFinished {
+            get {
+                return ResourceManager.GetString("EnquiryFinished", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An enquiry can only move forward in its steps.
+        /// </summary>
+        internal static string EnquiryStatusBackwards {
+            get {
+                return ResourceManager.GetString("EnquiryStatusBackwards", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A child is enrolled only with Approve and enrol.
+        /// </summary>
+        internal static string EnquiryEnrolOnlyByApproval {
+            get {
+                return ResourceManager.GetString("EnquiryEnrolOnlyByApproval", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A result is already recorded for this assessment.
+        /// </summary>
+        internal static string AssessmentResultAlreadyRecorded {
+            get {
+                return ResourceManager.GetString("AssessmentResultAlreadyRecorded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The score cannot be more than {0}.
+        /// </summary>
+        internal static string AssessmentScoreAboveMaximum {
+            get {
+                return ResourceManager.GetString("AssessmentScoreAboveMaximum", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a visit time in the future.
+        /// </summary>
+        internal static string CampusVisitInPast {
+            get {
+                return ResourceManager.GetString("CampusVisitInPast", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another admission was saved at the same time. Try again.
+        /// </summary>
+        internal static string AdmissionSavedAtTheSameTime {
+            get {
+                return ResourceManager.GetString("AdmissionSavedAtTheSameTime", resourceCulture);
             }
         }
         

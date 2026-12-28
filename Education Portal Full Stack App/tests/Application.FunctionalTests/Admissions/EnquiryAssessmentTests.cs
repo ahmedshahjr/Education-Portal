@@ -71,7 +71,7 @@ public class EnquiryAssessmentTests : TestBase
         var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
         var assessment = await TestApp.SendAsync<Guid>(Schedule(enquiry, AssessmentKind.Test, maxMarks: 50));
 
-        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => TestApp.SendAsync(new RecordEnquiryAssessmentResultCommand { AssessmentId = assessment, Score = 50.01m }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RecordEnquiryAssessmentResultCommand { AssessmentId = assessment, Score = 50.01m }));
 
         (await ListedAsync(enquiry)).Single().Status.ShouldBe(AssessmentStatus.Scheduled);
     }
@@ -126,7 +126,7 @@ public class EnquiryAssessmentTests : TestBase
         var assessment = await TestApp.SendAsync<Guid>(Schedule(enquiry, AssessmentKind.Test, maxMarks: 50));
         await TestApp.SendAsync(new RecordEnquiryAssessmentResultCommand { AssessmentId = assessment, Score = 30m });
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new RecordEnquiryAssessmentResultCommand { AssessmentId = assessment, Score = 40m }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RecordEnquiryAssessmentResultCommand { AssessmentId = assessment, Score = 40m }));
 
         (await ListedAsync(enquiry)).Single().Score.ShouldBe(30m);
     }
@@ -140,7 +140,7 @@ public class EnquiryAssessmentTests : TestBase
         var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
         await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Closed, ClosingReason = "Parent withdrew the application" });
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(Schedule(enquiry, AssessmentKind.Interview, maxMarks: 50)));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(Schedule(enquiry, AssessmentKind.Interview, maxMarks: 50)));
     }
 
     [Test]
@@ -159,7 +159,7 @@ public class EnquiryAssessmentTests : TestBase
             LastName = "Child", DateOfBirth = new DateOnly(2015, 4, 1), Gender = Gender.Female, FatherName = "Test Father", Nationality = "Pakistani", Address = "1 Test Road", City = "Lahore", GuardianPhone = "+923001234567",
         });
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(Schedule(enquiry, AssessmentKind.Interview, maxMarks: 50)));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(Schedule(enquiry, AssessmentKind.Interview, maxMarks: 50)));
     }
 
     [Test]

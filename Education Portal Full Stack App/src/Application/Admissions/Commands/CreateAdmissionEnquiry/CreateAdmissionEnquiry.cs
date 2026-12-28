@@ -75,6 +75,7 @@ public class CreateAdmissionEnquiryCommandHandler
         var campusId = await _context.Campuses.ResolveIdAsync(request.CampusId, cancellationToken);
         var campus = await _context.Campuses.FirstAsync(c => c.Id == campusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campus.Id, ModuleCode.Admissions, AccessRight.Create, cancellationToken);
+        await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, campus.Id, cancellationToken);
 
         var now = _timeProvider.GetUtcNow();
         await EnquiryIntake.EnsureNoOpenDuplicateAsync(_context, campus.SchoolId, request.Phone, request.ChildName, cancellationToken);

@@ -18,6 +18,7 @@ import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { classLevelLabel } from '../school-page/school-page.labels';
 import { audienceLabel, EVENT_AUDIENCES } from '../school-events/school-events.logic';
 import { dateKey } from '../academic-calendar/academic-calendar.logic';
+import { DeliveryLogApi } from './delivery-log.api';
 import {
   BroadcastDto,
   BroadcastsClient,
@@ -99,6 +100,7 @@ export class CommunicationPage implements OnInit {
   private readonly sectionsClient = inject(SectionsClient);
   private readonly toast = inject(ToastService);
   private readonly dates = new LocalDatePipe();
+  private readonly deliveryLogApi = inject(DeliveryLogApi);
   private readonly statusCell = viewChild.required<TemplateRef<DataTableCellContext<DeliveryRow>>>('statusCell');
   private readonly retryCell = viewChild.required<TemplateRef<DataTableCellContext<DeliveryRow>>>('retryCell');
 
@@ -274,8 +276,8 @@ export class CommunicationPage implements OnInit {
     this.logs.set(null);
     const from = this.fromFilter();
     const to = this.toFilter();
-    this.deliveryLogs
-      .getDeliveryLogs(this.statusFilter(), this.channelFilter(), from ?? undefined, to ?? undefined, this.campusFilter())
+    this.deliveryLogApi
+      .read({ status: this.statusFilter(), channel: this.channelFilter(), from, to, campusId: this.campusFilter() })
       .subscribe({
       next: (logs) => this.logs.set(logs),
       error: (error: unknown) => {

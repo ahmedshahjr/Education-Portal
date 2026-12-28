@@ -33,7 +33,8 @@ public sealed record InventoryUnitDto(
     string? HolderName,
     decimal? PurchaseCost,
     DateOnly? PurchasedOn,
-    DateOnly? WarrantyExpiresOn);
+    DateOnly? WarrantyExpiresOn,
+    string? RetirementReason);
 
 public class GetInventoryUnitsQueryValidator : AbstractValidator<GetInventoryUnitsQuery>
 {
@@ -89,8 +90,9 @@ public class GetInventoryUnitsQueryHandler
                 unit.PurchaseCost,
                 unit.PurchasedOn,
                 unit.WarrantyExpiresOn,
+                unit.RetirementReason,
             }).ToListAsync(cancellationToken);
 
-        return rows.Select(r => new InventoryUnitDto(r.PublicId, r.CampusId, r.SerialNumber, r.Name, r.Category, r.Status, r.HolderId, r.HolderName, r.PurchaseCost, r.PurchasedOn, r.WarrantyExpiresOn)).ToList();
+        return rows.Select(r => new InventoryUnitDto(r.PublicId, r.CampusId, r.SerialNumber, r.Name, r.Category, r.Status, r.HolderId, r.HolderName, r.PurchaseCost, r.PurchasedOn, r.WarrantyExpiresOn, r.RetirementReason)).ToList();
     }
 }

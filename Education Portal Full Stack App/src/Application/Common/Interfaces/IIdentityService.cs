@@ -72,7 +72,7 @@ public interface IIdentityService
     /// The account of the school that a password-reset identifier (an email or an E.164 phone) names, with the address to
     /// send the link to. Null when no account of this school matches, so a reset cannot reach another school's account (EDP-51).
     /// </summary>
-    Task<PasswordResetAccount?> FindPasswordResetAccountAsync(int schoolId, string identifier);
+    Task<PasswordResetAccount?> FindPasswordResetAccountAsync(int schoolId, bool hostIsMaster, string identifier);
 
     /// <summary>A single-use reset token for the account, valid for a short time (ADR-004).</summary>
     Task<string> GeneratePasswordResetTokenAsync(string userId);

@@ -27,8 +27,7 @@ import { ToastService } from '../../shared/services/toast.service';
 import {
   AdmissionEnquiryDto,
   AdmissionsClient,
-  StaffProfileListItemDto,
-  StaffProfilesClient,
+  EnquiryOfficerDto,
   EnrolmentPreviewDto,
   ClassLevel,
   Gender,
@@ -46,6 +45,8 @@ import {
   EnquiryStatus,
   JoinClassWaitlistCommand,
 } from '../../web-api-client';
+import { classLevelLabel } from '../school-page/school-page.labels';
+import { childAgeValidator } from './enquiry-age';
 
 /** The limits the server checks (AdmissionEnquiry), repeated here so the form says what is wrong before it is sent. */
 export const ENQUIRY_NAME_MAX_LENGTH = 100;
@@ -66,7 +67,6 @@ interface EnquiryRow {
   readonly channel: string;
   readonly status: string;
   readonly code: string;
-  readonly level: string;
   readonly nextFollowUpAt: Date | undefined;
   readonly enquiry: AdmissionEnquiryDto;
 }
@@ -103,6 +103,9 @@ export class AdmissionsPage implements OnInit {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     channel: [EnquiryChannel.Phone as EnquiryChannel, Validators.required],
     childName: ['', [Validators.required, Validators.maxLength(ENQUIRY_NAME_MAX_LENGTH)]],
+    /** As yyyy-MM-dd. The server refuses a child younger than 3 or older than 30, so the form says so first. */
+    dateOfBirth: ['', [Validators.required, childAgeValidator]],
+    level: ['' as ClassLevel | '', Validators.required],
     parentName: ['', [Validators.required, Validators.maxLength(ENQUIRY_NAME_MAX_LENGTH)]],
     phone: ['', [Validators.required, phoneValidator]],
     message: ['', [Validators.maxLength(ENQUIRY_MESSAGE_MAX_LENGTH)]],
@@ -186,7 +189,6 @@ export class AdmissionsPage implements OnInit {
       channel: e.channel,
       status: e.status,
       code: e.code,
-      level: e.level ? String(e.level) : '',
       nextFollowUpAt: e.nextFollowUpAt,
       enquiry: e,
     })),
@@ -197,8 +199,15 @@ export class AdmissionsPage implements OnInit {
   /** The open detail as a list, so the detail component is rebuilt for each enquiry picked. */
   protected readonly selectedList = computed(() => (this.selected() ? [this.selected()!] : []));
 
-  protected readonly staff = signal<readonly StaffProfileListItemDto[]>([]);
-  private readonly staffClient = inject(StaffProfilesClient);
+  /** The staff the officer filter offers: those assigned to a campus the user may view (EDP-28). */
+  protected readonly officers = signal<readonly EnquiryOfficerDto[]>([]);
+  /**
+   * The grade's name in the user's language, or nothing when there is none. The generated client types an optional grade
+   * as an object, but the value it holds is the enum's name.
+   */
+  protected levelLabel(level: unknown): string {
+    return level ? classLevelLabel(level as ClassLevel) : '';
+  }
 
   /** The filters of the enquiries table (EDP-28). Every filter is optional, and the server applies them together. */
   protected readonly filterForm = inject(FormBuilder).nonNullable.group({
@@ -215,25 +224,23 @@ export class AdmissionsPage implements OnInit {
   protected readonly statuses = Object.values(EnquiryStatus);
   protected readonly channels = Object.values(EnquiryChannel);
 
-  /** The button template of the offer letter column, defined in the page's template (EDP-29). */
-  private readonly offerCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('offerCell');
-  /** The next follow-up date and the Details button, defined in the page's template (EDP-28). */
+  /** The next follow-up date and the row's buttons, defined in the page's template (EDP-28, EDP-29). */
   private readonly nextCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('nextCell');
-  private readonly detailCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('detailCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('actionsCell');
   private readonly document = inject(DOCUMENT);
 
   protected readonly columns = computed<DataTableColumn<EnquiryRow>[]>(() => [
     { key: 'code', header: $localize`:@@admissions.colCode:Enquiry code`, valueFn: (r) => r.code },
     { key: 'child', header: $localize`:@@admissions.colChild:Child`, valueFn: (r) => r.child },
-    { key: 'level', header: $localize`:@@admissions.colGrade:Grade`, valueFn: (r) => r.level },
+    { key: 'level', header: $localize`:@@admissions.colGrade:Grade`, valueFn: (r) => this.levelLabel(r.enquiry.level) },
+    { key: 'campus', header: $localize`:@@admissions.colCampus:Campus`, valueFn: (r) => r.enquiry.campusName },
     { key: 'parent', header: $localize`:@@admissions.colParent:Parent`, valueFn: (r) => r.parent },
     { key: 'phone', header: $localize`:@@admissions.colPhone:Phone`, valueFn: (r) => r.phone },
     { key: 'channel', header: $localize`:@@admissions.colChannel:Channel`, valueFn: (r) => r.channel },
     { key: 'status', header: $localize`:@@admissions.colStatus:Status`, valueFn: (r) => r.status },
     { key: 'officer', header: $localize`:@@admissions.colOfficer:Officer`, valueFn: (r) => r.enquiry.assignedOfficerName ?? '' },
     { key: 'next', header: $localize`:@@admissions.colNextFollowUp:Next follow-up`, sortable: false, cell: this.nextCell() },
-    { key: 'detail', header: $localize`:@@admissions.colDetail:Details`, sortable: false, cell: this.detailCell() },
-    { key: 'offer', header: $localize`:@@admissions.colOffer:Offer letter`, sortable: false, cell: this.offerCell() },
+    { key: 'actions', header: $localize`:@@admissions.colActions:Actions`, sortable: false, cell: this.actionsCell() },
   ]);
 
   /** Only an enrolled child has an offer letter (the server answers not found for any other enquiry). */
@@ -252,7 +259,7 @@ export class AdmissionsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadStaff();
+    this.loadOfficers();
     this.load();
   }
 
@@ -288,14 +295,11 @@ export class AdmissionsPage implements OnInit {
     this.loadEnquiries();
   }
 
-  /**
-   * The staff the officer filter and the officer picker offer (EDP-28). Without the Staff right the list stays empty,
-   * so those controls show no names; the enquiries themselves still load.
-   */
-  protected loadStaff(): void {
-    this.staffClient.getStaffProfiles(null, undefined).subscribe({
-      next: (list) => this.staff.set(list),
-      error: () => this.staff.set([]),
+  /** A user who may not view any campus gets an empty list; the enquiries themselves still load. */
+  private loadOfficers(): void {
+    this.client.getOfficers(undefined).subscribe({
+      next: (list) => this.officers.set(list),
+      error: () => this.officers.set([]),
     });
   }
 
@@ -311,7 +315,11 @@ export class AdmissionsPage implements OnInit {
     this.client
       .getEnquiries(undefined, undefined, value.level || undefined, value.status || undefined, value.channel || undefined, value.officer || undefined, from, to)
       .subscribe({
-        next: (list) => this.enquiries.set(list),
+        next: (list) => {
+          this.enquiries.set(list);
+          // The open detail shows the change that was just saved (officer, status).
+          this.selected.update((open) => (open ? (list.find((e) => e.id === open.id) ?? open) : null));
+        },
         error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
       });
   }
@@ -327,7 +335,7 @@ export class AdmissionsPage implements OnInit {
 
   protected startAdd(): void {
     this.errors.set([]);
-    this.form.reset({ channel: EnquiryChannel.Phone, childName: '', parentName: '', phone: '', message: '' });
+    this.form.reset({ channel: EnquiryChannel.Phone, childName: '', dateOfBirth: '', level: '', parentName: '', phone: '', message: '' });
     this.adding.set(true);
   }
 
@@ -351,6 +359,8 @@ export class AdmissionsPage implements OnInit {
           campusId,
           channel: value.channel,
           childName: value.childName.trim(),
+          dateOfBirth: localDate(value.dateOfBirth),
+          level: value.level as unknown as CreateAdmissionEnquiryCommand['level'],
           parentName: value.parentName.trim(),
           phone: value.phone.trim(),
           message: value.message.trim() || undefined,

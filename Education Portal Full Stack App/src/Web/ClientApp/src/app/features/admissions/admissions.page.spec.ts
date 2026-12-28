@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
-import { API_BASE_URL, EnquiryChannel, EnquiryStatus } from '../../web-api-client';
+import { API_BASE_URL, ClassLevel, EnquiryChannel, EnquiryStatus } from '../../web-api-client';
 import { AdmissionsPage } from './admissions.page';
 
 const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -12,6 +12,7 @@ const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'applic
 const enquiry = {
   id: 'e-1',
   campusId: 'campus-1',
+  campusName: 'Main campus',
   level: undefined,
   channel: EnquiryChannel.Phone,
   status: EnquiryStatus.New,
@@ -43,14 +44,14 @@ const setup = () => {
 const setupWithEnquiry = () => {
   const setupResult = setup();
   setupResult.fixture.detectChanges();
-  setupResult.http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
-  setupResult.http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+  setupResult.http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
   setupResult.http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
   return setupResult;
 };
 
 /** Answers the provisional list that every load of the page asks for, then checks that no request is left open. */
 const verifyAll = (http: HttpTestingController) => {
+  http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
   http.match((r) => r.url.startsWith('/api/Admissions/provisional')).forEach((r) => r.flush(json([])));
   // Choosing an enquiry asks for its household preview; the tests that do not check it answer it with no match.
   http.match((r) => r.url.endsWith('/enrolment-preview')).forEach((r) => r.flush(json({ matchedHouseholdCount: 0, householdCode: null, childrenInHousehold: 0 })));
@@ -80,18 +81,36 @@ const enrolCardWith = async (offerings: unknown[], documents: unknown[] = []) =>
   return { page, http };
 };
 
+const eightYearsAgo = `${new Date().getUTCFullYear() - 8}-01-15`;
+
 describe('AdmissionsPage', () => {
+  it('refuses a missing grade or an age outside 3 to 30 before any request', () => {
+    const { fixture, http } = setup();
+    fixture.detectChanges();
+    http.expectOne('/api/Admissions/enquiries').flush(json([]));
+
+    fixture.componentInstance['startAdd']();
+    const form = fixture.componentInstance['form'];
+    form.patchValue({ childName: 'Ali', parentName: 'Sara', phone: '+923001234567', dateOfBirth: `${new Date().getUTCFullYear() - 1}-01-15` });
+    fixture.componentInstance['save']();
+
+    expect(form.controls.dateOfBirth.hasError('childAge')).toBe(true);
+    expect(form.controls.level.hasError('required')).toBe(true);
+    http.expectNone({ method: 'POST', url: '/api/Admissions/enquiries' });
+    verifyAll(http);
+  });
+
   it('lists the enquiries the server returns for the campus', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
-    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+    http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
 
     // The generated client reads the response as a blob, so the rows arrive after a few ticks.
     await vi.waitFor(async () => {
       await fixture.whenStable();
       fixture.detectChanges();
-      http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+      http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
       expect(fixture.nativeElement.textContent).toContain('Ali Khan');
       expect(fixture.nativeElement.textContent).toContain('Sara Khan');
     });
@@ -101,18 +120,18 @@ describe('AdmissionsPage', () => {
   it('shows a wrong phone number before any request is sent', () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
-    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+    http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
 
     fixture.componentInstance['startAdd']();
     fixture.detectChanges();
-    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+    http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
     const form = fixture.componentInstance['form'];
     form.patchValue({ childName: 'Ali', parentName: 'Sara', phone: '12ab' });
     form.controls.phone.markAsTouched();
     fixture.componentInstance['save']();
     fixture.detectChanges();
-    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+    http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
 
     expect(form.controls.phone.hasError('phone')).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('A phone number has 7 to 15 digits');
@@ -123,7 +142,7 @@ describe('AdmissionsPage', () => {
   it('shows the household the child would join before the approval', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
-    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+    http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([enquiry]));
 
     fixture.componentInstance['startEnrol']();
@@ -140,12 +159,12 @@ describe('AdmissionsPage', () => {
   it('records a phone enquiry on the selected campus', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
-    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+    http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
 
     fixture.componentInstance['startAdd']();
     const form = fixture.componentInstance['form'];
-    form.patchValue({ childName: ' Ali ', parentName: 'Sara', phone: '+92 300 1234567' });
+    form.patchValue({ childName: ' Ali ', dateOfBirth: eightYearsAgo, level: ClassLevel.Class1, parentName: 'Sara', phone: '+92 300 1234567' });
     fixture.componentInstance['save']();
 
     const post = http.expectOne({ method: 'POST', url: '/api/Admissions/enquiries' });
@@ -153,6 +172,8 @@ describe('AdmissionsPage', () => {
       campusId: 'campus-1',
       channel: EnquiryChannel.Phone,
       childName: 'Ali',
+      dateOfBirth: eightYearsAgo,
+      level: ClassLevel.Class1,
       parentName: 'Sara',
       phone: '+92 300 1234567',
     });
@@ -186,7 +207,7 @@ describe('AdmissionsPage', () => {
   it('lists the provisional children of the campus with their deadline and status', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
-    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+    http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
     http.expectOne((r) => r.url.startsWith('/api/Admissions/provisional')).flush(
       json([{ enrolmentId: 'en-1', studentId: 'st-1', studentName: 'Ali Khan', academicYear: '2026-27', provisionalUntil: '2099-01-31', isOverdue: false }]),
@@ -294,13 +315,13 @@ describe('AdmissionsPage', () => {
   it('saves the offer letter of an enrolled child as a PDF', async () => {
     const { fixture, http } = setup();
     fixture.detectChanges();
-    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+    http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([{ ...enquiry, status: EnquiryStatus.Enrolled }]));
     // The generated client reads the response as a blob, so the row and its button arrive after a few ticks.
     let button: HTMLButtonElement | undefined;
     await vi.waitFor(() => {
       fixture.detectChanges();
-      http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+      http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
       button = offerLetterButton(fixture.nativeElement as HTMLElement);
       expect(button).toBeDefined();
     });
@@ -324,7 +345,7 @@ describe('AdmissionsPage', () => {
     // Wait until the row is drawn, so the check below means the row has no button.
     await vi.waitFor(() => {
       fixture.detectChanges();
-      http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+      http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
       expect(fixture.nativeElement.textContent).toContain('Ali Khan');
     });
     expect(offerLetterButton(fixture.nativeElement as HTMLElement)).toBeUndefined();
@@ -356,7 +377,7 @@ describe('AdmissionsPage', () => {
     });
     req.flush(null, { status: 204, statusText: 'No Content' });
     // The page reloads the list after a successful close.
-    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+    http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
     http.expectOne('/api/Admissions/enquiries').flush(json([]));
     verifyAll(http);
   });
@@ -370,7 +391,7 @@ describe('AdmissionsPage', () => {
     page.filterForm.patchValue({ from: '2026-12-20', to: '2026-12-10' });
     page.loadEnquiries();
     fixture.detectChanges();
-    http.match((r) => r.url === '/api/StaffProfiles').forEach((r) => r.flush(json([])));
+    http.match((r) => r.url.startsWith('/api/Admissions/officers')).forEach((r) => r.flush(json([])));
 
     expect(page.rangeInvalid()).toBe(true);
     expect(http.match((r) => r.url.startsWith('/api/Admissions/enquiries'))).toHaveLength(0);

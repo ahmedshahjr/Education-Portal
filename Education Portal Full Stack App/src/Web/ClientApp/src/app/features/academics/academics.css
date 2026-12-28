@@ -117,3 +117,10 @@
   flex-wrap: wrap;
   gap: 4px 12px;
 }
+
+.mm-ac__candidate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mm-space-2) var(--mm-space-3);
+}

@@ -82,7 +82,7 @@
         }
         <ul>
           @for (candidate of list; track candidate.id) {
-            <li>
+            <li class="mm-ac__candidate">
               <span>{{ candidate.name }}</span>
               <span class="mm-ac__muted">{{ candidate.weeklyPeriods }} <ng-container i18n="@@substitutes.weeklyPeriods">lessons a week</ng-container></span>
               <button mat-stroked-button type="button" [disabled]="busy()" (click)="assign(candidate)" i18n="@@substitutes.assign">Assign</button>

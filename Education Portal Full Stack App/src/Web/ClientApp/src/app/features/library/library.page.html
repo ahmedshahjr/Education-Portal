@@ -134,7 +134,11 @@
       </ng-template>
 
       <h2 class="library__heading" i18n="@@library.addHeading">Add a title</h2>
-      <form class="library__form" [formGroup]="addForm" (ngSubmit)="addBook()">
+      <form class="library__form" [formGroup]="addForm" #addFormDirective="ngForm" (ngSubmit)="addBook(addFormDirective)">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.column.isbn">ISBN</mat-label>
+          <input matInput formControlName="isbn" [maxlength]="maxIsbn" />
+        </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label i18n="@@library.title">Title</mat-label>
           <input matInput formControlName="title" [maxlength]="maxTitle" required />
@@ -164,7 +168,7 @@
       </form>
 
       <h2 class="library__heading" i18n="@@library.issueHeading">Lend a copy</h2>
-      <form class="library__form" [formGroup]="issueForm" (ngSubmit)="issue()">
+      <form class="library__form" [formGroup]="issueForm" #issueFormDirective="ngForm" (ngSubmit)="issue(issueFormDirective)">
         <mat-form-field appearance="outline">
           <mat-label i18n="@@library.barcode">Barcode</mat-label>
           <input matInput formControlName="barcode" [maxlength]="maxBarcode" required />
@@ -185,7 +189,7 @@
       </form>
 
       <h2 class="library__heading" i18n="@@library.returnHeading">Take a copy back</h2>
-      <form class="library__form" [formGroup]="returnForm" (ngSubmit)="returnCopy()">
+      <form class="library__form" [formGroup]="returnForm" #returnFormDirective="ngForm" (ngSubmit)="returnCopy(returnFormDirective)">
         <mat-form-field appearance="outline">
           <mat-label i18n="@@library.barcode">Barcode</mat-label>
           <input matInput formControlName="barcode" [maxlength]="maxBarcode" required />
@@ -219,7 +223,7 @@
       </form>
 
       <h2 class="library__heading" i18n="@@library.settleHeading">Pay an overdue fine</h2>
-      <form class="library__form" [formGroup]="settleForm" (ngSubmit)="settleFine()">
+      <form class="library__form" [formGroup]="settleForm" #settleFormDirective="ngForm" (ngSubmit)="settleFine(settleFormDirective)">
         <mat-form-field appearance="outline">
           <mat-label i18n="@@library.barcode">Barcode</mat-label>
           <input matInput formControlName="barcode" [maxlength]="maxBarcode" required />
@@ -228,7 +232,7 @@
       </form>
 
       <h2 class="library__heading" i18n="@@library.lostHeading">Close a lost loan</h2>
-      <form class="library__form" [formGroup]="lostForm" (ngSubmit)="closeLostLoan()">
+      <form class="library__form" [formGroup]="lostForm" #lostFormDirective="ngForm" (ngSubmit)="closeLostLoan(lostFormDirective)">
         <mat-form-field appearance="outline">
           <mat-label i18n="@@library.barcode">Barcode</mat-label>
           <input matInput formControlName="barcode" [maxlength]="maxBarcode" required />
@@ -238,6 +242,27 @@
           <input matInput formControlName="reason" [maxlength]="maxReason" required />
         </mat-form-field>
         <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@library.closeLost">Write off as lost</button>
+      </form>
+
+      <h2 class="library__heading" i18n="@@library.writeOffHeading">Write off a copy on the shelf</h2>
+      <form class="library__form" [formGroup]="copyWriteOffForm" #copyWriteOffDirective="ngForm" (ngSubmit)="writeOffCopy(copyWriteOffDirective)">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.barcode">Barcode</mat-label>
+          <input matInput formControlName="barcode" [maxlength]="maxBarcode" required />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.writeOffStatus">Condition</mat-label>
+          <mat-select formControlName="status">
+            @for (status of writeOffStatuses; track status) {
+              <mat-option [value]="status">{{ copyStatusLabel(status) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@library.column.writeOffReason">Write-off reason</mat-label>
+          <input matInput formControlName="reason" [maxlength]="maxReason" required />
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@library.writeOffSubmit">Write off</button>
       </form>
     }
   </mat-card-content>

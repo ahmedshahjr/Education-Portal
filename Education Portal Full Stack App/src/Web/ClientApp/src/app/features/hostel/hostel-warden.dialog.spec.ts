@@ -30,7 +30,7 @@ async function render() {
   fixture.detectChanges();
   http
     .expectOne((r) => r.url.startsWith('/api/StaffProfiles') && r.url.includes(`campusId=${CAMPUS}`))
-    .flush(blob([{ id: 'staff-profile-1', personId: STAFF, employeeCode: 'E-1', firstName: 'Omar', lastName: 'Staff' }]));
+    .flush(blob([{ id: 'staff-profile-id', personId: STAFF, employeeCode: 'E-1', firstName: 'Omar', lastName: 'Staff' }]));
   fixture.detectChanges();
   // The responses are read from a Blob, which takes a moment.
   await vi.waitFor(() => expect(fixture.componentInstance['loadingStaff']()).toBe(false));
@@ -49,15 +49,14 @@ describe('HostelWardenDialog', () => {
     expect(fixture.componentInstance['loadingStaff']()).toBe(false);
   });
 
-  it('offers each member of staff by their person id, which the API expects', async () => {
-    const { fixture, http } = await render();
+  it('offers each person by the person id the server expects, not the staff profile id', async () => {
+    const { fixture } = await render();
     fixture.nativeElement.querySelector('.mat-mdc-select-trigger').click();
     fixture.detectChanges();
 
-    (document.querySelector('mat-option') as HTMLElement).click();
+    (document.querySelector('.cdk-overlay-container mat-option') as HTMLElement).click();
 
     expect(fixture.componentInstance['form'].controls.staffId.value).toBe(STAFF);
-    http.verify();
   });
 
   it('does not send a warden when no member of staff is chosen', async () => {

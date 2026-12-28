@@ -34,12 +34,18 @@ describe('TransportDriverDialog conductor (integration)', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     await vi.waitFor(() => http.expectOne(`/api/StaffProfiles?campusId=${CAMPUS}`).flush(
-      blob([{ id: PERSON, firstName: 'Bilal', lastName: 'Khan' }]),
+      blob([{ id: 'staff-profile-id', personId: PERSON, firstName: 'Bilal', lastName: 'Khan' }]),
     ));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Assign a conductor');
 
-    fixture.componentInstance['form'].patchValue({ vehicleId: VEHICLE, driverId: PERSON });
+    await vi.waitFor(() => expect(fixture.componentInstance['staff']()).toHaveLength(1));
+    fixture.detectChanges();
+    // The option carries the person id the server expects, not the staff profile id.
+    (fixture.nativeElement.querySelectorAll('.mat-mdc-select-trigger')[1] as HTMLElement).click();
+    fixture.detectChanges();
+    (document.querySelector('.cdk-overlay-container mat-option') as HTMLElement).click();
+    fixture.componentInstance['form'].controls.vehicleId.setValue(VEHICLE);
     fixture.componentInstance['save']();
 
     const request = http.expectOne(r => r.method === 'PUT' && r.url === `/api/Transport/vehicles/${VEHICLE}/conductor`);
