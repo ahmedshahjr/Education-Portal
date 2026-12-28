@@ -57,7 +57,7 @@ public class AdmissionEnquiryTests : TestBase
         var id = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
 
         await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = id, Status = EnquiryStatus.Contacted });
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = id, Status = EnquiryStatus.New }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = id, Status = EnquiryStatus.New }));
 
         var enquiry = await ListedAsync(id);
         enquiry.Status.ShouldBe(EnquiryStatus.Contacted);

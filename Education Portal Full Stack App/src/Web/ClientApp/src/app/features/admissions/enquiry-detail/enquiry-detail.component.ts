@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -17,18 +17,39 @@ import {
   AssessmentStatus,
   AssignEnquiryOfficerCommand,
   CampusVisitDto,
+  ChangeEnquiryStatusCommand,
   EnquiryAssessmentDto,
   EnquiryFollowUpDto,
+  EnquiryOfficerDto,
+  EnquiryStatus,
   FollowUpKind,
   RecordEnquiryAssessmentResultCommand,
   RequestCampusVisitCommand,
   ScheduleEnquiryAssessmentCommand,
-  StaffProfileListItemDto,
 } from '../../../web-api-client';
 
 /** The limits the server checks on a follow-up note and an interviewer's remarks, repeated here (EnquiryFollowUp, EnquiryAssessment). */
 export const FOLLOW_UP_NOTE_MAX_LENGTH = 1000;
 export const ASSESSMENT_REMARKS_MAX_LENGTH = 1000;
+
+/** The open path of an enquiry, in order (EnquiryStatus). */
+const FORWARD_STATUSES: readonly EnquiryStatus[] = [EnquiryStatus.New, EnquiryStatus.Contacted, EnquiryStatus.VisitScheduled, EnquiryStatus.Applied];
+
+function statusActionLabel(status: EnquiryStatus): string {
+  switch (status) {
+    case EnquiryStatus.Contacted:
+      return $localize`:@@enquiryDetail.markContacted:Mark as contacted`;
+    case EnquiryStatus.VisitScheduled:
+      return $localize`:@@enquiryDetail.markVisitScheduled:Mark visit scheduled`;
+    default:
+      return $localize`:@@enquiryDetail.markApplied:Mark as applied`;
+  }
+}
+
+/** The value of a datetime-local input must be after now, the server's rule for a campus visit. */
+function futureTimeValidator(control: AbstractControl): ValidationErrors | null {
+  return control.value && new Date(control.value as string).getTime() <= Date.now() ? { past: true } : null;
+}
 
 /**
  * The detail of one admission enquiry (EDP-28): the follow-up timeline, the campus visits and the entrance assessments,
@@ -44,9 +65,22 @@ export const ASSESSMENT_REMARKS_MAX_LENGTH = 1000;
 export class EnquiryDetailComponent implements OnInit {
   readonly enquiry = input.required<AdmissionEnquiryDto>();
   /** The staff the officer picker offers, loaded by the page (EDP-28). */
-  readonly staff = input<readonly StaffProfileListItemDto[]>([]);
-  /** Tells the page the officer changed, so its list shows the new officer (EDP-28). */
-  readonly officerChanged = output<void>();
+  readonly officers = input<readonly EnquiryOfficerDto[]>([]);
+  /** Tells the page the officer or status changed, so its list and this detail show it (EDP-28). */
+  readonly changed = output<void>();
+
+  /** Only staff of the enquiry's campus can take it; the server refuses the others. */
+  protected readonly campusOfficers = computed(() => this.officers().filter((o) => o.campusIds.includes(this.enquiry().campusId)));
+  /** An enrolled or closed enquiry is final: nothing but the follow-up history changes (AdmissionEnquiry.IsFinished). */
+  protected readonly finished = computed(() => this.enquiry().status === EnquiryStatus.Enrolled || this.enquiry().status === EnquiryStatus.Closed);
+  /** The steps ahead of the current status. An enquiry only moves forward; closing and enrolling have their own panels. */
+  protected readonly nextStatuses = computed(() => {
+    if (this.finished()) {
+      return [];
+    }
+    return FORWARD_STATUSES.slice(FORWARD_STATUSES.indexOf(this.enquiry().status) + 1);
+  });
+  protected readonly statusAction = statusActionLabel;
 
   private readonly client = inject(AdmissionsClient);
   private readonly toast = inject(ToastService);
@@ -67,10 +101,11 @@ export class EnquiryDetailComponent implements OnInit {
   protected readonly followUpForm = this.fb.nonNullable.group({
     kind: [FollowUpKind.Call as FollowUpKind, Validators.required],
     note: ['', [Validators.required, Validators.maxLength(FOLLOW_UP_NOTE_MAX_LENGTH)]],
+    scheduledFor: [''],
   });
 
   protected readonly visitForm = this.fb.nonNullable.group({
-    scheduledAt: ['', Validators.required],
+    scheduledAt: ['', [Validators.required, futureTimeValidator]],
   });
 
   protected readonly assessmentForm = this.fb.nonNullable.group({
@@ -106,7 +141,15 @@ export class EnquiryDetailComponent implements OnInit {
     const command = new AssignEnquiryOfficerCommand({ enquiryId, officerId: this.officerForm.getRawValue().officerId });
     this.send(this.client.assignOfficer(enquiryId, command), () => {
       this.toast.success($localize`:@@enquiryDetail.officerSaved:Officer saved`);
-      this.officerChanged.emit();
+      this.changed.emit();
+    });
+  }
+
+  protected changeStatus(status: EnquiryStatus): void {
+    const enquiryId = this.enquiry().id;
+    this.send(this.client.changeEnquiryStatus(enquiryId, new ChangeEnquiryStatusCommand({ enquiryId, status })), () => {
+      this.toast.success($localize`:@@enquiryDetail.statusSaved:Status saved`);
+      this.changed.emit();
     });
   }
 
@@ -116,10 +159,17 @@ export class EnquiryDetailComponent implements OnInit {
       return;
     }
     const value = this.followUpForm.getRawValue();
-    const command = new AddEnquiryFollowUpCommand({ enquiryId: this.enquiry().id, kind: value.kind, note: value.note.trim() });
+    const command = new AddEnquiryFollowUpCommand({
+      enquiryId: this.enquiry().id,
+      kind: value.kind,
+      note: value.note.trim(),
+      scheduledFor: value.scheduledFor ? new Date(value.scheduledFor) : undefined,
+    });
     this.send(this.client.addFollowUp(this.enquiry().id, command), () => {
-      this.followUpForm.reset({ kind: FollowUpKind.Call, note: '' });
+      this.followUpForm.reset({ kind: FollowUpKind.Call, note: '', scheduledFor: '' });
       this.reloadFollowUps();
+      // The list shows the next follow-up date.
+      this.changed.emit();
     });
   }
 

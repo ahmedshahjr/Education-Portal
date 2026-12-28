@@ -1684,6 +1684,33 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This enquiry cannot move to that status.
+        /// </summary>
+        internal static string EnquiryStatusNotAllowed {
+            get {
+                return ResourceManager.GetString("EnquiryStatusNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The score must be between 0 and the assessment's maximum marks.
+        /// </summary>
+        internal static string AssessmentScoreOutOfRange {
+            get {
+                return ResourceManager.GetString("AssessmentScoreOutOfRange", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A result is recorded once, for an assessment that is still scheduled.
+        /// </summary>
+        internal static string AssessmentResultRecordedOnce {
+            get {
+                return ResourceManager.GetString("AssessmentResultRecordedOnce", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Give a reason for closing the enquiry.
         /// </summary>
         internal static string EnquiryClosingReasonRequired {

@@ -9,7 +9,7 @@ namespace EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiries;
 
 /// <summary>
 /// The school's admission enquiries, newest first, on the campuses the user may view. Every filter is optional and they combine:
-/// a search on the child's or parent's name or the phone, one campus, grade, status or channel, and a submitted-date range.
+/// a search on the code, the child's or parent's name or the phone, one campus, grade, status or channel, and a submitted-date range.
 /// Needs the Admissions module and the View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Admissions, Right = AccessRight.View)]
@@ -107,8 +107,9 @@ public class GetAdmissionEnquiriesQueryHandler
         var search = request.Search?.Trim().ToLowerInvariant();
         if (!string.IsNullOrEmpty(search))
         {
-            // Case-insensitive contains on the child's name, the parent's name and the phone. EF Core parameterises the text.
+            // Case-insensitive contains on the code, the child's name, the parent's name and the phone. EF Core parameterises the text.
             query = query.Where(e =>
+                e.Code.ToLower().Contains(search) ||
                 e.ChildName.ToLower().Contains(search) ||
                 e.ParentName.ToLower().Contains(search) ||
                 e.Phone.Contains(search));
@@ -146,7 +147,8 @@ public class GetAdmissionEnquiriesQueryHandler
                     .FirstOrDefault(),
                 _context.EnquiryFollowUps
                     .Where(f => f.EnquiryId == e.Id && f.ScheduledFor != null && f.ScheduledFor >= now)
-                    .Min(f => f.ScheduledFor)))
+                    .Min(f => f.ScheduledFor),
+                campus.Name))
             .ToListAsync(cancellationToken);
     }
 }

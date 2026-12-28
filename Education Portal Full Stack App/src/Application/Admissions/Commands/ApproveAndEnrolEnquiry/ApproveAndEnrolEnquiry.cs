@@ -236,9 +236,9 @@ public class ApproveAndEnrolEnquiryCommandHandler
 
             return studentPublicId;
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateException)
         {
-            // The transaction rolled back. If the other call admitted the enquiry, answer with its student.
+            // A concurrent approval can also hit the unique admission-number index (EDP-29): the transaction rolled back either way. If the other call admitted the enquiry, answer with its student.
             var current = await _context.AdmissionEnquiries.AsNoTracking()
                 .Where(e => e.Id == enquiryId)
                 .Select(e => new { e.Status, e.EnrolledUserDetailsId })

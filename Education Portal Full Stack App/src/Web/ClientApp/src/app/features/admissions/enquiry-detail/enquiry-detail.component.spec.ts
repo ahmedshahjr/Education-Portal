@@ -80,10 +80,10 @@ describe('EnquiryDetailComponent', () => {
   it('adds a follow-up and then reloads the timeline', async () => {
     const { fixture, http } = await setup();
     const component = fixture.componentInstance as unknown as {
-      followUpForm: { setValue: (v: { kind: FollowUpKind; note: string }) => void };
+      followUpForm: { setValue: (v: { kind: FollowUpKind; note: string; scheduledFor: string }) => void };
       addFollowUp: () => void;
     };
-    component.followUpForm.setValue({ kind: FollowUpKind.Email, note: 'Sent the prospectus' });
+    component.followUpForm.setValue({ kind: FollowUpKind.Email, note: 'Sent the prospectus', scheduledFor: '' });
     component.addFollowUp();
 
     const post = http.expectOne((r) => r.method === 'POST' && r.url === `${ENQUIRY}/follow-ups`);
@@ -93,11 +93,37 @@ describe('EnquiryDetailComponent', () => {
     await answer(http, (r) => r.method === 'GET' && r.url === `${ENQUIRY}/follow-ups`, [followUp]);
   });
 
+  it('offers only the status steps ahead of the current one and sends the chosen step', async () => {
+    const { fixture, http, element } = await setup();
+    const changed = vi.fn();
+    fixture.componentInstance.changed.subscribe(changed);
+    const overviewTab = Array.from<HTMLElement>(element.querySelectorAll('[role="tab"]')).find((t) => t.textContent?.includes('Overview'));
+    overviewTab?.click();
+    fixture.detectChanges();
+    const buttons = () => Array.from<HTMLButtonElement>(element.querySelectorAll('button'));
+    const labels = () => buttons().map((b) => b.textContent?.trim());
+    // The Overview tab renders after the tab switch is detected, so the spec waits for its buttons.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(labels()).toContain('Mark as applied');
+    });
+
+    expect(labels()).toContain('Mark visit scheduled');
+    expect(labels()).not.toContain('Mark as contacted');
+
+    buttons().find((b) => b.textContent?.trim() === 'Mark as applied')?.click();
+
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${ENQUIRY}/status`);
+    expect(JSON.parse(put.request.body as string)).toMatchObject({ enquiryId: 'e-1', status: EnquiryStatus.Applied });
+    put.flush(null);
+    await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce());
+  });
+
   it('saves the staff member the enquiry is given to, and tells the page to reload', async () => {
     const { fixture, http } = await setup();
     const changed = vi.fn();
-    fixture.componentRef.setInput('staff', [{ id: 'staff-1', firstName: 'Hina', lastName: 'Ali' }]);
-    fixture.componentInstance.officerChanged.subscribe(changed);
+    fixture.componentRef.setInput('officers', [{ personId: 'staff-1', name: 'Hina Ali', campusIds: ['campus-1'] }]);
+    fixture.componentInstance.changed.subscribe(changed);
     const component = fixture.componentInstance as unknown as {
       officerForm: { setValue: (v: { officerId: string }) => void };
       assignOfficer: () => void;

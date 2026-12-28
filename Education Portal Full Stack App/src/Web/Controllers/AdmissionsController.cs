@@ -20,6 +20,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
+using EducationPortal.Application.Admissions.Queries.GetEnquiryOfficers;
 
 namespace EducationPortal.Web.Controllers;
 
@@ -44,11 +45,22 @@ public class AdmissionsController(
     AssignEnquiryOfficerCommandHandler assignOfficer,
     GetOfferLetterQueryHandler getOfferLetter,
     GetEnrolmentPreviewQueryHandler getEnrolmentPreview,
+    GetEnquiryOfficersQueryHandler getOfficers,
     IOfferLetterRenderer offerLetterRenderer) : ApiControllerBase
 {
+    [HttpGet("officers")]
+    [EndpointSummary("List the staff an enquiry can be given to")]
+    [EndpointDescription("Returns the name and campuses of the staff assigned to a campus the user may view enquiries on. Needs the Admissions module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<EnquiryOfficerDto>>> GetOfficers(CancellationToken cancellationToken)
+    {
+        var query = new GetEnquiryOfficersQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getOfficers.Handle(query, cancellationToken));
+    }
+
     [HttpGet("enquiries")]
     [EndpointSummary("List admission enquiries")]
-    [EndpointDescription("Returns the enquiries on the campuses the user may view, newest first. Optional filters combine: search (child name, parent name or phone), campus, grade, status, channel and a submitted-date range. Needs the Admissions module and the View right.")]
+    [EndpointDescription("Returns the enquiries on the campuses the user may view, newest first. Optional filters combine: search (code, child name, parent name or phone), campus, grade, status, channel and a submitted-date range. Needs the Admissions module and the View right.")]
     public async Task<ActionResult<IReadOnlyList<AdmissionEnquiryDto>>> GetEnquiries(
         [FromQuery] string? search,
         [FromQuery] Guid? campusId,

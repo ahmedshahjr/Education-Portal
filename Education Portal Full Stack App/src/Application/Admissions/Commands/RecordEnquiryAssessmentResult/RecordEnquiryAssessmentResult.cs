@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Entities;
@@ -49,7 +50,21 @@ public class RecordEnquiryAssessmentResultCommandHandler
         var assessment = await _context.EnquiryAssessments.FirstAsync(a => a.Id == assessmentId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(assessment.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
 
-        assessment.RecordResult(request.Score, request.InterviewerRemarks);
+        // The entity checks the same bounds and throws; these checks answer a client error (400) instead of a server fault.
+        if (request.Score > assessment.MaxMarks)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.Score), ValidationMessages.AssessmentScoreOutOfRange)]);
+        }
+
+        try
+        {
+            assessment.RecordResult(request.Score, request.InterviewerRemarks);
+        }
+        catch (InvalidOperationException)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.Score), ValidationMessages.AssessmentResultRecordedOnce)]);
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
     }
 }

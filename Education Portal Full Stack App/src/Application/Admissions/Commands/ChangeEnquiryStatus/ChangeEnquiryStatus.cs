@@ -56,7 +56,16 @@ public class ChangeEnquiryStatusCommandHandler
         var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
 
-        enquiry.ChangeStatus(request.Status, _timeProvider.GetUtcNow(), request.ClosingReason);
+        try
+        {
+            enquiry.ChangeStatus(request.Status, _timeProvider.GetUtcNow(), request.ClosingReason);
+        }
+        catch (InvalidOperationException)
+        {
+            // The entity refuses a backward move, a move on a finished enquiry or an Enrolled status: a client error, not a server fault.
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.Status), ValidationMessages.EnquiryStatusNotAllowed)]);
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
     }
 }

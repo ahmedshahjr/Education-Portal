@@ -24,20 +24,29 @@
           }
         </dd>
       </dl>
+      @if (nextStatuses().length) {
+        <div class="mm-enq-detail__form">
+          @for (status of nextStatuses(); track status) {
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="changeStatus(status)">{{ statusAction(status) }}</button>
+          }
+        </div>
+      }
+      @if (!finished()) {
       <form class="mm-enq-detail__form" [formGroup]="officerForm" (ngSubmit)="assignOfficer()">
         <mat-form-field>
           <mat-label i18n="@@enquiryDetail.officerLabel">Assigned officer</mat-label>
           <mat-select formControlName="officerId">
-            @for (member of staff(); track member.id) {
-              <mat-option [value]="member.personId">{{ member.firstName }} {{ member.lastName }}</mat-option>
+            @for (officer of campusOfficers(); track officer.personId) {
+              <mat-option [value]="officer.personId">{{ officer.name }}</mat-option>
             }
           </mat-select>
           <mat-error i18n="@@enquiryDetail.officerRequired">Choose a staff member.</mat-error>
         </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="busy() || staff().length === 0" i18n="@@enquiryDetail.saveOfficer">Save officer</button>
+        <button mat-flat-button type="submit" [disabled]="busy() || campusOfficers().length === 0" i18n="@@enquiryDetail.saveOfficer">Save officer</button>
       </form>
-      @if (staff().length === 0) {
-        <p class="mm-enq-detail__meta" i18n="@@enquiryDetail.noStaff">No staff to choose from. You need the Staff right to see them.</p>
+      @if (campusOfficers().length === 0) {
+        <p class="mm-enq-detail__meta" i18n="@@enquiryDetail.noOfficers">No staff member is assigned to this campus yet.</p>
+      }
       }
     </mat-tab>
 
@@ -67,6 +76,10 @@
           <input matInput formControlName="note" [maxlength]="noteMax" />
           <mat-error i18n="@@enquiryDetail.noteRequired">Write a note.</mat-error>
         </mat-form-field>
+        <mat-form-field>
+          <mat-label i18n="@@enquiryDetail.nextFollowUp">Next follow-up (optional)</mat-label>
+          <input matInput type="datetime-local" formControlName="scheduledFor" />
+        </mat-form-field>
         <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@enquiryDetail.addFollowUp">Add follow-up</button>
       </form>
     </mat-tab>
@@ -82,14 +95,20 @@
           <li class="mm-enq-detail__meta" i18n="@@enquiryDetail.visitsEmpty">No campus visits yet</li>
         }
       </ul>
+      @if (!finished()) {
       <form class="mm-enq-detail__form" [formGroup]="visitForm" (ngSubmit)="requestVisit()">
         <mat-form-field>
           <mat-label i18n="@@enquiryDetail.visitAt">Visit date and time</mat-label>
           <input matInput type="datetime-local" formControlName="scheduledAt" />
-          <mat-error i18n="@@enquiryDetail.visitRequired">Choose a date and time.</mat-error>
+          @if (visitForm.controls.scheduledAt.hasError('past')) {
+            <mat-error i18n="@@enquiryDetail.visitInPast">Choose a visit time in the future.</mat-error>
+          } @else {
+            <mat-error i18n="@@enquiryDetail.visitRequired">Choose a date and time.</mat-error>
+          }
         </mat-form-field>
         <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@enquiryDetail.requestVisit">Request visit</button>
       </form>
+      }
     </mat-tab>
 
     <mat-tab label="Assessment" i18n-label="@@enquiryDetail.tabAssessment">
@@ -108,6 +127,7 @@
         }
       </ul>
 
+      @if (!finished()) {
       <form class="mm-enq-detail__form" [formGroup]="assessmentForm" (ngSubmit)="scheduleAssessment()">
         <mat-form-field>
           <mat-label i18n="@@enquiryDetail.assessmentKind">Assessment</mat-label>
@@ -128,6 +148,7 @@
         </mat-form-field>
         <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@enquiryDetail.scheduleAssessment">Schedule assessment</button>
       </form>
+      }
 
       @if (scheduled().length > 0) {
         <form class="mm-enq-detail__form" [formGroup]="resultForm" (ngSubmit)="recordResult()">

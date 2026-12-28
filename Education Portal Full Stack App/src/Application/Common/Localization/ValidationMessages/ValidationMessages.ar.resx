@@ -1168,4 +1168,13 @@
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>يمكن إلغاء الإجازة المعتمدة فقط.</value>
   </data>
+  <data name="EnquiryStatusNotAllowed" xml:space="preserve">
+    <value>لا يمكن نقل الاستفسار إلى هذه الحالة.</value>
+  </data>
+  <data name="AssessmentScoreOutOfRange" xml:space="preserve">
+    <value>يجب أن تكون الدرجة بين 0 والدرجة القصوى للتقييم.</value>
+  </data>
+  <data name="AssessmentResultRecordedOnce" xml:space="preserve">
+    <value>تُسجَّل النتيجة مرة واحدة فقط، لتقييم ما زال مجدولاً.</value>
+  </data>
 </root>

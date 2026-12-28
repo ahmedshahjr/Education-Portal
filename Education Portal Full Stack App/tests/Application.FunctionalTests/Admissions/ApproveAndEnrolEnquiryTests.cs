@@ -246,7 +246,7 @@ public class ApproveAndEnrolEnquiryTests : TestBase
         TestApp.UseTenant(school.Id);
         var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Enrolled }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Enrolled }));
         (await ListedAsync(enquiry)).Status.ShouldBe(EnquiryStatus.New);
     }
 
