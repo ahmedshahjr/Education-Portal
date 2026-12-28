@@ -6,6 +6,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Application.StudentStatusChanges.Common;
+using EducationPortal.Application.Transport.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -151,6 +152,9 @@ public class ChangeStudentStatusCommandHandler
 
                 // A boarder who leaves gives up the bed on the day the change takes effect (EDP-72).
                 await HostelBeds.ReleaseStudentBedAsync(_context, profile.UserDetailsId, request.EffectiveDate, ct);
+
+                // The transport seat is freed too, so it can be given to another student and is not billed again (EDP-71).
+                await TransportSeats.ReleaseStudentSeatAsync(_context, profile.UserDetailsId, request.EffectiveDate, ct);
             }
 
             await _context.SaveChangesAsync(ct);

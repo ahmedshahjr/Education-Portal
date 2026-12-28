@@ -1,3 +1,4 @@
+using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -5,6 +6,8 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
+using FluentValidation.Results;
+using ValidationException = EducationPortal.Application.Common.Exceptions.ValidationException;
 
 namespace EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 
@@ -55,6 +58,18 @@ public class ChangeEnquiryStatusCommandHandler
         var enquiryId = await _context.AdmissionEnquiries.ResolveIdAsync(request.EnquiryId, cancellationToken);
         var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
+        await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, cancellationToken);
+
+        EnquiryRules.EnsureOpen(enquiry, nameof(request.EnquiryId));
+        if (request.Status == EnquiryStatus.Enrolled)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.Status), ValidationMessages.EnquiryEnrolOnlyByApproval)]);
+        }
+
+        if (request.Status != EnquiryStatus.Closed && request.Status <= enquiry.Status)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.Status), ValidationMessages.EnquiryStatusBackwards)]);
+        }
 
         enquiry.ChangeStatus(request.Status, _timeProvider.GetUtcNow(), request.ClosingReason);
         await _context.SaveChangesAsync(cancellationToken);

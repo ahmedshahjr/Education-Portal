@@ -56,4 +56,25 @@ describe('CountryPacksPage', () => {
       expect(fixture.nativeElement.querySelector('tr.mat-mdc-row')).toBeNull();
     });
   });
+
+  it('shows only the packs of the chosen status', async () => {
+    const { fixture, http } = setup();
+    http.expectOne('/api/CountryPacks').flush(
+      blob([
+        { code: 'PK', name: 'Pakistan', version: 1, isActive: true, boundSchools: 3 },
+        { code: 'OLD', name: 'Retired', version: 1, isActive: false, boundSchools: 0 },
+      ]),
+    );
+    await fixture.whenStable();
+
+    (fixture.componentInstance as unknown as { statusFilter: { setValue(value: string): void } }).statusFilter.setValue('deprecated');
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const rows = [...fixture.nativeElement.querySelectorAll('tr.mat-mdc-row')] as HTMLElement[];
+      expect(rows).toHaveLength(1);
+      expect(rows[0].textContent).toContain('OLD');
+    });
+  });
 });

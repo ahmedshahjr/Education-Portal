@@ -79,6 +79,11 @@ public class AllocateStudentToStopCommandHandler
 
         var student = await _context.StudentProfiles.FirstOrDefaultAsync(s => s.SchoolId == schoolId && s.UserDetails.PublicId == request.StudentId, cancellationToken);
         Guard.Against.NotFound(request.StudentId, student);
+        if (student.Status != StudentStatus.Active)
+        {
+            throw TransportRules.Invalid("StudentId", ValidationMessages.TransportStudentNotActive);
+        }
+
         if (!await _context.UserCampuses.AnyAsync(uc => uc.UserDetailsId == student.UserDetailsId && uc.CampusId == route.CampusId, cancellationToken))
         {
             throw TransportRules.Invalid("StudentId", ValidationMessages.TransportStudentNotOnCampus);

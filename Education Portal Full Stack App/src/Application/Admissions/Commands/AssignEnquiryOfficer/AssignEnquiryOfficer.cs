@@ -1,3 +1,4 @@
+using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -37,11 +38,13 @@ public class AssignEnquiryOfficerCommandHandler
 
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
+    private readonly TimeProvider _timeProvider;
 
-    public AssignEnquiryOfficerCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    public AssignEnquiryOfficerCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider timeProvider)
     {
         _context = context;
         _campusAccess = campusAccess;
+        _timeProvider = timeProvider;
     }
 
     public async Task Handle(AssignEnquiryOfficerCommand request, CancellationToken cancellationToken)
@@ -49,6 +52,9 @@ public class AssignEnquiryOfficerCommandHandler
         var enquiryId = await _context.AdmissionEnquiries.ResolveIdAsync(request.EnquiryId, cancellationToken);
         var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
+        await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, cancellationToken);
+
+        EnquiryRules.EnsureOpen(enquiry, nameof(request.EnquiryId));
 
         var officerId = await _context.UserDetails.ResolveIdAsync(request.OfficerId, cancellationToken);
         var officer = await _context.UserDetails.FirstAsync(u => u.Id == officerId, cancellationToken);
