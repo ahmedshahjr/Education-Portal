@@ -25,6 +25,7 @@ import {
   PayoutReconciliationDto,
   RecordBankPayoutCommand,
 } from '../../web-api-client';
+import { utcDay } from './financial-reports.logic';
 
 /** Maximum length of a payout reference. Mirrors the server rule in BankPayout.ReferenceMaxLength (EDP-47). */
 const REFERENCE_MAX_LENGTH = 60;
@@ -102,7 +103,7 @@ export class BankReconciliationPage {
       .getReconciliation(
         undefined,
         value.campusId || undefined,
-        value.asAt,
+        utcDay(value.asAt),
       )
       .subscribe({
         next: (result) => {
