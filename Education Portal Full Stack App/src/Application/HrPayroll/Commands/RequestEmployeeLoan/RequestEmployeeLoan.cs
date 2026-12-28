@@ -1,3 +1,4 @@
+using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -71,7 +72,7 @@ public class RequestEmployeeLoanCommandHandler
             cancellationToken);
         if (hasOpenLoan)
         {
-            throw new InvalidOperationException("This staff member already has a loan that is pending or active.");
+            throw CalendarRules.Invalid(nameof(request.StaffId), ValidationMessages.LoanAlreadyOpen);
         }
 
         var campus = await _context.Campuses.AsNoTracking().FirstAsync(c => c.Id == campusId, cancellationToken);
@@ -79,6 +80,11 @@ public class RequestEmployeeLoanCommandHandler
         var loanNumber = $"LN-{campus.Code}-{sequence:D4}";
 
         var currencyDecimals = await CurrencyDecimalsAsync(schoolId, cancellationToken);
+        if (!EmployeeLoan.CanSplit(request.Principal, request.InstallmentCount, currencyDecimals))
+        {
+            throw CalendarRules.Invalid(nameof(request.Principal), ValidationMessages.LoanInstalmentsTooSmall);
+        }
+
         var loan = EmployeeLoan.Request(
             schoolId,
             campusId,

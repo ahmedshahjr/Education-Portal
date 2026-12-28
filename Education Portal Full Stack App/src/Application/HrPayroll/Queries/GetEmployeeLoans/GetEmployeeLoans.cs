@@ -79,7 +79,8 @@ public class GetEmployeeLoansQueryHandler
                 loan.StartRecoveryMonth,
                 loan.Reason,
                 loan.Status,
-                schedule.Where(i => !i.IsRecovered).Sum(i => i.Amount),
+                // A loan waiting for a decision has no schedule yet: all of it is still to be repaid if it is approved.
+                loan.Status == EmployeeLoanStatus.Pending ? loan.Principal : schedule.Where(i => !i.IsRecovered).Sum(i => i.Amount),
                 schedule);
         }).ToList();
     }

@@ -1168,4 +1168,61 @@
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>Only an approved leave can be cancelled.</value>
   </data>
+  <data name="LeaveOverlaps" xml:space="preserve">
+    <value>This staff member already has leave that overlaps these days.</value>
+  </data>
+  <data name="LeaveNoWorkingDay" xml:space="preserve">
+    <value>These dates contain no working day, so there is no leave to apply for.</value>
+  </data>
+  <data name="LeaveAccountNotLinked" xml:space="preserve">
+    <value>Your account is not linked to a staff record.</value>
+  </data>
+  <data name="LeaveNoCampus" xml:space="preserve">
+    <value>You are not assigned to a campus, so you cannot apply for leave.</value>
+  </data>
+  <data name="LeaveDecisionNotPending" xml:space="preserve">
+    <value>Only a pending leave request can be approved or rejected.</value>
+  </data>
+  <data name="LoanAlreadyOpen" xml:space="preserve">
+    <value>This staff member already has a loan that is pending or active.</value>
+  </data>
+  <data name="LoanNotPending" xml:space="preserve">
+    <value>Only a pending loan can be approved or rejected.</value>
+  </data>
+  <data name="LoanSelfDecision" xml:space="preserve">
+    <value>The person who requested a loan cannot approve or reject it.</value>
+  </data>
+  <data name="LoanInstalmentsTooSmall" xml:space="preserve">
+    <value>The amount is too small to split into that many instalments.</value>
+  </data>
+  <data name="PayrollRunExists" xml:space="preserve">
+    <value>A payroll run already exists for this campus and month.</value>
+  </data>
+  <data name="PayrollNoSalariedStaff" xml:space="preserve">
+    <value>No staff member on this campus has a salary to pay.</value>
+  </data>
+  <data name="PayrollDeductionsExceedBasic" xml:space="preserve">
+    <value>The deductions of a staff member are more than their basic pay.</value>
+  </data>
+  <data name="PayrollRunNotDraft" xml:space="preserve">
+    <value>Only a draft payroll run can be approved.</value>
+  </data>
+  <data name="PayrollSelfApproval" xml:space="preserve">
+    <value>The person who prepared a payroll run cannot approve it.</value>
+  </data>
+  <data name="PayrollInstalmentNotOpen" xml:space="preserve">
+    <value>A loan instalment in this run has already been recovered.</value>
+  </data>
+  <data name="AttendanceFutureDate" xml:space="preserve">
+    <value>Attendance cannot be marked for a future date.</value>
+  </data>
+  <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
+    <value>The check-out cannot be before the check-in.</value>
+  </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>A staff member on this run has no IBAN, so the bank file cannot be made.</value>
+  </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>Only an approved payroll run can be exported to a bank file.</value>
+  </data>
 </root>

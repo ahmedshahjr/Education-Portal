@@ -1,3 +1,5 @@
+using EducationPortal.Application.Common.Localization;
+using FluentValidation;
 using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
@@ -32,6 +34,16 @@ public record GetStaffAttendanceQuery
     public NonTeachingDepartment? Department { get; init; }
 }
 
+public class GetStaffAttendanceQueryValidator : AbstractValidator<GetStaffAttendanceQuery>
+{
+    public GetStaffAttendanceQueryValidator()
+    {
+        RuleFor(q => q.To).GreaterThanOrEqualTo(q => q.From);
+        RuleFor(q => q.To).Must((q, to) => to.DayNumber - q.From.DayNumber <= GetStaffAttendanceQueryHandler.MaxRangeDays)
+            .WithMessage(_ => ValidationMessages.StaffAttendanceRangeTooLong);
+    }
+}
+
 public class GetStaffAttendanceQueryHandler
 {
     public const int MaxRangeDays = 62;
@@ -49,11 +61,6 @@ public class GetStaffAttendanceQueryHandler
 
     public async Task<IReadOnlyList<StaffAttendanceDto>> Handle(GetStaffAttendanceQuery request, CancellationToken cancellationToken)
     {
-        if (request.To < request.From || request.To.DayNumber - request.From.DayNumber > MaxRangeDays)
-        {
-            throw new ArgumentException("The range must run from an earlier day to a later one, at most 62 days.");
-        }
-
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
         var campuses = await CampusesInScopeAsync(request, schoolId, cancellationToken);
         var campusIds = campuses.Keys.ToList();

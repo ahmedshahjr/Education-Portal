@@ -1,3 +1,5 @@
+using EducationPortal.Domain.Common;
+using EducationPortal.Application.AcademicCalendar.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -66,7 +68,7 @@ public class PreparePayrollRunCommandHandler
         var exists = await _context.PayrollRuns.AnyAsync(r => r.CampusId == campusId && r.BillingMonth == month, cancellationToken);
         if (exists)
         {
-            throw new InvalidOperationException("A payroll run already exists for this campus and month.");
+            throw CalendarRules.Invalid(nameof(request.BillingMonth), ValidationMessages.PayrollRunExists);
         }
 
         var staff = await _context.StaffProfiles
@@ -74,6 +76,11 @@ public class PreparePayrollRunCommandHandler
             .Where(s => s.CampusId == campusId && s.MonthlySalary != null)
             .Select(s => new PayrollRun.StaffPay(s.UserDetailsId, s.MonthlySalary!.Value, s.MonthlyAllowance))
             .ToListAsync(cancellationToken);
+
+        if (staff.Count == 0)
+        {
+            throw CalendarRules.Invalid(nameof(request.CampusId), ValidationMessages.PayrollNoSalariedStaff);
+        }
 
         var staffIds = staff.Select(s => s.UserDetailsId).ToHashSet();
         var dues = await _context.EmployeeLoans
@@ -118,7 +125,16 @@ public class PreparePayrollRunCommandHandler
             unpaidLeave.Add(new PayrollRun.UnpaidLeaveSpell(leave.UserDetailsId, tailStart, leave.EndDate));
         }
 
-        var run = PayrollRun.Prepare(schoolId, campusId, month, _user.Id ?? string.Empty, staff, loanDues, unpaidLeave, nonWorkingDays, statutoryRates);
+        PayrollRun run;
+        try
+        {
+            run = PayrollRun.Prepare(schoolId, campusId, month, _user.Id ?? string.Empty, staff, loanDues, unpaidLeave, nonWorkingDays, statutoryRates);
+        }
+        catch (PayrollDeductionsExceedBasicException)
+        {
+            throw CalendarRules.Invalid(nameof(request.BillingMonth), ValidationMessages.PayrollDeductionsExceedBasic);
+        }
+
         _context.PayrollRuns.Add(run);
         await _context.SaveChangesAsync(cancellationToken);
 

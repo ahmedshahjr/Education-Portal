@@ -54,7 +54,7 @@ public class StaffAttendanceTests : TestBase
         var teacher = await AddStaffAsync(school.Id, "Omar", "Teacher");
 
         TestApp.UseTenant(school.Id);
-        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand
         {
             StaffId = teacher,
             CampusId = campus,
@@ -70,7 +70,7 @@ public class StaffAttendanceTests : TestBase
         var campus = await MainCampusPublicIdAsync(school.Id);
 
         TestApp.UseTenant(school.Id);
-        await Should.ThrowAsync<ArgumentException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery
         {
             CampusId = campus,
             From = Today.AddDays(-63),

@@ -96,7 +96,7 @@ public class PayrollRunTests : TestBase
 
         // An approved run is final: it cannot be approved again.
         AsApprover(school);
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run }));
         AsAdmin(school);
     }
 
@@ -109,7 +109,7 @@ public class PayrollRunTests : TestBase
         var run = await PrepareAsync(campus, RunMonth);
 
         // Even an administrator with every right cannot approve the run they prepared.
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run }));
         (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Status.ShouldBe(PayrollRunStatus.Draft);
     }
 
@@ -121,7 +121,7 @@ public class PayrollRunTests : TestBase
         await PaidStaffAsync(school, campus, "Noor", 700m);
         await PrepareAsync(campus, RunMonth);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, new DateOnly(2027, 2, 28)));
+        await Should.ThrowAsync<ValidationException>(() => PrepareCommandAsync(campus, new DateOnly(2027, 2, 28)));
         (await RunsAsync(campus)).Count.ShouldBe(1);
     }
 
@@ -131,7 +131,7 @@ public class PayrollRunTests : TestBase
         var school = await SetUpSchoolAsync("Payroll Empty", "payroll-empty.localhost");
         var campus = await MainCampusPublicIdAsync(school.Id);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, RunMonth));
+        await Should.ThrowAsync<ValidationException>(() => PrepareCommandAsync(campus, RunMonth));
     }
 
     [Test]
@@ -143,7 +143,7 @@ public class PayrollRunTests : TestBase
         var loan = await RequestLoanAsync(school, campus, rashid, principal: 1000m, installments: 1);
         await ApproveLoanAsync(school, loan);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, RunMonth));
+        await Should.ThrowAsync<ValidationException>(() => PrepareCommandAsync(campus, RunMonth));
         (await RunsAsync(campus)).ShouldBeEmpty();
     }
 
@@ -215,7 +215,7 @@ public class PayrollRunTests : TestBase
         await ApproveLeaveAsync(school, leave);
 
         // 1 to 10 February: 8 working days, so 500 x 8 / 20 = 200.00 of unpaid leave, and 400 of loan: together more than the 500 basic pay.
-        await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, RunMonth));
+        await Should.ThrowAsync<ValidationException>(() => PrepareCommandAsync(campus, RunMonth));
         (await RunsAsync(campus)).ShouldBeEmpty();
     }
 
@@ -229,7 +229,7 @@ public class PayrollRunTests : TestBase
         var run = await PrepareAsync(campus, RunMonth);
 
         // A second preparation for the same month is refused, so the draft keeps one deduction of 100.00 (2 of 20 working days).
-        await Should.ThrowAsync<InvalidOperationException>(() => PrepareCommandAsync(campus, RunMonth));
+        await Should.ThrowAsync<ValidationException>(() => PrepareCommandAsync(campus, RunMonth));
 
         var draft = await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run });
         draft.Lines.Single().UnpaidLeave.ShouldBe(100m);
@@ -580,7 +580,7 @@ public class PayrollRunTests : TestBase
 
         // A disbursed run is immutable like an approved one: it cannot be approved again.
         AsApprover(school);
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ApprovePayrollRunCommand { RunId = run }));
         AsAdmin(school);
         (await TestApp.SendAsync<PayrollRunDetailDto>(new GetPayrollRunQuery { RunId = run })).Status.ShouldBe(PayrollRunStatus.Disbursed);
     }

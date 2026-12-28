@@ -3159,5 +3159,158 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member already has leave that overlaps these days.
+        /// </summary>
+        internal static string LeaveOverlaps {
+            get {
+                return ResourceManager.GetString("LeaveOverlaps", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to These dates contain no working day, so there is no leave to apply for.
+        /// </summary>
+        internal static string LeaveNoWorkingDay {
+            get {
+                return ResourceManager.GetString("LeaveNoWorkingDay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account is not linked to a staff record.
+        /// </summary>
+        internal static string LeaveAccountNotLinked {
+            get {
+                return ResourceManager.GetString("LeaveAccountNotLinked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You are not assigned to a campus, so you cannot apply for leave.
+        /// </summary>
+        internal static string LeaveNoCampus {
+            get {
+                return ResourceManager.GetString("LeaveNoCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only a pending leave request can be approved or rejected.
+        /// </summary>
+        internal static string LeaveDecisionNotPending {
+            get {
+                return ResourceManager.GetString("LeaveDecisionNotPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member already has a loan that is pending or active.
+        /// </summary>
+        internal static string LoanAlreadyOpen {
+            get {
+                return ResourceManager.GetString("LoanAlreadyOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only a pending loan can be approved or rejected.
+        /// </summary>
+        internal static string LoanNotPending {
+            get {
+                return ResourceManager.GetString("LoanNotPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The person who requested a loan cannot approve or reject it.
+        /// </summary>
+        internal static string LoanSelfDecision {
+            get {
+                return ResourceManager.GetString("LoanSelfDecision", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The amount is too small to split into that many instalments.
+        /// </summary>
+        internal static string LoanInstalmentsTooSmall {
+            get {
+                return ResourceManager.GetString("LoanInstalmentsTooSmall", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A payroll run already exists for this campus and month.
+        /// </summary>
+        internal static string PayrollRunExists {
+            get {
+                return ResourceManager.GetString("PayrollRunExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No staff member on this campus has a salary to pay.
+        /// </summary>
+        internal static string PayrollNoSalariedStaff {
+            get {
+                return ResourceManager.GetString("PayrollNoSalariedStaff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The deductions of a staff member are more than their basic pay.
+        /// </summary>
+        internal static string PayrollDeductionsExceedBasic {
+            get {
+                return ResourceManager.GetString("PayrollDeductionsExceedBasic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only a draft payroll run can be approved.
+        /// </summary>
+        internal static string PayrollRunNotDraft {
+            get {
+                return ResourceManager.GetString("PayrollRunNotDraft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The person who prepared a payroll run cannot approve it.
+        /// </summary>
+        internal static string PayrollSelfApproval {
+            get {
+                return ResourceManager.GetString("PayrollSelfApproval", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A loan instalment in this run has already been recovered.
+        /// </summary>
+        internal static string PayrollInstalmentNotOpen {
+            get {
+                return ResourceManager.GetString("PayrollInstalmentNotOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attendance cannot be marked for a future date.
+        /// </summary>
+        internal static string AttendanceFutureDate {
+            get {
+                return ResourceManager.GetString("AttendanceFutureDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The check-out cannot be before the check-in.
+        /// </summary>
+        internal static string AttendanceCheckOutBeforeCheckIn {
+            get {
+                return ResourceManager.GetString("AttendanceCheckOutBeforeCheckIn", resourceCulture);
+            }
+        }
+        
     }
 }

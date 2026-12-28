@@ -102,7 +102,7 @@ public class LeaveApplicationTests : TestBase
 
         TestApp.UseTenant(school.Id);
         var first = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(30), EndDate = Today.AddDays(32), Reason = "Errand." });
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(31), EndDate = Today.AddDays(33), Reason = "Another errand." }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(31), EndDate = Today.AddDays(33), Reason = "Another errand." }));
 
         await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = first, Approve = false });
         await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = teacher, CampusId = campus, Type = LeaveType.Casual, StartDate = Today.AddDays(31), EndDate = Today.AddDays(33), Reason = "Another errand." });
