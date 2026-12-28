@@ -50,7 +50,7 @@ describe('HostelRollCallComponent', () => {
     expect(names).toEqual(['Ali Khan', 'Sara Ahmed']);
     expect(fixture.componentInstance.isPresent(BED_ONE)).toBe(true);
     expect(fixture.componentInstance.isPresent(BED_TWO)).toBe(true);
-    expect(element.querySelector('button')?.textContent?.trim()).toBe('Record roll call');
+    expect([...element.querySelectorAll('button')].at(-1)?.textContent?.trim()).toBe('Record roll call');
   });
 
   it('records the marks the user chose, one per bed, and shows the recorded state', async () => {
@@ -58,7 +58,7 @@ describe('HostelRollCallComponent', () => {
 
     fixture.componentInstance.setPresent(BED_TWO, false);
     fixture.detectChanges();
-    element.querySelector<HTMLButtonElement>('button')!.click();
+    [...element.querySelectorAll('button')].at(-1)!.click();
 
     const post = await vi.waitFor(() => http.expectOne({ method: 'POST', url: `/api/Hostel/rooms/${ROOM}/roll-call` }));
     expect(JSON.parse(post.request.body as string)).toEqual({
@@ -77,7 +77,7 @@ describe('HostelRollCallComponent', () => {
       expect(fixture.componentInstance.recorded()).toBe(true);
     });
     fixture.detectChanges();
-    expect(element.querySelector('button')).toBeNull();
+    expect([...element.querySelectorAll('button')].map((b) => b.textContent?.trim())).not.toContain('Record roll call');
     expect(element.textContent).toContain('The roll call for today is recorded.');
   });
 
@@ -97,5 +97,20 @@ describe('HostelRollCallComponent', () => {
 
     expect(element.textContent).toContain('No boarder holds a bed in this room.');
     expect(element.querySelector('button')).toBeNull();
+  });
+
+  it("shows a boarder's past marks on request", async () => {
+    const { fixture, http, element } = await render(openRows);
+
+    element.querySelector<HTMLButtonElement>('button')!.click();
+    const request = await vi.waitFor(() => http.expectOne((r) => r.url === `/api/Hostel/students/${openRows[0].studentId}/roll-calls`));
+    request.flush(blob([{ date: '2026-12-20', roomNumber: 'RC-1', present: false }]));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Past roll calls of Ali Khan');
+    });
+    expect(element.textContent).toContain('RC-1');
+    expect(element.textContent).toContain('Absent');
   });
 });

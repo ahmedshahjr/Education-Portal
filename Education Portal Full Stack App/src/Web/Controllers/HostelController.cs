@@ -19,6 +19,7 @@ using EducationPortal.Application.Hostel.Queries.GetHostelBedAllocations;
 using EducationPortal.Application.Hostel.Queries.GetHostelBuildings;
 using EducationPortal.Application.Hostel.Queries.GetHostelRollCall;
 using EducationPortal.Application.Hostel.Queries.GetHostelRooms;
+using EducationPortal.Application.Hostel.Queries.GetHostelStudentRollCalls;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
@@ -44,6 +45,7 @@ public class HostelController(
     UpdateHostelRoomCommandHandler updateRoom,
     DeleteHostelRoomCommandHandler deleteRoom,
     GetHostelRollCallQueryHandler getRollCall,
+    GetHostelStudentRollCallsQueryHandler getStudentRollCalls,
     RecordHostelRollCallCommandHandler recordRollCall,
     RequestHostelOutPassCommandHandler requestOutPass,
     GetHostelOutPassesQueryHandler getOutPasses,
@@ -100,6 +102,16 @@ public class HostelController(
         var query = new GetHostelRollCallQuery { SchoolId = schoolId, RoomId = id };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getRollCall.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("students/{id:guid}/roll-calls")]
+    [EndpointSummary("A boarder's roll call history")]
+    [EndpointDescription("Returns the student's past roll call marks, newest first, from the campuses the user may view. Needs the Hostel module and the View right.")]
+    public async Task<ActionResult<IReadOnlyList<HostelStudentRollCallDto>>> GetStudentRollCalls(Guid? schoolId, Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetHostelStudentRollCallsQuery { SchoolId = schoolId, StudentId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getStudentRollCalls.Handle(query, cancellationToken));
     }
 
     [HttpPost("rooms/{id:guid}/roll-call")]
