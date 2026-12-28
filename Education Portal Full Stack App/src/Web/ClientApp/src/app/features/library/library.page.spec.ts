@@ -15,6 +15,8 @@ const RULES_URL = '/api/Library/settings';
 const DEFAULT_RULES = { maxStudentLoans: 2, maxStaffLoans: 5, loanDays: 14, dailyFine: 1, fineCap: 20 };
 
 const catalog = {
+  currencyCode: 'PKR',
+  currencyDecimals: 2,
   books: [{ id: 'book-1', campusId: 'campus-1', isbn: '978-0441172719', title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: 'A-1', copies: 2, availableCopies: 1 }],
   openLoans: [
     {
@@ -282,11 +284,11 @@ describe('LibraryPage (integration)', () => {
 
     page.openBook(catalog.books[0]);
     http.expectOne('/api/Library/books/book-1').flush(
-      json({ id: 'book-1', campusId: 'campus-1', isbn: '978-0441172719', title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: 'A-1', replacementCost: 30, copies: [], history: [], historyTruncated: false }),
+      json({ id: 'book-1', campusId: 'campus-1', isbn: '978-0441172719', title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: 'A-1', replacementCost: 30, copies: [], history: [], historyTruncated: false, currencyCode: 'PKR', currencyDecimals: 2 }),
     );
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(element.textContent).toContain('Replacement cost per copy: 30');
+      expect(element.textContent).toContain('Replacement cost per copy: PKR 30.00');
     });
   });
 

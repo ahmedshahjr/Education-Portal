@@ -37,6 +37,19 @@ namespace EducationPortal.Application.FunctionalTests.Library;
 public class LibraryCirculationTests : TestBase
 {
     [Test]
+    public async Task ShouldReportNoCurrencyForASchoolWithoutACountryAndKeepTheCatalogWorking()
+    {
+        var school = await SetUpSchoolAsync("Library Currency", "library-currency.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+
+        var catalog = await CatalogAsync(campus);
+
+        catalog.CurrencyCode.ShouldBeNull();
+        catalog.CurrencyDecimals.ShouldBe(2);
+    }
+
+    [Test]
     public async Task ShouldLendAndReturnACopyOnTimeWithNoFine()
     {
         var school = await SetUpSchoolAsync("Library Time", "library-time.localhost");
