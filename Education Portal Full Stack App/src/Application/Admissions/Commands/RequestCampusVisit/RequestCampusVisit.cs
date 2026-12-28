@@ -1,3 +1,4 @@
+using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -51,6 +52,7 @@ public class RequestCampusVisitCommandHandler
         var campus = await _context.Campuses.FirstAsync(c => c.Id == campusId, cancellationToken);
 
         await _campusAccess.EnsureCampusAsync(campus.Id, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
+        await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, cancellationToken);
 
         var now = _timeProvider.GetUtcNow();
         if (request.ScheduledAt <= now)

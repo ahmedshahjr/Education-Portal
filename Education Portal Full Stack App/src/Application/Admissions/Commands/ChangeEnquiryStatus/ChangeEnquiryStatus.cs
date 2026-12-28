@@ -58,6 +58,7 @@ public class ChangeEnquiryStatusCommandHandler
         var enquiryId = await _context.AdmissionEnquiries.ResolveIdAsync(request.EnquiryId, cancellationToken);
         var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
+        await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, cancellationToken);
 
         EnquiryRules.EnsureOpen(enquiry, nameof(request.EnquiryId));
         if (request.Status == EnquiryStatus.Enrolled)
