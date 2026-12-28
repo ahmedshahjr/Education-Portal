@@ -13,7 +13,8 @@ namespace EducationPortal.Application.Accounting.Commands.UpdateLedgerAccount;
 
 /// <summary>
 /// Changes an account's name or switches it on or off (EDP-44). The number, the type and the parent never change, so
-/// a posted journal keeps its meaning. A system control account cannot be deactivated. Needs the Accounting module.
+/// a posted journal keeps its meaning. Neither a system control account nor
+/// one with a balance can be deactivated. Needs the Accounting module.
 /// </summary>
 [Authorize(Module = ModuleCode.Accounting, Right = AccessRight.Edit)]
 public record UpdateLedgerAccountCommand
@@ -59,6 +60,11 @@ public class UpdateLedgerAccountCommandHandler
         if (!request.IsActive && account.IsSystemControl)
         {
             throw CalendarRules.Invalid("IsActive", ValidationMessages.SystemAccountNotDeactivated);
+        }
+
+        if (!request.IsActive && account.IsActive)
+        {
+            await LedgerAccountRules.EnsureZeroBalanceAsync(_context, account, cancellationToken);
         }
 
         account.Rename(request.Name);

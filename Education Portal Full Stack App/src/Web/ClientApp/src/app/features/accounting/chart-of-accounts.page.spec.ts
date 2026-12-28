@@ -234,4 +234,29 @@ describe('ChartOfAccountsPage', () => {
     expect(element.textContent).toContain('1000 Assets');
     expect(element.textContent).toContain('System control account');
   });
+
+  it('renames the account shown in the details and reloads the chart', async () => {
+    const fixture = TestBed.createComponent(ChartOfAccountsPage);
+    fixture.detectChanges();
+    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) => r.flush(json(ACCOUNTS)));
+    const host = fixture.nativeElement as HTMLElement;
+    await settle(fixture, () => host.querySelectorAll('tbody tr').length === 2);
+
+    const details = Array.from(host.querySelectorAll<HTMLButtonElement>('tbody button')).filter(
+      (b) => b.textContent?.trim() === 'Details',
+    );
+    details[1].click();
+    fixture.detectChanges();
+    const input = host.querySelector<HTMLInputElement>('.account-rename input')!;
+    expect(input.value).toBe('Cash');
+    input.value = 'Cash on hand';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    host.querySelector<HTMLButtonElement>('.account-rename button')!.click();
+
+    const [update] = await requestsTo(http, 'PUT', '/api/Accounting/accounts/a-1101');
+    expect(JSON.parse(update.request.body as string)).toMatchObject({ name: 'Cash on hand', isActive: true });
+    update.flush(new Blob([]), { status: 204, statusText: 'No Content' });
+    (await requestsTo(http, 'GET', '/api/Accounting/accounts')).forEach((r) => r.flush(json(ACCOUNTS)));
+  });
 });

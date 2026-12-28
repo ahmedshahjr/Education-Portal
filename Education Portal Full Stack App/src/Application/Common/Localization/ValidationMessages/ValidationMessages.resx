@@ -777,6 +777,12 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>A system control account cannot be deactivated.</value>
   </data>
+  <data name="AccountWithPostingsNoSubAccount" xml:space="preserve">
+    <value>An account with postings cannot get sub-accounts.</value>
+  </data>
+  <data name="AccountWithBalanceNotDeactivated" xml:space="preserve">
+    <value>An account with a balance cannot be deactivated.</value>
+  </data>
   <data name="JournalLinesRequired" xml:space="preserve">
     <value>A voucher needs at least two lines.</value>
   </data>
