@@ -56,7 +56,7 @@ public class ApplyStudentLeaveCommandHandler
         var parentId = await _identityService.FindPersonIdOfAccountAsync(_user.Id ?? string.Empty)
             ?? throw new ForbiddenAccessException();
         var studentId = await _context.UserDetails.ResolveIdAsync(request.StudentId, cancellationToken);
-        var link = await ParentChildren.RequireAnyLinkAsync(_context, parentId, studentId, cancellationToken);
+        var link = await ParentChildren.RequireAcademicLinkAsync(_context, parentId, studentId, cancellationToken);
 
         // The request is recorded on the child's campus. A child with no campus cannot be given leave (fail closed).
         var campusId = await _context.UserCampuses

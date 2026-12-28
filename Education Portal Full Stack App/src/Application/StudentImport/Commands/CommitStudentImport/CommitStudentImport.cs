@@ -53,6 +53,7 @@ public class CommitStudentImportCommandHandler
     private readonly ISecurityAuditLog _auditLog;
     private readonly TimeProvider _timeProvider;
     private readonly SiblingHouseholdFinder _siblings;
+    private readonly GuardianLinker _guardians;
 
     public CommitStudentImportCommandHandler(
         IApplicationDbContext context,
@@ -62,7 +63,8 @@ public class CommitStudentImportCommandHandler
         IFieldEncryptor encryptor,
         ISecurityAuditLog auditLog,
         TimeProvider timeProvider,
-        SiblingHouseholdFinder siblings)
+        SiblingHouseholdFinder siblings,
+        GuardianLinker guardians)
     {
         _context = context;
         _tenant = tenant;
@@ -72,6 +74,7 @@ public class CommitStudentImportCommandHandler
         _auditLog = auditLog;
         _timeProvider = timeProvider;
         _siblings = siblings;
+        _guardians = guardians;
     }
 
     public async Task<StudentImportCommitDto> Handle(CommitStudentImportCommand request, CancellationToken cancellationToken)
@@ -151,9 +154,9 @@ public class CommitStudentImportCommandHandler
                 _context.Enrolments.Add(Enrolment.Create(schoolId, person.Id, planned.ClassOfferingId));
             }
 
-            // Two or more new students of this file with the same guardian phone are siblings: they get one new household,
-            // saved first so that each student can point at its id (EDP-31). A phone with one new student gets none.
-            foreach (var siblings in unmatched.GroupBy(u => u.GuardianPhone).Where(g => g.Count() >= 2))
+            // Every new family gets a household, saved first so that each student can point at its id (EDP-31, EDP-32). New
+            // students of this file with the same guardian phone are siblings and share one.
+            foreach (var siblings in unmatched.GroupBy(u => PhoneKey.Of(u.GuardianPhone)))
             {
                 var household = Household.Create(schoolId, HouseholdCodes.New("IMP"));
                 _context.Households.Add(household);
@@ -161,12 +164,19 @@ public class CommitStudentImportCommandHandler
 
                 foreach (var member in siblings)
                 {
-                    member.Profile.AssignToHousehold(household, SiblingHouseholdFinder.AutoLinkReason);
-                    householdsLinked++;
+                    member.Profile.AssignToHousehold(household, siblings.Count() > 1 ? SiblingHouseholdFinder.AutoLinkReason : AdmissionHouseholdPlacer.NewHouseholdReason);
+                    // Only children who joined a sibling count as linked.
+                    householdsLinked += siblings.Count() > 1 ? 1 : 0;
                 }
 
                 await _context.SaveChangesAsync(token);
             }
+
+            await _guardians.LinkAsync(
+                schoolId,
+                campusId,
+                people.Select(p => new AdmittedChild(p.Person.Id, p.Person.LastName, p.Planned.Admission.FatherName, p.Planned.Admission.GuardianPhone)).ToList(),
+                token);
 
             var batch = StudentImportBatch.Record(schoolId, campusId, plan.TotalRows, people.Count, 0, StudentImportOutcome.Imported, null);
             _context.StudentImportBatches.Add(batch);

@@ -12,8 +12,8 @@ namespace EducationPortal.Application.Parents.Queries.GetMyChildSummaries;
 [Authorize(Module = ModuleCode.Students)]
 public record GetMyChildSummariesQuery;
 
-/// <summary>A linked child in the household header.</summary>
-public record MyChildSummaryDto(Guid Id, string FirstName, string? LastName, ClassLevel? ClassLevel, string? CampusName);
+/// <summary>A linked child in the household header. The notice flags say which tabs the parent may see; the server still refuses the rest.</summary>
+public record MyChildSummaryDto(Guid Id, string FirstName, string? LastName, ClassLevel? ClassLevel, string? CampusName, bool ReceivesAcademicNotices, bool ReceivesFinancialNotices);
 
 public class GetMyChildSummariesQueryHandler
 {
@@ -39,10 +39,13 @@ public class GetMyChildSummariesQueryHandler
         var children = await _context.ParentStudents
             .AsNoTracking()
             .Where(l => l.ParentUserDetailsId == personId.Value)
-            .Join(_context.UserDetails.AsNoTracking(), l => l.StudentUserDetailsId, u => u.Id, (l, u) => u)
+            .Join(
+                _context.UserDetails.AsNoTracking(),
+                l => l.StudentUserDetailsId,
+                u => u.Id,
+                (l, u) => new { u.Id, u.PublicId, u.FirstName, u.LastName, l.ReceivesAcademicNotices, l.ReceivesFinancialNotices })
             .OrderBy(u => u.LastName)
             .ThenBy(u => u.FirstName)
-            .Select(u => new { u.Id, u.PublicId, u.FirstName, u.LastName })
             .ToListAsync(cancellationToken);
 
         var childIds = children.Select(c => c.Id).ToList();
@@ -66,7 +69,9 @@ public class GetMyChildSummariesQueryHandler
                 c.FirstName,
                 c.LastName,
                 levels.Where(l => l.StudentUserDetailsId == c.Id).Select(l => (ClassLevel?)l.Level).FirstOrDefault(),
-                campuses.Where(x => x.UserDetailsId == c.Id).Select(x => x.Name).FirstOrDefault()))
+                campuses.Where(x => x.UserDetailsId == c.Id).Select(x => x.Name).FirstOrDefault(),
+                c.ReceivesAcademicNotices,
+                c.ReceivesFinancialNotices))
             .ToList();
     }
 }

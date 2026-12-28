@@ -9,6 +9,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
@@ -75,14 +76,19 @@ export class MyChildrenPage {
   private readonly parents = inject(ParentsClient);
   private readonly modules = inject(ModulesService);
 
+  /** The selected child's notice flags (split custody, EDP-19). Unknown means shown: the server still refuses what the link does not allow. */
+  private readonly academicNotices = computed(() => this.selectedSummary()?.receivesAcademicNotices ?? true);
+  private readonly financialNotices = computed(() => this.selectedSummary()?.receivesFinancialNotices ?? true);
+  /** Leave requests need the module and academic notices. */
+  protected readonly leaveEnabled = computed(() => this.communicationEnabled() && this.academicNotices());
   /** The Fees tab and its request are shown only when the Fees module is on for the school (the server refuses it otherwise, SEC-AUTHZ-01). */
-  protected readonly feesEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.fees));
+  protected readonly feesEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.fees) && this.financialNotices());
   /** Each tab and its request is shown only when its module is on for the school (EDP-65, graceful per-tab gating). */
-  protected readonly attendanceEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.attendance));
-  protected readonly resultsEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.exams));
-  protected readonly transportEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.transport));
-  protected readonly timetableEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.timetable));
-  protected readonly homeworkEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.lms));
+  protected readonly attendanceEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.attendance) && this.academicNotices());
+  protected readonly resultsEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.exams) && this.academicNotices());
+  protected readonly transportEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.transport) && this.academicNotices());
+  protected readonly timetableEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.timetable) && this.academicNotices());
+  protected readonly homeworkEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.lms) && this.academicNotices());
   protected readonly communicationEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.parentCommunication));
 
   protected readonly children = signal<readonly UserDetailsDto[] | null>(null);
@@ -174,12 +180,13 @@ export class MyChildrenPage {
     if (this.communicationEnabled()) {
       this.loadNotices();
     }
-    this.parents.getMyChildSummaries().subscribe({
-      next: (summaries) => this.summaries.set(summaries),
-      error: () => this.summaries.set([]),
-    });
-    this.parents.getMyChildren().subscribe({
-      next: (children) => {
+    // The summaries carry each child's notice flags, so the first child is selected only once both have answered.
+    forkJoin({
+      summaries: this.parents.getMyChildSummaries().pipe(catchError(() => of([]))),
+      children: this.parents.getMyChildren(),
+    }).subscribe({
+      next: ({ summaries, children }) => {
+        this.summaries.set(summaries);
         this.children.set(children);
         if (children.length > 0 && this.selectedId() === null) {
           this.select(children[0].id);
@@ -218,7 +225,7 @@ export class MyChildrenPage {
     this.leaveSaveError.set(null);
     this.leaveForm.reset();
 
-    if (this.communicationEnabled()) {
+    if (this.leaveEnabled()) {
       this.loadLeaves(childId);
     }
     if (this.feesEnabled()) {

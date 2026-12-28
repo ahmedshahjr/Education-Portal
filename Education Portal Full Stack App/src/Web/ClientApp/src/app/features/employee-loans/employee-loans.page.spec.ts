@@ -64,4 +64,16 @@ describe('EmployeeLoansPage (integration)', () => {
     expect(page['form'].controls.installmentCount.invalid).toBe(true);
     http.verify();
   });
+
+  it('lists the staff in the dropdown of the request form', async () => {
+    const { fixture, http } = await renderLoans(['View', 'Create']);
+    const selects = fixture.nativeElement.querySelectorAll('.mat-mdc-select-trigger') as NodeListOf<HTMLElement>;
+
+    selects[selects.length - 1].click();
+    fixture.detectChanges();
+
+    const options = Array.from(document.querySelectorAll('mat-option')).map((o) => o.textContent?.trim());
+    expect(options).toEqual(['Ali Khan']);
+    http.verify();
+  });
 });

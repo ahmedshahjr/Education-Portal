@@ -216,10 +216,12 @@ public class PromoteStudentsTests : TestBase
         var ali = await AdmitAsync("Ali", "Khan");
         var sara = await AdmitAsync("Sara", "Ahmed");
         var omar = await AdmitAsync("Omar", "Malik");
+        var zain = await AdmitAsync("Zain", "Raza");
         var thisYear = await ClassOfferingAsync(campus, ClassLevel.Class1, "2026-27", seats: 30);
         await EnrolAsync(ali, thisYear);
         await EnrolAsync(sara, thisYear);
         await EnrolAsync(omar, thisYear);
+        await EnrolAsync(zain, thisYear);
 
         var teacher = UserDetails.Create(school.Id, "Tara", null, "Teacher", UserType.Teacher, null);
         await TestApp.AddAsync(teacher);
@@ -242,6 +244,7 @@ public class PromoteStudentsTests : TestBase
         var assessment = (await TestApp.SendAsync<MarkSheetDetailDto>(new GetMarkSheetQuery { ExamPaperId = paper })).AssessmentId;
         await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessment, StudentId = ali, Value = 80m });
         await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessment, StudentId = sara, Value = 30m });
+        await TestApp.SendAsync(new RecordScoreCommand { AssessmentId = assessment, StudentId = zain, Exempt = true });
         TestApp.RunAsExistingUser(school.Id, submitter, [Roles.Administrator]);
         await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paper });
         TestApp.RunAsExistingUser(school.Id, principal, [Roles.Administrator]);
@@ -250,7 +253,8 @@ public class PromoteStudentsTests : TestBase
         var list = await TestApp.SendAsync<IReadOnlyList<ClassEnrolmentDto>>(new GetClassEnrolmentsQuery { ClassOfferingId = thisYear });
 
         // Ali is above the passing marks, Sara is below them, and Omar has no score in the approved paper yet.
-        list.Select(e => (e.StudentId, e.FinalResult)).ShouldBe([(ali, FinalExamResult.Pass), (omar, FinalExamResult.Pending), (sara, FinalExamResult.Fail)]);
+        // Zain is exempt from the only paper, which is not a failure.
+        list.Select(e => (e.StudentId, e.FinalResult)).ShouldBe([(ali, FinalExamResult.Pass), (omar, FinalExamResult.Pending), (sara, FinalExamResult.Fail), (zain, FinalExamResult.Pending)]);
     }
 
     [Test]

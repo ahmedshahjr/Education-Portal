@@ -33,9 +33,10 @@ public class LeaveController(
     [HttpGet]
     [EndpointSummary("List the leave applications of a campus")]
     [EndpointDescription("Returns the leave applications of one campus, newest first, optionally filtered by status, leave type, track and the dates the leave overlaps. Needs the HR and payroll module.")]
-    public async Task<ActionResult<IReadOnlyList<LeaveApplicationDto>>> GetLeave(Guid? schoolId, Guid campusId, LeaveStatus? status, LeaveType? type, StaffTrack? track, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<LeaveApplicationDto>>> GetLeave(Guid? schoolId, Guid campusId, LeaveStatus? status, LeaveType? type, StaffTrack? track, DateTime? from, DateTime? to, CancellationToken cancellationToken)
     {
-        var query = new GetLeaveApplicationsQuery { SchoolId = schoolId, CampusId = campusId, Status = status, Type = type, Track = track, From = from, To = to };
+        // The generated client sends ISO date-times; the calendar day of each is used.
+        var query = new GetLeaveApplicationsQuery { SchoolId = schoolId, CampusId = campusId, Status = status, Type = type, Track = track, From = from is { } f ? DateOnly.FromDateTime(f) : null, To = to is { } t ? DateOnly.FromDateTime(t) : null };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getLeave.Handle(query, cancellationToken));
     }
