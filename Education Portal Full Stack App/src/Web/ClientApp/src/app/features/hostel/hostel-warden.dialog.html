@@ -8,7 +8,7 @@
       <mat-label i18n="@@hostel.warden.staff">Member of staff</mat-label>
       <mat-select formControlName="staffId" [disabled]="loadingStaff()">
         @for (person of staffOptions(); track person.id) {
-          <mat-option [value]="person.id">{{ person.firstName }} {{ person.lastName }}</mat-option>
+          <mat-option [value]="person.personId">{{ person.firstName }} {{ person.lastName }}</mat-option>
         }
       </mat-select>
       @if (form.controls.staffId.hasError('required') && form.controls.staffId.touched) {

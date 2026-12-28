@@ -2908,6 +2908,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Only an active student can be given a seat..
+        /// </summary>
+        internal static string TransportStudentNotActive {
+            get {
+                return ResourceManager.GetString("TransportStudentNotActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The student is not assigned to this campus.
         /// </summary>
         internal static string TransportStudentNotOnCampus {

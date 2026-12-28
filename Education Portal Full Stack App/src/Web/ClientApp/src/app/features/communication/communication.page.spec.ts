@@ -17,7 +17,7 @@ async function render() {
   http
     .expectOne((r) => r.url.startsWith('/api/DeliveryLogs'))
     .flush(
-      blob([
+      [
         {
           id: 'l1',
           subject: 'Exam week',
@@ -47,7 +47,7 @@ async function render() {
           nextAttemptAt: '2026-12-02T08:00:00Z',
           deadLetteredAt: null,
         },
-      ])
+      ]
     );
   http.expectOne((r) => r.url.startsWith('/api/Broadcasts/recipient-count')).flush(blob(3));
   http.expectOne((r) => r.method === 'GET' && r.url === '/api/Broadcasts').flush(blob(pastBroadcasts));
@@ -57,6 +57,8 @@ async function render() {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(element.textContent).toContain('Exam week');
+    expect(element.textContent).toContain('This reaches 3 people.');
+    expect(element.textContent).toContain('Sent 10 · Waiting 1');
   });
   return { fixture, http, element };
 }
@@ -156,16 +158,18 @@ describe('CommunicationPage', () => {
     const { fixture, http } = await render();
 
     fixture.componentInstance.changeChannel(OutboxChannel.Email);
-    http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs') && r.urlWithParams.includes('channel=Email')).flush(blob([]));
+    http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs') && r.urlWithParams.includes('channel=Email')).flush([]);
 
     fixture.componentInstance.changeFrom(new Date(2026, 11, 1));
-    http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs') && r.urlWithParams.includes('from=2026-12-01')).flush(blob([]));
+    http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs') && r.urlWithParams.endsWith('from=2026-12-01')).flush([]);
 
     fixture.componentInstance.changeTo(new Date(2026, 11, 1));
     const range = http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs') && r.urlWithParams.includes('to=2026-12-01'));
     expect(range.request.urlWithParams).toContain('channel=Email');
     expect(range.request.urlWithParams).toContain('from=2026-12-01');
-    range.flush(blob([]));
+    expect(range.request.urlWithParams).not.toContain('T00%3A');
+    expect(range.request.urlWithParams).not.toContain('T00:');
+    range.flush([]);
   });
 
   it('sends the campus of the log filter to the API and lists the campuses to choose from', async () => {
@@ -174,14 +178,14 @@ describe('CommunicationPage', () => {
 
     fixture.componentInstance.changeCampus('c1');
     const campus = http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs') && r.urlWithParams.includes('campusId=c1'));
-    campus.flush(blob([]));
+    campus.flush([]);
   });
 
   it('does not send a range that ends before it starts, and says why', async () => {
     const { fixture, http, element } = await render();
 
     fixture.componentInstance.changeFrom(new Date(2026, 11, 10));
-    http.match((r) => r.url.startsWith('/api/DeliveryLogs')).forEach((r) => r.flush(blob([])));
+    http.match((r) => r.url.startsWith('/api/DeliveryLogs')).forEach((r) => r.flush([]));
     fixture.componentInstance.changeTo(new Date(2026, 11, 9));
     fixture.detectChanges();
 
@@ -208,7 +212,7 @@ describe('CommunicationPage', () => {
 
   it('sends a broadcast and reloads the log', async () => {
     const { fixture, http } = await render();
-    http.match((r) => r.url.startsWith('/api/DeliveryLogs')).forEach((r) => r.flush(blob([])));
+    http.match((r) => r.url.startsWith('/api/DeliveryLogs')).forEach((r) => r.flush([]));
 
     const host = fixture.componentInstance as unknown as { form: { setValue(v: unknown): void }; send(): void };
     host.form.setValue({ title: 'Exam week', body: 'Exams start on Monday.', audience: 'All', campusId: '', grade: null, roleId: '', sectionId: '' });
@@ -221,7 +225,7 @@ describe('CommunicationPage', () => {
     // The response is read asynchronously, so the reload is waited for.
     await vi.waitFor(() => {
       http.expectOne((r) => r.method === 'GET' && r.url === '/api/Broadcasts').flush(blob([]));
-      http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs')).flush(blob([]));
+      http.expectOne((r) => r.url.startsWith('/api/DeliveryLogs')).flush([]);
     });
   });
 
