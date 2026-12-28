@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -46,8 +47,10 @@ export class CountryPacksPage {
 
   private readonly router = inject(Router);
 
+  private readonly selectedStatus = toSignal(this.statusFilter.valueChanges, { initialValue: this.statusFilter.value });
+
   protected readonly rows = computed<readonly CountryPackRow[]>(() => {
-    const filter = this.statusFilter.value;
+    const filter = this.selectedStatus();
     return (this.packs() ?? [])
       .filter((pack) => filter === 'all' || (filter === 'active') === pack.isActive)
       .map((pack) => ({
