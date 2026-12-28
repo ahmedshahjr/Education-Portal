@@ -494,6 +494,9 @@ public class ApproveAndEnrolEnquiryTests : TestBase
         var first = profile.StatusHistory.ShouldHaveSingleItem();
         first.To.ShouldBe(StudentStatus.Active);
         first.EffectiveDate.ShouldBe(DataLockRules.Today(TimeProvider.System));
+        var guardian = profile.Guardians.ShouldHaveSingleItem();
+        guardian.Name.ShouldBe("Test Father");
+        guardian.HasLegalCustody.ShouldBeFalse();
     }
 
     [Test]

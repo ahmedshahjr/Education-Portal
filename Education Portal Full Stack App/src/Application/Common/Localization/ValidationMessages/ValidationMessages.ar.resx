@@ -813,6 +813,9 @@
   <data name="FeeInvoiceNotPayable" xml:space="preserve">
     <value>هذه الفاتورة ملغاة ولا تقبل أي دفعة.</value>
   </data>
+  <data name="FeeAmountDecimals" xml:space="preserve">
+    <value>يحتوي المبلغ على خانات عشرية أكثر مما تستخدمه عملة المدرسة.</value>
+  </data>
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>يجب ألا يزيد المبلغ على منزلتين عشريتين.</value>
   </data>
@@ -918,6 +921,9 @@
   </data>
   <data name="LibraryBarcodeTaken" xml:space="preserve">
     <value>نسخة أخرى في هذا الفرع تحمل هذا الباركود.</value>
+  </data>
+  <data name="LibraryHasLoanHistory" xml:space="preserve">
+    <value>لهذا العنصر سجل إعارة، لذلك يتم الاحتفاظ به. يمكنك شطب النسخة بدلاً من ذلك.</value>
   </data>
   <data name="LibraryCopyNotAvailable" xml:space="preserve">
     <value>هذه النسخة غير متاحة للإعارة.</value>
@@ -1179,6 +1185,15 @@
   </data>
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>يمكن إلغاء الإجازة المعتمدة فقط.</value>
+  </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>أحد الموظفين في هذه الدفعة ليس لديه حساب مصرفي، لذلك لا يمكن إنشاء ملف البنك.</value>
+  </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>لا يتوفر ملف البنك إلا بعد اعتماد دفعة الرواتب.</value>
+  </data>
+  <data name="CampusCityNeedsState" xml:space="preserve">
+    <value>اختر الولاية قبل اختيار المدينة.</value>
   </data>
   <data name="EnquiryFinished" xml:space="preserve">
     <value>هذا الاستفسار مسجَّل أو مغلق بالفعل ولا يمكن تغييره.</value>

@@ -137,6 +137,29 @@ public class IdentityService : IIdentityService
         await _userManager.UpdateSecurityStampAsync(user);
     }
 
+    public async Task DisableAccountsOfPersonAsync(int schoolId, int userDetailsId)
+    {
+        var accounts = await _userManager.Users
+            .Where(u => u.SchoolId == schoolId && u.UserDetailsId == userDetailsId)
+            .ToListAsync();
+
+        foreach (var user in accounts)
+        {
+            Ensure(await _userManager.SetLockoutEnabledAsync(user, true));
+            Ensure(await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue));
+            Ensure(await _userManager.UpdateSecurityStampAsync(user));
+        }
+
+        // A closed account that stayed open must fail the request, not pass silently (SEC-AUTHN-08).
+        static void Ensure(IdentityResult result)
+        {
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException("The account of a removed person could not be closed.");
+            }
+        }
+    }
+
     public async Task<IReadOnlyList<string>> FindAccountIdsAsync(int schoolId, IReadOnlyCollection<int>? personIds)
     {
         var accounts = _userManager.Users.Where(u => u.SchoolId == schoolId);

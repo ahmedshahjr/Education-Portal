@@ -34,6 +34,13 @@ export interface GradeBreakdown {
   readonly total: number;
   readonly siblingDiscountTotal: number;
   readonly totalAfterSibling: number;
+  /** The minor-unit decimals the amounts are shown with. */
+  readonly decimals: number;
+}
+
+/** Whether the amount has no more decimals than the school's currency; true while the currency is not yet known. */
+export function fitsCurrency(value: number, decimals: number | null): boolean {
+  return decimals === null || roundMoney(value, decimals) === value;
 }
 
 /** Rounds an amount to the given number of minor-unit decimals (half away from zero for positive amounts). */
@@ -68,6 +75,7 @@ export function gradeBreakdown(schedules: readonly FeeScheduleDto[], heads: read
     total: sum(lines.map((l) => l.amount)),
     siblingDiscountTotal: sum(lines.map((l) => l.siblingDiscount)),
     totalAfterSibling: sum(lines.map((l) => l.afterSibling)),
+    decimals,
   };
 }
 

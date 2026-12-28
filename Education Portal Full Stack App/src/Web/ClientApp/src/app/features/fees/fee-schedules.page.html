@@ -84,9 +84,9 @@
                   <tr>
                     <td>{{ line.feeHeadCode }}</td>
                     <td>{{ line.taxClassification ? taxLabel(line.taxClassification) : '' }}</td>
-                    <td>{{ line.amount.toFixed(2) }}</td>
-                    <td>{{ line.siblingDiscount.toFixed(2) }}</td>
-                    <td>{{ line.afterSibling.toFixed(2) }}</td>
+                    <td>{{ line.amount.toFixed(grade.decimals) }}</td>
+                    <td>{{ line.siblingDiscount.toFixed(grade.decimals) }}</td>
+                    <td>{{ line.afterSibling.toFixed(grade.decimals) }}</td>
                   </tr>
                 }
               </tbody>
@@ -94,9 +94,9 @@
                 <tr>
                   <th scope="row" i18n="@@fees.schedule.breakdownTotal">Total</th>
                   <td></td>
-                  <td>{{ grade.total.toFixed(2) }}</td>
-                  <td>{{ grade.siblingDiscountTotal.toFixed(2) }}</td>
-                  <td>{{ grade.totalAfterSibling.toFixed(2) }}</td>
+                  <td>{{ grade.total.toFixed(grade.decimals) }}</td>
+                  <td>{{ grade.siblingDiscountTotal.toFixed(grade.decimals) }}</td>
+                  <td>{{ grade.totalAfterSibling.toFixed(grade.decimals) }}</td>
                 </tr>
               </tfoot>
             </table>

@@ -2746,6 +2746,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The amount has more decimal places than the school&apos;s currency uses..
+        /// </summary>
+        internal static string FeeAmountDecimals {
+            get {
+                return ResourceManager.GetString("FeeAmountDecimals", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to A voucher needs at least two lines..
         /// </summary>
         internal static string JournalLinesRequired {
@@ -2795,6 +2804,14 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string LibraryBarcodeTaken {
             get {
                 return ResourceManager.GetString("LibraryBarcodeTaken", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to This copy is not available to borrow.
+        /// </summary>
+        internal static string LibraryHasLoanHistory {
+            get {
+                return ResourceManager.GetString("LibraryHasLoanHistory", resourceCulture);
             }
         }
         /// <summary>

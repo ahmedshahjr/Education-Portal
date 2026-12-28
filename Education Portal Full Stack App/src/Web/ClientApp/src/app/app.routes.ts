@@ -273,6 +273,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admission-documents',
+        canActivate: [
+          moduleGuard(MODULE_CODES.admissions),
+          rightsGuard(MODULE_CODES.admissions, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/admissions/document-checklist/document-checklist.page').then(
+            (m) => m.DocumentChecklistPage,
+          ),
+      },
+      {
         path: 'data-locks',
         canActivate: [
           moduleGuard(MODULE_CODES.dataLocks),

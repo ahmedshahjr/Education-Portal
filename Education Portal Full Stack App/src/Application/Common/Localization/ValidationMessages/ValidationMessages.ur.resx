@@ -813,6 +813,9 @@
   <data name="FeeInvoiceNotPayable" xml:space="preserve">
     <value>یہ انوائس منسوخ ہے اور اس پر کوئی ادائیگی قبول نہیں ہوتی۔</value>
   </data>
+  <data name="FeeAmountDecimals" xml:space="preserve">
+    <value>رقم میں اسکول کی کرنسی سے زیادہ اعشاری ہندسے ہیں۔</value>
+  </data>
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>رقم میں زیادہ سے زیادہ دو اعشاریہ ہو سکتے ہیں۔</value>
   </data>
@@ -918,6 +921,9 @@
   </data>
   <data name="LibraryBarcodeTaken" xml:space="preserve">
     <value>اس کیمپس میں ایک اور کاپی یہی بارکوڈ رکھتی ہے۔</value>
+  </data>
+  <data name="LibraryHasLoanHistory" xml:space="preserve">
+    <value>اس کا اجرا ریکارڈ موجود ہے، اس لیے اسے رکھا جاتا ہے۔ اس کے بجائے نسخہ خارج کریں۔</value>
   </data>
   <data name="LibraryCopyNotAvailable" xml:space="preserve">
     <value>یہ کاپی عاریتاً دستیاب نہیں۔</value>
@@ -1179,6 +1185,15 @@
   </data>
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>صرف منظور شدہ رخصت منسوخ ہو سکتی ہے۔</value>
+  </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>اس رن میں ایک عملے کے رکن کا بینک اکاؤنٹ نہیں ہے، اس لیے بینک فائل نہیں بن سکتی۔</value>
+  </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>بینک فائل صرف پے رول رن کی منظوری کے بعد دستیاب ہوتی ہے۔</value>
+  </data>
+  <data name="CampusCityNeedsState" xml:space="preserve">
+    <value>شہر چننے سے پہلے صوبہ چنیں۔</value>
   </data>
   <data name="EnquiryFinished" xml:space="preserve">
     <value>یہ انکوائری پہلے ہی داخل یا بند ہو چکی ہے اور اسے تبدیل نہیں کیا جا سکتا۔</value>

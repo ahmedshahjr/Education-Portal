@@ -43,6 +43,12 @@ public interface IIdentityService
     Task RevokeSessionsOfPersonAsync(int schoolId, int userDetailsId);
 
     /// <summary>
+    /// Closes the accounts of a removed person (SEC-AUTHN-08): they are locked for good and their sessions end on the next
+    /// request. Does nothing when the person has no account.
+    /// </summary>
+    Task DisableAccountsOfPersonAsync(int schoolId, int userDetailsId);
+
+    /// <summary>
     /// The login accounts of the school that belong to the given people, or every account of the school when
     /// <paramref name="personIds"/> is null. Accounts with no person record are only returned for null.
     /// </summary>

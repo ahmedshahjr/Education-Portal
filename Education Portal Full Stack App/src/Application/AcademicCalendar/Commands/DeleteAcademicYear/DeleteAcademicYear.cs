@@ -52,6 +52,7 @@ public class DeleteAcademicYearCommandHandler
 
         var year = await _context.AcademicYears.FirstOrDefaultAsync(y => y.SchoolId == schoolId && y.PublicId == request.AcademicYearId, cancellationToken);
         Guard.Against.NotFound(request.AcademicYearId, year);
+        AcademicYearChecks.EnsureOpen(year);
 
         if (await _context.Terms.AnyAsync(t => t.AcademicYearId == year.Id, cancellationToken))
         {

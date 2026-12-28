@@ -96,6 +96,7 @@ public class ApproveAndEnrolEnquiryCommandHandler
     private readonly ISecurityAuditLog _auditLog;
     private readonly TimeProvider _timeProvider;
     private readonly AdmissionHouseholdPlacer _households;
+    private readonly GuardianLinker _guardians;
 
     public ApproveAndEnrolEnquiryCommandHandler(
         IApplicationDbContext context,
@@ -103,7 +104,8 @@ public class ApproveAndEnrolEnquiryCommandHandler
         ICurrentTenant tenant,
         ISecurityAuditLog auditLog,
         TimeProvider timeProvider,
-        AdmissionHouseholdPlacer households)
+        AdmissionHouseholdPlacer households,
+        GuardianLinker guardians)
     {
         _context = context;
         _campusAccess = campusAccess;
@@ -111,6 +113,7 @@ public class ApproveAndEnrolEnquiryCommandHandler
         _auditLog = auditLog;
         _timeProvider = timeProvider;
         _households = households;
+        _guardians = guardians;
     }
 
     public async Task<Guid> Handle(ApproveAndEnrolEnquiryCommand request, CancellationToken cancellationToken)
@@ -223,6 +226,7 @@ public class ApproveAndEnrolEnquiryCommandHandler
                 var waitingPlaces = await _context.ClassWaitlistEntries.Where(w => w.EnquiryId == enquiry.Id).ToListAsync(ct);
                 _context.ClassWaitlistEntries.RemoveRange(waitingPlaces);
                 await _context.SaveChangesAsync(ct);
+                await _guardians.LinkAsync(schoolId, enquiry.CampusId, [new AdmittedChild(student.Id, student.LastName, request.FatherName, request.GuardianPhone)], ct);
 
                 return student.PublicId;
             }, cancellationToken);

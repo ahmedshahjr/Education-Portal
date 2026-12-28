@@ -281,6 +281,24 @@ const waitForText = (fixture: ComponentFixture<MyChildrenPage>, element: HTMLEle
   });
 
 describe('MyChildrenPage', () => {
+  it('hides the academic tabs and asks for none of them when academic notices are off', async () => {
+    const { fixture, http, element } = setup();
+    fixture.detectChanges();
+    (await expectRequest(http, '/api/Parents/me/children')).flush(json(children));
+    (await expectRequest(http, '/api/Parents/me/child-summaries')).flush(
+      json([{ ...summaries[0], receivesAcademicNotices: false, receivesFinancialNotices: true }]),
+    );
+    (await expectRequest(http, '/api/Parents/me/children/c-1/fees')).flush(json(feesAli));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const tabs = [...element.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
+    expect(tabs).toContain('Fees');
+    expect(tabs).not.toContain('Attendance');
+    expect(tabs).not.toContain('Leave requests');
+    http.expectNone((request) => request.url.includes('/attendance') || request.url.includes('/homework'));
+  });
+
   it('shows the first linked child attendance and homework', async () => {
     const { fixture, http, element } = setup();
     fixture.detectChanges();

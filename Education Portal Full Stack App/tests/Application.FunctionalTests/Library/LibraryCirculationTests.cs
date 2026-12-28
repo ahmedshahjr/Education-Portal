@@ -6,6 +6,8 @@ using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.Library.Commands.AddLibraryBook;
 using EducationPortal.Application.Library.Commands.IssueLibraryLoan;
+using EducationPortal.Application.Library.Commands.RemoveLibraryBook;
+using EducationPortal.Application.Library.Commands.RemoveLibraryCopy;
 using EducationPortal.Application.Library.Commands.ReturnLibraryLoan;
 using EducationPortal.Application.Library.Commands.SettleLibraryFine;
 using EducationPortal.Application.Library.Commands.UpdateLibrarySettings;
@@ -74,6 +76,33 @@ public class LibraryCirculationTests : TestBase
         var campusOfOff = await TestApp.MainCampusPublicIdAsync(off.Id);
         TestApp.UseTenant(off.Id);
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<LibraryBorrowerDto>>(new GetLibraryBorrowersQuery { CampusId = campusOfOff, BorrowerType = LibraryBorrowerType.Student }));
+    }
+
+    [Test]
+    public async Task ShouldRemoveOnlyWhatWasNeverLentAndOnlyInThisSchool()
+    {
+        var school = await SetUpSchoolAsync("Library Remove", "library-remove.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var student = await TestApp.PersonAsync(school.Id, "Zain", UserType.Student);
+        await AddBookAsync(campus, "RM-1");
+        await AddBookAsync(campus, "RM-2");
+        await TestApp.SendAsync(new IssueLibraryLoanCommand { CampusId = campus, Barcode = "RM-1", BorrowerId = student, BorrowerType = LibraryBorrowerType.Student });
+        var books = (await CatalogAsync(campus)).Books;
+        var lent = books.Single(b => b.Title == "Title RM-1").Id;
+        var unlent = books.Single(b => b.Title == "Title RM-2").Id;
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new RemoveLibraryBookCommand { BookId = lent }));
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new RemoveLibraryCopyCommand { CampusId = campus, Barcode = "RM-1" }));
+
+        var other = await SetUpSchoolAsync("Library Remove Other", "library-remove-other.localhost");
+        TestApp.UseTenant(other.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new RemoveLibraryBookCommand { BookId = unlent }));
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync(new RemoveLibraryCopyCommand { CampusId = campus, Barcode = "RM-2" });
+        await TestApp.SendAsync(new RemoveLibraryBookCommand { BookId = unlent });
+        (await CatalogAsync(campus)).Books.Single().Id.ShouldBe(lent);
     }
 
     [Test]
