@@ -7,8 +7,8 @@ The automation moves tickets through these board columns and labels, and this pa
 | AI Grooming | Grooming agent reads the ticket; a person hands tickets here. |
 | AI Grooming Done | Grooming left questions; waiting for a person's answers. |
 | AI Development In Progress | Developer agent builds, reviews and merges. |
-| AI Development Done | Merged into development; waiting for the staging step. |
-| QA Environment Manual AI/Testing | Deployed to staging; QA tester ran, a person tests. |
+| AI Development Done | Not a stop for the automation. A merged ticket goes straight to QA; people may still use this column. |
+| QA Environment Manual AI/Testing | Merged into development. The ticket comment says whether it is on staging yet; a person tests it there. |
 
 Labels:
 

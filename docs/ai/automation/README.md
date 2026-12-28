@@ -17,19 +17,29 @@ The board is the It's a Plan project **EDP** (Education Portal QA). Its existing
 | 3. Development | AI Development In Progress | Developer agent ([agents/developer.md](agents/developer.md)) | Branch, commits, tests, pull request with `Fixes EDP-n` |
 | 4. Review | AI Development In Progress, pull request open | [Pull request reviewer](agents/pr-reviewer.md) and [security reviewer](agents/security-reviewer.md), each with fresh context, then the [review solver](agents/review-solver.md), at most 3 rounds | Findings, then fixes, until both verdicts are `clean` |
 | 5. Merge | AI Development In Progress | Scheduled run | Squash merge into `development`, one at a time, when both verdicts are `clean`, every check is green and there is no conflict |
-| 6. Done for development | AI Development Done | Scheduled run, after the merge | One line on the ticket |
-| 7. Staging | AI Development Done | Scheduled run, staging step (below) | `development` promoted to `staging` and deployed |
-| 8. Ready for QA | QA Environment Manual AI/Testing | [QA tester](agents/qa-tester.md), then the scheduled run, after the deploy succeeds | Test results on the ticket, which then moves; a person tests it on staging and later moves it to Done |
+| 6. Ready for QA | QA Environment Manual AI/Testing | Scheduled run, as soon as the merge is confirmed | The ticket moves, with one comment that says whether staging already has the change |
+| 7. Staging | QA Environment Manual AI/Testing | Scheduled run, staging step (below), when it is turned on; otherwise a person | `development` promoted to `staging` and deployed |
+| 8. Test | QA Environment Manual AI/Testing | [QA tester](agents/qa-tester.md) after the deploy, then a person | Test results on the ticket; the person moves it to Done |
 
 ## From merge to QA
 
-QA tests on staging, and a merge into `development` does not update staging: `deploy-staging.yml` runs on a push to `staging`. So a ticket moves to QA only after its code is deployed there.
+**Rule (decided by the owner, 2026-12-28): a ticket moves to QA Environment Manual AI/Testing automatically when its pull request is merged into `development`.** It does not wait for staging, and nobody is asked. AI Development Done is not a stop on this path.
 
-1. When the automation has no ticket left in AI Development In Progress, and at least once a day while its merged work is waiting, open one pull request from `development` into `staging`. Batching keeps staging from changing under a tester after every small merge.
+- The merge must be confirmed first ([scheduled-run.md](scheduled-run.md#merge)).
+- A ticket with several pull requests moves when the last one is merged and every acceptance criterion is met.
+- A pull request that was closed without a merge does not move the ticket.
+
+QA tests on staging, and a merge into `development` does not update staging: `deploy-staging.yml` runs on a push to `staging`. So the comment on the move says "not on staging yet" until the staging step has run.
+
+### Staging step
+
+Runs only when the scheduled task's prompt turns it on:
+
+1. When the automation has no ticket left in AI Development In Progress, and at least once a day while merged work is waiting, open one pull request from `development` into `staging`. Batching keeps staging from changing under a tester after every small merge.
 2. Merge it with a merge commit, never a squash, once its checks are green. A squash makes the two branches diverge.
 3. Wait for the `Deploy Staging (OCI)` run of that merge commit to succeed.
-4. Move each `ai-pipeline` ticket in AI Development Done to QA Environment Manual AI/Testing only when its merge commit is an ancestor of the deployed commit (`git merge-base --is-ancestor <ticket merge commit> <deployed commit>`) and the [QA tester](agents/qa-tester.md) reported no `fail`.
-5. If the checks or the deploy fail, move nothing, and tell the person which run failed.
+4. For each `ai-pipeline` ticket in QA whose merge commit is an ancestor of the deployed commit (`git merge-base --is-ancestor <ticket merge commit> <deployed commit>`), run the [QA tester](agents/qa-tester.md) and comment that the change is on staging.
+5. If the checks or the deploy fail, tell the person which run failed. The tickets stay in QA, marked "not on staging yet".
 
 Production always needs a person's approval. Nothing moves to Done automatically.
 

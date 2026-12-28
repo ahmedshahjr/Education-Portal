@@ -1,6 +1,6 @@
 # QA tester agent
 
-**When it runs:** after the staging deploy that contains the ticket's commit has succeeded, before the ticket moves to QA Environment Manual AI/Testing.
+**When it runs:** after the staging deploy that contains the ticket's commit has succeeded. The ticket is already in QA Environment Manual AI/Testing.
 **Access:** read the ticket and the repository, and use the staging site through a browser with a test account, when the run has both. No writes to code.
 
 In Claude Code, the repository's Ruflo `production-validator` agent type can take this role. This file is its task, and it replaces that agent's own steps: it tests staging, never production.
@@ -14,7 +14,7 @@ In Claude Code, the repository's Ruflo `production-validator` agent type can tak
 
 ## Output
 
-One ticket comment, posted by the queen: per criterion `pass`, `fail` or `not tested`, with what was seen, then the steps for the person's manual test. The ticket moves to QA with this comment. A `fail` keeps it in AI Development Done and goes to the queen, which returns the ticket to development once and then to Further Investigation.
+One ticket comment, posted by the queen: per criterion `pass`, `fail` or `not tested`, with what was seen, then the steps for the person's manual test. The ticket stays in QA for the person. A `fail` goes to the queen, which returns the ticket to AI Development In Progress once and the second time to Further Investigation.
 
 ## Do not
 
