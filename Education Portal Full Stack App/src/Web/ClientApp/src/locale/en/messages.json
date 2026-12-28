@@ -4091,6 +4091,8 @@
     "dataTable.search": "Search records...",
     "dataTable.empty": "No matching rows",
     "dataTable.emptyHint": "Adjust your search or filter to see results.",
-    "dataTable.clearSearch": "Clear search"
+    "dataTable.clearSearch": "Clear search",
+    "yearEnd.suggestionHint": "Students who failed start as Repeat. Check each decision before you run the promotion.",
+    "yearEnd.pendingHint": "Results still pending: {$INTERPOLATION}. These students start as Promote."
   }
 }
