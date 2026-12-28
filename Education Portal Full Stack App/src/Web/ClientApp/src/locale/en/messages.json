@@ -650,7 +650,7 @@
     "admissions.criticalMissing": "A critical document is missing: {$list}. The child cannot be enrolled until it is received.",
     "admissions.enrolled": "Student enrolled.",
     "admissions.waitlisted": "Child added to the waitlist.",
-    "admissions.rejected": "Enquiry closed.",
+    "admissions.rejectedDone": "Enquiry rejected.",
     "documentChecklist.title": "Admission documents",
     "documentChecklist.subtitle": "The documents a child needs to be admitted. Mark them received on each enquiry.",
     "documentChecklist.name": "Document name",

@@ -430,7 +430,7 @@ public class GetDashboardKpisQueryHandler
             schoolId,
             campusId,
             allowed => from e in _context.AdmissionEnquiries.AsNoTracking()
-                       where e.Status != EnquiryStatus.Enrolled && e.Status != EnquiryStatus.Closed && (allowed == null || allowed.Contains(e.CampusId))
+                       where e.Status != EnquiryStatus.Enrolled && e.Status != EnquiryStatus.Closed && e.Status != EnquiryStatus.Rejected && (allowed == null || allowed.Contains(e.CampusId))
                        select e.CampusId,
             cancellationToken);
 

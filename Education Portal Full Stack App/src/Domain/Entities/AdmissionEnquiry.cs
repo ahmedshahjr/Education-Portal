@@ -181,8 +181,8 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
     /// <summary>The student (a <see cref="UserDetails"/> of the same school) this enquiry was admitted as (EDP-29).</summary>
     public int? EnrolledUserDetailsId { get; private set; }
 
-    /// <summary>True once the enquiry is Enrolled or Closed. Both are final.</summary>
-    public bool IsFinished => Status is EnquiryStatus.Enrolled or EnquiryStatus.Closed;
+    /// <summary>True once the enquiry is Enrolled, Rejected or Closed. All three are final.</summary>
+    public bool IsFinished => IsFinal(Status);
 
     public void AssignTo(int userDetailsId)
     {
@@ -207,10 +207,31 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
         Version++;
     }
 
+    /// <summary>Whether nothing can change the enquiry any more: it is Enrolled, Rejected or Closed.</summary>
+    public static bool IsFinal(EnquiryStatus status) => status is EnquiryStatus.Enrolled or EnquiryStatus.Rejected or EnquiryStatus.Closed;
+
     /// <summary>
-    /// Moves the enquiry to <paramref name="next"/>. The path is New, Contacted, VisitScheduled, Applied, Enrolled, and a school
-    /// can skip a step; it cannot go back. An open enquiry can be Closed at any point, and closing it needs a reason.
-    /// Enrolled and Closed are final.
+    /// The order of the open steps: New, Contacted, VisitScheduled, Applied, TestScheduled. A school can skip a step but cannot go back.
+    /// Final statuses have no position here.
+    /// </summary>
+    private static int PathPosition(EnquiryStatus status) => status switch
+    {
+        EnquiryStatus.New => 1,
+        EnquiryStatus.Contacted => 2,
+        EnquiryStatus.VisitScheduled => 3,
+        EnquiryStatus.Applied => 4,
+        EnquiryStatus.TestScheduled => 5,
+        _ => int.MaxValue,
+    };
+
+    /// <summary>Whether moving an open enquiry from one step to another goes back on the path. Rejected and Closed never do.</summary>
+    public static bool IsBackward(EnquiryStatus from, EnquiryStatus to) =>
+        to is not (EnquiryStatus.Closed or EnquiryStatus.Rejected) && PathPosition(to) <= PathPosition(from);
+
+    /// <summary>
+    /// Moves the enquiry to <paramref name="next"/>. The open steps follow <see cref="PathPosition"/>; a school can skip a step
+    /// but cannot go back. Rejected and Closed can be set from any open step, and both need a reason. Enrolled, Rejected and
+    /// Closed are final.
     /// </summary>
     public void ChangeStatus(EnquiryStatus next, DateTimeOffset now, string? closingReason = null)
     {
@@ -227,24 +248,21 @@ public class AdmissionEnquiry : BaseAuditableEntity, ITenantOwned
             throw new InvalidOperationException("An enquiry becomes Enrolled only through its enrolment.");
         }
 
-        if (next != EnquiryStatus.Closed && next <= Status)
+        var ends = next is EnquiryStatus.Closed or EnquiryStatus.Rejected;
+        if (IsBackward(Status, next))
         {
             throw new InvalidOperationException($"An enquiry cannot go from {Status} to {next}.");
         }
 
-        // Any step after New, except closing, means the school has been in touch.
-        if (next is not (EnquiryStatus.New or EnquiryStatus.Closed))
+        // Any step after New, except ending the enquiry, means the school has been in touch.
+        if (next is not EnquiryStatus.New && !ends)
         {
             ContactedAt ??= now;
         }
 
-        if (next is EnquiryStatus.Enrolled or EnquiryStatus.Closed)
+        if (ends)
         {
             ClosedAt = now;
-        }
-
-        if (next == EnquiryStatus.Closed)
-        {
             ClosingReason = Required(closingReason ?? string.Empty, ClosingReasonMaxLength, nameof(closingReason));
         }
 
