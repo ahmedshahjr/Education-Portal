@@ -52,6 +52,27 @@ describe('ChangePasswordPage', () => {
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
   });
 
+  it('opens My children for a parent, not the school dashboard (EDP-115)', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(ChangePasswordPage);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const http = TestBed.inject(HttpTestingController);
+
+    setValue(element, '#currentPassword', 'violet harbour lantern 47');
+    setValue(element, '#newPassword', 'quiet orchard ladder 93');
+    setValue(element, '#repeatPassword', 'quiet orchard ladder 93');
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    http.expectOne('/api/Users/me/password').flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() =>
+      http.expectOne('/api/Users/me').flush(blob({ id: 'u2', email: 'parent@new.local', roles: [], mustChangePassword: false }))
+    );
+    await vi.waitFor(() => http.expectOne('/api/Modules/enabled').flush(blob([])));
+    await vi.waitFor(() => http.expectOne('/api/Users/me/rights').flush(blob({ modules: [], isParent: true })));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/my-children'));
+  });
+
   it('offers Back to the portal when the password is changed voluntarily', async () => {
     const fixture = TestBed.createComponent(ChangePasswordPage);
     fixture.detectChanges();

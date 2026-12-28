@@ -4,6 +4,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { landingRouteFor } from '../../core/auth/landing-route';
+import { BrandingService } from '../../core/branding/branding.service';
+import { ModulesService } from '../../core/modules/modules.service';
+import { RightsService } from '../../core/rights/rights.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { FormInputComponent } from '../../shared/components/form-input/form-input.component';
 import { LanguageMenuComponent } from '../../shared/components/language-menu/language-menu.component';
@@ -24,6 +28,9 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../schools/school-form
 export class ChangePasswordPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly branding = inject(BrandingService);
+  private readonly rights = inject(RightsService);
+  private readonly modules = inject(ModulesService);
 
   /** True when the account still has its one-time password, so this page is the only one it can use. */
   protected readonly required = computed(() => this.auth.mustChangePassword());
@@ -54,11 +61,21 @@ export class ChangePasswordPage {
     this.busy.set(true);
 
     this.auth.changePassword(currentPassword, newPassword).subscribe({
-      next: () => void this.router.navigateByUrl('/'),
+      // The account is reloaded by changePassword, so the landing page is the one the user's role gets at sign-in (EDP-115).
+      next: () => void this.router.navigateByUrl(this.landing()),
       error: (error: unknown) => {
         this.busy.set(false);
         this.errors.set(problemMessages(error));
       },
+    });
+  }
+
+  private landing(): string {
+    return landingRouteFor({
+      isMaster: this.branding.isMaster(),
+      isAdministrator: this.auth.isAdministrator(),
+      isParent: this.rights.isParent(),
+      canUse: (module, right) => this.modules.isEnabled(module) && this.rights.can(module, right),
     });
   }
 
