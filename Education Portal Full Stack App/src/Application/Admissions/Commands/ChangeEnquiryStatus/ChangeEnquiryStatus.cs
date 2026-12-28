@@ -22,7 +22,7 @@ public record ChangeEnquiryStatusCommand
 
     public EnquiryStatus Status { get; init; }
 
-    /// <summary>Required when the status is Closed (EDP-29): the reason for the rejection.</summary>
+    /// <summary>Required when the status is Closed or Rejected (EDP-28, EDP-29): the reason for closing or rejecting.</summary>
     public string? ClosingReason { get; init; }
 }
 
@@ -35,7 +35,7 @@ public class ChangeEnquiryStatusCommandValidator : AbstractValidator<ChangeEnqui
         RuleFor(c => c.ClosingReason)
             .NotEmpty().WithMessage(_ => ValidationMessages.EnquiryClosingReasonRequired)
             .MaximumLength(AdmissionEnquiry.ClosingReasonMaxLength)
-            .When(c => c.Status == EnquiryStatus.Closed);
+            .When(c => c.Status is EnquiryStatus.Closed or EnquiryStatus.Rejected);
     }
 }
 
@@ -66,7 +66,7 @@ public class ChangeEnquiryStatusCommandHandler
             throw new ValidationException([new ValidationFailure(nameof(request.Status), ValidationMessages.EnquiryEnrolOnlyByApproval)]);
         }
 
-        if (request.Status != EnquiryStatus.Closed && request.Status <= enquiry.Status)
+        if (AdmissionEnquiry.IsBackward(enquiry.Status, request.Status))
         {
             throw new ValidationException([new ValidationFailure(nameof(request.Status), ValidationMessages.EnquiryStatusBackwards)]);
         }

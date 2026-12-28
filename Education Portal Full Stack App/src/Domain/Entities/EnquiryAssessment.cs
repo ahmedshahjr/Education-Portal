@@ -38,7 +38,7 @@ public class EnquiryAssessment : BaseAuditableEntity, ITenantOwned
 
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxMarks, nameof(maxMarks));
 
-        if (enquiry.Status is EnquiryStatus.Enrolled or EnquiryStatus.Closed)
+        if (AdmissionEnquiry.IsFinal(enquiry.Status))
         {
             throw new InvalidOperationException("A finished enquiry cannot be changed.");
         }

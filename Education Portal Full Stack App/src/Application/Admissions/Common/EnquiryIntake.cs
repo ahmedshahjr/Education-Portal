@@ -53,7 +53,8 @@ public static class EnquiryIntake
                 && e.Phone == trimmedPhone
                 && e.ChildName.ToLower() == name
                 && e.Status != EnquiryStatus.Enrolled
-                && e.Status != EnquiryStatus.Closed, cancellationToken);
+                && e.Status != EnquiryStatus.Closed
+                && e.Status != EnquiryStatus.Rejected, cancellationToken);
 
         if (exists)
         {

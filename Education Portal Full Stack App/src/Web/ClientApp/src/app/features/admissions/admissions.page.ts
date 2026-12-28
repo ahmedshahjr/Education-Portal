@@ -151,9 +151,11 @@ export class AdmissionsPage implements OnInit {
   protected readonly cityMax = CITY_MAX_LENGTH;
   protected readonly previousMax = PREVIOUS_SCHOOL_MAX_LENGTH;
   protected readonly genderLabel = genderLabel;
-  /** Enquiries that can still be approved: not yet enrolled and not closed. */
+  /** Enquiries that can still be approved: not yet enrolled, rejected or closed (EDP-28). */
   protected readonly openEnquiries = computed(() =>
-    this.enquiries().filter((e) => e.status !== EnquiryStatus.Enrolled && e.status !== EnquiryStatus.Closed),
+    this.enquiries().filter(
+      (e) => e.status !== EnquiryStatus.Enrolled && e.status !== EnquiryStatus.Closed && e.status !== EnquiryStatus.Rejected,
+    ),
   );
   protected readonly offerings = signal<readonly ClassOfferingDto[]>([]);
   /** Full classes on the enquiry's campus, which a child can join the waitlist of (EDP-29). */
@@ -564,7 +566,7 @@ export class AdmissionsPage implements OnInit {
         value.enquiryId,
         new ChangeEnquiryStatusCommand({
           enquiryId: value.enquiryId,
-          status: EnquiryStatus.Closed,
+          status: EnquiryStatus.Rejected,
           closingReason: value.reason.trim(),
         }),
       )
@@ -572,7 +574,7 @@ export class AdmissionsPage implements OnInit {
         next: () => {
           this.rejectBusy.set(false);
           this.rejecting.set(false);
-          this.toast.success($localize`:@@admissions.rejected:Enquiry closed.`);
+          this.toast.success($localize`:@@admissions.rejectedDone:Enquiry rejected.`);
           this.load();
         },
         error: (err) => {

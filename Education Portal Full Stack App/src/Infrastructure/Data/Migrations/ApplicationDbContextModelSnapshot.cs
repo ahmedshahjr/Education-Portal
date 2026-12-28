@@ -11036,6 +11036,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 6,
                             Name = "Closed"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Name = "TestScheduled"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Name = "Rejected"
                         });
                 });
 

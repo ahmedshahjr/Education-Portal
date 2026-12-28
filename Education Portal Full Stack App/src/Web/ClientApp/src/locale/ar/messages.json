@@ -285,7 +285,7 @@
     "admissions.rejectReason": "السبب",
     "admissions.rejectReasonRequired": "اذكر سبب إغلاق الاستفسار.",
     "admissions.rejectSubmit": "إغلاق الاستفسار",
-    "admissions.rejected": "تم إغلاق الاستفسار.",
+    "admissions.rejectedDone": "تم رفض الاستفسار.",
     "documentChecklist.title": "مستندات القبول",
     "documentChecklist.subtitle": "المستندات المطلوبة لقبول الطفل. سجّل استلامها في كل استفسار.",
     "documentChecklist.name": "اسم المستند",

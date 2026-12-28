@@ -285,7 +285,7 @@
     "admissions.rejectReason": "وجہ",
     "admissions.rejectReasonRequired": "بند کرنے کی وجہ لکھیں۔",
     "admissions.rejectSubmit": "استفسار بند کریں",
-    "admissions.rejected": "استفسار بند کر دیا گیا۔",
+    "admissions.rejectedDone": "استفسار مسترد کر دیا گیا۔",
     "documentChecklist.title": "داخلہ دستاویزات",
     "documentChecklist.subtitle": "بچے کے داخلے کے لیے درکار دستاویزات۔ ہر انکوائری پر انہیں موصول درج کریں۔",
     "documentChecklist.name": "دستاویز کا نام",

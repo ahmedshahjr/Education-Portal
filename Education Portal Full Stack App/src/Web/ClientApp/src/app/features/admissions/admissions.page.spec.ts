@@ -362,7 +362,7 @@ describe('AdmissionsPage', () => {
     verifyAll(http);
   });
 
-  it('closes the enquiry and sends the trimmed reason to the server', () => {
+  it('rejects the enquiry and sends the trimmed reason to the server', () => {
     const { fixture, http } = setupWithEnquiry();
 
     fixture.componentInstance['startReject']();
@@ -372,7 +372,7 @@ describe('AdmissionsPage', () => {
     const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/Admissions/enquiries/e-1/status');
     expect(JSON.parse(req.request.body as string)).toEqual({
       enquiryId: 'e-1',
-      status: EnquiryStatus.Closed,
+      status: EnquiryStatus.Rejected,
       closingReason: 'No place this year',
     });
     req.flush(null, { status: 204, statusText: 'No Content' });
