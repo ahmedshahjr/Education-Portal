@@ -36,7 +36,7 @@ async function render() {
   const http = TestBed.inject(HttpTestingController);
   fixture.detectChanges();
   await vi.waitFor(() =>
-    http.expectOne(`/api/Students?campusId=${CAMPUS}`).flush(
+    http.expectOne(`/api/Students?campusId=${CAMPUS}&status=Active`).flush(
       blob([{ id: STUDENT, firstName: 'Amna', lastName: 'Nadeem', classApplied: '5', admissionDate: '2026-04-01', guardianPhone: '' }]),
     ),
   );

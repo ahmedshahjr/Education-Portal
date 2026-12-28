@@ -1012,6 +1012,9 @@
   <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
     <value>The student already has an open transport allocation.</value>
   </data>
+  <data name="TransportStudentNotActive" xml:space="preserve">
+    <value>Only an active student can be given a seat.</value>
+  </data>
   <data name="TransportStudentNotOnCampus" xml:space="preserve">
     <value>The student is not assigned to this campus.</value>
   </data>
