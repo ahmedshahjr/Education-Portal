@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Secrets;
 using EducationPortal.Domain.Enums;
@@ -55,7 +56,7 @@ public class FieldEncryptionIntegrationTests
         _store.Values.Clear();
         var encryptor = new AeadFieldEncryptor(_store, _audit);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => encryptor.EncryptAsync("value", CancellationToken.None));
+        await Should.ThrowAsync<ServiceUnavailableException>(() => encryptor.EncryptAsync("value", CancellationToken.None));
         _audit.Records.ShouldBeEmpty();
     }
 
@@ -64,7 +65,7 @@ public class FieldEncryptionIntegrationTests
     {
         _store.Values["platform/field-encryption-key"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
 
-        await Should.ThrowAsync<InvalidOperationException>(() =>
+        await Should.ThrowAsync<ServiceUnavailableException>(() =>
             new AeadFieldEncryptor(_store, _audit).EncryptAsync("value", CancellationToken.None));
     }
 

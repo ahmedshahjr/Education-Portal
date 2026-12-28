@@ -15,4 +15,13 @@
   <data name="The operation is being applied by another request. Send the batch again." xml:space="preserve">
     <value>يتم تطبيق هذه العملية بواسطة طلب آخر. أرسل الدفعة مرة أخرى.</value>
   </data>
+  <data name="The period is closed for this section." xml:space="preserve">
+    <value>الفترة مغلقة لهذا القسم.</value>
+  </data>
+  <data name="A verified clearance that has not expired is required for this duty." xml:space="preserve">
+    <value>يلزم تصريح موثّق غير منتهي الصلاحية لهذه المهمة.</value>
+  </data>
+  <data name="A service this action needs is not available. Nothing was saved. Contact your administrator." xml:space="preserve">
+    <value>خدمة يحتاجها هذا الإجراء غير متاحة. لم يُحفظ أي شيء. تواصل مع المسؤول.</value>
+  </data>
 </root>
