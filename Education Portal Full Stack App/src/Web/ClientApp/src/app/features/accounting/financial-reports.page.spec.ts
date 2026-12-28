@@ -233,5 +233,46 @@ describe('FinancialReportsPage opened from a chart account', () => {
       expect(fixture.nativeElement.textContent).toContain('5101 Utilities');
     });
   });
+
+  it('links each ledger voucher number to its voucher on the journal vouchers screen', async () => {
+    (await statementRequests(http)).forEach((r) => r.flush(json(TRIAL)));
+    let ledger: TestRequest[] = [];
+    await vi.waitFor(() => {
+      ledger = http.match((r) => r.url.startsWith('/api/FinancialStatements/accounts/a-5101/ledger'));
+      expect(ledger.length).toBeGreaterThan(0);
+    });
+    ledger.forEach((r) =>
+        r.flush(
+          json({
+            accountId: 'a-5101',
+            code: '5101',
+            name: 'Utilities',
+            type: 'Expense',
+            from: '2026-12-01',
+            to: '2026-12-31',
+            openingBalance: 0,
+            rows: [
+              {
+                voucherId: 'b7c1e2a0-0000-4000-8000-000000000001',
+                voucherNumber: 'JV-0042',
+                entryDate: '2026-12-05',
+                narration: 'Power bill',
+                debit: 500,
+                credit: 0,
+                balance: 500,
+              },
+            ],
+            closingBalance: 500,
+          }),
+        ),
+      );
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const link = fixture.nativeElement.querySelector('a[href*="journal-vouchers"]') as HTMLAnchorElement | null;
+      expect(link?.textContent?.trim()).toBe('JV-0042');
+      expect(link?.getAttribute('href')).toContain('voucher=b7c1e2a0-0000-4000-8000-000000000001');
+    });
+  });
 });
 
