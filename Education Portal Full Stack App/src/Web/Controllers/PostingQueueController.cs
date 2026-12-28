@@ -19,9 +19,10 @@ public class PostingQueueController(
     [HttpGet]
     [EndpointSummary("List the posting queue")]
     [EndpointDescription("Returns the fee postings to the general ledger, newest first, for the campuses the user may view. Needs the Accounting module and the view right.")]
-    public async Task<ActionResult<IReadOnlyList<PostingQueueItemDto>>> GetQueue(Guid? schoolId, Guid? campusId, FeePostingStatus? status, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<PostingQueueItemDto>>> GetQueue(Guid? schoolId, Guid? campusId, FeePostingStatus? status, DateTime? from, DateTime? to, CancellationToken cancellationToken)
     {
-        var query = new GetPostingQueueQuery { SchoolId = schoolId, CampusId = campusId, Status = status, From = from, To = to };
+        // The generated client sends ISO date-times; the calendar day of each is used.
+        var query = new GetPostingQueueQuery { SchoolId = schoolId, CampusId = campusId, Status = status, From = from is { } f ? DateOnly.FromDateTime(f) : null, To = to is { } t ? DateOnly.FromDateTime(t) : null };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getQueue.Handle(query, cancellationToken));
     }
