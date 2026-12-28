@@ -69,6 +69,23 @@ describe('TransportRoutePage (integration)', () => {
     expect(rows[1]).toContain('07:40');
   });
 
+  it('shows the vehicle of the route with its driver and conductor state', async () => {
+    const vehicleId = '0190f3a0-0000-7000-8000-000000000070';
+    const { fixture, element } = await render({ ...detail, vehicleId });
+    const http = TestBed.inject(HttpTestingController);
+
+    await vi.waitFor(() =>
+      http
+        .expectOne((r) => r.url.startsWith('/api/Transport/vehicles'))
+        .flush(blob([{ id: vehicleId, plateNumber: 'LEC-77', driverStatus: 'Expired', conductorStatus: 'NoDriver' }])),
+    );
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('#transport-route-vehicle')?.parentElement?.textContent).toContain('LEC-77');
+    });
+    expect(element.textContent).toContain('Clearance expired');
+  });
+
   it('lists the students with a seat on the route, in stop order', async () => {
     const { element } = await render(detail, 200, [
       { id: '0190f3a0-0000-7000-8000-000000000050', studentId: '0190f3a0-0000-7000-8000-000000000051', studentName: 'Amna Nadeem', stopId: '0190f3a0-0000-7000-8000-000000000041', stopName: 'North gate', startedOn: '2026-12-01' },

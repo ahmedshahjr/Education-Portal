@@ -3578,6 +3578,7 @@
     "transport.route.back": "ٹرانسپورٹ پر واپس",
     "transport.route.notFoundTitle": "روٹ نہیں ملا",
     "transport.route.notFound": "یہ روٹ نہیں مل سکا۔",
+    "transport.route.vehicleHeading": "گاڑی",
     "transport.route.stopsHeading": "اسٹاپس",
     "transport.route.noStops": "ابھی کوئی اسٹاپ نہیں",
     "transport.route.noStopsDescription": "ٹرانسپورٹ کی اسکرین سے پہلا اسٹاپ شامل کریں۔",
