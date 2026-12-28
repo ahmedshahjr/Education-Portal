@@ -2,20 +2,22 @@
 
 <form [formGroup]="form" (ngSubmit)="save()" class="transport-form">
   <mat-dialog-content class="transport-form__content">
+    @if (data.kind === 'vehicle' || data.kind === 'route') {
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@transport.field.campus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          @for (campus of data.campuses; track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.campusId.hasError('required')) {
+          <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+        }
+      </mat-form-field>
+    }
+
     @switch (data.kind) {
       @case ('vehicle') {
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@transport.field.campus">Campus</mat-label>
-          <mat-select formControlName="campusId">
-            @for (campus of data.campuses; track campus.id) {
-              <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
-            }
-          </mat-select>
-          @if (form.controls.campusId.hasError('required')) {
-            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
-          }
-        </mat-form-field>
-
         <mat-form-field appearance="outline">
           <mat-label i18n="@@transport.field.plate">Plate number</mat-label>
           <input matInput formControlName="plateNumber" [maxlength]="plateMax" />
@@ -51,29 +53,6 @@
           <mat-datepicker #insurancePicker />
           @if (form.controls.insuranceExpiry.hasError('required')) {
             <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
-          }
-        </mat-form-field>
-      }
-      @case ('route') {
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@transport.field.campus">Campus</mat-label>
-          <mat-select formControlName="campusId">
-            @for (campus of data.campuses; track campus.id) {
-              <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
-            }
-          </mat-select>
-          @if (form.controls.campusId.hasError('required')) {
-            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
-          }
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label i18n="@@transport.field.routeName">Route name</mat-label>
-          <input matInput formControlName="name" [maxlength]="routeNameMax" />
-          @if (form.controls.name.hasError('required') || form.controls.name.hasError('pattern')) {
-            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
-          } @else if (form.controls.name.hasError('maxlength')) {
-            <mat-error i18n="@@transport.error.routeNameLength">The route name is at most 200 characters.</mat-error>
           }
         </mat-form-field>
       }
@@ -137,6 +116,18 @@
         <mat-form-field appearance="outline">
           <mat-label i18n="@@transport.field.reason">Reason (optional)</mat-label>
           <input matInput formControlName="reason" [maxlength]="reasonMax" />
+        </mat-form-field>
+      }
+      @default {
+        <!-- Adding and renaming a route share the name field. -->
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.routeName">Route name</mat-label>
+          <input matInput formControlName="name" [maxlength]="routeNameMax" />
+          @if (form.controls.name.hasError('required') || form.controls.name.hasError('pattern')) {
+            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+          } @else if (form.controls.name.hasError('maxlength')) {
+            <mat-error i18n="@@transport.error.routeNameLength">The route name is at most 200 characters.</mat-error>
+          }
         </mat-form-field>
       }
     }

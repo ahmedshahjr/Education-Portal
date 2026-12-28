@@ -127,7 +127,7 @@
       }
 
       <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()" i18n="@@attendance.save">Save register</button>
-      @if (current.saved && current.registerId) {
+      @if (current.saved && current.registerId && canLock()) {
         @if (registerLocked()) {
           <mat-form-field appearance="outline">
             <mat-label i18n="@@attendance.unlockReasonLabel">Reason for the unlock</mat-label>
@@ -152,6 +152,15 @@
     <h2 class="mm-ac__heading" i18n="@@attendance.correctionsHeading">Correction log</h2>
     <div class="mm-ac__filters">
       <app-campus-filter [campuses]="campusOptions()" (selected)="setCorrectionCampus($event)" />
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.colSection">Section</mat-label>
+        <mat-select [value]="correctionSectionId()" (selectionChange)="setCorrectionSection($event.value)">
+          <mat-option [value]="null" i18n="@@attendance.filterAllSections">All sections</mat-option>
+          @for (section of pickerSections(); track section.sectionId) {
+            <mat-option [value]="section.sectionId">{{ section.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label i18n="@@attendance.filterStudent">Student</mat-label>
         <mat-select [value]="correctionStudentId()" (selectionChange)="setCorrectionStudent($event.value)">
@@ -265,18 +274,16 @@
   </mat-card-content>
 </mat-card>
 
-<ng-template #lockSavedAction let-row>
-  @if (!row.locked) {
+<ng-template #savedActions let-row>
+  <button mat-stroked-button type="button" (click)="$event.stopPropagation(); openListed(row)" i18n="@@attendance.openRow">Open</button>
+  <button mat-button type="button" (click)="$event.stopPropagation(); viewAudit(row)" i18n="@@attendance.viewAudit">View audit</button>
+  @if (!row.locked && canLock()) {
     <button mat-button type="button" (click)="$event.stopPropagation(); lockRow(row)" i18n="@@attendance.lockRow">Lock</button>
   }
 </ng-template>
 
-<ng-template #auditSavedAction let-row>
-  <button mat-button type="button" (click)="$event.stopPropagation(); viewAudit(row)" i18n="@@attendance.viewAudit">View audit</button>
-</ng-template>
-
-<ng-template #openSavedAction let-row>
-  <button mat-stroked-button type="button" (click)="$event.stopPropagation(); openListed(row)" i18n="@@attendance.openRow">Open</button>
+<ng-template #reasonCell let-row>
+  <span class="mm-ac__wrap">{{ row.reason }}</span>
 </ng-template>
 
 <ng-template #openUnmarkedAction let-row>

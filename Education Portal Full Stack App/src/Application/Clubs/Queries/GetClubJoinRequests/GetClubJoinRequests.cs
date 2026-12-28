@@ -15,6 +15,7 @@ public sealed record ClubJoinRequestDto(Guid Id, Guid ClubId, string ClubName, G
 /// some campuses sees only their campuses' requests. Needs the Academic setup module and the View right.
 /// </summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.View)]
+[Authorize(Module = ModuleCode.Clubs)]
 public record GetClubJoinRequestsQuery
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

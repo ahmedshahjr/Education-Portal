@@ -25,9 +25,11 @@ public class GetMyStudentDayQueryHandler
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
     private readonly TimeProvider _time;
+    private readonly ICurrentTenant _tenant;
 
-    public GetMyStudentDayQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user, ICampusAccess campusAccess, TimeProvider time)
+    public GetMyStudentDayQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user, ICampusAccess campusAccess, TimeProvider time, ICurrentTenant tenant)
     {
+        _tenant = tenant;
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
@@ -43,7 +45,8 @@ public class GetMyStudentDayQueryHandler
             return [];
         }
 
-        var date = request.Date ?? DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
+        // Today is the school's day, not UTC's (EDP-64).
+        var date = request.Date ?? await SubstituteAccess.TodayAsync(_context, _time, _tenant.SchoolId, cancellationToken);
         var day = TimetableDays.ForDate(date);
         var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Timetable, AccessRight.View, cancellationToken))?.ToList();
 

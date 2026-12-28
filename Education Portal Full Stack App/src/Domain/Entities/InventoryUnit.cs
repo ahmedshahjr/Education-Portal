@@ -17,6 +17,8 @@ public class InventoryUnit : BaseAuditableEntity, ITenantOwned
     public const int CategoryMaxLength = 50;
 
     /// <summary>The largest purchase cost accepted: one trillion less a cent. The form mirrors it exactly, so the limit is representable in JavaScript.</summary>
+    public const int RetirementReasonMaxLength = 200;
+
     public const decimal PurchaseCostMax = 999_999_999_999.99m;
 
     private InventoryUnit()
@@ -143,14 +145,21 @@ public class InventoryUnit : BaseAuditableEntity, ITenantOwned
         Status = InventoryStatus.Available;
     }
 
-    /// <summary>Retires the unit for good. Refused while it is issued.</summary>
-    public void Retire()
+    /// <summary>Why the unit was retired. Set once, when it is retired.</summary>
+    public string? RetirementReason { get; private set; }
+
+    /// <summary>Retires the unit for good with a reason. Refused while it is issued.</summary>
+    public void Retire(string reason)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var trimmed = reason.Trim();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, RetirementReasonMaxLength, nameof(reason));
         if (Status == InventoryStatus.Issued)
         {
             throw new InvalidOperationException("An issued asset cannot be retired.");
         }
 
         Status = InventoryStatus.Retired;
+        RetirementReason = trimmed;
     }
 }

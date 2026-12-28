@@ -36,10 +36,13 @@ public class GetFeeReceiptsQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
 
-    public GetFeeReceiptsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    private readonly IIdentityService _identity;
+
+    public GetFeeReceiptsQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identity)
     {
         _context = context;
         _campusAccess = campusAccess;
+        _identity = identity;
     }
 
     public async Task<IReadOnlyList<FeeReceiptDto>> Handle(GetFeeReceiptsQuery request, CancellationToken cancellationToken)
@@ -91,7 +94,7 @@ public class GetFeeReceiptsQueryHandler
                         && _context.Sections.Any(sec => sec.ClassOfferingId == o.Id && sec.Name == sectionName)))));
         }
 
-        return await (
+        var receipts = await (
             from r in query
             join i in _context.FeeInvoices.AsNoTracking() on r.FeeInvoiceId equals i.Id
             join c in _context.Campuses.AsNoTracking() on r.CampusId equals c.Id
@@ -111,5 +114,8 @@ public class GetFeeReceiptsQueryHandler
                 p.FirstName + " " + p.LastName,
                 r.CollectedBy))
             .ToListAsync(cancellationToken);
+
+        var names = await AccountNames.ResolveAsync(_identity, receipts.Select(r => r.CollectedBy).OfType<string>());
+        return receipts.Select(r => r.CollectedBy is { } id ? r with { CollectedBy = names[id] } : r).ToList();
     }
 }

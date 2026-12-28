@@ -17,6 +17,7 @@ using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Infrastructure.Data;
@@ -193,6 +194,27 @@ public class ApproveAndEnrolEnquiryTests : TestBase
     }
 
     [Test]
+    public async Task ShouldGiveTwoApprovalsAtOnceTheSameStudent()
+    {
+        var school = await SetUpSchoolAsync("Enrol Race", "enrol-race.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+
+        var students = await Task.WhenAll(
+            TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering)),
+            TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering)));
+
+        students[1].ShouldBe(students[0]);
+        await WithContextAsync(async context =>
+        {
+            (await context.ClassOfferings.SingleAsync(o => o.Id == offering.Id)).SeatsAvailable.ShouldBe(1);
+            (await context.Enrolments.CountAsync(e => e.ClassOfferingId == offering.Id)).ShouldBe(1);
+        });
+    }
+
+    [Test]
     public async Task ShouldRefuseAFullClassAndLeaveTheEnquiryOpen()
     {
         var school = await SetUpSchoolAsync("Enrol Full", "enrol-full.localhost");
@@ -246,7 +268,7 @@ public class ApproveAndEnrolEnquiryTests : TestBase
         TestApp.UseTenant(school.Id);
         var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Enrolled }));
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Enrolled }));
         (await ListedAsync(enquiry)).Status.ShouldBe(EnquiryStatus.New);
     }
 
@@ -453,6 +475,44 @@ public class ApproveAndEnrolEnquiryTests : TestBase
             var enrolment = await context.Enrolments.SingleAsync(e => e.StudentUserDetailsId == student.Id && e.ClassOfferingId == offering.Id);
             enrolment.ProvisionalUntil.ShouldBeNull();
         });
+    }
+
+    [Test]
+    public async Task ShouldStartAHouseholdAndTheStatusHistoryWhenNoSiblingMatches()
+    {
+        var school = await SetUpSchoolAsync("Enrol New Family", "enrol-new-family.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+
+        var studentId = await TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering));
+
+        var profile = await TestApp.SendAsync<StudentProfileDto>(new GetStudentProfileQuery(studentId));
+        profile.HouseholdCode.ShouldNotBeNull();
+        profile.HouseholdCode.ShouldStartWith("ADM-");
+        var first = profile.StatusHistory.ShouldHaveSingleItem();
+        first.To.ShouldBe(StudentStatus.Active);
+        first.EffectiveDate.ShouldBe(DataLockRules.Today(TimeProvider.System));
+        var guardian = profile.Guardians.ShouldHaveSingleItem();
+        guardian.Name.ShouldBe("Test Father");
+        guardian.HasLegalCustody.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldRefuseEnquiryWorkWhenTheAdmissionsEnquiriesPeriodIsLocked()
+    {
+        var school = await SetUpSchoolAsync("Enquiry Locked", "enquiry-locked.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.AdmissionsEnquiries, CutoffDate = DataLockRules.Today(TimeProvider.System) });
+
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync<Guid>(PhoneEnquiry(campus)));
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Contacted }));
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new AddEnquiryFollowUpCommand { EnquiryId = enquiry, Kind = FollowUpKind.Call, Note = "Called back" }));
+
+        (await ListedAsync(enquiry)).Status.ShouldNotBe(EnquiryStatus.Contacted);
     }
 
     private static ApproveAndEnrolEnquiryCommand ApproveCommand(Guid enquiry, ClassOfferingRef offering) => new()

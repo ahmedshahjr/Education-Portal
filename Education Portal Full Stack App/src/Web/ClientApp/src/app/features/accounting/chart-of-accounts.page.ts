@@ -31,6 +31,7 @@ import {
   isValidAccountName,
   visibleAccounts,
 } from './chart-of-accounts.logic';
+import { AccountRenameForm } from './account-rename-form';
 
 /**
  * The school's chart of accounts (EDP-44): the accounts by number, indented by tier. A user with the Create right adds
@@ -47,6 +48,7 @@ import {
     MatInputModule,
     MatSelectModule,
     RouterLink,
+    AccountRenameForm,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chart-of-accounts.page.html',
@@ -114,6 +116,12 @@ export class ChartOfAccountsPage {
   /** Opens the account's details below the table. */
   protected showDetails(account: LedgerAccountDto): void {
     this.selected.set(account);
+  }
+
+  /** Shows the saved name at once and reloads the chart. */
+  protected applyRename(account: LedgerAccountDto, name: string): void {
+    this.selected.set({ ...account, name } as LedgerAccountDto);
+    this.load();
   }
 
   protected closeDetails(): void {

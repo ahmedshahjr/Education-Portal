@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StudentStatusChanges.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using FluentValidation.Results;
@@ -36,9 +37,11 @@ public class DeleteUserDetailsCommandHandler
     private readonly TimeProvider _timeProvider;
     private readonly ICurrentTenant _tenant;
     private readonly IUser _user;
+    private readonly IIdentityService _identityService;
 
-    public DeleteUserDetailsCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog, TimeProvider timeProvider, ICurrentTenant tenant, IUser user)
+    public DeleteUserDetailsCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog, TimeProvider timeProvider, ICurrentTenant tenant, IUser user, IIdentityService identityService)
     {
+        _identityService = identityService;
         _context = context;
         _auditLog = auditLog;
         _timeProvider = timeProvider;
@@ -48,7 +51,7 @@ public class DeleteUserDetailsCommandHandler
 
     public async Task Handle(DeleteUserDetailsCommand request, CancellationToken cancellationToken)
     {
-        _ = _tenant.SchoolId;
+        var schoolId = _tenant.SchoolId;
 
         var person = await _context.UserDetails.FirstOrDefaultAsync(u => u.PublicId == request.Id, cancellationToken);
         Guard.Against.NotFound(request.Id, person);
@@ -58,6 +61,16 @@ public class DeleteUserDetailsCommandHandler
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(DeleteUserDetailsCommand.Id), ValidationMessages.UserDetailsIsPrincipal)]);
         }
+
+        // Library books and school assets must come back first, or nothing would be left to chase them (EDP-20).
+        var held = await StudentLeavingBlockers.ReadAsync(_context, person.Id, cancellationToken);
+        if (held.OpenLibraryLoans > 0 || held.HeldAssets > 0)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(DeleteUserDetailsCommand.Id), ValidationMessages.UserDetailsHoldsItems)]);
+        }
+
+        // Close the sign-in first: if it fails the person stays, and the delete can be tried again.
+        await _identityService.DisableAccountsOfPersonAsync(schoolId, person.Id);
 
         person.Delete(_timeProvider.GetUtcNow(), _user.Id);
         await _context.SaveChangesAsync(cancellationToken);

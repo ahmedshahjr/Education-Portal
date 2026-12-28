@@ -5,6 +5,7 @@ using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Accounting.Queries.GetLedgerAccounts;
 using EducationPortal.Application.Accounting.Queries.GetPayoutReconciliation;
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
@@ -43,6 +44,20 @@ public class BankPayoutReconciliationTests : TestBase
         reconciliation.RecordedPayouts.ShouldBe(300m);
         reconciliation.Drift.ShouldBe(0m);
         reconciliation.Reconciled.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldRefuseAPayoutInALockedReconciliationPeriod()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Payout Lock", "payout-lock.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting, ModuleCode.DataLocks]);
+        TestApp.UseTenant(school.Id);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.AccountingReconciliation, CutoffDate = Day });
+
+        await Should.ThrowAsync<DataLockViolationException>(() =>
+            TestApp.SendAsync<Guid>(new RecordBankPayoutCommand { CampusId = campus, Reference = "GW-LOCK", PaidOn = Day, Amount = 10m }));
     }
 
     [Test]

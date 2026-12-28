@@ -8,10 +8,11 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
-import { AccessRight, ExamTermDto, ExamTermsClient, HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto, TeacherPortalClient } from '../../web-api-client';
+import { AccessRight, ClassLevel, ExamTermDto, ExamTermsClient, HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto, TeacherPortalClient } from '../../web-api-client';
 import { RightsService } from '../../core/rights/rights.service';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { DayLessonsComponent } from './day-lessons.component';
+import { classLevelLabel } from '../school-page/school-page.labels';
 import { HomeroomLeaveComponent } from './homeroom-leave/homeroom-leave.component';
 import { MySelfServiceComponent } from './my-self-service.component';
 import { MyHomeworkQueueComponent } from './my-homework-queue.component';
@@ -72,6 +73,7 @@ export class MyTeachingDayPage {
   private readonly homeroomClient = inject(HomeroomsClient);
   /** The homeroom sections the teacher is the homeroom teacher of (the Attendance module). */
   protected readonly homerooms = signal<readonly MyHomeroomSectionDto[] | null>(null);
+  protected readonly levelLabel = (level: string) => classLevelLabel(level as ClassLevel);
   protected readonly homeroomsError = signal<string | null>(null);
 
   /** Whether the school has the HR and payroll module, so the self-service leave balance is shown. */

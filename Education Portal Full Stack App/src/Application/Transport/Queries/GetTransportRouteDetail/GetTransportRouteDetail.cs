@@ -53,6 +53,11 @@ public class GetTransportRouteDetailQueryHandler
             .Select(s => new RouteStopDto(s.PublicId, s.Name, s.PickupTime, s.Sequence, s.MonthlyFee))
             .ToListAsync(cancellationToken);
 
-        return new TransportRouteDetailDto(route.PublicId, campusPublicId, route.Name, stops);
+        var vehiclePublicId = await _context.Vehicles
+            .Where(v => v.Id == route.VehicleId)
+            .Select(v => (Guid?)v.PublicId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return new TransportRouteDetailDto(route.PublicId, campusPublicId, route.Name, stops, vehiclePublicId);
     }
 }

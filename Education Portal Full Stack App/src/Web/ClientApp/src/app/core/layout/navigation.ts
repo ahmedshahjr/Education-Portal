@@ -3,7 +3,7 @@ import { MODULE_CODES } from '../modules/modules.service';
 import { AccessRight, type ModuleCode } from '../../web-api-client';
 
 /** Who sees a menu item. The server enforces the same rule on every request; the menu only hides what would be refused. */
-export type NavAccess = 'everyone' | 'administrator' | 'school-administrator' | 'school-user' | 'master-administrator' | 'parent';
+export type NavAccess = 'everyone' | 'administrator' | 'school-administrator' | 'school-user' | 'master-administrator' | 'parent' | 'student';
 
 export interface AppNavItem extends NavItem {
   readonly access: NavAccess;
@@ -46,18 +46,21 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       group('my-space', $localize`:@@nav.group.mySpace:My space`, 'sparkles', [
         { id: 'my-teaching-day', label: $localize`:@@nav.myTeachingDay:My teaching day`, icon: 'presentation', route: '/my-teaching-day', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
         { id: 'my-payslips', label: $localize`:@@nav.myPayslips:My payslips`, icon: 'file-text', route: '/my-payslips', access: 'school-user', module: MODULE_CODES.hrPayroll },
-        { id: 'my-student-day', label: $localize`:@@nav.myStudentDay:My day`, icon: 'sunrise', route: '/my-student-day', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
-        { id: 'my-timetable', label: $localize`:@@nav.myTimetable:My timetable`, icon: 'alarm-clock', route: '/my-timetable', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
-        { id: 'my-homework', label: $localize`:@@nav.myHomework:My homework`, icon: 'pen-line', route: '/my-homework', access: 'school-user', module: MODULE_CODES.lms, right: AccessRight.View },
-        { id: 'my-attendance', label: $localize`:@@nav.myAttendance:My attendance`, icon: 'clipboard-check', route: '/my-attendance', access: 'school-user', module: MODULE_CODES.attendance, right: AccessRight.View },
-        { id: 'my-results', label: $localize`:@@nav.myResults:My results`, icon: 'award', route: '/my-results', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
-        { id: 'my-clubs', label: $localize`:@@nav.myClubs:My clubs`, icon: 'trophy', route: '/my-clubs', access: 'school-user', module: MODULE_CODES.clubs, right: AccessRight.View },
+        { id: 'my-student-day', label: $localize`:@@nav.myStudentDay:My day`, icon: 'sunrise', route: '/my-student-day', access: 'student', module: MODULE_CODES.timetable, right: AccessRight.View },
+        { id: 'my-timetable', label: $localize`:@@nav.myTimetable:My timetable`, icon: 'alarm-clock', route: '/my-timetable', access: 'student', module: MODULE_CODES.timetable, right: AccessRight.View },
+        { id: 'my-homework', label: $localize`:@@nav.myHomework:My homework`, icon: 'pen-line', route: '/my-homework', access: 'student', module: MODULE_CODES.lms, right: AccessRight.View },
+        { id: 'my-attendance', label: $localize`:@@nav.myAttendance:My attendance`, icon: 'clipboard-check', route: '/my-attendance', access: 'student', module: MODULE_CODES.attendance, right: AccessRight.View },
+        { id: 'my-results', label: $localize`:@@nav.myResults:My results`, icon: 'award', route: '/my-results', access: 'student', module: MODULE_CODES.exams, right: AccessRight.View },
+        { id: 'my-clubs', label: $localize`:@@nav.myClubs:My clubs`, icon: 'trophy', route: '/my-clubs', access: 'student', module: MODULE_CODES.clubs, right: AccessRight.View },
+        { id: 'my-borrowed-books', label: $localize`:@@nav.myBorrowedBooks:My borrowed books`, icon: 'newspaper', route: '/my-borrowed-books', access: 'school-user', module: MODULE_CODES.library },
+        { id: 'my-borrowed-books-student', label: $localize`:@@nav.myBorrowedBooks:My borrowed books`, icon: 'ticket', route: '/my-borrowed-books', access: 'student', module: MODULE_CODES.library },
         { id: 'my-children', label: $localize`:@@nav.myChildren:My children`, icon: 'contact', route: '/my-children', access: 'parent', module: MODULE_CODES.students },
       ]),
   ]),
   section('admissions-students', $localize`:@@nav.area.admissionsStudents:Admissions & Students`, [
       group('admissions-group', $localize`:@@nav.group.admissions:Admissions`, 'door-open', [
         { id: 'admissions', label: $localize`:@@nav.admissions:Admissions`, icon: 'user-plus', route: '/admissions', access: 'school-user', module: MODULE_CODES.admissions, right: AccessRight.View },
+        { id: 'admission-documents', label: $localize`:@@nav.admissionDocuments:Admission documents`, icon: 'file-stack', route: '/admission-documents', access: 'school-user', module: MODULE_CODES.admissions, right: AccessRight.View },
         { id: 'student-admissions', label: $localize`:@@nav.studentAdmissions:Admit a student`, icon: 'user-round-plus', route: '/student-admissions', access: 'school-user', module: MODULE_CODES.students, right: AccessRight.Create },
       ]),
       group('students-group', $localize`:@@nav.group.students:Students`, 'graduation-cap', [
@@ -204,21 +207,27 @@ export function visibleNavSections(
   isMaster: boolean,
   enabledModules: ReadonlySet<string>,
   can?: RightCheck,
-  isParent = false
+  isParent = false,
+  isStudent = false
 ): readonly AppNavSection[] {
+  // A parent or student holds View rights for their own portal only, so those rights open no staff screen.
+  const isFamily = (isParent || isStudent) && !isAdministrator;
+
   const accessAllowed = (item: AppNavItem): boolean => {
     switch (item.access) {
       case 'everyone':
         return true;
       case 'parent':
         return isParent;
+      case 'student':
+        return isStudent;
       case 'administrator':
         return isAdministrator;
       case 'school-administrator':
         return isAdministrator && !isMaster;
       case 'school-user':
         // Any signed-in school user; the item's module and right decide the rest (the server checks each request).
-        return !isMaster;
+        return !isMaster && !isFamily;
       case 'master-administrator':
         return isAdministrator && isMaster;
     }

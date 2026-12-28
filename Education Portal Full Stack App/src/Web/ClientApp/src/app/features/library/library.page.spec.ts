@@ -88,7 +88,7 @@ describe('LibraryPage (integration)', () => {
     http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
 
     const page = fixture.componentInstance;
-    page.addForm.setValue({ title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: '', replacementCost: -1, barcodes: 'DUNE-1' });
+    page.addForm.setValue({ isbn: '', title: 'Dune', author: 'Herbert', category: 'Fiction', shelfLocation: '', replacementCost: -1, barcodes: 'DUNE-1' });
     expect(page.addForm.controls.replacementCost.hasError('min')).toBe(true);
     page.addBook();
     http.expectNone((request) => request.method === 'POST');
@@ -304,5 +304,67 @@ describe('LibraryPage (integration)', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('The title could not be loaded');
     });
+  });
+
+  it('writes off a shelf copy, and clears the sent form without showing it as invalid', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+    fixture.detectChanges();
+
+    const page = fixture.componentInstance;
+    page.writeOffCopy();
+    http.expectNone((request) => request.method === 'POST');
+
+    page.copyWriteOffForm.patchValue({ barcode: 'BK-9', reason: 'Water damage' });
+    fixture.detectChanges();
+    const forms = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('form'));
+    const writeOff = forms.find((f) => f.textContent?.includes('Condition'))!;
+    writeOff.dispatchEvent(new Event('submit'));
+    const sent = http.expectOne((request) => request.method === 'POST' && request.url === '/api/Library/copies/write-off');
+    expect(JSON.parse(String(sent.request.body))).toMatchObject({ barcode: 'BK-9', status: 'Damaged', reason: 'Water damage' });
+    sent.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] })));
+    fixture.detectChanges();
+
+    expect(writeOff.querySelectorAll('.mat-form-field-invalid').length).toBe(0);
+  });
+
+  it('offers the students of the campus by name when the borrower list is opened', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+
+    const page = fixture.componentInstance;
+    page.loadBorrowers();
+    const sent = http.expectOne((request) => request.url.startsWith('/api/Library/borrowers'));
+    expect(query(sent.request.urlWithParams).get('borrowerType')).toBe('Student');
+    sent.flush(json([{ id: 'person-1', name: 'Zain Ali' }]));
+    await vi.waitFor(() => expect(page.borrowers().map((b) => b.name)).toEqual(['Zain Ali']));
+  });
+
+  it('removes a title only after the confirmation', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
+    http.expectOne(RULES_URL).flush(json(DEFAULT_RULES));
+    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
+    http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] }));
+
+    fixture.componentInstance.removeBook({ id: 'book-1', title: 'Dune' });
+    http.expectNone((request) => request.method === 'DELETE');
+    const confirm = await vi.waitFor(() => {
+      const button = [...document.querySelectorAll('mat-dialog-container button')].find((b) => b.textContent?.trim() === 'Remove');
+      expect(button).toBeTruthy();
+      return button as HTMLButtonElement;
+    });
+    confirm.click();
+
+    const sent = await vi.waitFor(() => http.expectOne((request) => request.method === 'DELETE' && request.url === '/api/Library/books/book-1'));
+    sent.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne(CATALOG_URL).flush(json({ books: [], openLoans: [] })));
   });
 });

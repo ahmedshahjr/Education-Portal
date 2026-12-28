@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -61,10 +62,13 @@ public class GetFeeInvoiceDetailQueryHandler
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
 
-    public GetFeeInvoiceDetailQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    private readonly IIdentityService _identity;
+
+    public GetFeeInvoiceDetailQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identity)
     {
         _context = context;
         _campusAccess = campusAccess;
+        _identity = identity;
     }
 
     public async Task<FeeInvoiceDetailDto> Handle(GetFeeInvoiceDetailQuery request, CancellationToken cancellationToken)
@@ -91,6 +95,8 @@ public class GetFeeInvoiceDetailQueryHandler
             .OrderBy(r => r.ReceivedOn).ThenBy(r => r.Number)
             .Select(r => new FeeInvoiceDetailReceipt(r.PublicId, r.Number, r.Amount, r.Method, r.ReceivedOn, r.Reference, r.CollectedBy))
             .ToListAsync(cancellationToken);
+        var names = await AccountNames.ResolveAsync(_identity, receipts.Select(r => r.CollectedBy));
+        receipts = receipts.Select(r => r with { CollectedBy = names[r.CollectedBy] }).ToList();
 
         return new FeeInvoiceDetailDto(
             invoice.PublicId,

@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
@@ -13,7 +14,7 @@ namespace EducationPortal.Application.Accounting.Commands.RecordBankPayout;
 
 /// <summary>
 /// Records a payout the bank or a gateway reports as paid to the school on a campus (EDP-47). The reference is unique within the
-/// school. Needs the Accounting module with the Create right on the campus.
+/// school. Needs the Accounting module with the Create right on the campus, and an open AccountingReconciliation period.
 /// </summary>
 [Authorize(Module = ModuleCode.Accounting, Right = AccessRight.Create)]
 public record RecordBankPayoutCommand
@@ -41,9 +42,11 @@ public class RecordBankPayoutCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
+    private readonly TimeProvider _clock;
 
-    public RecordBankPayoutCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    public RecordBankPayoutCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider clock)
     {
+        _clock = clock;
         _context = context;
         _campusAccess = campusAccess;
     }
@@ -52,6 +55,7 @@ public class RecordBankPayoutCommandHandler
     {
         var campusId = await _context.Campuses.ResolveIdAsync(request.CampusId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Accounting, AccessRight.Create, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _clock, campusId, DataLockSection.AccountingReconciliation, request.PaidOn, cancellationToken);
 
         var reference = request.Reference.Trim();
         var schoolId = await _context.Campuses.AsNoTracking().Where(c => c.Id == campusId).Select(c => c.SchoolId).SingleAsync(cancellationToken);

@@ -17,6 +17,7 @@ public class LocalizationTests : TestBase
     private const string UaeDomain = "ae.localhost";
     private const string UsaDomain = "us.localhost";
     private const string NoCountryDomain = "plain.localhost";
+    private const string MasterDomain = "localhost";
 
     private const string TeacherEmail = "teacher@pk.local";
 
@@ -32,6 +33,24 @@ public class LocalizationTests : TestBase
         await TestApp.AddSchoolAsync("Dubai School", UaeDomain, uae.Id);
         await TestApp.AddSchoolAsync("Boston School", UsaDomain, usa.Id);
         await TestApp.AddSchoolAsync("Plain School", NoCountryDomain);
+    }
+
+    [Test]
+    public async Task ShouldOfferEveryLanguageOnTheMasterPortalAndRememberTheChoice()
+    {
+        using var session = TestHttp.CreateDevelopmentSession(MasterDomain);
+
+        var first = await ReadAsync(session);
+        first.Language.ShouldBe("en");
+        first.Languages.Select(l => l.Code).ShouldBe(["en", "ar", "ur"]);
+        first.TimeZone.ShouldBe("UTC");
+        first.CurrencyCode.ShouldBeNull();
+
+        session.SetHeader("Accept-Language", "ur");
+        var urdu = await ReadAsync(session);
+        urdu.Language.ShouldBe("ur");
+        urdu.Culture.ShouldBe("ur");
+        urdu.IsRightToLeft.ShouldBeTrue();
     }
 
     [Test]

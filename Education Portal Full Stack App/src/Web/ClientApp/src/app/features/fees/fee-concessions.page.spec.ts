@@ -188,6 +188,14 @@ describe('FeeConcessionsPage (integration)', () => {
     await flushReload(http);
   });
 
+  it('does not send a revocation for a concession that has not started', async () => {
+    const element = await loadCampus([{ ...concession, status: 'Approved', validFrom: '2999-04-01T00:00:00Z', validTo: '2999-12-31T00:00:00Z' }]);
+    fixture.componentInstance.decisionReason.setValue('Family moved away');
+    buttonByText(element, 'Revoke')!.click();
+
+    http.expectNone((request) => request.method === 'POST');
+  });
+
   it('filters the rows by status without a request', async () => {
     const element = await loadCampus([concession, { ...concession, id: 'concession-2', status: 'Approved', reason: 'Scholarship' }]);
     fixture.componentInstance.statusFilter.set('Approved' as never);
@@ -210,5 +218,9 @@ describe('FeeConcessionsPage (integration)', () => {
       expect(element.textContent).toContain('sibling 2 of 3');
       expect(element.textContent).toContain('takes 100 off this fee');
     });
+
+    fixture.componentInstance.sampleFee.setValue(2500);
+    fixture.detectChanges();
+    expect(element.textContent).toContain('takes 250 off this fee');
   });
 });

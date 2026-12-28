@@ -75,6 +75,18 @@ describe('FeeSchedulesPage (integration)', () => {
     });
   });
 
+  it('refuses more decimals than the school currency has before any request is sent', async () => {
+    const element = await loadSchedules([{ ...schedule, currencyCode: 'JPY', currencyDecimals: 0 }]);
+    const page = fixture.componentInstance;
+    page.form.patchValue({ academicYear: '2026-27', feeHeadId: 'head-1', amount: 10.5 });
+    page.add();
+    fixture.detectChanges();
+
+    expect(element).toBeTruthy();
+    expect(page.form.controls.amount.hasError('decimals')).toBe(true);
+    http.expectNone((request) => request.method === 'POST');
+  });
+
   it('refuses a due day outside the server limit before any request is sent', async () => {
     fixture.detectChanges();
     http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));

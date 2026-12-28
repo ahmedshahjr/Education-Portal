@@ -38,8 +38,8 @@
         <mat-label i18n="@@employeeLoans.form.staff">Staff member</mat-label>
         <mat-select formControlName="staffId">
           @for (p of staffList(); track p.id) {
-            <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
-          }
+          <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+        }
         </mat-select>
       </mat-form-field>
       <mat-form-field>

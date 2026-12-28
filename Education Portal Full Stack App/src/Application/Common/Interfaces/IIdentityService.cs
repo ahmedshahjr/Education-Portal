@@ -43,6 +43,12 @@ public interface IIdentityService
     Task RevokeSessionsOfPersonAsync(int schoolId, int userDetailsId);
 
     /// <summary>
+    /// Closes the accounts of a removed person (SEC-AUTHN-08): they are locked for good and their sessions end on the next
+    /// request. Does nothing when the person has no account.
+    /// </summary>
+    Task DisableAccountsOfPersonAsync(int schoolId, int userDetailsId);
+
+    /// <summary>
     /// The login accounts of the school that belong to the given people, or every account of the school when
     /// <paramref name="personIds"/> is null. Accounts with no person record are only returned for null.
     /// </summary>
@@ -72,7 +78,7 @@ public interface IIdentityService
     /// The account of the school that a password-reset identifier (an email or an E.164 phone) names, with the address to
     /// send the link to. Null when no account of this school matches, so a reset cannot reach another school's account (EDP-51).
     /// </summary>
-    Task<PasswordResetAccount?> FindPasswordResetAccountAsync(int schoolId, string identifier);
+    Task<PasswordResetAccount?> FindPasswordResetAccountAsync(int schoolId, bool hostIsMaster, string identifier);
 
     /// <summary>A single-use reset token for the account, valid for a short time (ADR-004).</summary>
     Task<string> GeneratePasswordResetTokenAsync(string userId);

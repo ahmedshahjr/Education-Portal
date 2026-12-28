@@ -162,4 +162,23 @@ describe('menu icons are distinct (EDP-97)', () => {
 
     expect(duplicates, 'every menu item needs its own icon').toEqual([]);
   });
+  it('shows a student and a parent their own pages and no staff screen, whatever view rights they hold', () => {
+    const modules = new Set([MODULE_CODES.students, MODULE_CODES.timetable, MODULE_CODES.exams]);
+    const ids = (isParent: boolean, isStudent: boolean) =>
+      JSON.stringify(visibleNavSections(APP_NAV_SECTIONS, false, false, modules, () => true, isParent, isStudent));
+
+    const student = ids(false, true);
+    expect(student).toContain('"my-timetable"');
+    expect(student).not.toContain('"students"');
+    expect(student).not.toContain('"my-teaching-day"');
+
+    const parent = ids(true, false);
+    expect(parent).toContain('"my-children"');
+    expect(parent).not.toContain('"my-results"');
+    expect(parent).not.toContain('"mark-sheets"');
+
+    const staff = ids(false, false);
+    expect(staff).toContain('"students"');
+    expect(staff).not.toContain('"my-timetable"');
+  });
 });

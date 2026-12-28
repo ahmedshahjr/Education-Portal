@@ -25,8 +25,8 @@ public static class BuiltInRoles
     [
         (Principal, Enum.GetValues<ModuleCode>().Where(m => m != ModuleCode.None).Select(m => new RolePermissionDto(m, true, true, true, true, true, true, CanViewHistory: true)).ToList()),
         (Teacher, Editing(ModuleCode.Students, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Lms)),
-        (Student, Viewing(ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Lms)),
-        (Parent, Viewing(ModuleCode.Students, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Fees, ModuleCode.Timetable)
+        (Student, Viewing(ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Lms, ModuleCode.Clubs)),
+        (Parent, Viewing(ModuleCode.Students, ModuleCode.Attendance, ModuleCode.Exams, ModuleCode.Fees, ModuleCode.Timetable, ModuleCode.Lms)
             .Append(new RolePermissionDto(ModuleCode.ParentCommunication, true, true, false, false, false, false))
             .ToList()),
         (AdmissionsOfficer, Editing(ModuleCode.Admissions, ModuleCode.Students).Concat(Viewing(ModuleCode.Campus)).ToList()),

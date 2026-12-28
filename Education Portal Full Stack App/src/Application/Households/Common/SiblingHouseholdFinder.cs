@@ -22,23 +22,16 @@ public sealed class SiblingHouseholdFinder
     /// <summary>The distinct households of this school whose students share the guardian phone. The student itself is left out.</summary>
     public async Task<IReadOnlyList<int>> MatchingHouseholdIdsAsync(string guardianPhone, int? excludeProfileId, CancellationToken cancellationToken)
     {
-        var phone = NormalizePhone(guardianPhone);
+        var phone = PhoneKey.Of(guardianPhone);
         var siblings = await _context.StudentProfiles
             .Where(s => s.HouseholdId != null && (excludeProfileId == null || s.Id != excludeProfileId))
             .Select(s => new { s.HouseholdId, s.GuardianPhone })
             .ToListAsync(cancellationToken);
 
         return siblings
-            .Where(s => NormalizePhone(s.GuardianPhone) == phone)
+            .Where(s => PhoneKey.Of(s.GuardianPhone) == phone)
             .Select(s => s.HouseholdId!.Value)
             .Distinct()
             .ToList();
-    }
-
-    /// <summary>Keeps the digits and a leading plus, so "+1 555-555-0100" and "+15555550100" compare equal.</summary>
-    private static string NormalizePhone(string phone)
-    {
-        var digits = new string(phone.Where(char.IsDigit).ToArray());
-        return phone.TrimStart().StartsWith('+') ? "+" + digits : digits;
     }
 }

@@ -3,11 +3,14 @@ import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
+import { MODULE_CODES } from '../../core/modules/modules.service';
+import { RightsService } from '../../core/rights/rights.service';
 import { problemMessages } from '../../core/http/problem-details';
+import { NewHouseholdFormComponent } from './new-household-form.component';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { SearchInputComponent } from '../../shared/components/search-input/search-input.component';
-import { HouseholdListItemDto, HouseholdsClient } from '../../web-api-client';
+import { AccessRight, HouseholdListItemDto, HouseholdsClient } from '../../web-api-client';
 
 /** A row of the households table. */
 interface HouseholdRow {
@@ -25,7 +28,7 @@ interface HouseholdRow {
  */
 @Component({
   selector: 'app-households-page',
-  imports: [MatCardModule, MatCheckboxModule, DataTableComponent, PageHeaderComponent, SearchInputComponent],
+  imports: [MatCardModule, MatCheckboxModule, DataTableComponent, PageHeaderComponent, SearchInputComponent, NewHouseholdFormComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './households.page.html',
   styleUrl: './households.css',
@@ -33,6 +36,8 @@ interface HouseholdRow {
 export class HouseholdsPage {
   private readonly client = inject(HouseholdsClient);
   private readonly router = inject(Router);
+  private readonly rights = inject(RightsService);
+  protected readonly canCreate = computed(() => this.rights.can(MODULE_CODES.students, AccessRight.Create));
   protected readonly campusScope = inject(CampusScopeService);
 
   protected readonly households = signal<readonly HouseholdListItemDto[]>([]);
@@ -85,6 +90,10 @@ export class HouseholdsPage {
       next: (list) => this.households.set(list),
       error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
     });
+  }
+
+  protected openCreated(id: string): void {
+    void this.router.navigate(['/households', id]);
   }
 
   protected open(row: HouseholdRow): void {

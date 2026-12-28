@@ -26,6 +26,7 @@ import {
   PROMOTION_CHOICES,
   PromotionChoice,
   repeatClassMissing,
+  suggestedChoice,
   targetProblem,
 } from './year-end-promotions.logic';
 
@@ -92,6 +93,7 @@ export class YearEndPromotionsPage {
     repeatClassMissing(this.rows().map((r) => r.choice), this.repeatInId()),
   );
   protected readonly counts = computed(() => choiceCounts(this.rows().map((r) => r.choice)));
+  protected readonly pendingCount = computed(() => this.rows().filter((r) => r.finalResult === FinalExamResult.Pending).length);
   /** Seats taken and seats in the next-year class, for the summary (EDP-38). */
   protected readonly seatUse = computed(() => {
     const target = this.promoteTo();
@@ -138,7 +140,7 @@ export class YearEndPromotionsPage {
               firstName: e.firstName,
               lastName: e.lastName,
               rollNumber: e.rollNumber ?? '',
-              choice: 'Promote' as PromotionChoice,
+              choice: suggestedChoice(e.finalResult),
               finalResult: e.finalResult,
               status: e.status,
             })),
@@ -175,7 +177,6 @@ export class YearEndPromotionsPage {
     });
   }
 
-  /** The class a student lands in with this decision: the next-year class, the repeat class, or none when they graduate. */
   /** The label of a student's result over the approved papers of the class (EDP-38). */
   protected resultLabel(result: FinalExamResult): string {
     switch (result) {
@@ -202,6 +203,7 @@ export class YearEndPromotionsPage {
     }
   }
 
+  /** The class a student lands in with this decision: the next-year class, the repeat class, or none when they graduate. */
   protected targetLabel(choice: PromotionChoice): string {
     if (choice === 'Promote') {
       return this.promoteTo() ? this.classLabel(this.promoteTo()!) : '';

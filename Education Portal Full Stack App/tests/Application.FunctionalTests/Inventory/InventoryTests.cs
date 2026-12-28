@@ -1,4 +1,5 @@
-﻿using System.Net;
+using System.Net;
+using EducationPortal.Application.Users.Commands.DeleteUserDetails;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.ExitClearances.Commands.ClearExitDepartment;
@@ -159,6 +160,51 @@ public class InventoryTests : TestBase
     }
 
     [Test]
+    public async Task ShouldRefuseToDeleteAPersonWhoStillHoldsAnAsset()
+    {
+        var school = await SetUpSchoolAsync("Inventory Holder", "inventory-holder.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var teacher = await StaffAsync(school.Id, "Sara", "Ahmed");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "TAB-1", Name = "Tablet", Category = "IT" });
+        await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new DeleteUserDetailsCommand { Id = teacher }));
+
+        await TestApp.SendAsync(new ReturnAssetCustodyCommand { UnitId = unit });
+        await TestApp.SendAsync(new DeleteUserDetailsCommand { Id = teacher });
+    }
+
+    [Test]
+    public async Task ShouldLetOnlyOneOfTwoSimultaneousIssuesWin()
+    {
+        var school = await SetUpSchoolAsync("Inventory Race", "inventory-race.localhost");
+        var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var first = await StaffAsync(school.Id, "Sara", "Ahmed");
+        var second = await StaffAsync(school.Id, "Omar", "Khan");
+        var unit = await TestApp.SendAsync<Guid>(new RegisterInventoryUnitCommand { CampusId = campus, SerialNumber = "LAP-1", Name = "Laptop", Category = "IT" });
+
+        var attempts = new[] { first, second }
+            .Select(holder => TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = holder, IssueCondition = "Good" }))
+            .ToArray();
+        var refused = 0;
+        foreach (var attempt in attempts)
+        {
+            try
+            {
+                await attempt;
+            }
+            catch (EducationPortal.Application.Common.Exceptions.ValidationException)
+            {
+                refused++;
+            }
+        }
+
+        refused.ShouldBe(1);
+    }
+
+    [Test]
     public async Task ShouldFinishMaintenanceAndRetireAnAssetForDisposal()
     {
         var school = await SetUpSchoolAsync("Inventory Disposal", "inventory-disposal.localhost");
@@ -173,9 +219,13 @@ public class InventoryTests : TestBase
         await TestApp.SendAsync(new FinishAssetMaintenanceCommand { UnitId = unit });
         (await ListAsync(campus)).Single().Status.ShouldBe(InventoryStatus.Available);
 
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new RetireInventoryUnitCommand { UnitId = unit, Reason = " " }));
+
         // Retired for disposal: kept on the register, never issued again.
-        await TestApp.SendAsync(new RetireInventoryUnitCommand { UnitId = unit });
-        (await ListAsync(campus)).Single().Status.ShouldBe(InventoryStatus.Retired);
+        await TestApp.SendAsync(new RetireInventoryUnitCommand { UnitId = unit, Reason = "Disposed" });
+        var disposed = (await ListAsync(campus)).Single();
+        disposed.Status.ShouldBe(InventoryStatus.Retired);
+        disposed.RetirementReason.ShouldBe("Disposed");
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" }));
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new FinishAssetMaintenanceCommand { UnitId = unit }));
     }
@@ -192,7 +242,7 @@ public class InventoryTests : TestBase
         await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new FinishAssetMaintenanceCommand { UnitId = unit }));
 
         await TestApp.SendAsync(new IssueAssetCustodyCommand { UnitId = unit, HolderId = teacher, IssueCondition = "Good" });
-        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new RetireInventoryUnitCommand { UnitId = unit }));
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new RetireInventoryUnitCommand { UnitId = unit, Reason = "Disposed" }));
         (await ListAsync(campus)).Single().Status.ShouldBe(InventoryStatus.Issued);
     }
 
@@ -203,7 +253,7 @@ public class InventoryTests : TestBase
         var campus = await TestApp.MainCampusPublicIdAsync(school.Id);
         TestApp.UseTenant(school.Id);
 
-        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new RetireInventoryUnitCommand { UnitId = Guid.NewGuid() }));
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new RetireInventoryUnitCommand { UnitId = Guid.NewGuid(), Reason = "Disposed" }));
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync(new FinishAssetMaintenanceCommand { UnitId = Guid.NewGuid() }));
         campus.ShouldNotBe(Guid.Empty);
     }

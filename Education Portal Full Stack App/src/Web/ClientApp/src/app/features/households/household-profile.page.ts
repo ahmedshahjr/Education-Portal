@@ -5,7 +5,9 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { AuthService } from '../../core/auth/auth.service';
 import { problemMessages } from '../../core/http/problem-details';
+import { GuardianAuthorityFormComponent } from './guardian-authority-form.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -29,7 +31,7 @@ const HOUSEHOLD_REASON_MAX_LENGTH = 500;
  */
 @Component({
   selector: 'app-household-profile-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, GuardianAuthorityFormComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './household-profile.page.html',
   styleUrl: './households.css',
@@ -38,6 +40,10 @@ export class HouseholdProfilePage implements OnInit {
   private readonly client = inject(HouseholdsClient);
   private readonly students = inject(StudentsClient);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
+
+  /** Only an administrator sets guardian authority. */
+  protected readonly isAdministrator = this.auth.isAdministrator;
 
   /** The household's public id, from the route. */
   readonly id = input.required<string>();
@@ -94,7 +100,7 @@ export class HouseholdProfilePage implements OnInit {
     });
   }
 
-  private load(): void {
+  protected load(): void {
     this.client.getHouseholdProfile(this.id()).subscribe({
       next: (p) => this.profile.set(p),
       error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),

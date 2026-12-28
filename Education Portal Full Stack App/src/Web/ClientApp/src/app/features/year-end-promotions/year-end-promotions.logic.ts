@@ -1,3 +1,5 @@
+import { FinalExamResult } from '../../web-api-client';
+
 /**
  * The rules of the year-end promotion screen (EDP-38). They mirror the server's PromoteStudentsCommand rules so a wrong choice is
  * shown before anything is sent: the target class is on the same campus and in another academic year, and a repeat needs a repeat
@@ -45,4 +47,12 @@ export function choiceCounts(choices: readonly PromotionChoice[]): Record<Promot
     counts[choice] += 1;
   }
   return counts;
+}
+
+/**
+ * The choice a student starts with: a failed student repeats, everyone else moves on. A pending result is not a failure, so it
+ * starts as a promotion and the screen says how many results are still pending. The user can change every choice.
+ */
+export function suggestedChoice(finalResult: FinalExamResult): PromotionChoice {
+  return finalResult === FinalExamResult.Fail ? 'Repeat' : 'Promote';
 }

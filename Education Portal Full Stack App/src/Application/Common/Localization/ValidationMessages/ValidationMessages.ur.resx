@@ -351,6 +351,9 @@
   <data name="LatitudeInvalid" xml:space="preserve">
     <value>عرض البلد -90 اور 90 کے درمیان ہونا چاہیے۔</value>
   </data>
+  <data name="UserDetailsHoldsItems" xml:space="preserve">
+    <value>اس شخص کے پاس ابھی لائبریری کی کتابیں یا اسکول کے اثاثے ہیں۔ پہلے واپس لیں۔</value>
+  </data>
   <data name="UserDetailsIsPrincipal" xml:space="preserve">
     <value>یہ شخص ایک کیمپس کا پرنسپل ہے۔ پہلے اس کیمپس کے لیے دوسرا پرنسپل منتخب کریں۔</value>
   </data>
@@ -777,6 +780,12 @@
   <data name="SystemAccountNotDeactivated" xml:space="preserve">
     <value>سسٹم کنٹرول اکاؤنٹ کو غیر فعال نہیں کیا جا سکتا۔</value>
   </data>
+  <data name="AccountWithPostingsNoSubAccount" xml:space="preserve">
+    <value>جس اکاؤنٹ میں اندراجات ہوں اس کے ذیلی اکاؤنٹ نہیں بن سکتے۔</value>
+  </data>
+  <data name="AccountWithBalanceNotDeactivated" xml:space="preserve">
+    <value>بیلنس والے اکاؤنٹ کو غیر فعال نہیں کیا جا سکتا۔</value>
+  </data>
   <data name="JournalLinesRequired" xml:space="preserve">
     <value>واؤچر میں کم از کم دو لائنیں ہونی چاہئیں۔</value>
   </data>
@@ -803,6 +812,9 @@
   </data>
   <data name="FeeInvoiceNotPayable" xml:space="preserve">
     <value>یہ انوائس منسوخ ہے اور اس پر کوئی ادائیگی قبول نہیں ہوتی۔</value>
+  </data>
+  <data name="FeeAmountDecimals" xml:space="preserve">
+    <value>رقم میں اسکول کی کرنسی سے زیادہ اعشاری ہندسے ہیں۔</value>
   </data>
   <data name="FeeAmountTwoDecimals" xml:space="preserve">
     <value>رقم میں زیادہ سے زیادہ دو اعشاریہ ہو سکتے ہیں۔</value>
@@ -910,6 +922,9 @@
   <data name="LibraryBarcodeTaken" xml:space="preserve">
     <value>اس کیمپس میں ایک اور کاپی یہی بارکوڈ رکھتی ہے۔</value>
   </data>
+  <data name="LibraryHasLoanHistory" xml:space="preserve">
+    <value>اس کا اجرا ریکارڈ موجود ہے، اس لیے اسے رکھا جاتا ہے۔ اس کے بجائے نسخہ خارج کریں۔</value>
+  </data>
   <data name="LibraryCopyNotAvailable" xml:space="preserve">
     <value>یہ کاپی عاریتاً دستیاب نہیں۔</value>
   </data>
@@ -1011,6 +1026,9 @@
   </data>
   <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
     <value>طالب علم کی پہلے سے ایک کھلی ٹرانسپورٹ مختص ہے۔</value>
+  </data>
+  <data name="TransportStudentNotActive" xml:space="preserve">
+    <value>صرف فعال طالب علم کو نشست دی جا سکتی ہے۔</value>
   </data>
   <data name="TransportStudentNotOnCampus" xml:space="preserve">
     <value>طالب علم اس برانچ کو تفویض نہیں ہے۔</value>
@@ -1167,5 +1185,38 @@
   </data>
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>صرف منظور شدہ رخصت منسوخ ہو سکتی ہے۔</value>
+  </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>اس رن میں ایک عملے کے رکن کا بینک اکاؤنٹ نہیں ہے، اس لیے بینک فائل نہیں بن سکتی۔</value>
+  </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>بینک فائل صرف پے رول رن کی منظوری کے بعد دستیاب ہوتی ہے۔</value>
+  </data>
+  <data name="CampusCityNeedsState" xml:space="preserve">
+    <value>شہر چننے سے پہلے صوبہ چنیں۔</value>
+  </data>
+  <data name="EnquiryFinished" xml:space="preserve">
+    <value>یہ انکوائری پہلے ہی داخل یا بند ہو چکی ہے اور اسے تبدیل نہیں کیا جا سکتا۔</value>
+  </data>
+  <data name="EnquiryStatusBackwards" xml:space="preserve">
+    <value>انکوائری اپنے مراحل میں صرف آگے بڑھ سکتی ہے۔</value>
+  </data>
+  <data name="EnquiryEnrolOnlyByApproval" xml:space="preserve">
+    <value>بچے کو صرف «منظور کریں اور داخل کریں» کے ذریعے داخل کیا جاتا ہے۔</value>
+  </data>
+  <data name="AssessmentResultAlreadyRecorded" xml:space="preserve">
+    <value>اس تشخیص کا نتیجہ پہلے ہی درج ہو چکا ہے۔</value>
+  </data>
+  <data name="AssessmentScoreAboveMaximum" xml:space="preserve">
+    <value>اسکور {0} سے زیادہ نہیں ہو سکتا۔</value>
+  </data>
+  <data name="CampusVisitInPast" xml:space="preserve">
+    <value>ملاقات کے لیے مستقبل کا وقت منتخب کریں۔</value>
+  </data>
+  <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
+    <value>اسی وقت ایک اور داخلہ محفوظ ہوا۔ دوبارہ کوشش کریں۔</value>
+  </data>
+  <data name="FeeConcessionNotStarted" xml:space="preserve">
+    <value>رعایت صرف اس کے نافذ ہونے کے پہلے دن کے بعد ہی منسوخ کی جا سکتی ہے۔</value>
   </data>
 </root>

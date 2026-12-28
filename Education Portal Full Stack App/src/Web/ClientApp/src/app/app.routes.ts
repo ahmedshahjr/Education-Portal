@@ -6,6 +6,7 @@ import {
   masterAdministratorGuard,
   moduleGuard,
   parentGuard,
+  studentGuard,
   rightsGuard,
   signedInGuard,
 } from './core/auth/auth.guards';
@@ -272,6 +273,17 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admission-documents',
+        canActivate: [
+          moduleGuard(MODULE_CODES.admissions),
+          rightsGuard(MODULE_CODES.admissions, AccessRight.View),
+        ],
+        loadComponent: () =>
+          import('./features/admissions/document-checklist/document-checklist.page').then(
+            (m) => m.DocumentChecklistPage,
+          ),
+      },
+      {
         path: 'data-locks',
         canActivate: [
           moduleGuard(MODULE_CODES.dataLocks),
@@ -402,6 +414,11 @@ export const routes: Routes = [
         path: 'employee-loans',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View)],
         loadComponent: () => import('./features/employee-loans/employee-loans.page').then((m) => m.EmployeeLoansPage),
+      },
+      {
+        path: 'my-borrowed-books',
+        canActivate: [moduleGuard(MODULE_CODES.library)],
+        loadComponent: () => import('./features/my-borrowed-books/my-borrowed-books.page').then((m) => m.MyBorrowedBooksPage),
       },
       {
         path: 'my-payslips',
@@ -720,6 +737,7 @@ export const routes: Routes = [
         // The student's own day (EDP-64): the lessons of the classes the student is enrolled in.
         path: 'my-student-day',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.timetable, AccessRight.View),
           moduleGuard(MODULE_CODES.timetable),
         ],
@@ -786,6 +804,7 @@ export const routes: Routes = [
       {
         path: 'my-clubs',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.clubs, AccessRight.View),
           moduleGuard(MODULE_CODES.clubs),
         ],
@@ -797,6 +816,7 @@ export const routes: Routes = [
       {
         path: 'my-homework',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.lms, AccessRight.View),
           moduleGuard(MODULE_CODES.lms),
         ],
@@ -808,6 +828,7 @@ export const routes: Routes = [
       {
         path: 'my-attendance',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.attendance, AccessRight.View),
           moduleGuard(MODULE_CODES.attendance),
         ],
@@ -819,6 +840,7 @@ export const routes: Routes = [
       {
         path: 'my-results',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.exams, AccessRight.View),
           moduleGuard(MODULE_CODES.exams),
         ],
@@ -830,6 +852,7 @@ export const routes: Routes = [
       {
         path: 'my-timetable',
         canActivate: [
+          studentGuard,
           rightsGuard(MODULE_CODES.timetable, AccessRight.View),
           moduleGuard(MODULE_CODES.timetable),
         ],

@@ -12,6 +12,7 @@ namespace EducationPortal.Application.Clubs.Commands.CreateClub;
 
 /// <summary>Adds a club to a campus of the school. Names are unique within a campus. Needs the Academic setup module. Audited (SEC-LOG-03).</summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.Create)]
+[Authorize(Module = ModuleCode.Clubs)]
 public record CreateClubCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

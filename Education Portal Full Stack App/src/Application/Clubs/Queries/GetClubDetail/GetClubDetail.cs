@@ -8,6 +8,7 @@ namespace EducationPortal.Application.Clubs.Queries.GetClubDetail;
 
 /// <summary>A club with its roster and the achievements logged against it. Needs the Academic setup module and the View right.</summary>
 [Authorize(Module = ModuleCode.AcademicSetup, Right = AccessRight.View)]
+[Authorize(Module = ModuleCode.Clubs)]
 public record GetClubDetailQuery
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

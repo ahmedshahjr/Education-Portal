@@ -83,7 +83,7 @@
 }
 
 @if (profile(); as p) {
-  <mat-card class="mm-card mm-elevated">
+  <mat-card #profilePanel class="mm-card mm-elevated">
     <mat-card-content>
       <h2 class="mm-students__heading">{{ fullProfileName() }}</h2>
 
@@ -176,7 +176,9 @@
           @for (change of p.statusHistory; track $index) {
             <li>
               <strong>{{ day(change.effectiveDate) | calendarDate }}</strong>
-              <span>{{ statusLabel(change.from) }}</span>
+              @if (change.from !== change.to) {
+                <span>{{ statusLabel(change.from) }}</span>
+              }
               <span>{{ statusLabel(change.to) }}</span>
               <span>{{ change.reason }}</span>
             </li>
@@ -190,7 +192,7 @@
       @if (p.achievements.length) {
         <ul>
           @for (item of p.achievements; track item.id) {
-            <li>
+            <li class="mm-students__achievement">
               <strong>{{ item.title }}</strong>
               <span>{{ achievementLabel(item.category) }}</span>
               <span>{{ item.achievedOn | calendarDate }}</span>

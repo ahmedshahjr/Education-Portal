@@ -3,12 +3,17 @@ using EducationPortal.Application.Accounting.Commands.PostFeePostings;
 using EducationPortal.Application.Accounting.Commands.RetryFailedPostings;
 using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Accounting.Queries.GetPostingQueue;
+using EducationPortal.Application.Campuses.Commands.DeleteCampus;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Fees.Commands.BillFees;
+using EducationPortal.Application.Fees.Commands.CreateFeeHead;
+using EducationPortal.Application.Fees.Commands.CreateFeeSchedule;
 using EducationPortal.Application.Modules.Commands.UpdateModule;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Web.Jobs;
 using Shouldly;
 
 namespace EducationPortal.Application.FunctionalTests.Accounting;
@@ -64,6 +69,54 @@ public class PostingQueueTests : TestBase
         queue.Single().Status.ShouldBe(FeePostingStatus.Posted);
         queue.Single().VoucherNumber.ShouldNotBeNullOrWhiteSpace();
         queue.Single().VoucherId.ShouldNotBeNull();
+    }
+
+    [Test]
+    public async Task ShouldLeaveOutThePostingsOfADeletedCampus()
+    {
+        var (school, campus) = await FeePostingFixtures.SetUpSchoolAsync("Queue Deleted", "queue-deleted.localhost");
+        var added = Campus.Create(school.Id, "North", "0002");
+        await TestApp.AddAsync(added);
+        var north = added.PublicId;
+        var head = await TestApp.SendAsync<Guid>(new CreateFeeHeadCommand { Code = "BUS", Name = "Bus", TaxClassification = FeeTaxClassification.ZeroRated });
+        await TestApp.SendAsync<Guid>(new CreateFeeScheduleCommand { CampusId = north, AcademicYear = "2026-27", Level = ClassLevel.Class1, FeeHeadId = head, Amount = 100m, DueDay = 5 });
+        await FeePostingFixtures.AdmitAsync("Ali", "Khan", "+15555550605", "Class 1", north);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = north, AcademicYear = "2026-27", BillingPeriod = "2026-06" });
+        await TestApp.SendAsync(new DeleteCampusCommand { CampusId = north });
+
+        var queue = await TestApp.SendAsync<IReadOnlyList<PostingQueueItemDto>>(new GetPostingQueueQuery());
+
+        queue.ShouldBeEmpty();
+        campus.ShouldNotBe(north);
+    }
+
+    [Test]
+    public async Task ShouldStopRetryingAutomaticallyAfterTheLastAttemptButStillRetryByHand()
+    {
+        var (school, campus) = await FeePostingFixtures.SetUpSchoolAsync("Queue Cap", "queue-cap.localhost");
+        await FeePostingFixtures.AdmitAsync("Ali", "Khan", "+15555550606", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-06" });
+        for (var attempt = 0; attempt < PostingRetryPolicy.MaxAutomaticAttempts + 2; attempt++)
+        {
+            await TestApp.SendAsync<PostFeePostingsResult>(new PostFeePostingsCommand { Now = FeePostingFixtures.Now });
+        }
+
+        (await FeePostingFixtures.ReadPostingsAsync(school.Id)).Single().Attempts.ShouldBe(PostingRetryPolicy.MaxAutomaticAttempts);
+
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        (await TestApp.SendAsync<RetryFailedPostingsResult>(new RetryFailedPostingsCommand())).ShouldBe(new RetryFailedPostingsResult(1, 0));
+    }
+
+    [Test]
+    public async Task ShouldGiveASchoolWithoutAChartTheStandardOneWhenTheJobRuns()
+    {
+        var (school, campus) = await FeePostingFixtures.SetUpSchoolAsync("Queue Seed", "queue-seed.localhost");
+        await FeePostingFixtures.AdmitAsync("Ali", "Khan", "+15555550607", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-06" });
+
+        await FeePostingJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, FeePostingFixtures.Now, CancellationToken.None);
+
+        (await FeePostingFixtures.ReadPostingsAsync(school.Id)).Single().Status.ShouldBe(FeePostingStatus.Posted);
     }
 
     [Test]
