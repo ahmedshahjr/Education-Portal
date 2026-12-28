@@ -1012,6 +1012,9 @@
   <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
     <value>طالب علم کی پہلے سے ایک کھلی ٹرانسپورٹ مختص ہے۔</value>
   </data>
+  <data name="TransportStudentNotActive" xml:space="preserve">
+    <value>صرف فعال طالب علم کو نشست دی جا سکتی ہے۔</value>
+  </data>
   <data name="TransportStudentNotOnCampus" xml:space="preserve">
     <value>طالب علم اس برانچ کو تفویض نہیں ہے۔</value>
   </data>
