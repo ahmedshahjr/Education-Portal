@@ -122,10 +122,10 @@
                 </span>
                 @if (year.status !== closed) {
                   <span class="mm-crud-actions">
-                    <button mat-icon-button type="button" [disabled]="busy()" [attr.aria-label]="'Edit ' + term.name" i18n-aria-label="@@academicCalendar.editTerm" (click)="startEditTerm(term)">
+                    <button mat-icon-button type="button" [disabled]="busy()" [attr.aria-label]="editTermAria(term.name)" (click)="startEditTerm(term)">
                       <app-icon name="edit-3" [size]="16" />
                     </button>
-                    <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy()" [attr.aria-label]="'Delete ' + term.name" i18n-aria-label="@@academicCalendar.deleteTerm" (click)="confirmDeleteTerm(term)">
+                    <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy()" [attr.aria-label]="deleteTermAria(term.name)" (click)="confirmDeleteTerm(term)">
                       <app-icon name="trash-2" [size]="16" />
                     </button>
                   </span>
@@ -202,14 +202,14 @@
 <ng-template #actionsCell let-year>
   <span class="mm-crud-actions">
     @if (!year.isCurrent && year.status !== closed) {
-      <button mat-icon-button type="button" [disabled]="busy()" [attr.aria-label]="'Make ' + year.name + ' current'" i18n-aria-label="@@academicCalendar.makeCurrentAria" (click)="$event.stopPropagation(); makeCurrent(year)">
+      <button mat-icon-button type="button" [disabled]="busy()" [attr.aria-label]="makeCurrentAria(year.name)" (click)="$event.stopPropagation(); makeCurrent(year)">
         <app-icon name="check" [size]="16" />
       </button>
     }
-    <button mat-icon-button type="button" [disabled]="busy() || editingYear() !== null" [attr.aria-label]="'Edit ' + year.name" i18n-aria-label="@@academicCalendar.editYear" (click)="$event.stopPropagation(); startEditYear(year)">
+    <button mat-icon-button type="button" [disabled]="busy() || editingYear() !== null" [attr.aria-label]="editYearAria(year.name)" (click)="$event.stopPropagation(); startEditYear(year)">
       <app-icon name="edit-3" [size]="16" />
     </button>
-    <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy() || editingYear() !== null" [attr.aria-label]="'Delete ' + year.name" i18n-aria-label="@@academicCalendar.deleteYear" (click)="$event.stopPropagation(); confirmDeleteYear(year)">
+    <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy() || editingYear() !== null" [attr.aria-label]="deleteYearAria(year.name)" (click)="$event.stopPropagation(); confirmDeleteYear(year)">
       <app-icon name="trash-2" [size]="16" />
     </button>
   </span>

@@ -61,10 +61,10 @@
 
 <ng-template #actionsCell let-person>
   <span class="mm-crud-actions">
-    <button mat-icon-button type="button" [disabled]="busy()" [attr.aria-label]="'Edit ' + fullName(person)" i18n-aria-label="@@people.editUser" (click)="$event.stopPropagation(); openDialog(person)">
+    <button mat-icon-button type="button" [disabled]="busy()" [attr.aria-label]="editUserAria(fullName(person))" (click)="$event.stopPropagation(); openDialog(person)">
       <app-icon name="edit-3" [size]="16" />
     </button>
-    <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy()" [attr.aria-label]="'Delete ' + fullName(person)" i18n-aria-label="@@people.deleteUser" (click)="$event.stopPropagation(); confirmDelete(person)">
+    <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy()" [attr.aria-label]="deleteUserAria(fullName(person))" (click)="$event.stopPropagation(); confirmDelete(person)">
       <app-icon name="trash-2" [size]="16" />
     </button>
   </span>

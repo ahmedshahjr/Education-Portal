@@ -147,4 +147,12 @@ export class RolesPage {
       },
     });
   }
+
+  protected editRoleAria(name: string): string {
+    return $localize`:@@roles.editRole:Edit ${name}:INTERPOLATION:`;
+  }
+
+  protected deleteRoleAria(name: string): string {
+    return $localize`:@@roles.deleteRole:Delete ${name}:INTERPOLATION:`;
+  }
 }

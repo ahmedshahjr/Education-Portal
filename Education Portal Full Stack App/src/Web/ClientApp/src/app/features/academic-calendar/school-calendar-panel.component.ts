@@ -479,4 +479,12 @@ export class SchoolCalendarPanelComponent {
       },
     });
   }
+
+  protected editEntryAria(name: string): string {
+    return $localize`:@@academicCalendar.editEntry:Edit ${name}:INTERPOLATION:`;
+  }
+
+  protected deleteEntryAria(name: string): string {
+    return $localize`:@@academicCalendar.deleteEntry:Delete ${name}:INTERPOLATION:`;
+  }
 }
