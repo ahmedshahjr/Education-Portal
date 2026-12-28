@@ -14,4 +14,7 @@ public record StaffAttendanceDto(
     StaffTrack? Track = null,
     NonTeachingDepartment? Department = null,
     string CampusName = "",
-    ShiftRoster? Shift = null);
+    ShiftRoster? Shift = null,
+    TimeOnly? CheckIn = null,
+    TimeOnly? CheckOut = null,
+    string EmployeeCode = "");

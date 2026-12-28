@@ -68,7 +68,7 @@ public class GetStaffAttendanceQueryHandler
         var rows = await _context.StaffAttendances
             .AsNoTracking()
             .Where(a => campusIds.Contains(a.CampusId) && a.Date >= request.From && a.Date <= request.To)
-            .Select(a => new { a.PublicId, a.CampusId, a.UserDetailsId, a.Date, a.Status, a.Remarks })
+            .Select(a => new { a.PublicId, a.CampusId, a.UserDetailsId, a.Date, a.Status, a.Remarks, a.CheckInTime, a.CheckOutTime })
             .ToListAsync(cancellationToken);
 
         var staffIds = rows.Select(r => r.UserDetailsId).Distinct().ToList();
@@ -81,7 +81,7 @@ public class GetStaffAttendanceQueryHandler
         var profiles = await _context.StaffProfiles
             .AsNoTracking()
             .Where(p => campusIds.Contains(p.CampusId) && staffIds.Contains(p.UserDetailsId))
-            .Select(p => new { p.UserDetailsId, p.CampusId, p.Track, p.Department, p.ShiftRoster })
+            .Select(p => new { p.UserDetailsId, p.CampusId, p.Track, p.Department, p.ShiftRoster, p.EmployeeCode })
             .ToDictionaryAsync(p => (p.UserDetailsId, p.CampusId), cancellationToken);
 
         return rows
@@ -102,7 +102,10 @@ public class GetStaffAttendanceQueryHandler
                         profile?.Track,
                         profile?.Department,
                         campuses[r.CampusId].Name,
-                        profile?.ShiftRoster),
+                        profile?.ShiftRoster,
+                        r.CheckInTime,
+                        r.CheckOutTime,
+                        profile?.EmployeeCode ?? string.Empty),
                     Track = profile?.Track,
                     Department = profile?.Department,
                 };

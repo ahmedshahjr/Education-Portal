@@ -40,6 +40,7 @@ public static class DependencyInjection
         builder.AddStaffClearanceAlertJob();
         builder.AddOutboxDispatchJob();
         builder.AddFeePostingJob();
+        builder.AddFeeLateFineJob();
 
         // Each request is answered in one of the languages of its school's country (TenantRequestLocalization).
         builder.Services.AddTenantRequestLocalization();
@@ -190,6 +191,29 @@ public static class DependencyInjection
                 .ForJob(FeePostingJob.Key)
                 .WithIdentity(FeePostingJob.FiveMinuteTrigger)
                 .WithCronSchedule(FeePostingJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+
+        builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
+    }
+
+    /// <summary>
+    /// Schedules the daily late fine sweep of student fees (EDP-41). With <c>FeeLateFines:Enabled</c> false nothing is
+    /// scheduled, so tests sweep by calling the job by hand.
+    /// </summary>
+    private static void AddFeeLateFineJob(this IHostApplicationBuilder builder)
+    {
+        if (!builder.Configuration.GetValue("FeeLateFines:Enabled", true))
+        {
+            return;
+        }
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            quartz.AddJob<FeeLateFineJob>(job => job.WithIdentity(FeeLateFineJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(FeeLateFineJob.Key)
+                .WithIdentity(FeeLateFineJob.DailyTrigger)
+                .WithCronSchedule(FeeLateFineJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
         });
 
         builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);

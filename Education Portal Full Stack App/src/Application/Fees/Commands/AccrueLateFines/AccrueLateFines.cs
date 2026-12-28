@@ -10,10 +10,14 @@ namespace EducationPortal.Application.Fees.Commands.AccrueLateFines;
 /// <summary>
 /// The daily overdue sweep (EDP-41): marks unpaid invoices past their due date as overdue and accrues each line's late fine,
 /// capped by the schedule. Safe to run again the same day. It runs for the campuses the caller may act on. Needs the Fees
-/// module with the Edit right. The scheduled job calls this with the master tenant (later step).
+/// module with the Edit right. The daily job (FeeLateFineJob) calls this with the master tenant and the run's time.
 /// </summary>
 [Authorize(Module = ModuleCode.Fees, Right = AccessRight.Edit)]
-public record AccrueLateFinesCommand;
+public record AccrueLateFinesCommand
+{
+    /// <summary>The time of the sweep. When it is not given, the clock's current time is used.</summary>
+    public DateTimeOffset? Now { get; init; }
+}
 
 public class AccrueLateFinesCommandHandler
 {
@@ -31,7 +35,7 @@ public class AccrueLateFinesCommandHandler
     /// <returns>How many invoices were past due in this sweep.</returns>
     public async Task<int> Handle(AccrueLateFinesCommand request, CancellationToken cancellationToken)
     {
-        var today = DateOnly.FromDateTime(_clock.GetUtcNow().UtcDateTime);
+        var today = DateOnly.FromDateTime((request.Now ?? _clock.GetUtcNow()).UtcDateTime);
         var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Fees, AccessRight.Edit, cancellationToken);
 
         var query = _context.FeeInvoices.Include("_lines").Where(i => i.DueDate < today

@@ -31,7 +31,9 @@ public class WebApiFactory(string ownerConnectionString) : WebApplicationFactory
             // Tests run the lifecycle by hand at a chosen time (SubscriptionLifecycleTests), never on the clock.
             .UseSetting("SubscriptionLifecycle:Enabled", "false")
             // Tests dispatch the outbox by calling OutboxDispatchJob.RunAsMasterAsync at a chosen time, never on the clock.
-            .UseSetting("OutboxDispatch:Enabled", "false");
+            .UseSetting("OutboxDispatch:Enabled", "false")
+            // Tests sweep the late fines by calling FeeLateFineJob.RunAsMasterAsync at a chosen time, never on the clock.
+            .UseSetting("FeeLateFines:Enabled", "false");
 
         builder.ConfigureTestServices(services =>
         {

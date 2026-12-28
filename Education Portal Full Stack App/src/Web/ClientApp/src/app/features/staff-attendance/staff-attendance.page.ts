@@ -347,6 +347,11 @@ export class StaffAttendancePage {
     }
   }
 
+  /** A check-in or check-out time as HH:mm; the API sends HH:mm:ss, and a missing time shows as blank. */
+  protected clockLabel(value: string | null | undefined): string {
+    return value ? value.slice(0, 5) : '';
+  }
+
   /** The translated name of a shift roster. */
   protected shiftLabel(value: unknown): string {
     const shift = asText(value);

@@ -56,21 +56,16 @@ public sealed class FeePostingJob : IJob
         await using var scope = scopeFactory.CreateAsyncScope();
         var services = scope.ServiceProvider;
 
-        var context = services.GetRequiredService<IApplicationDbContext>();
-        var master = await context.Schools
-            .Where(s => s.IsMaster)
-            .Select(s => new { s.Id, s.TenantId })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (master is null)
+        if (!await MasterTenantJobScope.EnterAsync(services, cancellationToken))
         {
             // No master tenant yet (an empty database): fail closed and do nothing.
             services.GetRequiredService<ILogger<FeePostingJob>>().LogWarning("Fee posting skipped: there is no master tenant");
             return null;
         }
 
-        var currentTenant = services.GetRequiredService<CurrentTenant>();
-        currentTenant.Set(new ResolvedTenant(master.Id, master.TenantId, IsMaster: true));
-        currentTenant.GrantMasterBypass();
+        // Postings need the accounts, so a school without a chart gets the standard one first (EDP-44).
+        var charts = services.GetRequiredService<SeedMissingChartsCommandHandler>();
+        await charts.Handle(new SeedMissingChartsCommand(), cancellationToken);
 
         // Postings need the accounts, so a school without a chart gets the standard one first (EDP-44).
         var charts = services.GetRequiredService<SeedMissingChartsCommandHandler>();
