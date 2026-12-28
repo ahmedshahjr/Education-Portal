@@ -17,6 +17,7 @@ using EducationPortal.Application.Library.Commands.WriteOffLibraryLoan;
 using EducationPortal.Application.Library.Queries.GetLibraryBook;
 using EducationPortal.Application.Library.Queries.GetLibraryBorrowers;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
+using EducationPortal.Application.Library.Queries.GetMyLibraryLoans;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -103,6 +104,18 @@ public class LibraryCirculationTests : TestBase
         await TestApp.SendAsync(new RemoveLibraryCopyCommand { CampusId = campus, Barcode = "RM-2" });
         await TestApp.SendAsync(new RemoveLibraryBookCommand { BookId = unlent });
         (await CatalogAsync(campus)).Books.Single().Id.ShouldBe(lent);
+    }
+
+    [Test]
+    public async Task ShouldListNoBorrowedBooksForAnAccountWithoutAPersonAndRefuseWhileTheModuleIsOff()
+    {
+        var school = await SetUpSchoolAsync("Library Mine", "library-mine.localhost");
+        TestApp.UseTenant(school.Id);
+        (await TestApp.SendAsync<IReadOnlyList<MyLibraryLoanDto>>(new GetMyLibraryLoansQuery())).ShouldBeEmpty();
+
+        var off = await SetUpSchoolAsync("Library Mine Off", "library-mine-off.localhost", includeLibrary: false);
+        TestApp.UseTenant(off.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<MyLibraryLoanDto>>(new GetMyLibraryLoansQuery()));
     }
 
     [Test]

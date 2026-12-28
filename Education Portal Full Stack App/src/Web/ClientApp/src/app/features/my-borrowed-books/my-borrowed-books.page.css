@@ -1,0 +1,13 @@
+.my-books__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.my-books__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--mm-outline-variant);
+}

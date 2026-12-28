@@ -13,6 +13,7 @@ using EducationPortal.Application.Library.Queries.GetLibraryBook;
 using EducationPortal.Application.Library.Queries.GetLibraryBorrowers;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Application.Library.Queries.GetLibraryCatalog;
+using EducationPortal.Application.Library.Queries.GetMyLibraryLoans;
 using EducationPortal.Web.Filters;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,6 +26,7 @@ public class LibraryController(
     IRequestRules rules,
     GetLibraryCatalogQueryHandler getCatalog,
     GetLibraryBookQueryHandler getBook,
+    GetMyLibraryLoansQueryHandler getMyLoans,
     GetLibraryBorrowersQueryHandler getBorrowers,
     AddLibraryBookCommandHandler addBook,
     RemoveLibraryBookCommandHandler removeBook,
@@ -51,6 +53,16 @@ public class LibraryController(
         var query = new GetLibraryCatalogQuery { CampusId = campusId, Search = search, Category = category, CopyStatus = copyStatus, OverdueOnly = overdueOnly };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getCatalog.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("my-loans")]
+    [EndpointSummary("My borrowed books")]
+    [EndpointDescription("Returns the signed-in person's own loans, newest first. Needs the Library module.")]
+    public async Task<ActionResult<IReadOnlyList<MyLibraryLoanDto>>> GetMyLoans(CancellationToken cancellationToken)
+    {
+        var query = new GetMyLibraryLoansQuery();
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getMyLoans.Handle(query, cancellationToken));
     }
 
     [HttpGet("books/{id:guid}")]
