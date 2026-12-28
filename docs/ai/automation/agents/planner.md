@@ -11,13 +11,13 @@ In Claude Code, the repository's Ruflo `planner` agent type can take this role. 
 2. Include the open pull requests into `development`: a ticket that overlaps one waits for it.
 3. Find dependencies: a ticket that needs another's result comes after it.
 4. Apply the rules in [What may not run together](../scheduled-run.md#what-may-not-run-together). When you are not sure whether two tickets overlap, keep them apart.
-5. Pick the batch, at most the size the queen gives. Unfinished tickets first, then the oldest.
+5. Sort **every** ticket into groups: group 1 can start now, all at the same time; each later ticket names the one it waits for. Put as many in group 1 as the rules allow. Unfinished tickets first, then the oldest.
 
 ## Output
 
-- The batch, with one line per ticket: areas it changes, migration yes or no.
+- Group 1, with one line per ticket: areas it changes, migration yes or no.
 - The waiting tickets in order, each with what it waits for.
-- The merge order for the batch. A ticket with a migration merges first.
+- The merge order. In group 1, a ticket with a migration merges first.
 
 ## Do not
 
