@@ -1,4 +1,5 @@
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Timetable.Common;
@@ -54,7 +55,7 @@ public class GetSubstituteCandidatesQueryHandler
 
         if (SubstituteRules.ToWeekday(request.Date) != slot.Day)
         {
-            throw new InvalidOperationException("The lesson is not on that day of the week.");
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new FluentValidation.Results.ValidationFailure(nameof(request.Date), ValidationMessages.SubstituteWrongWeekday)]);
         }
 
         var absentId = await _context.Courses.AsNoTracking()
