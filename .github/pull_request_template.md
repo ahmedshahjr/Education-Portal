@@ -2,6 +2,12 @@
 
 <!-- What changes, and why. Link the issue or request. -->
 
+### Stack order ([AGENTS.md section 7, rule 10](../AGENTS.md))
+
+<!-- Required when the ticket has more than one open pull request. List the whole stack, base first, and mark this one. Write "Stack: single pull request" otherwise. Example: 1. #801 (base) → 2. #802 (this) → 3. #803 -->
+
+Stack: single pull request
+
 ## How it was tested
 
 <!-- Commands run (dotnet build, dotnet test, npm test) and their results. -->
