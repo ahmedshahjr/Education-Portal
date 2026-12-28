@@ -190,7 +190,7 @@
       @if (p.achievements.length) {
         <ul>
           @for (item of p.achievements; track item.id) {
-            <li>
+            <li class="mm-students__achievement">
               <strong>{{ item.title }}</strong>
               <span>{{ achievementLabel(item.category) }}</span>
               <span>{{ item.achievedOn | calendarDate }}</span>

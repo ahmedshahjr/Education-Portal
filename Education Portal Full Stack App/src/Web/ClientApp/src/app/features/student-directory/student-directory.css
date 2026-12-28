@@ -55,3 +55,9 @@
   display: flex;
   justify-content: flex-end;
 }
+
+.mm-students__achievement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-1, 4px) var(--mm-space-3, 12px);
+}
