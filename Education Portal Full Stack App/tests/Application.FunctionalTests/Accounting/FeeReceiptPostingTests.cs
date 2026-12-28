@@ -1,5 +1,7 @@
 using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
 using EducationPortal.Application.Accounting.Commands.PostFeeReceiptPostings;
+using EducationPortal.Application.Accounting.Commands.PostFeeReversalPostings;
+using EducationPortal.Application.Fees.Commands.ReverseFeeReceipt;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.FunctionalTests.Fees;
 using EducationPortal.Application.Fees.Commands.CollectFeePayment;
@@ -53,6 +55,33 @@ public class FeeReceiptPostingTests : TestBase
         var receivable = await AccountIdAsync(school.Id, "1201");
         entries.Single().Lines.Single(l => l.Debit > 0).LedgerAccountId.ShouldBe(cash);
         entries.Single().Lines.Single(l => l.Credit > 0).LedgerAccountId.ShouldBe(receivable);
+    }
+
+    [Test]
+    public async Task ShouldReverseTheLedgerEntryOfAReversedReceiptOnce()
+    {
+        var (school, campus) = await SetUpSchoolAsync("Receipt Reverse", "receipt-reverse.localhost");
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await AdmitAsync("Ali", "Khan", "+15555550803", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        var payment = await TestApp.SendAsync<CollectFeePaymentResult>(CollectFeePaymentTests.Payment(invoice.Id, 400m));
+        await TestApp.SendAsync<PostFeeReceiptPostingsResult>(new PostFeeReceiptPostingsCommand { Now = Now });
+        await TestApp.RunAsUserAsync(school.Id, "approver@receipt-reverse.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await TestApp.SendAsync(new ReverseFeeReceiptCommand { ReceiptId = payment.ReceiptId, Reason = "Wrong amount" });
+
+        var first = await TestApp.SendAsync<int>(new PostFeeReversalPostingsCommand { Now = Now });
+        var second = await TestApp.SendAsync<int>(new PostFeeReversalPostingsCommand { Now = Now });
+
+        first.ShouldBe(1);
+        second.ShouldBe(0);
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var entries = await context.JournalEntries.AsNoTracking().Include(e => e.Lines).Where(e => e.SchoolId == school.Id).OrderBy(e => e.Id).ToListAsync();
+        entries.Count.ShouldBe(2);
+        entries[0].Status.ShouldBe(JournalStatus.Reversed);
+        entries[1].ReversesId.ShouldBe(entries[0].Id);
+        entries[1].Lines.Single(l => l.Debit > 0).LedgerAccountId.ShouldBe(await AccountIdAsync(school.Id, "1201"));
     }
 
     [Test]
