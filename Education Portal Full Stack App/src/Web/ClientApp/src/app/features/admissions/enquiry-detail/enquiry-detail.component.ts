@@ -17,18 +17,23 @@ import {
   AssessmentStatus,
   AssignEnquiryOfficerCommand,
   CampusVisitDto,
+  ChangeEnquiryStatusCommand,
   EnquiryAssessmentDto,
   EnquiryFollowUpDto,
+  EnquiryOfficerDto,
+  EnquiryStatus,
   FollowUpKind,
   RecordEnquiryAssessmentResultCommand,
   RequestCampusVisitCommand,
   ScheduleEnquiryAssessmentCommand,
-  StaffProfileListItemDto,
 } from '../../../web-api-client';
 
 /** The limits the server checks on a follow-up note and an interviewer's remarks, repeated here (EnquiryFollowUp, EnquiryAssessment). */
 export const FOLLOW_UP_NOTE_MAX_LENGTH = 1000;
 export const ASSESSMENT_REMARKS_MAX_LENGTH = 1000;
+
+/** The open steps in the order the server allows (EnquiryStatus): an enquiry only moves forward. */
+const STEPS: readonly EnquiryStatus[] = [EnquiryStatus.New, EnquiryStatus.Contacted, EnquiryStatus.VisitScheduled, EnquiryStatus.Applied];
 
 /**
  * The detail of one admission enquiry (EDP-28): the follow-up timeline, the campus visits and the entrance assessments,
@@ -43,14 +48,21 @@ export const ASSESSMENT_REMARKS_MAX_LENGTH = 1000;
 })
 export class EnquiryDetailComponent implements OnInit {
   readonly enquiry = input.required<AdmissionEnquiryDto>();
-  /** The staff the officer picker offers, loaded by the page (EDP-28). */
-  readonly staff = input<readonly StaffProfileListItemDto[]>([]);
-  /** Tells the page the officer changed, so its list shows the new officer (EDP-28). */
-  readonly officerChanged = output<void>();
+  /** Tells the page the officer or status changed, so its list shows it (EDP-28). */
+  readonly changed = output<void>();
 
   private readonly client = inject(AdmissionsClient);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+
+  /** The staff of the enquiry's campus, which is who the server accepts as its officer. */
+  protected readonly officers = signal<readonly EnquiryOfficerDto[]>([]);
+
+  /** The steps the enquiry can still be moved to. None once it is enrolled or closed. */
+  protected readonly nextSteps = computed(() => {
+    const at = STEPS.indexOf(this.enquiry().status);
+    return at < 0 ? [] : STEPS.slice(at + 1);
+  });
 
   protected readonly followUps = signal<readonly EnquiryFollowUpDto[]>([]);
   protected readonly visits = signal<readonly CampusVisitDto[]>([]);
@@ -67,6 +79,8 @@ export class EnquiryDetailComponent implements OnInit {
   protected readonly followUpForm = this.fb.nonNullable.group({
     kind: [FollowUpKind.Call as FollowUpKind, Validators.required],
     note: ['', [Validators.required, Validators.maxLength(FOLLOW_UP_NOTE_MAX_LENGTH)]],
+    /** When to contact the family again. Optional. */
+    scheduledFor: [''],
   });
 
   protected readonly visitForm = this.fb.nonNullable.group({
@@ -106,8 +120,27 @@ export class EnquiryDetailComponent implements OnInit {
     const command = new AssignEnquiryOfficerCommand({ enquiryId, officerId: this.officerForm.getRawValue().officerId });
     this.send(this.client.assignOfficer(enquiryId, command), () => {
       this.toast.success($localize`:@@enquiryDetail.officerSaved:Officer saved`);
-      this.officerChanged.emit();
+      this.changed.emit();
     });
+  }
+
+  protected moveTo(status: EnquiryStatus): void {
+    const enquiryId = this.enquiry().id;
+    this.send(this.client.changeEnquiryStatus(enquiryId, new ChangeEnquiryStatusCommand({ enquiryId, status })), () => {
+      this.toast.success($localize`:@@enquiryDetail.statusSaved:Status saved`);
+      this.changed.emit();
+    });
+  }
+
+  protected stepLabel(status: EnquiryStatus): string {
+    switch (status) {
+      case EnquiryStatus.Contacted:
+        return $localize`:@@enquiryDetail.markContacted:Mark as contacted`;
+      case EnquiryStatus.VisitScheduled:
+        return $localize`:@@enquiryDetail.markVisitScheduled:Mark visit as scheduled`;
+      default:
+        return $localize`:@@enquiryDetail.markApplied:Mark as applied`;
+    }
   }
 
   protected addFollowUp(): void {
@@ -116,10 +149,16 @@ export class EnquiryDetailComponent implements OnInit {
       return;
     }
     const value = this.followUpForm.getRawValue();
-    const command = new AddEnquiryFollowUpCommand({ enquiryId: this.enquiry().id, kind: value.kind, note: value.note.trim() });
+    const command = new AddEnquiryFollowUpCommand({
+      enquiryId: this.enquiry().id,
+      kind: value.kind,
+      note: value.note.trim(),
+      scheduledFor: value.scheduledFor ? new Date(value.scheduledFor) : undefined,
+    });
     this.send(this.client.addFollowUp(this.enquiry().id, command), () => {
-      this.followUpForm.reset({ kind: FollowUpKind.Call, note: '' });
+      this.followUpForm.reset({ kind: FollowUpKind.Call, note: '', scheduledFor: '' });
       this.reloadFollowUps();
+      this.changed.emit();
     });
   }
 
@@ -193,6 +232,10 @@ export class EnquiryDetailComponent implements OnInit {
         this.assessments.set(data.assessments);
       },
       error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
+    });
+    this.client.getOfficers(this.enquiry().campusId).subscribe({
+      next: (list) => this.officers.set(list),
+      error: () => this.officers.set([]),
     });
   }
 

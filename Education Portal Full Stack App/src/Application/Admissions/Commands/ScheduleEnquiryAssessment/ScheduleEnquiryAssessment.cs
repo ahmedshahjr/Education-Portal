@@ -38,11 +38,13 @@ public class ScheduleEnquiryAssessmentCommandHandler
 {
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
+    private readonly TimeProvider _timeProvider;
 
-    public ScheduleEnquiryAssessmentCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess)
+    public ScheduleEnquiryAssessmentCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider timeProvider)
     {
         _context = context;
         _campusAccess = campusAccess;
+        _timeProvider = timeProvider;
     }
 
     public async Task<Guid> Handle(ScheduleEnquiryAssessmentCommand request, CancellationToken cancellationToken)
@@ -50,6 +52,7 @@ public class ScheduleEnquiryAssessmentCommandHandler
         var enquiryId = await _context.AdmissionEnquiries.ResolveIdAsync(request.EnquiryId, cancellationToken);
         var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Create, cancellationToken);
+        await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, cancellationToken);
 
         EnquiryRules.EnsureOpen(enquiry, nameof(request.EnquiryId));
 

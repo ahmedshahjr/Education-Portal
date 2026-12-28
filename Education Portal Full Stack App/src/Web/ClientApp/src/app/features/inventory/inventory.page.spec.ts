@@ -94,7 +94,13 @@ describe('InventoryPage (integration)', () => {
 
     page.retireForm.controls.unitId.setValue('unit-2');
     page.retire();
-    http.expectOne({ method: 'POST', url: '/api/Inventory/units/unit-2/retire' }).flush(null);
+    http.expectNone({ method: 'POST', url: '/api/Inventory/units/unit-2/retire' });
+
+    page.retireForm.controls.reason.setValue('Beyond repair');
+    page.retire();
+    const retired = http.expectOne({ method: 'POST', url: '/api/Inventory/units/unit-2/retire' });
+    expect(JSON.parse(String(retired.request.body))).toMatchObject({ reason: 'Beyond repair' });
+    retired.flush(null);
     http.expectOne(UNITS_URL).flush(json([{ ...laptop, id: 'unit-2', status: 'Retired' }]));
     http.expectOne(CUSTODY_URL).flush(json([]));
   });
