@@ -6,6 +6,7 @@ using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
 using EducationPortal.Application.Dashboard.Queries.GetDashboardKpis;
 using EducationPortal.Application.FunctionalTests.Attendance;
 using EducationPortal.Application.FunctionalTests.Fees;
+using EducationPortal.Application.FunctionalTests.StudentPortal;
 using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffAttendance;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -528,6 +529,38 @@ public class DashboardKpisTests : TestBase
         var hr = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.HrManager });
 
         hr.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.StaffAttendanceRateKey);
+    }
+
+    [Test]
+    public async Task ShouldShowNoSchoolWideKpisToAParentOrAStudentEvenWithEveryRight()
+    {
+        // EDP-115: a parent or a student sees their own children or record, never the school-wide counts or money totals, even
+        // when the account holds every right (the administrator role).
+        var school = await TestApp.AddSchoolAsync("Dashboard Self Service", "dashboard-self-service.localhost");
+        await TestApp.SubscribeAsync(school.Id, []);
+        var admin = await TestApp.RunAsUserAsync(school.Id, "admin@dashboard-self-service.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        var studentPublicId = await TestApp.SendAsync<Guid>(AdmissionFor("Ali"));
+        var parentPublicId = await TestApp.SendAsync<Guid>(new CreateUserDetailsCommand { FirstName = "Ahmed", LastName = "Khan", UserType = UserType.Parent });
+        var parentAccount = await StudentPortalFixtures.CreateStudentAccountAsync(school.Id, "dashboard-self-service.localhost", "parent", parentPublicId);
+        var studentAccount = await StudentPortalFixtures.CreateStudentAccountAsync(school.Id, "dashboard-self-service.localhost", "student", studentPublicId);
+
+        TestApp.RunAsExistingUser(school.Id, parentAccount, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        var asParent = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        asParent.Cards.ShouldBeEmpty();
+        asParent.MoneyCards.ShouldBeEmpty();
+
+        TestApp.RunAsExistingUser(school.Id, studentAccount, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        var asStudent = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        asStudent.Cards.ShouldBeEmpty();
+        asStudent.MoneyCards.ShouldBeEmpty();
+
+        TestApp.RunAsExistingUser(school.Id, admin, [Roles.Administrator]);
+        TestApp.UseTenant(school.Id);
+        var asAdmin = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery());
+        asAdmin.Cards.Select(c => c.Key).ShouldContain(GetDashboardKpisQueryHandler.ActiveStudentsKey);
     }
 
     private static CreateStudentAdmissionCommand AdmissionFor(string firstName) => new()

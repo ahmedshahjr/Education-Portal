@@ -4,7 +4,7 @@ This folder holds the instructions for the AI agents that take a ticket from gro
 
 ## How it runs
 
-A Claude scheduled task in this project runs every hour, on the Claude plan. It needs no API key and no runner machine. [scheduled-run.md](scheduled-run.md) is what each run follows: how the queen (the coordinating session) picks a batch of up to 3 tickets, keeps them apart, when it merges and when it stops for a person.
+A Claude scheduled task in this project runs every hour, on the Claude plan. It needs no API key and no runner machine. [scheduled-run.md](scheduled-run.md) is what each run follows: how the queen (the coordinating session) picks up every ticket in AI Grooming, keeps them apart, when it merges and when it stops for a person.
 
 ## The flow
 
