@@ -1,3 +1,4 @@
+using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
@@ -49,6 +50,8 @@ public class AssignEnquiryOfficerCommandHandler
         var enquiryId = await _context.AdmissionEnquiries.ResolveIdAsync(request.EnquiryId, cancellationToken);
         var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
+
+        EnquiryRules.EnsureOpen(enquiry, nameof(request.EnquiryId));
 
         var officerId = await _context.UserDetails.ResolveIdAsync(request.OfficerId, cancellationToken);
         var officer = await _context.UserDetails.FirstAsync(u => u.Id == officerId, cancellationToken);

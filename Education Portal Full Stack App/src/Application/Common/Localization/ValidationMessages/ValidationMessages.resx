@@ -1168,4 +1168,25 @@
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>Only an approved leave can be cancelled.</value>
   </data>
+  <data name="EnquiryFinished" xml:space="preserve">
+    <value>This enquiry is already enrolled or closed and cannot be changed.</value>
+  </data>
+  <data name="EnquiryStatusBackwards" xml:space="preserve">
+    <value>An enquiry can only move forward in its steps.</value>
+  </data>
+  <data name="EnquiryEnrolOnlyByApproval" xml:space="preserve">
+    <value>A child is enrolled only with Approve and enrol.</value>
+  </data>
+  <data name="AssessmentResultAlreadyRecorded" xml:space="preserve">
+    <value>A result is already recorded for this assessment.</value>
+  </data>
+  <data name="AssessmentScoreAboveMaximum" xml:space="preserve">
+    <value>The score cannot be more than {0}.</value>
+  </data>
+  <data name="CampusVisitInPast" xml:space="preserve">
+    <value>Choose a visit time in the future.</value>
+  </data>
+  <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
+    <value>Another admission was saved at the same time. Try again.</value>
+  </data>
 </root>
