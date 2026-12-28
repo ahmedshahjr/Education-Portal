@@ -56,6 +56,7 @@ describe('HouseholdsPage', () => {
       expect(text).toContain('HH-A');
       expect(text).toContain('Hina Khan');
       expect(text).toContain('+923001234567');
+      expect(text).toContain('View family');
     });
   });
 
