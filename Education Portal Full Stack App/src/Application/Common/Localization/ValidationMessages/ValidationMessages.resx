@@ -1180,6 +1180,15 @@
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>Only an approved leave can be cancelled.</value>
   </data>
+  <data name="BankFileMissingIban" xml:space="preserve">
+    <value>A staff member in this run has no bank account, so the bank file cannot be made.</value>
+  </data>
+  <data name="BankFileRunNotApproved" xml:space="preserve">
+    <value>The bank file is available only after the payroll run is approved.</value>
+  </data>
+  <data name="CampusCityNeedsState" xml:space="preserve">
+    <value>Choose a state before choosing a city.</value>
+  </data>
   <data name="EnquiryFinished" xml:space="preserve">
     <value>This enquiry is already enrolled or closed and cannot be changed.</value>
   </data>
