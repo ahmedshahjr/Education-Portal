@@ -1,3 +1,7 @@
+<ng-template #actionsCell let-row>
+  <button mat-stroked-button type="button" (click)="$event.stopPropagation(); open(row)" i18n="@@households.viewFamily">View family</button>
+</ng-template>
+
 <app-page-header i18n-title="@@households.title" title="Households"></app-page-header>
 
 <mat-card class="mm-card mm-elevated">
@@ -25,7 +29,7 @@
 
     <app-data-table
       [data]="rows()"
-      [columns]="columns"
+      [columns]="columns()"
       [searchable]="false"
       emptyTitle="No households yet"
       i18n-emptyTitle="@@households.empty"

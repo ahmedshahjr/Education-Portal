@@ -4201,6 +4201,24 @@
     "markSheets.openSheet": "فتح كشف درجات {$INTERPOLATION}",
     "fees.concession.notStarted": "لا يمكن إلغاء الخصم إلا بعد أول يوم من سريانه.",
     "staff.currentSalary": "الراتب الشهري الحالي: {$INTERPOLATION}",
-    "staff.currentSalaryNone": "لم يتم تحديد راتب شهري."
+    "staff.currentSalaryNone": "لم يتم تحديد راتب شهري.",
+    "households.viewFamily": "عرض الأسرة",
+    "households.colActions": "الإجراءات",
+    "myChildren.tabHostel": "السكن الداخلي",
+    "myChildren.hostelError": "تعذر تحميل بيانات السكن",
+    "myChildren.hostelRoom": "الغرفة {$INTERPOLATION}، {$INTERPOLATION_1}",
+    "myChildren.hostelNoBed": "لا يوجد سرير في السكن حالياً.",
+    "myChildren.outPassesLabel": "تصاريح الخروج",
+    "myChildren.outPassTimes": "المغادرة {$INTERPOLATION}، العودة المتوقعة {$INTERPOLATION_1}",
+    "myChildren.outPassAuthorized": "خارج السكن بتصريح",
+    "myChildren.outPassReturned": "عاد",
+    "myChildren.outPassRequested": "بانتظار المشرف",
+    "studentLogin.heading": "دخول بوابة الطالب",
+    "studentLogin.email": "البريد الإلكتروني",
+    "studentLogin.emailError": "أدخل عنوان بريد إلكتروني صالحًا.",
+    "studentLogin.password": "كلمة مرور لمرة واحدة",
+    "studentLogin.passwordError": "استخدم 15 حرفًا على الأقل.",
+    "studentLogin.create": "إنشاء حساب دخول",
+    "studentLogin.created": "تم إنشاء حساب الدخول. أعط الطالب البريد الإلكتروني وكلمة المرور لمرة واحدة."
   }
 }
