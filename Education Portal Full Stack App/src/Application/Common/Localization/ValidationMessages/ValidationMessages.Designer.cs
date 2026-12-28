@@ -247,6 +247,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This person already has a login..
+        /// </summary>
+        internal static string PersonAlreadyHasLogin {
+            get {
+                return ResourceManager.GetString("PersonAlreadyHasLogin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Another account already uses this email..
         /// </summary>
         internal static string EmailTaken {

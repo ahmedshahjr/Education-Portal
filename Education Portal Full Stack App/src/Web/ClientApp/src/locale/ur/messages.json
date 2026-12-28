@@ -4183,6 +4183,13 @@
     "markSheets.colTeacher": "استاد",
     "markSheets.colSubmittedBy": "بھیجنے والا",
     "markSheets.administrator": "ایڈمنسٹریٹر",
-    "markSheets.openSheet": "{$INTERPOLATION} کی مارک شیٹ کھولیں"
+    "markSheets.openSheet": "{$INTERPOLATION} کی مارک شیٹ کھولیں",
+    "studentLogin.heading": "طالب علم پورٹل لاگ ان",
+    "studentLogin.email": "ای میل",
+    "studentLogin.emailError": "درست ای میل پتہ درج کریں۔",
+    "studentLogin.password": "ایک بار کا پاس ورڈ",
+    "studentLogin.passwordError": "کم از کم 15 حروف استعمال کریں۔",
+    "studentLogin.create": "لاگ ان بنائیں",
+    "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔"
   }
 }

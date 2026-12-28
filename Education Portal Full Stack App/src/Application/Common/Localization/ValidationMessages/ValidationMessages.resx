@@ -297,6 +297,9 @@
   <data name="SchoolMasterNotDeletable" xml:space="preserve">
     <value>The master tenant cannot be deleted.</value>
   </data>
+  <data name="PersonAlreadyHasLogin" xml:space="preserve">
+    <value>This person already has a login.</value>
+  </data>
   <data name="EmailTaken" xml:space="preserve">
     <value>Another account already uses this email.</value>
   </data>

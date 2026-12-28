@@ -297,6 +297,9 @@
   <data name="SchoolMasterNotDeletable" xml:space="preserve">
     <value>ماسٹر ٹیننٹ حذف نہیں ہو سکتا۔</value>
   </data>
+  <data name="PersonAlreadyHasLogin" xml:space="preserve">
+    <value>اس شخص کا لاگ ان پہلے سے موجود ہے۔</value>
+  </data>
   <data name="EmailTaken" xml:space="preserve">
     <value>یہ ای میل پہلے ہی کوئی دوسرا اکاؤنٹ استعمال کر رہا ہے۔</value>
   </data>

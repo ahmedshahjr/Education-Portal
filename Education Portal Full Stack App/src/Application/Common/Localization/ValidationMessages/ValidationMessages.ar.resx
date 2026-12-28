@@ -297,6 +297,9 @@
   <data name="SchoolMasterNotDeletable" xml:space="preserve">
     <value>لا يمكن حذف المستأجر الرئيسي.</value>
   </data>
+  <data name="PersonAlreadyHasLogin" xml:space="preserve">
+    <value>لدى هذا الشخص حساب دخول بالفعل.</value>
+  </data>
   <data name="EmailTaken" xml:space="preserve">
     <value>يستخدم حساب آخر هذا البريد الإلكتروني بالفعل.</value>
   </data>
