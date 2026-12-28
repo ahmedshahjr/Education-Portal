@@ -72,6 +72,22 @@ describe('StaffAttendancePage (integration)', () => {
     http.verify();
   });
 
+  it('shows the employee code and the check-in and check-out times, or blanks when none were recorded', async () => {
+    const timed = { ...mark, id: 'mark-2', employeeCode: 'EMP-0007', checkIn: '08:05:00', checkOut: '14:30:00' };
+    const untimed = { ...mark, id: 'mark-3', staffName: 'Sara Ali', employeeCode: 'EMP-0008' };
+    const { fixture, http } = await render(['View'], [timed, untimed]);
+
+    const rows = Array.from<HTMLTableRowElement>(fixture.nativeElement.querySelectorAll('tbody tr'));
+    const cells = rows.map((row) => Array.from(row.querySelectorAll('td'), (cell) => cell.textContent?.trim()));
+    const withCode = cells.find((row) => row.includes('EMP-0007'));
+    const without = cells.find((row) => row.includes('EMP-0008'));
+    expect(withCode).toContain('08:05');
+    expect(withCode).toContain('14:30');
+    expect(withCode).not.toContain('08:05:00');
+    expect(without?.filter((value) => value === '').length).toBeGreaterThanOrEqual(2);
+    http.verify();
+  });
+
   it('hides the record form from a user without the Create right', async () => {
     const { fixture, http } = await render(['View']);
 

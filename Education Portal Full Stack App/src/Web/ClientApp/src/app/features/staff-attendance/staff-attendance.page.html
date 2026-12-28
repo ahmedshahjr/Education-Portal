@@ -174,8 +174,11 @@
       <tr>
         <th i18n="@@staffAttendance.col.date">Date</th>
         <th i18n="@@staffAttendance.col.staff">Staff member</th>
+        <th i18n="@@staffAttendance.col.code">Employee code</th>
         <th i18n="@@staffAttendance.col.status">Status</th>
         <th i18n="@@staffAttendance.col.remarks">Remarks</th>
+        <th i18n="@@staffAttendance.col.checkIn">Check-in</th>
+        <th i18n="@@staffAttendance.col.checkOut">Check-out</th>
         <th i18n="@@staffAttendance.col.track">Track</th>
         <th i18n="@@staffAttendance.col.department">Department</th>
         <th i18n="@@staffAttendance.col.campus">Campus</th>
@@ -188,8 +191,11 @@
         <tr>
           <td>{{ row.date | calendarDate }}</td>
           <td>{{ row.staffName }}</td>
+          <td>{{ row.employeeCode }}</td>
           <td>{{ statusLabel(row.status) }}</td>
           <td>{{ row.remarks }}</td>
+          <td>{{ clockLabel(row.checkIn) }}</td>
+          <td>{{ clockLabel(row.checkOut) }}</td>
           <td>{{ trackLabel(row.track) }}</td>
           <td>{{ departmentLabel(row.department) }}</td>
           <td>{{ row.campusName }}</td>
