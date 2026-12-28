@@ -79,6 +79,20 @@ describe('StaffClearancesPage (integration)', () => {
     http.verify();
   });
 
+  it('marks the expiry field itself when a verified clearance has no expiry date after today', async () => {
+    const { fixture, http } = await render(['View', 'Edit', 'Approve']);
+    const page = fixture.componentInstance;
+    page['select'](page['clearances']()[0]);
+    page['update'].controls.expiry.setValue('');
+
+    page['update'].controls.status.setValue('Verified' as never);
+    expect(page['update'].controls.expiry.hasError('expiryRequired')).toBe(true);
+
+    page['update'].controls.expiry.setValue('2999-01-01');
+    expect(page['update'].controls.expiry.hasError('expiryRequired')).toBe(false);
+    http.verify();
+  });
+
   it('does not offer Verified to a user without the Approve right', async () => {
     const { fixture, http } = await render(['View', 'Edit']);
     fixture.componentInstance['select'](fixture.componentInstance['clearances']()[0]);

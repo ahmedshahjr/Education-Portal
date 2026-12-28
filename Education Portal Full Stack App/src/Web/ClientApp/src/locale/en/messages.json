@@ -4217,6 +4217,8 @@
     "admission.doc.saudiNationalId": "National ID (Saudi Arabia)",
     "admission.doc.saudiIqama": "Iqama (Saudi Arabia)",
     "admission.doc.emiratesId": "Emirates ID (UAE)",
-    "admission.doc.uaeIqama": "Iqama (UAE)"
+    "admission.doc.uaeIqama": "Iqama (UAE)",
+    "staff.currentSalary": "Current monthly salary: {$INTERPOLATION}",
+    "staff.currentSalaryNone": "No monthly salary is set."
   }
 }

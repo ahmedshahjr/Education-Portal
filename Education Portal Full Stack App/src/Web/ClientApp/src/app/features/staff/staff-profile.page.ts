@@ -13,6 +13,7 @@ import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { departmentOf, exitDepartmentLabel, exitStatusLabel } from '../exit-clearances/exit-clearances.logic';
+import { classLevelLabel } from '../school-page/school-page.labels';
 import { ToastService } from '../../shared/services/toast.service';
 import {
   AccessRight,
@@ -33,8 +34,10 @@ import {
   SalaryChangeStatus,
   ShiftRoster,
   StaffProfileDto,
+  ClassLevel,
   StaffProfilesClient,
   StaffTrack,
+  TeachingSubject,
 } from '../../web-api-client';
 import {
   contractLabel,
@@ -45,6 +48,7 @@ import {
   regionalStaffIdValidator,
   salaryStatusLabel,
   shiftLabel,
+  subjectLabel,
   STAFF_SALARY_MAX,
   allowanceValidator,
   trackLabel,
@@ -106,6 +110,14 @@ export class StaffProfilePage implements OnInit {
   protected readonly allowanceControl = new FormControl<number | null>(null, [Validators.required, allowanceValidator()]);
   protected readonly allowanceMax = STAFF_SALARY_MAX;
   protected readonly canViewCompensation = () => this.rights.can(ModuleCode.HrPayroll, AccessRight.View);
+
+  protected subjectsText(subjects: readonly TeachingSubject[] | null | undefined): string {
+    return (subjects ?? []).map((subject) => subjectLabel(subject)).join(', ');
+  }
+
+  protected gradeLevelsText(levels: readonly ClassLevel[] | null | undefined): string {
+    return (levels ?? []).map((level) => classLevelLabel(level)).join(', ');
+  }
   protected readonly teachingTabLabel = $localize`:@@staff.tabTeaching:Teaching profile`;
   protected readonly nonTeachingTabLabel = $localize`:@@staff.tabNonTeaching:Non-teaching profile`;
   protected readonly regionalStaffIdControl = new FormControl<string>('', { nonNullable: true, validators: [regionalStaffIdValidator()] });

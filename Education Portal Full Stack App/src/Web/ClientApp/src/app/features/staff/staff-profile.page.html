@@ -39,6 +39,12 @@
 
               <dt i18n="@@staff.substitute">Can cover for absent colleagues</dt>
               <dd>{{ p.substituteEligible ? 'Yes' : 'No' }}</dd>
+
+              <dt i18n="@@staff.subjects">Subject specialisations</dt>
+              <dd>{{ subjectsText(p.subjectSpecialisations) }}</dd>
+
+              <dt i18n="@@staff.gradeLevels">Eligible grade levels</dt>
+              <dd>{{ gradeLevelsText(p.eligibleGradeLevels) }}</dd>
             } @else {
               <dt i18n="@@staff.department">Department</dt>
               <dd>{{ department(p.department) }}</dd>
@@ -58,6 +64,12 @@
       <mat-tab i18n-label="@@staff.tabCompensation" label="Compensation and bank">
         <mat-card class="mm-card mm-elevated">
           <mat-card-content>
+            @if (p.monthlySalary != null) {
+              <p i18n="@@staff.currentSalary">Current monthly salary: {{ p.monthlySalary | number: '1.2-2' }}</p>
+            } @else {
+              <p i18n="@@staff.currentSalaryNone">No monthly salary is set.</p>
+            }
+
             <h2 class="mm-staff__section" i18n="@@staff.salaryHeading">Salary changes</h2>
 
             @if (salaryError(); as message) {

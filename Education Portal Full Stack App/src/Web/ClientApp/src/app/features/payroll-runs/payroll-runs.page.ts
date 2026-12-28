@@ -226,7 +226,8 @@ export class PayrollRunsPage {
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.prepareForm.patchValue({ billingMonth: null });
+          // reset (not patchValue) clears the touched state, so the month is not shown as missing after success
+          this.prepareForm.reset({ campusId: value.campusId, billingMonth: null });
           this.toast.success($localize`:@@payrollRuns.prepared:The payroll run is prepared. A second person must approve it.`);
           this.selectCampus(value.campusId);
         },
