@@ -1,0 +1,104 @@
+<mat-card>
+  <mat-card-content>
+    <h2 class="my-self__heading" i18n="@@mySelfService.attendance.heading">My attendance, last 30 days</h2>
+    @if (attendanceError(); as message) {
+      <p class="my-self__error" role="alert">{{ message }}</p>
+    } @else if (attendance(); as rows) {
+      @if (rows.length === 0) {
+        <p i18n="@@mySelfService.attendance.empty">No attendance is recorded for you in the last 30 days.</p>
+      } @else {
+        <table aria-describedby="my-attendance-caption">
+          <caption id="my-attendance-caption" class="my-self__caption" i18n="@@mySelfService.attendance.caption">Your attendance day by day, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@mySelfService.attendance.col.date">Date</th>
+              <th scope="col" i18n="@@mySelfService.attendance.col.status">Status</th>
+              <th scope="col" i18n="@@mySelfService.attendance.col.remarks">Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (day of rows; track day.date) {
+              <tr>
+                <td>{{ day.date | calendarDate }}</td>
+                <td>{{ attendanceLabel(day.status) }}</td>
+                <td>{{ day.remarks ?? '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    } @else {
+      <app-loading-state />
+    }
+
+    <h2 class="my-self__heading" i18n="@@mySelfService.leave.heading">My leave history</h2>
+    @if (leaveError(); as message) {
+      <p class="my-self__error" role="alert">{{ message }}</p>
+    } @else if (leave(); as rows) {
+      @if (rows.length === 0) {
+        <p i18n="@@mySelfService.leave.empty">You have no leave applications.</p>
+      } @else {
+        <table aria-describedby="my-leave-caption">
+          <caption id="my-leave-caption" class="my-self__caption" i18n="@@mySelfService.leave.caption">Your leave applications, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@mySelfService.leave.col.type">Leave type</th>
+              <th scope="col" i18n="@@mySelfService.leave.col.from">From</th>
+              <th scope="col" i18n="@@mySelfService.leave.col.to">To</th>
+              <th scope="col" i18n="@@mySelfService.leave.col.days">Days</th>
+              <th scope="col" i18n="@@mySelfService.leave.col.status">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (leaveRow of rows; track leaveRow.id) {
+              <tr>
+                <td>{{ typeLabel(leaveRow.type) }}</td>
+                <td>{{ leaveRow.startDate | calendarDate }}</td>
+                <td>{{ leaveRow.endDate | calendarDate }}</td>
+                <td>{{ leaveRow.billableDays }}</td>
+                <td>{{ leaveStatusLabel(leaveRow.status) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    } @else {
+      <app-loading-state />
+    }
+
+    <h2 class="my-self__heading" i18n="@@mySelfService.request.heading">Request leave</h2>
+    <form class="my-self__request" aria-labelledby="my-request-heading" (submit)="$event.preventDefault(); submitRequest()">
+      <div class="my-self__field">
+        <label for="my-request-type" i18n="@@mySelfService.request.type">Leave type</label>
+        <select id="my-request-type" [value]="requestType()" (change)="requestType.set($any($event.target).value)">
+          @for (type of requestTypes; track type) {
+            <option [value]="type">{{ typeLabel(type) }}</option>
+          }
+        </select>
+      </div>
+      <div class="my-self__field">
+        <label for="my-request-start" i18n="@@mySelfService.request.start">From</label>
+        <input id="my-request-start" type="date" [value]="requestStart()" (input)="requestStart.set($any($event.target).value)" />
+      </div>
+      <div class="my-self__field">
+        <label for="my-request-end" i18n="@@mySelfService.request.end">To</label>
+        <input id="my-request-end" type="date" [value]="requestEnd()" (input)="requestEnd.set($any($event.target).value)" />
+      </div>
+      <div class="my-self__field my-self__field--wide">
+        <label for="my-request-reason" i18n="@@mySelfService.request.reason">Reason</label>
+        <textarea id="my-request-reason" rows="2" maxlength="500" [value]="requestReason()" (input)="requestReason.set($any($event.target).value)"></textarea>
+      </div>
+      @if (requestError(); as message) {
+        <p class="my-self__error" role="alert">{{ message }}</p>
+      }
+      @if (requestSent()) {
+        <p class="my-self__sent" role="status" i18n="@@mySelfService.request.sent">Your leave request was sent to the HR office.</p>
+      }
+      <button mat-flat-button type="submit" [disabled]="requestBusy()" i18n="@@mySelfService.request.submit">Send request</button>
+    </form>
+
+    <p class="my-self__payslips">
+      <a mat-stroked-button routerLink="/my-payslips" i18n="@@mySelfService.payslips">View my payslips</a>
+    </p>
+  </mat-card-content>
+</mat-card>

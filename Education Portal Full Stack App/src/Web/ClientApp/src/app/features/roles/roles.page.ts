@@ -59,6 +59,7 @@ export class RolesPage {
     canDelete: $localize`:@@roles.right.delete:Delete`,
     canApprove: $localize`:@@roles.right.approve:Approve`,
     canExport: $localize`:@@roles.right.export:Export`,
+    canUnmask: $localize`:@@roles.right.unmask:Unmask`,
   };
 
   protected readonly rights: readonly { key: Right; label: string }[] = RIGHT_KEYS.map((key) => ({ key, label: this.rightLabels[key] }));

@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -315,7 +315,7 @@ public class CampusDetailsTests : TestBase
 
     private static async Task<Guid> AddPersonInSchoolAsync(int schoolId, string firstName, string? middleName, string lastName, UserType userType)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var person = UserDetails.Create(schoolId, firstName, middleName, lastName, userType, null);
         context.UserDetails.Add(person);
@@ -325,7 +325,7 @@ public class CampusDetailsTests : TestBase
 
     private static async Task<State> AddStateAsync(int countryId, string name)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var state = State.CreateCustom(countryId, name, null, StateType.Province);
         context.States.Add(state);
@@ -335,7 +335,7 @@ public class CampusDetailsTests : TestBase
 
     private static async Task<City> AddCityAsync(int stateId, string name)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var city = City.CreateCustom(stateId, name, null, null, null);
         context.Cities.Add(city);

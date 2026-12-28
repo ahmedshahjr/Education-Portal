@@ -1,0 +1,33 @@
+<app-page-header i18n-title="@@households.title" title="Households"></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    @if (loadError(); as message) {
+      <p class="mm-households__error" role="alert">{{ message }}</p>
+    }
+
+    <mat-checkbox
+      class="mm-households__filter"
+      [checked]="multiSiblingsOnly()"
+      (change)="toggleMultiSiblings($event.checked)"
+      i18n="@@households.multiSiblings">Only families with two or more students</mat-checkbox>
+
+    <app-search-input
+      [value]="search()"
+      (valueChange)="onSearch($event)"
+      [placeholder]="searchPlaceholder"
+      [ariaLabel]="searchPlaceholder"
+    />
+
+    <app-data-table
+      [data]="rows()"
+      [columns]="columns"
+      [searchable]="false"
+      emptyTitle="No households yet"
+      i18n-emptyTitle="@@households.empty"
+      emptyDescription="Households appear here when a student is placed in one."
+      i18n-emptyDescription="@@households.emptyDescription"
+      (rowClick)="open($event)"
+    />
+  </mat-card-content>
+</mat-card>

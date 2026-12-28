@@ -1,0 +1,149 @@
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Sync conflicts could not be loaded"
+    i18n-title="@@syncConflicts.loadError"
+    [description]="message"
+    actionLabel="Try again"
+    i18n-actionLabel="@@common.tryAgain"
+    (action)="load()"
+  />
+} @else {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h1 class="sync-conflicts__heading" i18n="@@syncConflicts.heading">Sync status and conflicts</h1>
+
+      <mat-form-field appearance="outline" class="sync-conflicts__campus">
+        <mat-label i18n="@@syncConflicts.campus">Campus</mat-label>
+        <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @if (campusId() === null) {
+        <app-empty-state
+          icon="refresh-cw"
+          title="Choose a campus"
+          i18n-title="@@syncConflicts.chooseCampus"
+          description="Sync status and conflicts are kept per campus. Choose one to see its inbox."
+          i18n-description="@@syncConflicts.chooseCampusDescription"
+        />
+      } @else {
+        <p class="sync-conflicts__note" i18n="@@syncConflicts.statusNote">
+          The server does not report the campus connection, the last sync time or the number of pending records yet, so they are not shown here.
+        </p>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  @if (campusId() !== null) {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <h2 class="sync-conflicts__heading" i18n="@@syncConflicts.batchesHeading">Sync batches</h2>
+        <p i18n="@@syncConflicts.batchesUnavailable">The server does not list the sync batches of a campus yet.</p>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <h2 class="sync-conflicts__heading" i18n="@@syncConflicts.inboxHeading">Conflict inbox</h2>
+
+        <mat-form-field appearance="outline" class="sync-conflicts__filter">
+          <mat-label i18n="@@syncConflicts.statusFilter">Status</mat-label>
+          <mat-select [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+            <mat-option value="open" i18n="@@syncConflicts.statusOpen">Open</mat-option>
+            <mat-option value="resolved" i18n="@@syncConflicts.statusResolved">Resolved</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <app-data-table
+          [data]="rows()"
+          [columns]="columns()"
+          [loading]="conflicts() === null"
+          searchPlaceholder="Search conflicts..."
+          i18n-searchPlaceholder="@@syncConflicts.searchConflicts"
+          emptyTitle="No conflicts"
+          i18n-emptyTitle="@@syncConflicts.noConflicts"
+          emptyDescription="No conflict has this status on the campus."
+          i18n-emptyDescription="@@syncConflicts.noConflictsDescription"
+        />
+      </mat-card-content>
+    </mat-card>
+
+    @if (selected(); as conflict) {
+      <mat-card class="mm-card mm-elevated">
+        <mat-card-content>
+          <h2 class="sync-conflicts__heading" i18n="@@syncConflicts.detailHeading">Conflict detail</h2>
+
+          <dl class="sync-conflicts__details">
+            <dt i18n="@@syncConflicts.detailInvoice">Invoice</dt>
+            <dd>{{ conflict.invoiceNumber }}</dd>
+
+            <dt i18n="@@syncConflicts.detailCampusReceipt">Campus receipt</dt>
+            <dd>{{ conflict.receiptNumber }}</dd>
+
+            <dt i18n="@@syncConflicts.detailCredit">Credited to 2150 Advance fee credit</dt>
+            <dd>{{ conflict.excessAmount | number: '1.2-2' }}</dd>
+
+            <dt i18n="@@syncConflicts.detailDetected">Detected</dt>
+            <dd>{{ conflict.detectedAt | localDate: 'dateTime' }}</dd>
+
+            <dt i18n="@@syncConflicts.detailResolution">Resolution</dt>
+            <dd>{{ resolutionText(resolutionOf(conflict)) }}</dd>
+          </dl>
+
+          <p class="sync-conflicts__note" i18n="@@syncConflicts.onlineReceiptMissing">
+            The online receipt is not part of the conflict record yet, so only the campus receipt number is shown.
+          </p>
+
+          @if (!isResolvedConflict(conflict)) {
+            @if (canResolve()) {
+              <form class="sync-conflicts__form" [formGroup]="resolveForm" (ngSubmit)="submitResolution()" novalidate>
+                <mat-form-field appearance="outline">
+                  <mat-label i18n="@@syncConflicts.resolutionLabel">Resolution</mat-label>
+                  <mat-select formControlName="resolution">
+                    @for (option of resolutions; track option) {
+                      <mat-option [value]="option">{{ resolutionText(option) }}</mat-option>
+                    }
+                  </mat-select>
+                  @if (resolveForm.controls.resolution.hasError('required')) {
+                    <mat-error i18n="@@syncConflicts.resolutionRequired">Choose a resolution.</mat-error>
+                  }
+                </mat-form-field>
+
+                <mat-form-field appearance="outline">
+                  <mat-label i18n="@@syncConflicts.noteLabel">Resolution note (required)</mat-label>
+                  <textarea matInput formControlName="note" rows="3" [attr.maxlength]="maxNote"></textarea>
+                  @if (resolveForm.controls.note.hasError('required')) {
+                    <mat-error i18n="@@syncConflicts.noteRequired">Write a note for this resolution.</mat-error>
+                  }
+                  @if (resolveForm.controls.note.hasError('maxlength')) {
+                    <mat-error i18n="@@syncConflicts.noteTooLong">The note is longer than 500 characters.</mat-error>
+                  }
+                </mat-form-field>
+
+                <div class="sync-conflicts__actions">
+                  <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@syncConflicts.resolve">Resolve conflict</button>
+                </div>
+              </form>
+            } @else {
+              <p i18n="@@syncConflicts.approveRequired">You need the Approve right in Offline sync on this campus to resolve a conflict.</p>
+            }
+          }
+
+          @for (message of errors(); track message) {
+            <p class="sync-conflicts__error" role="alert">{{ message }}</p>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  }
+
+  <ng-template #detectedCell let-row>{{ row.detectedAt | localDate: 'dateTime' }}</ng-template>
+  <ng-template #excessCell let-row>{{ row.excessAmount | number: '1.2-2' }}</ng-template>
+  <ng-template #detailsCell let-row>
+    <button mat-button type="button" (click)="select(row)" i18n="@@syncConflicts.open">Open</button>
+  </ng-template>
+}

@@ -92,7 +92,10 @@ describe('BrandingService', () => {
     for (const colour of ['#000000', '#ffffff', '#ff0000', '#00a1ff', '#777777', '#ffae1f']) {
       service.apply(branding('#763ebd', colour));
       const text = style.getPropertyValue('--mm-sidebar-text');
+      const activeText = style.getPropertyValue('--mm-sidebar-active-text');
       expect(contrastRatio(colour, text)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(colour, activeText)).toBeGreaterThanOrEqual(4.5);
+      expect(style.getPropertyValue('--mm-sidebar-active-bg')).not.toBe('');
     }
   });
 

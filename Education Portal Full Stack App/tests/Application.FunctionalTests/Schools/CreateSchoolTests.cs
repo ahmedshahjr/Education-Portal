@@ -34,7 +34,7 @@ public class CreateSchoolTests : TestBase
         _country = await TestApp.AddCountryAsync("PK", "Pakistan", ["en", "ur"], "ur", "Asia/Karachi", "PKR");
 
         // The Full plan's monthly price in the country's price book: the registration's trial is priced from it.
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var plan = Plan.Create(PricingCatalog.Full, "Full", "");
         context.Plans.Add(plan);

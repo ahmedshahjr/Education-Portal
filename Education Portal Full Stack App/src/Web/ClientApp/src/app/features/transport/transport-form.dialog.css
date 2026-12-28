@@ -1,0 +1,6 @@
+.transport-form__content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: min(28rem, 90vw);
+}

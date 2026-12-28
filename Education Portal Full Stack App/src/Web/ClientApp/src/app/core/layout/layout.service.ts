@@ -5,11 +5,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { APP_LOCALE } from '../i18n/app-locale';
 import {
   CardSurfaceStyle,
+  ContainerWidth,
   LayoutDirection,
   LayoutPreferences,
   SidebarMode,
   ThemeMode,
 } from '../../shared/models/theme.models';
+
+/** Set on <html> for one frame while the colour theme changes; styles turn transitions off for it. */
+export const THEME_SWITCHING_CLASS = 'mm-theme-switching';
 
 /** Also read by assets/theme-init.js, which applies the saved mode before the first paint. */
 export const LAYOUT_STORAGE_KEY = 'education_portal_layout_prefs_v1';
@@ -18,6 +22,7 @@ const DEFAULT_PREFERENCES: LayoutPreferences = {
   themeMode: 'light',
   sidebarMode: 'full',
   cardStyle: 'shadow',
+  containerWidth: 'full',
 };
 
 /**
@@ -42,6 +47,7 @@ export class LayoutService {
   readonly themeMode = computed(() => this.preferences().themeMode);
   readonly sidebarMode = computed(() => this.preferences().sidebarMode);
   readonly cardStyle = computed(() => this.preferences().cardStyle);
+  readonly containerWidth = computed(() => this.preferences().containerWidth);
   readonly direction: LayoutDirection = this.locale.isRightToLeft ? 'rtl' : 'ltr';
   readonly isDark = computed(() => this.themeMode() === 'dark');
 
@@ -109,6 +115,10 @@ export class LayoutService {
     this.preferences.update((prev) => ({ ...prev, cardStyle }));
   }
 
+  setContainerWidth(containerWidth: ContainerWidth): void {
+    this.preferences.update((prev) => ({ ...prev, containerWidth }));
+  }
+
   closeMobileDrawer(): void {
     this.mobileDrawerOpen.set(false);
   }
@@ -123,20 +133,40 @@ export class LayoutService {
 
   private applyDocumentTheme(prefs: LayoutPreferences): void {
     const html = this.document.documentElement;
-    html.classList.toggle('dark-theme', prefs.themeMode === 'dark');
+    const nextDark = prefs.themeMode === 'dark';
+    if (html.classList.contains('dark-theme') !== nextDark) {
+      this.swapThemeWithoutTransition(html, () => html.classList.toggle('dark-theme', nextDark));
+    }
     html.classList.toggle('card-bordered', prefs.cardStyle === 'border');
+  }
+
+  /**
+   * Flips the colour theme in one frame. Without this, every element transitions its colours over 200 ms from the old
+   * theme to the new one, so the page looks desynced during the switch. The no-transition class is removed in
+   * `finally`, so a failure can never leave transitions disabled.
+   */
+  private swapThemeWithoutTransition(html: HTMLElement, change: () => void): void {
+    html.classList.add(THEME_SWITCHING_CLASS);
+    try {
+      change();
+      // Force a style recalculation while transitions are off, so the new colours are applied at once.
+      void html.offsetHeight;
+    } finally {
+      html.classList.remove(THEME_SWITCHING_CLASS);
+    }
   }
 
   private loadPreferences(): LayoutPreferences {
     try {
       const raw = globalThis.localStorage?.getItem(LAYOUT_STORAGE_KEY);
       if (!raw) return DEFAULT_PREFERENCES;
-      const { themeMode, sidebarMode, cardStyle } = JSON.parse(raw) as Partial<LayoutPreferences>;
+      const { themeMode, sidebarMode, cardStyle, containerWidth } = JSON.parse(raw) as Partial<LayoutPreferences>;
       // Only the known fields are kept; an older version also stored the direction, which now follows the language.
       return {
         themeMode: themeMode ?? DEFAULT_PREFERENCES.themeMode,
         sidebarMode: sidebarMode ?? DEFAULT_PREFERENCES.sidebarMode,
         cardStyle: cardStyle ?? DEFAULT_PREFERENCES.cardStyle,
+        containerWidth: containerWidth ?? DEFAULT_PREFERENCES.containerWidth,
       };
     } catch {
       // Storage can be unavailable (private mode) or hold an old value; the defaults then apply.

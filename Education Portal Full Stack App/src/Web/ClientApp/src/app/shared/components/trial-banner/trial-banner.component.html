@@ -1,0 +1,9 @@
+@if (daysLeft() !== null) {
+  <div class="mm-trial-banner" role="status">
+    @if (daysLeft() === 0) {
+      <span i18n="@@trial.endsToday">The free trial ends today.</span>
+    } @else {
+      <span i18n="@@trial.active">Trial period active: {{ daysLeft() }} days remaining.</span>
+    }
+  </div>
+}

@@ -1,0 +1,38 @@
+    .mm-breadcrumbs__list {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: var(--mm-text-xs);
+    }
+
+    .mm-breadcrumbs__item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mm-breadcrumbs__link {
+      color: var(--mm-text-muted);
+      font-weight: 500;
+      transition: color var(--mm-duration) var(--mm-ease);
+
+      &:hover {
+        color: var(--mm-primary);
+      }
+    }
+
+    .mm-breadcrumbs__current {
+      color: var(--mm-primary);
+      font-weight: 600;
+      background-color: var(--mm-light-primary);
+      padding: 2px 10px;
+      border-radius: var(--mm-radius-pill);
+    }
+
+    :host ::ng-deep .mm-breadcrumbs__sep {
+      color: var(--mm-text-muted);
+    }

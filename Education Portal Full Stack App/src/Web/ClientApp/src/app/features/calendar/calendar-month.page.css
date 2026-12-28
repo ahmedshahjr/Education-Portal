@@ -33,7 +33,7 @@
 }
 
 .mm-calendar__status {
-  color: var(--mm-error, #b3261e);
+  color: var(--mm-error);
 }
 
 .mm-calendar__grid {
@@ -97,15 +97,15 @@
 }
 
 .mm-calendar__item--holiday {
-  background: color-mix(in srgb, var(--mm-success, #2e7d32) 18%, transparent);
+  background: color-mix(in srgb, var(--mm-success) 18%, transparent);
 }
 
 .mm-calendar__item--event {
-  background: color-mix(in srgb, var(--mm-primary, #00a1ff) 18%, transparent);
+  background: color-mix(in srgb, var(--mm-primary) 18%, transparent);
 }
 
 .mm-calendar__item--school {
-  background: color-mix(in srgb, var(--mm-warning, #b26a00) 18%, transparent);
+  background: color-mix(in srgb, var(--mm-warning) 18%, transparent);
 }
 
 .mm-calendar__more {

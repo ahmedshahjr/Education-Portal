@@ -42,4 +42,33 @@ public class ParentStudent : BaseAuditableEntity, ITenantOwned
     public int ParentUserDetailsId { get; private set; }
 
     public int StudentUserDetailsId { get; private set; }
+
+    /// <summary>The guardian has legal custody of the student (EDP-31). Required for at least one guardian of every active student.</summary>
+    public bool HasLegalCustody { get; private set; }
+
+    /// <summary>The guardian may collect the student from campus.</summary>
+    public bool CanCollectStudent { get; private set; }
+
+    /// <summary>The guardian receives academic notices about the student.</summary>
+    public bool ReceivesAcademicNotices { get; private set; }
+
+    /// <summary>The guardian receives financial notices. Required for at least one guardian of every active student.</summary>
+    public bool ReceivesFinancialNotices { get; private set; }
+
+    /// <summary>Sets the four authority flags of this guardian for this student.</summary>
+    public void SetAuthority(GuardianAuthority authority)
+    {
+        ArgumentNullException.ThrowIfNull(authority);
+        HasLegalCustody = authority.HasLegalCustody;
+        CanCollectStudent = authority.CanCollectStudent;
+        ReceivesAcademicNotices = authority.ReceivesAcademicNotices;
+        ReceivesFinancialNotices = authority.ReceivesFinancialNotices;
+    }
 }
+
+/// <summary>The four authority flags of a guardian for a student (EDP-31).</summary>
+public sealed record GuardianAuthority(
+    bool HasLegalCustody,
+    bool CanCollectStudent,
+    bool ReceivesAcademicNotices,
+    bool ReceivesFinancialNotices);

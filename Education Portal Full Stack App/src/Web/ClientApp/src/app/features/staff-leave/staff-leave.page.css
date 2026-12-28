@@ -1,0 +1,23 @@
+.staff-leave__form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: start;
+}
+
+.staff-leave__remarks {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.staff-leave__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.staff-leave__table th,
+.staff-leave__table td {
+  padding: 8px;
+  text-align: start;
+  border-bottom: 1px solid var(--mm-outline);
+}

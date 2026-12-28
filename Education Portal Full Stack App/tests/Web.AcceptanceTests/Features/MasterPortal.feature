@@ -13,6 +13,11 @@ Scenario: The master administrator reviews the module catalogue
     When the user opens the "/modules" page
     Then the master page shows the heading "Modules"
 
+Scenario: The master administrator reviews the country packs
+    Given a signed-in master administrator
+    When the user opens the "/country-packs" page
+    Then the master page shows the heading "Country packs"
+
 Scenario: A visitor who is not signed in is sent to sign in before a master page
     Given a logged out user
     When the user opens the "/pricing" page

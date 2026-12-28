@@ -1,0 +1,27 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 i18n="@@homeroomLeave.heading">Leave requests of my homeroom students</h2>
+
+    @if (loadError(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
+
+    @if (rows().length === 0 && !loadError()) {
+      <p i18n="@@homeroomLeave.empty">No leave requests for your homeroom students.</p>
+    }
+
+    @for (row of rows(); track row.id) {
+      <div class="mm-homeroom-leave__row">
+        <div>
+          <strong>{{ day(row.startDate) | calendarDate }}</strong> &ndash; {{ day(row.endDate) | calendarDate }}
+          <span class="mm-homeroom-leave__reason">{{ row.reason }}</span>
+        </div>
+        <span class="mm-homeroom-leave__status">{{ statusLabel(row.status) }}</span>
+        @if (row.status === pending) {
+          <button mat-stroked-button type="button" [disabled]="busyId() === row.id" (click)="decide(row, true)" i18n="@@homeroomLeave.approve">Approve</button>
+          <button mat-stroked-button type="button" [disabled]="busyId() === row.id" (click)="decide(row, false)" i18n="@@homeroomLeave.reject">Reject</button>
+        }
+      </div>
+    }
+  </mat-card-content>
+</mat-card>

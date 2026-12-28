@@ -6,6 +6,9 @@ public interface IIdentityService
 {
     Task<string?> GetUserNameAsync(string userId);
 
+    /// <summary>The email address of an account, or null when it has none. Read when a message is sent, never stored in the outbox.</summary>
+    Task<string?> GetEmailAsync(string userId);
+
     Task<bool> IsInRoleAsync(string userId, string role);
 
     Task<bool> AuthorizeAsync(string userId, string policyName);
@@ -34,6 +37,12 @@ public interface IIdentityService
     Task<string?> FindAccountIdOfPersonAsync(int schoolId, int userDetailsId);
 
     /// <summary>
+    /// Ends every session of the person's account (EDP-54): a new security stamp makes their cookies invalid on the next request.
+    /// Does nothing when the person has no account.
+    /// </summary>
+    Task RevokeSessionsOfPersonAsync(int schoolId, int userDetailsId);
+
+    /// <summary>
     /// The login accounts of the school that belong to the given people, or every account of the school when
     /// <paramref name="personIds"/> is null. Accounts with no person record are only returned for null.
     /// </summary>
@@ -56,7 +65,26 @@ public interface IIdentityService
     /// (<paramref name="hostIsMaster"/>): an account of an active school that has no domain of its own may sign in there, and its
     /// session is marked so that it acts as its own school.
     /// </summary>
-    Task<PasswordSignInResult> PasswordSignInAsync(int schoolId, bool hostIsMaster, string email, string password);
+    /// <remarks>The identifier is an email, or an E.164 phone number of a person of the school (EDP-51).</remarks>
+    Task<PasswordSignInResult> PasswordSignInAsync(int schoolId, bool hostIsMaster, string identifier, string password);
+
+    /// <summary>
+    /// The account of the school that a password-reset identifier (an email or an E.164 phone) names, with the address to
+    /// send the link to. Null when no account of this school matches, so a reset cannot reach another school's account (EDP-51).
+    /// </summary>
+    Task<PasswordResetAccount?> FindPasswordResetAccountAsync(int schoolId, string identifier);
+
+    /// <summary>A single-use reset token for the account, valid for a short time (ADR-004).</summary>
+    Task<string> GeneratePasswordResetTokenAsync(string userId);
+
+    /// <summary>True when the token is a current reset token of the account (it ends when the password changes).</summary>
+    Task<bool> IsPasswordResetTokenValidAsync(string userId, string token);
+
+    /// <summary>
+    /// Sets the new password with a valid reset token, checked against the password policy. Ends every session of the
+    /// account (SEC-AUTHN-07), clears its failed attempts and ends any one-time-password block.
+    /// </summary>
+    Task<Result> ResetPasswordAsync(string userId, string token, string newPassword);
 
     /// <summary>
     /// Signs the user out and ends every session they have, not only the current browser's (SEC-AUTHN-07).

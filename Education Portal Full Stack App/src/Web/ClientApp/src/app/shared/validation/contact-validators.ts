@@ -30,6 +30,37 @@ export const phoneValidator: ValidatorFn = (control: AbstractControl): Validatio
   return isValidPhone(value.trim()) ? null : { phone: true };
 };
 
+/**
+ * The sign-in phone rule, mirroring ContactRules.NormalizeE164 on the server: a leading +, then 7 to 15 digits whose first
+ * digit is not 0. Returns the number as +digits, or null when it is not an international number.
+ */
+export function normalizeE164(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('+') || trimmed.length > PHONE_MAX_LENGTH || !PHONE_PATTERN.test(trimmed)) {
+    return null;
+  }
+  const digits = [...trimmed].filter((ch) => ch >= '0' && ch <= '9').join('');
+  if (digits.length < PHONE_MIN_DIGITS || digits.length > PHONE_MAX_DIGITS || digits[0] === '0') {
+    return null;
+  }
+  return '+' + digits;
+}
+
+/**
+ * The sign-in identifier: an email (it contains @) or an international phone number. A blank value is not checked here;
+ * use `Validators.required` for that.
+ */
+export const identifierValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = ((control.value ?? '') as string).trim();
+  if (value === '') {
+    return null;
+  }
+  if (value.includes('@')) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? null : { identifier: true };
+  }
+  return normalizeE164(value) === null ? { identifier: true } : null;
+};
+
 /** The most phone numbers a campus can list (ContactRules and the campus command allow five). */
 export const MAX_PHONES = 5;
 

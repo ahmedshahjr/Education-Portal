@@ -109,7 +109,7 @@
         }
 
         <div class="mm-school-details__actions">
-          <button mat-flat-button type="submit" [disabled]="busy() || form.invalid || form.pristine" i18n="@@schoolDetails.save">Save</button>
+          <button *appHasRight="[schoolModule, rightEdit]" mat-flat-button type="submit" [disabled]="busy() || form.invalid || form.pristine" i18n="@@schoolDetails.save">Save</button>
         </div>
       </form>
     </mat-card-content>

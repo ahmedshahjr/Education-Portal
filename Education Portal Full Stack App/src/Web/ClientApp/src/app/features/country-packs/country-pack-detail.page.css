@@ -1,0 +1,29 @@
+.cpd__summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 0 0 24px;
+}
+
+.cpd__summary dt {
+  color: var(--mm-on-surface-variant);
+}
+
+.cpd__summary dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.cpd__section {
+  margin-block-end: 24px;
+}
+
+.cpd__section h2 {
+  font-size: 1rem;
+  margin-block: 0 8px;
+}
+
+.cpd__empty {
+  color: var(--mm-on-surface-variant);
+  margin: 0;
+}

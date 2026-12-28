@@ -48,6 +48,7 @@ export class RolePageComponent extends RoleFormBase {
       canDelete: $localize`:@@roles.right.delete:Delete`,
       canApprove: $localize`:@@roles.right.approve:Approve`,
       canExport: $localize`:@@roles.right.export:Export`,
+      canUnmask: $localize`:@@roles.right.unmask:Unmask`,
     });
 
     const roleId = this.roleId;

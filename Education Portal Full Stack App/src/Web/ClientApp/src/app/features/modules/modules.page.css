@@ -1,0 +1,19 @@
+    .mm-modules__table {
+      width: 100%;
+    }
+
+    .mm-modules__name {
+      font-weight: 600;
+    }
+
+    .mm-modules__code {
+      margin-inline-start: var(--mm-space-2);
+      color: var(--mm-text-muted);
+      font-size: var(--mm-text-xs);
+      font-weight: 400;
+    }
+
+    .mm-modules__description {
+      color: var(--mm-text-muted);
+      font-size: var(--mm-text-sm);
+    }

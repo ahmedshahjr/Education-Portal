@@ -1,0 +1,67 @@
+using System.Globalization;
+using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.Common.Models;
+using EducationPortal.Application.Common.Security;
+using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
+using FluentValidation;
+using FluentValidation.Results;
+using Microsoft.EntityFrameworkCore;
+
+namespace EducationPortal.Application.Inventory.Commands.FinishAssetMaintenance;
+
+/// <summary>
+/// Marks an asset repaired after maintenance (EDP-20): it becomes available again. Only an asset in maintenance can be finished.
+/// Needs the Inventory module and the Edit right on the asset's campus. Audited.
+/// </summary>
+[Authorize(Module = ModuleCode.Inventory, Right = AccessRight.Edit)]
+public record FinishAssetMaintenanceCommand
+{
+    /// <summary>The asset's public id. The route names it; an id in the body is ignored.</summary>
+    public Guid UnitId { get; init; }
+}
+
+public class FinishAssetMaintenanceCommandValidator : AbstractValidator<FinishAssetMaintenanceCommand>
+{
+    public FinishAssetMaintenanceCommandValidator()
+    {
+        RuleFor(c => c.UnitId).NotEmpty();
+    }
+}
+
+public class FinishAssetMaintenanceCommandHandler
+{
+    private readonly IApplicationDbContext _context;
+    private readonly ICampusAccess _campusAccess;
+    private readonly ISecurityAuditLog _auditLog;
+
+    public FinishAssetMaintenanceCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, ISecurityAuditLog auditLog)
+    {
+        _context = context;
+        _campusAccess = campusAccess;
+        _auditLog = auditLog;
+    }
+
+    public async Task Handle(FinishAssetMaintenanceCommand request, CancellationToken cancellationToken)
+    {
+        var unitId = await _context.InventoryUnits.ResolveIdAsync(request.UnitId, cancellationToken);
+        var unit = await _context.InventoryUnits.FirstAsync(u => u.Id == unitId, cancellationToken);
+        await _campusAccess.EnsureCampusAsync(unit.CampusId, ModuleCode.Inventory, AccessRight.Edit, cancellationToken);
+
+        if (unit.Status != InventoryStatus.Maintenance)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.UnitId), ValidationMessages.InventoryNotInMaintenance)]);
+        }
+
+        unit.FinishMaintenance();
+        await _context.SaveChangesAsync(cancellationToken);
+
+        await _auditLog.WriteAsync(
+            SecurityAuditEventType.InventoryChanged,
+            SecurityAuditOutcome.Success,
+            targetType: nameof(InventoryUnit),
+            targetId: unit.Id.ToString(CultureInfo.InvariantCulture));
+    }
+}

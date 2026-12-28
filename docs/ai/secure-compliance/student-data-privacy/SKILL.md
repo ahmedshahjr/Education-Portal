@@ -27,7 +27,7 @@ Most students are children. Treat their data with the highest care.
 | SEC-PII-03 | Real personal data MUST NOT be used in development, test, demo or AI prompts. Use synthetic data (e.g. Bogus) that is obviously fake. Production data is never copied to lower environments. |
 | SEC-PII-04 | Parents see only their own linked children; students see only themselves; both are read-only (AGENTS.md fixed rules). Tests MUST prove a parent cannot read another child. |
 | SEC-PII-05 | Bulk export, report and print features are Restricted operations: separate right, audited, rate limited. |
-| SEC-PII-06 | Deletion and retention: every entity with personal data has a defined retention rule and a deletion path (soft delete + scheduled purge, including backups' expiry). Retention periods are a **TODO** maintainer/legal decision. |
+| SEC-PII-06 | Deletion and retention: every entity with personal data has a defined retention rule and a deletion path (soft delete + scheduled purge, including backups' expiry). Retention periods are a **TODO** maintainer/legal decision, except where one is decided: hostel out-passes are deleted 12 months after the boarder leaves the school (ADR-028). |
 | SEC-PII-07 | Third parties (email, SMS, analytics, AI APIs) MUST NOT receive student data unless the maintainer approved the vendor and a data processing agreement exists. No third-party analytics or tracking scripts in Angular pages used by students. |
 | SEC-PII-08 | Which privacy laws apply (e.g. FERPA and COPPA in the US, GDPR/UK GDPR, local education data laws) is a **TODO** legal decision. Do not claim compliance with any of them in product text. |
 

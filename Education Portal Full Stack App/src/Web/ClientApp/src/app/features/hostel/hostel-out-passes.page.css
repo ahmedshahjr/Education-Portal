@@ -1,0 +1,21 @@
+.hostel-out-passes__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.hostel-out-passes__campus {
+  width: min(360px, 100%);
+}
+
+.hostel-out-passes__status {
+  width: min(240px, 100%);
+}
+
+.hostel-out-passes__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-start: 1rem;
+}

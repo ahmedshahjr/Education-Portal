@@ -1,0 +1,82 @@
+.mm-public-shell {
+  min-height: 100vh;
+  background-color: var(--mm-bg-canvas);
+}
+
+.mm-public-topbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+}
+
+.mm-public-hero {
+  padding: 48px 24px;
+  text-align: start;
+  background-color: var(--mm-accent, var(--mm-primary));
+  color: var(--mm-on-accent);
+}
+
+.mm-public-name {
+  margin: 0 0 8px;
+}
+
+.mm-public-tagline {
+  margin: 0 0 16px;
+  font-size: 1.1rem;
+}
+
+.mm-public-main {
+  width: min(960px, 100%);
+  margin-inline: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mm-public-section {
+  text-align: start;
+}
+
+.mm-public-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+}
+
+.mm-public-facts dt {
+  font-weight: 600;
+}
+
+.mm-public-facts dd {
+  margin: 0;
+}
+
+.mm-public-list {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mm-public-list span {
+  margin-inline-start: 8px;
+  color: var(--mm-text-secondary, inherit);
+}
+
+.mm-public-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin-block-start: 0.75rem;
+}
+
+.mm-public-gallery img {
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}

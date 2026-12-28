@@ -24,7 +24,13 @@
 .mm-auth-error {
   margin: 0;
   font-size: var(--mm-text-sm);
-  color: var(--mat-sys-error, #b3261e);
+  color: var(--mm-error);
+}
+
+.mm-auth-submit {
+  height: 40px;
+  border-radius: var(--mm-radius-pill);
+  font-weight: 600;
 }
 
 .mm-register-country {

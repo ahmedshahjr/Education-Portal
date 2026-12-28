@@ -1,0 +1,57 @@
+.fee-schedules__campus {
+  min-width: 16rem;
+}
+
+.fee-schedules__heading {
+  margin-block: 1.5rem 0.5rem;
+}
+
+.fee-schedules__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+.fee-schedules__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.fee-schedules__breakdown {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--mm-outline-variant);
+  border-radius: 0.75rem;
+}
+
+.fee-schedules__breakdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.fee-schedules__breakdown h2 {
+  margin: 0;
+}
+
+.fee-schedules__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.fee-schedules__table th,
+.fee-schedules__table td {
+  padding: 0.5rem;
+  text-align: start;
+  border-block-end: 1px solid var(--mm-outline-variant);
+}
+
+.fee-schedules__note {
+  margin: 0;
+  color: var(--mm-on-surface-variant);
+}

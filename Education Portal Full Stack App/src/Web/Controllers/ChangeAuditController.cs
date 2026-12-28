@@ -1,4 +1,4 @@
-using EducationPortal.Application.Audit.Common;
+﻿using EducationPortal.Application.Audit.Common;
 using EducationPortal.Application.Audit.Queries.GetChangeAudit;
 using EducationPortal.Application.Common.Security;
 using Microsoft.AspNetCore.Mvc;
@@ -17,6 +17,7 @@ public class ChangeAuditController(IRequestRules rules, GetChangeAuditQueryHandl
         int skip = 0,
         int take = 100,
         string? entityType = null,
+        Guid? entityId = null,
         DateTimeOffset? from = null,
         DateTimeOffset? to = null,
         CancellationToken cancellationToken = default)
@@ -26,6 +27,7 @@ public class ChangeAuditController(IRequestRules rules, GetChangeAuditQueryHandl
             Skip = skip,
             Take = take,
             EntityType = entityType,
+            EntityId = entityId,
             From = from,
             To = to,
         };

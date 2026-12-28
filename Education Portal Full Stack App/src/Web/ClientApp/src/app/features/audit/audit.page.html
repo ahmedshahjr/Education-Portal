@@ -7,24 +7,28 @@
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <form class="mm-audit__filters" (ngSubmit)="applyFilters()" novalidate>
-      <label class="mm-audit__filter">
-        <span i18n="@@audit.filterRecord">Record</span>
-        <select name="entityType" [(ngModel)]="entityType">
-          <option value="" i18n="@@audit.filterAll">All records</option>
+    <form class="mm-audit__filters" [formGroup]="filters" (ngSubmit)="applyFilters()" novalidate>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@audit.filterRecord">Record</mat-label>
+        <mat-select formControlName="entityType">
+          <mat-option value="" i18n="@@audit.filterAll">All records</mat-option>
           @for (type of entityTypes; track type) {
-            <option [value]="type"><bdi dir="ltr">{{ type }}</bdi></option>
+            <mat-option [value]="type"><bdi dir="ltr">{{ type }}</bdi></mat-option>
           }
-        </select>
-      </label>
-      <label class="mm-audit__filter">
-        <span i18n="@@audit.filterFrom">From</span>
-        <input type="date" name="fromDate" [(ngModel)]="fromDate" />
-      </label>
-      <label class="mm-audit__filter">
-        <span i18n="@@audit.filterTo">To</span>
-        <input type="date" name="toDate" [(ngModel)]="toDate" />
-      </label>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@audit.filterFrom">From</mat-label>
+        <input matInput [matDatepicker]="fromPicker" formControlName="fromDate" autocomplete="off" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+        <mat-datepicker #fromPicker />
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@audit.filterTo">To</mat-label>
+        <input matInput [matDatepicker]="toPicker" formControlName="toDate" autocomplete="off" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+        <mat-datepicker #toPicker />
+      </mat-form-field>
       <button mat-flat-button type="submit" i18n="@@audit.apply">Apply</button>
     </form>
 

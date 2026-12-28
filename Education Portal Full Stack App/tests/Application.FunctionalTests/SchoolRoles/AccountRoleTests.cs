@@ -17,7 +17,7 @@ public class AccountRoleTests : TestBase
     private const string OneTimePassword = "violet harbour lantern 47";
 
     [Test]
-    public async Task ShouldAddTheFourBuiltInRolesOnceAndNeverTwice()
+    public async Task ShouldAddTheNineBuiltInRolesOnceAndNeverTwice()
     {
         await TestApp.RunAsAdministratorAsync();
         var session = await SetUpSchoolAsync("Built In", SchoolDomain, "admin@built-in.local");
@@ -26,7 +26,10 @@ public class AccountRoleTests : TestBase
         (await session.PostAsync("/api/SchoolRoles/built-in", new { })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         var names = (await ReadRolesAsync(session)).Select(r => r.Name).ToList();
-        names.OrderBy(n => n).ShouldBe(new[] { "Parent", "Principal", "Student", "Teacher" });
+        names.OrderBy(n => n).ShouldBe(new[]
+        {
+            "Academic Coordinator", "Accountant", "Admissions Officer", "HR Manager", "Non-Teaching Staff", "Parent", "Principal", "Student", "Teacher",
+        });
     }
 
     [Test]

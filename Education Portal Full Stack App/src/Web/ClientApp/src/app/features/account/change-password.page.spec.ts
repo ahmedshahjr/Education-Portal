@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChangePasswordPage, passwordsMatch } from './change-password.page';
 import { FormBuilder } from '@angular/forms';
@@ -49,6 +50,31 @@ describe('ChangePasswordPage', () => {
     await vi.waitFor(() => http.expectOne('/api/Modules/enabled').flush(blob([])));
     await vi.waitFor(() => http.expectOne('/api/Users/me/rights').flush(blob({ modules: [] })));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+  });
+
+  it('offers Back to the portal when the password is changed voluntarily', async () => {
+    const fixture = TestBed.createComponent(ChangePasswordPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const back = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim() === 'Back');
+    expect(back).toBeDefined();
+  });
+
+  it('hides Back when the account must choose its one-time password first', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    const auth = TestBed.inject(AuthService);
+    auth.initialize().subscribe();
+    await vi.waitFor(() =>
+      http.expectOne('/api/Users/me').flush(blob({ id: 'u1', email: 'new@local', roles: [], mustChangePassword: true }))
+    );
+    await vi.waitFor(() => expect(auth.mustChangePassword()).toBe(true));
+    const fixture = TestBed.createComponent(ChangePasswordPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const labels = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')].map((b) => b.textContent?.trim());
+    expect(labels).not.toContain('Back');
   });
 
   it('sends nothing when the new passwords differ', async () => {

@@ -1,0 +1,67 @@
+/* Printable report cards and broadsheet. Logical properties only, so right-to-left pages mirror. */
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.print-sheet {
+  background: var(--mm-surface);
+  color: var(--mm-on-surface);
+  padding: 24px;
+  border-radius: 8px;
+}
+
+.print-header h2 {
+  margin: 0;
+}
+
+.print-header p {
+  margin: 4px 0;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block-start: 16px;
+}
+
+.report-table th,
+.report-table td {
+  border-block-end: 1px solid var(--mm-outline-variant);
+  padding: 6px 8px;
+  text-align: start;
+}
+
+.broadsheet .report-table {
+  font-size: 0.9em;
+}
+
+@media print {
+  :host {
+    display: block;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-sheet {
+    background: none;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .report-card {
+    break-after: page;
+  }
+
+  .report-card:last-child {
+    break-after: auto;
+  }
+
+  .broadsheet {
+    page-break-inside: avoid;
+  }
+}

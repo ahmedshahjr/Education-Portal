@@ -1,9 +1,9 @@
+using EducationPortal.Application.Communication.Common;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
-using EducationPortal.Domain.Communication;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 
@@ -42,13 +42,13 @@ public class CreateSchoolEventCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
-    private readonly IIdentityService _identityService;
+    private readonly AudienceRecipients _recipients;
 
-    public CreateSchoolEventCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, IIdentityService identityService)
+    public CreateSchoolEventCommandHandler(IApplicationDbContext context, ICurrentTenant tenant, AudienceRecipients recipients)
     {
         _context = context;
         _tenant = tenant;
-        _identityService = identityService;
+        _recipients = recipients;
     }
 
     public async Task<Guid> Handle(CreateSchoolEventCommand request, CancellationToken cancellationToken)
@@ -59,7 +59,7 @@ public class CreateSchoolEventCommandHandler
         _context.SchoolEvents.Add(schoolEvent);
 
         // Notifications are added to the same save, so the event and its notifications are stored together or not at all.
-        foreach (var account in await RecipientsAsync(schoolId, request.Audience, cancellationToken))
+        foreach (var account in await _recipients.AccountIdsAsync(schoolId, request.Audience, cancellationToken))
         {
             _context.Notifications.Add(Notification.For(schoolEvent, account));
         }
@@ -67,24 +67,5 @@ public class CreateSchoolEventCommandHandler
         await _context.SaveChangesAsync(cancellationToken);
 
         return schoolEvent.PublicId;
-    }
-
-    private async Task<IReadOnlyList<string>> RecipientsAsync(int schoolId, EventAudience audience, CancellationToken cancellationToken)
-    {
-        if (audience == EventAudience.All)
-        {
-            return await _identityService.FindAccountIdsAsync(schoolId, null);
-        }
-
-        var people = await _context.UserDetails.AsNoTracking()
-            .Select(u => new { u.Id, u.UserType })
-            .ToListAsync(cancellationToken);
-
-        var personIds = people
-            .Where(p => AudienceRules.Reaches(audience, p.UserType))
-            .Select(p => p.Id)
-            .ToList();
-
-        return await _identityService.FindAccountIdsAsync(schoolId, personIds);
     }
 }

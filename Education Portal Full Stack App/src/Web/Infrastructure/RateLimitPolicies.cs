@@ -7,4 +7,7 @@ public static class RateLimitPolicies
 
     /// <summary>Public school requests, counted per client address and hour (SEC-WEB-07).</summary>
     public const string SchoolRequest = "school-request";
+
+    /// <summary>Enquiries sent from a school's public page, counted per client address and hour (SEC-WEB-07).</summary>
+    public const string PublicEnquiry = "public-enquiry";
 }

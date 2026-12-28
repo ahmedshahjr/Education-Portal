@@ -13,19 +13,7 @@ import { BrandingEditorComponent } from './branding-editor.component';
   selector: 'app-branding-settings-page',
   imports: [PageHeaderComponent, LoadingStateComponent, BrandingEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <app-page-header
-      title="Branding"
-      i18n-title="@@branding.title"
-      [subtitle]="subtitle()"
-    />
-
-    @if (brandingService.branding(); as branding) {
-      <app-branding-editor [branding]="branding" [saving]="saving()" [errors]="errors()" (save)="save($event)" />
-    } @else {
-      <app-loading-state />
-    }
-  `,
+  templateUrl: './branding-settings.page.html',
 })
 export class BrandingSettingsPage {
   protected readonly brandingService = inject(BrandingService);

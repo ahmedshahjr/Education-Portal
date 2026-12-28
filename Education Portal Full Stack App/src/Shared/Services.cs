@@ -27,10 +27,22 @@ public static class Services
     public const string Database = "EducationPortalDb";
 
     /// <summary>
+    /// The connection name of the database owner (migrations, role provisioning, development seed). The application's own
+    /// requests never use it: they connect as the restricted runtime role (SEC-CFG-04, ADR-026).
+    /// </summary>
+    public const string DatabaseMigrationsConnection = "EducationPortalMigrations";
+
+    /// <summary>The Aspire parameter that holds the password of the restricted runtime role (development only).</summary>
+    public const string DatabaseRuntimePassword = "database-runtime-password";
+
+    /// <summary>
     /// The name of the local HashiCorp Vault container (development only).
     /// It is the secret store behind ISecretProvider when running locally (ADR-006).
     /// </summary>
     public const string Vault = "vault";
+
+    /// <summary>The local ClamAV virus scanner for homework files (development only). The API scans uploads with it (EDP-61).</summary>
+    public const string ClamAv = "clamav";
 
     /// <summary>The name of the Aspire parameter that holds the local Vault's root token (development only).</summary>
     public const string VaultDevToken = "vault-dev-token";

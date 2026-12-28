@@ -1,0 +1,11 @@
+    <app-page-header
+      title="Branding"
+      i18n-title="@@branding.title"
+      [subtitle]="subtitle()"
+    />
+
+    @if (brandingService.branding(); as branding) {
+      <app-branding-editor [branding]="branding" [saving]="saving()" [errors]="errors()" (save)="save($event)" />
+    } @else {
+      <app-loading-state />
+    }

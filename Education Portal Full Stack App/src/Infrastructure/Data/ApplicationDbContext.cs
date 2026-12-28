@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using System.Reflection;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Common;
@@ -36,6 +36,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Country> Countries => Set<Country>();
 
+    public DbSet<CountryPack> CountryPacks => Set<CountryPack>();
+
+    public DbSet<CountryPackStatutoryRate> CountryPackStatutoryRates => Set<CountryPackStatutoryRate>();
+
     public DbSet<State> States => Set<State>();
 
     public DbSet<City> Cities => Set<City>();
@@ -62,11 +66,56 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<ParentStudent> ParentStudents => Set<ParentStudent>();
 
+    public DbSet<StudentLeaveRequest> StudentLeaveRequests => Set<StudentLeaveRequest>();
+
+    public DbSet<Household> Households => Set<Household>();
+
+    public DbSet<StaffClearance> StaffClearances => Set<StaffClearance>();
+
+    public DbSet<LibraryBook> LibraryBooks => Set<LibraryBook>();
+
+    public DbSet<LibraryBookCopy> LibraryBookCopies => Set<LibraryBookCopy>();
+
+    public DbSet<LibraryLoan> LibraryLoans => Set<LibraryLoan>();
+
+    public DbSet<LibrarySettings> LibrarySettings => Set<LibrarySettings>();
+    public DbSet<StaffProfile> StaffProfiles => Set<StaffProfile>();
+
+    public DbSet<StaffSalaryChange> StaffSalaryChanges => Set<StaffSalaryChange>();
+
+    public DbSet<StaffClearanceAlert> StaffClearanceAlerts => Set<StaffClearanceAlert>();
+
+    public DbSet<StaffAttendance> StaffAttendances => Set<StaffAttendance>();
+
+    public DbSet<StaffShiftHours> StaffShiftHours => Set<StaffShiftHours>();
+
+    public DbSet<LeaveApplication> LeaveApplications => Set<LeaveApplication>();
+    public DbSet<LeaveAllowance> LeaveAllowances => Set<LeaveAllowance>();
+
+    public DbSet<EmployeeLoan> EmployeeLoans => Set<EmployeeLoan>();
+
     public DbSet<AccountRole> AccountRoles => Set<AccountRole>();
 
     public DbSet<UserCampus> UserCampuses => Set<UserCampus>();
 
     public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
+
+    public DbSet<StudentStatusChange> StudentStatusChanges => Set<StudentStatusChange>();
+
+    public DbSet<TransferCertificate> TransferCertificates => Set<TransferCertificate>();
+
+    /// <summary>Staff exits with the 3-department clearance (EDP-54). Covered by the tenant query filter (SEC-AUTHZ-03).</summary>
+    public DbSet<ExitClearance> ExitClearances => Set<ExitClearance>();
+
+    public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+    public DbSet<PayrollLoanRecovery> PayrollLoanRecoveries => Set<PayrollLoanRecovery>();
+    public DbSet<PayrollLine> PayrollLines => Set<PayrollLine>();
+
+    public DbSet<PayrollPosting> PayrollPostings => Set<PayrollPosting>();
+
+    public DbSet<InventoryUnit> InventoryUnits => Set<InventoryUnit>();
+
+    public DbSet<AssetCustodyLog> AssetCustodyLogs => Set<AssetCustodyLog>();
 
     public DbSet<SchoolProfile> SchoolProfiles => Set<SchoolProfile>();
 
@@ -76,13 +125,46 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<ClassOffering> ClassOfferings => Set<ClassOffering>();
 
+    public DbSet<FeeConcession> FeeConcessions => Set<FeeConcession>();
+    public DbSet<FeeConcessionFeeHead> FeeConcessionFeeHeads => Set<FeeConcessionFeeHead>();
+    public DbSet<FeeHead> FeeHeads => Set<FeeHead>();
+
+    public DbSet<FeeSchedule> FeeSchedules => Set<FeeSchedule>();
+
+    public DbSet<FeeInvoice> FeeInvoices => Set<FeeInvoice>();
+    public DbSet<FeeInvoiceLine> FeeInvoiceLines => Set<FeeInvoiceLine>();
+    public DbSet<FeeReceipt> FeeReceipts => Set<FeeReceipt>();
+    public DbSet<FeeReceiptReversal> FeeReceiptReversals => Set<FeeReceiptReversal>();
+
+    public DbSet<SyncOperation> SyncOperations => Set<SyncOperation>();
+
+    public DbSet<SyncBatchLog> SyncBatchLogs => Set<SyncBatchLog>();
+
+    public DbSet<DualPaymentConflict> DualPaymentConflicts => Set<DualPaymentConflict>();
+
+    public DbSet<ReceiptSequence> ReceiptSequences => Set<ReceiptSequence>();
+
+    public DbSet<FeePosting> FeePostings => Set<FeePosting>();
+
+    public DbSet<FeeReceiptPosting> FeeReceiptPostings => Set<FeeReceiptPosting>();
+
+    public DbSet<FeeInstallment> FeeInstallments => Set<FeeInstallment>();
+
     public DbSet<SchoolPhoto> SchoolPhotos => Set<SchoolPhoto>();
 
     public DbSet<AdmissionEnquiry> AdmissionEnquiries => Set<AdmissionEnquiry>();
 
     public DbSet<EnquiryFollowUp> EnquiryFollowUps => Set<EnquiryFollowUp>();
 
+    public DbSet<ClassWaitlistEntry> ClassWaitlistEntries => Set<ClassWaitlistEntry>();
+
+    public DbSet<SchoolDocument> SchoolDocuments => Set<SchoolDocument>();
+
+    public DbSet<EnquiryDocument> EnquiryDocuments => Set<EnquiryDocument>();
+
     public DbSet<CampusVisit> CampusVisits => Set<CampusVisit>();
+
+    public DbSet<EnquiryAssessment> EnquiryAssessments => Set<EnquiryAssessment>();
 
     public DbSet<SchoolReview> SchoolReviews => Set<SchoolReview>();
 
@@ -110,10 +192,63 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<Shift> Shifts => Set<Shift>();
 
+    public DbSet<Club> Clubs => Set<Club>();
+
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+
+    public DbSet<TransportRoute> TransportRoutes => Set<TransportRoute>();
+
+    public DbSet<RouteStop> RouteStops => Set<RouteStop>();
+
+    public DbSet<StudentTransportAllocation> StudentTransportAllocations => Set<StudentTransportAllocation>();
+
+    public DbSet<RouteDelay> RouteDelays => Set<RouteDelay>();
+
+    public DbSet<StudentBoardingEvent> StudentBoardingEvents => Set<StudentBoardingEvent>();
+
+    public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
+
+    public DbSet<ClubJoinRequest> ClubJoinRequests => Set<ClubJoinRequest>();
+
+    public DbSet<HomeroomAssignment> HomeroomAssignments => Set<HomeroomAssignment>();
+
+    public DbSet<HostelBuilding> HostelBuildings => Set<HostelBuilding>();
+
+    public DbSet<HostelRoom> HostelRooms => Set<HostelRoom>();
+
+    public DbSet<HostelBedAllocation> HostelBedAllocations => Set<HostelBedAllocation>();
+
+    public DbSet<HostelRollCallEntry> HostelRollCallEntries => Set<HostelRollCallEntry>();
+    public DbSet<HostelOutPass> HostelOutPasses => Set<HostelOutPass>();
+
+    public DbSet<HostelBuildingWarden> HostelBuildingWardens => Set<HostelBuildingWarden>();
+
+    public DbSet<StudentAchievement> StudentAchievements => Set<StudentAchievement>();
+
+    public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
+
+    public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+
+    public DbSet<BankPayout> BankPayouts => Set<BankPayout>();
+
+    public DbSet<JournalLine> JournalLines => Set<JournalLine>();
+
     public DbSet<Holiday> Holidays => Set<Holiday>();
+
+    public DbSet<PeriodLock> PeriodLocks => Set<PeriodLock>();
+
+    public DbSet<PeriodLockChange> PeriodLockChanges => Set<PeriodLockChange>();
+
+    public DbSet<StudentImportBatch> StudentImportBatches => Set<StudentImportBatch>();
 
     public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<Course> Courses => Set<Course>();
+
+    public DbSet<Section> Sections => Set<Section>();
+
+    public DbSet<TeacherSectionAssignment> TeacherSectionAssignments => Set<TeacherSectionAssignment>();
+
+    public DbSet<SectionStudent> SectionStudents => Set<SectionStudent>();
 
     public DbSet<Enrolment> Enrolments => Set<Enrolment>();
 
@@ -123,6 +258,34 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<TimetableSlot> TimetableSlots => Set<TimetableSlot>();
 
+    public DbSet<SubstituteAssignment> SubstituteAssignments => Set<SubstituteAssignment>();
+
+
+
+    public DbSet<Assignment> Assignments => Set<Assignment>();
+
+    public DbSet<AssignmentSubmission> AssignmentSubmissions => Set<AssignmentSubmission>();
+
+    public DbSet<AssignmentSubmissionFile> AssignmentSubmissionFiles => Set<AssignmentSubmissionFile>();
+
+    public DbSet<AssignmentWorksheet> AssignmentWorksheets => Set<AssignmentWorksheet>();
+
+    public DbSet<AttendanceRegister> AttendanceRegisters => Set<AttendanceRegister>();
+
+    public DbSet<AttendanceMark> AttendanceMarks => Set<AttendanceMark>();
+
+    public DbSet<ExamTerm> ExamTerms => Set<ExamTerm>();
+
+    public DbSet<ExamPaper> ExamPapers => Set<ExamPaper>();
+
+    public DbSet<MarkSheet> MarkSheets => Set<MarkSheet>();
+
+    public DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts => Set<AttendanceAbsenceAlert>();
+
+    public DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits => Set<AttendanceCorrectionAudit>();
+
+    public DbSet<AttendanceRegisterLockChange> AttendanceRegisterLockChanges => Set<AttendanceRegisterLockChange>();
+
     public DbSet<GradingScale> GradingScales => Set<GradingScale>();
 
     public DbSet<GradingBand> GradingBands => Set<GradingBand>();
@@ -130,6 +293,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<SchoolEvent> SchoolEvents => Set<SchoolEvent>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
 
     // Read by the query filters on every query, so each request sees its own school and tenant (ENG-EF-10).

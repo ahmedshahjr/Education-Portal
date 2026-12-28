@@ -57,4 +57,11 @@ describe('FormInputComponent password reveal', () => {
 
     expect(fixture.nativeElement.querySelector('button[aria-label="Show password"]')).toBeNull();
   });
+
+  it('uses dynamic subscript sizing so multi-line hints never overlap the next field', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.mat-mdc-form-field-subscript-dynamic-size')).not.toBeNull();
+  });
 });

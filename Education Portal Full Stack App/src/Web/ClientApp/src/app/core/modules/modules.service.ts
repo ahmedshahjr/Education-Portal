@@ -22,6 +22,11 @@ export const MODULE_CODES = {
   library: ModuleCode.Library,
   lms: ModuleCode.Lms,
   hostel: ModuleCode.Hostel,
+  dataLocks: ModuleCode.DataLocks,
+  offlineSync: ModuleCode.OfflineSync,
+  inventory: ModuleCode.Inventory,
+  clubs: ModuleCode.Clubs,
+  accounting: ModuleCode.Accounting,
 } as const;
 
 /**

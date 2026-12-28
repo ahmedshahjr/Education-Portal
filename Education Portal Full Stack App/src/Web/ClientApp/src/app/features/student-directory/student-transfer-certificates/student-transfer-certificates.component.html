@@ -1,0 +1,19 @@
+<section class="mm-certs" aria-labelledby="certs-heading">
+  <h4 id="certs-heading" class="mm-certs__heading" i18n="@@certs.heading">Transfer certificates</h4>
+
+  @if (loadError(); as message) {
+    <p class="mm-certs__error" role="alert">{{ message }}</p>
+  } @else {
+    <ul class="mm-certs__list" aria-label="Transfer certificates" i18n-aria-label="@@certs.listLabel">
+      @for (item of certificates(); track item.number) {
+        <li class="mm-certs__row">
+          <span>{{ item.number }}</span>
+          <span class="mm-certs__date">{{ day(item.issuedOn) | calendarDate }}</span>
+          <button mat-stroked-button type="button" (click)="print(item)" i18n="@@certs.print">Print certificate</button>
+        </li>
+      } @empty {
+        <li class="mm-certs__empty" i18n="@@certs.empty">No transfer certificate has been issued to this student.</li>
+      }
+    </ul>
+  }
+</section>

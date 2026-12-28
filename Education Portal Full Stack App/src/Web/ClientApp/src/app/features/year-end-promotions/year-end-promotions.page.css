@@ -1,0 +1,30 @@
+.panel {
+  margin-block-end: 16px;
+  padding: 16px;
+}
+
+.pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.students {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.students th,
+.students td {
+  padding-block: 4px;
+  padding-inline: 8px;
+}
+
+.error {
+  color: var(--mm-error);
+}
+
+.summary {
+  margin-block: 12px;
+}

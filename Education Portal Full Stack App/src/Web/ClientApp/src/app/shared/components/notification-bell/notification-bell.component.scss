@@ -10,7 +10,7 @@
   padding-inline: 4px;
   border-radius: var(--mm-radius-pill);
   background-color: var(--mm-error);
-  color: var(--mm-on-error, #fff);
+  color: var(--mm-on-error);
   font-size: 10px;
   font-weight: 700;
   line-height: 16px;
@@ -54,10 +54,11 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: background-color var(--mm-duration) var(--mm-ease);
 }
 
 .mm-bell__item:hover {
-  background-color: var(--mm-bg-canvas);
+  background-color: var(--mm-bg-hover);
 }
 
 .mm-bell__item--unread .mm-bell__item-title {

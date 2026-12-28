@@ -13,7 +13,7 @@ namespace EducationPortal.Application.Campuses.Commands.UpdateCampus;
 /// Renames a campus of the current school and sets its local name and who it teaches. Its code is generated once and does not change. Needs the Campuses module.
 /// Audited (SEC-LOG-03).
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.Campus)]
+[Authorize(Module = ModuleCode.Campus, Right = AccessRight.Edit)]
 public record UpdateCampusCommand
 {
     /// <summary>The campus's public id, taken from the route (ENG-ID-02).</summary>

@@ -73,10 +73,40 @@ public partial class ClassOffering : BaseSoftDeletableEntity, ITenantOwned
 
     public int SeatsAvailable { get; private set; }
 
+    /// <summary>Counts every change to the row, so two students cannot take the last seat at once (EDP-29).</summary>
+    public int Version { get; private set; }
+
     public AdmissionStatus Status { get; private set; }
 
     /// <summary>Whether the public page shows the fees.</summary>
     public bool ShowFee { get; private set; }
+
+    /// <summary>Takes one free seat for an admitted student (EDP-29). Refused when the class is full.</summary>
+    /// <summary>Gives back a seat when a student leaves the class (a transfer out). Never more than the total.</summary>
+    public void ReleaseSeat()
+    {
+        if (SeatsAvailable < SeatsTotal)
+        {
+            SeatsAvailable++;
+            Version++;
+        }
+    }
+
+    public void ReserveSeat()
+    {
+        if (IsDeleted)
+        {
+            throw new InvalidOperationException("A deleted offering takes no students.");
+        }
+
+        if (SeatsAvailable <= 0)
+        {
+            throw new InvalidOperationException("The class offering has no free seat.");
+        }
+
+        SeatsAvailable--;
+        Version++;
+    }
 
     /// <summary>Replaces everything but the school, campus and class, checked the same way as <see cref="Create"/>.</summary>
     public void Change(string academicYear, decimal monthlyFee, decimal? admissionFee, string currencyCode, int seatsTotal, int seatsAvailable, AdmissionStatus status, bool showFee)
@@ -121,6 +151,7 @@ public partial class ClassOffering : BaseSoftDeletableEntity, ITenantOwned
         CurrencyCode = currency;
         SeatsTotal = seatsTotal;
         SeatsAvailable = seatsAvailable;
+        Version++;
         Status = status;
         ShowFee = showFee;
     }

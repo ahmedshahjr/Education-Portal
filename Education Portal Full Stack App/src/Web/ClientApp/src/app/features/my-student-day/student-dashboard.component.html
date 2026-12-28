@@ -1,0 +1,67 @@
+<div class="student-dashboard">
+  @if (upcomingHomework(); as items) {
+    <mat-card class="mm-card mm-elevated student-dashboard__card">
+      <mat-card-content>
+        <h2 class="student-dashboard__heading" i18n="@@studentDashboard.homeworkHeading">Upcoming homework</h2>
+        @if (items.length === 0) {
+          <p class="student-dashboard__none" i18n="@@studentDashboard.homeworkEmpty">No homework due soon.</p>
+        } @else {
+          <ul class="student-dashboard__list">
+            @for (item of items; track item.id) {
+              <li>
+                <strong>{{ item.title }}</strong>
+                <span>{{ item.courseName }}</span>
+                <span>{{ item.dueAt | localDate }}</span>
+                @if (item.submittedAt) {
+                  <span class="student-dashboard__badge" i18n="@@studentDashboard.handedIn">Handed in</span>
+                } @else {
+                  <span class="student-dashboard__badge" i18n="@@studentDashboard.toDo">To do</span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (attendance(); as sections) {
+    <mat-card class="mm-card mm-elevated student-dashboard__card">
+      <mat-card-content>
+        <h2 class="student-dashboard__heading" i18n="@@studentDashboard.attendanceHeading">Attendance by section</h2>
+        @if (sections.length === 0) {
+          <p class="student-dashboard__none" i18n="@@studentDashboard.attendanceEmpty">No attendance recorded yet.</p>
+        } @else {
+          <ul class="student-dashboard__list">
+            @for (section of sections; track section.sectionId) {
+              <li>
+                <strong>{{ section.sectionName }}</strong>
+                <span>{{ percentage(section.counts.percentage) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (results(); as terms) {
+    @if (terms.length > 0) {
+      <mat-card class="mm-card mm-elevated student-dashboard__card">
+        <mat-card-content>
+          <h2 class="student-dashboard__heading" i18n="@@studentDashboard.resultsHeading">Published results</h2>
+          <ul class="student-dashboard__list">
+            @for (term of terms; track term.examTermId) {
+              <li>
+                <strong>{{ term.examTermName }}</strong>
+                <span>{{ term.academicYear }}</span>
+                <span>{{ term.total }} / {{ term.maximum }}</span>
+                <span>{{ percentage(term.percentage) }}</span>
+              </li>
+            }
+          </ul>
+        </mat-card-content>
+      </mat-card>
+    }
+  }
+</div>

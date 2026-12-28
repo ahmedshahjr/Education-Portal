@@ -7,7 +7,10 @@ using EducationPortal.Infrastructure.Data.Locations;
 using EducationPortal.Infrastructure.Data.Interceptors;
 using EducationPortal.Infrastructure.Data.Tenancy;
 using EducationPortal.Infrastructure.Identity;
+using EducationPortal.Infrastructure.Security;
 using EducationPortal.Infrastructure.Localization;
+using EducationPortal.Infrastructure.Email;
+using EducationPortal.Infrastructure.Messaging;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -25,14 +28,41 @@ public static class DependencyInjection
 {
     public static void AddInfrastructureServices(this IHostApplicationBuilder builder)
     {
-        var connectionString = builder.Configuration.GetConnectionString(Services.Database);
-        Guard.Against.Null(connectionString, message: $"Connection string '{Services.Database}' not found.");
+        // The application connects as the restricted runtime role, never as the owner (SEC-CFG-04, ADR-026).
+        var connectionString = DatabaseConnections.Runtime(builder.Configuration);
+        Guard.Against.NullOrWhiteSpace(connectionString, message: $"Connection string '{Services.Database}' not found.");
+
+        // Excel reading and writing for the bulk student import (EDP-32). Stateless, so one instance serves every request.
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IStudentWorkbook, EducationPortal.Infrastructure.StudentImport.ClosedXmlStudentWorkbook>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.INoDuesCertificateRenderer, EducationPortal.Infrastructure.Documents.PdfSharpNoDuesCertificateRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.ITransferCertificateRenderer, EducationPortal.Infrastructure.Documents.PdfSharpTransferCertificateRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IOfferLetterRenderer, EducationPortal.Infrastructure.Documents.PdfSharpOfferLetterRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPayslipRenderer, EducationPortal.Infrastructure.Documents.PdfPayslipRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeInvoicePdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeInvoiceRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IRouteRosterPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpRouteRosterRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFeeReceiptPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFeeReceiptRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IPublishedResultRenderer, EducationPortal.Infrastructure.Documents.ReportCardPdfRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFinancialStatementPdfRenderer, EducationPortal.Infrastructure.Documents.PdfSharpFinancialStatementRenderer>();
+        builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IFinancialStatementExcelWriter, EducationPortal.Infrastructure.StudentImport.ClosedXmlFinancialStatementWorkbook>();
+
+        // Homework files are scanned by ClamAV when it is configured; otherwise uploads are refused (fail closed, EDP-61).
+        builder.Services.Configure<EducationPortal.Infrastructure.Scanning.ClamAvOptions>(builder.Configuration.GetSection(EducationPortal.Infrastructure.Scanning.ClamAvOptions.SectionName));
+        if (!string.IsNullOrWhiteSpace(builder.Configuration[$"{EducationPortal.Infrastructure.Scanning.ClamAvOptions.SectionName}:Host"]))
+        {
+            builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IHomeworkFileScanner, EducationPortal.Infrastructure.Scanning.ClamAvHomeworkFileScanner>();
+        }
+        else
+        {
+            builder.Services.AddSingleton<EducationPortal.Application.Common.Interfaces.IHomeworkFileScanner, EducationPortal.Infrastructure.Scanning.NotConfiguredHomeworkFileScanner>();
+        }
 
         builder.Services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
         // Every commercial change with its old and new values, in the same save (ADR-016).
         builder.Services.AddScoped<ISaveChangesInterceptor, ChangeAuditInterceptor>();
         // Sets the tenant of each database connection, which the row-level security policies read (ADR-026).
+        builder.Services.AddScoped<TenantSessionSync>();
         builder.Services.AddScoped<IDbConnectionInterceptor, TenantSessionInterceptor>();
+        builder.Services.AddScoped<IDbCommandInterceptor, TenantCommandInterceptor>();
         builder.Services.AddScoped<TenantSystemScope>();
         builder.Services.AddScoped<ITenantSystemScope>(provider => provider.GetRequiredService<TenantSystemScope>());
 
@@ -40,6 +70,7 @@ public static class DependencyInjection
         {
             options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
             options.AddInterceptors(sp.GetServices<IDbConnectionInterceptor>());
+            options.AddInterceptors(sp.GetServices<IDbCommandInterceptor>());
             options.UseNpgsql(connectionString);
             options.ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.PendingModelChangesWarning));
         });
@@ -50,22 +81,35 @@ public static class DependencyInjection
 
         builder.Services.AddScoped<DevelopmentDataSeeder>();
         builder.Services.AddScoped<LocationDataImporter>();
+        builder.Services.AddScoped<CountryPackSeeder>();
         builder.Services.AddScoped<IDevelopmentDataGenerator, DevelopmentDataGenerator>();
 
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddMemoryCache();
         builder.Services.AddSingleton<IModuleEntitlementStore, ModuleEntitlementStore>();
+        builder.Services.AddSingleton<ISchoolCountryPackStore, SchoolCountryPackStore>();
+        builder.Services.AddScoped<IReceiptNumberSequence, ReceiptNumberSequence>();
 
         AddIdentity(builder.Services);
         ConfigureSessions(builder.Services);
 
         builder.Services.AddTransient<IIdentityService, IdentityService>();
+        builder.Services.AddScoped<IRequestOrigin, RequestOrigin>();
         builder.Services.AddScoped<ISecurityAuditLog, SecurityAuditLog>();
+        builder.Services.AddScoped<IFieldEncryptor, AeadFieldEncryptor>();
+        builder.Services.AddScoped<IBlindIndexHasher, BlindIndexHasher>();
         builder.Services.AddScoped<ITenantResolver, TenantResolver>();
         builder.Services.AddScoped<ITenantLocaleSettings, TenantLocaleSettings>();
 
         // One secret store for the environment, shared by all schools (ADR-006).
         builder.Services.AddSecretsManagement(builder.Configuration);
+
+        // Outgoing email (T-011.1). Without an SMTP host nothing is sent and the outbox records each failure.
+        builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
+        builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+        builder.Services.AddOptions<WhatsAppOptions>().BindConfiguration(WhatsAppOptions.SectionName);
+        builder.Services.AddHttpClient<IWhatsAppSender, WhatsAppCloudSender>();
+        builder.Services.AddTransient<ISmsSender, NotConfiguredSmsSender>();
     }
 
     private static void AddIdentity(IServiceCollection services)
@@ -106,6 +150,9 @@ public static class DependencyInjection
             .AddSignInManager()
             .AddDefaultTokenProviders()
             .AddPasswordValidator<PasswordPolicyValidator>();
+
+        // A password reset link works for 30 minutes (EDP-51). The default is a day.
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromMinutes(30));
     }
 
     private static void ConfigureSessions(IServiceCollection services)

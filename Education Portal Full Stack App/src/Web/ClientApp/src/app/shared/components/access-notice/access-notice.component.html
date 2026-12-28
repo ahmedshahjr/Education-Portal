@@ -1,0 +1,12 @@
+<mat-card class="access-notice" appearance="outlined" role="status">
+  <mat-card-content class="access-notice__body">
+    <div class="access-notice__icon">
+      <app-icon [name]="icon()" [size]="24" />
+    </div>
+    <h2 class="access-notice__title">{{ title() }}</h2>
+    <p class="access-notice__message">{{ message() }}</p>
+    <div class="access-notice__actions">
+      <ng-content />
+    </div>
+  </mat-card-content>
+</mat-card>

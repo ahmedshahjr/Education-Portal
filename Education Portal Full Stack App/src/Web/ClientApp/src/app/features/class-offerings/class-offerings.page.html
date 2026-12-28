@@ -30,7 +30,7 @@
       >
         <div table-actions>
           @if (editing() === null) {
-            <button mat-flat-button type="button" (click)="startAdd()" i18n="@@classOfferings.add">Add class offering</button>
+            <button *appHasRight="[schoolModule, rightCreate]" mat-flat-button type="button" (click)="startAdd()" i18n="@@classOfferings.add">Add class offering</button>
           }
         </div>
       </app-data-table>
@@ -124,7 +124,7 @@
           }
 
           <div class="mm-offering__actions">
-            <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@classOfferings.save">Save</button>
+            <button *appHasRight="[schoolModule, editing() === 'new' ? rightCreate : rightEdit]" mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@classOfferings.save">Save</button>
             <button mat-button type="button" [disabled]="busy()" (click)="cancel()" i18n="@@common.cancel">Cancel</button>
           </div>
         </form>
@@ -140,6 +140,7 @@
 <ng-template #actionsCell let-offering>
   <span class="mm-crud-actions">
     <button
+      *appHasRight="[schoolModule, rightEdit]"
       mat-icon-button
       type="button"
       [disabled]="busy() || editing() !== null"
@@ -150,6 +151,7 @@
       <app-icon name="edit-3" [size]="16" />
     </button>
     <button
+      *appHasRight="[schoolModule, rightDelete]"
       mat-icon-button
       type="button"
       class="mm-delete-btn"

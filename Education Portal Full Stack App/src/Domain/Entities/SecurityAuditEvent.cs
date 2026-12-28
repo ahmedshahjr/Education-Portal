@@ -40,4 +40,10 @@ public class SecurityAuditEvent
 
     /// <summary>The OpenTelemetry trace id, to find the matching logs and traces.</summary>
     public string? TraceId { get; init; }
+
+    /// <summary>
+    /// Extra facts of the event as JSON, for the few events that need them (EDP-27: the reason of an identity number override and
+    /// the masked values). Never holds a full identity number, a password or a token.
+    /// </summary>
+    public string? Details { get; init; }
 }

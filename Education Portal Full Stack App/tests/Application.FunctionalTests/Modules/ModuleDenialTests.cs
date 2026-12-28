@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Enums;
+﻿using EducationPortal.Domain.Enums;
 using System.Text.Json;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Security;
@@ -106,7 +106,7 @@ public class ModuleDenialTests : TestBase
     /// <summary>Suspends a subscription and its modules as the master would, then drops the school's cached entitlements.</summary>
     private static async Task SuspendAsync(Guid subscriptionId, int schoolId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -122,7 +122,7 @@ public class ModuleDenialTests : TestBase
 
     private static async Task<(int Status, JsonElement Body)> ToResponseAsync(Exception exception)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
         context.Response.Body = new MemoryStream();
 

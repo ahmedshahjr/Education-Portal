@@ -1,0 +1,278 @@
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { JournalSource } from '../../web-api-client';
+import { VouchersPage } from './vouchers.page';
+
+const json = (body: unknown) =>
+  new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+const VOUCHERS = [
+  {
+    id: 'v-1',
+    number: 'JV-2026-0001',
+    type: 'Journal',
+    entryDate: '2026-12-03',
+    campusId: 'c-1',
+    narration: 'Opening balance',
+    amount: 250,
+    source: 'Manual',
+    status: 'Posted',
+    reversesId: null,
+  },
+];
+
+/** Waits until the page has sent a request to a URL that starts with the given text. */
+async function requestsTo(
+  http: HttpTestingController,
+  prefix: string,
+): Promise<TestRequest[]> {
+  let found: TestRequest[] = [];
+  await vi.waitFor(() => {
+    found = http.match((r) => r.url.startsWith(prefix));
+    expect(found.length).toBeGreaterThan(0);
+  });
+  return found;
+}
+
+/** The page loads accounts, campuses and vouchers on start; the test answers all three. */
+async function answerInitialLoad(
+  http: HttpTestingController,
+  vouchers: unknown[],
+): Promise<void> {
+  (await requestsTo(http, '/api/Accounting/accounts')).forEach((r) =>
+    r.flush(json([])),
+  );
+  (await requestsTo(http, '/api/Campuses')).forEach((r) => r.flush(json([])));
+  (await requestsTo(http, '/api/JournalVouchers')).forEach((r) =>
+    r.flush(json(vouchers)),
+  );
+}
+
+describe('VouchersPage', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<VouchersPage>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(VouchersPage);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    http.verify();
+  });
+
+  it('lists the school vouchers and offers a reversal only for posted ones', async () => {
+    await answerInitialLoad(http, VOUCHERS);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('JV-2026-0001');
+      expect(text).toContain('Opening balance');
+    });
+    const reverse = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ).some((b) => (b as HTMLButtonElement).textContent?.trim() === 'Reverse');
+    expect(reverse).toBe(true);
+  });
+
+  it('refuses an unbalanced voucher before any request is sent', async () => {
+    await answerInitialLoad(http, []);
+
+    const page = fixture.componentInstance;
+    page['form'].patchValue({
+      campusId: 'c-1',
+      entryDate: new Date(2026, 11, 3),
+      narration: 'Unbalanced',
+    });
+    page['lines'].controls[0].patchValue({
+      accountId: 'a-1',
+      debit: 100,
+      credit: 0,
+    });
+    page['lines'].controls[1].patchValue({
+      accountId: 'a-2',
+      debit: 0,
+      credit: 90,
+    });
+    page['post']();
+    fixture.detectChanges();
+
+    expect(page['errors']()[0]).toContain('must be equal');
+    http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('refuses a narration that is only spaces before any request is sent', async () => {
+    await answerInitialLoad(http, []);
+
+    const page = fixture.componentInstance;
+    page['form'].patchValue({ narration: '   ' });
+
+    expect(page['form'].controls.narration.hasError('pattern')).toBe(true);
+    expect(page['form'].controls.narration.valid).toBe(false);
+    http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('asks for a reason before a voucher is reversed', async () => {
+    await answerInitialLoad(http, VOUCHERS);
+    const page = fixture.componentInstance;
+    page['reverse'](VOUCHERS[0] as never);
+
+    expect(page['errors']()[0]).toContain('Enter a reason');
+    http.expectNone((r) => r.url.includes('/reverse'));
+  });
+
+  it('filters the list by search text, source and date range', async () => {
+    const feeReceipt = {
+      ...VOUCHERS[0],
+      id: 'v-2',
+      number: 'JV-2026-0002',
+      narration: 'Fee receipt 77',
+      entryDate: '2026-11-01',
+      source: 'Fees',
+    };
+    await answerInitialLoad(http, [...VOUCHERS, feeReceipt]);
+    const page = fixture.componentInstance;
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('JV-2026-0002');
+    });
+
+    page['search'].set('fee');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('JV-2026-0002');
+    expect(fixture.nativeElement.textContent).not.toContain('JV-2026-0001');
+
+    page['search'].set('');
+    page['sourceFilter'].set(JournalSource.Manual);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    expect(fixture.nativeElement.textContent).not.toContain('JV-2026-0002');
+
+    page['sourceFilter'].set(null);
+    page['fromDate'].set('2026-12-01');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    expect(fixture.nativeElement.textContent).not.toContain('JV-2026-0002');
+
+    page['fromDate'].set('2027-01-01');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'No vouchers match these filters.',
+    );
+  });
+
+  it('clears the open voucher when another voucher fails to load', async () => {
+    await answerInitialLoad(http, VOUCHERS);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    });
+    // A voucher is open; opening a different one fails, so the old one must not stay on screen.
+    fixture.componentInstance['detail'].set({
+      voucher: VOUCHERS[0],
+      lines: [],
+      audit: { postedAt: '2026-12-10T08:00:00Z', reversalReason: null, reversedByVoucherId: null },
+    } as never);
+
+    fixture.componentInstance['openById']('v-missing');
+    (await requestsTo(http, '/api/JournalVouchers/v-missing')).forEach((r) =>
+      r.flush(json({ title: 'Not found' }), { status: 404, statusText: 'Not Found' }),
+    );
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.componentInstance['errors']().length).toBeGreaterThan(0);
+    });
+    expect(fixture.componentInstance['detail']()).toBeNull();
+  });
+
+  it('reloads the open voucher after it is reversed, so its details are not stale', async () => {
+    await answerInitialLoad(http, VOUCHERS);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    });
+    // Open the voucher's details directly, so the test starts from the open state.
+    fixture.componentInstance['detail'].set({
+      voucher: VOUCHERS[0],
+      lines: [],
+      audit: { postedAt: '2026-12-10T08:00:00Z', reversalReason: null, reversedByVoucherId: null },
+    } as never);
+
+    fixture.componentInstance['setReason']('v-1', 'Wrong account');
+    fixture.componentInstance['reverse'](VOUCHERS[0] as never);
+    http
+      .expectOne((r) => r.method === 'POST' && r.url.startsWith('/api/JournalVouchers/v-1/reverse'))
+      .flush(json({}));
+
+    // After the reversal the page reloads the open voucher, so the reversal shows at once.
+    await vi.waitFor(() => {
+      const reloads = http.match((r) => r.method === 'GET' && r.url.startsWith('/api/JournalVouchers/v-1'));
+      expect(reloads.length).toBe(1);
+      reloads.forEach((r) =>
+        r.flush(json({ voucher: VOUCHERS[0], lines: [], audit: { postedAt: '2026-12-10T08:00:00Z', reversalReason: 'Wrong account', reversedByVoucherId: 'v-9' } })),
+      );
+    });
+
+    // The reversal also reloads the list, which the test answers too.
+    await answerInitialLoad(http, VOUCHERS);
+  });
+
+  it('opens a voucher with its lines and totals', async () => {
+    await answerInitialLoad(http, VOUCHERS);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('JV-2026-0001');
+    });
+    const details = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ).find((b) => (b as HTMLButtonElement).textContent?.trim() === 'Details') as HTMLButtonElement;
+    details.click();
+
+    (await requestsTo(http, '/api/JournalVouchers/v-1')).forEach((r) =>
+      r.flush(
+        json({
+          voucher: VOUCHERS[0],
+          lines: [
+            { accountId: 'a-1', accountCode: '1101', accountName: 'Cash', debit: 250, credit: 0 },
+            { accountId: 'a-2', accountCode: '4101', accountName: 'Fees', debit: 0, credit: 250 },
+          ],
+          audit: {
+            postedAt: '2026-12-10T08:00:00Z',
+            reversalReason: null,
+            reversedByVoucherId: 'v-9',
+            reversedByNumber: 'JV-2026-0009',
+            reversedAt: '2026-12-11T08:00:00Z',
+          },
+        }),
+      ),
+    );
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('Voucher JV-2026-0001');
+      expect(text).toContain('1101 Cash');
+      expect(text).toContain('4101 Fees');
+      expect(text).toContain('Totals');
+      expect(text).toContain('250.00');
+      for (const label of ['Posted', 'Reversed by', 'JV-2026-0009']) {
+        expect(text).toContain(label);
+      }
+    });
+  });
+});

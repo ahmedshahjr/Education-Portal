@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Enums;
+﻿using EducationPortal.Domain.Enums;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -113,7 +113,10 @@ public class ModuleAccessTests : TestBase
         await TestApp.RunAsAdministratorAsync();
         using var master = TestHttp.CreateDevelopmentSession();
         (await master.SignInAsync(TestApp.AdministratorEmail, TestApp.AdministratorPassword)).Dispose();
-        (await master.PutAsync($"/api/Modules/{ModuleCode.Fees}", new { name = "Fees", description = "", isCore = false, isActive = false, sortOrder = 120 })).Dispose();
+        using (var put = await master.PutAsync($"/api/Modules/{ModuleCode.Fees}", new { name = "Fees", description = "", isCore = false, isActive = false, sortOrder = 120 }))
+        {
+            put.StatusCode.ShouldBe(System.Net.HttpStatusCode.NoContent);
+        }
 
         (await HasAsync(one.Id, ModuleCode.Fees)).ShouldBeFalse();
         (await HasAsync(two.Id, ModuleCode.Fees)).ShouldBeFalse();
@@ -137,6 +140,7 @@ public class ModuleAccessTests : TestBase
     /// <summary>A scope that answers as a request of that school would: its tenant is set, so its query filters apply.</summary>
     private static IServiceScope SchoolScope(int schoolId)
     {
+        // The school's own request path: the runtime role, so the row-level security of the school's tenant applies.
         var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId, isMaster: false));
         return scope;

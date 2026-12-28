@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -357,6 +357,12 @@
   <data name="LongitudeInvalid" xml:space="preserve">
     <value>Longitude must be between -180 and 180.</value>
   </data>
+  <data name="PasswordResetTokenInvalid" xml:space="preserve">
+    <value>This reset link is invalid or has expired. Request a new one.</value>
+  </data>
+  <data name="SignInIdentifierInvalid" xml:space="preserve">
+    <value>Enter an email address, or a phone number with its country code, such as +92 300 1234567.</value>
+  </data>
   <data name="PhoneInvalid" xml:space="preserve">
     <value>A phone number has 7 to 15 digits and may start with +.</value>
   </data>
@@ -456,14 +462,35 @@
   <data name="EmailInvalid" xml:space="preserve">
     <value>The email address is not valid.</value>
   </data>
+  <data name="SectionStudentNotEnrolled" xml:space="preserve">
+    <value>This student is not an active student of this section's class.</value>
+  </data>
   <data name="PersonIsNotTeacher" xml:space="preserve">
     <value>The chosen person is not a teacher.</value>
   </data>
   <data name="StudentAlreadyEnrolled" xml:space="preserve">
     <value>This student is already enrolled in this class.</value>
   </data>
+  <data name="PromotionTargetSameCampus" xml:space="preserve">
+    <value>The next-year class must be on the same campus as the class being promoted from.</value>
+  </data>
+  <data name="PromotionTargetYearMustDiffer" xml:space="preserve">
+    <value>The next-year class must be in a different academic year from the class being promoted from.</value>
+  </data>
+  <data name="PromotionStudentNotActive" xml:space="preserve">
+    <value>This student is not active in the class being promoted from.</value>
+  </data>
+  <data name="PromotionNotEnoughSeats" xml:space="preserve">
+    <value>The class does not have enough free seats for these students.</value>
+  </data>
+  <data name="PromotionRepeatClassRequired" xml:space="preserve">
+    <value>A class to repeat students in is required when a student is to repeat.</value>
+  </data>
   <data name="AssessmentWeightsTooHigh" xml:space="preserve">
     <value>The weights of the course's assessments cannot add up to more than 100.</value>
+  </data>
+  <data name="ScoreAbsentAndExempt" xml:space="preserve">
+    <value>A student cannot be both absent and exempt from a paper.</value>
   </data>
   <data name="ScoreOutOfRange" xml:space="preserve">
     <value>A score is from 0 to the assessment's maximum.</value>
@@ -483,8 +510,65 @@
   <data name="TimetableClassClash" xml:space="preserve">
     <value>The class already has a lesson at this time (lesson {0}).</value>
   </data>
+  <data name="HomeworkNotScored" xml:space="preserve">
+    <value>This assignment is not scored.</value>
+  </data>
+  <data name="HomeworkStudentNotInClass" xml:space="preserve">
+    <value>The student is not in this course's class.</value>
+  </data>
+  <data name="HomeworkScoreAboveMax" xml:space="preserve">
+    <value>The score is above the maximum marks.</value>
+  </data>
+  <data name="RollNumberTaken" xml:space="preserve">
+    <value>That roll number is already used in this class.</value>
+  </data>
+  <data name="HomeworkDueBeforePublished" xml:space="preserve">
+    <value>An assignment is due before it is published.</value>
+  </data>
   <data name="TimetableEndsAfterStart" xml:space="preserve">
     <value>A lesson ends after it starts.</value>
+  </data>
+  <data name="SubstituteRangeTooLong" xml:space="preserve">
+    <value>The range can be at most {0} days.</value>
+  </data>
+  <data name="SectionFull" xml:space="preserve">
+    <value>This class has no free seat.</value>
+  </data>
+  <data name="EnquiryClosedCannotEnrol" xml:space="preserve">
+    <value>A closed enquiry cannot be enrolled.</value>
+  </data>
+  <data name="EnquiryClosingReasonRequired" xml:space="preserve">
+    <value>Give a reason for closing the enquiry.</value>
+  </data>
+  <data name="EnquiryChannelNotRecordedHere" xml:space="preserve">
+    <value>Only a phone call or a visit in person is recorded here.</value>
+  </data>
+  <data name="EnquiryDuplicateOpen" xml:space="preserve">
+    <value>An open enquiry already exists for this child and parent phone number.</value>
+  </data>
+  <data name="EnquiryDateOfBirthRequired" xml:space="preserve">
+    <value>Enter the child's date of birth.</value>
+  </data>
+  <data name="EnquiryChildAgeOutOfRange" xml:space="preserve">
+    <value>The child must be between 3 and 30 years old when the enquiry is submitted.</value>
+  </data>
+  <data name="EnquiryCodesUsedUp" xml:space="preserve">
+    <value>This school has no enquiry numbers left.</value>
+  </data>
+  <data name="ClassHasFreeSeat" xml:space="preserve">
+    <value>This class has a free seat. Enrol the child instead.</value>
+  </data>
+  <data name="AdmissionNumbersUsedUp" xml:space="preserve">
+    <value>This campus has no admission numbers left this year.</value>
+  </data>
+  <data name="EnquiryOfficerNotStaff" xml:space="preserve">
+    <value>The officer must be a staff member, a teacher or the principal.</value>
+  </data>
+  <data name="EnquiryOfficerNotOnCampus" xml:space="preserve">
+    <value>The officer must be assigned to the enquiry's campus.</value>
+  </data>
+  <data name="PublicEnquiryConsentRequired" xml:space="preserve">
+    <value>Please confirm that you agree to the privacy and data notice before you send this.</value>
   </data>
   <data name="EventEndsAfterStart" xml:space="preserve">
     <value>An event ends after it starts.</value>
@@ -518,5 +602,561 @@
   </data>
   <data name="DevelopmentDataTooManyPeople" xml:space="preserve">
     <value>A request may create at most {0} people.</value>
+  </data>
+  <data name="IdentityFormatNotConfirmed" xml:space="preserve">
+    <value>The number format for this identity document is not confirmed yet.</value>
+  </data>
+  <data name="IdentityNumberInvalid" xml:space="preserve">
+    <value>The identity number is not in the format of this document.</value>
+  </data>
+  <data name="IdentityDocumentRequiresNumber" xml:space="preserve">
+    <value>Enter both the identity document and its number, or neither.</value>
+  </data>
+  <data name="DataLockCutoffInFuture" xml:space="preserve">
+    <value>A lock cutoff date cannot be in the future.</value>
+  </data>
+  <data name="DataLockReasonRequired" xml:space="preserve">
+    <value>Give a reason for this change.</value>
+  </data>
+  <data name="DataLockDurationInvalid" xml:space="preserve">
+    <value>A temporary unlock lasts from 1 to 72 hours.</value>
+  </data>
+  <data name="StudentImportFileInvalid" xml:space="preserve">
+    <value>The file is not a readable Excel workbook (.xlsx).</value>
+  </data>
+  <data name="StudentImportColumnMissing" xml:space="preserve">
+    <value>The column "{0}" is missing from the first row.</value>
+  </data>
+  <data name="StudentImportTooManyRows" xml:space="preserve">
+    <value>The file has more than {0} student rows. Split it into smaller files.</value>
+  </data>
+  <data name="StudentImportNoRows" xml:space="preserve">
+    <value>The file has no student rows.</value>
+  </data>
+  <data name="StudentImportFormulaCell" xml:space="preserve">
+    <value>This cell starts with a formula character (=, @, + or -), so the row is refused.</value>
+  </data>
+  <data name="StudentImportRequired" xml:space="preserve">
+    <value>This cell is required.</value>
+  </data>
+  <data name="StudentImportDateInvalid" xml:space="preserve">
+    <value>Use the date format yyyy-MM-dd, for example 2015-09-01.</value>
+  </data>
+  <data name="StudentImportOptionInvalid" xml:space="preserve">
+    <value>Use one of the values listed in the template.</value>
+  </data>
+  <data name="StudentImportClassNotOffered" xml:space="preserve">
+    <value>No class offering for this class exists at this campus.</value>
+  </data>
+  <data name="StudentImportClassAmbiguous" xml:space="preserve">
+    <value>More than one class offering for this class exists at this campus.</value>
+  </data>
+  <data name="StudentImportNothingSaved" xml:space="preserve">
+    <value>The file has {0} row(s) with errors. Nothing was saved.</value>
+  </data>
+  <data name="StudentImportFileTooLarge" xml:space="preserve">
+    <value>The file is larger than {0} MB.</value>
+  </data>
+  <data name="GuardianCustodyRequired" xml:space="preserve">
+    <value>Every active student needs at least one guardian with legal custody.</value>
+  </data>
+  <data name="GuardianFinancialNoticesRequired" xml:space="preserve">
+    <value>Every active student needs at least one guardian who receives financial notices.</value>
+  </data>
+  <data name="GuardianNotLinked" xml:space="preserve">
+    <value>This parent is not linked to this student.</value>
+  </data>
+  <data name="HouseholdCodeTaken" xml:space="preserve">
+    <value>A household with this code already exists in the school.</value>
+  </data>
+  <data name="StudentHasNoAdmissionForm" xml:space="preserve">
+    <value>This student has no admission form yet, so they cannot join a household.</value>
+  </data>
+  <data name="StudentStatusItemsOutstanding" xml:space="preserve">
+    <value>A student with a library book or a school asset still out cannot leave. Return them first.</value>
+  </data>
+  <data name="StudentStatusFeesOutstanding" xml:space="preserve">
+    <value>A student who still owes fees cannot leave. Settle the fee balance first.</value>
+  </data>
+  <data name="StudentStatusNotAllowed" xml:space="preserve">
+    <value>This student cannot move to that status.</value>
+  </data>
+  <data name="StudentStatusReasonRequired" xml:space="preserve">
+    <value>Give a reason for the change, up to 500 characters.</value>
+  </data>
+  <data name="StudentStatusDateBeforeAdmission" xml:space="preserve">
+    <value>The change cannot take effect before the admission date.</value>
+  </data>
+  <data name="ExitReasonRequired" xml:space="preserve">
+    <value>Give a reason for the exit, up to 500 characters.</value>
+  </data>
+  <data name="ExitRemarksTooLong" xml:space="preserve">
+    <value>The remarks are longer than 500 characters.</value>
+  </data>
+  <data name="InventorySerialTaken" xml:space="preserve">
+    <value>Another asset on this campus already has this serial number.</value>
+  </data>
+  <data name="InventoryNotAvailable" xml:space="preserve">
+    <value>Only an available asset can be issued.</value>
+  </data>
+  <data name="InventoryNotIssued" xml:space="preserve">
+    <value>This asset is not issued, so it cannot be returned.</value>
+  </data>
+  <data name="InventoryStillHeld" xml:space="preserve">
+    <value>This staff member still holds school assets. Return them before clearing Inventory.</value>
+  </data>
+  <data name="InventoryFieldInvalid" xml:space="preserve">
+    <value>Enter the asset's serial number, name and category, within their length limits.</value>
+  </data>
+  <data name="ExitStaffOnly" xml:space="preserve">
+    <value>Only principals, teachers and other staff can have an exit clearance.</value>
+  </data>
+  <data name="ExitAlreadyOpen" xml:space="preserve">
+    <value>This person already has an open exit clearance.</value>
+  </data>
+  <data name="ExitAlreadyCompleted" xml:space="preserve">
+    <value>This exit is already completed.</value>
+  </data>
+  <data name="PayslipRunNotApproved" xml:space="preserve">
+    <value>The payslip is available only after the payroll run is approved.</value>
+  </data>
+  <data name="ExitDepartmentsNotCleared" xml:space="preserve">
+    <value>All three departments must clear before the exit is completed.</value>
+  </data>
+  <data name="StaffPersonAlreadyOnboarded" xml:space="preserve">
+    <value>This person already has a staff profile.</value>
+  </data>
+  <data name="StaffPersonIsNotStaff" xml:space="preserve">
+    <value>A student or a parent cannot have a staff profile.</value>
+  </data>
+  <data name="StaffTooYoung" xml:space="preserve">
+    <value>A staff member must be at least 18 years old.</value>
+  </data>
+  <data name="StaffTeachingFieldsRequired" xml:space="preserve">
+    <value>A teaching profile needs the highest qualification, the weekly period cap and the substitute flag.</value>
+  </data>
+  <data name="StaffNonTeachingFieldsRequired" xml:space="preserve">
+    <value>A non-teaching profile needs the department, the designation and the shift roster.</value>
+  </data>
+  <data name="StaffOtherTrackFieldGiven" xml:space="preserve">
+    <value>A profile has fields of one track only: teaching or non-teaching.</value>
+  </data>
+  <data name="StaffWeeklyPeriodsOutOfRange" xml:space="preserve">
+    <value>The weekly period cap is from 1 to 45.</value>
+  </data>
+  <data name="ClearanceAlreadyRecorded" xml:space="preserve">
+    <value>This person already has this clearance recorded.</value>
+  </data>
+  <data name="BoardingAlreadyLogged" xml:space="preserve">
+    <value>This student already got on or off this vehicle today.</value>
+  </data>
+  <data name="RollCallMarkedOnce" xml:space="preserve">
+    <value>Each boarder can be marked once.</value>
+  </data>
+  <data name="RollCallAlreadyRecorded" xml:space="preserve">
+    <value>The roll call for this room is already recorded today.</value>
+  </data>
+  <data name="ClearanceExpiryRequired" xml:space="preserve">
+    <value>A verified clearance needs an expiry date after today.</value>
+  </data>
+  <data name="ExitStillTeachesCourses" xml:space="preserve">
+    <value>This person still teaches courses. Give those courses to another teacher before the exit is completed.</value>
+  </data>
+  <data name="AccountCodeTaken" xml:space="preserve">
+    <value>This account number is already used in the chart.</value>
+  </data>
+  <data name="AccountCodeFormat" xml:space="preserve">
+    <value>An account number has 4 to 8 digits.</value>
+  </data>
+  <data name="AccountTierTooDeep" xml:space="preserve">
+    <value>An account can have at most four tiers.</value>
+  </data>
+  <data name="AccountTypeMismatch" xml:space="preserve">
+    <value>A sub-account has the same type as its parent.</value>
+  </data>
+  <data name="SystemAccountNotDeactivated" xml:space="preserve">
+    <value>A system control account cannot be deactivated.</value>
+  </data>
+  <data name="JournalLinesRequired" xml:space="preserve">
+    <value>A voucher needs at least two lines.</value>
+  </data>
+  <data name="JournalLineOneSide" xml:space="preserve">
+    <value>Each line needs a debit or a credit, and only one of them.</value>
+  </data>
+  <data name="JournalNotBalanced" xml:space="preserve">
+    <value>The debits and credits of a voucher must be equal.</value>
+  </data>
+  <data name="JournalAccountNotPosting" xml:space="preserve">
+    <value>Post only to an active account with no sub-accounts.</value>
+  </data>
+  <data name="JournalAlreadyReversed" xml:space="preserve">
+    <value>This voucher has already been reversed.</value>
+  </data>
+  <data name="StatementPeriodInvalid" xml:space="preserve">
+    <value>The end date must be on or after the start date.</value>
+  </data>
+  <data name="FeeHeadCodeTaken" xml:space="preserve">
+    <value>A fee head with this code already exists in the school.</value>
+  </data>
+  <data name="FeePaymentExceedsBalance" xml:space="preserve">
+    <value>The payment is more than the amount still owed on the invoice.</value>
+  </data>
+  <data name="FeeInvoiceNotPayable" xml:space="preserve">
+    <value>This invoice is voided and takes no payment.</value>
+  </data>
+  <data name="FeeAmountTwoDecimals" xml:space="preserve">
+    <value>The amount has at most two decimal places.</value>
+  </data>
+  <data name="SyncBatchSize" xml:space="preserve">
+    <value>The batch has between 1 and 100 operations.</value>
+  </data>
+  <data name="SyncOperationIdsNotUnique" xml:space="preserve">
+    <value>Each operation in a batch needs its own client operation id.</value>
+  </data>
+  <data name="SyncConflictAlreadyResolved" xml:space="preserve">
+    <value>This conflict has already been resolved.</value>
+  </data>
+  <data name="SyncIdRequired" xml:space="preserve">
+    <value>A sync batch, operation and invoice each need an id.</value>
+  </data>
+  <data name="FeeReceiptAlreadyReversed" xml:space="preserve">
+    <value>This receipt has already been reversed.</value>
+  </data>
+  <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
+    <value>This invoice has already been voided.</value>
+  </data>
+  <data name="FeeInvoiceHasPayments" xml:space="preserve">
+    <value>This invoice has payments. Reverse them before voiding it.</value>
+  </data>
+  <data name="FeeInvoiceAccountsMissing" xml:space="preserve">
+    <value>The chart of accounts has no receivable or fee income account for this school.</value>
+  </data>
+  <data name="BankPayoutReferenceExists" xml:space="preserve">
+    <value>A payout with this reference is already recorded for the school.</value>
+  </data>
+  <data name="FeeScheduleExists" xml:space="preserve">
+    <value>A fee schedule for this fee head, grade and year already exists in the campus.</value>
+  </data>
+  <data name="FeeHeadInactive" xml:space="preserve">
+    <value>This fee head is inactive. Activate it before you set a schedule for it.</value>
+  </data>
+  <data name="FeeConcessionHeadsRepeated" xml:space="preserve">
+    <value>Each fee head can be named only once.</value>
+  </data>
+  <data name="FeeConcessionNotApproved" xml:space="preserve">
+    <value>Only an approved concession can be revoked.</value>
+  </data>
+  <data name="SubstituteWrongWeekday" xml:space="preserve">
+    <value>The lesson is not on that day of the week.</value>
+  </data>
+  <data name="SubstituteNoApprovedLeave" xml:space="preserve">
+    <value>The lesson's teacher has no approved leave on that day.</value>
+  </data>
+  <data name="SubstituteAlreadyCovered" xml:space="preserve">
+    <value>This lesson already has a substitute on that day.</value>
+  </data>
+  <data name="SubstituteSelf" xml:space="preserve">
+    <value>The absent teacher cannot substitute for themselves.</value>
+  </data>
+  <data name="SubstituteNotEligible" xml:space="preserve">
+    <value>This staff member is not a substitute-eligible teacher on this campus.</value>
+  </data>
+  <data name="SubstituteOnLeave" xml:space="preserve">
+    <value>This staff member is on leave that day.</value>
+  </data>
+  <data name="SubstituteTeachingClash" xml:space="preserve">
+    <value>This staff member already teaches at that time.</value>
+  </data>
+  <data name="SubstituteCoveringClash" xml:space="preserve">
+    <value>This staff member already covers another lesson at that time.</value>
+  </data>
+  <data name="FeeHeadLedgerAccountInactive" xml:space="preserve">
+    <value>This ledger account is inactive. Choose an active account.</value>
+  </data>
+  <data name="FeesNeedCountry" xml:space="preserve">
+    <value>The school needs a country before it can set fees.</value>
+  </data>
+  <data name="StaffCheckTimeRequired" xml:space="preserve">
+    <value>Enter a check-in or a check-out time.</value>
+  </data>
+  <data name="AttendanceDateInFuture" xml:space="preserve">
+    <value>Attendance cannot be marked for a future date.</value>
+  </data>
+  <data name="AttendanceDuplicateStudent" xml:space="preserve">
+    <value>A student is marked more than once in this register.</value>
+  </data>
+  <data name="AttendanceRosterChanged" xml:space="preserve">
+    <value>The class list changed since the register was opened. Reload it and save again.</value>
+  </data>
+  <data name="AttendanceCorrectionReasonRequired" xml:space="preserve">
+    <value>A reason is required to change a saved mark.</value>
+  </data>
+  <data name="AttendanceRegisterLocked" xml:space="preserve">
+    <value>This register is locked by the principal. Ask them to unlock it.</value>
+  </data>
+  <data name="FeeInvoiceNotSplittable" xml:space="preserve">
+    <value>Only an issued invoice that has not been split can be split into installments.</value>
+  </data>
+  <data name="StaffIbanInvalid" xml:space="preserve">
+    <value>The bank account (IBAN) is not valid.</value>
+  </data>
+  <data name="StaffIbanInUse" xml:space="preserve">
+    <value>Another staff member already has this bank account.</value>
+  </data>
+  <data name="StaffRegionalStaffIdInvalid" xml:space="preserve">
+    <value>The regional staff id may use only letters, digits and dashes, up to 30 characters.</value>
+
+  </data>
+  <data name="LibraryBarcodeTaken" xml:space="preserve">
+    <value>Another copy on this campus already has this barcode.</value>
+  </data>
+  <data name="LibraryCopyNotAvailable" xml:space="preserve">
+    <value>This copy is not available to borrow.</value>
+  </data>
+  <data name="LibraryLoanLimitReached" xml:space="preserve">
+    <value>This borrower has reached the loan limit.</value>
+  </data>
+  <data name="LibraryOverdueBlocks" xml:space="preserve">
+    <value>This borrower has an overdue book. Return it before borrowing again.</value>
+  </data>
+  <data name="LibraryCopyNotOnLoan" xml:space="preserve">
+    <value>This copy is not on loan.</value>
+  </data>
+  <data name="LibraryCopyOnLoan" xml:space="preserve">
+    <value>A copy on loan cannot be written off. Return it first.</value>
+  </data>
+  <data name="LibraryStillBorrowing" xml:space="preserve">
+    <value>This staff member still has library books on loan. Return them before clearing Library.</value>
+  </data>
+  <data name="LibraryFieldInvalid" xml:space="preserve">
+    <value>Check the title, author, category, barcode and shelf location; each is within its length limit.</value>
+  </data>
+  <data name="StaffSalaryChangePending" xml:space="preserve">
+    <value>A salary change for this staff member is already waiting for approval.</value>
+  </data>
+  <data name="StaffSalaryOwnRequest" xml:space="preserve">
+    <value>The person who requested a salary change cannot approve or reject it.</value>
+  </data>
+  <data name="StaffSalaryChangeNotPending" xml:space="preserve">
+    <value>Only a pending salary change can be decided.</value>
+  </data>
+  <data name="InventoryNotInMaintenance" xml:space="preserve">
+    <value>Only an asset in maintenance can be marked as repaired.</value>
+  </data>
+  <data name="InventoryRetireIssued" xml:space="preserve">
+    <value>An issued asset cannot be retired. Take it back first.</value>
+  </data>
+  <data name="ExamMarkSheetLocked" xml:space="preserve">
+    <value>This mark sheet is submitted or approved, so its marks cannot change. Ask the principal to return it.</value>
+  </data>
+  <data name="ExamSubmitterCannotReview" xml:space="preserve">
+    <value>The person who submitted these marks cannot approve or return them.</value>
+  </data>
+  <data name="ExamReturnRemarksRequired" xml:space="preserve">
+    <value>Write remarks for the teacher explaining what to correct.</value>
+  </data>
+  <data name="ExamPassingMarksOutOfRange" xml:space="preserve">
+    <value>Passing marks must be between 0 and the paper's maximum marks.</value>
+  </data>
+  <data name="ExamPaperExists" xml:space="preserve">
+    <value>This course already has a paper in this exam term.</value>
+  </data>
+  <data name="ExamMarkSheetWrongState" xml:space="preserve">
+    <value>This mark sheet cannot move to that state from where it is now.</value>
+  </data>
+  <data name="ExamCourseOtherCampus" xml:space="preserve">
+    <value>The course belongs to another campus than the exam term. Pick a course of the term's campus.</value>
+  </data>
+  <data name="ExamTermNotPublished" xml:space="preserve">
+    <value>Results are not published yet. The principal publishes the term once every mark sheet is approved.</value>
+  </data>
+  <data name="ExamTermNotAllApproved" xml:space="preserve">
+    <value>Every subject paper must have an approved mark sheet before the term can be published.</value>
+  </data>
+  <data name="ExamTermAlreadyPublished" xml:space="preserve">
+    <value>This exam term is already published.</value>
+  </data>
+  <data name="ExamTermHasNoPapers" xml:space="preserve">
+    <value>Add at least one subject paper before publishing the term.</value>
+  </data>
+  <data name="LibraryNoFineDue" xml:space="preserve">
+    <value>There is no unpaid fine on this copy.</value>
+  </data>
+  <data name="TransportPlateTaken" xml:space="preserve">
+    <value>A vehicle with this plate number already exists on the campus.</value>
+  </data>
+  <data name="TransportRouteNameTaken" xml:space="preserve">
+    <value>The campus already has a route with this name.</value>
+  </data>
+  <data name="TransportStopOrderTaken" xml:space="preserve">
+    <value>The route already has a stop with this order.</value>
+  </data>
+  <data name="TransportVehicleInUse" xml:space="preserve">
+    <value>A vehicle that is assigned to a route cannot be deleted.</value>
+  </data>
+  <data name="TransportRouteHasNoVehicle" xml:space="preserve">
+    <value>Assign a vehicle to the route before allocating students.</value>
+  </data>
+  <data name="TransportNoSeatsLeft" xml:space="preserve">
+    <value>This route has no free seats left.</value>
+  </data>
+  <data name="TransportStudentAlreadyAllocated" xml:space="preserve">
+    <value>The student already has an open transport allocation.</value>
+  </data>
+  <data name="TransportStudentNotOnCampus" xml:space="preserve">
+    <value>The student is not assigned to this campus.</value>
+  </data>
+  <data name="TransportVehicleNotOnCampus" xml:space="preserve">
+    <value>The vehicle is on another campus.</value>
+  </data>
+  <data name="ClubNameTaken" xml:space="preserve">
+    <value>The campus already has a club with this name.</value>
+  </data>
+  <data name="ClubSeatCapacityRange" xml:space="preserve">
+    <value>A club needs between 1 and 1000 seats.</value>
+  </data>
+  <data name="ClubFull" xml:space="preserve">
+    <value>This club has no free seats left.</value>
+  </data>
+  <data name="ClubJoinAlreadyPending" xml:space="preserve">
+    <value>This student already has a pending request to join this club.</value>
+  </data>
+  <data name="ClubJoinNotPending" xml:space="preserve">
+    <value>This join request has already been decided.</value>
+  </data>
+  <data name="ClubAdvisorNotOnCampus" xml:space="preserve">
+    <value>The faculty advisor must be a staff member of this campus.</value>
+  </data>
+  <data name="ClubSeatsBelowRoster" xml:space="preserve">
+    <value>The club already has more members than this many seats.</value>
+  </data>
+  <data name="ClubInactive" xml:space="preserve">
+    <value>This club is inactive and takes no new members.</value>
+  </data>
+  <data name="HomeroomSectionTaken" xml:space="preserve">
+    <value>Another teacher already holds this homeroom section.</value>
+  </data>
+  <data name="HomeroomClassNotOnCampus" xml:space="preserve">
+    <value>This class is not offered on the chosen campus.</value>
+  </data>
+  <data name="HomeroomTeacherNotTeacher" xml:space="preserve">
+    <value>The homeroom teacher must be a teacher of the school.</value>
+  </data>
+  <data name="StudentAlreadyInClub" xml:space="preserve">
+    <value>This student is already on the club roster.</value>
+  </data>
+  <data name="StudentNotOnClubCampus" xml:space="preserve">
+    <value>This student is not assigned to the club's campus.</value>
+  </data>
+  <data name="ClubCapacityBelowMembers" xml:space="preserve">
+    <value>The seat capacity cannot be less than the number of members.</value>
+  </data>
+  <data name="ClubOnAnotherCampus" xml:space="preserve">
+    <value>The club belongs to another campus.</value>
+  </data>
+  <data name="HomeworkFileTooLarge" xml:space="preserve">
+    <value>The file is larger than 10 MB.</value>
+  </data>
+  <data name="HomeworkFileType" xml:space="preserve">
+    <value>The file must be a PDF, PNG, JPEG or WebP.</value>
+  </data>
+  <data name="HomeworkFileInfected" xml:space="preserve">
+    <value>The file did not pass the malware check, so it was not stored.</value>
+  </data>
+  <data name="HomeworkNotUploadable" xml:space="preserve">
+    <value>This homework is handed in on paper, so no file is uploaded.</value>
+  </data>
+  <data name="HomeworkFileLimit" xml:space="preserve">
+    <value>A homework takes at most three files. Remove one before you upload another.</value>
+  </data>
+  <data name="IdentityOverrideReasonRequired" xml:space="preserve">
+    <value>Give the reason for changing a verified identity number.</value>
+  </data>
+  <data name="IdentityNumberNotSet" xml:space="preserve">
+    <value>This person has no identity number to verify.</value>
+  </data>
+  <data name="PayrollRunNotApprovedForDisbursement" xml:space="preserve">
+    <value>Only an approved payroll run can be marked as disbursed.</value>
+  </data>
+  <data name="PayrollRunAlreadyDisbursed" xml:space="preserve">
+    <value>This payroll run has already been disbursed.</value>
+  </data>
+  <data name="HostelBuildingNameTaken" xml:space="preserve">
+    <value>A hostel building with this name already exists on this campus.</value>
+  </data>
+  <data name="HostelRoomNumberTaken" xml:space="preserve">
+    <value>This building already has a room with this number.</value>
+  </data>
+  <data name="HostelBuildingHasBoarders" xml:space="preserve">
+    <value>The building has boarders in its rooms, so it cannot be deleted.</value>
+  </data>
+  <data name="HostelRoomHasBoarders" xml:space="preserve">
+    <value>The room has boarders or past bed allocations, so it cannot be deleted.</value>
+  </data>
+  <data name="HostelCapacityBelowOccupied" xml:space="preserve">
+    <value>The bed capacity cannot be less than the beds in use.</value>
+  </data>
+  <data name="HostelGenderNotAllowed" xml:space="preserve">
+    <value>The student’s gender does not match the building’s gender policy.</value>
+  </data>
+  <data name="HostelRoomFull" xml:space="preserve">
+    <value>The room has no free bed.</value>
+  </data>
+  <data name="HostelStudentAlreadyBoarding" xml:space="preserve">
+    <value>This student already has a bed in the hostel.</value>
+  </data>
+  <data name="HostelStudentNotActive" xml:space="preserve">
+    <value>Only an active student can be given a bed.</value>
+  </data>
+  <data name="HostelStudentNotOnCampus" xml:space="preserve">
+    <value>The student is not enrolled on this campus.</value>
+  </data>
+  <data name="HostelBedTransferSameRoom" xml:space="preserve">
+    <value>The student already has a bed in this room.</value>
+  </data>
+  <data name="HostelBedDateBeforeStart" xml:space="preserve">
+    <value>The date cannot be before the bed was given.</value>
+  </data>
+  <data name="HostelWardenAlreadyAssigned" xml:space="preserve">
+    <value>This person already wardens this building.</value>
+  </data>
+  <data name="SchoolDocumentNameTaken" xml:space="preserve">
+    <value>A document with this name is already on the checklist.</value>
+  </data>
+  <data name="CriticalDocumentMissing" xml:space="preserve">
+    <value>A critical document is missing. The child cannot be enrolled until it is received.</value>
+  </data>
+  <data name="ProvisionalDeadlineRequired" xml:space="preserve">
+    <value>Set the date by which the missing documents must arrive.</value>
+  </data>
+  <data name="ProvisionalDeadlineInPast" xml:space="preserve">
+    <value>The provisional deadline must be a future date.</value>
+  </data>
+  <data name="StaffAttendanceRangeTooLong" xml:space="preserve">
+    <value>The range is at most 62 days.</value>
+  </data>
+  <data name="HostelStudentNotBoarding" xml:space="preserve">
+    <value>Only a boarder can have an out-pass.</value>
+  </data>
+  <data name="HostelOutPassConsentRequired" xml:space="preserve">
+    <value>The guardian's consent must be recorded before the student can leave.</value>
+  </data>
+  <data name="HostelOutPassNotRequested" xml:space="preserve">
+    <value>Only a requested out-pass can be authorized.</value>
+  </data>
+  <data name="HostelOutPassNotAuthorized" xml:space="preserve">
+    <value>Only an authorized out-pass can be closed.</value>
+  </data>
+  <data name="TextMustNotBeBlank" xml:space="preserve">
+    <value>Enter some text, not only spaces.</value>
+  </data>
+  <data name="DateRequired" xml:space="preserve">
+    <value>Give a date.</value>
+  </data>
+  <data name="LeaveRequestNotPending" xml:space="preserve">
+    <value>Only a pending leave request can be cancelled.</value>
+  </data>
+  <data name="LeaveNotApproved" xml:space="preserve">
+    <value>Only an approved leave can be cancelled.</value>
   </data>
 </root>

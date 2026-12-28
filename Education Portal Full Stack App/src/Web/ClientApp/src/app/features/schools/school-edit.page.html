@@ -1,0 +1,17 @@
+    <a mat-button routerLink="/schools" class="mm-school-page__back" i18n="@@schoolPage.back">Back to schools</a>
+    @if (loadError(); as message) {
+      <app-empty-state
+        icon="alert-triangle"
+        title="The school could not be loaded"
+        i18n-title="@@schoolPage.loadError"
+        [description]="message"
+        actionLabel="Try again"
+        i18n-actionLabel="@@common.tryAgain"
+        (action)="load()"
+      />
+    } @else if (school(); as current) {
+      <h2 class="mm-school-page__title">{{ current.name }}</h2>
+      <app-school-edit [school]="current" (saved)="school.set($event)" />
+    } @else {
+      <app-loading-state />
+    }

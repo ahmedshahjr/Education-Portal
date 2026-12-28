@@ -11,26 +11,8 @@ import { SubscriptionsClient } from '../../../web-api-client';
 @Component({
   selector: 'app-trial-banner',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (daysLeft() !== null) {
-      <div class="mm-trial-banner" role="status">
-        @if (daysLeft() === 0) {
-          <span i18n="@@trial.endsToday">The free trial ends today.</span>
-        } @else {
-          <span i18n="@@trial.active">Trial period active: {{ daysLeft() }} days remaining.</span>
-        }
-      </div>
-    }
-  `,
-  styles: `
-    .mm-trial-banner {
-      padding: 8px 16px;
-      background-color: var(--mm-error, #b3261e);
-      color: var(--mm-on-error, #ffffff);
-      font-size: var(--mm-text-sm);
-      text-align: center;
-    }
-  `,
+  templateUrl: './trial-banner.component.html',
+  styleUrl: './trial-banner.component.scss',
 })
 export class TrialBannerComponent implements OnInit {
   private readonly subscriptions = inject(SubscriptionsClient);

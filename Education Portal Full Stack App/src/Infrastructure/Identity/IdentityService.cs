@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.ValueObjects;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -20,19 +21,22 @@ public class IdentityService : IIdentityService
     private readonly IUserClaimsPrincipalFactory<ApplicationUser> _userClaimsPrincipalFactory;
     private readonly IAuthorizationService _authorizationService;
     private readonly ITenantResolver _tenantResolver;
+    private readonly IApplicationDbContext _context;
 
     public IdentityService(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         IUserClaimsPrincipalFactory<ApplicationUser> userClaimsPrincipalFactory,
         IAuthorizationService authorizationService,
-        ITenantResolver tenantResolver)
+        ITenantResolver tenantResolver,
+        IApplicationDbContext context)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _userClaimsPrincipalFactory = userClaimsPrincipalFactory;
         _authorizationService = authorizationService;
         _tenantResolver = tenantResolver;
+        _context = context;
     }
 
     public async Task<string?> GetUserNameAsync(string userId)
@@ -40,6 +44,14 @@ public class IdentityService : IIdentityService
         var user = await _userManager.FindByIdAsync(userId);
 
         return user?.UserName;
+    }
+
+    public async Task<string?> GetEmailAsync(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        var email = user?.Email;
+
+        return string.IsNullOrWhiteSpace(email) ? null : email;
     }
 
     public async Task<(Result Result, string UserId)> CreateUserAsync(int schoolId, string userName, string password)
@@ -107,6 +119,21 @@ public class IdentityService : IIdentityService
             .FirstOrDefaultAsync();
     }
 
+    public async Task RevokeSessionsOfPersonAsync(int schoolId, int userDetailsId)
+    {
+        var accountId = await FindAccountIdOfPersonAsync(schoolId, userDetailsId);
+        if (accountId is null)
+        {
+            return;
+        }
+
+        var user = await _userManager.FindByIdAsync(accountId)
+            ?? throw new InvalidOperationException("The account of the person is missing.");
+
+        // A new security stamp makes every session cookie of this user invalid on its next request (SEC-AUTHN-07).
+        await _userManager.UpdateSecurityStampAsync(user);
+    }
+
     public async Task<IReadOnlyList<string>> FindAccountIdsAsync(int schoolId, IReadOnlyCollection<int>? personIds)
     {
         var accounts = _userManager.Users.Where(u => u.SchoolId == schoolId);
@@ -118,6 +145,36 @@ public class IdentityService : IIdentityService
         }
 
         return await accounts.Select(u => u.Id).ToListAsync();
+    }
+
+    /// <summary>
+    /// The account a sign-in identifier names: an email (it contains <c>@</c>) or an international phone number in the school.
+    /// A phone that more than one person of the school has matches no account, so the sign-in is refused rather than guessed.
+    /// </summary>
+    private async Task<ApplicationUser?> FindSignInAccountAsync(int schoolId, string identifier)
+    {
+        if (identifier.Contains('@'))
+        {
+            return await _userManager.FindByEmailAsync(identifier);
+        }
+
+        var phone = ContactRules.NormalizeE164(identifier);
+        if (phone is null)
+        {
+            return null;
+        }
+
+        var personIds = await _context.UserDetails.AsNoTracking()
+            .Where(p => p.SchoolId == schoolId && p.PhoneE164 == phone)
+            .Select(p => p.Id)
+            .Take(2)
+            .ToListAsync();
+        if (personIds.Count != 1)
+        {
+            return null;
+        }
+
+        return await _userManager.Users.FirstOrDefaultAsync(u => u.SchoolId == schoolId && u.UserDetailsId == personIds[0]);
     }
 
     public async Task<int?> FindPersonIdOfAccountAsync(string userId)
@@ -228,9 +285,9 @@ public class IdentityService : IIdentityService
         return result.ToApplicationResult();
     }
 
-    public async Task<PasswordSignInResult> PasswordSignInAsync(int schoolId, bool hostIsMaster, string email, string password)
+    public async Task<PasswordSignInResult> PasswordSignInAsync(int schoolId, bool hostIsMaster, string identifier, string password)
     {
-        var user = await _userManager.FindByEmailAsync(email);
+        var user = await FindSignInAccountAsync(schoolId, identifier.Trim());
 
         // An account of a school without a domain may sign in on the master tenant's domain, and only there.
         var hostedOnMaster = user is not null
@@ -276,6 +333,59 @@ public class IdentityService : IIdentityService
         };
 
         return new PasswordSignInResult(status, user.Id, hostedOnMaster && result.Succeeded ? user.SchoolId : null);
+    }
+
+    public async Task<PasswordResetAccount?> FindPasswordResetAccountAsync(int schoolId, string identifier)
+    {
+        // The same lookup as sign-in: a phone is matched only inside this school, and an email only for an account of this school.
+        var user = await FindSignInAccountAsync(schoolId, identifier);
+
+        if (user is null || user.SchoolId != schoolId || string.IsNullOrWhiteSpace(user.Email))
+        {
+            return null;
+        }
+
+        return new PasswordResetAccount(user.Id, user.Email);
+    }
+
+    public async Task<string> GeneratePasswordResetTokenAsync(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId)
+            ?? throw new InvalidOperationException("The account to reset the password of is missing.");
+
+        return await _userManager.GeneratePasswordResetTokenAsync(user);
+    }
+
+    public async Task<bool> IsPasswordResetTokenValidAsync(string userId, string token)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+
+        return user is not null
+            && await _userManager.VerifyUserTokenAsync(user, TokenOptions.DefaultProvider, UserManager<ApplicationUser>.ResetPasswordTokenPurpose, token);
+    }
+
+    public async Task<Result> ResetPasswordAsync(string userId, string token, string newPassword)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+
+        if (user is null)
+        {
+            return Result.Failure(["The reset link is invalid or has expired."]);
+        }
+
+        // Checks the token and the policy, saves the new hash and rotates the security stamp, which ends every session.
+        var reset = await _userManager.ResetPasswordAsync(user, token, newPassword);
+        if (!reset.Succeeded)
+        {
+            return reset.ToApplicationResult();
+        }
+
+        // The person chose this password, so a one-time-password block (if any) ends and the failed attempts start again.
+        user.MustChangePassword = false;
+        await _userManager.UpdateAsync(user);
+        await _userManager.ResetAccessFailedCountAsync(user);
+
+        return Result.Success();
     }
 
     public async Task SignOutAsync(string userId)

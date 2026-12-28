@@ -1,0 +1,149 @@
+<h2 mat-dialog-title>{{ heading }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()" class="transport-form">
+  <mat-dialog-content class="transport-form__content">
+    @switch (data.kind) {
+      @case ('vehicle') {
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.campus">Campus</mat-label>
+          <mat-select formControlName="campusId">
+            @for (campus of data.campuses; track campus.id) {
+              <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.campusId.hasError('required')) {
+            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.plate">Plate number</mat-label>
+          <input matInput formControlName="plateNumber" [maxlength]="plateMax" />
+          @if (form.controls.plateNumber.hasError('required') || form.controls.plateNumber.hasError('pattern')) {
+            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+          } @else if (form.controls.plateNumber.hasError('maxlength')) {
+            <mat-error i18n="@@transport.error.plateLength">The plate number is at most 20 characters.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.seats">Seat capacity</mat-label>
+          <input matInput type="number" formControlName="seatCapacity" [min]="seatMin" [max]="seatMax" step="1" />
+          @if (form.controls.seatCapacity.hasError('min') || form.controls.seatCapacity.hasError('max')) {
+            <mat-error i18n="@@transport.error.seats">Enter a seat count from 1 to 200.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.fitness">Fitness expiry</mat-label>
+          <input matInput [matDatepicker]="fitnessPicker" formControlName="fitnessExpiry" />
+          <mat-datepicker-toggle matIconSuffix [for]="fitnessPicker" />
+          <mat-datepicker #fitnessPicker />
+          @if (form.controls.fitnessExpiry.hasError('required')) {
+            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.insurance">Insurance expiry</mat-label>
+          <input matInput [matDatepicker]="insurancePicker" formControlName="insuranceExpiry" />
+          <mat-datepicker-toggle matIconSuffix [for]="insurancePicker" />
+          <mat-datepicker #insurancePicker />
+          @if (form.controls.insuranceExpiry.hasError('required')) {
+            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+      }
+      @case ('route') {
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.campus">Campus</mat-label>
+          <mat-select formControlName="campusId">
+            @for (campus of data.campuses; track campus.id) {
+              <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.campusId.hasError('required')) {
+            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.routeName">Route name</mat-label>
+          <input matInput formControlName="name" [maxlength]="routeNameMax" />
+          @if (form.controls.name.hasError('required') || form.controls.name.hasError('pattern')) {
+            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+          } @else if (form.controls.name.hasError('maxlength')) {
+            <mat-error i18n="@@transport.error.routeNameLength">The route name is at most 200 characters.</mat-error>
+          }
+        </mat-form-field>
+      }
+      @case ('stop') {
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.stopName">Stop name</mat-label>
+          <input matInput formControlName="name" [maxlength]="stopNameMax" />
+          @if (form.controls.name.hasError('required') || form.controls.name.hasError('pattern')) {
+            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+          } @else if (form.controls.name.hasError('maxlength')) {
+            <mat-error i18n="@@transport.error.stopNameLength">The stop name is at most 200 characters.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.pickupTime">Pickup time</mat-label>
+          <input matInput type="time" formControlName="pickupTime" />
+          @if (form.controls.pickupTime.hasError('required')) {
+            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.sequence">Order on the route</mat-label>
+          <input matInput type="number" formControlName="sequence" [min]="sequenceMin" [max]="sequenceMax" step="1" />
+          @if (form.controls.sequence.hasError('min') || form.controls.sequence.hasError('max')) {
+            <mat-error i18n="@@transport.error.sequence">Enter an order from 1 to 100.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.monthlyFee">Monthly fee for a seat</mat-label>
+          <input matInput type="number" formControlName="monthlyFee" [min]="feeMin" [max]="feeMax" step="0.01" />
+          @if (form.controls.monthlyFee.hasError('min') || form.controls.monthlyFee.hasError('max')) {
+            <mat-error i18n="@@transport.error.monthlyFee">Enter a fee from 0 to 100,000. Zero means no charge.</mat-error>
+          }
+        </mat-form-field>
+      }
+      @case ('assignVehicle') {
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.vehicle">Vehicle</mat-label>
+          <mat-select formControlName="vehicleId">
+            @for (vehicle of data.vehicles; track vehicle.id) {
+              <mat-option [value]="vehicle.id">{{ vehicle.plateNumber }} ({{ vehicle.seatCapacity }})</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.vehicleId.hasError('required')) {
+            <mat-error i18n="@@transport.error.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+      }
+      @case ('delay') {
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.delayMinutes">Delay in minutes</mat-label>
+          <input matInput type="number" formControlName="delayMinutes" [min]="delayMin" [max]="delayMax" step="1" />
+          @if (form.controls.delayMinutes.hasError('min') || form.controls.delayMinutes.hasError('max')) {
+            <mat-error i18n="@@transport.error.delay">Enter a delay from 1 to 240 minutes.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@transport.field.reason">Reason (optional)</mat-label>
+          <input matInput formControlName="reason" [maxlength]="reasonMax" />
+        </mat-form-field>
+      }
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close i18n="@@transport.action.cancel">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@transport.action.save">Save</button>
+  </mat-dialog-actions>
+</form>

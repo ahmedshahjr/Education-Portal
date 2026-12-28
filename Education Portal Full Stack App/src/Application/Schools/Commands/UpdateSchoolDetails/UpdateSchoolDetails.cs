@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
+using EducationPortal.Domain.Enums;
 using FluentValidation.Results;
 
 namespace EducationPortal.Application.Schools.Commands.UpdateSchoolDetails;
@@ -11,7 +12,7 @@ namespace EducationPortal.Application.Schools.Commands.UpdateSchoolDetails;
 /// Replaces a school's registration and contact details. Its administrator changes their own school; the master tenant names
 /// the school. The city must be in the school's country. Needs the School module. Audited (SEC-LOG-03).
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
+[Authorize(Module = ModuleCode.School, Right = AccessRight.Edit)]
 public record UpdateSchoolDetailsCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

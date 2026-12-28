@@ -1,0 +1,109 @@
+<section class="reconcile-page">
+  <header class="reconcile-page__header">
+    <h1 i18n="@@reconcile.title">Bank and gateway reconciliation</h1>
+  </header>
+
+  @if (errors().length) {
+  <div class="reconcile-page__errors" role="alert">
+    @for (message of errors(); track message) {
+    <p>{{ message }}</p>
+    }
+  </div>
+  }
+
+  <mat-card appearance="outlined" class="reconcile-page__card">
+    <h2 i18n="@@reconcile.checkTitle">Reconciliation</h2>
+    <form [formGroup]="checkForm" (ngSubmit)="check()" class="reconcile-page__form">
+      <mat-form-field>
+        <mat-label i18n="@@reconcile.campus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          <mat-option value="" i18n="@@reconcile.allCampuses">All campuses</mat-option>
+          @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@reconcile.asAt">As at</mat-label>
+        <input matInput [matDatepicker]="asAtPicker" formControlName="asAt" />
+        <mat-datepicker-toggle matIconSuffix [for]="asAtPicker" />
+        <mat-datepicker #asAtPicker />
+      </mat-form-field>
+
+      <div class="reconcile-page__actions">
+        <button mat-flat-button type="submit" [disabled]="loading()" i18n="@@reconcile.check">
+          Check reconciliation
+        </button>
+      </div>
+    </form>
+
+    @if (result(); as r) {
+    <dl class="reconcile-page__figures">
+      <dt i18n="@@reconcile.booked">Booked out of clearing</dt>
+      <dd>{{ r.bookedPayouts | number: '1.2-2' }}</dd>
+      <dt i18n="@@reconcile.recorded">Recorded from statements</dt>
+      <dd>{{ r.recordedPayouts | number: '1.2-2' }}</dd>
+      <dt i18n="@@reconcile.drift">Drift</dt>
+      <dd>{{ r.drift | number: '1.2-2' }}</dd>
+    </dl>
+    @if (r.reconciled) {
+    <p class="reconcile-page__ok" i18n="@@reconcile.reconciled">Reconciled: the drift is zero.</p>
+    } @else {
+    <p class="reconcile-page__warning" role="status" i18n="@@reconcile.notReconciled">Not reconciled: record the missing payouts or check the vouchers.</p>
+    }
+    }
+  </mat-card>
+
+  <mat-card appearance="outlined" class="reconcile-page__card">
+    <h2 i18n="@@reconcile.recordTitle">Record a payout</h2>
+    <form [formGroup]="payoutForm" (ngSubmit)="recordPayout()" class="reconcile-page__form">
+      <mat-form-field>
+        <mat-label i18n="@@reconcile.campus">Campus</mat-label>
+        <mat-select formControlName="campusId">
+          @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+        @if (payoutForm.controls.campusId.hasError('required') && payoutForm.controls.campusId.touched) {
+        <mat-error i18n="@@reconcile.campusRequired">Choose a campus.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@reconcile.reference">Statement reference</mat-label>
+        <input matInput formControlName="reference" [maxlength]="referenceMaxLength" />
+        @if (payoutForm.controls.reference.hasError('required') && payoutForm.controls.reference.touched) {
+        <mat-error i18n="@@reconcile.referenceRequired">Enter the reference from the statement.</mat-error>
+        }
+        @if (payoutForm.controls.reference.hasError('maxlength')) {
+        <mat-error i18n="@@reconcile.referenceTooLong">The reference is at most 60 characters.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@reconcile.paidOn">Paid on</mat-label>
+        <input matInput [matDatepicker]="paidOnPicker" formControlName="paidOn" />
+        <mat-datepicker-toggle matIconSuffix [for]="paidOnPicker" />
+        <mat-datepicker #paidOnPicker />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label i18n="@@reconcile.amount">Amount</mat-label>
+        <input matInput type="number" min="0.01" step="0.01" formControlName="amount" />
+        @if (payoutForm.controls.amount.hasError('min')) {
+        <mat-error i18n="@@reconcile.amountInvalid">The amount must be more than zero.</mat-error>
+        }
+      </mat-form-field>
+
+      <div class="reconcile-page__actions">
+        <button mat-flat-button type="submit" [disabled]="loading()" i18n="@@reconcile.record">
+          Record payout
+        </button>
+      </div>
+      @if (saved()) {
+      <p class="reconcile-page__ok" role="status" i18n="@@reconcile.recordedOk">Payout recorded.</p>
+      }
+    </form>
+  </mat-card>
+</section>

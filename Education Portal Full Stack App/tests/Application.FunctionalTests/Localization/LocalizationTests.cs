@@ -206,7 +206,7 @@ public class LocalizationTests : TestBase
         using var session = TestHttp.CreateDevelopmentSession(PakistanDomain);
         (await ReadAsync(session)).Languages.Count.ShouldBe(2);
 
-        await using (var scope = FunctionalTestSetup.ScopeFactory.CreateAsyncScope())
+        await using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateAsyncScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<EducationPortal.Infrastructure.Data.ApplicationDbContext>();
             var pakistan = await context.Countries.SingleAsync(c => c.Code == "PK");
@@ -265,7 +265,7 @@ public class LocalizationTests : TestBase
         (await session.SignInAsync(TeacherEmail, TestApp.AdministratorPassword)).Dispose();
         (await session.PutAsync("/api/Localization/language", new { language = "ur" })).Dispose();
 
-        await using (var scope = FunctionalTestSetup.ScopeFactory.CreateAsyncScope())
+        await using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateAsyncScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<EducationPortal.Infrastructure.Data.ApplicationDbContext>();
             var pakistan = await context.Countries.SingleAsync(c => c.Code == "PK");

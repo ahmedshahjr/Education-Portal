@@ -1,0 +1,213 @@
+using EducationPortal.Domain.Common;
+using EducationPortal.Domain.Enums;
+
+namespace EducationPortal.Domain.Entities;
+
+/// <summary>
+/// A student's fee invoice for one billing period (the table <c>FeeInvoices</c>, EDP-41). Issued by bulk billing, at most one
+/// per student, year and period. Amounts are immutable once issued; late fines accrue on the invoice after its due date.
+/// </summary>
+public class FeeInvoice : BaseAuditableEntity, ITenantOwned
+{
+    public const int NumberMaxLength = 20;
+    public const int AcademicYearMaxLength = 9;
+    public const int BillingPeriodLength = 7;
+    public const int VoidReasonMaxLength = 200;
+
+    private readonly List<FeeInvoiceLine> _lines = [];
+
+    private FeeInvoice()
+    {
+        // For EF Core.
+        Number = string.Empty;
+        AcademicYear = string.Empty;
+        BillingPeriod = string.Empty;
+    }
+
+    /// <summary>Issues an invoice from its lines. The totals are computed here; the lines are not empty.</summary>
+    public static FeeInvoice Issue(
+        int schoolId,
+        int campusId,
+        int studentUserDetailsId,
+        string academicYear,
+        string billingPeriod,
+        DateOnly dueDate,
+        string number,
+        IReadOnlyList<FeeInvoiceLine> lines)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(studentUserDetailsId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(academicYear);
+        ArgumentException.ThrowIfNullOrWhiteSpace(number);
+        if (!BillingPeriodPattern.IsValid(billingPeriod))
+        {
+            throw new ArgumentException("A billing period is a year and a month, like 2026-04.", nameof(billingPeriod));
+        }
+
+        if (lines.Count == 0)
+        {
+            throw new ArgumentException("An invoice has at least one line.", nameof(lines));
+        }
+
+        var invoice = new FeeInvoice
+        {
+            SchoolId = schoolId,
+            CampusId = campusId,
+            StudentUserDetailsId = studentUserDetailsId,
+            AcademicYear = academicYear.Trim(),
+            BillingPeriod = billingPeriod,
+            DueDate = dueDate,
+            Number = number,
+            Status = FeeInvoiceStatus.Issued,
+        };
+        invoice._lines.AddRange(lines);
+        invoice.Gross = lines.Sum(l => l.Amount);
+        invoice.Discount = lines.Sum(l => l.Discount);
+        invoice.Net = invoice.Gross - invoice.Discount;
+        invoice.Balance = invoice.Net;
+        return invoice;
+    }
+
+    public int SchoolId { get; private set; }
+
+    public int CampusId { get; private set; }
+
+    /// <summary>The student's person record (<see cref="UserDetails"/>).</summary>
+    public int StudentUserDetailsId { get; private set; }
+
+    /// <summary>Unique within the school, shown on the invoice.</summary>
+    public string Number { get; private set; }
+
+    public string AcademicYear { get; private set; }
+
+    /// <summary>The billing period as <c>yyyy-MM</c>.</summary>
+    public string BillingPeriod { get; private set; }
+
+    public DateOnly DueDate { get; private set; }
+
+    public decimal Gross { get; private set; }
+
+    public decimal Discount { get; private set; }
+
+    public decimal Net { get; private set; }
+
+    public decimal LateFine { get; private set; }
+
+    public decimal Paid { get; private set; }
+
+    public decimal Balance { get; private set; }
+
+    public FeeInvoiceStatus Status { get; private set; }
+
+    /// <summary>Why the invoice was voided (EDP-41). Null until it is voided. Never holds personal data.</summary>
+    public string? VoidReason { get; private set; }
+
+    public IReadOnlyList<FeeInvoiceLine> Lines => _lines.AsReadOnly();
+
+    /// <summary>
+    /// Takes a counter payment against the balance. It can not exceed the balance, and a voided invoice takes none. The
+    /// status becomes Paid at zero balance; an overdue invoice stays overdue until it is cleared.
+    /// </summary>
+    public void ApplyPayment(decimal amount)
+    {
+        if (Status == FeeInvoiceStatus.Voided)
+        {
+            throw new InvalidOperationException("A voided invoice takes no payment.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
+        if (amount > Balance)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), "A payment can not exceed the balance.");
+        }
+
+        Paid += amount;
+        Balance -= amount;
+        Status = Balance == 0m
+            ? FeeInvoiceStatus.Paid
+            : Status == FeeInvoiceStatus.Overdue ? FeeInvoiceStatus.Overdue : FeeInvoiceStatus.PartiallyPaid;
+    }
+
+    /// <summary>
+    /// Gives back a counter payment that was reversed. The balance grows by the amount; the status follows the paid amount and
+    /// keeps Overdue while the invoice is overdue.
+    /// </summary>
+    public void ReverseReceipt(decimal amount)
+    {
+        if (Status == FeeInvoiceStatus.Voided)
+        {
+            throw new InvalidOperationException("A voided invoice has no payment to reverse.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
+        if (amount > Paid)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), "A reversal can not exceed the amount paid.");
+        }
+
+        Paid -= amount;
+        Balance += amount;
+        Status = Status == FeeInvoiceStatus.Overdue
+            ? FeeInvoiceStatus.Overdue
+            : Paid == 0m ? FeeInvoiceStatus.Issued : FeeInvoiceStatus.PartiallyPaid;
+    }
+
+    /// <summary>
+    /// Voids an invoice that has no payment against it (EDP-41). The invoice is kept, never deleted: its status becomes
+    /// Voided, its balance goes to zero, and the reason is kept. An invoice with payments is refused until they are reversed.
+    /// </summary>
+    public void Void(string reason)
+    {
+        if (Status == FeeInvoiceStatus.Voided)
+        {
+            throw new InvalidOperationException("The invoice is already voided.");
+        }
+
+        if (Paid != 0m)
+        {
+            throw new InvalidOperationException("An invoice with payments can not be voided until they are reversed.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (reason.Length > VoidReasonMaxLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason), "The void reason is too long.");
+        }
+
+        Status = FeeInvoiceStatus.Voided;
+        Balance = 0m;
+        VoidReason = reason;
+    }
+
+    /// <summary>
+    /// Accrues the late fines of an unpaid invoice that is past its due date: each line adds its own capped fine for the days
+    /// overdue. Idempotent for the same day: the fine is recomputed, never added twice.
+    /// </summary>
+    public void AccrueLateFines(DateOnly today)
+    {
+        if (Status is FeeInvoiceStatus.Voided or FeeInvoiceStatus.Paid || Balance - LateFine <= 0m || today <= DueDate)
+        {
+            return;
+        }
+
+        var daysOverdue = today.DayNumber - DueDate.DayNumber;
+        var fine = 0m;
+        foreach (var line in _lines)
+        {
+            line.SetLateFine(line.LateFineFor(daysOverdue));
+            fine += line.LateFine;
+        }
+
+        LateFine = fine;
+        Balance = Net + LateFine - Paid;
+        Status = FeeInvoiceStatus.Overdue;
+    }
+
+    /// <summary>Checks a billing period text, <c>yyyy-MM</c>.</summary>
+    public static class BillingPeriodPattern
+    {
+        public static bool IsValid(string? period) =>
+            period is { Length: BillingPeriodLength } && DateOnly.TryParseExact(period + "-01", "yyyy-MM-dd", out _);
+    }
+}

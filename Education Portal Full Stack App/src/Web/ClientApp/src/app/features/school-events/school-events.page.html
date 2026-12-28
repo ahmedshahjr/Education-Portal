@@ -10,11 +10,15 @@
     <form class="mm-ac__form" [formGroup]="range" (ngSubmit)="load()" novalidate>
       <mat-form-field appearance="outline">
         <mat-label i18n="@@events.from">From</mat-label>
-        <input matInput type="date" formControlName="from" dir="ltr" />
+        <input matInput [matDatepicker]="fromPicker" [formControl]="pickerControl(range.controls.from)" [errorStateMatcher]="pickerErrorState(range.controls.from)" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+        <mat-datepicker #fromPicker />
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label i18n="@@events.to">To</mat-label>
-        <input matInput type="date" formControlName="to" dir="ltr" />
+        <input matInput [matDatepicker]="toPicker" [formControl]="pickerControl(range.controls.to)" [errorStateMatcher]="pickerErrorState(range.controls.to)" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+        <mat-datepicker #toPicker />
       </mat-form-field>
       <div class="mm-ac__actions">
         <button mat-stroked-button type="submit" i18n="@@events.show">Show events</button>

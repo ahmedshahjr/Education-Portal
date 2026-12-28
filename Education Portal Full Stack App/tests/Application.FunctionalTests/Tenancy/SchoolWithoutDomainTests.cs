@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -40,7 +40,7 @@ public class SchoolWithoutDomainTests : TestBase
 
     private static async Task ChangeSchoolAsync(int schoolId, Action<School> change)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var school = await context.Schools.SingleAsync(s => s.Id == schoolId);
         change(school);
@@ -125,7 +125,7 @@ public class SchoolWithoutDomainTests : TestBase
 
     private static async Task<int> CountAllCampusesAsync(params int[] schoolIds)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolIds[0], isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         return await context.Campuses.CountAsync(c => schoolIds.Contains(c.SchoolId));

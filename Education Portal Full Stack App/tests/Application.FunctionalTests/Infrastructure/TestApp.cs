@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -135,7 +135,7 @@ public static class TestApp
     /// <summary>Gives a school the modules that are on by default, as a registering school gets them (CreateSchool).</summary>
     private static async Task GrantDefaultModulesAsync(int schoolId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
         await SchoolDefaultModules.GrantAsync(context, schoolId, DateTimeOffset.UtcNow, CancellationToken.None);
         await context.SaveChangesAsync(CancellationToken.None);
@@ -180,6 +180,13 @@ public static class TestApp
         return await context.Set<TEntity>().Where(e => e.PublicId == publicId).Select(e => e.Id).SingleAsync();
     }
 
+    /// <summary>Ends the sign-in: the next request is anonymous.</summary>
+    public static void SignOut()
+    {
+        _userId = null;
+        _roles = null;
+    }
+
     public static string? GetUserId() => _userId;
 
     public static List<string>? GetRoles() => _roles;
@@ -200,7 +207,25 @@ public static class TestApp
     /// <summary>Creates an administrator of the master tenant and runs as that user.</summary>
     public static async Task<string> RunAsAdministratorAsync()
     {
+        // A test that sets up a second school calls this again: sign in as the existing administrator instead of creating a duplicate.
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var existing = await userManager.FindByNameAsync(AdministratorEmail);
+        if (existing is not null)
+        {
+            RunAsExistingUser(existing.SchoolId, existing.Id, [Roles.Administrator]);
+            return existing.Id;
+        }
+
         return await RunAsUserAsync(AdministratorEmail, AdministratorPassword, [Roles.Administrator]);
+    }
+
+    /// <summary>Runs as an account that already exists (created by <see cref="RunAsUserAsync(int, string, string, string[])"/>), without creating it again.</summary>
+    public static void RunAsExistingUser(int schoolId, string userId, string[] roles)
+    {
+        _userId = userId;
+        _roles = [..roles];
+        UseTenant(schoolId, schoolId == MasterSchoolId);
     }
 
     public static Task<string> RunAsUserAsync(string userName, string password, string[] roles) =>
@@ -209,7 +234,7 @@ public static class TestApp
     /// <summary>Creates a user of <paramref name="schoolId"/> and runs as that user, on that school's tenant.</summary>
     public static async Task<string> RunAsUserAsync(int schoolId, string userName, string password, string[] roles)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
 
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
@@ -253,7 +278,7 @@ public static class TestApp
     /// </summary>
     public static async Task<Subscription> SubscribeAsync(int schoolId, ModuleCode[] moduleCodes, DateTimeOffset? start = null, int? campusId = null, int trialDays = 0, decimal amount = 0m)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
 
         SetTenant(scope.ServiceProvider, Resolve(MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -296,6 +321,7 @@ public static class TestApp
 
         // Module entitlements are cached per school; the database was just emptied.
         FunctionalTestSetup.ScopeFactory.CreateScope().ServiceProvider.GetRequiredService<IModuleEntitlementStore>().InvalidateAll();
+        FunctionalTestSetup.ScopeFactory.CreateScope().ServiceProvider.GetRequiredService<ISchoolCountryPackStore>().InvalidateAll();
 
         // Every request needs a tenant, so the master tenant is created again after each reset.
         // The master school belongs to the master tenant (ADR-021).
@@ -316,6 +342,12 @@ public static class TestApp
         {
             await AddAsync(ModuleDependency.Create(modules[moduleCode], modules[requiresCode]));
         }
+        // The country packs (EDP-26) are seeded data too.
+        foreach (var pack in CountryPackCatalog.CreatePacks())
+        {
+            await AddAsync(pack);
+        }
+
         MasterSchoolId = master.Id;
         MasterSchoolPublicId = master.PublicId;
         UseTenant(MasterSchoolId, isMaster: true);
@@ -361,7 +393,7 @@ public static class TestApp
     public static async Task AddAsync<TEntity>(TEntity entity)
         where TEntity : class
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
 
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -393,7 +425,27 @@ public static class TestApp
     }
 
     private static string NewPassword() => $"{Guid.NewGuid():N}{Guid.NewGuid():N}";
+
+    public static async Task<Guid> PersonAsync(int schoolId, string firstName, UserType type, string lastName = "Person")
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var person = UserDetails.Create(schoolId, firstName, null, lastName, type, null);
+        context.UserDetails.Add(person);
+        await context.SaveChangesAsync();
+        return person.PublicId;
+    }
+
+    public static async Task<Guid> MainCampusPublicIdAsync(int schoolId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Campuses.Where(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main).Select(c => c.PublicId).SingleAsync();
+    }
 }
+
 
 /// <summary>
 /// The two identities of a row a test added (ENG-ID-01, ENG-ID-02): <see cref="Id"/> for the tenant and users set up in

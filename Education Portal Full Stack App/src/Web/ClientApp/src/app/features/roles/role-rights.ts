@@ -1,7 +1,7 @@
 import { IRolePermissionDto, ModuleCode } from '../../web-api-client';
 
-/** The six rights a role gives per module, in the order the table shows them. */
-export const RIGHT_KEYS = ['canView', 'canCreate', 'canEdit', 'canDelete', 'canApprove', 'canExport'] as const;
+/** The rights a role gives per module, in the order the table shows them. */
+export const RIGHT_KEYS = ['canView', 'canCreate', 'canEdit', 'canDelete', 'canApprove', 'canExport', 'canUnmask'] as const;
 
 export type Right = (typeof RIGHT_KEYS)[number];
 

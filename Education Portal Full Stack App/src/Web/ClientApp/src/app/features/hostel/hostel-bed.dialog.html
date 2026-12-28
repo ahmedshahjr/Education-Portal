@@ -1,0 +1,48 @@
+<h2 mat-dialog-title>
+  @if (isTransfer) {
+    <span i18n="@@hostel.bed.transfer">Transfer to another bed</span>
+  } @else {
+    <span i18n="@@hostel.bed.allocate">Give a bed</span>
+  }
+</h2>
+
+<form [formGroup]="form" (ngSubmit)="save()" class="hostel-bed" novalidate>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@hostel.bed.student">Student</mat-label>
+      <mat-select formControlName="studentId">
+        @for (student of data.students; track student.id) {
+          <mat-option [value]="student.id">{{ student.name }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.studentId.hasError('required') && form.controls.studentId.touched) {
+        <mat-error i18n="@@hostel.bed.studentRequired">Choose a student.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@hostel.bed.room">Room with a free bed</mat-label>
+      <mat-select formControlName="roomId">
+        @for (room of targetRooms; track room.id) {
+          <mat-option [value]="room.id">{{ room.roomNumber }} ({{ room.occupied }} / {{ room.bedCapacity }})</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.roomId.hasError('required') && form.controls.roomId.touched) {
+        <mat-error i18n="@@hostel.bed.roomRequired">Choose a room that has a free bed.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label i18n="@@hostel.bed.date">Day it takes effect</mat-label>
+      <input matInput type="date" formControlName="date" />
+      @if (form.controls.date.hasError('required') && form.controls.date.touched) {
+        <mat-error i18n="@@hostel.bed.dateRequired">Choose a day.</mat-error>
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="dialogRef.close(false)" i18n="@@hostel.form.cancel">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@hostel.bed.save">Save</button>
+  </mat-dialog-actions>
+</form>

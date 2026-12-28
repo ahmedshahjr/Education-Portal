@@ -1,0 +1,117 @@
+<app-page-header
+  title="My attendance"
+  i18n-title="@@studentAttendance.title"
+  subtitle="Your attendance for each day of the month."
+  i18n-subtitle="@@studentAttendance.subtitle"
+/>
+
+<div class="student-attendance__month-bar">
+  <button
+    mat-icon-button
+    type="button"
+    (click)="showMonth(-1)"
+    aria-label="Previous month"
+    i18n-aria-label="@@studentAttendance.previousMonth"
+  >
+    <mat-icon>chevron_left</mat-icon>
+  </button>
+  <h2 class="student-attendance__month" aria-live="polite">{{ monthTitle() }}</h2>
+  <button
+    mat-icon-button
+    type="button"
+    (click)="showMonth(1)"
+    [disabled]="isCurrentMonth()"
+    aria-label="Next month"
+    i18n-aria-label="@@studentAttendance.nextMonth"
+  >
+    <mat-icon>chevron_right</mat-icon>
+  </button>
+</div>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="Your attendance could not be loaded"
+    i18n-title="@@studentAttendance.loadError"
+    [description]="message"
+    actionLabel="Try again"
+    i18n-actionLabel="@@common.tryAgain"
+    (action)="load()"
+  />
+} @else if (month(); as summary) {
+  <mat-card class="mm-card mm-elevated student-attendance__summary">
+    <mat-card-content>
+      <p class="student-attendance__percentage">
+        <span i18n="@@studentAttendance.monthPercentage">Attendance this month</span>
+        <strong>{{ percentage(summary.counts.percentage) }}</strong>
+      </p>
+    </mat-card-content>
+  </mat-card>
+
+  @if (days().length === 0) {
+    <app-empty-state
+      icon="check-square"
+      title="No attendance recorded this month"
+      i18n-title="@@studentAttendance.empty"
+      description="Attendance appears here once a teacher saves the daily register."
+      i18n-description="@@studentAttendance.emptyDescription"
+    />
+  } @else {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <table class="student-attendance__calendar">
+          <caption class="student-attendance__caption" i18n="@@studentAttendance.calendarCaption">Calendar</caption>
+          <thead>
+            <tr>
+              @for (name of weekdays(); track $index) {
+                <th scope="col">{{ name }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (week of weeks(); track $index) {
+              <tr>
+                @for (cell of week; track $index) {
+                  <td>
+                    @if (cell.day) {
+                      <span class="student-attendance__day">{{ cell.day }}</span>
+                      @for (row of cell.rows; track $index) {
+                        <span class="student-attendance__status" [attr.data-status]="row.status">{{ statusLabel(row.status) }}</span>
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <table class="student-attendance__table">
+          <caption class="student-attendance__caption" i18n="@@studentAttendance.tableCaption">Days in this month</caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@studentAttendance.colDate">Date</th>
+              <th scope="col" i18n="@@studentAttendance.colSection">Section</th>
+              <th scope="col" i18n="@@studentAttendance.colStatus">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of days(); track $index) {
+              <tr>
+                <td>{{ localDate(row.date) | calendarDate }}</td>
+                <td>{{ row.sectionName }}</td>
+                <td>{{ statusLabel(row.status) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </mat-card-content>
+    </mat-card>
+  }
+} @else {
+  <app-loading-state />
+}

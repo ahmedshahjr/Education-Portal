@@ -18,7 +18,12 @@ public class EnquiryFollowUp : BaseAuditableEntity, ITenantOwned
         Enquiry = null!;
     }
 
-    public static EnquiryFollowUp Create(AdmissionEnquiry enquiry, FollowUpKind kind, string note, DateTimeOffset occurredAt)
+    public static EnquiryFollowUp Create(
+        AdmissionEnquiry enquiry,
+        FollowUpKind kind,
+        string note,
+        DateTimeOffset occurredAt,
+        DateTimeOffset? scheduledFor = null)
     {
         ArgumentNullException.ThrowIfNull(enquiry);
         ArgumentException.ThrowIfNullOrWhiteSpace(note);
@@ -31,7 +36,15 @@ public class EnquiryFollowUp : BaseAuditableEntity, ITenantOwned
         var trimmed = note.Trim();
         ArgumentOutOfRangeException.ThrowIfGreaterThan(trimmed.Length, NoteMaxLength, nameof(note));
 
-        return new EnquiryFollowUp { SchoolId = enquiry.SchoolId, Enquiry = enquiry, Kind = kind, Note = trimmed, OccurredAt = occurredAt };
+        return new EnquiryFollowUp
+        {
+            SchoolId = enquiry.SchoolId,
+            Enquiry = enquiry,
+            Kind = kind,
+            Note = trimmed,
+            OccurredAt = occurredAt,
+            ScheduledFor = scheduledFor,
+        };
     }
 
     public int SchoolId { get; private set; }
@@ -45,4 +58,10 @@ public class EnquiryFollowUp : BaseAuditableEntity, ITenantOwned
     public string Note { get; private set; }
 
     public DateTimeOffset OccurredAt { get; private set; }
+
+    /// <summary>
+    /// When the next contact is planned, when the school booked one (EDP-28). The enquiry's next follow-up is the earliest of these
+    /// that is still ahead. <c>null</c> for a record of something that already happened.
+    /// </summary>
+    public DateTimeOffset? ScheduledFor { get; private set; }
 }

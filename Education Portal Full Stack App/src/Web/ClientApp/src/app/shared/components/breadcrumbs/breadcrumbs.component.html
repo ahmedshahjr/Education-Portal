@@ -1,0 +1,18 @@
+    <nav class="mm-breadcrumbs" aria-label="Breadcrumb" i18n-aria-label="@@breadcrumbs.label">
+      <ol class="mm-breadcrumbs__list">
+        @for (item of items(); track item.label; let isLast = $last) {
+          <li class="mm-breadcrumbs__item">
+            @if (item.route && !isLast) {
+              <a [routerLink]="item.route" class="mm-breadcrumbs__link">{{ item.label }}</a>
+            } @else {
+              <span class="mm-breadcrumbs__current" [attr.aria-current]="isLast ? 'page' : null">
+                {{ item.label }}
+              </span>
+            }
+            @if (!isLast) {
+              <app-icon name="chevron-right" [size]="14" iconClass="mm-breadcrumbs__sep" />
+            }
+          </li>
+        }
+      </ol>
+    </nav>

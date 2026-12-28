@@ -1,0 +1,89 @@
+<section class="mm-overview-charts" aria-label="Schools at a glance" i18n-aria-label="@@overview.chart.section">
+  <div class="mm-grid">
+    <div class="mm-col-6 mm-col-md-12">
+      <mat-card class="mm-card mm-elevated mm-chart-card">
+        <mat-card-content>
+          <h2 class="mm-chart-card__title" i18n="@@overview.chart.statusTitle">Schools by status</h2>
+          @if (schoolTotal() === 0) {
+            <p class="mm-chart-card__empty" i18n="@@overview.chart.noSchools">No schools yet, so there is nothing to chart.</p>
+          } @else {
+            <ng-container
+              [ngTemplateOutlet]="donut"
+              [ngTemplateOutletContext]="{ slices: activeSlices(), total: schoolTotal(), summary: activeSummary(), classPrefix: 'active' }"
+            />
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="mm-col-6 mm-col-md-12">
+      <mat-card class="mm-card mm-elevated mm-chart-card">
+        <mat-card-content>
+          <h2 class="mm-chart-card__title" i18n="@@overview.chart.subTitle">Schools by subscription</h2>
+          @if (schoolTotal() === 0) {
+            <p class="mm-chart-card__empty" i18n="@@overview.chart.noSchools">No schools yet, so there is nothing to chart.</p>
+          } @else {
+            <ng-container
+              [ngTemplateOutlet]="donut"
+              [ngTemplateOutletContext]="{ slices: subscriptionSlices(), total: schoolTotal(), summary: subscriptionSummary(), classPrefix: 'sub' }"
+            />
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <div class="mm-col-12">
+      <mat-card class="mm-card mm-elevated mm-chart-card">
+        <mat-card-content>
+          <h2 class="mm-chart-card__title" i18n="@@overview.chart.campusTitle">Campuses per school</h2>
+          @if (!hasCampuses()) {
+            <p class="mm-chart-card__empty" i18n="@@overview.chart.noCampuses">No campuses yet, so there is nothing to chart.</p>
+          } @else {
+            <ul class="mm-bar-chart">
+              @for (bar of campusBars(); track $index) {
+                <li class="mm-bar-chart__row">
+                  <span class="mm-bar-chart__name">{{ bar.name }}</span>
+                  <span class="mm-bar-chart__track" aria-hidden="true">
+                    <span class="mm-bar-chart__fill" [style.inline-size.%]="bar.width"></span>
+                  </span>
+                  <strong class="mm-bar-chart__value">{{ bar.count }}</strong>
+                </li>
+              }
+            </ul>
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+</section>
+
+<ng-template #donut let-slices="slices" let-total="total" let-summary="summary" let-classPrefix="classPrefix">
+  <div class="mm-donut">
+    <svg class="mm-donut__svg" viewBox="0 0 100 100" role="img" [attr.aria-label]="summary" focusable="false">
+      <circle class="mm-donut__track" cx="50" cy="50" [attr.r]="radius" transform="rotate(-90 50 50)" />
+      @for (slice of slices; track slice.key) {
+        @if (slice.count > 0) {
+          <circle
+            [class]="'mm-donut__segment mm-donut__segment--' + classPrefix + '-' + slice.key"
+            cx="50"
+            cy="50"
+            [attr.r]="radius"
+            [attr.stroke-dasharray]="slice.dash"
+            [attr.stroke-dashoffset]="slice.offset"
+            transform="rotate(-90 50 50)"
+          />
+        }
+      }
+      <text class="mm-donut__total" x="50" y="50" text-anchor="middle" dominant-baseline="central">{{ total }}</text>
+    </svg>
+    <ul class="mm-chart-legend">
+      @for (slice of slices; track slice.key) {
+        <li class="mm-chart-legend__item">
+          <span class="mm-chart-legend__swatch mm-chart-legend__swatch--{{ classPrefix }}-{{ slice.key }}" aria-hidden="true"></span>
+          <span class="mm-chart-legend__label">{{ slice.label }}</span>
+          <strong class="mm-chart-legend__value">{{ slice.count }}</strong>
+        </li>
+      }
+    </ul>
+  </div>
+</ng-template>

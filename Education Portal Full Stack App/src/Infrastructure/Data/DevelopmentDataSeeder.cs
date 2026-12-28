@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Modules.Common;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;

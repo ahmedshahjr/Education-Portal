@@ -18,7 +18,7 @@ public class RolePermission : BaseAuditableEntity, ITenantOwned
 
     private RolePermission(
         SchoolRole role, PortalModule module, Campus campus, bool allCampuses,
-        bool canView, bool canCreate, bool canEdit, bool canDelete, bool canApprove, bool canExport, bool canViewHistory)
+        bool canView, bool canCreate, bool canEdit, bool canDelete, bool canApprove, bool canExport, bool canViewHistory, bool canUnmask)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(role.Id);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(module.Id);
@@ -34,18 +34,18 @@ public class RolePermission : BaseAuditableEntity, ITenantOwned
         ModuleId = module.Id;
         CampusId = campus.Id;
         AllCampuses = allCampuses;
-        Set(canView, canCreate, canEdit, canDelete, canApprove, canExport, canViewHistory);
+        Set(canView, canCreate, canEdit, canDelete, canApprove, canExport, canViewHistory, canUnmask);
     }
 
     public static RolePermission Create(
         SchoolRole role, PortalModule module, Campus campus, bool allCampuses,
-        bool canView, bool canCreate, bool canEdit, bool canDelete, bool canApprove, bool canExport, bool canViewHistory)
+        bool canView, bool canCreate, bool canEdit, bool canDelete, bool canApprove, bool canExport, bool canViewHistory, bool canUnmask = false)
     {
         ArgumentNullException.ThrowIfNull(role);
         ArgumentNullException.ThrowIfNull(module);
         ArgumentNullException.ThrowIfNull(campus);
 
-        return new RolePermission(role, module, campus, allCampuses, canView, canCreate, canEdit, canDelete, canApprove, canExport, canViewHistory);
+        return new RolePermission(role, module, campus, allCampuses, canView, canCreate, canEdit, canDelete, canApprove, canExport, canViewHistory, canUnmask);
     }
 
     public int SchoolId { get; private set; }
@@ -77,11 +77,14 @@ public class RolePermission : BaseAuditableEntity, ITenantOwned
     /// <summary>May read the change history of the module's records (ADR-023).</summary>
     public bool CanViewHistory { get; private set; }
 
-    public void Set(bool canView, bool canCreate, bool canEdit, bool canDelete, bool canApprove, bool canExport, bool canViewHistory)
+    /// <summary>May see identity numbers in full and verify them (EDP-27). Needs viewing.</summary>
+    public bool CanUnmask { get; private set; }
+
+    public void Set(bool canView, bool canCreate, bool canEdit, bool canDelete, bool canApprove, bool canExport, bool canViewHistory, bool canUnmask)
     {
-        if (!canView && (canCreate || canEdit || canDelete || canApprove || canExport || canViewHistory))
+        if (!canView && (canCreate || canEdit || canDelete || canApprove || canExport || canViewHistory || canUnmask))
         {
-            throw new ArgumentException("Creating, editing, deleting, approving, exporting and reading the history need the right to view.");
+            throw new ArgumentException("Creating, editing, deleting, approving, exporting, reading the history and unmasking need the right to view.");
         }
 
         CanView = canView;
@@ -91,6 +94,7 @@ public class RolePermission : BaseAuditableEntity, ITenantOwned
         CanApprove = canApprove;
         CanExport = canExport;
         CanViewHistory = canViewHistory;
+        CanUnmask = canUnmask;
     }
 
     /// <summary>

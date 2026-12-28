@@ -1,0 +1,9 @@
+<section class="mm-household-header" aria-label="Household" i18n-aria-label="@@myChildren.householdLabel">
+  <strong>{{ firstName() }}{{ lastName() ? ' ' + lastName() : '' }}</strong>
+  @if (classLabel()) {
+    <span class="mm-household-header__meta">{{ classLabel() }}</span>
+  }
+  @if (campusName()) {
+    <span class="mm-household-header__meta" i18n="@@myChildren.householdCampus">Campus {{ campusName() }}</span>
+  }
+</section>

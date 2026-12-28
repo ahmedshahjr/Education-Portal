@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.Json;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -107,7 +107,7 @@ public class RegionalDetailsTests : TestBase
 
     private static async Task<(Guid State, Guid City)> AddCityAsync(int countryId, string stateName, string cityName)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var state = State.CreateCustom(countryId, stateName, null, StateType.Province);
         context.States.Add(state);

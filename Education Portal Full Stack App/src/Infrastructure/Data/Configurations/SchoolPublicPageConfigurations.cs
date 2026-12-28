@@ -1,4 +1,4 @@
-using EducationPortal.Domain.Entities;
+﻿using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -50,6 +50,9 @@ public class ClassOfferingConfiguration : IEntityTypeConfiguration<ClassOffering
         builder.HasOne<School>().WithMany().HasForeignKey(o => o.SchoolId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Campus>().WithMany().HasForeignKey(o => o.CampusId).OnDelete(DeleteBehavior.Restrict);
 
+        // Two students taking the last seat at once: the second save fails instead of overbooking the class (EDP-29).
+        builder.Property(o => o.Version).IsConcurrencyToken();
+
         builder.Property(o => o.AcademicYear).IsRequired().HasMaxLength(ClassOffering.AcademicYearMaxLength);
         builder.Property(o => o.CurrencyCode).IsRequired().HasMaxLength(ClassOffering.CurrencyCodeLength).IsFixedLength();
         builder.Property(o => o.MonthlyFee).HasPrecision(18, 2);
@@ -95,12 +98,25 @@ public class AdmissionEnquiryConfiguration : IEntityTypeConfiguration<AdmissionE
         builder.HasOne<School>().WithMany().HasForeignKey(e => e.SchoolId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Campus>().WithMany().HasForeignKey(e => e.CampusId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UserDetails>().WithMany().HasForeignKey(e => e.AssignedToUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UserDetails>().WithMany().HasForeignKey(e => e.EnrolledUserDetailsId).OnDelete(DeleteBehavior.Restrict);
+
+        // Two approvals of one enquiry at once: the second save fails and the handler answers with the first student (EDP-29).
+        builder.Property(o => o.Version).IsConcurrencyToken();
+
+        // The reference code is unique per school, so two creates can never hand out the same number (EDP-28).
+        builder.Property(e => e.Code).IsRequired().HasMaxLength(EnquiryCode.Length);
+        builder.HasIndex(e => new { e.SchoolId, e.Code }).IsUnique();
 
         builder.Property(e => e.ChildName).IsRequired().HasMaxLength(AdmissionEnquiry.NameMaxLength);
         builder.Property(e => e.ParentName).IsRequired().HasMaxLength(AdmissionEnquiry.NameMaxLength);
         builder.Property(e => e.Phone).IsRequired().HasMaxLength(ContactRules.PhoneMaxLength);
         builder.Property(e => e.Email).HasMaxLength(ContactRules.EmailMaxLength);
         builder.Property(e => e.Message).HasMaxLength(AdmissionEnquiry.MessageMaxLength);
+        builder.Property(e => e.ClosingReason).HasMaxLength(AdmissionEnquiry.ClosingReasonMaxLength);
+
+        // Nullable in the database: rows saved before the date of birth was collected are not back-filled (EDP-28).
+        // The create use cases require it for every new enquiry.
+        builder.Property(e => e.DateOfBirth);
 
         // The school's inbox: newest first, filtered by status.
         builder.HasIndex(e => new { e.SchoolId, e.Status, e.SubmittedAt });
@@ -109,6 +125,21 @@ public class AdmissionEnquiryConfiguration : IEntityTypeConfiguration<AdmissionE
 
         // An online enquiry always records the parent's consent.
         builder.ToTable(t => t.HasCheckConstraint("CK_AdmissionEnquiries_OnlineNeedsConsent", "\"Channel\" <> 1 OR \"ConsentGivenAt\" IS NOT NULL"));
+    }
+}
+
+public class ClassWaitlistEntryConfiguration : IEntityTypeConfiguration<ClassWaitlistEntry>
+{
+    public void Configure(EntityTypeBuilder<ClassWaitlistEntry> builder)
+    {
+        builder.HasOne<School>().WithMany().HasForeignKey(w => w.SchoolId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(w => w.CampusId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(w => w.Enquiry).WithMany().HasForeignKey(w => w.EnquiryId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(w => w.ClassOffering).WithMany().HasForeignKey(w => w.ClassOfferingId).OnDelete(DeleteBehavior.Restrict);
+
+        // A child is on a class's waitlist once, and each place in the line is taken by one child.
+        builder.HasIndex(w => new { w.EnquiryId, w.ClassOfferingId }).IsUnique();
+        builder.HasIndex(w => new { w.ClassOfferingId, w.Position }).IsUnique();
     }
 }
 
@@ -121,6 +152,7 @@ public class EnquiryFollowUpConfiguration : IEntityTypeConfiguration<EnquiryFoll
 
         builder.Property(f => f.Note).IsRequired().HasMaxLength(EnquiryFollowUp.NoteMaxLength);
         builder.HasIndex(f => new { f.EnquiryId, f.OccurredAt });
+        builder.HasIndex(f => new { f.EnquiryId, f.ScheduledFor });
     }
 }
 
@@ -136,6 +168,28 @@ public class CampusVisitConfiguration : IEntityTypeConfiguration<CampusVisit>
         builder.HasIndex(v => new { v.SchoolId, v.ScheduledAt });
         builder.HasIndex(v => v.EnquiryId);
         builder.HasIndex(v => v.CampusId);
+    }
+}
+
+public class EnquiryAssessmentConfiguration : IEntityTypeConfiguration<EnquiryAssessment>
+{
+    public void Configure(EntityTypeBuilder<EnquiryAssessment> builder)
+    {
+        builder.HasOne<School>().WithMany().HasForeignKey(a => a.SchoolId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(a => a.Enquiry).WithMany().HasForeignKey(a => a.EnquiryId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Campus>().WithMany().HasForeignKey(a => a.CampusId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(a => a.MaxMarks).HasPrecision(9, 2);
+        builder.Property(a => a.Score).HasPrecision(9, 2);
+        builder.Property(a => a.InterviewerRemarks).HasMaxLength(EnquiryAssessment.RemarksMaxLength);
+        builder.HasIndex(a => new { a.SchoolId, a.EnquiryId });
+
+        // The score is never below zero and never above the maximum marks, whatever the code path (EDP-28).
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_EnquiryAssessments_MaxMarksPositive", "\"MaxMarks\" > 0");
+            t.HasCheckConstraint("CK_EnquiryAssessments_ScoreInRange", "\"Score\" IS NULL OR (\"Score\" >= 0 AND \"Score\" <= \"MaxMarks\")");
+        });
     }
 }
 

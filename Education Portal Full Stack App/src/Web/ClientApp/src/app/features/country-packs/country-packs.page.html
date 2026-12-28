@@ -1,0 +1,44 @@
+<app-page-header
+  title="Country packs"
+  i18n-title="@@countryPacks.title"
+  subtitle="Master portal: the regional rules the platform ships for each country. A school follows the pack of its country, or the global default when there is none."
+  i18n-subtitle="@@countryPacks.subtitle"
+/>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    @if (loadError(); as message) {
+      <app-empty-state
+        icon="alert-triangle"
+        title="Country packs could not be loaded"
+        i18n-title="@@countryPacks.loadError"
+        [description]="message"
+        actionLabel="Try again"
+        i18n-actionLabel="@@common.tryAgain"
+        (action)="load()"
+      />
+    } @else {
+      <mat-form-field class="mm-status-filter">
+        <mat-label i18n="@@countryPacks.statusFilter">Status</mat-label>
+        <mat-select [formControl]="statusFilter" i18n-aria-label="@@countryPacks.statusFilter" aria-label="Status">
+          <mat-option value="all" i18n="@@countryPacks.statusAll">All</mat-option>
+          <mat-option value="active" i18n="@@countryPacks.statusActive">Active</mat-option>
+          <mat-option value="deprecated" i18n="@@countryPacks.statusDeprecated">Deprecated</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <app-data-table
+        [data]="rows()"
+        [columns]="columns"
+        [loading]="packs() === null"
+        searchPlaceholder="Search country packs..."
+        i18n-searchPlaceholder="@@countryPacks.search"
+        emptyTitle="No country packs"
+        i18n-emptyTitle="@@countryPacks.empty"
+        (rowClick)="open($event)"
+        emptyDescription="The platform ships its country packs when the database is seeded."
+        i18n-emptyDescription="@@countryPacks.emptyDescription"
+      />
+    }
+  </mat-card-content>
+</mat-card>

@@ -27,32 +27,32 @@ export const signedInGuard: CanActivateFn = (_route, state) => {
 
 /** School administrators only. The server checks the role again on every request. */
 export const administratorGuard: CanActivateFn = () => {
-  return inject(AuthService).isAdministrator() ? true : inject(Router).createUrlTree(['/']);
+  return inject(AuthService).isAdministrator() ? true : inject(Router).createUrlTree(['/access-denied']);
 };
 
 /** Master tenant administrators only (the master portal). The server checks this again on every request. */
 export const masterAdministratorGuard: CanActivateFn = () => {
   const isMasterAdministrator = inject(AuthService).isAdministrator() && inject(BrandingService).isMaster();
-  return isMasterAdministrator ? true : inject(Router).createUrlTree(['/']);
+  return isMasterAdministrator ? true : inject(Router).createUrlTree(['/access-denied']);
 };
 
 /** Only when the module is switched on for the school (use on a module's routes). The server checks it again on every request. */
 export const moduleGuard =
   (moduleKey: ModuleCode): CanActivateFn =>
   () =>
-    inject(ModulesService).isEnabled(moduleKey) ? true : inject(Router).createUrlTree(['/']);
+    inject(ModulesService).isEnabled(moduleKey) ? true : inject(Router).createUrlTree(['/access-denied']);
 
 /** Only for a parent (their person is a parent). The server returns only their own children regardless. */
-export const parentGuard: CanActivateFn = () => (inject(RightsService).isParent() ? true : inject(Router).createUrlTree(['/']));
+export const parentGuard: CanActivateFn = () => (inject(RightsService).isParent() ? true : inject(Router).createUrlTree(['/access-denied']));
 
 /** Only when the signed-in user has the right in at least one module. For features that span modules. The server checks each request. */
 export const anyRightGuard =
   (right: AccessRight): CanActivateFn =>
   () =>
-    inject(RightsService).canAnywhere(right) ? true : inject(Router).createUrlTree(['/']);
+    inject(RightsService).canAnywhere(right) ? true : inject(Router).createUrlTree(['/access-denied']);
 
 /** Only when the signed-in user has the right in the module (on any campus). The server checks it again on every request. */
 export const rightsGuard =
   (moduleKey: ModuleCode, right: AccessRight): CanActivateFn =>
   () =>
-    inject(RightsService).can(moduleKey, right) ? true : inject(Router).createUrlTree(['/']);
+    inject(RightsService).can(moduleKey, right) ? true : inject(Router).createUrlTree(['/access-denied']);

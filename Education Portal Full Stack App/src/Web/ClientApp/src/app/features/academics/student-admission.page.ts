@@ -8,11 +8,15 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
+import { MODULE_CODES } from '../../core/modules/modules.service';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { ToastService } from '../../shared/services/toast.service';
 import { ageOn, dayNumber } from '../../shared/validation/date-validators';
 import { phoneValidator } from '../../shared/validation/contact-validators';
-import { CreateStudentAdmissionCommand, Gender, StudentAdmissionsClient } from '../../web-api-client';
+import { identityNumberValidator } from '../../shared/validation/identity-number-validators';
+import { RegionalIdentityFieldsComponent } from '../../shared/components/regional-identity-fields/regional-identity-fields.component';
+import { AccessRight, CountryPacksClient, CreateStudentAdmissionCommand, Gender, IdentityDocumentType, StudentAdmissionsClient } from '../../web-api-client';
 
 /** The youngest and oldest a student can be on the admission date (StudentProfile.MinimumAgeYears and MaximumAgeYears). */
 export const MIN_STUDENT_AGE = 3;
@@ -79,6 +83,7 @@ export function genderLabel(gender: Gender): string {
   selector: 'app-student-admission-page',
   imports: [
     ReactiveFormsModule,
+    HasRightDirective,
     MatButtonModule,
     MatCardModule,
     MatDatepickerModule,
@@ -86,6 +91,7 @@ export function genderLabel(gender: Gender): string {
     MatInputModule,
     MatSelectModule,
     PageHeaderComponent,
+    RegionalIdentityFieldsComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,6 +100,7 @@ export function genderLabel(gender: Gender): string {
 })
 export class StudentAdmissionPage {
   private readonly client = inject(StudentAdmissionsClient);
+  private readonly packs = inject(CountryPacksClient);
   private readonly toast = inject(ToastService);
 
   protected readonly genders = Object.values(Gender);
@@ -115,13 +122,35 @@ export class StudentAdmissionPage {
     classApplied: ['', [Validators.required, Validators.maxLength(CLASS_MAX_LENGTH)]],
     previousSchool: ['', Validators.maxLength(PREVIOUS_SCHOOL_MAX_LENGTH)],
     admissionDate: [new Date() as Date | null, Validators.required],
+    identityDocument: [null as IdentityDocumentType | null],
+    identityNumber: ['', [identityNumberValidator(null)]],
   }, { validators: [studentDatesValidator(new Date())] });
+
+  /** The identity documents the school's country pack asks for; empty when the pack asks for none (EDP-27). */
+  protected readonly documents = signal<readonly IdentityDocumentType[]>([]);
 
   protected readonly minAge = MIN_STUDENT_AGE;
   protected readonly maxAge = MAX_STUDENT_AGE;
 
   protected readonly busy = signal(false);
   protected readonly errors = signal<readonly string[]>([]);
+  /** The masked identity number of the student just admitted, when a number was given (EDP-27). Never the full number. */
+  protected readonly identityOnFile = signal<string | null>(null);
+  /** The admitted student's id, for the reveal action (EDP-27). */
+  protected readonly lastAdmittedId = signal<string | null>(null);
+  /** The full number, once revealed on request. Cleared on hide and on the next save. */
+  protected readonly revealedNumber = signal<string | null>(null);
+  protected readonly revealing = signal(false);
+  /** The rights the reveal action needs, for the template's *appHasRight (display only; the server checks again). */
+  protected readonly moduleStudents = MODULE_CODES.students;
+  protected readonly rightUnmask = AccessRight.Unmask;
+
+  constructor() {
+    this.packs.getCurrentSchoolCountryPack().subscribe({
+      next: (pack) => this.documents.set(pack?.identityDocuments ?? []),
+      error: (error: unknown) => this.errors.set(problemMessages(error)),
+    });
+  }
 
   protected save(): void {
     if (this.form.invalid) {
@@ -145,18 +174,62 @@ export class StudentAdmissionPage {
       previousSchool: value.previousSchool?.trim() || undefined,
       guardianPhone: value.guardianPhone?.trim() ?? '',
       admissionDate: value.admissionDate ?? undefined,
+      identityDocument: value.identityDocument ?? undefined,
+      identityNumber: value.identityNumber?.trim() || undefined,
     });
 
     this.busy.set(true);
     this.errors.set([]);
+    this.identityOnFile.set(null);
+    this.revealedNumber.set(null);
+    this.lastAdmittedId.set(null);
     this.client.createStudentAdmission(command).subscribe({
-      next: () => {
+      next: (id) => {
         this.busy.set(false);
         this.toast.success($localize`:@@admission.saved:Student admitted.`);
         this.form.reset({ admissionDate: new Date() });
+        this.showMaskedIdentity(id);
       },
       error: (error: unknown) => {
         this.busy.set(false);
+        this.errors.set(problemMessages(error));
+      },
+    });
+  }
+
+  /**
+   * Reads the admitted student back to show the masked identity number. The read needs the Students View right; a user who
+   * only has Create still gets the saved admission, just without the masked number, so a refused read is not an error here.
+   */
+  private showMaskedIdentity(id: string | null | undefined): void {
+    if (!id) {
+      return;
+    }
+    this.lastAdmittedId.set(id);
+    this.client.getStudentAdmission(id).subscribe({
+      next: (admission) => this.identityOnFile.set(admission.identityNumberMasked ?? null),
+      error: () => this.identityOnFile.set(null),
+    });
+  }
+
+  /** Shows the full identity number, or hides it again. The server audits every reveal; the number is never logged here. */
+  protected toggleIdentityNumber(): void {
+    if (this.revealedNumber() !== null) {
+      this.revealedNumber.set(null);
+      return;
+    }
+    const id = this.lastAdmittedId();
+    if (id === null || this.revealing()) {
+      return;
+    }
+    this.revealing.set(true);
+    this.client.unmaskStudentIdentityNumber(id).subscribe({
+      next: (number) => {
+        this.revealedNumber.set(number);
+        this.revealing.set(false);
+      },
+      error: (error: unknown) => {
+        this.revealing.set(false);
         this.errors.set(problemMessages(error));
       },
     });

@@ -21,6 +21,7 @@ internal sealed class SecurityAuditLog : ISecurityAuditLog
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IUser _user;
+    private readonly ICurrentTenant _currentTenant;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<SecurityAuditLog> _logger;
 
@@ -28,12 +29,14 @@ internal sealed class SecurityAuditLog : ISecurityAuditLog
         IServiceScopeFactory scopeFactory,
         IHttpContextAccessor httpContextAccessor,
         IUser user,
+        ICurrentTenant currentTenant,
         TimeProvider timeProvider,
         ILogger<SecurityAuditLog> logger)
     {
         _scopeFactory = scopeFactory;
         _httpContextAccessor = httpContextAccessor;
         _user = user;
+        _currentTenant = currentTenant;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -43,7 +46,8 @@ internal sealed class SecurityAuditLog : ISecurityAuditLog
         SecurityAuditOutcome outcome,
         string? actorUserId = null,
         string? targetType = null,
-        string? targetId = null)
+        string? targetId = null,
+        string? details = null)
     {
         var httpContext = _httpContextAccessor.HttpContext;
         var actor = actorUserId ?? _user.Id;
@@ -54,8 +58,11 @@ internal sealed class SecurityAuditLog : ISecurityAuditLog
             EventType = eventType,
             Outcome = outcome,
             ActorUserId = actor,
+            // The school the record was written in, so a field or record can be traced to its tenant (SEC-LOG-03).
+            ActorSchoolId = _currentTenant.IsResolved ? _currentTenant.SchoolId : null,
             TargetType = targetType,
             TargetId = targetId,
+            Details = details,
             SourceIp = httpContext?.Connection.RemoteIpAddress?.ToString(),
             UserAgent = Truncate(httpContext?.Request.Headers["User-Agent"].ToString(), MaxUserAgentLength),
             TraceId = Truncate(Activity.Current?.TraceId.ToString() ?? httpContext?.TraceIdentifier, MaxTraceIdLength),

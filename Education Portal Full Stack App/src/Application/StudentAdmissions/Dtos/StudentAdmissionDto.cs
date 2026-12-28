@@ -18,4 +18,5 @@ public sealed record StudentAdmissionDto(
     string ClassApplied,
     string? PreviousSchool,
     string GuardianPhone,
-    DateOnly AdmissionDate);
+    DateOnly AdmissionDate,
+    string? IdentityNumberMasked = null);

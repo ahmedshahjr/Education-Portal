@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Domain.Enums;
@@ -67,6 +67,14 @@ public class ProblemDetailsExceptionHandler(
                 Title = localizer["The request is not valid."],
                 Type = "https://tools.ietf.org/html/rfc9110#section-15.5.1"
             }),
+            // A person with no identity number on file (EDP-27): 404 with a code, so the client can say so.
+            IdentityNumberNotRecordedException => (StatusCodes.Status404NotFound, new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                Title = localizer["The specified resource was not found."],
+                Extensions = { ["code"] = IdentityNumberNotRecordedException.ErrorCode },
+            }),
             ModuleNotEnabledException notEnabled => (StatusCodes.Status403Forbidden, new ProblemDetails
             {
                 Status = StatusCodes.Status403Forbidden,
@@ -76,6 +84,64 @@ public class ProblemDetailsExceptionHandler(
                 {
                     ["code"] = ModuleNotEnabledException.ErrorCode,
                     ["module"] = notEnabled.ModuleCode.ToString(),
+                },
+            }),
+            RegionFeatureNotEnabledException regionRefused => (StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = localizer["Forbidden"],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.4",
+                Extensions =
+                {
+                    ["code"] = RegionFeatureNotEnabledException.ErrorCode,
+                    ["feature"] = regionRefused.Feature,
+                },
+            }),
+            // A verified identity number is read-only (EDP-27). 409: the request conflicts with the stored state.
+            IdentityNumberVerifiedException verified => (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = localizer["The identity number is verified and cannot be changed."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                Extensions =
+                {
+                    ["code"] = IdentityNumberVerifiedException.ErrorCode,
+                },
+            }),
+            // Another request is recording the same offline operation (EDP-69). 409: send the batch again.
+            SyncOperationInProgressException syncBusy => (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = localizer["The operation is being applied by another request. Send the batch again."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                Extensions =
+                {
+                    ["code"] = SyncOperationInProgressException.ErrorCode,
+                },
+            }),
+            // A write inside a closed period (EDP-6). 422: the request is well formed but the period is locked.
+            DataLockViolationException locked => (StatusCodes.Status422UnprocessableEntity, new ProblemDetails
+            {
+                Status = StatusCodes.Status422UnprocessableEntity,
+                Title = localizer["The period is closed for this section."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.21",
+                Extensions =
+                {
+                    ["code"] = DataLockViolationException.ErrorCode,
+                    ["section"] = locked.Section.ToString(),
+                    ["cutoffDate"] = locked.CutoffDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                },
+            }),
+            // A gated duty without a verified, unexpired clearance (EDP-53). 422: the request is valid but the person is not cleared.
+            ClearanceRequiredException clearance => (StatusCodes.Status422UnprocessableEntity, new ProblemDetails
+            {
+                Status = StatusCodes.Status422UnprocessableEntity,
+                Title = localizer["A verified clearance that has not expired is required for this duty."],
+                Type = "https://tools.ietf.org/html/rfc9110#section-15.5.21",
+                Extensions =
+                {
+                    ["code"] = ClearanceRequiredException.ErrorCode,
+                    ["clearanceType"] = clearance.Type.ToString(),
                 },
             }),
             PasswordChangeRequiredException => (StatusCodes.Status403Forbidden, new ProblemDetails

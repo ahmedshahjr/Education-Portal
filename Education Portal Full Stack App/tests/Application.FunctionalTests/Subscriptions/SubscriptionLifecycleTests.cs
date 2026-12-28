@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Exceptions;
+﻿using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Invoices.Commands.CreateInvoice;
 using EducationPortal.Application.Invoices.Commands.RecordPayment;
@@ -206,7 +206,7 @@ public class SubscriptionLifecycleTests : TestBase
     {
         var school = await TestApp.AddSchoolAsync("Some School", "some.localhost");
 
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school.Id, isMaster: false));
 
         await Should.ThrowAsync<ForbiddenAccessException>(() =>
@@ -214,7 +214,7 @@ public class SubscriptionLifecycleTests : TestBase
     }
 
     private static async Task<SubscriptionLifecycleResult> RunAsync(DateTimeOffset now) =>
-        (await SubscriptionLifecycleJob.RunAsMasterAsync(FunctionalTestSetup.ScopeFactory, now, CancellationToken.None)).ShouldNotBeNull();
+        (await SubscriptionLifecycleJob.RunAsMasterAsync(FunctionalTestSetup.SetupScopeFactory, now, CancellationToken.None)).ShouldNotBeNull();
 
     private static async Task<Invoice> IssueInvoiceAsync(int subscriptionId, DateTimeOffset issueDate)
     {
@@ -280,14 +280,14 @@ public class SubscriptionLifecycleTests : TestBase
 
     private static async Task<bool> HasModuleAsync(int schoolId, ModuleCode code)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId, isMaster: false));
         return await scope.ServiceProvider.GetRequiredService<IModuleAccess>().HasModuleAsync(schoolId, code, null, CancellationToken.None);
     }
 
     private static IServiceScope MasterScope()
     {
-        var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         return scope;
     }

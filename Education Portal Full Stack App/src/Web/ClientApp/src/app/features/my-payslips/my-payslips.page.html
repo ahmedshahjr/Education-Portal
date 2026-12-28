@@ -1,0 +1,30 @@
+<section class="page">
+  <h1 class="page-title" i18n="@@myPayslips.title">My payslips</h1>
+
+  <mat-card appearance="outlined">
+    @if (payslips().length === 0) {
+      <p class="empty" i18n="@@myPayslips.empty">No payslips yet. Payslips appear here once payroll for your month is approved.</p>
+    } @else {
+      <table class="payslips" aria-describedby="my-payslips-title">
+        <thead>
+          <tr>
+            <th scope="col" i18n="@@myPayslips.column.month">Month</th>
+            <th scope="col" class="num" i18n="@@myPayslips.column.net">Net pay</th>
+            <th scope="col"><span class="visually-hidden" i18n="@@myPayslips.column.download">Download</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (payslip of payslips(); track payslip.runId) {
+            <tr>
+              <td>{{ payslip.billingMonth | calendarDate: 'monthYear' }}</td>
+              <td class="num">{{ payslip.netPay | number: '1.2-2' }}</td>
+              <td>
+                <button mat-button type="button" (click)="download(payslip)" i18n="@@myPayslips.download.action">Download PDF</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </mat-card>
+</section>

@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -459,7 +459,8 @@ public class BillingTests : TestBase
     /// <summary>Stands in for the lifecycle job (phase 7): the subscription is suspended and its modules with it.</summary>
     private static async Task LapseAsync(int schoolId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        // Test setup writes as the owner (FunctionalTestSetup.SetupScopeFactory); the runtime role would match no rows here.
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var subscriptionStatus = (int)SubscriptionStatus.Suspended;
         var moduleStatus = (int)TenantModuleStatus.Suspended;

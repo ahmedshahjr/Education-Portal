@@ -2,6 +2,7 @@ using System.Globalization;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.CountryPacks;
 using EducationPortal.Domain.Constants;
 
 namespace EducationPortal.Application.Schools.Commands.UpdateSchoolCountry;
@@ -38,11 +39,13 @@ public class UpdateSchoolCountryCommandHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ISecurityAuditLog _auditLog;
+    private readonly ISchoolCountryPackStore _packs;
 
-    public UpdateSchoolCountryCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog)
+    public UpdateSchoolCountryCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog, ISchoolCountryPackStore packs)
     {
         _context = context;
         _auditLog = auditLog;
+        _packs = packs;
     }
 
     public async Task Handle(UpdateSchoolCountryCommand request, CancellationToken cancellationToken)
@@ -55,7 +58,9 @@ public class UpdateSchoolCountryCommandHandler
             : null;
 
         school.AssignCountry(countryId);
+        await CountryPackBinder.BindAsync(_context, school, countryId, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
+        _packs.Invalidate(school.Id);
 
         await _auditLog.WriteAsync(
             SecurityAuditEventType.SchoolCountryChanged,

@@ -1,0 +1,17 @@
+.mm-homeroom-leave__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 8px;
+  border-block-end: 1px solid var(--mm-outline-variant);
+}
+
+.mm-homeroom-leave__reason {
+  color: var(--mm-on-surface-variant);
+  margin-inline-start: 8px;
+}
+
+.mm-homeroom-leave__status {
+  margin-inline-start: auto;
+}

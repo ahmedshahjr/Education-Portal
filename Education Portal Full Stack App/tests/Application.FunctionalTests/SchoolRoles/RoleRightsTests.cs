@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
@@ -71,7 +71,7 @@ public class RoleRightsTests : TestBase
     /// <summary>Gives the user a role of the school that holds the given rights in Exams.</summary>
     private static async Task GiveRoleAsync(int schoolId, string userId, bool canView, bool canEdit, bool canDelete, bool canApprove = false, bool canExport = false)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -89,7 +89,7 @@ public class RoleRightsTests : TestBase
     /// <summary>Asks the right as the school's own request would: the tenant is the school, not the master.</summary>
     private static async Task<bool> CheckAsync(int schoolId, string userId, AccessRight right)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId, isMaster: false));
         var rights = scope.ServiceProvider.GetRequiredService<IRoleRights>();
 

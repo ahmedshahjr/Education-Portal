@@ -1,0 +1,57 @@
+<h1 i18n="@@studentLeave.title">Student leave</h1>
+
+<mat-card>
+  <form class="student-leave__filter">
+    <mat-form-field>
+      <mat-label i18n="@@studentLeave.filter.status">Status</mat-label>
+      <mat-select [formControl]="filter">
+        <mat-option [value]="undefined" i18n="@@studentLeave.filter.all">All</mat-option>
+        @for (s of statuses; track s) {
+          <mat-option [value]="s">{{ statusLabel(s) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </form>
+</mat-card>
+
+<mat-card>
+  @if (canDecide()) {
+    <mat-form-field class="student-leave__remarks">
+      <mat-label i18n="@@studentLeave.decide.remarks">Decision remarks</mat-label>
+      <input matInput [formControl]="remarks" [maxlength]="maxLength" />
+    </mat-form-field>
+  }
+  <table class="student-leave__table">
+    <thead>
+      <tr>
+        <th i18n="@@studentLeave.col.student">Student</th>
+        <th i18n="@@studentLeave.col.dates">Dates</th>
+        <th i18n="@@studentLeave.col.reason">Reason</th>
+        <th i18n="@@studentLeave.col.status">Status</th>
+        <th i18n="@@studentLeave.col.remarks">Remarks</th>
+        @if (canDecide()) {
+          <th i18n="@@studentLeave.col.decide">Decision</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of requests(); track row.id) {
+        <tr>
+          <td>{{ studentName(row.studentId) }}</td>
+          <td>{{ row.startDate | calendarDate }} – {{ row.endDate | calendarDate }}</td>
+          <td>{{ row.reason }}</td>
+          <td>{{ statusLabel(row.status) }}</td>
+          <td>{{ row.decisionRemarks }}</td>
+          @if (canDecide()) {
+            <td>
+              @if (row.status === 'Pending') {
+                <button mat-button type="button" [disabled]="busy()" (click)="decide(row, true)" i18n="@@studentLeave.decide.approve">Approve</button>
+                <button mat-button type="button" [disabled]="busy()" (click)="decide(row, false)" i18n="@@studentLeave.decide.reject">Reject</button>
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</mat-card>

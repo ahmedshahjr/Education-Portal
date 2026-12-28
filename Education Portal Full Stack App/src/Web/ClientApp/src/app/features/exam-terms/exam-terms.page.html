@@ -1,0 +1,88 @@
+<app-page-header
+  title="Exam terms"
+  i18n-title="@@examTerms.title"
+  subtitle="An examination for a campus: its papers, their mark sheets, and the publishing of the results."
+  i18n-subtitle="@@examTerms.subtitle"
+></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    @if (rights.can(modules.exams, access.Create) && !adding()) {
+      <div class="mm-ac__actions">
+        <button mat-flat-button type="button" (click)="startAdd()" i18n="@@examTerms.add">New exam term</button>
+      </div>
+    }
+
+    @if (adding()) {
+      <form class="mm-ac__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colName">Name</mat-label>
+          <input matInput formControlName="name" [maxlength]="nameMax" />
+          @if (form.controls.name.hasError('required')) {
+            <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colYear">Academic year</mat-label>
+          <input matInput formControlName="academicYear" [maxlength]="yearMax" dir="ltr" />
+          @if (form.controls.academicYear.hasError('required')) {
+            <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colCampus">Campus</mat-label>
+          <mat-select formControlName="campusId">
+            @for (campus of campuses(); track campus.id) {
+              <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.campusId.hasError('required')) {
+            <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colScale">Grading scale</mat-label>
+          <mat-select formControlName="gradingScaleId">
+            @for (scale of scales(); track scale.id) {
+              <mat-option [value]="scale.id">{{ scale.name }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.gradingScaleId.hasError('required')) {
+            <mat-error i18n="@@examTerms.required">This field is required.</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="mm-ac__actions">
+          <button mat-stroked-button type="button" (click)="cancelAdd()" i18n="@@examTerms.cancel">Cancel</button>
+          <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@examTerms.save">Create term</button>
+        </div>
+      </form>
+    }
+
+    @for (message of errors(); track $index) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+
+    @if (loadError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+
+    @if (terms(); as rows) {
+      @if (rows.length === 0) {
+        <p i18n="@@examTerms.empty">No exam terms yet.</p>
+      } @else {
+        <ul class="mm-ac__list">
+          @for (term of rows; track term.id) {
+            <li>
+              <a [routerLink]="['/exam-terms', term.id]" i18n="@@examTerms.open">{{ term.name }}</a>
+              <span i18n="@@examTerms.summary">{{ term.academicYear }}, {{ term.paperCount }} papers, {{ term.approvedCount }} approved</span>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </mat-card-content>
+</mat-card>

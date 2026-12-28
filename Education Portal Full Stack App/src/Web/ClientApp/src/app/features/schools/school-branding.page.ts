@@ -15,46 +15,8 @@ import { BrandingEditorComponent } from '../branding/branding-editor.component';
   selector: 'app-school-branding-page',
   imports: [RouterLink, MatButtonModule, BrandingEditorComponent, EmptyStateComponent, LoadingStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <a mat-button routerLink="/schools" class="mm-school-page__back" i18n="@@schoolPage.back">Back to schools</a>
-    @if (loadError(); as message) {
-      <app-empty-state
-        icon="alert-triangle"
-        title="The school could not be loaded"
-        i18n-title="@@schoolPage.loadError"
-        [description]="message"
-        actionLabel="Try again"
-        i18n-actionLabel="@@common.tryAgain"
-        (action)="load()"
-      />
-    } @else if (school(); as current) {
-      <h2 class="mm-school-page__title" i18n="@@schools.brandingOf">Branding of {{ current.name }}</h2>
-      @if (branding(); as value) {
-        <app-branding-editor
-          [branding]="value"
-          [imagesBase]="'api/Schools/' + current.id + '/branding/images'"
-          [saving]="saving()"
-          [errors]="errors()"
-          (save)="save(current, $event)"
-        />
-      } @else {
-        <app-loading-state />
-      }
-    } @else {
-      <app-loading-state />
-    }
-  `,
-  styles: `
-    .mm-school-page__back {
-      margin-bottom: var(--mm-space-3);
-    }
-
-    .mm-school-page__title {
-      margin: 0 0 var(--mm-space-4);
-      font-size: var(--mm-text-lg);
-      font-weight: 600;
-    }
-  `,
+  templateUrl: './school-branding.page.html',
+  styleUrl: './school-branding.page.css',
 })
 export class SchoolBrandingPage {
   private readonly route = inject(ActivatedRoute);

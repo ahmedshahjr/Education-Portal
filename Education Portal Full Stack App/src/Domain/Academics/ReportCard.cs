@@ -29,8 +29,12 @@ public sealed record ReportCard(IReadOnlyList<ReportCardLine> Lines, decimal? Gp
             lines.Add(new ReportCardLine(course.CourseName, value, band.Letter, band.Points));
         }
 
-        var points = lines.Where(l => l.Points is not null).Select(l => l.Points!.Value).ToList();
+        var counted = courses
+            .Select((course, index) => (Course: course, Line: lines[index]))
+            .Where(c => c.Line.Points is not null && c.Course.Scores.Count > 0)
+            .Select(c => (Points: c.Line.Points!.Value, Weight: c.Course.Scores.Sum(s => s.Weight)))
+            .ToList();
 
-        return new ReportCard(lines, GradeScale.Gpa(points));
+        return new ReportCard(lines, GradeScale.Gpa(counted));
     }
 }

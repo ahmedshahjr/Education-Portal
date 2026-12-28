@@ -76,8 +76,11 @@ jobs:
           jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pr-body.md"
           python3 docs/ai/architecture-diagram-guard.py --base "origin/$GITHUB_BASE_REF" --pr-body-file "$RUNNER_TEMP/pr-body.md"
 
+      # Dependabot PRs are exempt from the two PR-body checklist steps (SEC-CHG-05, decided 2026-12-13): a bot cannot
+      # answer the review questions honestly. Matched on the PR author, so a person pushing to a Dependabot branch does
+      # not change it. Every other rule check, the secret scan, the dependency audit, the build and the tests still run.
       - name: PR answers and ticks the six review questions (AGENTS.md section 7, rule 9)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         shell: bash
         run: |
           set -euo pipefail
@@ -85,14 +88,16 @@ jobs:
           python3 docs/ai/review-checklist-guard.py --pr-body-file "$RUNNER_TEMP/pr-body.md"
 
       - name: PR includes the security and engineering checklists
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         shell: bash
         run: |
-          if ! jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | grep -qi 'Security & compliance checklist'; then
+          # Write the body to a file first: piping jq into grep -q can fail under pipefail when grep exits early.
+          jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/checklist-body.md"
+          if ! grep -qi 'Security & compliance checklist' "$RUNNER_TEMP/checklist-body.md"; then
             echo "::error::The PR description must include the 'Security & compliance checklist' from .github/pull_request_template.md (SEC-AI-08)."
             exit 1
           fi
-          if ! jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" | grep -qi 'Engineering checklist'; then
+          if ! grep -qi 'Engineering checklist' "$RUNNER_TEMP/checklist-body.md"; then
             echo "::error::The PR description must include the 'Engineering checklist' from .github/pull_request_template.md (docs/ai/engineering/SKILL.md section 3)."
             exit 1
           fi
@@ -168,7 +173,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -sSfL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          curl -sSfL --proto '=https' --tlsv1.2 https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
           bash dotnet-install.sh --jsonfile "$SOLUTION_DIR/global.json" --install-dir "$HOME/.dotnet"
           echo "$HOME/.dotnet" >> "$GITHUB_PATH"
           echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
@@ -194,11 +199,130 @@ jobs:
         working-directory: ${{ env.SOLUTION_DIR }}
         run: dotnet build --no-restore
 
-      - name: Integration and functional tests
+      - name: Integration tests
         shell: bash
         working-directory: ${{ env.SOLUTION_DIR }}
+        run: dotnet test tests/Infrastructure.IntegrationTests --no-build
+
+  angular-tests:
+    # The Angular specs run beside the .NET jobs and need no database. The client is generated from the API build first,
+    # because the generated client is not tracked in git. Node is the version the Angular 22 CLI needs (AGENTS.md section 5).
+    name: Angular specs (ng test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_VERSION: 24.15.0
+    steps:
+      - name: Fetch repository
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for p in tests/Infrastructure.IntegrationTests tests/Application.FunctionalTests; do
-            dotnet test "$p" --no-build
-          done
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --no-tags origin "+$GITHUB_REF:refs/remotes/target"
+          if [ -n "${GITHUB_BASE_REF:-}" ]; then
+            git -c http.extraheader="$auth" fetch -q --no-tags origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF"
+          fi
+          git checkout -q --detach refs/remotes/target
+
+      - name: Install .NET SDK from global.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL --proto '=https' --tlsv1.2 https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          bash dotnet-install.sh --jsonfile "$SOLUTION_DIR/global.json" --install-dir "$HOME/.dotnet"
+          echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
+
+      - name: Install Node.js (pinned, checksum verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://nodejs.org/dist/v$NODE_VERSION"
+          archive="node-v$NODE_VERSION-linux-x64.tar.xz"
+          curl -sSfL --proto '=https' --tlsv1.2 "$base/$archive" -o "$archive"
+          curl -sSfL --proto '=https' --tlsv1.2 "$base/SHASUMS256.txt" -o SHASUMS256.txt
+          grep " $archive\$" SHASUMS256.txt | sha256sum -c -
+          mkdir -p "$HOME/node"
+          tar -xJf "$archive" -C "$HOME/node" --strip-components=1
+          echo "$HOME/node/bin" >> "$GITHUB_PATH"
+
+      - name: Build the API (writes the OpenAPI document)
+        working-directory: ${{ env.SOLUTION_DIR }}
+        run: dotnet build src/Web
+
+      - name: Generate the API client and install packages
+        working-directory: ${{ env.SOLUTION_DIR }}/src/Web/ClientApp
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npm run generate-api
+
+      - name: Production build (same as the Docker build, no peer-dependency overrides)
+        working-directory: ${{ env.SOLUTION_DIR }}/src/Web/ClientApp
+        run: npm run build -- --configuration production
+
+      - name: Angular specs
+        working-directory: ${{ env.SOLUTION_DIR }}/src/Web/ClientApp
+        run: ./node_modules/.bin/ng test --watch=false
+
+  functional-tests:
+    # The functional suite shares one database and runs its tests one after another, so it is split into shards that
+    # run side by side, each with its own PostgreSQL. The shards are balanced by measured test time (about 5 minutes
+    # each on 4 cores), not by test count. Shard 5 is the complement of shards 1 to 4, so a new test folder is run
+    # without any edit here; when a folder grows, move it between the shards above to keep them even.
+    name: Functional tests (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            filter: "FullyQualifiedName~.HrPayroll.|FullyQualifiedName~.Accounting.|FullyQualifiedName~.Locations.|FullyQualifiedName~.Billing.|FullyQualifiedName~.Inventory.|FullyQualifiedName~.StudentImport.|FullyQualifiedName~.CountryPacks.|FullyQualifiedName~.People.|FullyQualifiedName~.SchoolRequests.|FullyQualifiedName~.Identifiers."
+          - shard: 2
+            filter: "FullyQualifiedName~.Fees.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Communication.|FullyQualifiedName~.Academics.|FullyQualifiedName~.Households.|FullyQualifiedName~.AcademicCalendar.|FullyQualifiedName~.Localization.|FullyQualifiedName~.Countries.|FullyQualifiedName~.StudentStatusChanges.|FullyQualifiedName~.PublicSite.|FullyQualifiedName~.Clubs."
+          - shard: 3
+            filter: "FullyQualifiedName~.Admissions.|FullyQualifiedName~.SchoolRoles.|FullyQualifiedName~.Sync.|FullyQualifiedName~.Subscriptions.|FullyQualifiedName~.Modules.|FullyQualifiedName~.StaffProfiles.|FullyQualifiedName~.StudentDirectory.|FullyQualifiedName~.StudentAdmissions.|FullyQualifiedName~.TeacherPortal.|FullyQualifiedName~.Pricing.|FullyQualifiedName~.Overview.|FullyQualifiedName~.DevelopmentData."
+          - shard: 4
+            filter: "FullyQualifiedName~.Users.|FullyQualifiedName~.StudentPortal.|FullyQualifiedName~.Hostel.|FullyQualifiedName~.Campuses.|FullyQualifiedName~.Attendance.|FullyQualifiedName~.Library.|FullyQualifiedName~.ExitClearances.|FullyQualifiedName~.StudentLeaves.|FullyQualifiedName~.Exams.|FullyQualifiedName~.Timetable.|FullyQualifiedName~.Security.|FullyQualifiedName~.DatabaseSmokeTests."
+          - shard: 5
+            filter: "FullyQualifiedName!~.HrPayroll. & FullyQualifiedName!~.Accounting. & FullyQualifiedName!~.Locations. & FullyQualifiedName!~.Billing. & FullyQualifiedName!~.Inventory. & FullyQualifiedName!~.StudentImport. & FullyQualifiedName!~.CountryPacks. & FullyQualifiedName!~.People. & FullyQualifiedName!~.SchoolRequests. & FullyQualifiedName!~.Identifiers. & FullyQualifiedName!~.Fees. & FullyQualifiedName!~.Tenancy. & FullyQualifiedName!~.Communication. & FullyQualifiedName!~.Academics. & FullyQualifiedName!~.Households. & FullyQualifiedName!~.AcademicCalendar. & FullyQualifiedName!~.Localization. & FullyQualifiedName!~.Countries. & FullyQualifiedName!~.StudentStatusChanges. & FullyQualifiedName!~.PublicSite. & FullyQualifiedName!~.Clubs. & FullyQualifiedName!~.Admissions. & FullyQualifiedName!~.SchoolRoles. & FullyQualifiedName!~.Sync. & FullyQualifiedName!~.Subscriptions. & FullyQualifiedName!~.Modules. & FullyQualifiedName!~.StaffProfiles. & FullyQualifiedName!~.StudentDirectory. & FullyQualifiedName!~.StudentAdmissions. & FullyQualifiedName!~.TeacherPortal. & FullyQualifiedName!~.Pricing. & FullyQualifiedName!~.Overview. & FullyQualifiedName!~.DevelopmentData. & FullyQualifiedName!~.Users. & FullyQualifiedName!~.StudentPortal. & FullyQualifiedName!~.Hostel. & FullyQualifiedName!~.Campuses. & FullyQualifiedName!~.Attendance. & FullyQualifiedName!~.Library. & FullyQualifiedName!~.ExitClearances. & FullyQualifiedName!~.StudentLeaves. & FullyQualifiedName!~.Exams. & FullyQualifiedName!~.Timetable. & FullyQualifiedName!~.Security. & FullyQualifiedName!~.DatabaseSmokeTests."
+    steps:
+      - name: Fetch repository
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --no-tags origin "+$GITHUB_REF:refs/remotes/target"
+          if [ -n "${GITHUB_BASE_REF:-}" ]; then
+            git -c http.extraheader="$auth" fetch -q --no-tags origin "+refs/heads/$GITHUB_BASE_REF:refs/remotes/origin/$GITHUB_BASE_REF"
+          fi
+          git checkout -q --detach refs/remotes/target
+
+      - name: Install .NET SDK from global.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL --proto '=https' --tlsv1.2 https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          bash dotnet-install.sh --jsonfile "$SOLUTION_DIR/global.json" --install-dir "$HOME/.dotnet"
+          echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
+
+      - name: Build the functional tests (warnings are errors)
+        working-directory: ${{ env.SOLUTION_DIR }}
+        run: dotnet build tests/Application.FunctionalTests
+
+      - name: Functional tests, shard ${{ matrix.shard }}
+        shell: bash
+        working-directory: ${{ env.SOLUTION_DIR }}
+        env:
+          FILTER: ${{ matrix.filter }}
+        run: dotnet test tests/Application.FunctionalTests --no-build --filter "$FILTER"

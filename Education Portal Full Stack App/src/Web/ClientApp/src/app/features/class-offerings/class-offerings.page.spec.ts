@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL, ClassLevel } from '../../web-api-client';
 import { ClassOfferingsPage } from './class-offerings.page';
 import { CLASS_LEVELS, classLevelLabel } from '../school-page/school-page.labels';
@@ -16,6 +18,7 @@ async function render(offerings: unknown[] = []) {
   });
   const fixture = TestBed.createComponent(ClassOfferingsPage);
   const http = TestBed.inject(HttpTestingController);
+  await loadSchoolRights(http);
   fixture.detectChanges();
   http.expectOne('/api/Campuses').flush(blob([{ id: CAMPUS, name: 'Main campus' }]));
   await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/ClassOfferings')).flush(blob(offerings)));
@@ -23,6 +26,14 @@ async function render(offerings: unknown[] = []) {
   await fixture.whenStable();
   fixture.detectChanges();
   return { fixture, http, element };
+}
+
+/** Loads the signed-in user's rights: the School module with every right, so the add, edit, delete and save buttons show. */
+async function loadSchoolRights(http: HttpTestingController): Promise<void> {
+  const rights = ['View', 'Create', 'Edit', 'Delete'].map((right) => ({ right, allCampuses: true, campusIds: [] }));
+  const loaded = firstValueFrom(TestBed.inject(RightsService).load());
+  http.expectOne('/api/Users/me/rights').flush(blob({ isParent: false, modules: [{ module: 'School', rights }] }));
+  await loaded;
 }
 
 function fill(element: HTMLElement, name: string, value: string) {

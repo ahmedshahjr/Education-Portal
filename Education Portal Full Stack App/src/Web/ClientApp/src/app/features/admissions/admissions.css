@@ -1,0 +1,31 @@
+.mm-adm__heading {
+  margin: 0 0 var(--mm-space-3, 12px);
+}
+
+.mm-adm__form {
+  display: grid;
+  gap: var(--mm-space-2, 8px);
+  max-width: 560px;
+}
+
+.mm-adm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mm-space-2, 8px);
+}
+
+.mm-adm__error {
+  color: var(--mm-error);
+}
+
+.mm-adm__hint {
+  color: var(--mm-on-surface-variant);
+}
+
+.mm-adm__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-block: 8px 12px;
+}

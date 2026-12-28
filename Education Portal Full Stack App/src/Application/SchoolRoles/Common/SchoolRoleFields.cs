@@ -32,7 +32,7 @@ public abstract class SchoolRoleFieldsValidator<T> : AbstractValidator<T>
             .Must(p => p.Count <= Enum.GetValues<ModuleCode>().Length)
             .Must(p => p.Select(x => x.Module).Distinct().Count() == p.Count)
             .WithMessage(_ => ValidationMessages.ModuleListedTwice)
-            .Must(p => p.All(x => x.CanView || !(x.CanCreate || x.CanEdit || x.CanDelete || x.CanApprove || x.CanExport || x.CanViewHistory)))
+            .Must(p => p.All(x => x.CanView || !(x.CanCreate || x.CanEdit || x.CanDelete || x.CanApprove || x.CanExport || x.CanViewHistory || x.CanUnmask)))
             .WithMessage(_ => ValidationMessages.RightsNeedView)
             .Must(p => p.All(x => x.AllCampuses || !x.CanView || x.CampusIds is { Count: > 0 }))
             .WithMessage(_ => ValidationMessages.RoleNeedsCampus)
@@ -93,12 +93,12 @@ internal static class SchoolRoleStore
                 {
                     context.RolePermissions.Add(RolePermission.Create(
                         role, module, campus, allCampuses,
-                        given.CanView, given.CanCreate, given.CanEdit, given.CanDelete, given.CanApprove, given.CanExport, given.CanViewHistory));
+                        given.CanView, given.CanCreate, given.CanEdit, given.CanDelete, given.CanApprove, given.CanExport, given.CanViewHistory, given.CanUnmask));
                     continue;
                 }
 
                 row.SetAllCampuses(allCampuses);
-                row.Set(given.CanView, given.CanCreate, given.CanEdit, given.CanDelete, given.CanApprove, given.CanExport, given.CanViewHistory);
+                row.Set(given.CanView, given.CanCreate, given.CanEdit, given.CanDelete, given.CanApprove, given.CanExport, given.CanViewHistory, given.CanUnmask);
             }
         }
     }
@@ -152,7 +152,7 @@ internal static class SchoolRoleReader
                 join c in context.Campuses.AsNoTracking() on p.CampusId equals c.Id
                 where p.SchoolId == schoolId && roleIds.Contains(p.SchoolRoleId)
                 orderby m.SortOrder, m.Code, c.Id
-                select new { p.SchoolRoleId, m.Code, p.AllCampuses, CampusPublicId = c.PublicId, p.CanView, p.CanCreate, p.CanEdit, p.CanDelete, p.CanApprove, p.CanExport, p.CanViewHistory })
+                select new { p.SchoolRoleId, m.Code, p.AllCampuses, CampusPublicId = c.PublicId, p.CanView, p.CanCreate, p.CanEdit, p.CanDelete, p.CanApprove, p.CanExport, p.CanViewHistory, p.CanUnmask })
             .ToListAsync(cancellationToken);
 
         var rights = rows
@@ -166,7 +166,7 @@ internal static class SchoolRoleReader
                 // Null means "all campuses" (the same as a caller that names no campus), so the reader and the writer agree.
                 IReadOnlyList<Guid>? campusIds = allCampuses ? null : group.Select(p => p.CampusPublicId).ToList();
                 var permission = new RolePermissionDto(
-                    group.Key.Code, first.CanView, first.CanCreate, first.CanEdit, first.CanDelete, first.CanApprove, first.CanExport, first.CanViewHistory,
+                    group.Key.Code, first.CanView, first.CanCreate, first.CanEdit, first.CanDelete, first.CanApprove, first.CanExport, first.CanViewHistory, first.CanUnmask,
                     allCampuses, campusIds);
                 return (RoleId: group.Key.SchoolRoleId, Permission: permission);
             })

@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -84,7 +84,7 @@ public class RoleRightsPerCampusTests : TestBase
 
     private static async Task<(int Main, int North)> AddCampusesAsync(int schoolId)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -98,7 +98,7 @@ public class RoleRightsPerCampusTests : TestBase
 
     private static async Task GiveRoleAsync(int schoolId, string userId, int campusId, bool allCampuses, string roleName = "Grader")
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
@@ -115,7 +115,7 @@ public class RoleRightsPerCampusTests : TestBase
 
     private static async Task<bool> CheckAsync(int schoolId, string userId, AccessRight right)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId, isMaster: false));
 
         return await scope.ServiceProvider.GetRequiredService<IRoleRights>().HasRightAsync(userId, schoolId, ModuleCode.Exams, right, CancellationToken.None);
@@ -123,7 +123,7 @@ public class RoleRightsPerCampusTests : TestBase
 
     private static async Task<IReadOnlyCollection<int>?> CampusesAsync(int schoolId, string userId, AccessRight right)
     {
-        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
         TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId, isMaster: false));
 
         return await scope.ServiceProvider.GetRequiredService<IRoleRights>().GetRightCampusIdsAsync(userId, schoolId, ModuleCode.Exams, right, CancellationToken.None);

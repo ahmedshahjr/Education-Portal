@@ -1,0 +1,12 @@
+    <div class="mm-empty" role="status">
+      <div class="mm-icon-pill mm-icon-pill--round mm-icon-pill--soft-primary">
+        <app-icon [name]="icon()" [size]="24" />
+      </div>
+      <h3 class="mm-empty__title">{{ title() }}</h3>
+      <p class="mm-empty__desc">{{ description() }}</p>
+      @if (actionLabel()) {
+        <button mat-flat-button color="primary" type="button" (click)="action.emit()">
+          {{ actionLabel() }}
+        </button>
+      }
+    </div>

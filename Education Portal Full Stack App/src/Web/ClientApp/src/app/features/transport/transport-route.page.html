@@ -1,0 +1,91 @@
+<a mat-button routerLink="/transport" class="transport-route__back" i18n="@@transport.route.back">Back to transport</a>
+
+@if (loadError(); as message) {
+  <app-empty-state icon="alert-triangle" title="Route not found" i18n-title="@@transport.route.notFoundTitle" [description]="message" />
+} @else if (route(); as detail) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="transport-route__title">{{ detail.name }}</h2>
+
+      <section class="transport-route__section" aria-labelledby="transport-route-stops">
+        <h3 id="transport-route-stops" i18n="@@transport.route.stopsHeading">Stops</h3>
+        <app-data-table
+          [data]="detail.stops"
+          [columns]="stopColumns"
+          [loading]="loading()"
+          [paginated]="false"
+          [searchable]="false"
+          emptyTitle="No stops yet"
+          i18n-emptyTitle="@@transport.route.noStops"
+          emptyDescription="Add the first stop from the transport screen."
+          i18n-emptyDescription="@@transport.route.noStopsDescription"
+        />
+      </section>
+
+      <section class="transport-route__section" aria-labelledby="transport-route-passengers">
+        <div class="transport-route__heading">
+          <h3 id="transport-route-passengers" i18n="@@transport.route.passengersHeading">Passengers</h3>
+          <div class="transport-route__actions">
+            <a mat-stroked-button [href]="rosterUrl" target="_blank" rel="noopener" i18n="@@transport.route.downloadRoster">Download roster</a>
+            <button mat-stroked-button type="button" (click)="openSeatDialog()" i18n="@@transport.route.seatStudent">Seat a student</button>
+          </div>
+        </div>
+        <app-data-table
+          [data]="seats()"
+          [columns]="seatColumns()"
+          [paginated]="false"
+          [searchable]="false"
+          emptyTitle="No passengers yet"
+          i18n-emptyTitle="@@transport.route.noPassengers"
+          emptyDescription="Seat a student at one of the stops."
+          i18n-emptyDescription="@@transport.route.noPassengersDescription"
+        />
+        <ng-template #boardingCell let-seat>
+          <button mat-button type="button" (click)="logBoarding(seat, boardingKind.Boarded)" i18n="@@transport.route.board">Board</button>
+          <button mat-button type="button" (click)="logBoarding(seat, boardingKind.Dropped)" i18n="@@transport.route.drop">Drop</button>
+        </ng-template>
+        <ng-template #endSeatCell let-seat>
+          <button mat-button type="button" (click)="endSeat(seat)" i18n="@@transport.route.endSeat">End seat</button>
+        </ng-template>
+      </section>
+
+      <section class="transport-route__section" aria-labelledby="transport-route-boardings">
+        <h3 id="transport-route-boardings" i18n="@@transport.route.boardingsHeading">Today's boardings</h3>
+        @if (boardings().length === 0) {
+          <p class="transport-route__muted" i18n="@@transport.route.noBoardings">No boardings logged today.</p>
+        } @else {
+          <ol class="transport-route__history">
+            @for (entry of boardings(); track entry.id) {
+              <li>
+                <span>{{ entry.recordedAt | localDate: 'time' }}</span>
+                <strong>{{ boardingText(entry.kind) }}</strong>
+                <span>{{ entry.studentName }}</span>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
+      <section class="transport-route__section" aria-labelledby="transport-route-history">
+        <h3 id="transport-route-history" i18n="@@transport.route.historyHeading">Change history</h3>
+        @if (history(); as entries) {
+          @if (entries.length === 0) {
+            <p class="transport-route__muted" i18n="@@transport.route.noHistory">No changes recorded yet.</p>
+          } @else {
+            <ol class="transport-route__history">
+              @for (entry of entries; track entry.occurredAt + entry.action) {
+                <li>
+                  <span>{{ entry.occurredAt | localDate: 'dateTime' }}</span>
+                  <strong>{{ actionText(entry.action) }}</strong>
+                  @if (entry.actorName) {
+                    <span>{{ entry.actorName }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          }
+        }
+      </section>
+    </mat-card-content>
+  </mat-card>
+}

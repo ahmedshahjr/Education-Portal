@@ -1,0 +1,92 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <div class="fee-aging__toolbar">
+      <mat-form-field appearance="outline" class="fee-aging__campus">
+        <mat-label i18n="@@fees.campus">Campus</mat-label>
+        <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+          @for (campus of campuses(); track campus.id) {
+            <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="fee-aging__section">
+        <mat-label i18n="@@fees.aging.section">Section</mat-label>
+        <input matInput [value]="sectionName()" [attr.maxlength]="maxSection" (change)="selectSection($any($event.target).value)" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="fee-aging__date">
+        <mat-label i18n="@@fees.aging.dueFrom">Due from</mat-label>
+        <input matInput [matDatepicker]="fromPicker" [value]="fromDate()" (dateChange)="fromDate.set($event.value); selectDates()" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker"></mat-datepicker-toggle>
+        <mat-datepicker #fromPicker></mat-datepicker>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="fee-aging__date">
+        <mat-label i18n="@@fees.aging.dueTo">Due to</mat-label>
+        <input matInput [matDatepicker]="toPicker" [value]="toDate()" (dateChange)="toDate.set($event.value); selectDates()" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker"></mat-datepicker-toggle>
+        <mat-datepicker #toPicker></mat-datepicker>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="fee-aging__mode">
+        <mat-label i18n="@@fees.aging.paymentMode">Payment mode of last receipt</mat-label>
+        <mat-select [value]="mode()" (selectionChange)="selectMode($event.value)">
+          <mat-option [value]="null" i18n="@@fees.aging.allModes">All modes</mat-option>
+          @for (method of paymentMethods; track method) {
+            <mat-option [value]="method">{{ methodLabel(method) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="fee-aging__bucket-filter">
+        <mat-label i18n="@@fees.aging.bucket">Bucket</mat-label>
+        <mat-select [value]="bucket()" (selectionChange)="selectBucket($event.value)">
+          <mat-option [value]="null" i18n="@@fees.aging.allBuckets">All buckets</mat-option>
+          @for (code of buckets; track code) {
+            <mat-option [value]="code">{{ bucketLabelFor(code) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @if (campusId() !== null) {
+        <a mat-stroked-button class="fee-aging__export" [href]="exportUrl()" download i18n="@@fees.aging.export">Export CSV</a>
+      }
+    </div>
+
+    @if (campusId() === null) {
+      <app-empty-state
+        icon="clock"
+        title="Choose a campus"
+        i18n-title="@@fees.aging.chooseCampus"
+        description="Overdue balances are reported per campus. Choose one to see them."
+        i18n-description="@@fees.aging.chooseCampusDescription"
+      />
+    } @else if (loadError(); as message) {
+      <app-empty-state icon="alert-triangle" title="The report could not be loaded" i18n-title="@@fees.aging.loadError" [description]="message" />
+    } @else {
+      <div class="fee-aging__buckets">
+        @for (bucket of report()?.buckets ?? []; track bucket.bucket) {
+          <div class="fee-aging__bucket">
+            <span class="fee-aging__bucket-label">{{ bucketLabel(bucket) }}</span>
+            <span class="fee-aging__bucket-amount">{{ bucket.amount }}</span>
+            <span class="fee-aging__bucket-count">{{ bucket.count }} <span i18n="@@fees.aging.invoices">invoices</span></span>
+          </div>
+        }
+      </div>
+
+      <app-data-table
+        (rowClick)="openLedger($event)"
+        [data]="report()?.rows ?? []"
+        [columns]="columns"
+        [loading]="report() === null"
+        searchPlaceholder="Search students..."
+        i18n-searchPlaceholder="@@fees.aging.search"
+        emptyTitle="No overdue balances"
+        i18n-emptyTitle="@@fees.aging.none"
+        emptyDescription="Every invoice of this campus is paid or not yet due."
+        i18n-emptyDescription="@@fees.aging.noneDescription"
+      />
+    }
+  </mat-card-content>
+</mat-card>

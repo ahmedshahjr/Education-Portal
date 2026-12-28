@@ -1,6 +1,8 @@
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Users.Commands.ChangePassword;
+using EducationPortal.Application.Users.Commands.RequestPasswordReset;
+using EducationPortal.Application.Users.Commands.ResetPassword;
 using EducationPortal.Application.Users.Commands.SignIn;
 using EducationPortal.Application.Users.Commands.SignOut;
 using EducationPortal.Application.Users.Queries.GetCurrentUser;
@@ -21,7 +23,9 @@ public class UsersController(
     SignOutCommandHandler signOut,
     GetCurrentUserQueryHandler getCurrentUser,
     GetMyRightsQueryHandler getMyRights,
-    ChangePasswordCommandHandler changePassword) : ApiControllerBase
+    ChangePasswordCommandHandler changePassword,
+    RequestPasswordResetCommandHandler requestPasswordReset,
+    ResetPasswordCommandHandler resetPassword) : ApiControllerBase
 {
     [HttpPost("login")]
     [ProducesResponseType<SignInResponse>(StatusCodes.Status200OK)]
@@ -90,6 +94,36 @@ public class UsersController(
     {
         await rules.CheckAsync(command, cancellationToken);
         await changePassword.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("password-reset")]
+    // compliance-exception: SEC-AUTHN-01 a person who cannot sign in asks for a link before any session exists
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.SignIn)]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [EndpointSummary("Ask for a password reset link")]
+    [EndpointDescription("Emails a reset link to the account that the email or phone number names in this school. Always answers 202 with no body, whether or not an account matches, so the response does not show which identifiers exist.")]
+    public async Task<IActionResult> RequestPasswordReset(RequestPasswordResetCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await requestPasswordReset.Handle(command, cancellationToken);
+        return Accepted();
+    }
+
+    [HttpPost("password-reset/complete")]
+    // compliance-exception: SEC-AUTHN-01 the emailed link is the proof for a person without a session
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.SignIn)]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Set a new password with a reset link")]
+    [EndpointDescription("Sets the new password of the account named by the emailed link, if the token is current and the password meets the policy. Ends every session of the account. Answers 400 for an invalid or expired link or a weak password.")]
+    public async Task<IActionResult> ResetPassword(ResetPasswordCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await resetPassword.Handle(command, cancellationToken);
         return NoContent();
     }
 }

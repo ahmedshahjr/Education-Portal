@@ -1,0 +1,14 @@
+    <div class="mm-page-header mm-card">
+      <div class="mm-page-header__left">
+        <h1 class="mm-page-header__title">{{ title() }}</h1>
+        @if (subtitle()) {
+          <p class="mm-page-header__subtitle">{{ subtitle() }}</p>
+        }
+        @if (breadcrumbs().length) {
+          <app-breadcrumbs [items]="breadcrumbs()" />
+        }
+      </div>
+      <div class="mm-page-header__actions">
+        <ng-content />
+      </div>
+    </div>

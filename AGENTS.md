@@ -75,6 +75,7 @@ Effective access for a school user = **modules enabled for their school** ∩ **
    | USERS_ROLES | Users & Roles | Staff accounts, roles with rights per module, campus assignment | Core |
    | STUDENTS | Students | Student records and campus membership | Core |
    | STAFF | Staff | People of the school (UserDetails: principals, teachers and other staff, with first, middle and last name, phone and user type), and campus membership | Core |
+   | DATA_LOCKS | Period data locks | Cutoff dates that stop backdated edits, with audited temporary unlocks (EDP-6) | Core |
    | ADMISSIONS | Admissions | Enquiries, applications and admission decisions | Paid |
    | ATTENDANCE | Attendance | Daily and per-lesson attendance | Paid |
    | FEES | Fees | Fee structures, student invoices and fee collection | Paid |
@@ -84,8 +85,12 @@ Effective access for a school user = **modules enabled for their school** ∩ **
    | HR_PAYROLL | HR & Payroll | Staff contracts, leave and payroll | Paid |
    | TRANSPORT | Transport | Routes, vehicles and student transport | Paid |
    | LIBRARY | Library | Catalogue, loans and returns | Paid |
+   | INVENTORY | Inventory | Serialized school assets, staff custody and the HR exit gate on Inventory (EDP-68) | Paid |
    | LMS | LMS | Online lessons, assignments and course material | Paid |
    | HOSTEL | Hostel | Rooms, allocations and boarders | Paid |
+   | ACCOUNTING | Accounting | Chart of accounts, journal vouchers, the general ledger and financial statements (EDP-12) | Core |
+   | CLUBS | Clubs | Student clubs and their members (EDP-62, EDP-64) | Paid |
+   | OFFLINE_SYNC | Offline sync | Campus-to-cloud sync of offline work and its conflict inbox (EDP-22) | Paid |
 
    **Plans and price books** (decided 2026-11-13, [ADR-010](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-010-Plans-And-Regional-Price-Books.md)): the master sells **plans** (named bundles of paid modules: Starter, Standard, Full; core modules are in every plan) and single add-on modules. A **price book** per country holds the prices in one currency, per billing cycle (Monthly or Yearly), for plans and paid modules. Code: `Domain/Entities/Plan.cs`, `PlanModule.cs`, `PriceBook.cs`, `PriceBookItem.cs`, development seed in `PricingCatalog.cs` (placeholder prices). API, master only: `/api/Plans`, `/api/PriceBooks` and `/api/PriceBooks/{id}/prices`. Subscriptions use them from phase 3.
 
@@ -114,6 +119,7 @@ Effective access for a school user = **modules enabled for their school** ∩ **
 
 ### Rules for code
 
+- **Single responsibility (ENG-DESIGN-01, decided 2026-12-24):** every class has one reason to change. One request type is one use case, served by one `...Handler` class with one `Handle` method, and one validator. Split a class whose name needs "And", "Manager" or "Helper" to describe it, or that changes for two unrelated reasons. A review checks this with the question in section 7, rule 9 (REVIEW-06).
 - **Client mirrors server validation (strict, decided 2026-11-21):** every validation the server applies is also applied in
   Angular, with the same limits, so a wrong value is shown in the field before any request is sent. The server still
   checks everything. Example: the campus phone rule (`ContactRules.IsValidPhone`) is mirrored in
@@ -227,6 +233,7 @@ Add a use case by hand (ADR-025): copy an existing one, such as `Academics/Comma
 ## 6. Conventions
 
 - **Feature folders:** `Application/<Feature>/Commands/<UseCase>/` and `Application/<Feature>/Queries/<UseCase>/`, each with its use case service (the `...Handler` class) and FluentValidation validator.
+- **Every screen has a side-menu item** (decided 2026-12-18, user). A new route in `src/Web/ClientApp/src/app/app.routes.ts` gets its item in `core/layout/navigation.ts` in the same PR, with the same `module` and `right` its route guard checks. A screen opened only from a button on another screen is listed with its reason in `core/layout/route-menu.spec.ts`. That spec fails when a route has no menu item. When grooming a ticket that adds a screen, name the menu item in its scope.
 - **Controllers:** one file per feature in `Web/Controllers/<Feature>Controller.cs`, derived from `ApiControllerBase`. Each action builds the final request, calls `IRequestRules.CheckAsync(request, ct)` on it (sign-in, password change, master tenant, module, role, rights, campus and validation), then calls the use case service. Keep them thin. The global filters in `Web/Filters` log and time each request and turn unhandled exceptions into ProblemDetails; unsafe actions carry `[ValidateAntiforgeryToken]`.
 - **Validation** lives in FluentValidation validators, run by the request rules that each controller action calls, not in controllers.
 - **DTO mapping** is written by hand in the handler or a static `ToDto` method, with no mapping library (AutoMapper was removed, 2026-11-15). Read-only queries project with `Select(...)` (ENG-EF-03).
@@ -291,6 +298,7 @@ Add a use case by hand (ADR-025): copy an existing one, such as `Academics/Comma
    5. Do the tests cover real failures, or only the happy path? (REVIEW-05)
    6. Is it over-engineered or under-built for the real constraints? (REVIEW-06)
    - **CI enforces this:** `docs/ai/review-checklist-guard.py` runs on every pull request and fails when the Review checklist section is missing, an item is missing or duplicated, or an item is not ticked. It matches the `(REVIEW-0N)` tags, so keep them when copying the list. Run it yourself on a saved description: `python3 docs/ai/review-checklist-guard.py --pr-body-file body.md`.
+   - **Dependabot exemption** (decided 2026-12-13): pull requests opened by `dependabot[bot]` skip the Review checklist and the security and engineering checklist steps, because a bot cannot answer them honestly. The maintainer still reviews them (SEC-CHG-02), and every other CI check still runs. The exemption is matched on the PR author in `.github/workflows/compliance-guards.yml`.
    - A tick is a statement that the question was asked honestly. Do not tick a box to get CI green.
 
 10. **The base branch is always `development`, and branches are named after the work** (decided 2026-11-20, naming and promotion 2026-11-21). Every feature branch starts from the latest `origin/development` and every pull request targets `development`, never `main` or `staging`. Before asking for review, and again whenever GitHub reports a merge conflict, bring the branch up to date and resolve the conflicts yourself.

@@ -1,3 +1,38 @@
+/* The collapsed mini rail: labels hidden, icons centred. */
+@mixin rail-collapsed {
+  width: var(--mm-sidebar-mini-width);
+
+  .mm-sidebar__brand {
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  .mm-brand-text,
+  .mm-nav-caption--text,
+  .mm-nav-item__label,
+  .mm-nav-badge,
+  .mm-nav-item__chevron {
+    display: none;
+  }
+
+  .mm-nav-caption--dots {
+    display: flex;
+  }
+
+  .mm-sidebar__nav {
+    padding-block: 0 20px;
+    padding-inline: 14px;
+  }
+
+  .mm-nav-item {
+    justify-content: center;
+    padding-inline: 0;
+    width: 48px;
+    height: 48px;
+    margin-inline: auto;
+  }
+}
+
 .mm-sidebar {
   display: flex;
   flex-direction: column;
@@ -5,27 +40,14 @@
   width: var(--mm-sidebar-width);
   background-color: var(--mm-sidebar-bg);
   color: var(--mm-sidebar-text);
-  transition: width var(--mm-duration) var(--mm-ease);
+  transition: width 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 
-  &.is-mini {
-    width: var(--mm-sidebar-mini-width);
-
-    .mm-sidebar__brand {
-      padding: 0;
-      justify-content: center;
-    }
-
-    .mm-sidebar__nav {
-      padding: 0 14px 20px;
-    }
-
-    .mm-nav-item {
-      justify-content: center;
-      padding: 0;
-      width: 48px;
-      height: 48px;
-      margin: 0 auto;
-    }
+  /*
+   * Collapsed unless the pointer is over it (SidebarComponent sets is-collapsed from mouse and pen pointers only, so a
+   * tap leaves no stale hover) or keyboard focus is inside (:focus-visible, so a mouse click does not keep it open).
+   */
+  &.is-collapsed:not(:has(:focus-visible)) {
+    @include rail-collapsed;
   }
 }
 
@@ -60,7 +82,7 @@
   object-fit: contain;
 }
 
-.is-mini .mm-brand-logo {
+.is-collapsed .mm-brand-logo {
   max-width: 48px;
 }
 
@@ -68,30 +90,38 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 4px 18px 28px;
+  padding: 4px 14px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+
+  &:hover {
+    scrollbar-color: var(--mm-scrollbar-thumb) transparent;
+  }
 }
 
 .mm-nav-section {
   & + & {
-    margin-top: 12px;
-    padding-top: 12px;
+    margin-top: 8px;
+    padding-top: 8px;
     border-top: 1px dashed var(--mm-border-color);
   }
 }
 
 .mm-nav-caption {
-  padding: 8px 12px 10px;
+  padding-block: 6px;
+  padding-inline: 12px;
   font-size: var(--mm-text-xs);
   font-weight: 600;
   color: var(--mm-sidebar-text);
   letter-spacing: 0.01em;
 
   &--dots {
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 10px 0;
+    padding-block: 10px;
+    padding-inline: 0;
 
     span {
       width: 3px;
@@ -123,11 +153,11 @@
   background: transparent;
   width: 100%;
   height: var(--mm-nav-item-height);
-  padding: 0 16px;
+  padding: 0 12px;
   border-radius: var(--mm-radius-card);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   color: var(--mm-sidebar-text);
   font-size: var(--mm-text-sm);
   font-weight: 400;
@@ -136,9 +166,14 @@
   transition: background-color var(--mm-duration) var(--mm-ease),
               color var(--mm-duration) var(--mm-ease);
 
-  &:hover:not(.is-active) {
+  &:hover:not(.is-active),
+  &.is-open:not(.is-active) {
     background-color: var(--mm-sidebar-hover-bg);
     color: var(--mm-sidebar-active-text);
+  }
+
+  &.is-open:not(.is-active) {
+    font-weight: 500;
   }
 
   &.is-active {
@@ -148,7 +183,7 @@
   }
 
   &--child {
-    height: 38px;
+    height: 36px;
     padding: 0 12px;
     font-size: 0.84rem;
   }

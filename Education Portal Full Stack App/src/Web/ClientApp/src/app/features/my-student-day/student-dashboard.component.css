@@ -1,0 +1,40 @@
+.student-dashboard {
+  display: grid;
+  gap: var(--mm-space-4, 16px);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  margin-block-end: var(--mm-space-4, 16px);
+}
+
+.student-dashboard__card {
+  align-self: start;
+}
+
+.student-dashboard__heading {
+  font-size: 1.05rem;
+  margin-block: 0 var(--mm-space-3, 12px);
+}
+
+.student-dashboard__none {
+  margin: 0;
+}
+
+.student-dashboard__list {
+  display: grid;
+  gap: var(--mm-space-2, 8px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.student-dashboard__list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mm-space-2, 8px);
+  align-items: baseline;
+}
+
+.student-dashboard__badge {
+  border-radius: 999px;
+  padding-inline: var(--mm-space-2, 8px);
+  background: var(--mm-surface-variant, #eee);
+}

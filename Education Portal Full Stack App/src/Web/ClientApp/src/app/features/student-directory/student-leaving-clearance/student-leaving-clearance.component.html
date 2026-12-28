@@ -1,0 +1,18 @@
+<section class="mm-clearance" aria-labelledby="clearance-heading">
+  <h4 id="clearance-heading" class="mm-clearance__heading" i18n="@@clearance.heading">Clearance before leaving</h4>
+
+  @if (loadError(); as message) {
+    <p class="mm-clearance__error" role="alert">{{ message }}</p>
+  } @else if (clearance(); as c) {
+    <ul class="mm-clearance__list">
+      <li i18n="@@clearance.books">Library books on loan: {{ c.openLibraryLoans }}</li>
+      <li i18n="@@clearance.assets">School assets held: {{ c.heldAssets }}</li>
+      <li i18n="@@clearance.fees">Fees owed: {{ c.feesOutstanding | number: '1.2-2' }}</li>
+    </ul>
+    @if (c.canLeave) {
+      <p class="mm-clearance__ok" i18n="@@clearance.clear">Nothing blocks this student from leaving.</p>
+    } @else {
+      <p class="mm-clearance__blocked" role="status" i18n="@@clearance.blocked">This student cannot leave yet. Return the books and assets and settle the fees first.</p>
+    }
+  }
+</section>

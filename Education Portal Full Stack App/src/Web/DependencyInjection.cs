@@ -3,6 +3,9 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Infrastructure.Data;
+using EducationPortal.Application.Clubs.Common;
+using EducationPortal.Application.Homework.Common;
+using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Application.Subscriptions.Lifecycle;
 using EducationPortal.Web.Filters;
 using EducationPortal.Web.Infrastructure;
@@ -31,6 +34,12 @@ public static class DependencyInjection
         builder.Services.AddHttpContextAccessor();
 
         builder.AddSubscriptionLifecycleJob();
+        builder.AddHostelOutPassRetentionJob();
+        builder.AddHomeworkSubmissionRetentionJob();
+        builder.AddStudentAchievementRetentionJob();
+        builder.AddStaffClearanceAlertJob();
+        builder.AddOutboxDispatchJob();
+        builder.AddFeePostingJob();
 
         // Each request is answered in one of the languages of its school's country (TenantRequestLocalization).
         builder.Services.AddTenantRequestLocalization();
@@ -103,6 +112,7 @@ public static class DependencyInjection
 
             var signInPermitLimit = builder.Configuration.GetValue<int>("RateLimiting:SignInPermitLimit", 5);
             var schoolRequestPermitLimit = builder.Configuration.GetValue<int>("RateLimiting:SchoolRequestPermitLimit", 5);
+            var publicEnquiryPermitLimit = builder.Configuration.GetValue<int>("RateLimiting:PublicEnquiryPermitLimit", 10);
 
             // Sign-in attempts per client address and minute (SEC-WEB-07). Each account is protected separately by
             // the lockout in Identity.
@@ -124,6 +134,16 @@ public static class DependencyInjection
                     Window = TimeSpan.FromHours(1),
                     QueueLimit = 0,
                 }));
+
+            // Enquiries from a public page per client address and hour (SEC-WEB-07). Separate from the other policies.
+            options.AddPolicy(RateLimitPolicies.PublicEnquiry, context => RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = publicEnquiryPermitLimit,
+                    Window = TimeSpan.FromHours(1),
+                    QueueLimit = 0,
+                }));
         });
 
         builder.Services.Configure<KestrelServerOptions>(options =>
@@ -131,6 +151,154 @@ public static class DependencyInjection
             // Do not advertise the server software (SEC-WEB-09), and cap request bodies at 1 MB (SEC-WEB-07).
             options.AddServerHeader = false;
             options.Limits.MaxRequestBodySize = 1024 * 1024;
+        });
+    }
+
+    /// <summary>
+    /// The daily staff clearance expiry check (EDP-53), at 01:30 UTC. It always runs: it has no settings, and a run that finds
+    /// no clearance expiring queues nothing.
+    /// </summary>
+    private static void AddStaffClearanceAlertJob(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddQuartz(quartz =>
+        {
+            quartz.AddJob<StaffClearanceAlertJob>(job => job.WithIdentity(StaffClearanceAlertJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(StaffClearanceAlertJob.Key)
+                .WithIdentity(StaffClearanceAlertJob.DailyTrigger)
+                .WithCronSchedule(StaffClearanceAlertJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+
+        builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
+    }
+
+    /// <summary>
+    /// Schedules the fee posting job every five minutes (EDP-46). With <c>FeePosting:Enabled</c> false nothing is scheduled,
+    /// so tests post by calling the job by hand.
+    /// </summary>
+    private static void AddFeePostingJob(this IHostApplicationBuilder builder)
+    {
+        if (!builder.Configuration.GetValue("FeePosting:Enabled", true))
+        {
+            return;
+        }
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            quartz.AddJob<FeePostingJob>(job => job.WithIdentity(FeePostingJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(FeePostingJob.Key)
+                .WithIdentity(FeePostingJob.FiveMinuteTrigger)
+                .WithCronSchedule(FeePostingJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+
+        builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
+    }
+
+    /// <summary>
+    /// Schedules the outbox dispatch job every minute (T-011.1). With <c>OutboxDispatch:Enabled</c> false nothing is scheduled,
+    /// so tests dispatch by calling the job by hand.
+    /// </summary>
+    private static void AddOutboxDispatchJob(this IHostApplicationBuilder builder)
+    {
+        if (!builder.Configuration.GetValue("OutboxDispatch:Enabled", true))
+        {
+            return;
+        }
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            quartz.AddJob<OutboxDispatchJob>(job => job.WithIdentity(OutboxDispatchJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(OutboxDispatchJob.Key)
+                .WithIdentity(OutboxDispatchJob.MinuteTrigger)
+                .WithCronSchedule(OutboxDispatchJob.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+
+        builder.Services.AddQuartzHostedService(quartz => quartz.WaitForJobsToComplete = true);
+    }
+
+    /// <summary>
+    /// Schedules the daily hostel out-pass retention purge (EDP-89, ADR-028) with Quartz.NET. With
+    /// <c>HostelOutPassRetention:Enabled</c> false nothing is scheduled.
+    /// </summary>
+    private static void AddHostelOutPassRetentionJob(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<HostelOutPassRetentionOptions>()
+            .Bind(builder.Configuration.GetSection(HostelOutPassRetentionOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        var options = builder.Configuration.GetSection(HostelOutPassRetentionOptions.SectionName).Get<HostelOutPassRetentionOptions>()
+            ?? new HostelOutPassRetentionOptions();
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            if (!options.Enabled)
+            {
+                return;
+            }
+
+            quartz.AddJob<HostelOutPassRetentionJob>(job => job.WithIdentity(HostelOutPassRetentionJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(HostelOutPassRetentionJob.Key)
+                .WithIdentity(HostelOutPassRetentionJob.DailyTrigger)
+                .WithCronSchedule(options.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+    }
+
+    /// <summary>
+    /// Schedules the daily achievement retention purge (EDP-62) at <c>StudentAchievementRetention:Schedule</c>, in UTC. With
+    /// <c>StudentAchievementRetention:Enabled</c> false nothing is scheduled.
+    /// </summary>
+    private static void AddStudentAchievementRetentionJob(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<StudentAchievementRetentionOptions>()
+            .Bind(builder.Configuration.GetSection(StudentAchievementRetentionOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        var options = builder.Configuration.GetSection(StudentAchievementRetentionOptions.SectionName).Get<StudentAchievementRetentionOptions>()
+            ?? new StudentAchievementRetentionOptions();
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            if (!options.Enabled)
+            {
+                return;
+            }
+
+            quartz.AddJob<StudentAchievementRetentionJob>(job => job.WithIdentity(StudentAchievementRetentionJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(StudentAchievementRetentionJob.Key)
+                .WithIdentity(StudentAchievementRetentionJob.DailyTrigger)
+                .WithCronSchedule(options.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
+        });
+    }
+
+    /// <summary>
+    /// Schedules the daily homework retention purge (EDP-61) with Quartz.NET. With
+    /// <c>HomeworkSubmissionRetention:Enabled</c> false nothing is scheduled.
+    /// </summary>
+    private static void AddHomeworkSubmissionRetentionJob(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<HomeworkSubmissionRetentionOptions>()
+            .Bind(builder.Configuration.GetSection(HomeworkSubmissionRetentionOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        var options = builder.Configuration.GetSection(HomeworkSubmissionRetentionOptions.SectionName).Get<HomeworkSubmissionRetentionOptions>()
+            ?? new HomeworkSubmissionRetentionOptions();
+
+        builder.Services.AddQuartz(quartz =>
+        {
+            if (!options.Enabled)
+            {
+                return;
+            }
+
+            quartz.AddJob<HomeworkSubmissionRetentionJob>(job => job.WithIdentity(HomeworkSubmissionRetentionJob.Key));
+            quartz.AddTrigger(trigger => trigger
+                .ForJob(HomeworkSubmissionRetentionJob.Key)
+                .WithIdentity(HomeworkSubmissionRetentionJob.DailyTrigger)
+                .WithCronSchedule(options.Schedule, cron => cron.InTimeZone(TimeZoneInfo.Utc)));
         });
     }
 

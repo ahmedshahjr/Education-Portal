@@ -1,0 +1,31 @@
+    .mm-school-form__title {
+      margin: 0 0 var(--mm-space-4);
+      font-size: var(--mm-text-lg);
+      font-weight: 600;
+    }
+
+    .mm-school-form__section {
+      margin: var(--mm-space-4) 0 var(--mm-space-2);
+      font-size: var(--mm-text-sm);
+      font-weight: 600;
+      color: var(--mm-text-secondary);
+    }
+
+    /* Theme 12-column grid; each field sizes its hint area to the text so long hints push the next row down. */
+    .mm-school-form__grid {
+      row-gap: var(--mm-space-4);
+      align-items: start;
+    }
+
+    .mm-school-form__error {
+      margin: var(--mm-space-2) 0 0;
+      color: var(--mat-sys-error);
+      font-size: var(--mm-text-sm);
+    }
+
+    .mm-school-form__actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--mm-space-2);
+      margin-top: var(--mm-space-4);
+    }

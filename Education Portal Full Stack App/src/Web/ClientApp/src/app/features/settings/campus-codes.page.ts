@@ -6,10 +6,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ToastService } from '../../shared/services/toast.service';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { problemMessages } from '../../core/http/problem-details';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { CampusesClient, CampusSettingsDto, UpdateCampusSettingsCommand } from '../../web-api-client';
+import { AccessRight, CampusesClient, CampusSettingsDto, ModuleCode, UpdateCampusSettingsCommand } from '../../web-api-client';
 
 /** The prefix pattern: letters and digits only, the server allows up to six. */
 const PREFIX_PATTERN = /^[a-z0-9]*$/i;
@@ -20,12 +21,14 @@ const PREFIX_PATTERN = /^[a-z0-9]*$/i;
  */
 @Component({
   selector: 'app-campus-codes-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule, PageHeaderComponent, LoadingStateComponent],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule, PageHeaderComponent, LoadingStateComponent, HasRightDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campus-codes.page.html',
   styleUrl: './campus-codes.page.css',
 })
 export class CampusCodesPage {
+  protected readonly campusModule = ModuleCode.Campus;
+  protected readonly rightEdit = AccessRight.Edit;
   private readonly campusesClient = inject(CampusesClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);

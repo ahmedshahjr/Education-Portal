@@ -159,6 +159,38 @@ describe('EnrolmentsPanelComponent', () => {
     request.flush(blob('e1'), { status: 200, statusText: 'OK' });
     await settled(fixture);
   });
+
+  it('shows the roll number of each student in the chosen class and saves an edited one', async () => {
+    const { fixture, http, element } = await render();
+    const panel = fixture.componentInstance as unknown as {
+      loadRollNumbers(id: string): void;
+      setDraft(id: string, value: string): void;
+      saveRollNumber(row: unknown): void;
+      rollRows(): unknown;
+    };
+    const ENROLMENT = '0190f3a0-0000-7000-8000-000000000009';
+
+    panel.loadRollNumbers(OFFERING);
+    http.expectOne((r) => r.url.startsWith('/api/Enrolments') && r.url.includes(`classOfferingId=${OFFERING}`)).flush(
+      blob([{ enrolmentId: ENROLMENT, studentId: STUDENT, rollNumber: '5', firstName: 'Sara', lastName: 'Ali', status: 'Active' }])
+    );
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('table input')).not.toBeNull();
+    });
+    const input = element.querySelector('table input') as HTMLInputElement;
+    expect(input.value).toBe('5');
+    expect(input.maxLength).toBe(20);
+
+    panel.setDraft(ENROLMENT, ' 12B ');
+    panel.saveRollNumber({ enrolmentId: ENROLMENT, firstName: 'Sara', lastName: 'Ali' });
+    const save = http.expectOne((r) => r.url === '/api/Enrolments/roll-numbers' && r.method === 'POST');
+    expect(JSON.parse(save.request.body as string)).toEqual(expect.objectContaining({ enrolmentId: ENROLMENT, rollNumber: '12B' }));
+    save.flush(null);
+    await vi.waitFor(() => {
+      http.expectOne((r) => r.url.startsWith('/api/Enrolments') && r.method === 'GET').flush(blob([]));
+    });
+  });
 });
 
 describe('StudentAdmissionPage', () => {

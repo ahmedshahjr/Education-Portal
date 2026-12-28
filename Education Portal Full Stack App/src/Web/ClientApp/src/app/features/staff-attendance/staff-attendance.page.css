@@ -1,0 +1,47 @@
+.staff-attendance__form {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: start;
+}
+
+.staff-attendance__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.staff-attendance__table th,
+.staff-attendance__table td {
+  padding: 8px;
+  text-align: start;
+  border-bottom: 1px solid var(--mm-outline);
+}
+
+.staff-attendance__error {
+  color: var(--mm-error);
+  margin: 8px 0 0;
+}
+
+.staff-attendance__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 8px 0 16px;
+}
+
+.staff-attendance__cell {
+  border: 1px solid var(--mm-outline-variant);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  min-height: 56px;
+  padding: 4px 6px;
+}
+
+.staff-attendance__cell--blank {
+  border-color: transparent;
+}
+
+.staff-attendance__day {
+  font-weight: 600;
+}

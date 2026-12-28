@@ -1,3 +1,37 @@
 :host {
   display: block;
 }
+
+.mm-overview-kpis {
+  margin-bottom: var(--mm-space-6);
+}
+
+.mm-kpi-card {
+  height: 100%;
+}
+
+.mm-kpi-card__body {
+  display: flex;
+  align-items: center;
+  gap: var(--mm-space-4);
+}
+
+.mm-kpi-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mm-kpi-card__label {
+  font-size: var(--mm-text-sm);
+  font-weight: 500;
+  color: var(--mm-text-secondary);
+}
+
+.mm-kpi-card__value {
+  font-size: var(--mm-text-2xl);
+  font-weight: 700;
+  line-height: var(--mm-lh-tight);
+  color: var(--mm-text-primary);
+}

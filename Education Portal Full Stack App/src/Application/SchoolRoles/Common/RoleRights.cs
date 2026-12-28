@@ -71,6 +71,7 @@ public sealed class RoleRights : IRoleRights
         AccessRight.Approve => p => p.CanApprove,
         AccessRight.Export => p => p.CanExport,
         AccessRight.ViewHistory => p => p.CanViewHistory,
+        AccessRight.Unmask => p => p.CanUnmask,
         AccessRight.None => throw new ArgumentOutOfRangeException(nameof(right), right, "A right must be named to be checked."),
         _ => throw new ArgumentOutOfRangeException(nameof(right), right, "Unknown right."),
     };

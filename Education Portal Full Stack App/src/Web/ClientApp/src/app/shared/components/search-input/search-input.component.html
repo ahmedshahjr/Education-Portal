@@ -1,0 +1,16 @@
+<div class="mm-search">
+  <span class="mm-search__icon" aria-hidden="true"><app-icon name="search" [size]="16" /></span>
+  <input
+    type="search"
+    class="mm-search__input"
+    [placeholder]="placeholder()"
+    [attr.aria-label]="ariaLabel()"
+    [value]="value()"
+    (input)="value.set($any($event.target).value)"
+  />
+  @if (value()) {
+    <button type="button" class="mm-search__clear" aria-label="Clear search" i18n-aria-label="@@search.clear" (click)="value.set('')">
+      <app-icon name="x" [size]="14" />
+    </button>
+  }
+</div>

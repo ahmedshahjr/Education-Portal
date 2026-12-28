@@ -10,6 +10,9 @@ public class LoginPage(IPage page) : BasePage(page)
     public Task SetPassword(string password)
         => Page.FillAsync("#password", password);
 
+    public Task AssertAccountMenuVisible()
+        => Assertions.Expect(Page.Locator("button[aria-label='Account menu']")).ToBeVisibleAsync();
+
     public Task ClickLogin()
         => Page.Locator("button[type='submit']").ClickAsync();
 

@@ -1,0 +1,56 @@
+<div class="mm-auth-shell">
+  <main class="mm-auth-main">
+    <div class="mm-auth-language">
+      <app-language-menu />
+    </div>
+    <mat-card class="mm-card mm-elevated mm-auth-card">
+      <mat-card-content>
+        <h1 class="mm-auth-title" i18n="@@requestSchool.title">Request a school</h1>
+        <p class="mm-auth-sub" i18n="@@requestSchool.intro">
+          Tell us about your school. The platform team reviews each request before anything is set up.
+        </p>
+
+        @if (sent()) {
+          <p class="mm-auth-success" role="status" i18n="@@requestSchool.sent">
+            Thank you. We have your request and will contact you after we review it.
+          </p>
+          <a mat-button routerLink="/login" i18n="@@requestSchool.backToLogin">Back to sign in</a>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="submit()" class="mm-auth-form" novalidate>
+            <app-form-input
+              label="School name"
+              i18n-label="@@requestSchool.schoolName"
+              fieldId="schoolName"
+              autocomplete="organization"
+              [control]="form.controls.schoolName"
+            />
+            <app-form-input
+              label="Your name"
+              i18n-label="@@requestSchool.contactName"
+              fieldId="contactName"
+              autocomplete="name"
+              [control]="form.controls.contactName"
+            />
+            <app-form-input
+              label="Your email"
+              i18n-label="@@requestSchool.contactEmail"
+              type="email"
+              fieldId="contactEmail"
+              autocomplete="email"
+              [control]="form.controls.contactEmail"
+            />
+
+            @if (error(); as message) {
+              <p id="request-error" class="mm-auth-error" role="alert">{{ message }}</p>
+            }
+
+            <button mat-flat-button type="submit" class="mm-auth-submit" [disabled]="busy()" i18n="@@requestSchool.submit">
+              Send request
+            </button>
+            <a mat-button routerLink="/login" i18n="@@requestSchool.backToLogin">Back to sign in</a>
+          </form>
+        }
+      </mat-card-content>
+    </mat-card>
+  </main>
+</div>

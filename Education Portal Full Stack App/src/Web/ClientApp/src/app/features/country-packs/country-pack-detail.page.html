@@ -1,0 +1,80 @@
+<app-page-header
+  [title]="pack() ? pack()!.name + ' (' + pack()!.code + ')' : 'Country pack'"
+  i18n-title="@@countryPackDetail.title"
+  subtitle="The regional rules of this country pack version. Read only in Phase 1."
+  i18n-subtitle="@@countryPackDetail.subtitle"
+/>
+
+<p><a routerLink="/country-packs" i18n="@@countryPackDetail.back">Back to country packs</a></p>
+
+@if (loadError(); as message) {
+  <app-empty-state
+    icon="alert-triangle"
+    title="The country pack could not be loaded"
+    i18n-title="@@countryPackDetail.loadError"
+    [description]="message"
+    actionLabel="Try again"
+    i18n-actionLabel="@@common.tryAgain"
+    (action)="load()"
+  />
+} @else if (pack(); as pack) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <dl class="cpd__summary">
+        <dt i18n="@@countryPackDetail.version">Version</dt>
+        <dd>{{ pack.version }}</dd>
+        <dt i18n="@@countryPackDetail.status">Status</dt>
+        <dd>
+          @if (pack.isActive) {
+            <span i18n="@@countryPacks.active">Active</span>
+          } @else {
+            <span i18n="@@countryPacks.deprecated">Deprecated</span>
+          }
+        </dd>
+        <dt i18n="@@countryPacks.bound">Bound schools</dt>
+        <dd>{{ pack.boundSchools }}</dd>
+      </dl>
+
+      <section class="cpd__section">
+        <h2 i18n="@@countryPackDetail.identitySection">Identity and document schemas</h2>
+        @if (pack.identityDocuments.length) {
+          <ul>
+            @for (document of pack.identityDocuments; track document) {
+              <li>{{ documentLabel(document) }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="cpd__empty" i18n="@@countryPackDetail.notConfigured">Not configured</p>
+        }
+      </section>
+
+      <section class="cpd__section">
+        <h2 i18n="@@countryPackDetail.termsSection">Terminology</h2>
+        @if (pack.terminology.length) {
+          <ul>
+            @for (term of pack.terminology; track term) {
+              <li>{{ termLabel(term) }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="cpd__empty" i18n="@@countryPackDetail.notConfigured">Not configured</p>
+        }
+      </section>
+
+      <section class="cpd__section">
+        <h2 i18n="@@countryPackDetail.taxSection">Tax and billing rules</h2>
+        <p class="cpd__empty" i18n="@@countryPackDetail.notConfigured">Not configured</p>
+      </section>
+
+      <section class="cpd__section">
+        <h2 i18n="@@countryPackDetail.gatewaySection">Enabled payment gateways</h2>
+        <p class="cpd__empty" i18n="@@countryPackDetail.notConfigured">Not configured</p>
+      </section>
+
+      <section class="cpd__section">
+        <h2 i18n="@@countryPackDetail.privacySection">Privacy and retention rules</h2>
+        <p class="cpd__empty" i18n="@@countryPackDetail.notConfigured">Not configured</p>
+      </section>
+    </mat-card-content>
+  </mat-card>
+}

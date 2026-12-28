@@ -1,0 +1,85 @@
+# AI review of every pull request from this repository, one pass per lens, in parallel. Advisory only: a review
+# comments, it never approves, merges or fails the build. Without the ANTHROPIC_API_KEY repository secret every
+# job logs a skip and does nothing.
+#
+# The reviewer script is read from the BASE branch, never from the pull request, so a pull request cannot change
+# the reviewer that reads it. Uses no third-party actions (same approach as compliance-guards.yml).
+
+name: AI review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    name: AI review (${{ matrix.lens }})
+    # Secrets are not passed to forks or to Dependabot, so those pull requests are skipped.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Job-level: the matrix context is not available at workflow level, which made the whole file invalid
+    # and failed every push run before any job started.
+    concurrency:
+      group: ai-review-${{ github.event.pull_request.number }}-${{ matrix.lens }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        lens: [security, tests, database]
+    steps:
+      - name: Check that the API key is configured
+        id: key
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: echo "present=$([ -n "$ANTHROPIC_API_KEY" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Skip when the key is not set
+        if: steps.key.outputs.present != 'true'
+        run: |
+          echo "ANTHROPIC_API_KEY is not set, so the ${{ matrix.lens }} review is skipped." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fetch the base branch (the reviewer script comes from here)
+        if: steps.key.outputs.present == 'true'
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/base"
+          cd "$RUNNER_TEMP/base"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --depth 1 --no-tags origin "refs/heads/$BASE:refs/remotes/origin/$BASE"
+          git show "refs/remotes/origin/$BASE:docs/ai/automation/ai_review.py" > "$RUNNER_TEMP/ai_review.py"
+
+      - name: Read the pull request diff
+        if: steps.key.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/pr.diff"
+
+      - name: Run the review pass
+        id: review
+        if: steps.key.outputs.present == 'true'
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python3 "$RUNNER_TEMP/ai_review.py" --lens "${{ matrix.lens }}" < "$RUNNER_TEMP/pr.diff" > "$RUNNER_TEMP/review.md"
+
+      - name: Post the review comment
+        if: steps.key.outputs.present == 'true' && steps.review.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/review.md"
+
+      - name: Report a failed review pass without failing the pull request
+        if: steps.key.outputs.present == 'true' && steps.review.outcome != 'success'
+        run: echo "The ${{ matrix.lens }} review pass failed; see the step log. The pull request is not blocked by it." >> "$GITHUB_STEP_SUMMARY"

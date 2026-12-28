@@ -16,6 +16,7 @@ import { CampusLocationPickerComponent } from './campus-location-picker.componen
 import { genderPolicyOptions } from './campus-gender-policy';
 import { campusProfileOf, createCampusForm, CampusForm, MAX_PHONES } from './campus-form.base';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
+import { HasRightDirective } from '../../shared/directives/has-right.directive';
 import { problemMessages } from '../../core/http/problem-details';
 import { LatLng } from '../../core/maps/google-maps';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
@@ -25,11 +26,13 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import {
+  AccessRight,
   CampusDto,
   CampusesClient,
   CampusKind,
   CampusLocationsDto,
   CampusStateDto,
+  ModuleCode,
   UpdateCampusCommand,
   UserDetailsClient,
   UserDetailsDto,
@@ -47,6 +50,7 @@ import {
 @Component({
   selector: 'app-campuses-page',
   imports: [
+    HasRightDirective,
     NgTemplateOutlet,
     ReactiveFormsModule,
     MatButtonModule,
@@ -73,6 +77,11 @@ export class CampusesPage {
   private readonly dialog = inject(MatDialog);
   private readonly campusScope = inject(CampusScopeService);
   private readonly router = inject(Router);
+
+  protected readonly campusModule = ModuleCode.Campus;
+  protected readonly rightCreate = AccessRight.Create;
+  protected readonly rightEdit = AccessRight.Edit;
+  protected readonly rightDelete = AccessRight.Delete;
 
   protected readonly campuses = signal<readonly CampusDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);

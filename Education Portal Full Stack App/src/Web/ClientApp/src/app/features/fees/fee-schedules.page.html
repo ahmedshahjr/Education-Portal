@@ -1,0 +1,178 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <mat-form-field appearance="outline" class="fee-schedules__campus">
+      <mat-label i18n="@@fees.campus">Campus</mat-label>
+      <mat-select [value]="campusId()" (selectionChange)="selectCampus($event.value)">
+        @for (campus of campuses(); track campus.id) {
+          <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (campusId() === null) {
+      <app-empty-state
+        icon="receipt"
+        title="Choose a campus"
+        i18n-title="@@fees.schedule.chooseCampus"
+        description="Fee schedules are kept per campus. Choose one to see its schedules."
+        i18n-description="@@fees.schedule.chooseCampusDescription"
+      />
+    } @else if (loadError(); as message) {
+      <app-empty-state icon="alert-triangle" title="Fee schedules could not be loaded" i18n-title="@@fees.schedule.loadError" [description]="message" />
+    } @else {
+      <div class="fee-schedules__filters">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.schedule.filterYear">Academic year</mat-label>
+          <mat-select [value]="yearFilter()" (selectionChange)="yearFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@fees.schedule.filterAll">All</mat-option>
+            @for (year of years(); track year) {
+              <mat-option [value]="year">{{ year }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.schedule.filterGrade">Grade</mat-label>
+          <mat-select [value]="gradeFilter()" (selectionChange)="gradeFilter.set($event.value)">
+            <mat-option [value]="null" i18n="@@fees.schedule.filterAll">All</mat-option>
+            @for (option of levelOptions; track option) {
+              <mat-option [value]="option">{{ option }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="yearFilter() === null || cloning()"
+          (click)="cloneToNextYear()"
+          i18n="@@fees.schedule.cloneNextYear"
+        >Clone to next year</button>
+      </div>
+
+      <app-data-table
+        [data]="visibleRows()"
+        [columns]="columns()"
+        [loading]="rows() === null"
+        searchPlaceholder="Search fee schedules..."
+        i18n-searchPlaceholder="@@fees.schedule.search"
+        emptyTitle="No fee schedules"
+        i18n-emptyTitle="@@fees.schedule.none"
+        emptyDescription="Set the first fee amount below."
+        i18n-emptyDescription="@@fees.schedule.noneDescription"
+      />
+
+      @if (breakdown(); as grade) {
+        <section class="fee-schedules__breakdown" aria-labelledby="grade-breakdown-heading">
+          <div class="fee-schedules__breakdown-head">
+            <h2 id="grade-breakdown-heading" i18n="@@fees.schedule.breakdownHeading">Fee breakdown for the grade</h2>
+            <button mat-stroked-button type="button" (click)="closeGrade()" i18n="@@fees.schedule.closeBreakdown">Close</button>
+          </div>
+          @if (grade.lines.length === 0) {
+            <p i18n="@@fees.schedule.breakdownEmpty">No fee heads are set for this grade yet.</p>
+          } @else {
+            <table class="fee-schedules__table">
+              <thead>
+                <tr>
+                  <th scope="col" i18n="@@fees.schedule.colHead">Fee head</th>
+                  <th scope="col" i18n="@@fees.schedule.breakdownTax">Tax class</th>
+                  <th scope="col" i18n="@@fees.schedule.colAmount">Amount</th>
+                  <th scope="col" i18n="@@fees.schedule.breakdownSibling">Sibling discount (2nd child on)</th>
+                  <th scope="col" i18n="@@fees.schedule.breakdownAfterSibling">Amount after sibling discount</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of grade.lines; track line.feeHeadCode) {
+                  <tr>
+                    <td>{{ line.feeHeadCode }}</td>
+                    <td>{{ line.taxClassification ? taxLabel(line.taxClassification) : '' }}</td>
+                    <td>{{ line.amount.toFixed(2) }}</td>
+                    <td>{{ line.siblingDiscount.toFixed(2) }}</td>
+                    <td>{{ line.afterSibling.toFixed(2) }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" i18n="@@fees.schedule.breakdownTotal">Total</th>
+                  <td></td>
+                  <td>{{ grade.total.toFixed(2) }}</td>
+                  <td>{{ grade.siblingDiscountTotal.toFixed(2) }}</td>
+                  <td>{{ grade.totalAfterSibling.toFixed(2) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          }
+          <p class="fee-schedules__note" i18n="@@fees.schedule.breakdownNote">The tax class is shown; the tax amount is not worked out here. Amounts are the stored fee for one year.</p>
+        </section>
+      }
+
+      <ng-template #actionsCell let-row>
+        <button mat-stroked-button type="button" (click)="openGrade(row)" i18n="@@fees.schedule.breakdown">Breakdown</button>
+        <button mat-stroked-button type="button" (click)="startEdit(row)" i18n="@@fees.schedule.edit">Edit</button>
+      </ng-template>
+
+      @if (editing(); as row) {
+        <h2 class="fee-schedules__heading" i18n="@@fees.schedule.editHeading">Edit the fee amount</h2>
+      } @else {
+        <h2 class="fee-schedules__heading" i18n="@@fees.schedule.addHeading">Set a fee schedule</h2>
+      }
+      <form class="fee-schedules__form" [formGroup]="form" (ngSubmit)="editing() ? saveEdit() : add()">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.schedule.academicYear">Academic year</mat-label>
+          <input matInput formControlName="academicYear" [maxlength]="maxAcademicYear" required />
+          <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.schedule.grade">Grade</mat-label>
+          <mat-select formControlName="level">
+            @for (option of levelOptions; track option) {
+              <mat-option [value]="option">{{ option }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.schedule.feeHead">Fee head</mat-label>
+          <mat-select formControlName="feeHeadId">
+            @for (head of heads(); track head.id) {
+              <mat-option [value]="head.id">{{ head.code }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.schedule.amount">Amount</mat-label>
+          <input matInput type="number" formControlName="amount" min="0" required />
+          <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.schedule.dueDay">Due day</mat-label>
+          <input matInput type="number" formControlName="dueDay" [min]="minDueDay" [max]="maxDueDay" required />
+          <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.schedule.lateFeePerDay">Late fee per day</mat-label>
+          <input matInput type="number" formControlName="lateFeePerDay" min="0" required />
+          <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.schedule.lateFeeCap">Late fee cap</mat-label>
+          <input matInput type="number" formControlName="lateFeeCap" min="0" required />
+          <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@fees.schedule.siblingDiscount">Sibling discount (%)</mat-label>
+          <input matInput type="number" formControlName="siblingDiscountPercent" [max]="maxPercent" min="0" required />
+          <mat-error i18n="@@fees.schedule.fieldError">Enter a value within the limits.</mat-error>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          @if (editing()) {
+            <span i18n="@@fees.schedule.save">Save changes</span>
+          } @else {
+            <span i18n="@@fees.schedule.add">Save fee amount</span>
+          }
+        </button>
+        @if (editing()) {
+          <button mat-stroked-button type="button" (click)="cancelEdit()" i18n="@@fees.schedule.cancel">Cancel</button>
+        }
+      </form>
+    }
+  </mat-card-content>
+</mat-card>

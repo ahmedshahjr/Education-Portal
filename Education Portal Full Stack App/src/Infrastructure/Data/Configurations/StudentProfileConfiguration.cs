@@ -25,5 +25,14 @@ public class StudentProfileConfiguration : IEntityTypeConfiguration<StudentProfi
         builder.Property(s => s.ClassApplied).IsRequired().HasMaxLength(StudentProfile.ClassMaxLength);
         builder.Property(s => s.PreviousSchool).HasMaxLength(StudentProfile.PreviousSchoolMaxLength);
         builder.Property(s => s.GuardianPhone).IsRequired().HasMaxLength(ContactRules.PhoneMaxLength);
+        builder.Property(s => s.IdentityNumberEncrypted).HasMaxLength(StudentProfile.IdentityNumberEncryptedMaxLength);
+        builder.Property(s => s.IdentityNumberMasked).HasMaxLength(StudentProfile.IdentityNumberMaskedMaxLength);
+        builder.Property(s => s.IdentityVerifiedAt);
+        builder.Property(s => s.IdentityVerifiedBy).HasMaxLength(UserDetails.IdentityVerifiedByMaxLength);
+
+        // A student belongs to at most one household; the household stays when a student leaves (restrict, never cascade).
+        builder.HasOne<Household>().WithMany().HasForeignKey(s => s.HouseholdId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(s => s.HouseholdId);
+        builder.Property(s => s.HouseholdLinkReason).HasMaxLength(StudentProfile.HouseholdLinkReasonMaxLength);
     }
 }

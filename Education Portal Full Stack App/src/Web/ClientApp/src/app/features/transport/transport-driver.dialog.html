@@ -1,0 +1,46 @@
+@if (isConductor) {
+  <h2 mat-dialog-title i18n="@@transport.form.conductorTitle">Assign a conductor</h2>
+} @else {
+  <h2 mat-dialog-title i18n="@@transport.form.driverTitle">Assign a driver</h2>
+}
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline" class="transport-driver__field">
+      <mat-label i18n="@@transport.driver.vehicle">Vehicle</mat-label>
+      <mat-select formControlName="vehicleId">
+        @for (vehicle of data.vehicles; track vehicle.id) {
+          <mat-option [value]="vehicle.id">{{ vehicle.plateNumber }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.vehicleId.touched && form.controls.vehicleId.hasError('required')) {
+        <mat-error i18n="@@transport.driver.vehicleRequired">Choose a vehicle.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="transport-driver__field">
+      @if (isConductor) {
+        <mat-label i18n="@@transport.driver.conductorStaff">Conductor</mat-label>
+      } @else {
+        <mat-label i18n="@@transport.driver.staff">Driver</mat-label>
+      }
+      <mat-select formControlName="driverId">
+        @for (member of staff(); track member.id) {
+          <mat-option [value]="member.id">{{ member.firstName }} {{ member.lastName }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.driverId.touched && form.controls.driverId.hasError('required')) {
+        @if (isConductor) {
+          <mat-error i18n="@@transport.driver.conductorStaffRequired">Choose a conductor.</mat-error>
+        } @else {
+          <mat-error i18n="@@transport.driver.staffRequired">Choose a driver.</mat-error>
+        }
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close i18n="@@transport.form.cancel">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@transport.form.save">Save</button>
+  </mat-dialog-actions>
+</form>

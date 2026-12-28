@@ -1,0 +1,145 @@
+<h1 i18n="@@employeeLoans.title">Employee loans</h1>
+
+<ng-template #staffOptions>
+  @for (p of staffList(); track p.id) {
+    <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+  }
+</ng-template>
+
+<mat-card>
+  <form class="employee-loans__form" [formGroup]="view">
+    <mat-form-field>
+      <mat-label i18n="@@employeeLoans.view.campus">Campus</mat-label>
+      <mat-select formControlName="campusId">
+        @for (c of campusList(); track c.id) {
+          <mat-option [value]="c.id">{{ c.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@employeeLoans.view.employee">Employee</mat-label>
+      <mat-select formControlName="staffId">
+        <mat-option value="" i18n="@@employeeLoans.view.allEmployees">All</mat-option>
+        <ng-container *ngTemplateOutlet="staffOptions" />
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label i18n="@@employeeLoans.view.status">Status</mat-label>
+      <mat-select formControlName="status">
+        <mat-option value="" i18n="@@employeeLoans.view.allStatuses">All</mat-option>
+        @for (s of statuses; track s) {
+          <mat-option [value]="s">{{ statusLabel(s) }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </form>
+</mat-card>
+
+@if (canRequest()) {
+  <mat-card>
+    <form class="employee-loans__form" [formGroup]="form" (ngSubmit)="request()">
+      <mat-form-field>
+        <mat-label i18n="@@employeeLoans.form.staff">Staff member</mat-label>
+        <mat-select formControlName="staffId">
+          <ng-container *ngTemplateOutlet="staffOptions" />
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@employeeLoans.form.principal">Principal</mat-label>
+        <input matInput type="number" min="0.01" [max]="maxPrincipal" step="0.01" formControlName="principal" />
+        @if (form.controls.principal.hasError('max')) {
+          <mat-error i18n="@@employeeLoans.form.principalMax">The principal is too large.</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@employeeLoans.form.installments">Instalments</mat-label>
+        <input matInput type="number" min="1" [max]="maxInstallments" formControlName="installmentCount" />
+        @if (form.controls.installmentCount.hasError('max') || form.controls.installmentCount.hasError('min')) {
+          <mat-error i18n="@@employeeLoans.form.installmentsRange">Enter 1 to 120 instalments.</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@employeeLoans.form.startMonth">First recovery month</mat-label>
+        <input matInput type="month" formControlName="startMonth" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@employeeLoans.form.reason">Reason</mat-label>
+        <input matInput formControlName="reason" [maxlength]="maxLength" />
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@employeeLoans.form.request">Request loan</button>
+    </form>
+  </mat-card>
+}
+
+<mat-card>
+  <table class="employee-loans__table">
+    <thead>
+      <tr>
+        <th i18n="@@employeeLoans.col.number">Loan #</th>
+        <th i18n="@@employeeLoans.col.employee">Employee</th>
+        <th i18n="@@employeeLoans.col.principal">Principal</th>
+        <th i18n="@@employeeLoans.col.instalments">Instalments</th>
+        <th i18n="@@employeeLoans.col.recovered">Recovered</th>
+        <th i18n="@@employeeLoans.col.balance">Remaining balance</th>
+        <th i18n="@@employeeLoans.col.status">Status</th>
+        <th i18n="@@employeeLoans.col.actions">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of visibleRows(); track row.id) {
+        <tr>
+          <td>{{ row.loanNumber }}</td>
+          <td>{{ row.staffName }}</td>
+          <td>{{ row.principal }}</td>
+          <td>{{ row.installmentCount }}</td>
+          <td>{{ recoveredCount(row) }} / {{ row.installmentCount }}</td>
+          <td>{{ row.remainingBalance }}</td>
+          <td>{{ statusLabel(row.status) }}</td>
+          <td>
+            <button mat-button type="button" (click)="toggleSchedule(row)" i18n="@@employeeLoans.action.schedule">
+              Schedule
+            </button>
+            @if (canDecide() && row.status === 'Pending') {
+              <button mat-button type="button" [disabled]="busy()" (click)="decide(row, true)" i18n="@@employeeLoans.action.approve">Approve</button>
+              <button mat-button type="button" [disabled]="busy()" (click)="decide(row, false)" i18n="@@employeeLoans.action.reject">Reject</button>
+            }
+          </td>
+        </tr>
+        @if (openSchedule() === row.id) {
+          <tr>
+            <td colspan="7">
+              <table class="employee-loans__table">
+                <thead>
+                  <tr>
+                    <th i18n="@@employeeLoans.schedule.number">No.</th>
+                    <th i18n="@@employeeLoans.schedule.month">Due month</th>
+                    <th i18n="@@employeeLoans.schedule.amount">Amount</th>
+                    <th i18n="@@employeeLoans.schedule.state">State</th>
+                    <th i18n="@@employeeLoans.schedule.payroll">Payroll month</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (i of row.installments; track i.number) {
+                    <tr>
+                      <td>{{ i.number }}</td>
+                      <td>{{ i.dueMonth | calendarDate }}</td>
+                      <td>{{ i.amount }}</td>
+                      <td>
+                        @if (i.isRecovered) {
+                          <span i18n="@@employeeLoans.schedule.recovered">Recovered</span>
+                        } @else {
+                          <span i18n="@@employeeLoans.schedule.pending">Pending</span>
+                        }
+                      </td>
+                      <td>{{ i.payrollMonth ? (i.payrollMonth | calendarDate) : '' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</mat-card>

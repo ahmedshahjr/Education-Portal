@@ -15,7 +15,7 @@
           <input matInput formControlName="prefix" maxlength="6" autocomplete="off" dir="ltr" />
           <mat-hint i18n="@@campuses.prefixHint">Letters or digits, up to 6. Shown as the prefix followed by the code, for example KHI0002.</mat-hint>
         </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@campuses.saveCodes">Save codes</button>
+        <button *appHasRight="[campusModule, rightEdit]" mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@campuses.saveCodes">Save codes</button>
       </form>
       <p class="mm-campus-codes__example">
         <span i18n="@@campusCodes.example">Example: </span>

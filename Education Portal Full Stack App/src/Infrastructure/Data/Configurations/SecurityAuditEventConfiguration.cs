@@ -27,6 +27,7 @@ public class SecurityAuditEventConfiguration : IEntityTypeConfiguration<Security
         builder.Property(e => e.SourceIp).HasMaxLength(45);
         builder.Property(e => e.UserAgent).HasMaxLength(512);
         builder.Property(e => e.TraceId).HasMaxLength(64);
+        builder.Property(e => e.Details).HasMaxLength(4096);
 
         builder.HasIndex(e => e.OccurredAt);
         builder.HasIndex(e => e.ActorUserId);
