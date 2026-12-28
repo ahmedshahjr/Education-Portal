@@ -20,6 +20,9 @@ import { CountryPackDetailDto, CountryPacksClient } from '../../web-api-client';
   styleUrl: './country-pack-detail.page.css',
 })
 export class CountryPackDetailPage {
+  /** The heading while the pack loads. */
+  protected readonly fallbackTitle = $localize`:@@countryPackDetail.title:Country pack`;
+
   private readonly client = inject(CountryPacksClient);
   private readonly route = inject(ActivatedRoute);
 

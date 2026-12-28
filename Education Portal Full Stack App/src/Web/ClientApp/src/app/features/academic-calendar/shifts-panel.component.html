@@ -94,10 +94,10 @@
 
 <ng-template #actionsCell let-shift>
   <span class="mm-crud-actions">
-    <button mat-icon-button type="button" [disabled]="busy() || editing() !== null" [attr.aria-label]="'Edit ' + shift.name" i18n-aria-label="@@academicCalendar.editShift" (click)="startEdit(shift)">
+    <button mat-icon-button type="button" [disabled]="busy() || editing() !== null" [attr.aria-label]="editShiftAria(shift.name)" (click)="startEdit(shift)">
       <app-icon name="edit-3" [size]="16" />
     </button>
-    <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy() || editing() !== null" [attr.aria-label]="'Delete ' + shift.name" i18n-aria-label="@@academicCalendar.deleteShift" (click)="confirmDelete(shift)">
+    <button mat-icon-button type="button" class="mm-delete-btn" [disabled]="busy() || editing() !== null" [attr.aria-label]="deleteShiftAria(shift.name)" (click)="confirmDelete(shift)">
       <app-icon name="trash-2" [size]="16" />
     </button>
   </span>

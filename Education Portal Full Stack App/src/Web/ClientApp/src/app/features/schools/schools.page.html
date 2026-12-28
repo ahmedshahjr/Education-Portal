@@ -98,7 +98,7 @@
         <app-icon name="blocks" [size]="16" />
       </button>
     }
-    <button mat-icon-button type="button" aria-label="Branding of this school" i18n-aria-label="@@schools.brandingOf" matTooltip="Branding" i18n-matTooltip="@@schools.editBranding" (click)="$event.stopPropagation(); edit(school)">
+    <button mat-icon-button type="button" aria-label="Branding of this school" i18n-aria-label="@@schools.brandingOfThis" matTooltip="Branding" i18n-matTooltip="@@schools.editBranding" (click)="$event.stopPropagation(); edit(school)">
       <app-icon name="edit-3" [size]="16" />
     </button>
     @if (!school.isMaster) {

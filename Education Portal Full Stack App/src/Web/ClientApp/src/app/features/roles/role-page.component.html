@@ -2,14 +2,14 @@
   <app-page-header
     [title]="'Edit ' + role!.name"
     subtitle="Change the role's name, description and what it may do in each module."
-    i18n-subtitle="@@roles.subtitle"
+    i18n-subtitle="@@roles.editSubtitle"
   />
 } @else {
   <app-page-header
     title="Add a role"
     i18n-title="@@roles.addHeading"
     subtitle="Name the role and choose what it may do in each module."
-    i18n-subtitle="@@roles.subtitle"
+    i18n-subtitle="@@roles.addSubtitle"
   />
 }
 
