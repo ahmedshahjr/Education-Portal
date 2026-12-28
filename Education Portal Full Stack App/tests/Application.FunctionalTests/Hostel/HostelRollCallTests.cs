@@ -4,6 +4,7 @@ using EducationPortal.Application.Hostel.Commands.AllocateHostelBed;
 using EducationPortal.Application.Hostel.Commands.RecordHostelRollCall;
 using EducationPortal.Application.Hostel.Common;
 using EducationPortal.Application.Hostel.Queries.GetHostelRollCall;
+using EducationPortal.Application.Hostel.Queries.GetHostelStudentRollCalls;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -50,6 +51,10 @@ public class HostelRollCallTests : TestBase
         rows.Count.ShouldBe(2);
         rows.Single(r => r.AllocationId == presentBed).Present.ShouldBe(true);
         rows.Single(r => r.AllocationId == absentBed).Present.ShouldBe(false);
+
+        var history = await TestApp.SendAsync<IReadOnlyList<HostelStudentRollCallDto>>(new GetHostelStudentRollCallsQuery { StudentId = absent });
+        history.Single().Present.ShouldBeFalse();
+        history.Single().RoomNumber.ShouldBe("RC-1");
 
         // The same room cannot be rolled twice in one day.
         var again = await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<int>(new RecordHostelRollCallCommand

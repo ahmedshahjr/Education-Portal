@@ -14,6 +14,7 @@
           >
             {{ row.studentName }}
           </mat-checkbox>
+          <button mat-button type="button" (click)="showHistory(row)" i18n="@@hostel.rollCall.history">History</button>
         </li>
       }
     </ul>
@@ -27,5 +28,27 @@
         </button>
       }
     </div>
+  }
+
+  @if (history(); as past) {
+    <section class="roll-call__past" aria-live="polite">
+      <h4 i18n="@@hostel.rollCall.pastTitle">Past roll calls of {{ past.studentName }}</h4>
+      @if (past.nights.length === 0) {
+        <p class="roll-call__empty" i18n="@@hostel.rollCall.pastEmpty">No roll call is recorded yet.</p>
+      } @else {
+        <ul class="roll-call__list">
+          @for (night of past.nights; track night.date) {
+            <li class="roll-call__row">
+              <span>{{ night.date | calendarDate }}, {{ night.roomNumber }}</span>
+              @if (night.present) {
+                <span i18n="@@hostel.rollCall.present">Present</span>
+              } @else {
+                <span i18n="@@hostel.rollCall.absent">Absent</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
   }
 </mat-card>
