@@ -41,6 +41,8 @@ import {
   StudentStatus,
 } from '../../web-api-client';
 import { CLASS_LEVELS, classLevelLabel } from '../school-page/school-page.labels';
+import { AuthService } from '../../core/auth/auth.service';
+import { StudentLoginComponent } from './student-login/student-login.component';
 
 /** The longest reason of a status change the server accepts (StudentStatusChange.ReasonMaxLength), repeated here for the form. */
 export const STATUS_REASON_MAX_LENGTH = 500;
@@ -82,6 +84,7 @@ export const fullName = (first: string, middle: string | null | undefined, last:
     StudentLeavingClearanceComponent,
     StudentTransferCertificatesComponent,
     StudentTransferComponent,
+    StudentLoginComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,6 +97,8 @@ export class StudentDirectoryPage {
   private readonly leaving = inject(StudentLeavingClient);
   private readonly document = inject(DOCUMENT);
   protected readonly campusScope = inject(CampusScopeService);
+  /** Only an administrator may give a student a login (the server refuses anyone else). */
+  protected readonly isAdministrator = inject(AuthService).isAdministrator;
 
   /** The directory filters. The server applies them, so the list and the export match. An empty value means any. */
   protected readonly filters = inject(FormBuilder).nonNullable.group({

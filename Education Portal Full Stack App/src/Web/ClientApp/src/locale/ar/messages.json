@@ -4199,6 +4199,13 @@
     "markSheets.colSubmittedBy": "أرسله",
     "markSheets.administrator": "مدير النظام",
     "markSheets.openSheet": "فتح كشف درجات {$INTERPOLATION}",
-    "fees.concession.notStarted": "لا يمكن إلغاء الخصم إلا بعد أول يوم من سريانه."
+    "fees.concession.notStarted": "لا يمكن إلغاء الخصم إلا بعد أول يوم من سريانه.",
+    "studentLogin.heading": "دخول بوابة الطالب",
+    "studentLogin.email": "البريد الإلكتروني",
+    "studentLogin.emailError": "أدخل عنوان بريد إلكتروني صالحًا.",
+    "studentLogin.password": "كلمة مرور لمرة واحدة",
+    "studentLogin.passwordError": "استخدم 15 حرفًا على الأقل.",
+    "studentLogin.create": "إنشاء حساب دخول",
+    "studentLogin.created": "تم إنشاء حساب الدخول. أعط الطالب البريد الإلكتروني وكلمة المرور لمرة واحدة."
   }
 }

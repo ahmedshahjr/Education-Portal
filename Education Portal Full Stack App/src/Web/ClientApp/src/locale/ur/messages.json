@@ -4199,6 +4199,13 @@
     "markSheets.colSubmittedBy": "بھیجنے والا",
     "markSheets.administrator": "ایڈمنسٹریٹر",
     "markSheets.openSheet": "{$INTERPOLATION} کی مارک شیٹ کھولیں",
-    "fees.concession.notStarted": "رعایت صرف اس کے نافذ ہونے کے پہلے دن کے بعد ہی منسوخ کی جا سکتی ہے۔"
+    "fees.concession.notStarted": "رعایت صرف اس کے نافذ ہونے کے پہلے دن کے بعد ہی منسوخ کی جا سکتی ہے۔",
+    "studentLogin.heading": "طالب علم پورٹل لاگ ان",
+    "studentLogin.email": "ای میل",
+    "studentLogin.emailError": "درست ای میل پتہ درج کریں۔",
+    "studentLogin.password": "ایک بار کا پاس ورڈ",
+    "studentLogin.passwordError": "کم از کم 15 حروف استعمال کریں۔",
+    "studentLogin.create": "لاگ ان بنائیں",
+    "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔"
   }
 }

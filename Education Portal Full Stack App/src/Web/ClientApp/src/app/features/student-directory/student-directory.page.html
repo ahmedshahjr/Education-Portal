@@ -210,6 +210,16 @@
 }
 
 @if (profile(); as p) {
+  @if (isAdministrator()) {
+    <mat-card class="mm-card mm-elevated">
+      <mat-card-content>
+        <app-student-login [studentId]="p.id" />
+      </mat-card-content>
+    </mat-card>
+  }
+}
+
+@if (profile(); as p) {
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
       <h3 class="mm-students__subheading" i18n="@@students.statusHeading">Change status</h3>
