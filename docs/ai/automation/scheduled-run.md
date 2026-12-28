@@ -26,7 +26,7 @@ The board is the queue and the only record of who works on what. A person can ha
 2. **Unfinished tickets come first.** Continue a ticket where it stands: no branch, build it; an open pull request, review or fix it; green and reviewed, merge it.
 3. **Groom, then develop.** A ticket with nothing unclear goes straight on to development in the same run.
 4. **When a ticket leaves the batch**, take the next one the planner allows, but start no new ticket after 2 hours.
-5. **No ticket left to develop, and labelled tickets in AI Development Done.** Do the staging step in [From merge to QA](README.md#from-merge-to-qa).
+5. **No ticket left to develop, and merged work that is not on staging.** Do the [staging step](README.md#staging-step), only if the task's prompt turns it on. Also move any labelled ticket still in AI Development Done to QA, after confirming its merge.
 6. **Nothing to do.** Stop without a message.
 
 If the plan's usage limit stops a run, the next run picks the tickets up from the board. Raise the batch size only after runs of 3 finish without reaching that limit.
@@ -49,7 +49,7 @@ The board and the pull request must show the true state at any moment, because t
 1. Move it to AI Development In Progress before its developer starts.
 2. Post the verdicts of both reviewers on the pull request, with the reviewed commit, before the merge. No posted verdicts, no merge.
 3. Merge, and confirm it ([Merge](#merge)).
-4. Move it to AI Development Done, then comment once: the pull request, the agents that ran, the verdicts, the check result, and the start and end time in UTC.
+4. Move it to **QA Environment Manual AI/Testing** at once ([the rule](README.md#from-merge-to-qa)), then comment once: whether the change is on staging yet, the pull request, the agents that ran, the verdicts, the check result, and the start and end time in UTC.
 
 Never write that something was posted, merged or moved before you have read it back.
 
@@ -88,7 +88,7 @@ Only the queen merges, **one pull request at a time**. It squash-merges into `de
 - there is no conflict
 - the diff does not touch `.github/`, `.githooks/`, `.claude/`, `docs/ai/*.py` or `docs/ai/automation/agents/`. Those files control the automation and its guards, so a person merges them.
 
-A ticket moves to AI Development Done only after the merge is confirmed: read the pull request again and see `merged` as true and the merge commit on `development`. A merge that was refused, queued or only started does not count, and the ticket stays in AI Development In Progress.
+A ticket moves to QA only after the merge is confirmed: read the pull request again and see `merged` as true and the merge commit on `development`. A merge that was refused, queued or only started does not count, and the ticket stays in AI Development In Progress.
 
 Never merge two pull requests back to back on checks that ran before the first merge. After each merge, the next pull request in the batch first takes the latest `development`, and its checks run again, also when GitHub shows no conflict: two changes can each be green and still break the build together. A merge of `development` that changed nothing but list entries needs no new review round; the queen confirms that by reading the merge's diff. Anything more goes back to the reviewers.
 

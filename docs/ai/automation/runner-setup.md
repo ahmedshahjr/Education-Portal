@@ -29,4 +29,4 @@ The runner runs one task at a time per checkout. For more than one ticket at onc
 
 ## Before you turn on real tickets
 
-Run the test ticket (EDP, Backlog, "Pipeline test") through the whole flow once. Check that the branch is named correctly, the pull request targets `development`, the body carries the attribution and review checklist, and the ticket moves to AI Development Done. Turn on status schedules for real tickets only after this passes.
+Run the test ticket (EDP, Backlog, "Pipeline test") through the whole flow once. Check that the branch is named correctly, the pull request targets `development`, the body carries the attribution and review checklist, and the ticket moves to QA Environment Manual AI/Testing. Turn on status schedules for real tickets only after this passes.
