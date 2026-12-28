@@ -37,6 +37,8 @@ import {
   MyTermResultDto,
   ClassLevel,
   MyChildSummaryDto,
+  MyChildHostelDto,
+  OutPassStatus,
   MyChildTransportDto,
   ApplyStudentLeaveCommand,
   ParentsClient,
@@ -86,6 +88,7 @@ export class MyChildrenPage {
   /** Each tab and its request is shown only when its module is on for the school (EDP-65, graceful per-tab gating). */
   protected readonly attendanceEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.attendance) && this.academicNotices());
   protected readonly resultsEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.exams) && this.academicNotices());
+  protected readonly hostelEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.hostel) && this.academicNotices());
   protected readonly transportEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.transport) && this.academicNotices());
   protected readonly timetableEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.timetable) && this.academicNotices());
   protected readonly homeworkEnabled = computed(() => this.modules.isEnabled(MODULE_CODES.lms) && this.academicNotices());
@@ -118,6 +121,8 @@ export class MyChildrenPage {
   protected readonly timetableError = signal<string | null>(null);
   protected readonly transport = signal<readonly MyChildTransportDto[] | null>(null);
   protected readonly transportError = signal<string | null>(null);
+  protected readonly hostel = signal<MyChildHostelDto | null>(null);
+  protected readonly hostelError = signal<string | null>(null);
   protected readonly fees = signal<MyChildFeesDto | null>(null);
   protected readonly feesError = signal<string | null>(null);
   /** Client-side filters over the loaded invoices (EDP-66). They only narrow what the server returned; the server stays the authority. */
@@ -219,6 +224,8 @@ export class MyChildrenPage {
     this.timetableError.set(null);
     this.transport.set(null);
     this.transportError.set(null);
+    this.hostel.set(null);
+    this.hostelError.set(null);
     this.leaves.set(null);
     this.leavesError.set(null);
     this.leaveSent.set(false);
@@ -250,6 +257,12 @@ export class MyChildrenPage {
       this.parents.getMyChildResults(childId).subscribe({
         next: (rows) => this.ifSelected(childId, () => this.results.set(rows)),
         error: (error: unknown) => this.ifSelected(childId, () => this.resultsError.set(problemMessages(error)[0])),
+      });
+    }
+    if (this.hostelEnabled()) {
+      this.parents.getMyChildHostel(childId).subscribe({
+        next: (hostel) => this.ifSelected(childId, () => this.hostel.set(hostel)),
+        error: (error: unknown) => this.ifSelected(childId, () => this.hostelError.set(problemMessages(error)[0])),
       });
     }
     if (this.transportEnabled()) {
@@ -338,6 +351,17 @@ export class MyChildrenPage {
         return $localize`:@@myChildren.leaveStatusCancelled:Cancelled`;
       default:
         return $localize`:@@myChildren.leaveStatusPending:Waiting for the school`;
+    }
+  }
+
+  protected outPassLabel(status: OutPassStatus): string {
+    switch (status) {
+      case OutPassStatus.Authorized:
+        return $localize`:@@myChildren.outPassAuthorized:Out on pass`;
+      case OutPassStatus.Returned:
+        return $localize`:@@myChildren.outPassReturned:Returned`;
+      default:
+        return $localize`:@@myChildren.outPassRequested:Waiting for the warden`;
     }
   }
 
