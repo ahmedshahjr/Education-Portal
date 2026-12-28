@@ -61,6 +61,18 @@ describe('LoginPage', () => {
     request.flush(new Blob([JSON.stringify({ modules: [] })], { type: 'application/json' }));
   });
 
+  it('sends an email whose host has no dot, as the server accepts it', async () => {
+    const fixture = TestBed.createComponent(LoginPage);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+
+    setValue(element, '#identifier', 'administrator@localhost');
+    setValue(element, '#password', 'not the password');
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+
+    TestBed.inject(HttpTestingController).expectOne('/api/Users/login');
+  });
+
   it('shows the same error for any refused sign-in', async () => {
     const fixture = TestBed.createComponent(LoginPage);
     await fixture.whenStable();
