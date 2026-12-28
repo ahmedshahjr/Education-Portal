@@ -19,3 +19,9 @@
   gap: 1rem;
   margin-block-start: 1rem;
 }
+
+/* A boarder who is past the expected time of return. */
+.hostel-out-passes__overdue {
+  color: var(--mm-danger);
+  font-weight: 600;
+}

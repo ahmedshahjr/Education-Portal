@@ -3812,6 +3812,8 @@
     "staffAttendance.correct.title": "ریکارڈ شدہ نشان درست کریں",
     "staffAttendance.correct.save": "تصحیح محفوظ کریں",
     "staffAttendance.correct.cancel": "منسوخ",
+    "hostel.outPass.column.room": "کمرہ",
+    "hostel.outPass.overdue": "واپسی میں تاخیر",
     "hostel.outPass.column.student": "بورڈر طالب علم",
     "hostel.outPass.column.guardian": "سرپرست",
     "hostel.outPass.column.reason": "وجہ",

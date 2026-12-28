@@ -351,6 +351,9 @@
   <data name="LatitudeInvalid" xml:space="preserve">
     <value>يجب أن يكون خط العرض بين -90 و90.</value>
   </data>
+  <data name="UserDetailsHoldsItems" xml:space="preserve">
+    <value>لا يزال لدى هذا الشخص كتب من المكتبة أو أصول للمدرسة. استرجعها أولاً.</value>
+  </data>
   <data name="UserDetailsIsPrincipal" xml:space="preserve">
     <value>هذا الشخص مدير لحرم. اختر مديرًا آخر لذلك الحرم أولًا.</value>
   </data>
