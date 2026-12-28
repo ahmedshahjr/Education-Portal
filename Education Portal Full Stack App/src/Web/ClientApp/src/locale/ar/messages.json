@@ -4112,6 +4112,8 @@
     "markSheets.colTeacher": "المعلم",
     "markSheets.colSubmittedBy": "أرسله",
     "markSheets.administrator": "مدير النظام",
-    "markSheets.openSheet": "فتح كشف درجات {$INTERPOLATION}"
+    "markSheets.openSheet": "فتح كشف درجات {$INTERPOLATION}",
+    "staff.currentSalary": "الراتب الشهري الحالي: {$INTERPOLATION}",
+    "staff.currentSalaryNone": "لم يتم تحديد راتب شهري."
   }
 }

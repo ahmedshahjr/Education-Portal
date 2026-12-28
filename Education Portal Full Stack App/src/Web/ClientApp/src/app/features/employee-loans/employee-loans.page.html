@@ -1,11 +1,5 @@
 <h1 i18n="@@employeeLoans.title">Employee loans</h1>
 
-<ng-template #staffOptions>
-  @for (p of staffList(); track p.id) {
-    <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
-  }
-</ng-template>
-
 <mat-card>
   <form class="employee-loans__form" [formGroup]="view">
     <mat-form-field>
@@ -20,7 +14,9 @@
       <mat-label i18n="@@employeeLoans.view.employee">Employee</mat-label>
       <mat-select formControlName="staffId">
         <mat-option value="" i18n="@@employeeLoans.view.allEmployees">All</mat-option>
-        <ng-container *ngTemplateOutlet="staffOptions" />
+        @for (p of staffList(); track p.id) {
+          <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+        }
       </mat-select>
     </mat-form-field>
     <mat-form-field>
@@ -41,7 +37,9 @@
       <mat-form-field>
         <mat-label i18n="@@employeeLoans.form.staff">Staff member</mat-label>
         <mat-select formControlName="staffId">
-          <ng-container *ngTemplateOutlet="staffOptions" />
+          @for (p of staffList(); track p.id) {
+            <mat-option [value]="p.id">{{ p.firstName }} {{ p.lastName }}</mat-option>
+          }
         </mat-select>
       </mat-form-field>
       <mat-form-field>

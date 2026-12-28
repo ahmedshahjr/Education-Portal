@@ -4112,6 +4112,8 @@
     "markSheets.colTeacher": "Teacher",
     "markSheets.colSubmittedBy": "Submitted by",
     "markSheets.administrator": "Administrator",
-    "markSheets.openSheet": "Open the mark sheet of {$INTERPOLATION}"
+    "markSheets.openSheet": "Open the mark sheet of {$INTERPOLATION}",
+    "staff.currentSalary": "Current monthly salary: {$INTERPOLATION}",
+    "staff.currentSalaryNone": "No monthly salary is set."
   }
 }

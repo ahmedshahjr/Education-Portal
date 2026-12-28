@@ -4112,6 +4112,8 @@
     "markSheets.colTeacher": "استاد",
     "markSheets.colSubmittedBy": "بھیجنے والا",
     "markSheets.administrator": "ایڈمنسٹریٹر",
-    "markSheets.openSheet": "{$INTERPOLATION} کی مارک شیٹ کھولیں"
+    "markSheets.openSheet": "{$INTERPOLATION} کی مارک شیٹ کھولیں",
+    "staff.currentSalary": "موجودہ ماہانہ تنخواہ: {$INTERPOLATION}",
+    "staff.currentSalaryNone": "ماہانہ تنخواہ مقرر نہیں ہے۔"
   }
 }
