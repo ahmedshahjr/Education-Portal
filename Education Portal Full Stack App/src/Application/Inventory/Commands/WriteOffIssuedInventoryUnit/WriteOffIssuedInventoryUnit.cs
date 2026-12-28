@@ -73,7 +73,7 @@ public class WriteOffIssuedInventoryUnitCommandHandler
         var period = await _context.AssetCustodyLogs.FirstAsync(l => l.InventoryUnitId == unit.Id && l.ReturnedOn == null, cancellationToken);
         period.Close(today, WriteOffIssuedInventoryUnitCommandValidator.ReasonPrefix + request.Reason.Trim());
         unit.Return(needsRepair: false);
-        unit.Retire();
+        unit.Retire(request.Reason);
         await _context.SaveChangesAsync(cancellationToken);
 
         await _auditLog.WriteAsync(

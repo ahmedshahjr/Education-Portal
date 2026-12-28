@@ -1412,6 +1412,7 @@
     "inventory.writeOff": "مٹائیں",
     "inventory.writtenOff": "اثاثہ مٹا دیا گیا اور حامل کی ذمہ داری ختم کر دی گئی۔",
     "inventory.retireHeading": "اثاثہ ریٹائر کریں",
+    "inventory.retireReason": "تلفی کی وجہ",
     "inventory.retired": "اثاثہ ریٹائر کر دیا گیا۔",
     "inventory.return": "واپس لیں",
     "inventory.returnCondition": "واپسی کے وقت حالت",

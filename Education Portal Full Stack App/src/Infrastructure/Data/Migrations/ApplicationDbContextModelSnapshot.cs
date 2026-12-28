@@ -456,6 +456,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("CampusId");
 
+                    b.HasIndex("InventoryUnitId")
+                        .IsUnique()
+                        .HasFilter("\"ReturnedOn\" IS NULL");
+
                     b.HasIndex("UserDetailsId");
 
                     b.HasIndex("InventoryUnitId", "ReturnedOn");
@@ -4566,6 +4570,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<DateOnly?>("PurchasedOn")
                         .HasColumnType("date");
+
+                    b.Property<string>("RetirementReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
