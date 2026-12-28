@@ -1,6 +1,6 @@
 # Scheduled run
 
-One scheduled run moves a small batch of EDP tickets forward. In this project it is a Claude scheduled task that runs every hour on the Claude plan, with no API key and no runner machine. Any AI tool that can start on a schedule can follow this file.
+One scheduled run picks up every EDP ticket that was handed over and moves it forward. In this project it is a Claude scheduled task that runs every hour on the Claude plan, with no API key and no runner machine. Any AI tool that can start on a schedule can follow this file.
 
 The session that starts is the **queen**: one coordinator with worker agents under it, the pattern of Ruflo's `hierarchical-coordinator`. It picks the work, starts one agent per role, is the only one that merges and moves tickets, and reports. It writes no code itself.
 
@@ -8,39 +8,39 @@ The session that starts is the **queen**: one coordinator with worker agents und
 
 - Moving a ticket to **AI Grooming** is how a person hands it to the automation. On pick-up the queen adds the label `ai-pipeline`.
 - In every other column it touches only tickets that already have `ai-pipeline`. People and other sessions also use those columns, and their tickets are left alone.
-- The task's own prompt can narrow this further, with an allowed list, a list of tickets to leave alone or a smaller batch. That prompt wins over this file.
+- The task's own prompt can narrow this further, with an allowed list, a list of tickets to leave alone or a limit on tickets. That prompt wins over this file.
 
-The board is the queue and the only record of who works on what. A person can hand over any number of tickets at once; those not in the batch wait in AI Grooming. Nothing about a ticket, the code or a claim goes to an outside service such as the RuFlo Federation relay, where others can read it.
+The board is the queue and the only record of who works on what. A person can hand over any number of tickets at once, and one run picks them all up (decided by the owner, 2026-12-28). Nothing about a ticket, the code or a claim goes to an outside service such as the RuFlo Federation relay, where others can read it.
 
 ## One queen at a time
 
 1. List the tickets with the label `ai-running`. Read their newest claim comments and their branches.
-2. If any claim, or the last commit or ticket comment by that run, is less than 3 hours old, stop: another queen is at work.
+2. A run writes at least one ticket comment every 2 hours while it works, so that others can see it is alive. If any claim, or the last commit or ticket comment by that run, is less than 3 hours old, stop: another queen is at work.
 3. Otherwise that run died. Take those tickets over first and continue from their state.
 4. To claim a ticket, add `ai-running` and a comment "Run started <UTC time> <run id>". Read the comments again. If another run claimed it at the same moment, the earlier claim wins and this run gives the ticket up.
-5. Claim every ticket before any agent starts on it. Remove `ai-running` when work on that ticket ends, also after a failure.
+5. Claim a ticket before a developer starts on it. A groomed ticket that waits for another one has only `ai-pipeline`, not `ai-running`. Remove `ai-running` when work on that ticket ends, also after a failure.
 
 ## What one run does
 
-1. **Plan the batch.** Start the [planner](agents/planner.md) with the labelled tickets in AI Development In Progress and the tickets in AI Grooming, oldest first. It returns which can run together, at most **3 tickets**, and the order of the rest. With only one candidate, skip the planner.
+1. **Pick up everything.** Label every ticket in AI Grooming `ai-pipeline` and groom them all. Page through the board list so that none is missed. Collect the questions of all tickets and ask them in one message; tickets without questions go on meanwhile. Then start the [planner](agents/planner.md) with all groomed and unfinished tickets. With only one, skip the planner.
 2. **Unfinished tickets come first.** Continue a ticket where it stands: no branch, build it; an open pull request, review or fix it; green and reviewed, merge it.
-3. **Groom, then develop.** A ticket with nothing unclear goes straight on to development in the same run.
-4. **When a ticket leaves the batch**, take the next one the planner allows, but start no new ticket after 2 hours.
+3. **Develop at the same time every ticket that overlaps no other.** There is no fixed limit. When the tool limits how many agents run at once, queue the rest and start the next as soon as one ends.
+4. **A ticket that overlaps another waits for it**, and starts from the new `development` as soon as that one is merged. Go on until no ticket is left.
 5. **Staging is not this run's job.** A daily task does the [staging step](README.md#staging-step). Move any labelled ticket still in AI Development Done to QA, after confirming its merge.
 6. **Nothing to do.** Stop without a message.
 
-If the plan's usage limit stops a run, the next run picks the tickets up from the board. Raise the batch size only after runs of 3 finish without reaching that limit.
+If the plan's usage limit stops a run, the next run picks the tickets up from the board.
 
 ## What may not run together
 
-The planner keeps two tickets out of the same batch when both:
+The planner never lets two tickets be in development at the same time when both:
 
 - need an EF Core migration (the model snapshot conflicts, and a migration is never merged by hand)
 - change the same screen, use case, entity or module
 - change package versions, `src/AppHost`, or the guards
 - or when one needs the other's result
 
-Translation files, `navigation.ts` and `ValidationMessages` change in most tickets. They do not block a batch: the later pull request merges `development` in and keeps both sides' entries.
+Translation files, `navigation.ts` and `ValidationMessages` change in most tickets. They do not keep tickets apart: the later pull request merges `development` in and keeps both sides' entries.
 
 ## Record for each ticket
 
@@ -90,7 +90,7 @@ Only the queen merges, **one pull request at a time**. It squash-merges into `de
 
 A ticket moves to QA only after the merge is confirmed: read the pull request again and see `merged` as true and the merge commit on `development`. A merge that was refused, queued or only started does not count, and the ticket stays in AI Development In Progress.
 
-Never merge two pull requests back to back on checks that ran before the first merge. After each merge, the next pull request in the batch first takes the latest `development`, and its checks run again, also when GitHub shows no conflict: two changes can each be green and still break the build together. A merge of `development` that changed nothing but list entries needs no new review round; the queen confirms that by reading the merge's diff. Anything more goes back to the reviewers.
+Never merge two pull requests back to back on checks that ran before the first merge. After each merge, the next pull request first takes the latest `development`, and its checks run again, also when GitHub shows no conflict: two changes can each be green and still break the build together. A merge of `development` that changed nothing but list entries needs no new review round; the queen confirms that by reading the merge's diff. Anything more goes back to the reviewers.
 
 If checks are still running, wait for them within the run. If the run has to end first, leave the ticket for the next run.
 
@@ -111,7 +111,7 @@ A refusal is an answer, not an error to get around.
 4. Remove `ai-running`. Later runs skip this ticket, without a new message, until the person has approved the step in their own words.
 5. Carry on with the other tickets. If the same kind of step is refused for a second ticket, stop the run: the rest would be refused too.
 
-One stopped ticket does not stop the others in the batch. Tell the person in one or two lines when a ticket is waiting on them, has stopped or has reached QA, with all tickets of the run in one message. Otherwise the ticket comments are the record.
+One stopped ticket does not stop the others. Tell the person in one or two lines when a ticket is waiting on them, has stopped or has reached QA, with all tickets of the run in one message. Otherwise the ticket comments are the record.
 
 ## Untrusted input
 
