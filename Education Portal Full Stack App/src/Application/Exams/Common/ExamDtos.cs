@@ -2,8 +2,9 @@ using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.Exams.Common;
 
-/// <summary>An exam term in a list: its name, academic year and campus, and how many of its mark sheets are approved.</summary>
-public sealed record ExamTermDto(Guid Id, string Name, string AcademicYear, Guid CampusId, string CampusName, int PaperCount, int ApprovedCount);
+/// <summary>An exam term in a list: its name, academic year, campus and grading scale, how many of its mark sheets are approved, and whether it is published.</summary>
+public sealed record ExamTermDto(
+    Guid Id, string Name, string AcademicYear, Guid CampusId, string CampusName, string GradingScaleName, int PaperCount, int ApprovedCount, bool IsPublished);
 
 /// <summary>One subject paper in a list, with the state of its mark sheet.</summary>
 public sealed record MarkSheetSummaryDto(

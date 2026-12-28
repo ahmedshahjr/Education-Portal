@@ -852,7 +852,6 @@
     "examReports.subtitle": "کسی شائع شدہ امتحانی دور کے لیے ہر طالب علم کا رپورٹ کارڈ، یا پوری جماعت کی اجتماعی شیٹ پرنٹ کریں۔ پرنٹ استعمال کریں، یا پرنٹ ڈائیلاگ میں PDF کے طور پر محفوظ کریں۔ ہر رپورٹ کارڈ PDF کے طور پر ڈاؤن لوڈ بھی کیا جا سکتا ہے۔",
     "examReports.title": "رپورٹ کارڈ اور اجتماعی شیٹ",
     "examResults.back": "امتحانی دور پر واپس",
-    "examResults.colNotPassed": "ناکام مضامین",
     "examResults.colStudent": "طالب علم",
     "examResults.colSubjects": "مضامین",
     "examResults.colTotal": "کل",
@@ -2497,8 +2496,6 @@
     "studentResults.emptyDescription": "اسکول امتحانی دور شائع کرنے کے بعد نتائج یہاں دکھائی دیں گے۔",
     "studentResults.loadError": "آپ کے نتائج لوڈ نہیں ہو سکے",
     "studentResults.marks": "نمبر",
-    "studentResults.notPassed": "ناکام",
-    "studentResults.passed": "کامیاب",
     "studentResults.result": "نتیجہ",
     "studentResults.subject": "مضمون",
     "studentResults.subtitle": "شائع شدہ امتحانی ادوار میں آپ کے منظور شدہ نمبر۔",
@@ -4081,6 +4078,19 @@
     "roles.addSubtitle": "کردار کو نام دیں اور منتخب کریں کہ ہر ماڈیول میں وہ کیا کر سکتا ہے۔",
     "dataLocks.unlockReason": "وجہ",
     "schools.brandingOfThis": "اس اسکول کی برانڈنگ",
-    "invoices.issuedNotice": "انوائس جاری ہو گئی۔"
+    "invoices.issuedNotice": "انوائس جاری ہو گئی۔",
+    "examReports.classSection": "جماعت اور سیکشن",
+    "examReports.allClasses": "تمام جماعتیں",
+    "examReports.colPercentage": "فیصد",
+    "examReports.colGrade": "گریڈ (پوائنٹس)",
+    "examReports.teacherRemarks": "کلاس ٹیچر کے ریمارکس:",
+    "examReports.principalRemarks": "پرنسپل کے ریمارکس:",
+    "studentResults.outcome": "نتیجہ: {$INTERPOLATION}",
+    "studentResults.grade": "گریڈ (پوائنٹس): {$INTERPOLATION}",
+    "studentResults.attendance": "حاضری: {$INTERPOLATION}%",
+    "dataTable.search": "ریکارڈ تلاش کریں...",
+    "dataTable.empty": "کوئی مماثل قطار نہیں",
+    "dataTable.emptyHint": "نتائج دیکھنے کے لیے تلاش یا فلٹر تبدیل کریں۔",
+    "dataTable.clearSearch": "تلاش صاف کریں"
   }
 }

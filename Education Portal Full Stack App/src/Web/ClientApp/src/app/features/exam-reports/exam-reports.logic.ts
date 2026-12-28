@@ -1,18 +1,8 @@
+import { classSectionLabel } from '../school-page/school-page.labels';
 import { ExamResultRowDto, ExamTermDto } from '../../web-api-client';
 
 /** The pass or fail choice on the report list (EDP-37): every student, only those who passed, or only those who did not. */
 export type ResultFilter = 'all' | 'passed' | 'failed';
-
-/**
- * Whether a student passed the term: true when every paper that counts (not exempt) is passed, false when one is not, and null
- * while a paper still has no score. An absent paper counts as not passed.
- */
-export function overallPassed(row: ExamResultRowDto): boolean | null {
-  if (row.subjects.some((subject) => subject.isPending)) {
-    return null;
-  }
-  return row.subjects.filter((subject) => !subject.isExempt).every((subject) => subject.passed);
-}
 
 /** The students to show for a pass or fail choice. A student with a paper still pending is shown only under All. */
 export function filterByResult(rows: readonly ExamResultRowDto[], filter: ResultFilter): readonly ExamResultRowDto[] {
@@ -20,7 +10,7 @@ export function filterByResult(rows: readonly ExamResultRowDto[], filter: Result
     return rows;
   }
   const wanted = filter === 'passed';
-  return rows.filter((row) => overallPassed(row) === wanted);
+  return rows.filter((row) => row.passed === wanted);
 }
 
 /** The academic years of a list of terms, once each, in order. */
@@ -31,4 +21,19 @@ export function academicYearsOf(terms: readonly ExamTermDto[]): string[] {
 /** The terms of one academic year, or every term when no year is chosen. */
 export function termsOfYear(terms: readonly ExamTermDto[], academicYear: string): readonly ExamTermDto[] {
   return academicYear === '' ? terms : terms.filter((term) => term.academicYear === academicYear);
+}
+
+/** The published terms of a list: only those have results to print. */
+export function publishedTerms(terms: readonly ExamTermDto[]): readonly ExamTermDto[] {
+  return terms.filter((term) => term.isPublished);
+}
+
+/** The classes and sections of a list of results, once each, in the order they appear. */
+export function classSectionsOf(rows: readonly ExamResultRowDto[]): string[] {
+  return [...new Set(rows.map((row) => classSectionLabel(row.classLevel, row.sectionName)))];
+}
+
+/** The students of one class and section, or every student when none is chosen. */
+export function filterByClassSection(rows: readonly ExamResultRowDto[], label: string): readonly ExamResultRowDto[] {
+  return label === '' ? rows : rows.filter((row) => classSectionLabel(row.classLevel, row.sectionName) === label);
 }

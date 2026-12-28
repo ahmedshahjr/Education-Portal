@@ -13,6 +13,7 @@ import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
+import { gradeText, overallResult, percentageText, subjectMarks } from '../../shared/exams/exam-result-labels';
 import { saveDownload } from '../../shared/files/save-file';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -97,6 +98,10 @@ export class MyChildrenPage {
   protected readonly attendanceError = signal<string | null>(null);
   protected readonly homework = signal<readonly ChildHomeworkDto[] | null>(null);
   protected readonly homeworkError = signal<string | null>(null);
+  protected readonly subjectMarks = subjectMarks;
+  protected readonly overallResult = overallResult;
+  protected readonly percentageText = percentageText;
+  protected readonly gradeText = gradeText;
   protected readonly results = signal<readonly MyTermResultDto[] | null>(null);
   protected readonly resultsError = signal<string | null>(null);
   /** The last download of a report card or a homework file that failed or had nothing to save. */

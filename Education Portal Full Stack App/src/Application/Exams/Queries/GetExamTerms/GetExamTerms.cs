@@ -42,9 +42,10 @@ public class GetExamTermsQueryHandler
         var rows = await (
             from term in _context.ExamTerms.AsNoTracking()
             join campus in _context.Campuses.AsNoTracking() on term.CampusId equals campus.Id
+            join scale in _context.GradingScales.AsNoTracking() on term.GradingScaleId equals scale.Id
             where (allowed == null || allowed.Contains(term.CampusId)) && (onlyCampus == null || term.CampusId == onlyCampus)
             orderby term.AcademicYear descending, term.Name
-            select new { term.Id, term.PublicId, term.Name, term.AcademicYear, CampusPublicId = campus.PublicId, CampusName = campus.Name })
+            select new { term.Id, term.PublicId, term.Name, term.AcademicYear, CampusPublicId = campus.PublicId, CampusName = campus.Name, ScaleName = scale.Name, term.IsPublished })
             .ToListAsync(cancellationToken);
 
         var termIds = rows.Select(r => r.Id).ToList();
@@ -62,7 +63,7 @@ public class GetExamTermsQueryHandler
             .Select(r =>
             {
                 var termPapers = papers.Where(p => p.ExamTermId == r.Id).Select(p => p.Id).ToList();
-                return new ExamTermDto(r.PublicId, r.Name, r.AcademicYear, r.CampusPublicId, r.CampusName, termPapers.Count, termPapers.Count(approvedPaperIds.Contains));
+                return new ExamTermDto(r.PublicId, r.Name, r.AcademicYear, r.CampusPublicId, r.CampusName, r.ScaleName, termPapers.Count, termPapers.Count(approvedPaperIds.Contains), r.IsPublished);
             })
             .ToList();
     }

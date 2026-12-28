@@ -70,6 +70,8 @@
               <tr>
                 <th scope="col" i18n="@@studentResults.subject">Subject</th>
                 <th scope="col" i18n="@@studentResults.marks">Marks</th>
+                <th scope="col" i18n="@@examTerms.colGrade">Grade</th>
+                <th scope="col" i18n="@@examTerms.colRemarks">Remarks</th>
                 <th scope="col" i18n="@@studentResults.result">Result</th>
               </tr>
             </thead>
@@ -77,22 +79,25 @@
               @for (subject of term.subjects; track subject.subject) {
                 <tr>
                   <td>{{ subject.subject }}</td>
-                  <td>{{ subject.obtained }} / {{ subject.maximum }}</td>
-                  <td>
-                    @if (subject.passed) {
-                      <span i18n="@@studentResults.passed">Passed</span>
-                    } @else {
-                      <span i18n="@@studentResults.notPassed">Not passed</span>
-                    }
-                  </td>
+                  <td>{{ subjectMarks(subject) }}</td>
+                  <td>{{ subject.grade ?? '' }}</td>
+                  <td>{{ subject.remarks ?? '' }}</td>
+                  <td>{{ subjectResult(subject) }}</td>
                 </tr>
               }
             </tbody>
           </table>
           @if (subjectFilter()) {
-            <p class="student-results__total" i18n="@@studentResults.subjectTotal">Subject total {{ term.total }} / {{ term.maximum }} ({{ percentage(term.percentage) }})</p>
+            <p class="student-results__total" i18n="@@studentResults.subjectTotal">Subject total {{ term.total }} / {{ term.maximum }} ({{ percentageText(term) }})</p>
           } @else {
-            <p class="student-results__total" i18n="@@studentResults.total">Total {{ term.total }} / {{ term.maximum }} ({{ percentage(term.percentage) }})</p>
+            <p class="student-results__total" i18n="@@studentResults.total">Total {{ term.total }} / {{ term.maximum }} ({{ percentageText(term) }})</p>
+          }
+          <p class="student-results__published" i18n="@@studentResults.outcome">Result: {{ overallResult(term) }}</p>
+          @if (gradeText(term); as grade) {
+            <p class="student-results__published" i18n="@@studentResults.grade">Grade (points): {{ grade }}</p>
+          }
+          @if (term.attendancePercentage != null) {
+            <p class="student-results__published" i18n="@@studentResults.attendance">Attendance: {{ term.attendancePercentage }}%</p>
           }
           <button mat-stroked-button type="button" (click)="downloadResult(term)" i18n="@@studentResults.downloadResult">Download report card PDF</button>
         </mat-card-content>

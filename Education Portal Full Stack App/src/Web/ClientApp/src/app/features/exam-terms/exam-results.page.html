@@ -9,14 +9,49 @@
   <mat-card-content>
     <div class="mm-ac__actions">
       <a mat-stroked-button [routerLink]="['/exam-terms', termId]" i18n="@@examResults.back">Back to the exam term</a>
+      @if (canExport() && rows().length > 0) {
+        <button mat-stroked-button type="button" (click)="downloadReportCards()" i18n="@@examReports.downloadZip">Download report cards (ZIP)</button>
+        <button mat-stroked-button type="button" (click)="downloadBroadsheet()" i18n="@@examReports.exportCsv">Export broadsheet (CSV)</button>
+      }
     </div>
 
     @if (loadError(); as message) {
       <p class="mm-ac__error" role="alert">{{ message }}</p>
     }
 
+    @if (downloadError(); as message) {
+      <p class="mm-ac__error" role="alert">{{ message }}</p>
+    }
+
     @if (results() !== null) {
-      <app-data-table [data]="rows()" [columns]="columns" />
+      <div class="mm-ac__form">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examReports.classSection">Class and section</mat-label>
+          <mat-select [value]="classSection()" (selectionChange)="classSection.set($event.value)">
+            <mat-option value="" i18n="@@examReports.allClasses">All classes</mat-option>
+            @for (label of classSections(); track label) {
+              <mat-option [value]="label">{{ label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examReports.colPassFail">Pass or fail</mat-label>
+          <mat-select [value]="resultFilter()" (selectionChange)="resultFilter.set($event.value)">
+            <mat-option value="all" i18n="@@examReports.resultAll">All students</mat-option>
+            <mat-option value="passed" i18n="@@examReports.resultPassed">Passed only</mat-option>
+            <mat-option value="failed" i18n="@@examReports.resultFailed">Not passed only</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <app-data-table [data]="rows()" [columns]="columns()" />
     }
   </mat-card-content>
 </mat-card>
+
+<ng-template #resultCell let-row>
+  <app-status-badge [tone]="resultTone(row)">{{ overallResult(row) }}</app-status-badge>
+</ng-template>
+
+<ng-template #actionsCell let-row>
+  <button mat-stroked-button type="button" (click)="downloadCard(row)" i18n="@@examReports.downloadPdf">Download PDF</button>
+</ng-template>
