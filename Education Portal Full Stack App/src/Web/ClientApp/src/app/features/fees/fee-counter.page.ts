@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -57,7 +58,7 @@ export class FeeCounterPage {
 
   readonly form = this.formBuilder.nonNullable.group({
     invoiceId: ['', Validators.required],
-    amount: [0, [Validators.required, Validators.min(0.01)]],
+    amount: [0, [Validators.required, Validators.min(0.01), (control: AbstractControl) => this.overBalance(control)]],
     method: [PaymentMethod.Cash as PaymentMethod, Validators.required],
     receivedOn: [null as Date | null, Validators.required],
     reference: ['', Validators.maxLength(PAYMENT_REFERENCE_MAX_LENGTH)],
@@ -71,6 +72,8 @@ export class FeeCounterPage {
   private readonly presetInvoiceId = inject(ActivatedRoute).snapshot.queryParamMap.get('invoice');
 
   constructor() {
+    // The limit follows the chosen invoice, so the amount is checked again when it changes.
+    this.form.controls.invoiceId.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.form.controls.amount.updateValueAndValidity());
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
   }
 
@@ -104,12 +107,16 @@ export class FeeCounterPage {
     return this.invoices()?.find((i) => i.id === invoiceId)?.balance ?? 0;
   }
 
+  private overBalance(control: AbstractControl): ValidationErrors | null {
+    const invoiceId = control.parent?.get('invoiceId')?.value as string | undefined;
+    return invoiceId && control.value > this.balanceOf(invoiceId) ? { overBalance: true } : null;
+  }
+
   collect(): void {
     const campus = this.campusId();
     const value = this.form.getRawValue();
-    const amountOverBalance = !!value.invoiceId && value.amount > this.balanceOf(value.invoiceId);
     const badDecimals = !hasAtMostTwoDecimals(value.amount);
-    if (campus === null || this.form.invalid || amountOverBalance || badDecimals) {
+    if (campus === null || this.form.invalid || badDecimals) {
       this.form.markAllAsTouched();
       return;
     }
