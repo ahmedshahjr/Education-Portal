@@ -18,7 +18,7 @@ The board is the It's a Plan project **EDP** (Education Portal QA). Its existing
 | 4. Review | AI Development In Progress, pull request open | [Pull request reviewer](agents/pr-reviewer.md) and [security reviewer](agents/security-reviewer.md), each with fresh context, then the [review solver](agents/review-solver.md), at most 3 rounds | Findings, then fixes, until both verdicts are `clean` |
 | 5. Merge | AI Development In Progress | Scheduled run | Squash merge into `development`, one at a time, when both verdicts are `clean`, every check is green and there is no conflict |
 | 6. Ready for QA | QA Environment Manual AI/Testing | Scheduled run, as soon as the merge is confirmed | The ticket moves, with one comment that says whether staging already has the change |
-| 7. Staging | QA Environment Manual AI/Testing | Scheduled run, staging step (below), when it is turned on; otherwise a person | `development` promoted to `staging` and deployed |
+| 7. Staging | QA Environment Manual AI/Testing | Daily scheduled task, at about 8 PM (staging step below) | `development` promoted to `staging` and deployed |
 | 8. Test | QA Environment Manual AI/Testing | [QA tester](agents/qa-tester.md) after the deploy, then a person | Test results on the ticket; the person moves it to Done |
 
 ## From merge to QA
@@ -33,9 +33,9 @@ QA tests on staging, and a merge into `development` does not update staging: `de
 
 ### Staging step
 
-Runs only when the scheduled task's prompt turns it on:
+The owner decided on 2026-12-28 that staging is updated from `development` once a day at 8 PM Pakistan time, when there is something new. A scheduled task of its own does this, not the hourly run. It starts at 19:41 so that the checks are done by 8 PM. One update a day keeps staging from changing under a tester after every small merge.
 
-1. When the automation has no ticket left in AI Development In Progress, and at least once a day while merged work is waiting, open one pull request from `development` into `staging`. Batching keeps staging from changing under a tester after every small merge.
+1. If `development` has nothing that `staging` lacks, stop. Otherwise open one pull request from a branch of `development`, with `staging` merged in, into `staging`, or bring the open one up to date. If `staging` holds a change that `development` lacks, stop and report it.
 2. Merge it with a merge commit, never a squash, once its checks are green. A squash makes the two branches diverge.
 3. Wait for the `Deploy Staging (OCI)` run of that merge commit to succeed.
 4. For each `ai-pipeline` ticket in QA whose merge commit is an ancestor of the deployed commit (`git merge-base --is-ancestor <ticket merge commit> <deployed commit>`), run the [QA tester](agents/qa-tester.md) and comment that the change is on staging.
