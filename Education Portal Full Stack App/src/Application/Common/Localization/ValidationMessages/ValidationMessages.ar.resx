@@ -1168,4 +1168,25 @@
   <data name="LeaveNotApproved" xml:space="preserve">
     <value>يمكن إلغاء الإجازة المعتمدة فقط.</value>
   </data>
+  <data name="EnquiryFinished" xml:space="preserve">
+    <value>هذا الاستفسار مسجَّل أو مغلق بالفعل ولا يمكن تغييره.</value>
+  </data>
+  <data name="EnquiryStatusBackwards" xml:space="preserve">
+    <value>لا يمكن للاستفسار إلا التقدم إلى الأمام في خطواته.</value>
+  </data>
+  <data name="EnquiryEnrolOnlyByApproval" xml:space="preserve">
+    <value>لا يتم تسجيل الطفل إلا من خلال «الموافقة والتسجيل».</value>
+  </data>
+  <data name="AssessmentResultAlreadyRecorded" xml:space="preserve">
+    <value>تم تسجيل نتيجة لهذا التقييم من قبل.</value>
+  </data>
+  <data name="AssessmentScoreAboveMaximum" xml:space="preserve">
+    <value>لا يمكن أن تزيد الدرجة على {0}.</value>
+  </data>
+  <data name="CampusVisitInPast" xml:space="preserve">
+    <value>اختر وقتًا للزيارة في المستقبل.</value>
+  </data>
+  <data name="AdmissionSavedAtTheSameTime" xml:space="preserve">
+    <value>تم حفظ قبول آخر في الوقت نفسه. حاول مرة أخرى.</value>
+  </data>
 </root>

@@ -23,8 +23,8 @@ namespace EducationPortal.Application.Admissions.Commands.ApproveAndEnrolEnquiry
 /// </summary>
 /// <remarks>
 /// Idempotent: an enquiry that is already Enrolled returns its student's public id and creates nothing. Two approvals at
-/// once: the second save fails on the enquiry's and the class's concurrency token, and the second call then answers with
-/// the student the first one created.
+/// once: the second save fails on a concurrency token or on the unique admission number, and the second call then answers
+/// with the student the first one created.
 /// </remarks>
 [Authorize(Module = ModuleCode.Admissions, Right = AccessRight.Approve)]
 public record ApproveAndEnrolEnquiryCommand
@@ -177,13 +177,15 @@ public class ApproveAndEnrolEnquiryCommandHandler
 
         var schoolId = _tenant.SchoolId;
         var now = _timeProvider.GetUtcNow();
+        string? admissionNumber = null;
 
         try
         {
             var studentPublicId = await _context.ExecuteInTransactionAsync(async ct =>
             {
                 var student = UserDetails.Create(schoolId, request.FirstName, request.MiddleName, request.LastName, UserType.Student, enquiry.Phone);
-                student.AssignAdmissionNumber(await StudentAdmissionNumberIssuer.NextAsync(_context, schoolId, enquiry.CampusId, now.UtcDateTime.Year, ct));
+                admissionNumber = await StudentAdmissionNumberIssuer.NextAsync(_context, schoolId, enquiry.CampusId, now.UtcDateTime.Year, ct);
+                student.AssignAdmissionNumber(admissionNumber);
                 _context.UserDetails.Add(student);
                 await _context.SaveChangesAsync(ct);
 
@@ -236,9 +238,10 @@ public class ApproveAndEnrolEnquiryCommandHandler
 
             return studentPublicId;
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateException)
         {
-            // The transaction rolled back. If the other call admitted the enquiry, answer with its student.
+            // The transaction rolled back. A concurrent approval shows as a concurrency token or as the unique index on the
+            // admission number, whichever the database checks first. If the other call admitted the enquiry, answer with its student.
             var current = await _context.AdmissionEnquiries.AsNoTracking()
                 .Where(e => e.Id == enquiryId)
                 .Select(e => new { e.Status, e.EnrolledUserDetailsId })
@@ -247,6 +250,12 @@ public class ApproveAndEnrolEnquiryCommandHandler
             if (current.Status == EnquiryStatus.Enrolled && current.EnrolledUserDetailsId is { } winnerId)
             {
                 return await StudentPublicIdAsync(winnerId, cancellationToken);
+            }
+
+            // Another child took the same admission number at the same moment: the user can try again.
+            if (admissionNumber is not null && await _context.UserDetails.AsNoTracking().AnyAsync(u => u.AdmissionNumber == admissionNumber, cancellationToken))
+            {
+                throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.EnquiryId), ValidationMessages.AdmissionSavedAtTheSameTime)]);
             }
 
             throw;

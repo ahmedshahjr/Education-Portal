@@ -1,3 +1,4 @@
+using EducationPortal.Application.Admissions.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -49,6 +50,8 @@ public class ScheduleEnquiryAssessmentCommandHandler
         var enquiryId = await _context.AdmissionEnquiries.ResolveIdAsync(request.EnquiryId, cancellationToken);
         var enquiry = await _context.AdmissionEnquiries.FirstAsync(e => e.Id == enquiryId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Create, cancellationToken);
+
+        EnquiryRules.EnsureOpen(enquiry, nameof(request.EnquiryId));
 
         var assessment = EnquiryAssessment.Schedule(enquiry, request.Kind, request.ScheduledAt, request.MaxMarks);
         _context.EnquiryAssessments.Add(assessment);

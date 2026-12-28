@@ -193,6 +193,27 @@ public class ApproveAndEnrolEnquiryTests : TestBase
     }
 
     [Test]
+    public async Task ShouldGiveTwoApprovalsAtOnceTheSameStudent()
+    {
+        var school = await SetUpSchoolAsync("Enrol Race", "enrol-race.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        var offering = await ClassOfferingAsync(campus, seatsAvailable: 2);
+
+        var students = await Task.WhenAll(
+            TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering)),
+            TestApp.SendAsync<Guid>(ApproveCommand(enquiry, offering)));
+
+        students[1].ShouldBe(students[0]);
+        await WithContextAsync(async context =>
+        {
+            (await context.ClassOfferings.SingleAsync(o => o.Id == offering.Id)).SeatsAvailable.ShouldBe(1);
+            (await context.Enrolments.CountAsync(e => e.ClassOfferingId == offering.Id)).ShouldBe(1);
+        });
+    }
+
+    [Test]
     public async Task ShouldRefuseAFullClassAndLeaveTheEnquiryOpen()
     {
         var school = await SetUpSchoolAsync("Enrol Full", "enrol-full.localhost");
@@ -246,7 +267,7 @@ public class ApproveAndEnrolEnquiryTests : TestBase
         TestApp.UseTenant(school.Id);
         var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
 
-        await Should.ThrowAsync<InvalidOperationException>(() => TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Enrolled }));
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = EnquiryStatus.Enrolled }));
         (await ListedAsync(enquiry)).Status.ShouldBe(EnquiryStatus.New);
     }
 

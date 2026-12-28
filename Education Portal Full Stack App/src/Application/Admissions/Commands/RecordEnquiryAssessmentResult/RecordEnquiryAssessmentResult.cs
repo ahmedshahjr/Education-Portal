@@ -3,6 +3,9 @@ using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using System.Globalization;
+using FluentValidation.Results;
+using ValidationException = EducationPortal.Application.Common.Exceptions.ValidationException;
 
 namespace EducationPortal.Application.Admissions.Commands.RecordEnquiryAssessmentResult;
 
@@ -48,6 +51,18 @@ public class RecordEnquiryAssessmentResultCommandHandler
         var assessmentId = await _context.EnquiryAssessments.ResolveIdAsync(request.AssessmentId, cancellationToken);
         var assessment = await _context.EnquiryAssessments.FirstAsync(a => a.Id == assessmentId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(assessment.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
+
+        if (assessment.Status != AssessmentStatus.Scheduled)
+        {
+            throw new ValidationException([new ValidationFailure(nameof(request.AssessmentId), ValidationMessages.AssessmentResultAlreadyRecorded)]);
+        }
+
+        if (request.Score > assessment.MaxMarks)
+        {
+            throw new ValidationException([new ValidationFailure(
+                nameof(request.Score),
+                string.Format(CultureInfo.CurrentCulture, ValidationMessages.AssessmentScoreAboveMaximum, assessment.MaxMarks))]);
+        }
 
         assessment.RecordResult(request.Score, request.InterviewerRemarks);
         await _context.SaveChangesAsync(cancellationToken);
