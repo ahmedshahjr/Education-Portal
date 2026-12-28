@@ -922,6 +922,9 @@
   <data name="LibraryBarcodeTaken" xml:space="preserve">
     <value>نسخة أخرى في هذا الفرع تحمل هذا الباركود.</value>
   </data>
+  <data name="LibraryHasLoanHistory" xml:space="preserve">
+    <value>لهذا العنصر سجل إعارة، لذلك يتم الاحتفاظ به. يمكنك شطب النسخة بدلاً من ذلك.</value>
+  </data>
   <data name="LibraryCopyNotAvailable" xml:space="preserve">
     <value>هذه النسخة غير متاحة للإعارة.</value>
   </data>

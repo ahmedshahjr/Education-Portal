@@ -1,6 +1,8 @@
 ﻿using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Library.Commands.AddLibraryBook;
 using EducationPortal.Application.Library.Commands.IssueLibraryLoan;
+using EducationPortal.Application.Library.Commands.RemoveLibraryBook;
+using EducationPortal.Application.Library.Commands.RemoveLibraryCopy;
 using EducationPortal.Application.Library.Commands.ReturnLibraryLoan;
 using EducationPortal.Application.Library.Commands.SettleLibraryFine;
 using EducationPortal.Application.Library.Commands.UpdateLibrarySettings;
@@ -25,6 +27,8 @@ public class LibraryController(
     GetLibraryBookQueryHandler getBook,
     GetLibraryBorrowersQueryHandler getBorrowers,
     AddLibraryBookCommandHandler addBook,
+    RemoveLibraryBookCommandHandler removeBook,
+    RemoveLibraryCopyCommandHandler removeCopy,
     IssueLibraryLoanCommandHandler issueLoan,
     ReturnLibraryLoanCommandHandler returnLoan,
     SettleLibraryFineCommandHandler settleFine,
@@ -77,6 +81,29 @@ public class LibraryController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await addBook.Handle(command, cancellationToken));
+    }
+
+    [HttpDelete("books/{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Remove a title entered by mistake")]
+    [EndpointDescription("Removes a title and its copies when none was ever lent. Needs the Library module and the Delete right on the campus.")]
+    public async Task<IActionResult> RemoveBook(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new RemoveLibraryBookCommand { BookId = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await removeBook.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("copies/remove")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Remove a copy entered by mistake")]
+    [EndpointDescription("Removes a copy that was never lent. Needs the Library module and the Delete right on the campus.")]
+    public async Task<IActionResult> RemoveCopy(RemoveLibraryCopyCommand command, CancellationToken cancellationToken)
+    {
+        await rules.CheckAsync(command, cancellationToken);
+        await removeCopy.Handle(command, cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("loans")]

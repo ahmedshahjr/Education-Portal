@@ -7,7 +7,9 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { debounceTime } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
+import { debounceTime, filter } from 'rxjs';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
@@ -27,6 +29,7 @@ import {
   LibraryCirculationEntryDto,
   LibraryLoanDto,
   LibraryLoanStatus,
+  RemoveLibraryCopyCommand,
   ReturnLibraryLoanCommand,
   SettleLibraryFineCommand,
   UpdateLibrarySettingsCommand,
@@ -95,6 +98,7 @@ export class LibraryPage {
   private readonly campusesClient = inject(CampusesClient);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -121,13 +125,17 @@ export class LibraryPage {
   readonly copyStatuses = [LibraryCopyStatus.Available, LibraryCopyStatus.Issued, LibraryCopyStatus.Lost, LibraryCopyStatus.Damaged];
   readonly copyStatusLabel = copyStatusLabel;
 
-  readonly copyColumns: DataTableColumn<LibraryCopyDto>[] = [
+  /** The "Remove" button of each copy row, from the template. */
+  private readonly removeCopyCell = viewChild<TemplateRef<DataTableCellContext<LibraryCopyDto>>>('removeCopyCell');
+
+  readonly copyColumns = computed<DataTableColumn<LibraryCopyDto>[]>(() => [
     { key: 'barcode', header: $localize`:@@library.column.barcode:Barcode`, valueFn: (c) => c.barcode },
     { key: 'status', header: $localize`:@@library.column.copyStatus:Status`, valueFn: (c) => copyStatusLabel(c.status) },
     { key: 'holder', header: $localize`:@@library.column.holder:Current holder`, valueFn: (c) => (c.holderName ? `${c.holderName} (${borrowerTypeLabel(c.holderType ?? LibraryBorrowerType.Student)})` : null) },
     { key: 'due', header: $localize`:@@library.column.due:Due`, valueFn: (c) => calendarDateText(c.dueDate) },
     { key: 'writeOff', header: $localize`:@@library.column.writeOffReason:Write-off reason`, valueFn: (c) => c.writeOffReason ?? null },
-  ];
+    { key: 'remove', header: $localize`:@@library.column.action:Action`, sortable: false, cell: this.removeCopyCell() },
+  ]);
 
   readonly historyColumns: DataTableColumn<LibraryCirculationEntryDto>[] = [
     { key: 'barcode', header: $localize`:@@library.column.barcode:Barcode`, valueFn: (h) => h.barcode },
@@ -329,6 +337,51 @@ export class LibraryPage {
     this.detailId.set(null);
     this.bookDetail.set(null);
     this.detailError.set(null);
+  }
+
+  /** Removes a copy entered by mistake, after a confirmation. The server keeps a copy that was ever lent. */
+  removeCopy(copy: LibraryCopyDto): void {
+    const campus = this.campusId();
+    if (campus === null) {
+      return;
+    }
+
+    this.confirmRemoval($localize`:@@library.removeCopyMessage:The copy ${copy.barcode}:barcode: is removed from the catalogue.`, () =>
+      this.library.removeCopy(new RemoveLibraryCopyCommand({ campusId: campus, barcode: copy.barcode })).subscribe({
+        next: () => {
+          this.toast.success($localize`:@@library.copyRemoved:The copy is removed.`);
+          this.load();
+        },
+        error: (error: unknown) => this.toast.error(error),
+      }),
+    );
+  }
+
+  /** Removes the open title and its copies, after a confirmation. The server keeps a title that was ever lent. */
+  removeBook(book: { readonly id: string; readonly title: string }): void {
+    this.confirmRemoval($localize`:@@library.removeBookMessage:The title ${book.title}:title: and its copies are removed from the catalogue.`, () =>
+      this.library.removeBook(book.id).subscribe({
+        next: () => {
+          this.toast.success($localize`:@@library.bookRemoved:The title is removed.`);
+          this.closeBook();
+          this.load();
+        },
+        error: (error: unknown) => this.toast.error(error),
+      }),
+    );
+  }
+
+  private confirmRemoval(message: string, remove: () => void): void {
+    const data: ConfirmDialogData = {
+      title: $localize`:@@library.removeTitle:Remove from the catalogue?`,
+      message,
+      confirmLabel: $localize`:@@library.removeConfirm:Remove`,
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { data })
+      .afterClosed()
+      .pipe(filter((confirmed) => confirmed === true))
+      .subscribe(() => remove());
   }
 
   private loadBook(id: string): void {

@@ -922,6 +922,9 @@
   <data name="LibraryBarcodeTaken" xml:space="preserve">
     <value>اس کیمپس میں ایک اور کاپی یہی بارکوڈ رکھتی ہے۔</value>
   </data>
+  <data name="LibraryHasLoanHistory" xml:space="preserve">
+    <value>اس کا اجرا ریکارڈ موجود ہے، اس لیے اسے رکھا جاتا ہے۔ اس کے بجائے نسخہ خارج کریں۔</value>
+  </data>
   <data name="LibraryCopyNotAvailable" xml:space="preserve">
     <value>یہ کاپی عاریتاً دستیاب نہیں۔</value>
   </data>
