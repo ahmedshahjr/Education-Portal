@@ -195,6 +195,8 @@ public class CollectFeePaymentTests : TestBase
         receipts.Single(r => r.Id == first.ReceiptId).Reversed.ShouldBeTrue();
         receipts.Single(r => r.Id == second.ReceiptId).Reversed.ShouldBeFalse();
         receipts.Single(r => r.Id == second.ReceiptId).Amount.ShouldBe(200m);
+        // The screen shows who collected by user name, never by account id (EDP-42).
+        receipts.ShouldAllBe(r => r.CollectedBy != null && r.CollectedBy.Contains('@'));
     }
 
     [Test]
