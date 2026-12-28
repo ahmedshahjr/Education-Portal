@@ -1503,7 +1503,7 @@
     "library.barcodes": "باركود النسخ، مفصولة بفواصل",
     "library.borrower.staff": "موظف",
     "library.borrower.student": "طالب",
-    "library.borrowerId": "معرّف المستعير",
+    "library.borrowerName": "اسم المستعير",
     "library.borrowerType": "المستعير",
     "library.campus": "الفرع",
     "library.catalogHeading": "الفهرس",

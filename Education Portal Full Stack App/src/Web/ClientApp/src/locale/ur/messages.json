@@ -1503,7 +1503,7 @@
     "library.barcodes": "کاپیوں کے بارکوڈ، کاما سے الگ",
     "library.borrower.staff": "عملہ",
     "library.borrower.student": "طالب علم",
-    "library.borrowerId": "قرض دار کی شناخت",
+    "library.borrowerName": "مستعیر کا نام",
     "library.borrowerType": "قرض دار",
     "library.campus": "کیمپس",
     "library.catalogHeading": "فہرست",
