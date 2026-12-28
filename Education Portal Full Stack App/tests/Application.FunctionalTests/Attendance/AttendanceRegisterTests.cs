@@ -1,4 +1,5 @@
-﻿using EducationPortal.Application.Academics.Commands.EnrolStudent;
+﻿using EducationPortal.Application.Academics.Queries.GetSections;
+using EducationPortal.Application.Academics.Commands.EnrolStudent;
 using EducationPortal.Application.Academics.Commands.SetEnrolmentRollNumber;
 using EducationPortal.Application.Academics.Commands.SetSectionRoster;
 using EducationPortal.Application.Attendance.Commands.SaveDailyRegister;
@@ -820,9 +821,9 @@ public class AttendanceRegisterTests : TestBase
         await MakePrincipalAccountAsync(setUp, "principal@register-principal.localhost");
 
         var sections = await TestApp.SendAsync<IReadOnlyList<SectionListItemDto>>(new GetSectionsQuery());
-        sections.Select(s => s.Id).ShouldBe([setUp.SectionId, other], ignoreOrder: true);
+        sections.Select(s => s.SectionId).ShouldBe([setUp.SectionId, other], ignoreOrder: true);
         (await TestApp.SendAsync<IReadOnlyList<AttendanceRegisterSummaryDto>>(new GetAttendanceRegistersQuery())).ShouldHaveSingleItem();
-        (await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today })).IsMarked.ShouldBeTrue();
+        (await TestApp.SendAsync<DailyRegisterDto>(new GetDailyRegisterQuery { SectionId = setUp.SectionId, Date = Today })).Saved.ShouldBeTrue();
     }
 
     /// <summary>Signs in as a principal: not assigned to teach any section, with the Attendance View and Approve rights.</summary>
@@ -842,7 +843,7 @@ public class AttendanceRegisterTests : TestBase
         await context.SaveChangesAsync();
         var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Attendance);
         var campus = await context.Campuses.SingleAsync(c => c.Id == setUp.CampusId);
-        context.RolePermissions.Add(RolePermission.Create(role, module, campus, true, false, false, false, true, false, false, false));
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, true, true, false, false, false, true, false, false));
         context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
         context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, setUp.CampusId));
         var user = await userManager.FindByIdAsync(userId) ?? throw new InvalidOperationException("The account is missing.");
