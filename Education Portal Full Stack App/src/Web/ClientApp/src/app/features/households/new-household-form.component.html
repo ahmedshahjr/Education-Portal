@@ -1,0 +1,13 @@
+<form class="mm-households__form" [formGroup]="form" (ngSubmit)="create()" novalidate>
+  <mat-form-field appearance="outline">
+    <mat-label i18n="@@households.newCode">New household code</mat-label>
+    <input matInput formControlName="code" maxlength="20" autocomplete="off" dir="ltr" />
+    @if (form.controls.code.invalid) {
+      <mat-error i18n="@@households.codeRule">Use 3 to 20 letters, digits or hyphens.</mat-error>
+    }
+  </mat-form-field>
+  <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@households.create">Create household</button>
+</form>
+@for (message of errors(); track $index) {
+  <p class="mm-households__error" role="alert">{{ message }}</p>
+}
