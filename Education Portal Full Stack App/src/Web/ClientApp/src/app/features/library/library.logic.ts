@@ -53,3 +53,6 @@ export function loanStatusLabel(status: LibraryLoanStatus): string {
 export function calendarDateText(value: Date | null | undefined): string | null {
   return value ? dateKey(fromApiDate(value)) : null;
 }
+
+/** The server's limit for an ISBN (LibraryBook.IsbnMaxLength). */
+export const ISBN_MAX_LENGTH = 20;
