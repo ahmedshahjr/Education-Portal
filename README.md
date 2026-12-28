@@ -883,8 +883,12 @@ flowchart TB
     rights -- no --> next
     rights -- yes --> hasRight{"A school role of the user gives<br/>the right (View, Create, Edit, Delete)<br/>in the module?"}
     hasRight -- no --> e403e["403"]
-    hasRight -- yes --> next
+    hasRight -- yes --> family{"Student or parent account, and the use case<br/>is not under Parents or StudentPortal?"}
+    family -- yes --> e403f["403"]
+    family -- no --> next
 ```
+
+A student or parent account holds View rights so that its own portal works, so `FamilyAccountRule` keeps those accounts out of every other use case that names a right.
 
 Role rights are checked here ([ADR-018](Education%20Portal%20Full%20Stack%20App/docs/decisions/ADR-018-Role-Rights-Checking.md)). Campus checks run in the use case, through `ICampusAccess`, because they need the record's campus.
 

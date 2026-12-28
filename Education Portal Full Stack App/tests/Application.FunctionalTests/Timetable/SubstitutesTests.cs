@@ -86,6 +86,15 @@ public class SubstitutesTests : TestBase
         });
 
     [Test]
+    public async Task ShouldRefuseCandidatesForADateThatIsNotOnTheLessonsWeekday()
+    {
+        var lesson = await SetUpLessonAsync("Sub Weekday", "sub-weekday.localhost");
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<IReadOnlyList<SubstituteCandidateDto>>(
+            new GetSubstituteCandidatesQuery { SlotId = lesson.SlotPublicId, Date = lesson.Monday.AddDays(1) }));
+    }
+
+    [Test]
     public async Task ShouldListTheLessonOfAnAbsentTeacherAsUncovered()
     {
         var lesson = await SetUpLessonAsync("Sub Uncovered", "sub-uncovered.localhost");
