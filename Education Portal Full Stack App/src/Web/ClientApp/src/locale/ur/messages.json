@@ -1669,7 +1669,7 @@
     "myTeachingDay.homeroomLoadError": "آپ کے ہوم روم سیکشن لوڈ نہیں ہو سکے",
     "myTeachingDay.homeroomEmpty": "کوئی ہوم روم سیکشن نہیں",
     "myTeachingDay.homeroomEmptyDescription": "آپ کسی سیکشن کے ہوم روم استاد نہیں ہیں۔",
-    "myTeachingDay.homeroomRow": "کلاس {$INTERPOLATION}، {$INTERPOLATION_1}، سیکشن {$INTERPOLATION_2}",
+    "myTeachingDay.homeroomRow": "{$INTERPOLATION}، {$INTERPOLATION_1}، سیکشن {$INTERPOLATION_2}",
     "myTeachingDay.homeroomMark": "حاضری درج کریں",
     "myTeachingDay.registerMark": "حاضری درج کریں",
     "myTeachingDay.lessonMark": "حاضری درج کریں",

@@ -35,7 +35,8 @@ export class VisibleNavigationService {
       this.branding.isMaster(),
       this.modules.enabled(),
       (module, right) => (module === undefined ? this.rights.canAnywhere(right) : this.rights.can(module as ModuleCode, right)),
-      this.rights.isParent()
+      this.rights.isParent(),
+      this.rights.isStudent()
     )
   );
 

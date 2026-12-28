@@ -45,6 +45,9 @@ export const moduleGuard =
 /** Only for a parent (their person is a parent). The server returns only their own children regardless. */
 export const parentGuard: CanActivateFn = () => (inject(RightsService).isParent() ? true : inject(Router).createUrlTree(['/access-denied']));
 
+/** Only for a student (their person is a student). The server returns only their own records regardless. */
+export const studentGuard: CanActivateFn = () => (inject(RightsService).isStudent() ? true : inject(Router).createUrlTree(['/access-denied']));
+
 /** Only when the signed-in user has the right in at least one module. For features that span modules. The server checks each request. */
 export const anyRightGuard =
   (right: AccessRight): CanActivateFn =>
