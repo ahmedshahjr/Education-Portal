@@ -351,6 +351,9 @@
   <data name="LatitudeInvalid" xml:space="preserve">
     <value>عرض البلد -90 اور 90 کے درمیان ہونا چاہیے۔</value>
   </data>
+  <data name="UserDetailsHoldsItems" xml:space="preserve">
+    <value>اس شخص کے پاس ابھی لائبریری کی کتابیں یا اسکول کے اثاثے ہیں۔ پہلے واپس لیں۔</value>
+  </data>
   <data name="UserDetailsIsPrincipal" xml:space="preserve">
     <value>یہ شخص ایک کیمپس کا پرنسپل ہے۔ پہلے اس کیمپس کے لیے دوسرا پرنسپل منتخب کریں۔</value>
   </data>

@@ -73,6 +73,21 @@ public class HostelOutPassTests : TestBase
     }
 
     [Test]
+    public async Task ShouldShowTheRoomAndFlagOnlyAnAuthorizedPassPastItsReturnTime()
+    {
+        var (_, campus, student, guardian) = await SetUpBoarderAsync(SchoolDomain, canCollect: true);
+        var request = RequestCommand(campus, student, guardian) with { OutAt = DateTimeOffset.UtcNow.AddDays(-2), ExpectedReturnAt = DateTimeOffset.UtcNow.AddDays(-1) };
+        var pass = await TestApp.SendAsync<Guid>(request);
+        (await OutPassesAsync(campus)).Single().IsOverdue.ShouldBeFalse();
+
+        await TestApp.SendAsync<Guid>(new AuthorizeHostelOutPassCommand { OutPassId = pass, ConsentGiven = true });
+
+        var row = (await OutPassesAsync(campus)).Single();
+        row.IsOverdue.ShouldBeTrue();
+        row.Room.ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Test]
     public async Task ShouldRefuseARequestForAGuardianWithoutTheCollectionRight()
     {
         var (_, campus, student, guardian) = await SetUpBoarderAsync(SchoolDomain, canCollect: false);
