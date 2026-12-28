@@ -973,6 +973,15 @@
   <data name="ExamTermNotAllApproved" xml:space="preserve">
     <value>يجب اعتماد كشف كل مادة قبل نشر الفترة الامتحانية.</value>
   </data>
+  <data name="ExamTermPublishedNoPapers" xml:space="preserve">
+    <value>هذه الفترة الامتحانية منشورة. اسحب النتائج قبل إضافة ورقة.</value>
+  </data>
+  <data name="ExamTermPublishedNoReopen" xml:space="preserve">
+    <value>هذه الفترة الامتحانية منشورة. اسحب النتائج قبل إعادة فتح كشف الدرجات.</value>
+  </data>
+  <data name="ExamReasonRequired" xml:space="preserve">
+    <value>أدخل السبب.</value>
+  </data>
   <data name="ExamTermAlreadyPublished" xml:space="preserve">
     <value>هذه الفترة الامتحانية منشورة بالفعل.</value>
   </data>

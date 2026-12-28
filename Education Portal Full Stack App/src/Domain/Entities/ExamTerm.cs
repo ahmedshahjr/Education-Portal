@@ -74,4 +74,17 @@ public class ExamTerm : BaseAuditableEntity, ITenantOwned
         PublishedAt = at;
         PublishedByAccountId = trimmed;
     }
+
+    /// <summary>Takes the results back so that a mark can be corrected (EDP-37). The term can be published again afterwards.</summary>
+    public void Unpublish()
+    {
+        if (!IsPublished)
+        {
+            throw new InvalidOperationException("The exam term is not published.");
+        }
+
+        IsPublished = false;
+        PublishedAt = null;
+        PublishedByAccountId = null;
+    }
 }

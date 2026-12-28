@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Exams.Commands.CreateExamPaper;
 using EducationPortal.Application.Exams.Commands.CreateExamTerm;
 using EducationPortal.Application.Exams.Commands.PublishExamTerm;
+using EducationPortal.Application.Exams.Commands.UnpublishExamTerm;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetExamResults;
 using EducationPortal.Application.Exams.Queries.GetExamTermBroadsheet;
@@ -24,6 +25,7 @@ public class ExamTermsController(
     CreateExamTermCommandHandler createExamTerm,
     CreateExamPaperCommandHandler createExamPaper,
     PublishExamTermCommandHandler publishExamTerm,
+    UnpublishExamTermCommandHandler unpublishExamTerm,
     GetExamResultsQueryHandler getExamResults,
     GetExamTermResultPdfQueryHandler getExamTermResultPdf,
     GetExamTermReportCardsQueryHandler getExamTermReportCards,
@@ -78,6 +80,18 @@ public class ExamTermsController(
         var command = new PublishExamTermCommand { ExamTermId = termId };
         await rules.CheckAsync(command, cancellationToken);
         await publishExamTerm.Handle(command, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{termId:guid}/unpublish")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Take the results of an exam term back")]
+    [EndpointDescription("Takes the results of a published term back with a required reason, so a mark can be corrected. The term can be published again. Refused while the ExamsPublishing period lock is closed. Needs the Exams module and the Approve right.")]
+    public async Task<ActionResult> UnpublishExamTerm(Guid termId, UnpublishExamTermCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { ExamTermId = termId };
+        await rules.CheckAsync(request, cancellationToken);
+        await unpublishExamTerm.Handle(request, cancellationToken);
         return NoContent();
     }
 

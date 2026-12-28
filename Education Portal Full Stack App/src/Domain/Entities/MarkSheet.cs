@@ -62,6 +62,18 @@ public class MarkSheet : BaseAuditableEntity, ITenantOwned
     public void Return(string reviewerAccountId, string remarks, DateTimeOffset at)
     {
         RequireStatus(MarkSheetStatus.Submitted);
+        SendBack(reviewerAccountId, remarks, at);
+    }
+
+    /// <summary>Opens an approved sheet for correction again (EDP-36). The reason is required; the reviewer must not be the submitter.</summary>
+    public void Reopen(string reviewerAccountId, string reason, DateTimeOffset at)
+    {
+        RequireStatus(MarkSheetStatus.Approved);
+        SendBack(reviewerAccountId, reason, at);
+    }
+
+    private void SendBack(string reviewerAccountId, string remarks, DateTimeOffset at)
+    {
         RequireNotSubmitter(reviewerAccountId);
         var trimmed = (remarks ?? string.Empty).Trim();
         ArgumentException.ThrowIfNullOrWhiteSpace(trimmed, nameof(remarks));

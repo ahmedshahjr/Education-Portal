@@ -89,6 +89,8 @@ public class GetMarkSheetQueryHandler
         var average = entered.Count == 0 ? (decimal?)null : Math.Round(entered.Average(), 1);
         var passPercentage = entered.Count == 0 ? (decimal?)null : Math.Round(rows.Count(r => r.Passed) * 100m / entered.Count, 1);
 
+        var termPublished = await _context.ExamTerms.AnyAsync(t => t.Id == paper.ExamTermId && t.IsPublished, cancellationToken);
+
         return new MarkSheetDetailDto(
             paper.PublicId,
             assessment.PublicId,
@@ -99,6 +101,7 @@ public class GetMarkSheetQueryHandler
             sheet.Status,
             sheet.ReturnRemarks,
             sheet.IsEditable,
+            termPublished,
             average,
             passPercentage,
             rows);

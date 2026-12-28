@@ -1,6 +1,7 @@
 using EducationPortal.Application.Academics.Common;
 
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -49,12 +50,14 @@ public class CreateExamPaperCommandHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly TimeProvider _clock;
 
-    public CreateExamPaperCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, ICurrentTenant tenant)
+    public CreateExamPaperCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, ICurrentTenant tenant, TimeProvider clock)
     {
         _context = context;
         _campusAccess = campusAccess;
         _tenant = tenant;
+        _clock = clock;
     }
 
     public async Task<Guid> Handle(CreateExamPaperCommand request, CancellationToken cancellationToken)
@@ -63,6 +66,11 @@ public class CreateExamPaperCommandHandler
         var termId = await _context.ExamTerms.ResolveIdAsync(request.ExamTermId, cancellationToken);
         var term = await _context.ExamTerms.AsNoTracking().SingleAsync(t => t.Id == termId, cancellationToken);
         await _campusAccess.EnsureCampusAsync(term.CampusId, ModuleCode.Exams, AccessRight.Create, cancellationToken);
+        await DataLockRules.EnsureOpenAsync(_context, _clock, term.CampusId, DataLockSection.ExamsMarkSheets, DataLockRules.Today(_clock), cancellationToken);
+        if (term.IsPublished)
+        {
+            throw CalendarRules.Invalid(nameof(request.ExamTermId), ValidationMessages.ExamTermPublishedNoPapers);
+        }
 
         var courseId = await _context.Courses.ResolveIdAsync(request.CourseId, cancellationToken);
         var course = await _context.Courses.AsNoTracking().SingleAsync(c => c.Id == courseId, cancellationToken);

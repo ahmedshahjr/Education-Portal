@@ -4,7 +4,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
-import { API_BASE_URL } from '../../web-api-client';
+import { AccessRight, API_BASE_URL } from '../../web-api-client';
 import { ExamResultsPage } from './exam-results.page';
 import { ExamTermDetailPage } from './exam-term-detail.page';
 import { ExamTermsPage } from './exam-terms.page';
@@ -86,7 +86,7 @@ describe('ExamTermsPage', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/ExamTerms').flush(
-      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: CAMPUS, paperCount: 3, approvedCount: 1 }])
+      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: CAMPUS, campusName: 'Main campus', gradingScaleName: 'Standard', paperCount: 3, approvedCount: 1, isPublished: false }])
     );
     http.expectOne('/api/Campuses').flush(blob([{ id: CAMPUS, name: 'Main campus' }]));
     http.expectOne('/api/GradingScales').flush(blob([{ id: SCALE, name: 'Standard', bands: [] }]));
@@ -99,7 +99,22 @@ describe('ExamTermsPage', () => {
     const { element } = await render();
 
     expect(element.textContent).toContain('Mid-term');
-    expect(element.textContent).toContain('3 papers');
+    expect([...element.querySelectorAll('th')].map((th) => th.textContent?.trim())).toEqual(['Name', 'Academic year', 'Campus', 'Grading scale', 'Approved mark sheets', 'Status', 'Actions']);
+    expect(element.textContent).toContain('1/3');
+    expect(element.querySelector('app-status-badge')?.textContent).toContain('Not published');
+    expect(element.querySelector(`a[href="/exam-terms/${TERM}"]`)?.textContent).toContain('Mid-term');
+  });
+
+  it('narrows the terms by their status', async () => {
+    const { fixture, element } = await render();
+    const page = fixture.componentInstance as unknown as { narrow(change: object): void };
+
+    page.narrow({ status: 'published' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(element.querySelector(`a[href="/exam-terms/${TERM}"]`)).toBeNull();
   });
 
   it('hides the new term button when the signed-in user has no Create right (fails closed)', async () => {
@@ -120,18 +135,19 @@ describe('ExamTermsPage', () => {
 });
 
 describe('ExamTermDetailPage', () => {
-  async function render() {
+  async function render(isPublished = false, rights: readonly AccessRight[] = []) {
     configure(TERM);
+    vi.spyOn(TestBed.inject(RightsService), 'can').mockImplementation((_module, right) => rights.includes(right));
     const fixture = TestBed.createComponent(ExamTermDetailPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     http.expectOne('/api/ExamTerms').flush(
-      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: CAMPUS, paperCount: 0, approvedCount: 0 }])
+      blob([{ id: TERM, name: 'Mid-term', academicYear: '2026-2027', campusId: CAMPUS, campusName: 'Main campus', gradingScaleName: 'Standard', paperCount: 0, approvedCount: 0, isPublished }])
     );
     http.expectOne(`/api/ExamTerms/${TERM}/mark-sheets`).flush(blob([]));
     http.expectOne('/api/Courses').flush(blob([{ id: COURSE, name: 'Mathematics', classOfferingId: CAMPUS, teacherId: CAMPUS }]));
     const element = fixture.nativeElement as HTMLElement;
-    await until(fixture, element, 'All exam terms');
+    await until(fixture, element, 'Main campus');
     return { fixture, http, element };
   }
 
@@ -147,6 +163,38 @@ describe('ExamTermDetailPage', () => {
 
     http.expectNone(`/api/ExamTerms/papers`);
     expect(element.textContent).toContain('The passing marks must be from 0 up to the maximum marks.');
+  });
+
+  it('offers publishing and adding papers only while the results are not out', async () => {
+    const { element } = await render(false, [AccessRight.Approve, AccessRight.Create]);
+
+    expect(element.textContent).toContain('Publish results');
+    expect(element.textContent).toContain('Add paper');
+    expect(element.textContent).not.toContain('View results');
+    expect(element.textContent).not.toContain('Take results back');
+  });
+
+  it('takes published results back only with a reason, then reads the term again', async () => {
+    const { fixture, http, element } = await render(true, [AccessRight.Approve, AccessRight.Create]);
+    expect(element.querySelector('app-status-badge')?.textContent).toContain('Published');
+    expect(element.textContent).not.toContain('Publish results');
+    expect(element.textContent).not.toContain('Add paper');
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Take results back'))!.click();
+    fixture.detectChanges();
+    const form = element.querySelector('app-exam-reason-form form')!;
+    typeInto(element, 'textarea[formControlName="reason"]', '   ');
+    form.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    http.expectNone(`/api/ExamTerms/${TERM}/unpublish`);
+    expect(element.textContent).toContain('Enter the reason.');
+
+    typeInto(element, 'textarea[formControlName="reason"]', ' A mark is wrong ');
+    form.dispatchEvent(new Event('submit'));
+    const request = http.expectOne(`/api/ExamTerms/${TERM}/unpublish`);
+    expect(JSON.parse(request.request.body)).toEqual({ examTermId: TERM, reason: 'A mark is wrong' });
+    request.flush(blob(null), { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => http.expectOne('/api/ExamTerms'));
   });
 
   it('shows no publish button without the Approve right', async () => {
@@ -173,8 +221,9 @@ describe('ExamTermDetailPage', () => {
 });
 
 describe('MarkSheetPage', () => {
-  async function render() {
+  async function render(sheet: object = {}, rights: readonly AccessRight[] = []) {
     configure(TERM);
+    vi.spyOn(TestBed.inject(RightsService), 'can').mockImplementation((_module, right) => rights.includes(right));
     const fixture = TestBed.createComponent(MarkSheetPage);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -191,7 +240,9 @@ describe('MarkSheetPage', () => {
         editable: false,
         classAverage: 62.5,
         passPercentage: 80,
+        termPublished: false,
         rows: [{ studentId: CAMPUS, studentName: 'Sara Khan', obtainedMarks: 35, passed: false }],
+        ...sheet,
       })
     );
     const element = fixture.nativeElement as HTMLElement;
@@ -199,7 +250,7 @@ describe('MarkSheetPage', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Sara Khan');
     });
-    return { fixture, element };
+    return { fixture, element, http };
   }
 
   it('shows the roster with the result of each student and the class average', async () => {
@@ -207,6 +258,28 @@ describe('MarkSheetPage', () => {
 
     expect(element.textContent).toContain('Failed');
     expect(element.textContent).toContain('Class average 62.5');
+  });
+
+  it('reopens an approved sheet with a reason', async () => {
+    const { fixture, element, http } = await render({ status: 'Approved' }, [AccessRight.Approve]);
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Reopen for correction'))!.click();
+    fixture.detectChanges();
+    typeInto(element, 'textarea[formControlName="reason"]', 'Wrong total');
+    element.querySelector('app-exam-reason-form form')!.dispatchEvent(new Event('submit'));
+
+    const request = http.expectOne('/api/MarkSheets/reopen');
+    expect(JSON.parse(request.request.body)).toEqual({ examPaperId: PAPER, reason: 'Wrong total' });
+  });
+
+  it.each([
+    ['the results are published', { status: 'Approved', termPublished: true }, [AccessRight.Approve]],
+    ['the user has no Approve right', { status: 'Approved' }, []],
+    ['the sheet is not approved', { status: 'Submitted' }, [AccessRight.Approve]],
+  ])('offers no reopening while %s', async (_case, sheet, rights) => {
+    const { element } = await render(sheet, rights);
+
+    expect(element.textContent).not.toContain('Reopen for correction');
   });
 
   it('offers no approve or send-back step without the Approve right', async () => {

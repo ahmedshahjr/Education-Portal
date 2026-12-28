@@ -973,6 +973,15 @@
   <data name="ExamTermNotAllApproved" xml:space="preserve">
     <value>Every subject paper must have an approved mark sheet before the term can be published.</value>
   </data>
+  <data name="ExamTermPublishedNoPapers" xml:space="preserve">
+    <value>This exam term is published. Take the results back before you add a paper.</value>
+  </data>
+  <data name="ExamTermPublishedNoReopen" xml:space="preserve">
+    <value>This exam term is published. Take the results back before you reopen a mark sheet.</value>
+  </data>
+  <data name="ExamReasonRequired" xml:space="preserve">
+    <value>Enter the reason.</value>
+  </data>
   <data name="ExamTermAlreadyPublished" xml:space="preserve">
     <value>This exam term is already published.</value>
   </data>

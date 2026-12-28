@@ -1,6 +1,5 @@
 <app-page-header
   [title]="sheet()?.courseName ?? ''"
-  [subtitle]="sheet() ? statusLabel(sheet()!.status) : ''"
 ></app-page-header>
 
 @if (loadError(); as message) {
@@ -19,7 +18,16 @@
           <button mat-flat-button type="button" [disabled]="busy()" (click)="approve()" i18n="@@examTerms.approve">Approve</button>
           <button mat-stroked-button type="button" [disabled]="busy()" (click)="startReturn()" i18n="@@examTerms.return">Send back</button>
         }
+        @if (canReopenSheet() && !reopening()) {
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="reopening.set(true)">{{ reopenLabel }}</button>
+        }
       </div>
+
+      <p><app-status-badge [tone]="statusTone(current.status)">{{ statusLabel(current.status) }}</app-status-badge></p>
+
+      @if (reopening()) {
+        <app-exam-reason-form [submitLabel]="reopenLabel" [busy]="busy()" (confirmed)="reopen($event)" (cancelled)="reopening.set(false)" />
+      }
 
       <p i18n="@@examTerms.sheetFacts">
         Paper date {{ current.paperDate | calendarDate }}, maximum marks {{ current.maximumMarks }}, passing marks {{ current.passingMarks }}.
