@@ -766,7 +766,6 @@
     "attendance.emptyLockHistory": "No lock changes yet",
     "attendance.emptyLockHistoryDescription": "A locked or unlocked register appears here, with the unlock reason.",
     "attendance.auditClose": "Close",
-    "attendance.auditChangedAt": "Changed at",
     "attendance.historyHeading": "Saved registers",
     "attendance.colLockState": "State",
     "attendance.filterAllRegisters": "All registers",

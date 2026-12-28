@@ -3141,7 +3141,6 @@
     "attendance.emptyLockHistory": "ابھی تک لاک میں کوئی تبدیلی نہیں",
     "attendance.emptyLockHistoryDescription": "لاک یا کھولا گیا رجسٹر کھولنے کی وجہ کے ساتھ یہاں ظاہر ہوگا۔",
     "attendance.auditClose": "بند کریں",
-    "attendance.auditChangedAt": "تبدیلی کا وقت",
     "attendance.colLockState": "حالت",
     "attendance.stateLocked": "لاک",
     "attendance.stateUnlocked": "کھلا",

@@ -95,6 +95,19 @@ function button(element: HTMLElement, label: string): HTMLButtonElement {
 }
 
 /** Picks the course and the day, presses Open register and answers the roll the server sends. */
+/** Opens one saved register and clicks its View audit button, so the audit dialog opens. */
+async function openViewAudit() {
+  const ctx = await render();
+  await openRegister(ctx, dailyRegister(), todayKey(), [unlockedSavedRow()]);
+  await vi.waitFor(() => {
+    ctx.fixture.detectChanges();
+    expect(ctx.element.textContent).toContain('Hina Khan');
+  });
+  const audit = Array.from((ctx.element as HTMLElement).querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'View audit');
+  audit[0].click();
+  return ctx;
+}
+
 async function openRegister(
   ctx: Awaited<ReturnType<typeof render>>,
   body: Record<string, unknown> = dailyRegister(),
@@ -449,15 +462,7 @@ describe('AttendanceRegisterPage', () => {
   });
 
   it('shows the correction log of one saved register from its View audit button', async () => {
-    const ctx = await render();
-    await openRegister(ctx, dailyRegister(), todayKey(), [unlockedSavedRow()]);
-    await vi.waitFor(() => {
-      ctx.fixture.detectChanges();
-      expect(ctx.element.textContent).toContain('Hina Khan');
-    });
-
-    const audit = Array.from((ctx.element as HTMLElement).querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'View audit');
-    audit[0].click();
+    const ctx = await openViewAudit();
 
     // The dialog loads its own corrections for the register's day; it is drawn once Angular checks it.
     await vi.waitFor(() => {
@@ -470,15 +475,7 @@ describe('AttendanceRegisterPage', () => {
   });
 
   it('shows only the lock changes of the register\'s own day in its audit dialog', async () => {
-    const ctx = await render();
-    await openRegister(ctx, dailyRegister(), todayKey(), [unlockedSavedRow()]);
-    await vi.waitFor(() => {
-      ctx.fixture.detectChanges();
-      expect(ctx.element.textContent).toContain('Hina Khan');
-    });
-
-    const audit = Array.from((ctx.element as HTMLElement).querySelectorAll('button')).filter((b) => b.textContent?.trim() === 'View audit');
-    audit[0].click();
+    const ctx = await openViewAudit();
 
     const dayLock = { changedAt: '2026-12-23T08:00:00Z', campusId: CAMPUS, campusName: 'Main', sectionId: SECTION, sectionName: 'Grade 5 - A', date: todayKey(), locked: true, reason: 'Today lock', changedBy: 'Ms. Nadia' };
     const otherDayLock = { ...dayLock, date: '2000-01-01', locked: false, reason: 'Other day unlock' };

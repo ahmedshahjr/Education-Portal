@@ -3141,7 +3141,6 @@
     "attendance.emptyLockHistory": "لا توجد تغييرات للقفل بعد",
     "attendance.emptyLockHistoryDescription": "يظهر هنا كل سجل تم قفله أو فتحه مع سبب الفتح.",
     "attendance.auditClose": "إغلاق",
-    "attendance.auditChangedAt": "وقت التغيير",
     "attendance.colLockState": "الحالة",
     "attendance.stateLocked": "مقفل",
     "attendance.stateUnlocked": "مفتوح",
