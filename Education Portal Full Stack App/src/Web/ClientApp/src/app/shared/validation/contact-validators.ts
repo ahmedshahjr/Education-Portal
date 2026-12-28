@@ -46,9 +46,13 @@ export function normalizeE164(value: string): string | null {
   return '+' + digits;
 }
 
+/** ContactRules.EmailMaxLength on the server. */
+const EMAIL_MAX_LENGTH = 254;
+
 /**
- * The sign-in identifier: an email (it contains @) or an international phone number. A blank value is not checked here;
- * use `Validators.required` for that.
+ * The sign-in identifier: an email (it contains @) or an international phone number. The email rule mirrors
+ * ContactRules.IsValidEmail, which accepts a host without a dot, such as `name@localhost`. A blank value is not checked
+ * here; use `Validators.required` for that.
  */
 export const identifierValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const value = ((control.value ?? '') as string).trim();
@@ -56,7 +60,7 @@ export const identifierValidator: ValidatorFn = (control: AbstractControl): Vali
     return null;
   }
   if (value.includes('@')) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? null : { identifier: true };
+    return value.length <= EMAIL_MAX_LENGTH && /^[^\s@]+@[^\s@]+$/.test(value) ? null : { identifier: true };
   }
   return normalizeE164(value) === null ? { identifier: true } : null;
 };
