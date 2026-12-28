@@ -1,4 +1,4 @@
-import { MarkSheetStatus } from '../../web-api-client';
+import { ExamTermDto, MarkSheetStatus } from '../../web-api-client';
 
 /** Limits the server also applies (ExamTerm, ExamPaper). The client checks the same numbers before a request is sent. */
 export const EXAM_TERM_NAME_MAX_LENGTH = 100;
@@ -27,18 +27,25 @@ export function canReview(status: MarkSheetStatus): boolean {
   return status === MarkSheetStatus.Submitted;
 }
 
-/** The translation key of a mark sheet status, as the screens show it. */
-export function markSheetStatusKey(status: MarkSheetStatus): 'draft' | 'submitted' | 'returned' | 'approved' {
-  switch (status) {
-    case MarkSheetStatus.Draft:
-      return 'draft';
-    case MarkSheetStatus.Submitted:
-      return 'submitted';
-    case MarkSheetStatus.ReturnedForCorrection:
-      return 'returned';
-    case MarkSheetStatus.Approved:
-      return 'approved';
-  }
+/** True when the principal can open an approved sheet for correction again: not while the results of its term are published. */
+export function canReopen(status: MarkSheetStatus, termPublished: boolean): boolean {
+  return status === MarkSheetStatus.Approved && !termPublished;
+}
+
+/** What the exam term list is narrowed to. An empty value means every one. */
+export interface TermFilter {
+  readonly campusId: string;
+  readonly academicYear: string;
+  readonly status: '' | 'published' | 'unpublished';
+}
+
+export function filterTerms(terms: readonly ExamTermDto[], filter: TermFilter): readonly ExamTermDto[] {
+  return terms.filter(
+    (term) =>
+      (filter.campusId === '' || term.campusId === filter.campusId) &&
+      (filter.academicYear === '' || term.academicYear === filter.academicYear) &&
+      (filter.status === '' || term.isPublished === (filter.status === 'published'))
+  );
 }
 
 /**

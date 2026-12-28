@@ -86,6 +86,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       group('exams-results', $localize`:@@nav.group.examsResults:Exams and results`, 'flag', [
         { id: 'exams', label: $localize`:@@nav.exams:Exams`, icon: 'file-check', route: '/exams', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
         { id: 'exam-terms', label: $localize`:@@nav.examTerms:Exam terms`, icon: 'calendar-check', route: '/exam-terms', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
+        { id: 'mark-sheets', label: $localize`:@@nav.markSheets:Mark sheets`, icon: 'table', route: '/mark-sheets', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
         { id: 'exam-reports', label: $localize`:@@nav.examReports:Report cards and broadsheet`, icon: 'file-spreadsheet', route: '/exam-reports', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.View },
         { id: 'year-end-promotions', label: $localize`:@@nav.yearEndPromotions:Year-end promotion`, icon: 'chart-line', route: '/year-end-promotions', access: 'school-user', module: MODULE_CODES.exams, right: AccessRight.Approve },
       ]),

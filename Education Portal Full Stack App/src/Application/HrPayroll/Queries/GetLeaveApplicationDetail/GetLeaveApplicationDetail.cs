@@ -72,7 +72,7 @@ public class GetLeaveApplicationDetailQueryHandler
             leave.Status,
             leave.DecisionRemarks,
             track,
-            leave.Type == LeaveType.Unpaid ? leave.BillableDays : 0);
+            leave.Type == LeaveType.Unpaid ? leave.BillableDays : leave.UnpaidDays);
 
         return new LeaveApplicationDetailDto(
             dto,

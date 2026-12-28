@@ -1,5 +1,6 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Timetable.Substitutes;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
@@ -69,6 +70,8 @@ public class DecideLeaveCommandHandler
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(LeaveApplication.Status), ValidationMessages.LeaveRequestNotPending)]);
         }
+
+        await DataLockRules.EnsureOpenRangeAsync(_context, _clock, leave.CampusId, DataLockSection.HrStaffAttendanceAndLeaves, leave.StartDate, leave.EndDate, cancellationToken);
 
         var decidedBy = _user.Id ?? string.Empty;
         var decidedAt = _clock.GetUtcNow();

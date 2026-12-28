@@ -257,4 +257,10 @@ public enum SecurityAuditEventType
 
     /// <summary>A student was taken out of a household (EDP-31). Records the student's and the household's ids, never the reason.</summary>
     HouseholdStudentUnlinked = 88,
+
+    /// <summary>An approved mark sheet was opened for correction again (EDP-36). Records the sheet's id and the reason.</summary>
+    MarkSheetReopened = 89,
+
+    /// <summary>The results of a published exam term were taken back (EDP-37). Records the term's id and the reason.</summary>
+    ExamTermUnpublished = 90,
 }

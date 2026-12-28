@@ -16,7 +16,7 @@ namespace EducationPortal.Application.FunctionalTests.Users;
 internal static class PersonAccountFixtures
 {
     /// <summary>A school with one person who has a phone and a sign-in account linked to that person.</summary>
-    public static async Task<EntityIds> SetUpPersonAsync(string name, string domain, string email, string phone)
+    public static async Task<EntityIds> SetUpPersonAsync(string name, string? domain, string email, string phone)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
         await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students]);

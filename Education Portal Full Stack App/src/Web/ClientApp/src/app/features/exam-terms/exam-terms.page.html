@@ -70,19 +70,48 @@
       <p class="mm-ac__error" role="alert">{{ message }}</p>
     }
 
-    @if (terms(); as rows) {
-      @if (rows.length === 0) {
-        <p i18n="@@examTerms.empty">No exam terms yet.</p>
-      } @else {
-        <ul class="mm-ac__list">
-          @for (term of rows; track term.id) {
-            <li>
-              <a [routerLink]="['/exam-terms', term.id]" i18n="@@examTerms.open">{{ term.name }}</a>
-              <span i18n="@@examTerms.summary">{{ term.academicYear }}, {{ term.paperCount }} papers, {{ term.approvedCount }} approved</span>
-            </li>
-          }
-        </ul>
-      }
+    @if (terms() !== null) {
+      <div class="mm-ac__form">
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colCampus">Campus</mat-label>
+          <mat-select [value]="filter().campusId" (selectionChange)="narrow({ campusId: $event.value })">
+            <mat-option value="" i18n="@@examReports.allCampuses">All campuses</mat-option>
+            @for (campus of termCampuses(); track campus.id) {
+              <mat-option [value]="campus.id">{{ campus.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colYear">Academic year</mat-label>
+          <mat-select [value]="filter().academicYear" (selectionChange)="narrow({ academicYear: $event.value })">
+            <mat-option value="" i18n="@@examReports.allYears">All years</mat-option>
+            @for (year of years(); track year) {
+              <mat-option [value]="year">{{ year }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@examTerms.colStatus">Status</mat-label>
+          <mat-select [value]="filter().status" (selectionChange)="narrow({ status: $event.value })">
+            <mat-option value="" i18n="@@examTerms.allStatuses">All statuses</mat-option>
+            <mat-option value="published" i18n="@@examTerms.termPublished">Published</mat-option>
+            <mat-option value="unpublished" i18n="@@examTerms.termNotPublished">Not published</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <app-data-table [data]="rows()" [columns]="columns()" />
     }
   </mat-card-content>
 </mat-card>
+
+<ng-template #nameCell let-term>
+  <a [routerLink]="['/exam-terms', term.id]">{{ term.name }}</a>
+</ng-template>
+
+<ng-template #statusCell let-term>
+  <app-status-badge [tone]="statusTone(term)">{{ statusLabel(term) }}</app-status-badge>
+</ng-template>
+
+<ng-template #actionsCell let-term>
+  <a mat-stroked-button [routerLink]="['/exam-terms', term.id]" [attr.aria-label]="openLabel(term)" i18n="@@markSheets.open">Open</a>
+</ng-template>

@@ -619,6 +619,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'mark-sheets',
+        canActivate: [
+          rightsGuard(MODULE_CODES.exams, AccessRight.View),
+          moduleGuard(MODULE_CODES.exams),
+        ],
+        loadComponent: () =>
+          import('./features/mark-sheets/mark-sheets.page').then((m) => m.MarkSheetsPage),
+      },
+      {
         path: 'exam-terms',
         canActivate: [
           rightsGuard(MODULE_CODES.exams, AccessRight.View),

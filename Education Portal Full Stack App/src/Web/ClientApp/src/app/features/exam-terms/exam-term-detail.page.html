@@ -11,13 +11,30 @@
   <mat-card-content>
     <div class="mm-ac__actions">
       <a mat-stroked-button [routerLink]="['/exam-terms']" i18n="@@examTerms.back">All exam terms</a>
-      @if (rights.can(modules.exams, access.Approve)) {
+      @if (canPublish()) {
         <button mat-flat-button type="button" [disabled]="busy()" (click)="publish()" i18n="@@examTerms.publish">Publish results</button>
       }
-      <a mat-stroked-button [routerLink]="['/exam-terms', termId, 'results']" i18n="@@examTerms.viewResults">View results</a>
+      @if (canTakeBack() && !takingBack()) {
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="takingBack.set(true)">{{ takeBackLabel }}</button>
+      }
+      @if (term()?.isPublished) {
+        <a mat-stroked-button [routerLink]="['/exam-terms', termId, 'results']" i18n="@@examTerms.viewResults">View results</a>
+      }
     </div>
 
-    @if (rights.can(modules.exams, access.Create) && !adding()) {
+    @if (term(); as current) {
+      <p>
+        <app-status-badge [tone]="termStatusTone(current)">{{ termStatusLabel(current) }}</app-status-badge>
+        {{ current.campusName }} · {{ current.gradingScaleName }}
+      </p>
+    }
+
+    @if (takingBack()) {
+      <p class="mm-ac__muted" i18n="@@examTerms.takeBackHint">Students and parents will not see these results until you publish them again.</p>
+      <app-exam-reason-form [submitLabel]="takeBackLabel" [busy]="busy()" (confirmed)="takeBack($event)" (cancelled)="takingBack.set(false)" />
+    }
+
+    @if (canAddPaper() && !adding()) {
       <div class="mm-ac__actions">
         <button mat-flat-button type="button" (click)="startAdd()" i18n="@@examTerms.addPaper">Add paper</button>
       </div>
@@ -90,8 +107,12 @@
         <ul class="mm-ac__list">
           @for (sheet of rows; track sheet.paperId) {
             <li>
-              <a [routerLink]="['/exam-terms', termId, 'mark-sheets', sheet.paperId]" i18n="@@examTerms.openSheet">{{ sheet.courseName }}</a>
-              <span i18n="@@examTerms.sheetSummary">{{ paperDay(sheet) }}, maximum {{ sheet.maximumMarks }}, {{ statusLabel(sheet.status) }}</span>
+              <a [routerLink]="['/exam-terms', termId, 'mark-sheets', sheet.paperId]">{{ sheet.courseName }}</a>
+              <span>
+                {{ sheet.paperDate | calendarDate }} ·
+                <ng-container i18n="@@examTerms.sheetMaximum">maximum marks {{ sheet.maximumMarks }}</ng-container> ·
+                <app-status-badge [tone]="statusTone(sheet.status)">{{ statusLabel(sheet.status) }}</app-status-badge>
+              </span>
             </li>
           }
         </ul>

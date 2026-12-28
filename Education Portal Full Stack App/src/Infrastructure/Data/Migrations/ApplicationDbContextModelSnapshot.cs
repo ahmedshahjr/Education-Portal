@@ -456,6 +456,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.HasIndex("CampusId");
 
+                    b.HasIndex("InventoryUnitId")
+                        .IsUnique()
+                        .HasFilter("\"ReturnedOn\" IS NULL");
+
                     b.HasIndex("UserDetailsId");
 
                     b.HasIndex("InventoryUnitId", "ReturnedOn");
@@ -4566,6 +4570,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<DateOnly?>("PurchasedOn")
                         .HasColumnType("date");
+
+                    b.Property<string>("RetirementReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
@@ -13077,6 +13085,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 88,
                             Name = "HouseholdStudentUnlinked"
+                        },
+                        new
+                        {
+                            Id = 89,
+                            Name = "MarkSheetReopened"
+                        },
+                        new
+                        {
+                            Id = 90,
+                            Name = "ExamTermUnpublished"
                         });
                 });
 
