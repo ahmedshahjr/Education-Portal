@@ -1105,6 +1105,9 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>A homework takes at most three files. Remove one before you upload another.</value>
   </data>
+  <data name="HomeworkPastDue" xml:space="preserve">
+    <value>The due date has passed, so this homework can no longer be handed in.</value>
+  </data>
   <data name="IdentityOverrideReasonRequired" xml:space="preserve">
     <value>Give the reason for changing a verified identity number.</value>
   </data>
@@ -1320,6 +1323,12 @@
   </data>
   <data name="StudentImportSectionNotFound" xml:space="preserve">
     <value>This class has no section with this name on the campus.</value>
+  </data>
+  <data name="AttendanceCorrectionNeedsRemarks" xml:space="preserve">
+    <value>Write in the remarks why the recorded mark is changed.</value>
+  </data>
+  <data name="AttendanceOtherCampus" xml:space="preserve">
+    <value>This staff member already has a mark on another campus for this day. Correct it on that campus.</value>
   </data>
   <data name="StudentImportArrearsInvalid" xml:space="preserve">
     <value>Enter the amount as a number, for example 1500 or 1500.50, with no more decimals than the currency has.</value>

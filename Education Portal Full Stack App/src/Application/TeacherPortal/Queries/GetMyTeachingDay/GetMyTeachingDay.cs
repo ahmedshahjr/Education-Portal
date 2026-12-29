@@ -9,8 +9,8 @@ namespace EducationPortal.Application.TeacherPortal.Queries.GetMyTeachingDay;
 
 /// <summary>
 /// The signed-in teacher's lessons for one day ("My Teaching Day", EDP-18). The lessons are the teacher's own courses plus the
-/// lessons the teacher covers that day as a substitute (EDP-60, flagged as a cover). A day defaults to today (UTC for now; the
-/// school's own time zone is not yet applied). Needs the Timetable module and the View right.
+/// lessons the teacher covers that day as a substitute (EDP-60, flagged as a cover). A day defaults to today in the school's
+/// time zone. Needs the Timetable module and the View right.
 /// </summary>
 [Authorize(Module = ModuleCode.Timetable, Right = AccessRight.View)]
 public record GetMyTeachingDayQuery
@@ -25,9 +25,11 @@ public class GetMyTeachingDayQueryHandler
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
     private readonly TimeProvider _time;
+    private readonly ICurrentTenant _tenant;
 
-    public GetMyTeachingDayQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user, ICampusAccess campusAccess, TimeProvider time)
+    public GetMyTeachingDayQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user, ICampusAccess campusAccess, TimeProvider time, ICurrentTenant tenant)
     {
+        _tenant = tenant;
         _campusAccess = campusAccess;
         _context = context;
         _identityService = identityService;
@@ -43,7 +45,7 @@ public class GetMyTeachingDayQueryHandler
             return [];
         }
 
-        var date = request.Date ?? DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
+        var date = request.Date ?? await SubstituteAccess.TodayAsync(_context, _time, _tenant.SchoolId, cancellationToken);
         var day = ToWeekday(date);
         var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Timetable, AccessRight.View, cancellationToken))?.ToList();
 

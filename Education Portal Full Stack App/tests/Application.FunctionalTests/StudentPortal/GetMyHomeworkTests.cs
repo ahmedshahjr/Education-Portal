@@ -36,7 +36,7 @@ namespace EducationPortal.Application.FunctionalTests.StudentPortal;
 /// </summary>
 public class GetMyHomeworkTests : TestBase
 {
-    private static readonly DateTimeOffset Published = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Published = new(DateTime.UtcNow.Date, TimeSpan.Zero);
 
     private sealed record Setup(EntityIds School, Guid EnrolledCourseId, Guid OtherCourseId, Guid CampusId, Guid Ali, string SubmitterId, IReadOnlyDictionary<Guid, string> StudentAccounts, Guid EnrolledClassId);
 
@@ -84,6 +84,20 @@ public class GetMyHomeworkTests : TestBase
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery()));
+    }
+
+    [Test]
+    public async Task ShouldRefuseAHandInAndAFileAfterTheDueDate()
+    {
+        var setUp = await SetUpAsync("Homework Late", "homework-late.localhost");
+        var assignmentId = await TestApp.SendAsync<Guid>(StudentPortalFixtures.PublishDigitalHomework(
+            setUp.EnrolledCourseId, setUp.CampusId, "Late worksheet", Published.AddDays(-3), Published.AddDays(-1)));
+        TestApp.RunAsExistingUser(setUp.School.Id, setUp.StudentAccounts[setUp.Ali], [Roles.Administrator]);
+
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = assignmentId }));
+        await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(new UploadMyHomeworkFileCommand { AssignmentId = assignmentId, FileName = "work.pdf", Content = "%PDF-1.4"u8.ToArray() }));
+        var mine = await TestApp.SendAsync<IReadOnlyList<MyHomeworkDto>>(new GetMyHomeworkQuery());
+        mine.ShouldHaveSingleItem().SubmittedAt.ShouldBeNull();
     }
 
     [Test]

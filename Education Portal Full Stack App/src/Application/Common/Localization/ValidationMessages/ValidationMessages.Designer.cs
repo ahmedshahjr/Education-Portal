@@ -1729,6 +1729,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The due date has passed, so this homework can no longer be handed in..
+        /// </summary>
+        internal static string HomeworkPastDue {
+            get {
+                return ResourceManager.GetString("HomeworkPastDue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This homework is handed in on paper, so no file is uploaded.
         /// </summary>
         internal static string HomeworkNotUploadable {
@@ -3551,6 +3560,24 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string AttendanceFutureDate {
             get {
                 return ResourceManager.GetString("AttendanceFutureDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This staff member already has a mark on another campus for this day. Correct it on that campus..
+        /// </summary>
+        internal static string AttendanceOtherCampus {
+            get {
+                return ResourceManager.GetString("AttendanceOtherCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Write in the remarks why the recorded mark is changed..
+        /// </summary>
+        internal static string AttendanceCorrectionNeedsRemarks {
+            get {
+                return ResourceManager.GetString("AttendanceCorrectionNeedsRemarks", resourceCulture);
             }
         }
         
