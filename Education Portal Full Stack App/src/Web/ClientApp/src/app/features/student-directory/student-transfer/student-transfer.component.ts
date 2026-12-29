@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -42,6 +42,7 @@ export class StudentTransferComponent {
   /** Emitted after a transfer is saved, so the parent reloads the profile. */
   readonly transferred = output<void>();
 
+  private readonly formDirective = viewChild(FormGroupDirective);
   protected readonly busy = signal(false);
   protected readonly offeringRows = signal<readonly ClassOfferingDto[]>([]);
 
@@ -60,7 +61,7 @@ export class StudentTransferComponent {
   protected readonly canTransfer = computed(() => this.rights.can(MODULE_CODES.academicSetup, AccessRight.Edit));
 
   /**
-   * Other class offerings the user may edit, on any campus: a campus-to-campus move (EDP-30). The chosen enrolment's campus
+   * Other class offerings of the same academic year with a free seat that the user may edit, on any campus (EDP-30). The chosen enrolment's campus
    * must be one the user may edit too, because the move closes that enrolment.
    */
   protected readonly targets = computed(() => {
@@ -69,7 +70,11 @@ export class StudentTransferComponent {
       return [];
     }
     return this.offeringRows().filter(
-      (o) => o.id !== chosen.classOfferingId && o.campusId !== undefined && this.rights.can(MODULE_CODES.academicSetup, AccessRight.Edit, o.campusId),
+      (o) =>
+        o.id !== chosen.classOfferingId &&
+        o.academicYear === chosen.academicYear &&
+        (o.seatsAvailable ?? 0) > 0 &&
+        o.campusId !== undefined && this.rights.can(MODULE_CODES.academicSetup, AccessRight.Edit, o.campusId),
     );
   });
 
@@ -102,7 +107,8 @@ export class StudentTransferComponent {
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.form.reset({ enrolmentId: '', classOfferingId: '' });
+          // Resets the submitted state too, so the emptied fields do not show as errors.
+          this.formDirective()?.resetForm({ enrolmentId: '', classOfferingId: '' });
           this.toast.success($localize`:@@students.transferDone:The student has been transferred.`);
           this.transferred.emit();
         },

@@ -3954,7 +3954,7 @@
     "students.transferNoActive": "لا يوجد تسجيل نشط لنقله.",
     "students.transferFrom": "الصف الحالي",
     "students.transferTo": "الصف الجديد",
-    "students.transferNoTarget": "لا يوجد صف آخر مفتوح في هذا الفرع.",
+    "students.transferNoTarget": "لا يوجد صف آخر من هذا العام فيه مقعد شاغر.",
     "students.transferButton": "نقل",
     "students.transferDone": "تم نقل الطالب.",
     "admissions.enrolDob": "تاريخ الميلاد",

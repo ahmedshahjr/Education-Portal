@@ -62,7 +62,9 @@
         </mat-select>
       </mat-form-field>
 
-      <button mat-stroked-button type="button" class="mm-students__export" [disabled]="!campusScope.selectedId()" (click)="exportCsv()" i18n="@@students.exportCsv">Export CSV</button>
+      @if (canExport()) {
+        <button mat-stroked-button type="button" class="mm-students__export" [disabled]="!campusScope.selectedId()" (click)="exportCsv()" i18n="@@students.exportCsv">Export CSV</button>
+      }
     </form>
 
     <app-data-table
@@ -172,7 +174,7 @@
 
       <h3 class="mm-students__subheading" i18n="@@students.statusHistoryHeading">Status history</h3>
       @if (p.statusHistory.length) {
-        <ol>
+        <ol class="mm-students__timeline">
           @for (change of p.statusHistory; track $index) {
             <li>
               <strong>{{ day(change.effectiveDate) | calendarDate }}</strong>
