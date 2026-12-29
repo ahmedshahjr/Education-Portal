@@ -4345,6 +4345,15 @@
     "students.actionWithdraw": "اخراج",
     "students.colGradeSection": "جماعت / سیکشن",
     "students.colPrimaryGuardian": "بنیادی سرپرست",
-    "students.colActions": "اقدامات"
+    "students.colActions": "اقدامات",
+    "staff.biometricPin": "بایومیٹرک پن (اختیاری)",
+    "staff.biometricPinInvalid": "صرف ہندسے استعمال کریں، زیادہ سے زیادہ 20۔",
+    "staff.certifications": "سرٹیفیکیشنز (اختیاری)",
+    "staff.onboardSalary": "ماہانہ تنخواہ (اختیاری)",
+    "staff.onboardApprovalHint": "بینک اکاؤنٹ اور تنخواہ کسی دوسرے شخص کی منظوری کے بعد لاگو ہوں گے۔",
+    "staff.onboardedPartly": "عملے کا رکن شامل ہو گیا، لیکن اسٹاف آئی ڈی، بینک اکاؤنٹ یا تنخواہ محفوظ نہیں ہوئی: {$reason}",
+    "staff.biometricPinLabel": "بایومیٹرک پن",
+    "staff.certificationsLabel": "سرٹیفیکیشنز",
+    "staff.homeroom": "ہوم روم سیکشنز"
   }
 }

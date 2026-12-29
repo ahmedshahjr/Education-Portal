@@ -24,6 +24,9 @@
 
             <dt i18n="@@staff.joiningDate">Joining date</dt>
             <dd>{{ p.joiningDate | calendarDate }}</dd>
+
+            <dt i18n="@@staff.biometricPinLabel">Biometric PIN</dt>
+            <dd>{{ p.biometricPin || '-' }}</dd>
           </dl>
         </mat-card-content>
       </mat-card>
@@ -48,6 +51,18 @@
 
               <dt i18n="@@staff.gradeLevels">Eligible grade levels</dt>
               <dd>{{ gradeLevelsText(p.eligibleGradeLevels) }}</dd>
+
+              <dt i18n="@@staff.certificationsLabel">Certifications</dt>
+              <dd>{{ p.certifications || '-' }}</dd>
+
+              <dt i18n="@@staff.homeroom">Homeroom sections</dt>
+              <dd>
+                @for (room of p.homeroomSections ?? []; track $index) {
+                  <div>{{ gradeLevel(room.classLevel) }} &middot; {{ room.section }} &middot; {{ room.academicYear }}</div>
+                } @empty {
+                  -
+                }
+              </dd>
             } @else {
               <dt i18n="@@staff.department">Department</dt>
               <dd>{{ department(p.department) }}</dd>

@@ -128,6 +128,11 @@ export function ibanStatusLabel(status: IbanChangeStatus | undefined): string {
   }
 }
 
+export const STAFF_BIOMETRIC_PIN_MAX_LENGTH = 20;
+export const STAFF_CERTIFICATIONS_MAX_LENGTH = 500;
+/** Digits only, the server's rule for the attendance device number. */
+export const STAFF_BIOMETRIC_PIN_PATTERN = /^\s*\d*\s*$/;
+
 export function trackLabel(track: StaffTrack): string {
   return track === StaffTrack.Teaching
     ? $localize`:@@staff.trackTeaching:Teaching`

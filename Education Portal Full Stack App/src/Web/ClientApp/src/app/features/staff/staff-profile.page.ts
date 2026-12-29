@@ -114,6 +114,10 @@ export class StaffProfilePage implements OnInit {
     return (subjects ?? []).map((subject) => subjectLabel(subject)).join(', ');
   }
 
+  protected gradeLevel(level: ClassLevel | undefined): string {
+    return level ? classLevelLabel(level) : '';
+  }
+
   protected gradeLevelsText(levels: readonly ClassLevel[] | null | undefined): string {
     return (levels ?? []).map((level) => classLevelLabel(level)).join(', ');
   }

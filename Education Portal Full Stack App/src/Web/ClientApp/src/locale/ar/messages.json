@@ -4345,6 +4345,15 @@
     "students.actionWithdraw": "سحب",
     "students.colGradeSection": "الصف / الشعبة",
     "students.colPrimaryGuardian": "ولي الأمر الأساسي",
-    "students.colActions": "الإجراءات"
+    "students.colActions": "الإجراءات",
+    "staff.biometricPin": "رمز البصمة (اختياري)",
+    "staff.biometricPinInvalid": "استخدم الأرقام فقط، بحد أقصى 20.",
+    "staff.certifications": "الشهادات (اختياري)",
+    "staff.onboardSalary": "الراتب الشهري (اختياري)",
+    "staff.onboardApprovalHint": "يسري الحساب المصرفي والراتب بعد موافقة شخص آخر.",
+    "staff.onboardedPartly": "تمت إضافة الموظف، لكن لم يُحفظ رقم الموظف أو الحساب المصرفي أو الراتب: {$reason}",
+    "staff.biometricPinLabel": "رمز البصمة",
+    "staff.certificationsLabel": "الشهادات",
+    "staff.homeroom": "شعب الفصل المشرف عليها"
   }
 }

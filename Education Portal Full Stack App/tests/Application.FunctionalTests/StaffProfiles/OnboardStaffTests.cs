@@ -321,6 +321,28 @@ public class OnboardStaffTests : TestBase
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(edit));
     }
 
+    [Test]
+    public async Task ShouldKeepTheBiometricPinUniqueAndCertificationsForTeachersOnly()
+    {
+        var school = await SetUpSchoolAsync("Biometric", "biometric.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var first = await AddPersonAsync("Hina", "Khan", UserType.Teacher);
+        var second = await AddPersonAsync("Omar", "Ali", UserType.Teacher);
+        var id = await TestApp.SendAsync<Guid>(TeachingCommand(first, campusId) with { BiometricPin = " 1001 ", Certifications = "B.Ed" });
+
+        var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
+        profile.BiometricPin.ShouldBe("1001");
+        profile.Certifications.ShouldBe("B.Ed");
+        profile.HomeroomSections.ShouldBeEmpty();
+
+        var duplicate = await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<Guid>(TeachingCommand(second, campusId) with { BiometricPin = "1001" }));
+        duplicate.Errors.ShouldContainKey("BiometricPin");
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<Guid>(TeachingCommand(second, campusId) with { BiometricPin = "12a" }));
+    }
+
     private static OnboardStaffCommand TeachingCommand(Guid person, Guid campusId) => new()
     {
         UserDetailsId = person,

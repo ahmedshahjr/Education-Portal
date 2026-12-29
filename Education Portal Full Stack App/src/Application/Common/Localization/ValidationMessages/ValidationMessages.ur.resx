@@ -1300,4 +1300,10 @@
   <data name="PromotionSectionNotInClass" xml:space="preserve">
     <value>ہدف جماعت کا کوئی سیکشن منتخب کریں۔</value>
   </data>
+  <data name="StaffBiometricPinInvalid" xml:space="preserve">
+    <value>بایومیٹرک پن کے لیے صرف ہندسے درج کریں، زیادہ سے زیادہ 20۔</value>
+  </data>
+  <data name="StaffBiometricPinInUse" xml:space="preserve">
+    <value>یہ بایومیٹرک پن کسی اور عملے کے رکن کا ہے۔</value>
+  </data>
 </root>

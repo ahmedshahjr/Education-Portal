@@ -8302,8 +8302,16 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BiometricPin")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<int>("CampusId")
                         .HasColumnType("integer");
+
+                    b.Property<string>("Certifications")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<int>("ContractType")
                         .HasColumnType("integer");
@@ -8427,6 +8435,10 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                     b.HasIndex("Track");
 
                     b.HasIndex("UserDetailsId");
+
+                    b.HasIndex("SchoolId", "BiometricPin")
+                        .IsUnique()
+                        .HasFilter("\"BiometricPin\" IS NOT NULL");
 
                     b.HasIndex("SchoolId", "EmployeeCode")
                         .IsUnique();

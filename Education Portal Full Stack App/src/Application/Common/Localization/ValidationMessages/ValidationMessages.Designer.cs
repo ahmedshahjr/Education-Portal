@@ -1383,6 +1383,18 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         
+        internal static string StaffBiometricPinInvalid {
+            get {
+                return ResourceManager.GetString("StaffBiometricPinInvalid", resourceCulture);
+            }
+        }
+        
+        internal static string StaffBiometricPinInUse {
+            get {
+                return ResourceManager.GetString("StaffBiometricPinInUse", resourceCulture);
+            }
+        }
+        
         /// <summary>
         ///   Looks up a localized string similar to Another staff member already has this regional staff ID.
         /// </summary>

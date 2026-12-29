@@ -1300,4 +1300,10 @@
   <data name="PromotionSectionNotInClass" xml:space="preserve">
     <value>اختر شعبة من الصف المستهدف.</value>
   </data>
+  <data name="StaffBiometricPinInvalid" xml:space="preserve">
+    <value>أدخل أرقامًا فقط لرمز البصمة، بحد أقصى 20.</value>
+  </data>
+  <data name="StaffBiometricPinInUse" xml:space="preserve">
+    <value>رمز البصمة هذا مستخدم لموظف آخر.</value>
+  </data>
 </root>
