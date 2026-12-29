@@ -54,6 +54,10 @@
           <input matInput type="url" formControlName="virtualTourUrl" dir="ltr" autocomplete="off" />
         </mat-form-field>
 
+        <mat-checkbox class="mm-sp__wide" formControlName="showFeeOnPublicPage">
+          <span i18n="@@schoolPage.showFees">Show class fees on the public page</span>
+        </mat-checkbox>
+
         <div class="mm-sp__actions">
           <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@schoolPage.save">Save</button>
           @if (published()) {

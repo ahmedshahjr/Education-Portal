@@ -41,10 +41,11 @@ public class GetSchoolProfileQueryHandler
                 p.VisitingHours,
                 p.VirtualTourUrl,
                 p.IsPublished,
-                p.PublishedAt))
+                p.PublishedAt,
+                p.ShowFeeOnPublicPage))
             .SingleOrDefaultAsync(cancellationToken);
 
         // A school that has never saved its page reads as an empty, unpublished draft.
-        return profile ?? new SchoolProfileDto(string.Empty, string.Empty, null, SchoolGenderPolicy.CoEducation, null, null, false, null);
+        return profile ?? new SchoolProfileDto(string.Empty, string.Empty, null, SchoolGenderPolicy.CoEducation, null, null, false, null, true);
     }
 }

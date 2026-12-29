@@ -1234,6 +1234,9 @@
   <data name="LeaveNoCampus" xml:space="preserve">
     <value>آپ کسی کیمپس پر تعینات نہیں، اس لیے رخصت کی درخواست نہیں دے سکتے۔</value>
   </data>
+  <data name="LeaveSelfDecision" xml:space="preserve">
+    <value>آپ اپنی چھٹی خود منظور یا مسترد نہیں کر سکتے۔</value>
+  </data>
   <data name="LeaveDecisionNotPending" xml:space="preserve">
     <value>صرف زیرِ التوا رخصت کی درخواست منظور یا مسترد کی جا سکتی ہے۔</value>
   </data>
