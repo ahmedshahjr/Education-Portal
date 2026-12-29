@@ -30,7 +30,7 @@ namespace EducationPortal.Application.FunctionalTests.Homework;
 /// </summary>
 public class GetAssignmentSubmissionsTests : TestBase
 {
-    private static readonly DateTimeOffset Published = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Published = new(DateTime.UtcNow.Date, TimeSpan.Zero);
 
     [Test]
     public async Task ShouldListEveryStudentOfTheClassWithTheirGrade()
@@ -52,11 +52,12 @@ public class GetAssignmentSubmissionsTests : TestBase
     [Test]
     public async Task ShouldFlagWorkHandedInAfterTheDueDateAsLate()
     {
-        // The assignment was due on 23 December 2026, so a hand-in made now is after the due date.
+        // A student cannot hand in late, so the work is late only when the due date is moved to before the hand-in.
         var setUp = await SetUpAsync("Roster Late", "roster-late.localhost");
         var aliAccount = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "roster-late.localhost", "ali", setUp.Ali);
         TestApp.RunAsExistingUser(setUp.School.Id, aliAccount, [Roles.Administrator]);
         await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = setUp.AssignmentId });
+        await StudentPortalFixtures.MoveDueDateToYesterdayAsync(setUp.AssignmentId);
 
         await TestApp.RunAsUserAsync(setUp.School.Id, "late@roster-late.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
         var rows = await TestApp.SendAsync<IReadOnlyList<AssignmentSubmissionDto>>(new GetAssignmentSubmissionsQuery { AssignmentId = setUp.AssignmentId });

@@ -1105,6 +1105,9 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>A homework takes at most three files. Remove one before you upload another.</value>
   </data>
+  <data name="HomeworkPastDue" xml:space="preserve">
+    <value>The due date has passed, so this homework can no longer be handed in.</value>
+  </data>
   <data name="IdentityOverrideReasonRequired" xml:space="preserve">
     <value>Give the reason for changing a verified identity number.</value>
   </data>

@@ -1729,6 +1729,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The due date has passed, so this homework can no longer be handed in..
+        /// </summary>
+        internal static string HomeworkPastDue {
+            get {
+                return ResourceManager.GetString("HomeworkPastDue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to This homework is handed in on paper, so no file is uploaded.
         /// </summary>
         internal static string HomeworkNotUploadable {

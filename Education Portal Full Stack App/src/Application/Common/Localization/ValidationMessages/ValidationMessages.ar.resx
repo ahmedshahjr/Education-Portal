@@ -1105,6 +1105,9 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>يقبل الواجب ثلاثة ملفات كحد أقصى. احذف ملفًا قبل رفع آخر.</value>
   </data>
+  <data name="HomeworkPastDue" xml:space="preserve">
+    <value>انقضى الموعد النهائي، لذا لم يعد من الممكن تسليم هذا الواجب.</value>
+  </data>
   <data name="IdentityOverrideReasonRequired" xml:space="preserve">
     <value>أدخل سبب تغيير رقم هوية موثّق.</value>
   </data>
