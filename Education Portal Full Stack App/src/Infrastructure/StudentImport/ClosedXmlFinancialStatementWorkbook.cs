@@ -16,7 +16,7 @@ public sealed class ClosedXmlFinancialStatementWorkbook : IFinancialStatementExc
     {
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add(statement.Kind.ToString());
-        string[] headers = ["Code", "Name", "Type", "Tier", "Debit", "Credit", "Balance"];
+        string[] headers = ["Code", "Name", "Type", "Tier", "Debit", "Credit", "Balance", "Same period last year"];
         for (var column = 0; column < headers.Length; column++)
         {
             sheet.Cell(1, column + 1).Value = headers[column];
@@ -33,6 +33,8 @@ public sealed class ClosedXmlFinancialStatementWorkbook : IFinancialStatementExc
             Amount(sheet.Cell(row, 5), line.Debit);
             Amount(sheet.Cell(row, 6), line.Credit);
             Amount(sheet.Cell(row, 7), line.Balance);
+            Amount(sheet.Cell(row, 8), line.ComparativeBalance);
+            sheet.Row(row).Style.Font.Bold = line.IsGroup;
             row++;
         }
 

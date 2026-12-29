@@ -463,6 +463,7 @@
     "reports.col.debit": "Debit",
     "reports.col.credit": "Credit",
     "reports.col.balance": "Balance",
+    "reports.col.lastYear": "Same period last year",
     "reports.col.actions": "Actions",
     "reports.ledger": " Ledger ",
     "reports.totals": "Totals",
