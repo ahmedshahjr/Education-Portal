@@ -4290,14 +4290,12 @@
     "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔",
     "examResults.preview": "پیش منظر",
     "examResults.previewOf": "{$INTERPOLATION} کے رپورٹ کارڈ کا پیش منظر",
-    "examReports.showAllStudents": "تمام طلبہ دکھائیں"
-    "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔",
+    "examReports.showAllStudents": "تمام طلبہ دکھائیں",
     "yearEnd.fromSection": "طلبہ جس سیکشن سے جا رہے ہیں",
     "yearEnd.allSections": "پوری جماعت",
     "yearEnd.toSection": "اگلے سال کا سیکشن",
     "yearEnd.noSection": "ابھی کوئی سیکشن نہیں",
-    "yearEnd.repeatSection": "دوبارہ پڑھنے والے طلبہ کا سیکشن"
-    "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔",
+    "yearEnd.repeatSection": "دوبارہ پڑھنے والے طلبہ کا سیکشن",
     "examTerms.history": "سرگزشت",
     "examTerms.noHistory": "اس مارک شیٹ کے لیے جائزے کا کوئی مرحلہ درج نہیں ہوا۔",
     "examTerms.colStep": "مرحلہ",
@@ -4308,8 +4306,7 @@
     "examTerms.stepReopened": "دوبارہ کھولا گیا",
     "examTerms.colMaxMarks": "زیادہ سے زیادہ نمبر",
     "markSheets.history": "سرگزشت",
-    "markSheets.openHistory": "{$INTERPOLATION} کی مارک شیٹ کی سرگزشت دیکھیں"
-    "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔",
+    "markSheets.openHistory": "{$INTERPOLATION} کی مارک شیٹ کی سرگزشت دیکھیں",
     "countries.feeTaxRate": "اسکول فیس پر ٹیکس کی شرح (%)",
     "countries.feeTaxRateHint": "معیاری شرح والی فیس مدوں پر لاگو ہوتی ہے۔ سرکاری شرح استعمال کریں۔",
     "countries.feeTaxRateError": "0 سے 100 تک کی شرح درج کریں۔",
