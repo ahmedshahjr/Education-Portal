@@ -216,13 +216,16 @@ public class StudentDirectoryTests : TestBase
         var ali = await AdmitAsync("Ali", "Khan");
         await EnrolAsync(ali, await ClassOfferingAsync(campus));
 
+        // The audit log is kept between tests, so count what this export adds.
+        var before = (await AuditEventsAsync()).Count(e => e.Details == "rows=1");
+
         var export = await TestApp.SendAsync<StudentDirectoryExportDto>(new ExportStudentDirectoryQuery());
 
         export.Rows.ShouldBe(1);
         export.Csv.ShouldStartWith("Student id,Admission number,First name,Middle name,Last name");
         export.Csv.ShouldContain(ali.ToString("D"));
         export.Csv.ShouldContain("Ali");
-        (await AuditEventsAsync()).Where(e => e.Details == "rows=1").ShouldHaveSingleItem();
+        (await AuditEventsAsync()).Count(e => e.Details == "rows=1").ShouldBe(before + 1);
         (await AuditEventsAsync()).ShouldAllBe(e => e.Details == null || !e.Details.Contains("Khan"));
     }
 
