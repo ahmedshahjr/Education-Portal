@@ -49,6 +49,7 @@ public class GetChangeAuditQueryHandler
         ["Campus"] = ModuleCode.Campus,
         ["EmployeeLoan"] = ModuleCode.HrPayroll,
         ["EmployeeLoanInstallment"] = ModuleCode.HrPayroll,
+        ["StaffAttendance"] = ModuleCode.HrPayroll,
         ["UserCampus"] = ModuleCode.Campus,
         ["UserDetails"] = ModuleCode.Staff,
         ["AccountRole"] = ModuleCode.UsersRoles,

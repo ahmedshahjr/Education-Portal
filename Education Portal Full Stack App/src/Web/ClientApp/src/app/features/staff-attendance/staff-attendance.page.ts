@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroupDirective, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -21,6 +21,9 @@ import {
   NonTeachingDepartment,
   RecordStaffAttendanceCommand,
   RecordStaffTimesCommand,
+  SaveStaffRegisterCommand,
+  StaffRegisterEntry,
+  StaffRosterEntryDto,
   SetStaffShiftHoursCommand,
   ShiftRoster,
   StaffShiftHoursDto,
@@ -44,6 +47,17 @@ export const ATTENDANCE_STATUSES: readonly StaffAttendanceStatus[] = [
   StaffAttendanceStatus.HalfDay,
   StaffAttendanceStatus.OnLeave,
 ];
+
+/** The server's limit (StaffAttendance.RemarksMaxLength), mirrored. */
+export const REMARKS_MAX_LENGTH = 200;
+
+/** A changed status needs remarks saying why, as the server requires (EDP-56). */
+function remarksForChange(recorded: () => StaffAttendanceStatus | undefined): ValidatorFn {
+  return (group) => {
+    const { status, remarks } = group.value as { status: StaffAttendanceStatus; remarks: string };
+    return status !== recorded() && !remarks?.trim() ? { reasonNeeded: true } : null;
+  };
+}
 
 /** A time from a time input (HH:mm) in the form the server reads (HH:mm:ss). */
 function toTimeText(value: string): string {
@@ -103,10 +117,17 @@ export class StaffAttendancePage {
   protected readonly canCorrect = computed(() => this.rights.can(ModuleCode.HrPayroll, AccessRight.Edit));
   /** The recorded mark being corrected, or null. The correction form never offers a new mark. */
   protected readonly correction = signal<StaffAttendanceDto | null>(null);
-  protected readonly correctForm = this.fb.nonNullable.group({
-    status: [StaffAttendanceStatus.Present, [Validators.required]],
-    remarks: ['', [Validators.maxLength(500)]],
-  });
+  protected readonly correctForm = this.fb.nonNullable.group(
+    {
+      status: [StaffAttendanceStatus.Present, [Validators.required]],
+      remarks: ['', [Validators.maxLength(REMARKS_MAX_LENGTH)]],
+    },
+    { validators: remarksForChange(() => this.correction()?.status) },
+  );
+
+  /** The staff of the campus not yet marked on the Date, and the status chosen for each (EDP-56). */
+  protected readonly roster = signal<readonly StaffRosterEntryDto[]>([]);
+  protected readonly rosterStatus = signal<Readonly<Record<string, StaffAttendanceStatus>>>({});
 
   /** The status the register is filtered to, or null for every status (EDP-56). */
   protected readonly statusFilter = signal<StaffAttendanceStatus | null>(null);
@@ -182,7 +203,7 @@ export class StaffAttendancePage {
   protected readonly form = this.fb.nonNullable.group({
     staffId: ['', [Validators.required]],
     status: [StaffAttendanceStatus.Present, [Validators.required]],
-    remarks: ['', [Validators.maxLength(500)]],
+    remarks: ['', [Validators.maxLength(REMARKS_MAX_LENGTH)]],
   });
 
   constructor() {
@@ -214,6 +235,7 @@ export class StaffAttendancePage {
     const { campusId, date, to } = this.view.getRawValue();
     if (!this.campusesLoaded || !date || !to) {
       this.register.set([]);
+      this.roster.set([]);
       this.rangeError.set(false);
       return;
     }
@@ -224,9 +246,50 @@ export class StaffAttendancePage {
     }
     this.rangeError.set(false);
     this.loadShiftHours();
+    this.loadRoster();
     this.attendance.getRegister(undefined, campusId || undefined, new Date(date), new Date(to), null, null).subscribe({
       next: (rows) => this.register.set(rows),
       error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  /** Loads the staff still to be marked on the Date; recording needs one campus and the Create right. */
+  private loadRoster(): void {
+    const { campusId, date } = this.view.getRawValue();
+    if (!campusId || !this.canRecord()) {
+      this.roster.set([]);
+      return;
+    }
+    this.attendance.getUnmarkedStaff(undefined, campusId, new Date(date)).subscribe({
+      next: (list) => {
+        this.roster.set(list);
+        this.rosterStatus.set(Object.fromEntries(list.map((p) => [p.staffId, p.onLeave ? StaffAttendanceStatus.OnLeave : StaffAttendanceStatus.Present])));
+      },
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
+  protected setRosterStatus(staffId: string, status: StaffAttendanceStatus): void {
+    this.rosterStatus.update((current) => ({ ...current, [staffId]: status }));
+  }
+
+  /** Saves every listed person's status for the Date in one request (EDP-56). */
+  protected saveRegister(): void {
+    const { campusId, date } = this.view.getRawValue();
+    if (!campusId || !date || this.roster().length === 0 || this.busy()) {
+      return;
+    }
+    const entries = this.roster().map((p) => new StaffRegisterEntry({ staffId: p.staffId, status: this.rosterStatus()[p.staffId] }));
+    this.busy.set(true);
+    this.attendance.saveDayRegister(undefined, new SaveStaffRegisterCommand({ campusId, date: new Date(date), entries })).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.toast.error(error);
+      },
     });
   }
 
@@ -410,7 +473,7 @@ export class StaffAttendancePage {
       });
   }
 
-  protected record(): void {
+  protected record(directive: FormGroupDirective): void {
     if (this.form.invalid || this.view.invalid || this.busy()) {
       this.form.markAllAsTouched();
       return;
@@ -432,7 +495,8 @@ export class StaffAttendancePage {
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.form.reset({ staffId: '', status: StaffAttendanceStatus.Present, remarks: '' });
+          // resetForm also clears the submitted state, so the emptied field is not shown as an error.
+          directive.resetForm({ staffId: '', status: StaffAttendanceStatus.Present, remarks: '' });
           this.load();
         },
         error: (error: unknown) => {

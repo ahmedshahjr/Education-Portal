@@ -15,4 +15,5 @@ public record FeeReceiptDto(
     string? Reference,
     bool Reversed,
     string? StudentName = null,
-    string? CollectedBy = null);
+    string? CollectedBy = null,
+    string? Section = null);

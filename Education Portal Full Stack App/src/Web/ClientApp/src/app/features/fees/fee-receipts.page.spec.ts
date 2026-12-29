@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaymentMethod } from '../../web-api-client';
+import { buttonByText } from './fee-test-helpers';
 import { FeeReceiptsPage } from './fee-receipts.page';
 import { REVERSAL_REASON_MAX_LENGTH } from './fee-receipts.logic';
 
@@ -94,6 +95,32 @@ describe('FeeReceiptsPage (integration)', () => {
 
     expect(page.form.controls.reason.invalid).toBe(true);
     http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('starts a reversal from a row and leaves no field in red once it is saved', async () => {
+    fixture.detectChanges();
+    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'Main campus' }]));
+    const request = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts')));
+    request.flush(json([{ ...receipt('b', false), section: 'Rose' }]));
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Rose');
+      expect(buttonByText(element, 'Reverse')).toBeDefined();
+    });
+
+    const page = fixture.componentInstance;
+    buttonByText(element, 'Reverse')!.click();
+    expect(page.form.controls.receiptId.value).toBe('b');
+
+    page.form.controls.reason.setValue('Entered twice');
+    buttonByText(element, 'Reverse receipt')!.click();
+    (await vi.waitFor(() => http.expectOne((r) => r.method === 'POST'))).flush(null, { status: 204, statusText: 'No Content' });
+    (await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeReceipts?')))).flush(json([receipt('c', false)]));
+    fixture.detectChanges();
+
+    expect(element.querySelector('.fee-receipts__form .mat-form-field-invalid')).toBeNull();
   });
 
   it('opens the campus that the dashboard drill-down names', () => {

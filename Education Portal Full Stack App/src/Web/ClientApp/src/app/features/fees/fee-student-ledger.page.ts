@@ -6,6 +6,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { FeeLedgerEntryDto, FeeStudentLedgerClient, FeeStudentLedgerDto } from '../../web-api-client';
+import { formatFeeMoney } from './fee-money';
 import { ledgerKindLabel } from './fee-student-ledger.logic';
 
 /**
@@ -30,10 +31,14 @@ export class FeeStudentLedgerPage {
     { key: 'date', header: $localize`:@@fees.ledger.date:Date`, valueFn: (e) => e.date.toISOString().slice(0, 10), sortable: true },
     { key: 'kind', header: $localize`:@@fees.ledger.kind:Entry`, valueFn: (e) => ledgerKindLabel(e.kind) },
     { key: 'reference', header: $localize`:@@fees.ledger.reference:Number`, valueFn: (e) => e.reference, sortable: true },
-    { key: 'debit', header: $localize`:@@fees.ledger.debit:Debit`, valueFn: (e) => String(e.debit), sortable: true, align: 'right' },
-    { key: 'credit', header: $localize`:@@fees.ledger.credit:Credit`, valueFn: (e) => String(e.credit), sortable: true, align: 'right' },
-    { key: 'balance', header: $localize`:@@fees.ledger.balance:Balance`, valueFn: (e) => String(e.runningBalance), sortable: true, align: 'right' },
+    { key: 'debit', header: $localize`:@@fees.ledger.debit:Debit`, valueFn: (e) => this.money(e.debit), sortable: true, align: 'right' },
+    { key: 'credit', header: $localize`:@@fees.ledger.credit:Credit`, valueFn: (e) => this.money(e.credit), sortable: true, align: 'right' },
+    { key: 'balance', header: $localize`:@@fees.ledger.balance:Balance`, valueFn: (e) => this.money(e.runningBalance), sortable: true, align: 'right' },
   ];
+
+  protected money(amount: number): string {
+    return formatFeeMoney(amount, this.ledger());
+  }
 
   constructor() {
     const studentId = this.route.snapshot.paramMap.get('studentId') ?? '';

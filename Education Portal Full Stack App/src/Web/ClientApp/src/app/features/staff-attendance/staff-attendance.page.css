@@ -33,3 +33,9 @@
 .staff-attendance__day {
   font-weight: 600;
 }
+
+.staff-attendance__totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}

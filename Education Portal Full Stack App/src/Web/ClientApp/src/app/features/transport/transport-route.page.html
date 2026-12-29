@@ -10,7 +10,7 @@
       @if (vehicle(); as bus) {
         <section class="transport-route__section" aria-labelledby="transport-route-vehicle">
           <h3 id="transport-route-vehicle" i18n="@@transport.route.vehicleHeading">Vehicle</h3>
-          <p class="transport-route__muted">
+          <p class="transport-route__muted transport-route__summary">
             <strong>{{ bus.plateNumber }}</strong>
             <span>{{ driverStatusText(bus.driverStatus) }}</span>
             <span>{{ conductorStatusText(bus.conductorStatus) }}</span>
