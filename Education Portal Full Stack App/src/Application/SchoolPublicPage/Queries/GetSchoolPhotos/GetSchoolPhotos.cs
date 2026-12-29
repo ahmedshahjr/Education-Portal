@@ -2,7 +2,6 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.SchoolPublicPage.Common;
-using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.SchoolPublicPage.Queries.GetSchoolPhotos;
@@ -10,7 +9,7 @@ namespace EducationPortal.Application.SchoolPublicPage.Queries.GetSchoolPhotos;
 /// <summary>
 /// Lists a school's gallery photos in their order, without the image bytes (fetched one at a time). Needs the School module.
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
+[Authorize(Module = ModuleCode.School, Right = AccessRight.View)]
 public record GetSchoolPhotosQuery
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

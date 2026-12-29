@@ -148,7 +148,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       group('school-settings', $localize`:@@nav.group.schoolSettings:School settings`, 'settings-2', [
         { id: 'school-details', label: $localize`:@@nav.schoolDetails:School details`, icon: 'building-2', route: '/settings/school-details', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
         { id: 'branding', label: $localize`:@@nav.branding:Branding`, icon: 'palette', route: '/settings/branding', access: 'administrator' },
-        { id: 'school-page', label: $localize`:@@nav.schoolPage:School page`, icon: 'panel-top', route: '/school-page', access: 'school-administrator', module: MODULE_CODES.school },
+        { id: 'school-page', label: $localize`:@@nav.schoolPage:School page`, icon: 'panel-top', route: '/school-page', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
         { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'map-pinned', route: '/campuses', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
         { id: 'campus-codes', label: $localize`:@@nav.campusCodes:Campus codes`, icon: 'qr-code', route: '/settings/campus-codes', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
       ]),
