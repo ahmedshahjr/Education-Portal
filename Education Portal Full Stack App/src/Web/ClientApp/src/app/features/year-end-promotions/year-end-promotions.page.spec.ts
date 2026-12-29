@@ -30,11 +30,25 @@ const setup = () => {
   return { fixture, http: TestBed.inject(HttpTestingController) };
 };
 
+/** Opens the screen and answers its first read with these classes. */
+const start = (...classes: object[]) => {
+  const { fixture, http } = setup();
+  fixture.detectChanges();
+  http.expectOne(r => r.url === '/api/ClassOfferings').flush(json(classes));
+  return { fixture, http };
+};
+
+/** Waits until the screen shows the text. */
+const shows = (fixture: ReturnType<typeof setup>['fixture'], text: string) =>
+  vi.waitFor(async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(text);
+  });
+
 describe('YearEndPromotionsPage', () => {
   it('lists the active students of the chosen class and sends the chosen decisions', async () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), offering('b', '2027-28')]));
+    const { fixture, http } = start(offering('a', '2026-27'), offering('b', '2027-28'));
 
     fixture.componentInstance['chooseSource']('a');
     http
@@ -46,11 +60,7 @@ describe('YearEndPromotionsPage', () => {
     fixture.componentInstance['promoteToId'].set('b');
     fixture.detectChanges();
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain('Ali Khan');
-    });
+    await shows(fixture, 'Ali Khan');
     expect(fixture.nativeElement.textContent).not.toContain('Sara Ahmed');
     expect(fixture.componentInstance['canSubmit']()).toBe(true);
 
@@ -63,17 +73,11 @@ describe('YearEndPromotionsPage', () => {
       await fixture.whenStable();
       http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).flush(json([]));
     });
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain('Promoted 1, repeated 0, graduated 0, skipped 0.');
-    });
+    await shows(fixture, 'Promoted 1, repeated 0, graduated 0, skipped 0.');
   });
 
   it('will not submit a next-year class in the same academic year', async () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), offering('b', '2026-27')]));
+    const { fixture, http } = start(offering('a', '2026-27'), offering('b', '2026-27'));
 
     fixture.componentInstance['chooseSource']('a');
     http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).flush(json([{ studentId: 's1', firstName: 'Ali', lastName: 'Khan', status: 'Active' }]));
@@ -90,9 +94,7 @@ describe('YearEndPromotionsPage', () => {
   });
 
   it('shows the roll, the current and target classes, the seats in the target class, and filters the source by year', async () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), { ...offering('b', '2027-28'), seatsAvailable: 25 }]));
+    const { fixture, http } = start(offering('a', '2026-27'), { ...offering('b', '2027-28'), seatsAvailable: 25 });
 
     fixture.componentInstance['yearFilter'].set('2026-27');
     fixture.componentInstance['chooseSource']('a');
@@ -112,9 +114,7 @@ describe('YearEndPromotionsPage', () => {
   });
 
   it('shows each student\'s final result and status, and sends the choice to read only the source year', async () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), offering('b', '2027-28'), offering('c', '2027-28')]));
+    const { fixture, http } = start(offering('a', '2026-27'), offering('b', '2027-28'), offering('c', '2027-28'));
 
     fixture.componentInstance['chooseSource']('a');
     http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).flush(json([
@@ -153,17 +153,11 @@ describe('YearEndPromotionsPage', () => {
       await fixture.whenStable();
       http.match(r => r.method === 'GET' && r.url.startsWith('/api/Enrolments')).forEach(r => r.flush(json([])));
     });
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain('Promoted 2, repeated 0, graduated 0, skipped 0.');
-    });
+    await shows(fixture, 'Promoted 2, repeated 0, graduated 0, skipped 0.');
   });
 
   it('lists only the students of the chosen section and sends the next-year section', async () => {
-    const { fixture, http } = setup();
-    fixture.detectChanges();
-    http.expectOne(r => r.url === '/api/ClassOfferings').flush(json([offering('a', '2026-27'), offering('b', '2027-28')]));
+    const { fixture, http } = start(offering('a', '2026-27'), offering('b', '2027-28'));
 
     fixture.componentInstance['chooseSource']('a');
     http.expectOne('/api/Sections/by-class/a').flush(json([{ id: 'a-east', name: 'East', studentIds: ['s2'] }]));
