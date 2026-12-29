@@ -304,7 +304,10 @@ public static class TestApp
         context.Subscriptions.Add(subscription);
         await context.SaveChangesAsync();
 
+        // Each host has its own cache. The requests under test are answered by the application's host, not by the setup one.
         scope.ServiceProvider.GetRequiredService<IModuleEntitlementStore>().Invalidate(schoolId);
+        using var applicationScope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        applicationScope.ServiceProvider.GetRequiredService<IModuleEntitlementStore>().Invalidate(schoolId);
 
         return subscription;
     }

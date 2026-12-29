@@ -47,41 +47,6 @@ public class GetEmployeeLoansQueryHandler
             .OrderByDescending(l => l.Id)
             .ToListAsync(cancellationToken);
 
-        var installmentIds = loans.SelectMany(l => l.Installments).Select(i => i.Id).ToList();
-        var recoveredIn = await _context.PayrollLoanRecoveries
-            .AsNoTracking()
-            .Where(r => installmentIds.Contains(r.EmployeeLoanInstallmentId))
-            .Join(_context.PayrollRuns.AsNoTracking(), r => r.PayrollRunId, run => run.Id, (r, run) => new { r.EmployeeLoanInstallmentId, run.BillingMonth })
-            .ToDictionaryAsync(r => r.EmployeeLoanInstallmentId, r => r.BillingMonth, cancellationToken);
-
-        var staffIds = loans.Select(l => l.UserDetailsId).Distinct().ToList();
-        var staff = await _context.UserDetails
-            .AsNoTracking()
-            .Where(u => staffIds.Contains(u.Id))
-            .Select(u => new { u.Id, u.PublicId, u.FirstName, u.LastName })
-            .ToDictionaryAsync(u => u.Id, cancellationToken);
-
-        return loans.Select(loan =>
-        {
-            var person = staff.GetValueOrDefault(loan.UserDetailsId);
-            var schedule = loan.Installments
-                .OrderBy(i => i.Number)
-                .Select(i => new EmployeeLoanInstallmentDto(i.Number, i.DueMonth, i.Amount, i.IsRecovered, recoveredIn.TryGetValue(i.Id, out var month) ? month : null))
-                .ToList();
-            return new EmployeeLoanDto(
-                loan.PublicId,
-                loan.LoanNumber,
-                person?.PublicId ?? Guid.Empty,
-                person is null ? string.Empty : $"{person.FirstName} {person.LastName}",
-                request.CampusId,
-                loan.Principal,
-                loan.InstallmentCount,
-                loan.StartRecoveryMonth,
-                loan.Reason,
-                loan.Status,
-                // A loan waiting for a decision has no schedule yet: all of it is still to be repaid if it is approved.
-                loan.Status == EmployeeLoanStatus.Pending ? loan.Principal : schedule.Where(i => !i.IsRecovered).Sum(i => i.Amount),
-                schedule);
-        }).ToList();
+        return await EmployeeLoanRows.BuildAsync(_context, loans, cancellationToken);
     }
 }

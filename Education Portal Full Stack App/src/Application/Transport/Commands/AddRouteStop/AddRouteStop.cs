@@ -22,6 +22,9 @@ public record AddRouteStopCommand
 
     public TimeOnly PickupTime { get; init; }
 
+    /// <summary>When the bus returns students to this stop. Optional.</summary>
+    public TimeOnly? DropOffTime { get; init; }
+
     public int Sequence { get; init; }
 
     /// <summary>The monthly fee for a seat at this stop. Zero (the default) means no transport charge.</summary>
@@ -64,7 +67,7 @@ public class AddRouteStopCommandHandler
             throw TransportRules.Invalid("Sequence", ValidationMessages.TransportStopOrderTaken);
         }
 
-        var stop = RouteStop.Create(schoolId, route.CampusId, route.Id, request.Name, request.PickupTime, request.Sequence, request.MonthlyFee);
+        var stop = RouteStop.Create(schoolId, route.CampusId, route.Id, request.Name, request.PickupTime, request.Sequence, request.MonthlyFee, request.DropOffTime);
         _context.RouteStops.Add(stop);
         await _context.SaveChangesAsync(cancellationToken);
 

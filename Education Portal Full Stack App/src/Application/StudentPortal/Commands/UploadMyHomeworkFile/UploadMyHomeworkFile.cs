@@ -49,6 +49,7 @@ public class UploadMyHomeworkFileCommandHandler
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
     private readonly ICurrentTenant _tenant;
+    private readonly TimeProvider _time;
 
     public UploadMyHomeworkFileCommandHandler(
         IApplicationDbContext context,
@@ -56,7 +57,8 @@ public class UploadMyHomeworkFileCommandHandler
         IHomeworkFileScanner scanner,
         IIdentityService identityService,
         IUser user,
-        ICurrentTenant tenant)
+        ICurrentTenant tenant,
+        TimeProvider time)
     {
         _campusAccess = campusAccess;
         _context = context;
@@ -64,6 +66,7 @@ public class UploadMyHomeworkFileCommandHandler
         _identityService = identityService;
         _user = user;
         _tenant = tenant;
+        _time = time;
     }
 
     public async Task Handle(UploadMyHomeworkFileCommand request, CancellationToken cancellationToken)
@@ -79,6 +82,10 @@ public class UploadMyHomeworkFileCommandHandler
             throw new ForbiddenAccessException();
         }
         await _campusAccess.EnsureCampusAsync(assignment.CampusId, ModuleCode.Lms, AccessRight.View, cancellationToken);
+        if (assignment.IsPastDue(_time.GetUtcNow()))
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.AssignmentId), ValidationMessages.HomeworkPastDue)]);
+        }
 
         if (assignment.SubmissionMode != AssignmentSubmissionMode.DigitalUpload)
         {

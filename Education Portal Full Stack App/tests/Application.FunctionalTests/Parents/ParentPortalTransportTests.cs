@@ -27,7 +27,7 @@ public class ParentPortalTransportTests : TestBase
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
         var seat = (await SeatsAsync(setUp.AliId)).Single();
-        seat.ShouldBe(new MyChildTransportDto("North line", "Model Town", new TimeOnly(7, 30), null));
+        seat.ShouldBe(new MyChildTransportDto("North line", "Model Town", new TimeOnly(7, 30), null, null));
         await Should.ThrowAsync<ForbiddenAccessException>(() => SeatsAsync(setUp.ZaraId));
     }
 

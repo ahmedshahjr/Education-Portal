@@ -46,15 +46,56 @@
         <mat-label i18n="@@staffAttendance.form.remarks">Remarks</mat-label>
         <input matInput formControlName="remarks" />
       </mat-form-field>
+      @if (correctForm.hasError('reasonNeeded')) {
+        <p class="staff-attendance__error" role="alert" i18n="@@staffAttendance.correct.reason">Write in the remarks why the recorded mark is changed.</p>
+      }
       <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staffAttendance.correct.save">Save correction</button>
       <button mat-button type="button" (click)="cancelCorrection()" i18n="@@staffAttendance.correct.cancel">Cancel</button>
     </form>
   </mat-card>
 }
 
+@if (canRecord() && roster().length > 0) {
+  <mat-card>
+    <h2 i18n="@@staffAttendance.roster.title">Not marked yet</h2>
+    <p i18n="@@staffAttendance.roster.hint">Change the exceptions, then save the register.</p>
+    <div class="mm-table-scroll">
+      <table mat-table [dataSource]="roster()" class="mm-mat-table staff-attendance__roster">
+        <ng-container matColumnDef="staff">
+          <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.staff">Staff member</th>
+          <td mat-cell *matCellDef="let person">{{ person.staffName }}</td>
+        </ng-container>
+        <ng-container matColumnDef="code">
+          <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.code">Employee code</th>
+          <td mat-cell *matCellDef="let person">{{ person.employeeCode }}</td>
+        </ng-container>
+        <ng-container matColumnDef="shift">
+          <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.shift">Shift</th>
+          <td mat-cell *matCellDef="let person">{{ shiftLabel(person.shift) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.status">Status</th>
+          <td mat-cell *matCellDef="let person">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-select [value]="rosterStatus()[person.staffId]" (selectionChange)="setRosterStatus(person.staffId, $event.value)" [aria-label]="person.staffName">
+                @for (s of statuses; track s) {
+                  <mat-option [value]="s">{{ statusLabel(s) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="['staff', 'code', 'shift', 'status']"></tr>
+        <tr mat-row *matRowDef="let person; columns: ['staff', 'code', 'shift', 'status']"></tr>
+      </table>
+    </div>
+    <button mat-flat-button type="button" [disabled]="busy()" (click)="saveRegister()" i18n="@@staffAttendance.roster.save">Save register</button>
+  </mat-card>
+}
+
 @if (canRecord()) {
   <mat-card>
-    <form class="staff-attendance__form" [formGroup]="form" (ngSubmit)="record()">
+    <form class="staff-attendance__form" [formGroup]="form" #recordForm="ngForm" (ngSubmit)="record(recordForm)">
       <mat-form-field>
         <mat-label i18n="@@staffAttendance.form.staff">Staff member</mat-label>
         <mat-select formControlName="staffId">
@@ -83,7 +124,7 @@
   <h2 i18n="@@staffAttendance.shift.title">Shift hours</h2>
   <p class="staff-attendance__totals">
     @for (hours of shiftHours(); track hours.shift) {
-      <span>{{ shiftLabel(hours.shift) }}: {{ hours.startTime.slice(0, 5) }} to {{ hours.endTime.slice(0, 5) }}</span>
+      <span i18n="@@staffAttendance.shift.range">{{ shiftLabel(hours.shift) }}: <bdi>{{ hours.startTime.slice(0, 5) }}</bdi> to <bdi>{{ hours.endTime.slice(0, 5) }}</bdi></span>
     } @empty {
       <span i18n="@@staffAttendance.shift.empty">The school has not set the hours of this campus yet.</span>
     }
@@ -177,7 +218,13 @@
       </ng-container>
       <ng-container matColumnDef="staff">
         <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.staff">Staff member</th>
-        <td mat-cell *matCellDef="let row">{{ row.staffName }}</td>
+        <td mat-cell *matCellDef="let row">
+          @if (row.staffName) {
+            {{ row.staffName }}
+          } @else {
+            <span i18n="@@staffAttendance.staff.removed">Staff record removed</span>
+          }
+        </td>
       </ng-container>
       <ng-container matColumnDef="code">
         <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.code">Employee code</th>
@@ -218,9 +265,11 @@
       <ng-container matColumnDef="month">
         <th mat-header-cell *matHeaderCellDef i18n="@@staffAttendance.col.month">Month</th>
         <td mat-cell *matCellDef="let row">
-            <button mat-button type="button" (click)="viewMonth(row)" i18n="@@staffAttendance.action.viewMonth">View month</button>
-            @if (canCorrect()) {
-              <button mat-button type="button" (click)="startCorrection(row)" i18n="@@staffAttendance.action.correct">Correct</button>
+            @if (row.staffName) {
+              <button mat-button type="button" (click)="viewMonth(row)" i18n="@@staffAttendance.action.viewMonth">View month</button>
+              @if (canCorrect()) {
+                <button mat-button type="button" (click)="startCorrection(row)" i18n="@@staffAttendance.action.correct">Correct</button>
+              }
             }
           </td>
       </ng-container>

@@ -98,6 +98,11 @@ public class ApprovePayrollRunCommandHandler
             {
                 installment.MarkRecovered();
             }
+
+            foreach (var loan in loans)
+            {
+                loan.SettleIfRecovered();
+            }
         }
 
         // The ledger entry is queued in the same save as the approval (EDP-59); the ledger job posts it later.

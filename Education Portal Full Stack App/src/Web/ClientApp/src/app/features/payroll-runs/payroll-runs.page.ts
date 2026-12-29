@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT } from '@angular/common';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -216,7 +216,7 @@ export class PayrollRunsPage {
     this.openRun.set(null);
   }
 
-  protected prepare(): void {
+  protected prepare(form: FormGroupDirective): void {
     if (this.prepareForm.invalid || this.busy()) {
       this.prepareForm.markAllAsTouched();
       return;
@@ -229,8 +229,8 @@ export class PayrollRunsPage {
       .subscribe({
         next: () => {
           this.busy.set(false);
-          // reset (not patchValue) clears the touched state, so the month is not shown as missing after success
-          this.prepareForm.reset({ campusId: value.campusId, billingMonth: null });
+          // resetForm also clears the submitted state, so the empty month is not shown as missing after success
+          form.resetForm({ campusId: value.campusId, billingMonth: null });
           this.toast.success($localize`:@@payrollRuns.prepared:The payroll run is prepared. A second person must approve it.`);
           this.selectCampus(value.campusId);
         },

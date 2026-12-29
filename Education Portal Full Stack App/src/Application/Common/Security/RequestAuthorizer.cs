@@ -8,7 +8,7 @@ namespace EducationPortal.Application.Common.Security;
 
 /// <summary>
 /// The authorisation rules, read from the request type's <see cref="AuthorizeAttribute"/>s, in this order: signed in,
-/// one-time password, master tenant, modules, roles, role rights, policies. The first failed check throws.
+/// one-time password, master tenant, modules, roles, role rights, portal persona, policies. The first failed check throws.
 /// </summary>
 public sealed class RequestAuthorizer : IRequestAuthorizer
 {
@@ -18,6 +18,7 @@ public sealed class RequestAuthorizer : IRequestAuthorizer
     private readonly IModuleAccess _moduleAccess;
     private readonly IRoleRights _roleRights;
     private readonly IFamilyAccountRule _familyAccounts;
+    private readonly IPortalPersonaRule _portalPersona;
 
     public RequestAuthorizer(
         IUser user,
@@ -25,9 +26,11 @@ public sealed class RequestAuthorizer : IRequestAuthorizer
         ICurrentTenant tenant,
         IModuleAccess moduleAccess,
         IRoleRights roleRights,
-        IFamilyAccountRule familyAccounts)
+        IFamilyAccountRule familyAccounts,
+        IPortalPersonaRule portalPersona)
     {
         _familyAccounts = familyAccounts;
+        _portalPersona = portalPersona;
         _user = user;
         _identityService = identityService;
         _tenant = tenant;
@@ -137,6 +140,9 @@ public sealed class RequestAuthorizer : IRequestAuthorizer
 
             await _familyAccounts.EnsureMayRunAsync(requestType, cancellationToken);
         }
+
+        // The personal portals (EDP-18) are for their own kind of person, whatever rights the account holds.
+        await _portalPersona.EnsureMayOpenAsync(requestType, cancellationToken);
 
         // Policy-based authorization
         var authorizeAttributesWithPolicies = authorizeAttributes.Where(a => !string.IsNullOrWhiteSpace(a.Policy));

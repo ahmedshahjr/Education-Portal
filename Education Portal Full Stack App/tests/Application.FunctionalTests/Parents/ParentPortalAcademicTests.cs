@@ -31,7 +31,7 @@ namespace EducationPortal.Application.FunctionalTests.Parents;
 /// </summary>
 public class ParentPortalAcademicTests : TestBase
 {
-    private static readonly DateTimeOffset Published = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Published = new(DateTime.UtcNow.Date, TimeSpan.Zero);
 
     [Test]
     public async Task ShouldShowTheParentTheHomeworkOfTheLinkedChildsClassOnly()
@@ -55,6 +55,7 @@ public class ParentPortalAcademicTests : TestBase
         var childAccountId = await StudentPortalFixtures.CreateStudentAccountAsync(setUp.School.Id, "parent-verdict.localhost", "ali", setUp.AliId);
         TestApp.RunAsExistingUser(setUp.School.Id, childAccountId, [Roles.Administrator]);
         await TestApp.SendAsync(new SubmitMyHomeworkCommand { AssignmentId = assignmentId });
+        await StudentPortalFixtures.MoveDueDateToYesterdayAsync(assignmentId);
 
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.ParentAccountId, [Roles.Administrator]);
         var homework = await TestApp.SendAsync<IReadOnlyList<ChildHomeworkDto>>(new GetMyChildHomeworkQuery { StudentId = setUp.AliId });

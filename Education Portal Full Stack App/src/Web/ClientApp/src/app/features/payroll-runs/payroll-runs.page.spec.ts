@@ -277,4 +277,16 @@ describe('PayrollRunsPage (integration)', () => {
     expect(element.textContent).toContain('Not posted yet');
     expect(Array.from(element.querySelectorAll('a')).some((a) => a.textContent?.trim() === 'GL posting voucher')).toBe(false);
   });
+
+  it('does not show the month as missing after a run is prepared', async () => {
+    const { fixture, element, http } = await render(['View', 'Create']);
+    fixture.componentInstance['prepareForm'].patchValue({ billingMonth: new Date(2027, 1, 1) });
+
+    buttonWithText(element, 'Prepare run')!.click();
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/PayrollRuns').flush(json(RUN));
+    await settle(fixture);
+
+    expect(element.textContent).not.toContain('Choose the billing month.');
+    expect(element.querySelector('form.mm-payroll__form .mat-form-field-invalid')).toBeNull();
+  });
 });

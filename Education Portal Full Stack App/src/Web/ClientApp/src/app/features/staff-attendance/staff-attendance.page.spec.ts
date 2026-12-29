@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormGroupDirective } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
@@ -44,7 +46,12 @@ async function expectRequest(http: HttpTestingController, match: Parameters<Http
   return request!;
 }
 
-async function render(grants: string[], marks: unknown[] = [mark]) {
+/** Answers the request for the staff still to be marked, which the page sends to a user with the Create right. */
+function flushRoster(http: HttpTestingController, people: unknown[] = []): void {
+  http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/roster').forEach((request) => request.flush(json(people)));
+}
+
+async function render(grants: string[], marks: unknown[] = [mark], people: unknown[] = []) {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
   });
@@ -57,8 +64,16 @@ async function render(grants: string[], marks: unknown[] = [mark]) {
   (await expectRequest(http, (r) => r.url.startsWith('/api/UserDetails'))).flush(json([{ id: STAFF, firstName: 'Ali', lastName: 'Khan' }]));
   (await expectRequest(http, (r) => r.url.split('?')[0] === '/api/StaffAttendance')).flush(json(marks));
   http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
+  flushRoster(http, people);
   await settle(fixture, 'Ali Khan');
   return { fixture, http };
+}
+
+function recordForm(fixture: ComponentFixture<StaffAttendancePage>): FormGroupDirective {
+  return fixture.debugElement
+    .queryAll(By.directive(FormGroupDirective))
+    .map((element) => element.injector.get(FormGroupDirective))
+    .find((directive) => directive.form === fixture.componentInstance['form'])!;
 }
 
 describe('StaffAttendancePage (integration)', () => {
@@ -118,10 +133,55 @@ describe('StaffAttendancePage (integration)', () => {
     http.verify();
   });
 
+  it('says a staff record was removed instead of showing a blank row, and offers no action on it', async () => {
+    const removed = { ...mark, id: 'mark-9', staffId: '00000000-0000-0000-0000-000000000000', staffName: '' };
+    const { fixture } = await render(['View', 'Edit'], [mark, removed]);
+
+    const row = Array.from<HTMLTableRowElement>(fixture.nativeElement.querySelectorAll('tbody tr')).find((r) => r.textContent?.includes('Staff record removed'));
+    expect(row).toBeDefined();
+    expect(row!.querySelectorAll('button').length).toBe(0);
+  });
+
+  it('asks for remarks before changing a recorded status', async () => {
+    const { fixture, http } = await render(['View', 'Edit']);
+    const button = (label: string) =>
+      [...fixture.nativeElement.querySelectorAll('button')].find((b) => (b as HTMLButtonElement).textContent?.trim() === label) as HTMLButtonElement;
+    button('Correct').click();
+    fixture.componentInstance['correctForm'].setValue({ status: 'Present' as never, remarks: ' ' });
+    fixture.detectChanges();
+    button('Save correction').click();
+
+    await settle(fixture, 'Write in the remarks why the recorded mark is changed.');
+    http.expectNone({ method: 'POST', url: '/api/StaffAttendance' });
+    http.verify();
+  });
+
+  it('lists the staff not marked yet and saves the whole register in one request', async () => {
+    const people = [
+      { staffId: 'staff-2', staffName: 'Sara Khan', employeeCode: 'EMP-2', shift: 'Morning', onLeave: false },
+      { staffId: 'staff-3', staffName: 'Omar Aziz', employeeCode: 'EMP-3', shift: null, onLeave: true },
+    ];
+    const { fixture, http } = await render(['View', 'Create'], [mark], people);
+    await settle(fixture, 'Omar Aziz');
+    fixture.componentInstance['setRosterStatus']('staff-2', 'Absent' as never);
+
+    fixture.componentInstance['saveRegister']();
+
+    const post = http.expectOne({ method: 'POST', url: '/api/StaffAttendance/register' });
+    expect(JSON.parse(post.request.body as string).entries).toEqual([
+      { staffId: 'staff-2', status: 'Absent' },
+      { staffId: 'staff-3', status: 'OnLeave' },
+    ]);
+    post.flush(null);
+    (await expectRequest(http, (r) => r.url.split('?')[0] === '/api/StaffAttendance')).flush(json([mark]));
+    http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
+    flushRoster(http);
+  });
+
   it('does not send a record while no staff member is chosen', async () => {
     const { fixture, http } = await render(['View', 'Create']);
 
-    fixture.componentInstance['record']();
+    fixture.componentInstance['record'](recordForm(fixture));
 
     http.expectNone({ method: 'POST', url: '/api/StaffAttendance' });
     http.verify();
@@ -131,12 +191,13 @@ describe('StaffAttendancePage (integration)', () => {
     const { fixture, http } = await render(['View', 'Create']);
     fixture.componentInstance['form'].setValue({ staffId: STAFF, status: 'Present' as never, remarks: '' });
 
-    fixture.componentInstance['record']();
+    fixture.componentInstance['record'](recordForm(fixture));
 
     const create = http.expectOne({ method: 'POST', url: '/api/StaffAttendance' });
     expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, status: 'Present' });
     create.flush(json('mark-2'));
     (await expectRequest(http, (r) => r.url.split('?')[0] === '/api/StaffAttendance')).flush(json([mark]));
+    flushRoster(http);
     http.match((r) => r.url.split('?')[0] === '/api/StaffAttendance/shift-hours').forEach((request) => request.flush(json([])));
     await settle(fixture, 'Ali Khan');
     http.verify();

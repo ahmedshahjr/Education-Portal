@@ -1105,6 +1105,9 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>يقبل الواجب ثلاثة ملفات كحد أقصى. احذف ملفًا قبل رفع آخر.</value>
   </data>
+  <data name="HomeworkPastDue" xml:space="preserve">
+    <value>انقضى الموعد النهائي، لذا لم يعد من الممكن تسليم هذا الواجب.</value>
+  </data>
   <data name="IdentityOverrideReasonRequired" xml:space="preserve">
     <value>أدخل سبب تغيير رقم هوية موثّق.</value>
   </data>
@@ -1320,6 +1323,12 @@
   </data>
   <data name="StudentImportSectionNotFound" xml:space="preserve">
     <value>لا توجد شعبة بهذا الاسم لهذا الصف في الفرع.</value>
+  </data>
+  <data name="AttendanceCorrectionNeedsRemarks" xml:space="preserve">
+    <value>اكتب في الملاحظات سبب تغيير الحضور المسجل.</value>
+  </data>
+  <data name="AttendanceOtherCampus" xml:space="preserve">
+    <value>لدى هذا الموظف حضور مسجل في حرم آخر لهذا اليوم. صححه في ذلك الحرم.</value>
   </data>
   <data name="StudentImportArrearsInvalid" xml:space="preserve">
     <value>أدخل المبلغ رقماً، مثل 1500 أو 1500.50، دون منازل عشرية أكثر مما تقبله العملة.</value>

@@ -19,7 +19,7 @@ public class SetupWebApiFactory(string ownerConnectionString) : WebApplicationFa
         builder
             .UseEnvironment("Production")
             .UseSetting("ConnectionStrings:EducationPortalDb", ownerConnectionString)
-            .UseSetting("SubscriptionLifecycle:Enabled", "false");
+            .DisableScheduledJobs();
 
         builder.ConfigureTestServices(services =>
         {

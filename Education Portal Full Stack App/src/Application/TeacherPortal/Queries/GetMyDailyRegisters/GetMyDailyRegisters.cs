@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Timetable.Common;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.TeacherPortal.Queries.GetMyDailyRegisters;
@@ -16,7 +17,7 @@ public sealed record MyDailyRegisterDto(Guid SectionId, string SectionName, Date
 [Authorize(Module = ModuleCode.Attendance, Right = AccessRight.View)]
 public record GetMyDailyRegistersQuery
 {
-    /// <summary>The day asked for; the server uses today (UTC) when it is not given.</summary>
+    /// <summary>The day asked for; the server uses today in the school's time zone when it is not given.</summary>
     public DateOnly? Date { get; init; }
 }
 
@@ -27,9 +28,11 @@ public class GetMyDailyRegistersQueryHandler
     private readonly IIdentityService _identity;
     private readonly IUser _user;
     private readonly TimeProvider _time;
+    private readonly ICurrentTenant _tenant;
 
-    public GetMyDailyRegistersQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identity, IUser user, TimeProvider time)
+    public GetMyDailyRegistersQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, IIdentityService identity, IUser user, TimeProvider time, ICurrentTenant tenant)
     {
+        _tenant = tenant;
         _context = context;
         _campusAccess = campusAccess;
         _identity = identity;
@@ -44,7 +47,7 @@ public class GetMyDailyRegistersQueryHandler
             return [];
         }
 
-        var date = request.Date ?? DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
+        var date = request.Date ?? await SubstituteAccess.TodayAsync(_context, _time, _tenant.SchoolId, cancellationToken);
         var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Attendance, AccessRight.View, cancellationToken))?.ToList();
 
         return await (

@@ -16,7 +16,7 @@ public class RouteStop : BaseAuditableEntity, ITenantOwned
         // For EF Core.
     }
 
-    private RouteStop(int schoolId, int campusId, int routeId, string name, TimeOnly pickupTime, int sequence, decimal monthlyFee)
+    private RouteStop(int schoolId, int campusId, int routeId, string name, TimeOnly pickupTime, int sequence, decimal monthlyFee, TimeOnly? dropOffTime)
     {
         SchoolId = schoolId;
         CampusId = campusId;
@@ -25,9 +25,10 @@ public class RouteStop : BaseAuditableEntity, ITenantOwned
         PickupTime = pickupTime;
         Sequence = sequence;
         MonthlyFee = monthlyFee;
+        DropOffTime = dropOffTime;
     }
 
-    public static RouteStop Create(int schoolId, int campusId, int routeId, string name, TimeOnly pickupTime, int sequence, decimal monthlyFee = 0m)
+    public static RouteStop Create(int schoolId, int campusId, int routeId, string name, TimeOnly pickupTime, int sequence, decimal monthlyFee = 0m, TimeOnly? dropOffTime = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -45,7 +46,7 @@ public class RouteStop : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfNegative(monthlyFee, nameof(monthlyFee));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(monthlyFee, MaxMonthlyFee, nameof(monthlyFee));
 
-        return new RouteStop(schoolId, campusId, routeId, trimmedName, pickupTime, sequence, monthlyFee);
+        return new RouteStop(schoolId, campusId, routeId, trimmedName, pickupTime, sequence, monthlyFee, dropOffTime);
     }
 
     public int SchoolId { get; private set; }
@@ -57,6 +58,9 @@ public class RouteStop : BaseAuditableEntity, ITenantOwned
     public string Name { get; private set; } = string.Empty;
 
     public TimeOnly PickupTime { get; private set; }
+
+    /// <summary>When the bus returns students to this stop; null when the school has not set it.</summary>
+    public TimeOnly? DropOffTime { get; private set; }
 
     public int Sequence { get; private set; }
 

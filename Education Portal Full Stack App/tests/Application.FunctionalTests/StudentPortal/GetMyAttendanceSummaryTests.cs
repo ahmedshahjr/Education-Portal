@@ -62,7 +62,7 @@ public class GetMyAttendanceSummaryTests : TestBase
     }
 
     [Test]
-    public async Task ShouldReturnNothingForAnAccountThatIsNotAStudent()
+    public async Task ShouldRefuseAnAccountThatIsNotAStudent()
     {
         var setUp = await SetUpAsync("Attendance Not Student", "attendance-not-student.localhost");
         await TestApp.SendAsync(new SaveDailyRegisterCommand
@@ -77,7 +77,7 @@ public class GetMyAttendanceSummaryTests : TestBase
         });
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
 
-        (await TestApp.SendAsync<IReadOnlyList<MySectionAttendanceDto>>(new GetMyAttendanceSummaryQuery())).ShouldBeEmpty();
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<MySectionAttendanceDto>>(new GetMyAttendanceSummaryQuery()));
     }
 
     [Test]
@@ -110,16 +110,14 @@ public class GetMyAttendanceSummaryTests : TestBase
     }
 
     [Test]
-    public async Task ShouldReturnAnEmptyMonthForAnAccountThatIsNotAStudent()
+    public async Task ShouldRefuseTheMonthForAnAccountThatIsNotAStudent()
     {
         var setUp = await SetUpAsync("Attendance Month Not Student", "attendance-month-not-student.localhost");
         await SaveAsync(setUp, new DateOnly(2026, 11, 5), (setUp.Ali, AttendanceStatus.Present), (setUp.Sara, AttendanceStatus.Present));
         TestApp.RunAsExistingUser(setUp.School.Id, setUp.SubmitterId, [Roles.Administrator]);
 
-        var month = await TestApp.SendAsync<MyAttendanceMonthDto>(new GetMyAttendanceMonthQuery { Year = 2026, Month = 11 });
-
-        month.Days.ShouldBeEmpty();
-        month.Counts.Percentage.ShouldBeNull();
+        await Should.ThrowAsync<ForbiddenAccessException>(() =>
+            TestApp.SendAsync<MyAttendanceMonthDto>(new GetMyAttendanceMonthQuery { Year = 2026, Month = 11 }));
     }
 
     [Test]

@@ -189,6 +189,9 @@
                         <li class="mm-my-children__row">
                           <span>{{ seat.routeName }}</span>
                           <span class="mm-my-children__meta" i18n="@@myChildren.transportStop">Stop {{ seat.stopName }}, pickup at {{ clock(seat.pickupTime) }}</span>
+                          @if (seat.dropOffTime) {
+                            <span class="mm-my-children__meta" i18n="@@myChildren.transportDropOff">Drop-off at {{ clock(seat.dropOffTime) }}</span>
+                          }
                           @if (seat.plateNumber) {
                             <span class="mm-my-children__meta" i18n="@@myChildren.transportVehicle">Vehicle {{ seat.plateNumber }}</span>
                           }

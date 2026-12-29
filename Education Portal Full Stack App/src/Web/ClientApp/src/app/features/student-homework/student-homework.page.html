@@ -73,7 +73,7 @@
                       type="file"
                       class="student-homework__file-input"
                       [accept]="fileAccept"
-                      [disabled]="uploadingId() === item.id || filesOf(item.id).length >= maxFiles"
+                      [disabled]="uploadingId() === item.id || filesOf(item.id).length >= maxFiles || isPastDue(item)"
                       (change)="chooseFile(item, $event)"
                       i18n-aria-label="@@studentHomework.chooseFileLabel"
                       aria-label="Choose a file to upload for this homework"
@@ -98,7 +98,7 @@
                 <span [class]="statusClass(item.status)">{{ statusLabel(item.status) }}</span>
                 @if (item.submittedAt; as handedIn) {
                   <span i18n="@@studentHomework.handedIn">Handed in on {{ handedIn | localDate }}</span>
-                } @else {
+                } @else if (!isPastDue(item)) {
                   <button
                     mat-stroked-button
                     type="button"

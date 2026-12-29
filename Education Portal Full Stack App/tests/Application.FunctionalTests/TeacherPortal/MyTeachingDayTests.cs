@@ -103,6 +103,22 @@ public class MyTeachingDayTests : TestBase
         (await response.Content.ReadFromJsonAsync<List<SlotRead>>(Json))!.ShouldBeEmpty();
     }
 
+    [TestCase(UserType.Student)]
+    [TestCase(UserType.Parent)]
+    public async Task ShouldRefuseAFamilyAccount(UserType userType)
+    {
+        var school = await TestApp.AddSchoolAsync("Family Day School", "family-day.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Timetable]);
+        var campusId = await TestApp.MainCampusIdAsync(school.Id);
+        var person = UserDetails.Create(school.Id, "Hira", null, "Ahmed", userType, null);
+        await TestApp.AddAsync(person);
+        var session = await SignInAsTeacherAsync(school.Id, "family-day.localhost", person.Id, campusId, "family-day@family-day.local");
+
+        using var response = await session.GetAsync("/api/TeacherPortal/my-day");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
     /// <summary>An account with the Timetable view right, linked to the teacher person, signed in on the school's domain.</summary>
     private static async Task<HttpSession> SignInAsTeacherAsync(int schoolId, string domain, int? personId, int campusId, string email)
     {

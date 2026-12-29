@@ -75,7 +75,7 @@ describe('audience guard over the real signed-in routes (integration)', () => {
     });
   }
 
-  for (const url of ['/attendance', '/students', '/exam-terms/1', '/my-teaching-day', '/my-payslips', '/fees/invoices']) {
+  for (const url of ['/attendance', '/students', '/exam-terms/1', '/my-teaching-day', '/my-payslips', '/my-loans', '/fees/invoices']) {
     it(`refuses a student and a parent the staff screen ${url}`, async () => {
       const router = await signIn({ isStudent: true });
       expect(await visit(router, url)).toBe('/access-denied');

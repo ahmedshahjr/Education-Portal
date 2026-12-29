@@ -1,10 +1,12 @@
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
+using FluentValidation.Results;
 
 namespace EducationPortal.Application.StudentPortal.Commands.SubmitMyHomework;
 
@@ -25,7 +27,7 @@ public class SubmitMyHomeworkCommandValidator : AbstractValidator<SubmitMyHomewo
 
 /// <summary>
 /// Records the signed-in student's hand-in of an assignment. Only a student enrolled in the course's class may do it, on a campus
-/// they may view. Marking it again keeps the first time. Work is never graded here: that stays with the teacher.
+/// they may view. Marking it again keeps the first time. Nothing is taken after the due date. Work is never graded here: that stays with the teacher.
 /// </summary>
 public class SubmitMyHomeworkCommandHandler
 {
@@ -64,6 +66,11 @@ public class SubmitMyHomeworkCommandHandler
         {
             // A closed assignment takes no more hand-ins (EDP-61, close and archive).
             throw new ForbiddenAccessException();
+        }
+
+        if (assignment.IsPastDue(_time.GetUtcNow()))
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.AssignmentId), ValidationMessages.HomeworkPastDue)]);
         }
 
         var classOfferingId = await _context.Courses
