@@ -224,6 +224,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'payroll-runs/:id',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.View)],
+        loadComponent: () => import('./features/payroll-runs/payroll-run.page').then((m) => m.PayrollRunPage),
+      },
+      {
         // The list is open to the Staff View right (HR Manager); adding and changing a person stay administrator-only.
         path: 'people',
         canActivate: [moduleGuard(MODULE_CODES.staff), rightsGuard(MODULE_CODES.staff, AccessRight.View)],

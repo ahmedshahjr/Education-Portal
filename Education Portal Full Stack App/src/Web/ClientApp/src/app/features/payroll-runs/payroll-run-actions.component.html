@@ -1,0 +1,12 @@
+@if (canApprove()) {
+  <button mat-flat-button type="button" [disabled]="busy()" (click)="approve()" i18n="@@payrollRuns.approve">Approve run</button>
+}
+@if (canDisburse()) {
+  <button mat-flat-button type="button" [disabled]="busy()" (click)="disburse()" i18n="@@payrollRuns.disburse">Mark as disbursed</button>
+}
+@if (canExportBankFile()) {
+  <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadBankFile()" i18n="@@payrollRuns.bankFile">Download bank file</button>
+}
+@if (canDownloadPayslips()) {
+  <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadAllPayslips()" i18n="@@payrollRuns.payslipsZip">Download all payslips</button>
+}

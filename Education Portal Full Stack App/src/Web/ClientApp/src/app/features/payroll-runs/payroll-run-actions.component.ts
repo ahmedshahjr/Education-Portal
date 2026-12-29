@@ -1,0 +1,99 @@
+import { ChangeDetectionStrategy, Component, DOCUMENT, inject, input, output, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { RightsService } from '../../core/rights/rights.service';
+import { saveFile } from '../../shared/files/save-file';
+import { ToastService } from '../../shared/services/toast.service';
+import { AccessRight, ModuleCode, PayrollBankFileFormat, PayrollRunsClient, PayrollRunStatus, PayrollRunSummaryDto } from '../../web-api-client';
+import { dateKey } from '../academic-calendar/academic-calendar.logic';
+import { billingMonthOf, isLockedRun } from './payroll-runs.logic';
+
+/** What the signed-in user can do to one payroll run (EDP-59): approve, disburse and download its files. Used by the list and the run's page. */
+@Component({
+  selector: 'app-payroll-run-actions',
+  imports: [MatButtonModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './payroll-run-actions.component.html',
+  styleUrl: './payroll-run-actions.component.css',
+})
+export class PayrollRunActionsComponent {
+  private readonly runsClient = inject(PayrollRunsClient);
+  private readonly rights = inject(RightsService);
+  private readonly toast = inject(ToastService);
+  private readonly document = inject(DOCUMENT);
+
+  readonly run = input.required<Pick<PayrollRunSummaryDto, 'id' | 'campusId' | 'status' | 'canApprove' | 'billingMonth'>>();
+  /** The run was approved or disbursed: whoever shows it must read it again. */
+  readonly changed = output<void>();
+
+  protected readonly busy = signal(false);
+
+  protected canApprove(): boolean {
+    return this.run().canApprove && this.can(AccessRight.Approve);
+  }
+
+  /** The accountant marks an approved run as paid out (EDP-59). A disbursed run is never disbursed again. */
+  protected canDisburse(): boolean {
+    return this.run().status === PayrollRunStatus.Approved && this.can(AccessRight.Export);
+  }
+
+  protected canExportBankFile(): boolean {
+    return isLockedRun(this.run()) && this.can(AccessRight.Export);
+  }
+
+  protected canDownloadPayslips(): boolean {
+    return isLockedRun(this.run()) && this.can(AccessRight.View);
+  }
+
+  protected approve(): void {
+    this.busy.set(true);
+    this.runsClient.approve(this.run().id).subscribe({
+      next: () => this.finished($localize`:@@payrollRuns.approved:The payroll run is approved and is now final.`),
+      error: this.failed,
+    });
+  }
+
+  protected disburse(): void {
+    this.busy.set(true);
+    this.runsClient.disburse(this.run().id).subscribe({
+      next: () => this.finished($localize`:@@payrollRuns.disbursed:The payroll run is marked as disbursed.`),
+      error: this.failed,
+    });
+  }
+
+  protected downloadBankFile(): void {
+    this.busy.set(true);
+    this.runsClient.getBankFile(this.run().id, PayrollBankFileFormat.GlobalDefault).subscribe({
+      next: (file) => this.save(file.data, 'payroll-bank', 'csv'),
+      error: this.failed,
+    });
+  }
+
+  /** All payslips of the run as one ZIP (EDP-59). */
+  protected downloadAllPayslips(): void {
+    this.busy.set(true);
+    this.runsClient.getPayslips(this.run().id).subscribe({
+      next: (file) => this.save(file.data, 'payslips', 'zip'),
+      error: this.failed,
+    });
+  }
+
+  private can(right: AccessRight): boolean {
+    return this.rights.can(ModuleCode.HrPayroll, right, this.run().campusId);
+  }
+
+  private save(data: Blob, name: string, extension: string): void {
+    this.busy.set(false);
+    saveFile(this.document, data, `${name}-${dateKey(billingMonthOf(this.run())).slice(0, 7)}.${extension}`);
+  }
+
+  private finished(message: string): void {
+    this.busy.set(false);
+    this.toast.success(message);
+    this.changed.emit();
+  }
+
+  private readonly failed = (error: unknown): void => {
+    this.busy.set(false);
+    this.toast.error(error);
+  };
+}
