@@ -4384,6 +4384,7 @@
     "households.deleted": "تم حذف الأسرة.",
     "staff.photoRejected": "اختر صورة PNG أو JPEG أو WebP لا يتجاوز حجمها 2 ميغابايت.",
     "staff.photoUpload": "رفع صورة",
-    "staff.photoRemove": "إزالة الصورة"
+    "staff.photoRemove": "إزالة الصورة",
+    "staff.photoFile": "ملف صورة الموظف"
   }
 }

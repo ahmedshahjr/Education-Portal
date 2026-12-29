@@ -131,7 +131,7 @@ export function ibanStatusLabel(status: IbanChangeStatus | undefined): string {
 export const STAFF_BIOMETRIC_PIN_MAX_LENGTH = 20;
 export const STAFF_CERTIFICATIONS_MAX_LENGTH = 500;
 /** Digits only, the server's rule for the attendance device number. */
-export const STAFF_BIOMETRIC_PIN_PATTERN = /^\s*\d*\s*$/;
+export const STAFF_BIOMETRIC_PIN_PATTERN = /^\s*(\d+\s*)?$/;
 
 /** The photo's address; the version makes the browser fetch a replaced photo. */
 export function staffPhotoUrl(baseUrl: string, id: string | undefined, version: string | null | undefined): string | null {

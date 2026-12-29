@@ -4384,6 +4384,7 @@
     "households.deleted": "گھرانہ حذف کر دیا گیا۔",
     "staff.photoRejected": "زیادہ سے زیادہ 2 MB کی PNG، JPEG یا WebP تصویر منتخب کریں۔",
     "staff.photoUpload": "تصویر اپ لوڈ کریں",
-    "staff.photoRemove": "تصویر ہٹائیں"
+    "staff.photoRemove": "تصویر ہٹائیں",
+    "staff.photoFile": "عملے کی تصویر کی فائل"
   }
 }

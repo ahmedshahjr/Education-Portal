@@ -3559,6 +3559,7 @@
     "staff.save": "Onboard",
     "staff.onboarded": "Staff member onboarded.",
     "staff.onboardedPartly": "Staff member onboarded, but the staff ID, bank account or salary was not saved: {$reason}",
+    "staff.photoFile": "Staff photo file",
     "staff.photoUpload": "Upload photo",
     "staff.photoRemove": "Remove photo",
     "staff.photoRejected": "Choose a PNG, JPEG or WebP image of at most 2 MB.",
