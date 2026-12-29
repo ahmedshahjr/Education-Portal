@@ -1,8 +1,9 @@
-using EducationPortal.Application.Common.Security;
+﻿using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Commands.AccrueLateFines;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.SplitFeeInvoice;
 using EducationPortal.Application.Fees.Commands.VoidFeeInvoice;
+using EducationPortal.Application.Fees.Commands.WaiveLateFine;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoices;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoiceDetail;
@@ -25,7 +26,8 @@ public class FeeInvoicesController(
     GetFeeInvoicePdfQueryHandler getInvoicePdf,
     GetFeeInvoicesPdfQueryHandler getInvoicesPdf,
     GetFeeInvoiceDetailQueryHandler getInvoiceDetail,
-    VoidFeeInvoiceCommandHandler voidInvoice) : ApiControllerBase
+    VoidFeeInvoiceCommandHandler voidInvoice,
+    WaiveLateFineCommandHandler waiveLateFine) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List fee invoices")]
@@ -112,6 +114,19 @@ public class FeeInvoicesController(
         var request = command with { InvoiceId = id };
         await rules.CheckAsync(request, cancellationToken);
         await voidInvoice.Handle(request, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/late-fine-waiver")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Waive an invoice's late fine")]
+    [EndpointDescription("Waives the unpaid late fine with a reason; no later sweep adds another. Needs the Fees module with the Approve right on the invoice's campus.")]
+    public async Task<IActionResult> WaiveLateFine(Guid id, WaiveLateFineCommand command, CancellationToken cancellationToken)
+    {
+        var request = command with { InvoiceId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await waiveLateFine.Handle(request, cancellationToken);
         return NoContent();
     }
 }

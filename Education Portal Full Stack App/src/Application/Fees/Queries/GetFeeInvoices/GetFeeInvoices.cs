@@ -1,4 +1,4 @@
-using EducationPortal.Application.Common.Interfaces;
+﻿using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Common;
@@ -22,6 +22,9 @@ public record GetFeeInvoicesQuery
 
     /// <summary>When true, only the invoices past their due date that are still overdue.</summary>
     public bool OverdueOnly { get; init; }
+
+    /// <summary>The grade the student is enrolled in for the invoice's year. Left out lists every grade.</summary>
+    public ClassLevel? Level { get; init; }
 
     /// <summary>The section name the student is enrolled in for the invoice's year, such as "A". Blank lists every section.</summary>
     public string? Section { get; init; }
@@ -70,20 +73,7 @@ public class GetFeeInvoicesQueryHandler
             query = query.Where(i => i.Status == FeeInvoiceStatus.Overdue);
         }
 
-        var sectionName = request.Section?.Trim();
-        if (!string.IsNullOrEmpty(sectionName))
-        {
-            // The section a student is enrolled in for the invoice's year, the same rule as the Section column.
-            query = query.Where(i => (from e in _context.Enrolments.AsNoTracking()
-                                      join o in _context.ClassOfferings.AsNoTracking() on e.ClassOfferingId equals o.Id
-                                      join sec in _context.Sections.AsNoTracking() on o.Id equals sec.ClassOfferingId
-                                      where e.StudentUserDetailsId == i.StudentUserDetailsId
-                                          && e.Status == EnrolmentStatus.Active
-                                          && o.AcademicYear == i.AcademicYear
-                                          && o.CampusId == i.CampusId
-                                      orderby sec.Name
-                                      select sec.Name).FirstOrDefault() == sectionName);
-        }
+        query = query.InClass(_context, request.Level, request.Section);
 
         var invoices =
             from i in query
@@ -108,15 +98,11 @@ public class GetFeeInvoicesQueryHandler
                 i.Tax,
                 i.PreviousArrears,
                 p.FirstName + " " + p.LastName,
-                (from e in _context.Enrolments.AsNoTracking()
-                 join o in _context.ClassOfferings.AsNoTracking() on e.ClassOfferingId equals o.Id
-                 join sec in _context.Sections.AsNoTracking() on o.Id equals sec.ClassOfferingId
-                 where e.StudentUserDetailsId == i.StudentUserDetailsId
-                     && e.Status == EnrolmentStatus.Active
-                     && o.AcademicYear == i.AcademicYear
-                     && o.CampusId == i.CampusId
-                 orderby sec.Name
-                 select sec.Name).FirstOrDefault());
+                StudentPlacements.From(_context)
+                    .Where(s => s.StudentUserDetailsId == i.StudentUserDetailsId && s.AcademicYear == i.AcademicYear && s.CampusId == i.CampusId)
+                    .OrderBy(s => s.SectionName)
+                    .Select(s => s.SectionName)
+                    .FirstOrDefault());
 
         return await invoices.ToListAsync(cancellationToken);
     }

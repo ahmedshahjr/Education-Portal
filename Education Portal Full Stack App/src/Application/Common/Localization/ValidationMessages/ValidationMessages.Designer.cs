@@ -1149,6 +1149,12 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to This invoice has already been voided.
         /// </summary>
+        internal static string FeeInvoiceNoLateFine {
+            get {
+                return ResourceManager.GetString("FeeInvoiceNoLateFine", resourceCulture);
+            }
+        }
+        
         internal static string FeeInvoiceAlreadyVoided {
             get {
                 return ResourceManager.GetString("FeeInvoiceAlreadyVoided", resourceCulture);

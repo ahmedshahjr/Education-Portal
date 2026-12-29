@@ -30,6 +30,12 @@ public record BillFeesCommand
 
     /// <summary>The billing period as <c>yyyy-MM</c>, for example <c>2026-04</c>.</summary>
     public string BillingPeriod { get; init; } = string.Empty;
+
+    /// <summary>Bills only the students of this grade. Left out bills every grade.</summary>
+    public ClassLevel? Level { get; init; }
+
+    /// <summary>Bills only the students enrolled in this section for the year, such as "A". Blank bills every section.</summary>
+    public string? Section { get; init; }
 }
 
 public record BillFeesResult(int Created, int Skipped);
@@ -41,6 +47,8 @@ public class BillFeesCommandValidator : AbstractValidator<BillFeesCommand>
         RuleFor(c => c.CampusId).NotEqual(Guid.Empty);
         RuleFor(c => c.AcademicYear).NotEmpty().MaximumLength(FeeInvoice.AcademicYearMaxLength);
         RuleFor(c => c.BillingPeriod).Must(FeeInvoice.BillingPeriodPattern.IsValid);
+        RuleFor(c => c.Level).IsInEnum();
+        RuleFor(c => c.Section).MaximumLength(Section.NameMaxLength);
     }
 }
 
@@ -95,6 +103,11 @@ public class BillFeesCommandHandler
                 && (charged.Contains(p.UserDetailsId) || _context.UserCampuses.Any(uc => uc.UserDetailsId == p.UserDetailsId && uc.CampusId == campusId))
             select new { p.UserDetailsId, p.HouseholdId, p.ClassApplied })
             .ToListAsync(cancellationToken);
+        var inClass = await BillingClass.StudentsAsync(_context, campusId, year, request.Level, request.Section, cancellationToken);
+        if (inClass is not null)
+        {
+            students = students.Where(s => inClass.Contains(s.UserDetailsId)).ToList();
+        }
 
         var already = await _context.FeeInvoices.AsNoTracking()
             .Where(i => i.CampusId == campusId && i.AcademicYear == year && i.BillingPeriod == period)

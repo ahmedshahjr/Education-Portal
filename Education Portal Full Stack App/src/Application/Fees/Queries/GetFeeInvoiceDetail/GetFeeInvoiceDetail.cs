@@ -46,7 +46,8 @@ public sealed record FeeInvoiceDetailDto(
     decimal PreviousArrears,
     string? CountryPackCode,
     int? CountryPackVersion,
-    IReadOnlyList<FeeInvoiceDetailInstallment> Installments);
+    IReadOnlyList<FeeInvoiceDetailInstallment> Installments,
+    string? LateFineWaivedReason);
 
 /// <summary>
 /// The detail of one fee invoice (EDP-41). It needs the Fees module with the View right, and the invoice's campus must be one the
@@ -134,6 +135,7 @@ public class GetFeeInvoiceDetailQueryHandler
             invoice.PreviousArrears,
             invoice.CountryPackCode,
             invoice.CountryPackVersion,
-            installments);
+            installments,
+            invoice.LateFineWaivedReason);
     }
 }
