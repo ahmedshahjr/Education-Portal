@@ -75,7 +75,7 @@
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label i18n="@@fees.receipts.reason">Reason</mat-label>
-            <input matInput formControlName="reason" [maxlength]="maxReason" />
+            <input #reasonInput matInput formControlName="reason" [maxlength]="maxReason" />
           </mat-form-field>
           <button mat-flat-button type="submit" [disabled]="saving()" i18n="@@fees.receipts.reverse">Reverse receipt</button>
         </form>
@@ -84,6 +84,9 @@
   </mat-card-content>
 </mat-card>
 
-<ng-template #printCell let-receipt>
+<ng-template #actionsCell let-receipt>
   <button mat-stroked-button type="button" (click)="printReceipt(receipt)" i18n="@@fees.receipts.printAction">Print</button>
+  @if (!receipt.reversed) {
+    <button mat-button type="button" (click)="chooseForReversal(receipt)" i18n="@@fees.receipts.reverseAction">Reverse</button>
+  }
 </ng-template>

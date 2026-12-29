@@ -15,8 +15,9 @@ export class ToastService {
     this.snackBar.open(message, undefined, { duration: TOAST_DURATION_MS });
   }
 
-  /** Shows the first problem message of a failed request. */
+  /** Shows an already translated message as it is, or else the first problem message of a failed request. */
   error(problem: unknown): void {
-    this.snackBar.open(problemMessages(problem)[0], undefined, { duration: TOAST_DURATION_MS });
+    const message = typeof problem === 'string' ? problem : problemMessages(problem)[0];
+    this.snackBar.open(message, undefined, { duration: TOAST_DURATION_MS });
   }
 }

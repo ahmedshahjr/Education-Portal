@@ -1188,7 +1188,6 @@
     "fees.batchPdf.action": "تنزيل ملف PDF للفواتير لفترة الفوترة",
     "fees.receipts.student": "Student",
     "fees.receipts.collectedBy": "Collected by",
-    "fees.receipts.print": "Print",
     "fees.receipts.printAction": "Print",
     "fees.aging.bucketCurrent": "جارٍ، لم يحن موعدها بعد",
     "fees.aging.bucket61Plus": "61 يومًا أو أكثر متأخرة",
@@ -3486,6 +3485,10 @@
     "transport.form.renameTitle": "إعادة تسمية المسار",
     "transport.saved.rename": "تمت إعادة تسمية المسار.",
     "transport.renameRoute": "إعادة تسمية المسار",
+    "transport.column.class": "الصف / الشعبة",
+    "transport.column.vehicleRoutes": "المسارات",
+    "transport.column.driverName": "السائق",
+    "transport.column.stopCount": "المحطات",
     "transport.column.seatsTaken": "المخصصة / الإجمالي",
     "transport.column.actions": "الإجراءات",
     "transport.removeVehicle": "حذف",
@@ -4403,6 +4406,10 @@
     "staff.photoFile": "ملف صورة الموظف",
     "import.downloadErrors": "تنزيل تقرير الأخطاء",
     "import.err.admissionNumber": "استخدم الصيغة ADM-CCCC-YYYY-NNNN مع رمز هذا الفرع.",
-    "import.err.admissionNumberRepeated": "رقم القبول هذا مكرر في الملف."
+    "import.err.admissionNumberRepeated": "رقم القبول هذا مكرر في الملف.",
+    "fees.aging.student": "الطالب",
+    "fees.receipts.section": "الشعبة",
+    "fees.receipts.actions": "الإجراءات",
+    "fees.receipts.reverseAction": "عكس"
   }
 }

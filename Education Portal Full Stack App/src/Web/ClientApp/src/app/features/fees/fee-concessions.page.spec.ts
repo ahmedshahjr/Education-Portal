@@ -194,6 +194,7 @@ describe('FeeConcessionsPage (integration)', () => {
     buttonByText(element, 'Revoke')!.click();
 
     http.expectNone((request) => request.method === 'POST');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('A concession can be revoked only after its first valid day.'));
   });
 
   it('filters the rows by status without a request', async () => {

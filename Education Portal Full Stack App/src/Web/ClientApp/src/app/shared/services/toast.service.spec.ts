@@ -17,6 +17,12 @@ describe('ToastService (AC3.1, AC3.2)', () => {
     expect(snackBar.open).toHaveBeenCalledWith('Saved.', undefined, { duration: 3000 });
   });
 
+  it('shows a message the caller already translated, not the generic one', () => {
+    const { service, snackBar } = setup();
+    service.error('A concession can be revoked only after its first valid day.');
+    expect(snackBar.open).toHaveBeenCalledWith('A concession can be revoked only after its first valid day.', undefined, { duration: 3000 });
+  });
+
   it('shows the first problem message on error (AC3.2)', () => {
     const { service, snackBar } = setup();
     service.error({ status: 403, response: '{"title":"Forbidden"}' });

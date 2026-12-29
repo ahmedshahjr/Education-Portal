@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroupDirective, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -52,6 +52,8 @@ export class FeeCounterPage {
 
   /** Invoices that still owe money; a fully paid or voided one takes no payment. */
   readonly openInvoices = computed(() => (this.invoices() ?? []).filter((i) => i.balance > 0));
+
+  private readonly formDirective = viewChild(FormGroupDirective);
 
   /** One key per payment attempt, reused by a retry so the money is taken once. */
   private idempotencyKey = newIdempotencyKey();
@@ -143,7 +145,8 @@ export class FeeCounterPage {
           this.saving.set(false);
           this.lastReceipt.set(receipt.number);
           this.idempotencyKey = newIdempotencyKey();
-          this.form.patchValue({ invoiceId: '', amount: 0, reference: '' });
+          // resetForm also clears the submitted state, so the emptied required fields are not left in red.
+          this.formDirective()?.resetForm({ ...value, invoiceId: '', amount: 0, reference: '' });
           this.toast.success($localize`:@@fees.counter.collected:The payment is recorded.`);
           this.load();
         },
