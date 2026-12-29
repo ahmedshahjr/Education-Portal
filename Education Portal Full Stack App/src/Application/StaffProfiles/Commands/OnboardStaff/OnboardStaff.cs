@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StaffProfiles.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation.Results;
@@ -15,7 +16,7 @@ namespace EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 /// campus code. Needs the HR &amp; Payroll module and the Create right, on the campus. Recorded by the change audit (ADR-016).
 /// </summary>
 [Authorize(Module = ModuleCode.HrPayroll, Right = AccessRight.Create)]
-public record OnboardStaffCommand
+public record OnboardStaffCommand : IStaffEmploymentFields
 {
     /// <summary>The person (a teacher, a principal or other staff) being onboarded.</summary>
     public Guid UserDetailsId { get; init; }
@@ -60,52 +61,9 @@ public class OnboardStaffCommandValidator : AbstractValidator<OnboardStaffComman
 {
     public OnboardStaffCommandValidator(TimeProvider timeProvider)
     {
-        // The age rule reads "today" when the request is checked, not when the validator is built.
-        DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-
         RuleFor(c => c.UserDetailsId).NotEmpty();
         RuleFor(c => c.CampusId).NotEmpty();
-        RuleFor(c => c.Track).IsInEnum();
-        RuleFor(c => c.ContractType).IsInEnum();
-        RuleFor(c => c.DateOfBirth)
-            .Must(dob => dob <= Today().AddYears(-StaffProfile.MinAge))
-            .WithMessage(_ => ValidationMessages.StaffTooYoung);
-
-        When(c => c.Track == StaffTrack.Teaching, () =>
-        {
-            RuleFor(c => c.HighestQualification)
-                .NotEmpty().WithMessage(_ => ValidationMessages.StaffTeachingFieldsRequired)
-                .MaximumLength(StaffProfile.QualificationMaxLength);
-            RuleFor(c => c.MaxWeeklyPeriods)
-                .NotNull().WithMessage(_ => ValidationMessages.StaffTeachingFieldsRequired)
-                .InclusiveBetween(StaffProfile.MinWeeklyPeriodLimit, StaffProfile.MaxWeeklyPeriodLimit)
-                .WithMessage(_ => ValidationMessages.StaffWeeklyPeriodsOutOfRange)
-                .When(c => c.MaxWeeklyPeriods is not null);
-            RuleFor(c => c.SubstituteEligible).NotNull().WithMessage(_ => ValidationMessages.StaffTeachingFieldsRequired);
-            RuleForEach(c => c.EligibleGradeLevels).IsInEnum();
-            RuleForEach(c => c.SubjectSpecialisations).IsInEnum();
-            RuleFor(c => c.Department).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
-            RuleFor(c => c.Designation).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
-            RuleFor(c => c.ShiftRoster).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
-        });
-
-        When(c => c.Track == StaffTrack.NonTeaching, () =>
-        {
-            RuleFor(c => c.Department)
-                .NotNull().WithMessage(_ => ValidationMessages.StaffNonTeachingFieldsRequired)
-                .IsInEnum().When(c => c.Department is not null);
-            RuleFor(c => c.Designation)
-                .NotEmpty().WithMessage(_ => ValidationMessages.StaffNonTeachingFieldsRequired)
-                .MaximumLength(StaffProfile.DesignationMaxLength);
-            RuleFor(c => c.ShiftRoster)
-                .NotNull().WithMessage(_ => ValidationMessages.StaffNonTeachingFieldsRequired)
-                .IsInEnum().When(c => c.ShiftRoster is not null);
-            RuleFor(c => c.HighestQualification).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
-            RuleFor(c => c.MaxWeeklyPeriods).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
-            RuleFor(c => c.SubstituteEligible).Null().WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
-            RuleFor(c => c.EligibleGradeLevels).Must(levels => levels is null || levels.Count == 0).WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
-            RuleFor(c => c.SubjectSpecialisations).Must(subjects => subjects is null || subjects.Count == 0).WithMessage(_ => ValidationMessages.StaffOtherTrackFieldGiven);
-        });
+        Include(new StaffEmploymentFieldsValidator(timeProvider));
     }
 }
 

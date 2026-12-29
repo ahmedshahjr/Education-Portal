@@ -65,6 +65,9 @@ public class StudentDirectoryExportTests : TestBase
         row.CampusName.ShouldNotBeNullOrWhiteSpace();
         row.Status.ShouldBe(StudentStatus.Active);
         row.Gender.ShouldBe(Gender.Female);
+        row.Level.ShouldBe(ClassLevel.Class1);
+        row.SectionName.ShouldBeNull();
+        row.PrimaryGuardianName.ShouldBeNull();
     }
 
     [Test]

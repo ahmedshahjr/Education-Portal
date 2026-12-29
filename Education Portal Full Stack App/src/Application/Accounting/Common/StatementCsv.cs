@@ -15,9 +15,9 @@ public static class StatementCsv
     {
         ArgumentNullException.ThrowIfNull(statement);
 
-        var lines = new List<string> { string.Join(',', Text("Code"), Text("Name"), Text("Type"), Text("Tier"), Text("Debit"), Text("Credit"), Text("Balance")) };
-        lines.AddRange(statement.Rows.Select(r => string.Join(',', Text(r.Code), Text(r.Name), Text(r.Type.ToString()), Number(r.Tier), Amount(r.Debit), Amount(r.Credit), Amount(r.Balance))));
-        lines.Add(string.Join(',', Text("Total"), Text(string.Empty), Text(string.Empty), Text(string.Empty), Amount(statement.TotalDebit), Amount(statement.TotalCredit), Text(string.Empty)));
+        var lines = new List<string> { string.Join(',', Text("Code"), Text("Name"), Text("Type"), Text("Tier"), Text("Debit"), Text("Credit"), Text("Balance"), Text("Same period last year")) };
+        lines.AddRange(statement.Rows.Select(r => string.Join(',', Text(r.Code), Text(r.Name), Text(r.Type.ToString()), Number(r.Tier), Amount(r.Debit), Amount(r.Credit), Amount(r.Balance), Amount(r.ComparativeBalance))));
+        lines.Add(string.Join(',', Text("Total"), Text(string.Empty), Text(string.Empty), Text(string.Empty), Amount(statement.TotalDebit), Amount(statement.TotalCredit), Text(string.Empty), Text(string.Empty)));
         return string.Join("\r\n", lines) + "\r\n";
     }
 
