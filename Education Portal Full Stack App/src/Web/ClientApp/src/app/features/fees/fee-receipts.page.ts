@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, TemplateRef, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, TemplateRef, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -56,7 +56,9 @@ export class FeeReceiptsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
 
-  private readonly printCell = viewChild.required<TemplateRef<DataTableCellContext<FeeReceiptDto>>>('printCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<DataTableCellContext<FeeReceiptDto>>>('actionsCell');
+  private readonly formDirective = viewChild(FormGroupDirective);
+  private readonly reasonInput = viewChild<ElementRef<HTMLInputElement>>('reasonInput');
 
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
@@ -72,8 +74,9 @@ export class FeeReceiptsPage {
     { key: 'date', header: $localize`:@@fees.receipts.date:Received on`, valueFn: (r) => r.receivedOn.toISOString().slice(0, 10), sortable: true },
     { key: 'status', header: $localize`:@@fees.receipts.status:Status`, valueFn: (r) => (r.reversed ? $localize`:@@fees.receipts.reversed:Reversed` : $localize`:@@fees.receipts.active:Active`) },
     { key: 'student', header: $localize`:@@fees.receipts.student:Student`, valueFn: (r) => r.studentName ?? '', sortable: true },
+    { key: 'section', header: $localize`:@@fees.receipts.section:Section`, valueFn: (r) => r.section ?? '', sortable: true },
     { key: 'collectedBy', header: $localize`:@@fees.receipts.collectedBy:Collected by`, valueFn: (r) => r.collectedBy ?? '' },
-    { key: 'print', header: $localize`:@@fees.receipts.print:Print`, sortable: false, cell: this.printCell() },
+    { key: 'actions', header: $localize`:@@fees.receipts.actions:Actions`, sortable: false, cell: this.actionsCell() },
   ]);
 
   /** Downloads the receipt as a PDF (EDP-42). */
@@ -82,6 +85,12 @@ export class FeeReceiptsPage {
       next: (file) => saveFile(this.document, file.data, `${receipt.number}.pdf`),
       error: (error: unknown) => this.toast.error(error),
     });
+  }
+
+  /** Starts the reversal of a row's receipt: picks it in the form below and moves to the reason. */
+  chooseForReversal(receipt: FeeReceiptDto): void {
+    this.form.controls.receiptId.setValue(receipt.id);
+    this.reasonInput()?.nativeElement.focus();
   }
 
   /** The reversal form. The reason is required and at most the server's limit. */
@@ -181,7 +190,8 @@ export class FeeReceiptsPage {
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.form.patchValue({ receiptId: '', reason: '' });
+          // resetForm also clears the submitted state, so the emptied required fields are not left in red.
+          this.formDirective()?.resetForm({ receiptId: '', reason: '' });
           this.toast.success($localize`:@@fees.receipts.reversedToast:The receipt is reversed and the balance is back on the invoice.`);
           this.load();
         },

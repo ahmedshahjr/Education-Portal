@@ -92,5 +92,9 @@ describe('FeeCounterPage (integration)', () => {
     });
     const reload = await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeInvoices')));
     reload.flush(json([invoice('a', 350)]));
+    fixture.detectChanges();
+
+    // The emptied required fields must not be left in red after the payment (EDP-42 QA).
+    expect((fixture.nativeElement as HTMLElement).querySelector('.mat-form-field-invalid')).toBeNull();
   });
 });

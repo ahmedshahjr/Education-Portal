@@ -1186,7 +1186,6 @@
     "fees.batchPdf.action": "بلنگ کی مدت کی انوائسز کا PDF ڈاؤن لوڈ کریں",
     "fees.receipts.student": "Student",
     "fees.receipts.collectedBy": "Collected by",
-    "fees.receipts.print": "Print",
     "fees.receipts.printAction": "Print",
     "fees.aging.bucketCurrent": "موجودہ، ابھی واجب الادا نہیں",
     "fees.aging.bucket61Plus": "61 دن یا اس سے زائد تاخیر",
@@ -4397,6 +4396,10 @@
     "staff.photoFile": "عملے کی تصویر کی فائل",
     "import.downloadErrors": "غلطیوں کی رپورٹ ڈاؤن لوڈ کریں",
     "import.err.admissionNumber": "اس کیمپس کے کوڈ کے ساتھ ADM-CCCC-YYYY-NNNN کی شکل استعمال کریں۔",
-    "import.err.admissionNumberRepeated": "یہ داخلہ نمبر فائل میں ایک سے زیادہ بار ہے۔"
+    "import.err.admissionNumberRepeated": "یہ داخلہ نمبر فائل میں ایک سے زیادہ بار ہے۔",
+    "fees.aging.student": "طالب علم",
+    "fees.receipts.section": "سیکشن",
+    "fees.receipts.actions": "اقدامات",
+    "fees.receipts.reverseAction": "واپس کریں"
   }
 }

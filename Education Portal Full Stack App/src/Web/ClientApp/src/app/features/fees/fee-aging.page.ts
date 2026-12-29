@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -16,6 +16,7 @@ import { CampusesClient, FeeAgingBucketDto, FeeAgingReportClient, FeeAgingReport
 import { paymentMethodLabel } from './fee-counter.logic';
 import { utcDayStart } from './fee-receipts.logic';
 import { AGING_BUCKETS, AGING_SECTION_MAX_LENGTH, agingBucketLabel, agingExportUrl, lastModeLabel } from './fee-aging.logic';
+import { formatFeeMoney } from './fee-money';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /**
@@ -40,16 +41,21 @@ export class FeeAgingPage {
   readonly report = signal<FeeAgingReportDto | null>(null);
   protected readonly loadError = signal<string | null>(null);
 
-  protected readonly columns: DataTableColumn<FeeAgingStudentRowDto>[] = [
+  protected readonly columns = computed<DataTableColumn<FeeAgingStudentRowDto>[]>(() => [
+    { key: 'name', header: $localize`:@@fees.aging.student:Student`, valueFn: (r) => r.studentName, sortable: true },
     { key: 'student', header: $localize`:@@fees.aging.studentNumber:Student number`, valueFn: (r) => r.studentNumber ?? '', sortable: true },
     { key: 'section', header: $localize`:@@fees.aging.section:Section`, valueFn: (r) => r.section ?? '', sortable: true },
-    { key: 'current', header: $localize`:@@fees.aging.colCurrent:Current`, valueFn: (r) => String(r.current), sortable: true },
-    { key: '1-30', header: $localize`:@@fees.aging.col1To30:1 to 30 days`, valueFn: (r) => String(r.overdue1To30), sortable: true },
-    { key: '31-60', header: $localize`:@@fees.aging.col31To60:31 to 60 days`, valueFn: (r) => String(r.overdue31To60), sortable: true },
-    { key: '61-plus', header: $localize`:@@fees.aging.col61Plus:61 days or more`, valueFn: (r) => String(r.overdue61Plus), sortable: true },
-    { key: 'total', header: $localize`:@@fees.aging.total:Total outstanding`, valueFn: (r) => String(r.total), sortable: true },
+    { key: 'current', header: $localize`:@@fees.aging.colCurrent:Current`, valueFn: (r) => this.money(r.current), sortable: true },
+    { key: '1-30', header: $localize`:@@fees.aging.col1To30:1 to 30 days`, valueFn: (r) => this.money(r.overdue1To30), sortable: true },
+    { key: '31-60', header: $localize`:@@fees.aging.col31To60:31 to 60 days`, valueFn: (r) => this.money(r.overdue31To60), sortable: true },
+    { key: '61-plus', header: $localize`:@@fees.aging.col61Plus:61 days or more`, valueFn: (r) => this.money(r.overdue61Plus), sortable: true },
+    { key: 'total', header: $localize`:@@fees.aging.total:Total outstanding`, valueFn: (r) => this.money(r.total), sortable: true },
     { key: 'lastMode', header: $localize`:@@fees.aging.lastMode:Mode of last payment`, valueFn: (r) => lastModeLabel(r.lastPaymentMethod) },
-  ];
+  ]);
+
+  protected money(amount: number): string {
+    return formatFeeMoney(amount, this.report());
+  }
 
   constructor() {
     loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id), requestedCampusId());

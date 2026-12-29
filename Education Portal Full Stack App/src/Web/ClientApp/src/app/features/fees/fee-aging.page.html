@@ -69,7 +69,7 @@
         @for (bucket of report()?.buckets ?? []; track bucket.bucket) {
           <div class="fee-aging__bucket">
             <span class="fee-aging__bucket-label">{{ bucketLabel(bucket) }}</span>
-            <span class="fee-aging__bucket-amount">{{ bucket.amount }}</span>
+            <span class="fee-aging__bucket-amount">{{ money(bucket.amount) }}</span>
             <span class="fee-aging__bucket-count">{{ bucket.count }} <span i18n="@@fees.aging.invoices">invoices</span></span>
           </div>
         }
@@ -78,7 +78,7 @@
       <app-data-table
         (rowClick)="openLedger($event)"
         [data]="report()?.rows ?? []"
-        [columns]="columns"
+        [columns]="columns()"
         [loading]="report() === null"
         searchPlaceholder="Search students..."
         i18n-searchPlaceholder="@@fees.aging.search"
