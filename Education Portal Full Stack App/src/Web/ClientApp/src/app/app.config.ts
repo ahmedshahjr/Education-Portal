@@ -1,5 +1,6 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -24,6 +25,8 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([sessionInterceptor, antiforgeryInterceptor, timeZoneInterceptor])),
     { provide: API_BASE_URL, useFactory: getApiBaseUrl },
     { provide: MatPaginatorIntl, useClass: LocalizedPaginatorIntl },
+    // Every field is outlined, as the 40px field styles expect: the filled look clips its floating label at that height.
+    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline' } },
     // The school's branding (picked by the server from this domain) and the session are known before the first page
     // shows, so even the sign-in page is in the school's colours.
     provideAppInitializer(() => forkJoin([inject(BrandingService).load(), inject(AuthService).initialize()])),
