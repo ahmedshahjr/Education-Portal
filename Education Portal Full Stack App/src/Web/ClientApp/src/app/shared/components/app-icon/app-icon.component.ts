@@ -140,6 +140,16 @@ import {
   LucideUsersRound,
   LucideMap,
   LucideShield,
+  LucideArrowUpFromLine,
+  LucideBookCopy,
+  LucideCalendarClock,
+  LucideCalendarOff,
+  LucideCalendarSync,
+  LucideListOrdered,
+  LucideListTree,
+  LucideMapPinned,
+  LucidePanelTop,
+  LucideBookUp,
 } from '@lucide/angular';
 import { AppIconName } from '../../models/navigation.models';
 
@@ -283,6 +293,16 @@ const ICON_REGISTRY: Record<AppIconName, LucideIcon> = {
   'user-round': LucideUserRound,
   'user-round-plus': LucideUserRoundPlus,
   'users-round': LucideUsersRound,
+  'arrow-up-from-line': LucideArrowUpFromLine,
+  'book-copy': LucideBookCopy,
+  'calendar-clock': LucideCalendarClock,
+  'calendar-off': LucideCalendarOff,
+  'calendar-sync': LucideCalendarSync,
+  'list-ordered': LucideListOrdered,
+  'list-tree': LucideListTree,
+  'map-pinned': LucideMapPinned,
+  'panel-top': LucidePanelTop,
+  'book-up': LucideBookUp,
 };
 
 @Component({

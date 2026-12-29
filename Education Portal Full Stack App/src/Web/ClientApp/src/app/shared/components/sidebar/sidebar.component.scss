@@ -201,14 +201,6 @@
   color: var(--mm-sidebar-muted);
 }
 
-.mm-nav-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--mm-radius-pill);
-  border: 1.5px solid currentColor;
-  flex-shrink: 0;
-}
-
 .mm-nav-badge {
   display: inline-flex;
   align-items: center;
