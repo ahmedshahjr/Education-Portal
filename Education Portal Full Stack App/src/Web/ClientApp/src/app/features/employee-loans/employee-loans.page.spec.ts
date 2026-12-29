@@ -32,6 +32,7 @@ describe('EmployeeLoansPage (integration)', () => {
     expect(text).toContain('Ali Khan');
     expect(text).toContain('1200');
     expect(text).toContain('Pending');
+    expect(text).toContain('Main campus');
     http.verify();
   });
 

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, T
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -21,6 +22,7 @@ import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.log
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
 import { AttendanceMarkRequest, AttendanceRegisterApi } from './attendance-register.api';
+import { AttendanceAuditDialogComponent } from './attendance-audit-dialog.component';
 import { MyTeachingDayApi } from '../my-teaching-day/my-teaching-day.api';
 
 /** A section choice in the register picker. */
@@ -58,7 +60,7 @@ interface RollRow {
  * server, and the saved registers of the section are listed below.
  */
 /** A row that can be opened: a saved register (with its day) or a section not yet marked (on the form's day). */
-type OpenableRow = { readonly sectionId: string; readonly date?: Date };
+type OpenableRow = { readonly sectionId: string; readonly sectionName?: string; readonly date?: Date };
 
 @Component({
   selector: 'app-attendance-register-page',
@@ -81,6 +83,7 @@ type OpenableRow = { readonly sectionId: string; readonly date?: Date };
 })
 export class AttendanceRegisterPage implements OnInit {
   private readonly api = inject(AttendanceRegisterApi);
+  private readonly dialog = inject(MatDialog);
   private readonly campusesClient = inject(CampusesClient);
   private readonly peopleClient = inject(UserDetailsClient);
   private readonly sectionsClient = inject(SectionsClient);
@@ -239,13 +242,14 @@ export class AttendanceRegisterPage implements OnInit {
   }
 
   /** Shows the correction log of one saved register: its section and its day (EDP-33, View audit). */
+  /** Opens the audit of one saved register: its corrections and lock changes on its day (EDP-34). */
   protected viewAudit(row: OpenableRow): void {
     const date = row.date ? dateKey(fromApiDate(row.date)) : (this.form.getRawValue().date || dateKey(new Date()));
-    this.form.patchValue({ sectionId: row.sectionId, date });
-    this.correctionSectionId.set(row.sectionId);
-    this.correctionFrom.set(date);
-    this.correctionTo.set(date);
-    this.loadCorrections();
+    this.dialog.open(AttendanceAuditDialogComponent, {
+      data: { sectionId: row.sectionId, sectionName: row.sectionName ?? '', date, correctionColumns: this.correctionColumns, lockColumns: this.lockColumns },
+      width: '720px',
+      maxWidth: '96vw',
+    });
   }
 
   ngOnInit(): void {

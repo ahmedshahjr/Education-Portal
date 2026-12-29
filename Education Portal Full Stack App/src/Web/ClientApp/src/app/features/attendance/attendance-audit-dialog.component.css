@@ -1,0 +1,12 @@
+.mm-audit__title {
+  margin: 0;
+}
+
+.mm-audit__summary {
+  margin: 0 0 var(--mm-space-3, 12px);
+  color: var(--mm-on-surface-variant);
+}
+
+.mm-audit__heading {
+  margin: var(--mm-space-4, 16px) 0 var(--mm-space-2, 8px);
+}

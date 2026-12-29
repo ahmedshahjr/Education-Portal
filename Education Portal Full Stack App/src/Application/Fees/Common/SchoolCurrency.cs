@@ -13,6 +13,22 @@ namespace EducationPortal.Application.Fees.Common;
 /// </summary>
 public static class SchoolCurrency
 {
+    /// <summary>
+    /// The school's currency, or null when the school has no country. Library money uses this so a school without a country still
+    /// gets its catalogue; fees use <see cref="LoadAsync"/>, which refuses.
+    /// </summary>
+    public static async Task<(string? CurrencyCode, int CurrencyDecimals)> FindAsync(IApplicationDbContext context, int schoolId, CancellationToken cancellationToken)
+    {
+        var country = await (
+            from school in context.Schools.AsNoTracking()
+            join c in context.Countries.AsNoTracking() on school.CountryId equals c.Id into countries
+            from c in countries.DefaultIfEmpty()
+            where school.Id == schoolId
+            select c).SingleAsync(cancellationToken);
+
+        return country is null ? (null, 2) : (country.CurrencyCode, country.CurrencyDecimals);
+    }
+
     public static async Task<Country> LoadAsync(IApplicationDbContext context, int schoolId, CancellationToken cancellationToken)
     {
         var countryId = await context.Schools

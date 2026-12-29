@@ -55,7 +55,7 @@ public class JoinClassWaitlistCommandHandler
         await _campusAccess.EnsureCampusAsync(enquiry.CampusId, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
         await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, cancellationToken);
 
-        if (enquiry.Status is EnquiryStatus.Enrolled or EnquiryStatus.Closed)
+        if (AdmissionEnquiry.IsFinal(enquiry.Status))
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.EnquiryId), ValidationMessages.EnquiryClosedCannotEnrol)]);
         }

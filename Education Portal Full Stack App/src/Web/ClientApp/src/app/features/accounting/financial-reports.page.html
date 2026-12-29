@@ -186,7 +186,14 @@
         @for (line of account.rows; track line.voucherId) {
         <tr>
           <td>{{ line.entryDate | calendarDate }}</td>
-          <td>{{ line.voucherNumber }}</td>
+          <td>
+            <a
+              mat-button
+              routerLink="/journal-vouchers"
+              [queryParams]="{ voucher: line.voucherId }"
+              >{{ line.voucherNumber }}</a
+            >
+          </td>
           <td>{{ line.narration }}</td>
           <td>{{ line.debit | number: '1.2-2' }}</td>
           <td>{{ line.credit | number: '1.2-2' }}</td>

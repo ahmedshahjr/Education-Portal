@@ -131,7 +131,7 @@ public class ApproveAndEnrolEnquiryCommandHandler
             return await StudentPublicIdAsync(enrolledId, cancellationToken);
         }
 
-        if (enquiry.Status == EnquiryStatus.Closed)
+        if (AdmissionEnquiry.IsFinal(enquiry.Status))
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.EnquiryId), ValidationMessages.EnquiryClosedCannotEnrol)]);
         }

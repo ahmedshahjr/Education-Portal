@@ -63,6 +63,12 @@ const openLoanLabel = $localize`:@@library.openLoan:On loan`;
  * Clears a sent form. Resetting through the form directive also clears its submitted state, so the emptied required fields do not
  * show as errors next to the success message.
  */
+/** A library amount in the school's currency (EDP-20). Without a country, the amount has no currency code, only its decimals. */
+function moneyText(amount: number, currency: { currencyCode?: string | null; currencyDecimals: number } | null): string {
+  const text = amount.toFixed(currency?.currencyDecimals ?? 2);
+  return currency?.currencyCode ? `${currency.currencyCode} ${text}` : text;
+}
+
 function resetForm(form: { reset(value: object): void }, directive: FormGroupDirective | undefined, value: object): void {
   if (directive) {
     directive.resetForm(value);
@@ -103,6 +109,7 @@ export class LibraryPage {
   readonly campuses = signal<readonly CampusOption[]>([]);
   readonly campusId = signal<string | null>(null);
   readonly catalog = signal<LibraryCatalogDto | null>(null);
+  protected readonly moneyText = moneyText;
   /** The people the lending form offers: the students or the staff of the chosen campus. */
   readonly borrowers = signal<readonly LibraryBorrowerDto[]>([]);
   readonly loadError = signal<string | null>(null);
@@ -143,7 +150,7 @@ export class LibraryPage {
     { key: 'issued', header: $localize`:@@library.column.issued:Issued`, valueFn: (h) => calendarDateText(h.issueDate) },
     { key: 'historyDue', header: $localize`:@@library.column.due:Due`, valueFn: (h) => calendarDateText(h.dueDate) },
     { key: 'returned', header: $localize`:@@library.column.returned:Returned`, valueFn: (h) => calendarDateText(h.returnDate) ?? openLoanLabel },
-    { key: 'historyFine', header: $localize`:@@library.column.fine:Fine so far`, valueFn: (h) => h.fineAmount, align: 'right' },
+    { key: 'historyFine', header: $localize`:@@library.column.fine:Fine so far`, valueFn: (h) => moneyText(h.fineAmount, this.bookDetail()), align: 'right' },
   ];
 
   /** The status badge of an open loan. Its template is read after the view is created, so the loan columns are computed. */
@@ -165,7 +172,7 @@ export class LibraryPage {
     { key: 'issued', header: $localize`:@@library.column.issued:Issued`, valueFn: (l) => calendarDateText(l.issueDate) },
     { key: 'due', header: $localize`:@@library.column.due:Due`, valueFn: (l) => calendarDateText(l.dueDate) },
     { key: 'overdue', header: $localize`:@@library.column.overdue:Overdue days`, valueFn: (l) => l.overdueDays, align: 'right' },
-    { key: 'fine', header: $localize`:@@library.column.fine:Fine so far`, valueFn: (l) => l.accruedFine, align: 'right' },
+    { key: 'fine', header: $localize`:@@library.column.fine:Fine so far`, valueFn: (l) => moneyText(l.accruedFine, this.catalog()), align: 'right' },
     { key: 'status', header: $localize`:@@library.column.loanStatus:Status`, valueFn: (l) => loanStatusLabel(l.status), cell: this.loanStatusCell() },
   ]);
 
