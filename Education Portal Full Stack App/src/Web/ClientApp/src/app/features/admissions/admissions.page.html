@@ -112,16 +112,13 @@
 
     <ng-template #actionsCell let-row>
       <div class="mm-adm__row-actions">
-        <button mat-stroked-button type="button" (click)="openDetail(row)" i18n="@@admissions.openDetail">Details</button>
+        <a mat-stroked-button [routerLink]="['/admissions', row.id]" i18n="@@admissions.openDetail">Details</a>
         @if (isEnrolled(row)) {
           <button mat-stroked-button type="button" (click)="downloadOfferLetter(row)" i18n="@@admissions.offerLetter">Offer letter</button>
         }
       </div>
     </ng-template>
 
-    @for (enquiry of selectedList(); track enquiry.id) {
-      <app-enquiry-detail [enquiry]="enquiry" (changed)="loadEnquiries()" />
-    }
   </mat-card-content>
 </mat-card>
 

@@ -8,9 +8,9 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
-import { EnquiryDetailComponent } from './enquiry-detail/enquiry-detail.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
@@ -88,7 +88,7 @@ const localDate = (key: string): Date => {
 @Component({
   selector: 'app-admissions-page',
   providers: [provideNativeDateAdapter()],
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, EnquiryDetailComponent, LocalDatePipe],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, RouterLink, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admissions.page.html',
   styleUrl: './admissions.css',
@@ -204,11 +204,6 @@ export class AdmissionsPage implements OnInit {
       enquiry: e,
     })),
   );
-
-  /** The enquiry whose detail is open below the table (EDP-28). */
-  protected readonly selected = signal<AdmissionEnquiryDto | null>(null);
-  /** The open detail as a list, so the detail component is rebuilt for each enquiry picked. */
-  protected readonly selectedList = computed(() => (this.selected() ? [this.selected()!] : []));
 
   /** The staff the officer filter offers: those assigned to a campus the user may view (EDP-28). */
   protected readonly officers = signal<readonly EnquiryOfficerDto[]>([]);
@@ -338,11 +333,7 @@ export class AdmissionsPage implements OnInit {
     this.client
       .getEnquiries(undefined, undefined, value.level || undefined, value.status || undefined, value.channel || undefined, value.officer || undefined, from, to)
       .subscribe({
-        next: (list) => {
-          this.enquiries.set(list);
-          // The open detail shows the change that was just saved (officer, status).
-          this.selected.update((open) => (open ? (list.find((e) => e.id === open.id) ?? open) : null));
-        },
+        next: (list) => this.enquiries.set(list),
         error: (err) => this.loadError.set(problemMessages(err)[0] ?? ''),
       });
   }
@@ -350,10 +341,6 @@ export class AdmissionsPage implements OnInit {
   protected clearFilters(): void {
     this.filterForm.reset({ level: '', status: '', channel: '', officer: '', from: '', to: '' });
     this.loadEnquiries();
-  }
-
-  protected openDetail(row: EnquiryRow): void {
-    this.selected.set(row.enquiry);
   }
 
   protected startAdd(): void {

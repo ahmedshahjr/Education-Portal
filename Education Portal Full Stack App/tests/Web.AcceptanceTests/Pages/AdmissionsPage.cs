@@ -35,6 +35,13 @@ public class AdmissionsPage(IPage page) : BasePage(page)
     public Task AssertEnquiryNotListed(string childName)
         => Assertions.Expect(Page.GetByRole(AriaRole.Cell, new() { Name = childName, Exact = true })).ToHaveCountAsync(0);
 
+    /// <summary>Opens the child's enquiry on its own page from its row in the list.</summary>
+    public async Task OpenEnquiry(string childName)
+        => await Page.GetByRole(AriaRole.Row).Filter(new() { HasText = childName }).GetByRole(AriaRole.Link, new() { Name = "Details" }).ClickAsync();
+
+    public Task AssertEnquiryPageShown(string childName)
+        => Assertions.Expect(Page.GetByRole(AriaRole.Heading, new() { Level = 1, Name = childName })).ToBeVisibleAsync();
+
     public Task AssertPhoneFormatErrorShown()
         => Assertions.Expect(Page.GetByText("A phone number has 7 to 15 digits and an optional leading +.")).ToBeVisibleAsync();
 }

@@ -2,6 +2,7 @@ using EducationPortal.Application.Admissions.Commands.AddEnquiryFollowUp;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Commands.RequestCampusVisit;
 using EducationPortal.Application.Admissions.Common;
+using EducationPortal.Application.Admissions.Queries.GetAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryFollowUps;
 using EducationPortal.Application.Admissions.Queries.GetEnquiryVisits;
 using EducationPortal.Application.Common.Exceptions;
@@ -57,6 +58,26 @@ public class EnquiryTimelineTests : TestBase
     }
 
     [Test]
+    public async Task ShouldReadOneEnquiryByItsId()
+    {
+        var school = await SetUpSchoolAsync("Timeline Single", "timeline-single.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var id = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus));
+        await TestApp.SendAsync<Guid>(PhoneEnquiry(campus) with { ChildName = "Other Child" });
+
+        var enquiry = await TestApp.SendAsync<AdmissionEnquiryDto>(new GetAdmissionEnquiryQuery { EnquiryId = id });
+
+        enquiry.ShouldSatisfyAllConditions(
+            e => e.Id.ShouldBe(id),
+            e => e.CampusId.ShouldBe(campus),
+            e => e.CampusName.ShouldNotBeNullOrWhiteSpace(),
+            e => e.ChildName.ShouldBe("Test Child"),
+            e => e.Status.ShouldBe(EnquiryStatus.New));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<AdmissionEnquiryDto>(new GetAdmissionEnquiryQuery { EnquiryId = Guid.NewGuid() }));
+    }
+
+    [Test]
     public async Task ShouldReturnEmptyListsForAnEnquiryWithNoFollowUpsOrVisits()
     {
         var school = await SetUpSchoolAsync("Timeline Empty", "timeline-empty.localhost");
@@ -82,6 +103,7 @@ public class EnquiryTimelineTests : TestBase
 
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<EnquiryFollowUpDto>>(new GetEnquiryFollowUpsQuery { EnquiryId = enquiryOfTwo }));
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<CampusVisitDto>>(new GetEnquiryVisitsQuery { EnquiryId = enquiryOfTwo }));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<AdmissionEnquiryDto>(new GetAdmissionEnquiryQuery { EnquiryId = enquiryOfTwo }));
     }
 
     [Test]
@@ -96,6 +118,7 @@ public class EnquiryTimelineTests : TestBase
 
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<EnquiryFollowUpDto>>(new GetEnquiryFollowUpsQuery { EnquiryId = id }));
         await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<CampusVisitDto>>(new GetEnquiryVisitsQuery { EnquiryId = id }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<AdmissionEnquiryDto>(new GetAdmissionEnquiryQuery { EnquiryId = id }));
     }
 
     [Test]
@@ -107,6 +130,7 @@ public class EnquiryTimelineTests : TestBase
 
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<EnquiryFollowUpDto>>(new GetEnquiryFollowUpsQuery { EnquiryId = Guid.NewGuid() }));
         await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<CampusVisitDto>>(new GetEnquiryVisitsQuery { EnquiryId = Guid.NewGuid() }));
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<AdmissionEnquiryDto>(new GetAdmissionEnquiryQuery { EnquiryId = Guid.NewGuid() }));
     }
 
     private static CreateAdmissionEnquiryCommand PhoneEnquiry(Guid campus) => new()

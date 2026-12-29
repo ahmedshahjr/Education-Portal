@@ -118,37 +118,9 @@ public class GetAdmissionEnquiriesQueryHandler
         // The next follow-up is the earliest planned contact that is still ahead of now.
         var now = _timeProvider.GetUtcNow();
 
-        return await (
-            from e in query
-            join campus in _context.Campuses.AsNoTracking() on e.CampusId equals campus.Id
-            orderby e.SubmittedAt descending
-            select new AdmissionEnquiryDto(
-                e.PublicId,
-                e.Code,
-                campus.PublicId,
-                campus.Name,
-                e.Level,
-                e.Channel,
-                e.Status,
-                e.ChildName,
-                e.ParentName,
-                e.Phone,
-                e.Email,
-                e.Message,
-                e.SubmittedAt,
-                e.ContactedAt,
-                e.ClosedAt,
-                _context.UserDetails
-                    .Where(u => u.Id == e.AssignedToUserDetailsId)
-                    .Select(u => (Guid?)u.PublicId)
-                    .FirstOrDefault(),
-                _context.UserDetails
-                    .Where(u => u.Id == e.AssignedToUserDetailsId)
-                    .Select(u => u.FirstName + " " + u.LastName)
-                    .FirstOrDefault(),
-                _context.EnquiryFollowUps
-                    .Where(f => f.EnquiryId == e.Id && f.ScheduledFor != null && f.ScheduledFor >= now)
-                    .Min(f => f.ScheduledFor)))
+        return await query
+            .OrderByDescending(e => e.SubmittedAt)
+            .ToDtos(_context, now)
             .ToListAsync(cancellationToken);
     }
 }
