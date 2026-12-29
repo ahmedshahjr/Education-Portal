@@ -32,12 +32,17 @@ public static class StudentImportColumns
     public const string AdmissionDate = "Admission date";
     public const string IdentityDocument = "Identity document";
     public const string IdentityNumber = "Identity number";
+    /// <summary>Optional: what the student already owes in fees (EDP-42). Needs the Fees module and the right to create fees.</summary>
+    public const string OpeningArrears = "Opening arrears";
+
+    /// <summary>The most one student's opening arrears may be.</summary>
+    public const decimal MaximumOpeningArrears = 1_000_000_000m;
 
     /// <summary>Every column, in template order.</summary>
     public static readonly IReadOnlyList<string> All =
     [
         AdmissionNumber, FirstName, MiddleName, LastName, Phone, DateOfBirth, Gender, FatherName, Nationality, Address, City, Class, Section,
-        PreviousSchool, GuardianPhone, AdmissionDate, IdentityDocument, IdentityNumber,
+        PreviousSchool, GuardianPhone, AdmissionDate, IdentityDocument, IdentityNumber, OpeningArrears,
     ];
 
     /// <summary>The columns the file must have. Optional cells may be blank; these headers must exist.</summary>

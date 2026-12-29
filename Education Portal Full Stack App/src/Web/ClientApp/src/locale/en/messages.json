@@ -3933,6 +3933,7 @@
     "import.err.identityPair": "Give the identity document and its number together.",
     "import.err.documentNotInCountry": "This document is not used in the school's country.",
     "import.err.identityNotConfirmed": "The format of this document is not confirmed yet.",
+    "import.err.openingArrears": "Enter the amount as a number, for example 1500 or 1500.50.",
     "import.err.identityNumber": "The number is not in the format of this document.",
     "import.err.classNotOffered": "This class is not offered on the campus.",
     "import.err.classAmbiguous": "More than one class offering matches this class.",

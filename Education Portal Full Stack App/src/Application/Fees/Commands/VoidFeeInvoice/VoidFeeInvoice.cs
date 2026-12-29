@@ -96,14 +96,15 @@ public class VoidFeeInvoiceCommandHandler
 
     private async Task PostReversalAsync(FeeInvoice invoice, decimal amount, decimal tax, CancellationToken cancellationToken)
     {
+        var creditCode = FeeCreditAccount.CodeFor(invoice);
         var accounts = await _context.LedgerAccounts
             .Where(a => a.SchoolId == invoice.SchoolId
-                && (a.Code == PostFeePostingsCommandHandler.ReceivableCode || a.Code == PostFeePostingsCommandHandler.IncomeCode || a.Code == PostFeePostingsCommandHandler.TaxPayableCode))
+                && (a.Code == PostFeePostingsCommandHandler.ReceivableCode || a.Code == creditCode || a.Code == PostFeePostingsCommandHandler.TaxPayableCode))
             .Select(a => new { a.Code, a.Id })
             .ToListAsync(cancellationToken);
         var receivableId = accounts.SingleOrDefault(a => a.Code == PostFeePostingsCommandHandler.ReceivableCode)?.Id
             ?? throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(VoidFeeInvoiceCommand.InvoiceId), ValidationMessages.FeeInvoiceAccountsMissing)]);
-        var incomeId = accounts.SingleOrDefault(a => a.Code == PostFeePostingsCommandHandler.IncomeCode)?.Id
+        var incomeId = accounts.SingleOrDefault(a => a.Code == creditCode)?.Id
             ?? throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(VoidFeeInvoiceCommand.InvoiceId), ValidationMessages.FeeInvoiceAccountsMissing)]);
 
         var taxPayableId = accounts.SingleOrDefault(a => a.Code == PostFeePostingsCommandHandler.TaxPayableCode)?.Id;
