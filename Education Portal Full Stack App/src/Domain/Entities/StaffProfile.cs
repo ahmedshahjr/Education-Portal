@@ -60,17 +60,45 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         IEnumerable<TeachingSubject>? subjectSpecialisations = null)
     {
         var profile = Create(schoolId, userDetailsId, campusId, employeeCode, StaffTrack.Teaching, contractType, dateOfBirth, joiningDate, today);
+        profile.SetTeachingDetails(highestQualification, maxWeeklyPeriods, substituteEligible, eligibleGradeLevels ?? [], subjectSpecialisations ?? []);
+        return profile;
+    }
+
+    /// <summary>
+    /// Changes the contract and dates of a profile. The person must still be at least 18 on <paramref name="today"/>. The
+    /// person, campus, employee code and track never change.
+    /// </summary>
+    public void UpdateEmployment(StaffContractType contractType, DateOnly dateOfBirth, DateOnly joiningDate, DateOnly today)
+    {
+        EnsureValidEmployment(contractType, dateOfBirth, today);
+        ContractType = contractType;
+        DateOfBirth = dateOfBirth;
+        JoiningDate = joiningDate;
+    }
+
+    /// <summary>Sets the fields of a teaching profile. The weekly period cap is 1 to 45.</summary>
+    public void SetTeachingDetails(
+        string highestQualification,
+        int maxWeeklyPeriods,
+        bool substituteEligible,
+        IEnumerable<ClassLevel> eligibleGradeLevels,
+        IEnumerable<TeachingSubject> subjectSpecialisations)
+    {
+        if (Track != StaffTrack.Teaching)
+        {
+            throw new InvalidOperationException("Only a teaching profile has teaching details.");
+        }
+
         ArgumentException.ThrowIfNullOrWhiteSpace(highestQualification);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(highestQualification.Trim().Length, QualificationMaxLength, nameof(highestQualification));
         ArgumentOutOfRangeException.ThrowIfLessThan(maxWeeklyPeriods, MinWeeklyPeriodLimit, nameof(maxWeeklyPeriods));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(maxWeeklyPeriods, MaxWeeklyPeriodLimit, nameof(maxWeeklyPeriods));
 
-        profile.HighestQualification = highestQualification.Trim();
-        profile.MaxWeeklyPeriods = maxWeeklyPeriods;
-        profile.SubstituteEligible = substituteEligible;
-        profile.SetEligibleGradeLevels(eligibleGradeLevels ?? []);
-        profile.SetSubjectSpecialisations(subjectSpecialisations ?? []);
-        return profile;
+        HighestQualification = highestQualification.Trim();
+        MaxWeeklyPeriods = maxWeeklyPeriods;
+        SubstituteEligible = substituteEligible;
+        SetEligibleGradeLevels(eligibleGradeLevels);
+        SetSubjectSpecialisations(subjectSpecialisations);
     }
 
     /// <summary>Replaces the eligible grade levels of a teaching profile. Each level may appear once and must be a defined level.</summary>
@@ -136,6 +164,18 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         ShiftRoster shiftRoster)
     {
         var profile = Create(schoolId, userDetailsId, campusId, employeeCode, StaffTrack.NonTeaching, contractType, dateOfBirth, joiningDate, today);
+        profile.SetNonTeachingDetails(department, designation, shiftRoster);
+        return profile;
+    }
+
+    /// <summary>Sets the fields of a non-teaching profile.</summary>
+    public void SetNonTeachingDetails(NonTeachingDepartment department, string designation, ShiftRoster shiftRoster)
+    {
+        if (Track != StaffTrack.NonTeaching)
+        {
+            throw new InvalidOperationException("Only a non-teaching profile has a department.");
+        }
+
         ArgumentException.ThrowIfNullOrWhiteSpace(designation);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(designation.Trim().Length, DesignationMaxLength, nameof(designation));
         if (!Enum.IsDefined(department))
@@ -148,10 +188,9 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
             throw new ArgumentOutOfRangeException(nameof(shiftRoster));
         }
 
-        profile.Department = department;
-        profile.Designation = designation.Trim();
-        profile.ShiftRoster = shiftRoster;
-        return profile;
+        Department = department;
+        Designation = designation.Trim();
+        ShiftRoster = shiftRoster;
     }
 
     private static StaffProfile Create(
@@ -170,6 +209,13 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
         ArgumentException.ThrowIfNullOrWhiteSpace(employeeCode);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(employeeCode.Length, EmployeeCodeMaxLength, nameof(employeeCode));
+        EnsureValidEmployment(contractType, dateOfBirth, today);
+
+        return new StaffProfile(schoolId, userDetailsId, campusId, employeeCode, track, contractType, dateOfBirth, joiningDate);
+    }
+
+    private static void EnsureValidEmployment(StaffContractType contractType, DateOnly dateOfBirth, DateOnly today)
+    {
         if (!Enum.IsDefined(contractType))
         {
             throw new ArgumentOutOfRangeException(nameof(contractType));
@@ -179,8 +225,6 @@ public class StaffProfile : BaseAuditableEntity, ITenantOwned
         {
             throw new ArgumentException($"A staff member is at least {MinAge} years old.", nameof(dateOfBirth));
         }
-
-        return new StaffProfile(schoolId, userDetailsId, campusId, employeeCode, track, contractType, dateOfBirth, joiningDate);
     }
 
     public int SchoolId { get; private set; }

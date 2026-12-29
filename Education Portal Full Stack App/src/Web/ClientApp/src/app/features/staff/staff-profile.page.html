@@ -9,6 +9,9 @@
     <mat-tab i18n-label="@@staff.tabOverview" label="Overview and contract">
       <mat-card class="mm-card mm-elevated">
         <mat-card-content>
+          @if (canEditSecure()) {
+            <a mat-stroked-button [routerLink]="['/staff', p.id, 'edit']" i18n="@@staff.actionEdit">Edit</a>
+          }
           <dl class="mm-staff__facts">
             <dt i18n="@@staff.track">Track</dt>
             <dd>{{ trackLabel(p.track) }}</dd>

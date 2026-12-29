@@ -4,6 +4,7 @@ using EducationPortal.Application.StaffProfiles.Commands.DecideSalaryChange;
 using EducationPortal.Application.StaffProfiles.Commands.RequestSalaryChange;
 using EducationPortal.Application.StaffProfiles.Commands.SetStaffAllowance;
 using EducationPortal.Application.StaffProfiles.Commands.SetStaffSecureDetails;
+using EducationPortal.Application.StaffProfiles.Commands.UpdateStaffProfile;
 using EducationPortal.Application.StaffProfiles.Dtos;
 using EducationPortal.Application.StaffProfiles.Queries.GetStaffProfile;
 using EducationPortal.Application.StaffProfiles.Queries.GetSalaryChanges;
@@ -23,6 +24,7 @@ public class StaffProfilesController(
     GetStaffProfilesQueryHandler getStaffProfiles,
     GetStaffProfileQueryHandler getStaffProfile,
     SetStaffSecureDetailsCommandHandler setSecureDetails,
+    UpdateStaffProfileCommandHandler updateStaffProfile,
     SetStaffAllowanceCommandHandler setAllowance,
     RequestSalaryChangeCommandHandler requestSalaryChange,
     DecideSalaryChangeCommandHandler decideSalaryChange,
@@ -56,6 +58,18 @@ public class StaffProfilesController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await onboardStaff.Handle(command, cancellationToken));
+    }
+
+    [HttpPut("{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [EndpointSummary("Edit a staff profile")]
+    [EndpointDescription("Changes the contract, dates and track fields of a staff profile. The person, campus, code and track stay as they are. Needs the HR & Payroll module and the Edit right on the member's campus.")]
+    public async Task<IActionResult> UpdateStaffProfile(Guid id, [FromBody] UpdateStaffProfileCommand body, CancellationToken cancellationToken)
+    {
+        var command = body with { Id = id };
+        await rules.CheckAsync(command, cancellationToken);
+        await updateStaffProfile.Handle(command, cancellationToken);
+        return NoContent();
     }
 
     [HttpPut("{id:guid}/secure-details")]
