@@ -18,6 +18,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
 import {
   AccountingClient,
@@ -39,6 +40,7 @@ const REFERENCE_MAX_LENGTH = 60;
 @Component({
   selector: 'app-bank-reconciliation-page',
   imports: [
+    MatTableModule,
     CalendarDatePipe,
     DecimalPipe,
     ReactiveFormsModule,

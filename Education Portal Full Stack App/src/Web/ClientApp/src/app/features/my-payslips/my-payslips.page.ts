@@ -3,6 +3,7 @@ import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { ChangeDetectionStrategy, Component, DOCUMENT, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
 import { saveFile } from '../../shared/files/save-file';
 import { ToastService } from '../../shared/services/toast.service';
 import { MyPayslipDto, TeacherPortalClient } from '../../web-api-client';
@@ -13,7 +14,7 @@ import { MyPayslipDto, TeacherPortalClient } from '../../web-api-client';
  */
 @Component({
   selector: 'app-my-payslips-page',
-  imports: [CalendarDatePipe, DecimalPipe, MatButtonModule, MatCardModule],
+  imports: [MatTableModule, CalendarDatePipe, DecimalPipe, MatButtonModule, MatCardModule],
   templateUrl: './my-payslips.page.html',
   styleUrl: './my-payslips.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

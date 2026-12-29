@@ -39,18 +39,6 @@
   margin: 0;
 }
 
-.fee-schedules__table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.fee-schedules__table th,
-.fee-schedules__table td {
-  padding: 0.5rem;
-  text-align: start;
-  border-block-end: 1px solid var(--mm-outline-variant);
-}
-
 .fee-schedules__note {
   margin: 0;
   color: var(--mm-on-surface-variant);

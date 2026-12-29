@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { gradeText, overallResult, percentageText, subjectMarks, subjectResult } from '../../shared/exams/exam-result-labels';
@@ -24,7 +25,7 @@ interface TermOption {
  */
 @Component({
   selector: 'app-student-results-page',
-  imports: [MatCardModule, MatFormFieldModule, MatSelectModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, LocalDatePipe],
+  imports: [MatTableModule, MatCardModule, MatFormFieldModule, MatSelectModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-results.page.html',
   styleUrl: './student-results.page.css',

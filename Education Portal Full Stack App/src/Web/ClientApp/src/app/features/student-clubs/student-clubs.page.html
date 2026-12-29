@@ -27,23 +27,21 @@
   } @else {
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
-        <table class="student-clubs__table">
-          <caption class="student-clubs__caption" i18n="@@studentClubs.tableCaption">Your clubs</caption>
-          <thead>
-            <tr>
-              <th scope="col" i18n="@@studentClubs.club">Club</th>
-              <th scope="col" i18n="@@studentClubs.about">About</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (club of items; track club.id) {
-              <tr>
-                <td><span class="student-clubs__name">{{ club.name }}</span></td>
-                <td>{{ club.description ?? '' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <div class="mm-table-scroll">
+          <table mat-table [dataSource]="items" class="mm-mat-table student-clubs__table">
+            <caption class="student-clubs__caption" i18n="@@studentClubs.tableCaption">Your clubs</caption>
+            <ng-container matColumnDef="club">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentClubs.club">Club</th>
+              <td mat-cell *matCellDef="let club"><span class="student-clubs__name">{{ club.name }}</span></td>
+            </ng-container>
+            <ng-container matColumnDef="about">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentClubs.about">About</th>
+              <td mat-cell *matCellDef="let club">{{ club.description ?? '' }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['club', 'about']"></tr>
+            <tr mat-row *matRowDef="let club; columns: ['club', 'about']"></tr>
+          </table>
+        </div>
       </mat-card-content>
     </mat-card>
   }
@@ -63,25 +61,25 @@
   } @else {
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
-        <table class="student-clubs__table">
-          <caption class="student-clubs__caption" i18n="@@studentClubs.achievementsCaption">Your achievements</caption>
-          <thead>
-            <tr>
-              <th scope="col" i18n="@@studentClubs.achievement">Achievement</th>
-              <th scope="col" i18n="@@studentClubs.category">Category</th>
-              <th scope="col" i18n="@@studentClubs.date">Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of rows; track item.id) {
-              <tr>
-                <td><span class="student-clubs__name">{{ item.title }}</span></td>
-                <td>{{ categoryLabel(item.category) }}</td>
-                <td>{{ item.achievedOn | calendarDate }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <div class="mm-table-scroll">
+          <table mat-table [dataSource]="rows" class="mm-mat-table student-clubs__table">
+            <caption class="student-clubs__caption" i18n="@@studentClubs.achievementsCaption">Your achievements</caption>
+            <ng-container matColumnDef="achievement">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentClubs.achievement">Achievement</th>
+              <td mat-cell *matCellDef="let item"><span class="student-clubs__name">{{ item.title }}</span></td>
+            </ng-container>
+            <ng-container matColumnDef="category">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentClubs.category">Category</th>
+              <td mat-cell *matCellDef="let item">{{ categoryLabel(item.category) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="date">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentClubs.date">Date</th>
+              <td mat-cell *matCellDef="let item">{{ item.achievedOn | calendarDate }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['achievement', 'category', 'date']"></tr>
+            <tr mat-row *matRowDef="let item; columns: ['achievement', 'category', 'date']"></tr>
+          </table>
+        </div>
       </mat-card-content>
     </mat-card>
   }
@@ -91,31 +89,31 @@
   @if (rows.length > 0) {
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
-        <table class="student-clubs__table">
-          <caption class="student-clubs__caption" i18n="@@studentClubs.joinCaption">Clubs you can join</caption>
-          <thead>
-            <tr>
-              <th scope="col" i18n="@@studentClubs.club">Club</th>
-              <th scope="col" i18n="@@studentClubs.about">About</th>
-              <th scope="col" i18n="@@studentClubs.joinColumn">Join</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (club of rows; track club.id) {
-              <tr>
-                <td><span class="student-clubs__name">{{ club.name }}</span></td>
-                <td>{{ club.description ?? '' }}</td>
-                <td>
+        <div class="mm-table-scroll">
+          <table mat-table [dataSource]="rows" class="mm-mat-table student-clubs__table">
+            <caption class="student-clubs__caption" i18n="@@studentClubs.joinCaption">Clubs you can join</caption>
+            <ng-container matColumnDef="club">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentClubs.club">Club</th>
+              <td mat-cell *matCellDef="let club"><span class="student-clubs__name">{{ club.name }}</span></td>
+            </ng-container>
+            <ng-container matColumnDef="about">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentClubs.about">About</th>
+              <td mat-cell *matCellDef="let club">{{ club.description ?? '' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="joinColumn">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentClubs.joinColumn">Join</th>
+              <td mat-cell *matCellDef="let club">
                   @if (club.hasPendingRequest) {
                     <span i18n="@@studentClubs.requestSent">Request sent</span>
                   } @else {
                     <button mat-stroked-button type="button" (click)="requestJoin(club)" i18n="@@studentClubs.requestJoin">Request to join</button>
                   }
                 </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['club', 'about', 'joinColumn']"></tr>
+            <tr mat-row *matRowDef="let club; columns: ['club', 'about', 'joinColumn']"></tr>
+          </table>
+        </div>
       </mat-card-content>
     </mat-card>
   }

@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { HttpErrorResponse } from '@angular/common/http';
 import { problemMessages } from '../../core/http/problem-details';
+import { MatTableModule } from '@angular/material/table';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { CampusDto, CampusesClient, ClassOfferingsClient, CountryPacksClient } from '../../web-api-client';
@@ -20,7 +21,7 @@ import { ImportCommitResult, StudentImportService } from './student-import.servi
  */
 @Component({
   selector: 'app-student-import-page',
-  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, PageHeaderComponent],
+  imports: [MatTableModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, PageHeaderComponent],
   templateUrl: './student-import.page.html',
   styleUrl: './student-import.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
