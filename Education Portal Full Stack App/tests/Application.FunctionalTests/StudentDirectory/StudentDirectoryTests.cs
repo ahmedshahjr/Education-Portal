@@ -287,6 +287,28 @@ public class StudentDirectoryTests : TestBase
         return userId;
     }
 
+    /// <summary>Gives the account the Students View and Edit rights, without Approve, on every campus, and assigns the main campus.</summary>
+    internal static async Task GiveStudentsEditAsync(int schoolId, string accountId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var role = SchoolRole.Create(schoolId, $"Student editor {Guid.NewGuid():N}");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Students);
+        var campus = await context.Campuses.SingleAsync(c => c.SchoolId == schoolId && c.Kind == CampusKind.Main);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses: true, true, false, true, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, accountId, role.Id));
+
+        var user = await userManager.FindByIdAsync(accountId) ?? throw new InvalidOperationException("The account is missing.");
+        context.UserCampuses.Add(UserCampus.Create(schoolId, user.UserDetailsId!.Value, campus.Id));
+        await context.SaveChangesAsync();
+    }
+
     internal static async Task<Guid> CampusPublicIdAsync(int schoolId, string name)
     {
         using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();

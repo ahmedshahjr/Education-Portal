@@ -85,6 +85,10 @@ public class PromoteStudentsTests : TestBase
 
         second.ShouldSatisfyAllConditions(r => r.Graduated.ShouldBe(0), r => r.Skipped.ShouldBe(1));
         (await ReadEnrolmentsAsync(school.Id)).Single().Status.ShouldBe(EnrolmentStatus.Graduated);
+        var profile = await TestApp.SendAsync<EducationPortal.Application.StudentDirectory.Dtos.StudentProfileDto>(
+            new EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile.GetStudentProfileQuery(omar));
+        profile.Status.ShouldBe(StudentStatus.Graduated);
+        profile.StatusHistory.ShouldHaveSingleItem().To.ShouldBe(StudentStatus.Graduated);
     }
 
     [Test]

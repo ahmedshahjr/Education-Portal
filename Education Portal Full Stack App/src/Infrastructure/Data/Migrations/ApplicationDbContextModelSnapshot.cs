@@ -13105,6 +13105,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 90,
                             Name = "ExamTermUnpublished"
+                        },
+                        new
+                        {
+                            Id = 91,
+                            Name = "StudentProfileUpdated"
                         });
                 });
 
@@ -13416,6 +13421,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 4,
                             Name = "TransferredOut"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Graduated"
                         });
                 });
 

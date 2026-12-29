@@ -263,4 +263,7 @@ public enum SecurityAuditEventType
 
     /// <summary>The results of a published exam term were taken back (EDP-37). Records the term's id and the reason.</summary>
     ExamTermUnpublished = 90,
+
+    /// <summary>A student's profile was edited; the details name the changed fields, never their values.</summary>
+    StudentProfileUpdated = 91,
 }

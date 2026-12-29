@@ -73,9 +73,11 @@ public class PromoteStudentsCommandHandler
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
     private readonly TimeProvider _clock;
+    private readonly GraduatingStudentMarker _graduates;
 
-    public PromoteStudentsCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider clock)
+    public PromoteStudentsCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider clock, GraduatingStudentMarker graduates)
     {
+        _graduates = graduates;
         _context = context;
         _campusAccess = campusAccess;
         _clock = clock;
@@ -137,6 +139,7 @@ public class PromoteStudentsCommandHandler
             if (item.Decision == PromotionDecision.Graduate)
             {
                 enrolment.Graduate();
+                await _graduates.GraduateAsync(studentId, DataLockRules.Today(_clock), cancellationToken);
                 result = result with { Graduated = result.Graduated + 1 };
                 continue;
             }

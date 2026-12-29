@@ -1,0 +1,18 @@
+.mm-profile-edit {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--mm-space-2, 8px) var(--mm-space-3, 12px);
+  margin-block-start: var(--mm-space-3, 12px);
+}
+
+.mm-profile-edit__error {
+  grid-column: 1 / -1;
+  color: var(--mm-error);
+}
+
+.mm-profile-edit__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mm-space-2, 8px);
+}

@@ -44,7 +44,7 @@ public class PurgeExpiredHostelOutPassesCommandHandler
 
         // The leaving date of each student: the latest withdrawal or transfer out of the school.
         var leavers = await _context.StudentStatusChanges.AsNoTracking()
-            .Where(c => c.To == StudentStatus.Withdrawn || c.To == StudentStatus.TransferredOut)
+            .Where(c => c.To == StudentStatus.Withdrawn || c.To == StudentStatus.TransferredOut || c.To == StudentStatus.Graduated)
             .GroupBy(c => new { c.SchoolId, c.StudentUserDetailsId })
             .Select(g => new { g.Key.SchoolId, g.Key.StudentUserDetailsId, LeftOn = g.Max(c => c.EffectiveDate) })
             .Where(l => l.LeftOn <= cutoff)
@@ -52,7 +52,7 @@ public class PurgeExpiredHostelOutPassesCommandHandler
 
         // A student who is enrolled now is never purged, whatever their old leaving date says.
         var stillOut = (await _context.StudentProfiles.AsNoTracking()
-            .Where(p => p.Status == StudentStatus.Withdrawn || p.Status == StudentStatus.TransferredOut)
+            .Where(p => p.Status == StudentStatus.Withdrawn || p.Status == StudentStatus.TransferredOut || p.Status == StudentStatus.Graduated)
             .Select(p => new { p.SchoolId, p.UserDetailsId })
             .ToListAsync(cancellationToken))
             .Select(p => (p.SchoolId, p.UserDetailsId))
