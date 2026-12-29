@@ -22,7 +22,7 @@
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
         <h2 class="mm-payroll__heading" i18n="@@payrollRuns.prepareHeading">Prepare a payroll run</h2>
-        <form class="mm-payroll__form" [formGroup]="prepareForm" (ngSubmit)="prepare()">
+        <form class="mm-payroll__form" [formGroup]="prepareForm" #prepareDirective="ngForm" (ngSubmit)="prepare(prepareDirective)">
           <mat-form-field>
             <mat-label i18n="@@payrollRuns.form.campus">Campus</mat-label>
             <mat-select formControlName="campusId">

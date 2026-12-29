@@ -53,6 +53,7 @@
 }
 
 .mm-payroll__amount {
+  padding-inline: var(--mm-space-2, 8px);
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
