@@ -81,30 +81,10 @@ public class GetLeaveApplicationDetailQueryHandler
             days.HolidayDays,
             days.SandwichedDays,
             leave.CancellationReason,
-            await NameOfAccountAsync(leave.DecidedBy, cancellationToken),
+            await AccountStaffName.ReadAsync(_context, _identity, leave.DecidedBy, cancellationToken),
             leave.DecidedAt,
-            await NameOfAccountAsync(leave.CancelledBy, cancellationToken),
+            await AccountStaffName.ReadAsync(_context, _identity, leave.CancelledBy, cancellationToken),
             leave.CancelledAt);
     }
 
-    /// <summary>The name of the staff member behind a signed-in account, or null when the account has no staff record.</summary>
-    private async Task<string?> NameOfAccountAsync(string? accountId, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(accountId))
-        {
-            return null;
-        }
-
-        var personId = await _identity.FindPersonIdOfAccountAsync(accountId);
-        if (personId is null)
-        {
-            return null;
-        }
-
-        return await _context.UserDetails
-            .AsNoTracking()
-            .Where(u => u.Id == personId)
-            .Select(u => u.FirstName + " " + u.LastName)
-            .FirstOrDefaultAsync(cancellationToken);
-    }
 }

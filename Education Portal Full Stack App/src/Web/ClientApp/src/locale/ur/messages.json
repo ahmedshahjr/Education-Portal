@@ -3321,6 +3321,7 @@
     "payrollRuns.column.deductions": "کل کٹوتیاں",
     "payrollRuns.column.net": "کل خالص تنخواہ",
     "payrollRuns.column.preparedBy": "تیار کنندہ",
+    "payrollRuns.noStaffRecord": "عملے کے ریکارڈ کے بغیر اکاؤنٹ",
     "payrollRuns.column.approvedBy": "منظور کنندہ",
     "payrollRuns.column.status": "حیثیت",
     "payrollRuns.column.actions": "اقدامات",

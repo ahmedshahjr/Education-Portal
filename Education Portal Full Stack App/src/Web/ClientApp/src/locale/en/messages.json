@@ -2745,6 +2745,7 @@
     "payrollRuns.column.actions": "Actions",
     "payrollRuns.notApproved": "Not approved yet",
     "payrollRuns.view": "View",
+    "payrollRuns.noStaffRecord": "Account without a staff record",
     "payrollRuns.status.approved": "Approved",
     "payrollRuns.status.disbursed": "Disbursed",
     "payrollRuns.status.draft": "Draft",
