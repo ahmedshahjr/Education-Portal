@@ -2627,6 +2627,8 @@
     "students.statusTransferredOut": "منقول إلى مدرسة أخرى",
     "students.statusWithdrawn": "منسحب",
     "students.title": "الطلاب",
+    "students.backToList": "العودة إلى الطلاب",
+    "students.profileTitle": "طالب",
     "subscription.changePlan": "تغيير الباقة",
     "subscription.cycle": "دورة الفوترة",
     "subscription.deactivate": "إلغاء التفعيل",
