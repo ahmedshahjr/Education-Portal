@@ -703,6 +703,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/attendance/attendance-register.page').then((m) => m.AttendanceRegisterPage),
       },
       {
+        path: 'attendance/corrections',
+        canActivate: [rightsGuard(MODULE_CODES.attendance, AccessRight.View), moduleGuard(MODULE_CODES.attendance)],
+        loadComponent: () => import('./features/attendance/attendance-corrections.page').then((m) => m.AttendanceCorrectionsPage),
+      },
+      {
         path: 'homework',
         canActivate: [rightsGuard(MODULE_CODES.lms, AccessRight.View), moduleGuard(MODULE_CODES.lms)],
         loadComponent: () => import('./features/homework/homework-assignments.page').then((m) => m.HomeworkAssignmentsPage),

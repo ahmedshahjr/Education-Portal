@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -18,6 +18,7 @@ using EducationPortal.Application.StudentImport.Queries.GetStudentImportTemplate
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Domain.ValueObjects;
 using EducationPortal.Infrastructure.Data;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
@@ -419,6 +420,81 @@ public class StudentImportTests : TestBase
         var later = TestWorkbook.Create(TestWorkbook.ValidRow("Omar", "Farooq"));
         var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campus, Content = later });
         preview.Errors.ShouldHaveSingleItem().Column.ShouldBe(StudentImportColumns.Class);
+    }
+
+    [Test]
+    public async Task ShouldKeepTheFilesAdmissionNumberAndIssueTheNextOnesAfterIt()
+    {
+        var school = await SetUpSchoolAsync("Import Numbers", "import-numbers.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var prefix = await AdmissionPrefixAsync(school.Id, campus);
+        var kept = TestWorkbook.ValidRow("Ali", "Khan");
+        kept[StudentImportColumns.AdmissionNumber] = $"{prefix}0007";
+
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(kept, TestWorkbook.ValidRow("Sara", "Ahmed")) });
+
+        var directory = await TestApp.SendAsync<IReadOnlyList<StudentDirectoryItemDto>>(new GetStudentDirectoryQuery());
+        directory.OrderBy(s => s.FirstName).Select(s => s.AdmissionNumber).ShouldBe([$"{prefix}0007", $"{prefix}0008"]);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAnAdmissionNumberThatIsTakenRepeatedOrOfAnotherCampus()
+    {
+        var school = await SetUpSchoolAsync("Import Taken", "import-taken.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var prefix = await AdmissionPrefixAsync(school.Id, campus);
+        var first = TestWorkbook.ValidRow("Ali", "Khan");
+        first[StudentImportColumns.AdmissionNumber] = $"{prefix}0001";
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(first) });
+
+        var taken = TestWorkbook.ValidRow("Sara", "Ahmed");
+        taken[StudentImportColumns.AdmissionNumber] = $"{prefix}0001";
+        var once = TestWorkbook.ValidRow("Omar", "Farooq");
+        once[StudentImportColumns.AdmissionNumber] = $"{prefix}0002";
+        var repeated = TestWorkbook.ValidRow("Hina", "Malik");
+        repeated[StudentImportColumns.AdmissionNumber] = $"{prefix}0002".ToLowerInvariant();
+        var otherCampus = TestWorkbook.ValidRow("Zara", "Iqbal");
+        otherCampus[StudentImportColumns.AdmissionNumber] = "ADM-9999-2026-0001";
+
+        var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(taken, once, repeated, otherCampus) });
+
+        preview.Errors.ShouldAllBe(e => e.Column == StudentImportColumns.AdmissionNumber);
+        preview.Errors.Select(e => e.RowNumber).ShouldBe([2, 4, 5]);
+    }
+
+    [Test]
+    public async Task ShouldNotCountAnotherSchoolsAdmissionNumbersAsTaken()
+    {
+        var one = await SetUpSchoolAsync("Import Numbers One", "import-numbers-one.localhost");
+        var campusOfOne = await MainCampusPublicIdAsync(one.Id);
+        await ClassOfferingAsync(campusOfOne, ClassLevel.Class1);
+        TestApp.UseTenant(one.Id);
+        var row = TestWorkbook.ValidRow("Ali", "Khan");
+        row[StudentImportColumns.AdmissionNumber] = $"{await AdmissionPrefixAsync(one.Id, campusOfOne)}0001";
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campusOfOne, Content = TestWorkbook.Create(row) });
+
+        var two = await SetUpSchoolAsync("Import Numbers Two", "import-numbers-two.localhost");
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        await ClassOfferingAsync(campusOfTwo, ClassLevel.Class1);
+        TestApp.UseTenant(two.Id);
+        row[StudentImportColumns.AdmissionNumber] = $"{await AdmissionPrefixAsync(two.Id, campusOfTwo)}0001";
+
+        var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campusOfTwo, Content = TestWorkbook.Create(row) });
+
+        preview.Errors.ShouldBeEmpty();
+    }
+
+    private static async Task<string> AdmissionPrefixAsync(int schoolId, Guid campus)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(schoolId, isMaster: false));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var code = await context.Campuses.Where(c => c.PublicId == campus).Select(c => c.Code).SingleAsync();
+        return StudentAdmissionNumber.PrefixFor(code, DateTime.UtcNow.Year);
     }
 
     private static async Task ClassOfferingWithSeatsAsync(Guid campus, int seats) =>

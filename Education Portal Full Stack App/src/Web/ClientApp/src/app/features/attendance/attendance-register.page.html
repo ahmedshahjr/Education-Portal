@@ -151,61 +151,6 @@
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
-    <h2 class="mm-ac__heading" i18n="@@attendance.correctionsHeading">Correction log</h2>
-    <div class="mm-ac__filters">
-      <app-campus-filter [campuses]="campusOptions()" [value]="correctionCampusId()" (selected)="setCorrectionCampus($event)" />
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@attendance.colSection">Section</mat-label>
-        <mat-select [value]="correctionSectionId()" (selectionChange)="setCorrectionSection($event.value)">
-          <mat-option [value]="null" i18n="@@attendance.filterAllSections">All sections</mat-option>
-          @for (section of pickerSections(); track section.sectionId) {
-            <mat-option [value]="section.sectionId">{{ section.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@attendance.filterStudent">Student</mat-label>
-        <mat-select [value]="correctionStudentId()" (selectionChange)="setCorrectionStudent($event.value)">
-          <mat-option [value]="null" i18n="@@attendance.filterAllStudents">All students</mat-option>
-          @for (student of studentOptions(); track student.id) {
-            <mat-option [value]="student.id">{{ student.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@attendance.filterChangedBy">Changed by</mat-label>
-        <mat-select [value]="correctionChangedById()" (selectionChange)="setCorrectionChangedBy($event.value)">
-          <mat-option [value]="null" i18n="@@attendance.filterAnyone">Anyone</mat-option>
-          @for (person of changerOptions(); track person.id) {
-            <mat-option [value]="person.id">{{ person.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@attendance.filterFrom">From</mat-label>
-        <input matInput [matDatepicker]="correctionFromPicker" [value]="toPickerDate(correctionFrom())" (dateChange)="setCorrectionDate('from', fromPickerDate($event.value))" dir="ltr" />
-        <mat-datepicker-toggle matIconSuffix [for]="correctionFromPicker" />
-        <mat-datepicker #correctionFromPicker />
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label i18n="@@attendance.filterTo">To</mat-label>
-        <input matInput [matDatepicker]="correctionToPicker" [value]="toPickerDate(correctionTo())" (dateChange)="setCorrectionDate('to', fromPickerDate($event.value))" dir="ltr" />
-        <mat-datepicker-toggle matIconSuffix [for]="correctionToPicker" />
-        <mat-datepicker #correctionToPicker />
-      </mat-form-field>
-    </div>
-    <app-data-table
-      [data]="corrections() ?? []"
-      [columns]="correctionColumns"
-      [loading]="corrections() === null"
-      searchPlaceholder="Search corrections..."
-      i18n-searchPlaceholder="@@attendance.searchCorrections"
-      emptyTitle="No corrections yet"
-      i18n-emptyTitle="@@attendance.emptyCorrections"
-      emptyDescription="A changed status of a saved register appears here."
-      i18n-emptyDescription="@@attendance.emptyCorrectionsDescription"
-    ></app-data-table>
-
     <h2 class="mm-ac__heading" i18n="@@attendance.lockHistoryHeading">Lock history</h2>
     <app-data-table
       [data]="lockHistory() ?? []"
@@ -225,6 +170,7 @@
   <mat-card-content>
     <h2 class="mm-ac__heading" i18n="@@attendance.historyHeading">Saved registers</h2>
     <div class="mm-ac__filters">
+      <app-campus-filter [campuses]="campusOptions()" [value]="campusId()" (selected)="campusId.set($event)" />
       <mat-form-field appearance="outline">
         <mat-label i18n="@@attendance.colLockState">State</mat-label>
         <mat-select [value]="historyLocked() === null ? 'all' : historyLocked() ? 'locked' : 'open'" (selectionChange)="setHistoryLocked($event.value)">

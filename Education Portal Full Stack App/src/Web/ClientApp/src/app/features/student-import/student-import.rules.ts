@@ -35,6 +35,8 @@ export interface ImportRules {
   documents: readonly IdentityDocumentType[];
   /** The campus the file is imported to (its public id). */
   campusId: string;
+  /** The four-digit code of that campus, which every admission number of it carries. */
+  campusCode: string;
   /** The class offerings of the school, with their campus public id and level. */
   offerings: readonly { campusId: string | undefined; level: ClassLevel | undefined }[];
 }
@@ -51,9 +53,22 @@ export function checkImportRows(rows: readonly ImportRow[], rules: ImportRules):
     throw new ImportFileError('tooManyRows');
   }
 
-  const errors: ImportRowError[] = rows.flatMap((row) => checkImportRow(row, rules));
+  const errors: ImportRowError[] = [...rows.flatMap((row) => checkImportRow(row, rules)), ...repeatedAdmissionNumbers(rows)];
   const rowsWithErrors = new Set(errors.map((e) => e.rowNumber)).size;
   return { totalRows: rows.length, validRows: rows.length - rowsWithErrors, errors };
+}
+
+/** Each later row that gives an admission number already used higher up in the file. */
+function repeatedAdmissionNumbers(rows: readonly ImportRow[]): ImportRowError[] {
+  const seen = new Set<string>();
+  return rows.flatMap((row) => {
+    const number = row.cells[IMPORT_COLUMNS.admissionNumber]?.toUpperCase();
+    if (!number || !seen.has(number)) {
+      seen.add(number ?? '');
+      return [];
+    }
+    return [{ rowNumber: row.rowNumber, column: IMPORT_COLUMNS.admissionNumber, message: admissionNumberRepeatedMessage() }];
+  });
 }
 
 /** Every problem of one row, at most one per column, in the order the server checks them. */
@@ -67,6 +82,11 @@ export function checkImportRow(row: ImportRow, rules: ImportRules): ImportRowErr
     }
   };
   const cell = (column: ImportColumn) => row.cells[column];
+
+  const admissionNumber = cell(IMPORT_COLUMNS.admissionNumber)?.toUpperCase();
+  if (admissionNumber && !(/^ADM-\d{4}-\d{4}-\d{4}$/.test(admissionNumber) && admissionNumber.startsWith(`ADM-${rules.campusCode}-`))) {
+    report(IMPORT_COLUMNS.admissionNumber, admissionNumberMessage());
+  }
 
   // Parsing first: a value that cannot be read is reported and not checked any further.
   const dateOfBirth = parseDateCell(cell(IMPORT_COLUMNS.dateOfBirth), IMPORT_COLUMNS.dateOfBirth, report);
@@ -249,6 +269,8 @@ export function ageYears(dateOfBirth: Ymd, on: Ymd): number {
 
 /* The messages. Each is a translatable text (ENG-I18N); the ids are kept under import.err.* in every locale. */
 
+const admissionNumberMessage = () => $localize`:@@import.err.admissionNumber:Use the format ADM-CCCC-YYYY-NNNN with the code of this campus.`;
+const admissionNumberRepeatedMessage = () => $localize`:@@import.err.admissionNumberRepeated:This admission number is in the file more than once.`;
 const requiredMessage = () => $localize`:@@import.err.required:This value is required.`;
 const tooLongMessage = (max: number) => $localize`:@@import.err.tooLong:This value is longer than ${max}:max: characters.`;
 const phoneMessage = () => $localize`:@@import.err.phone:Enter a valid phone number.`;

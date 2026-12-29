@@ -12,6 +12,8 @@ public static class StudentImportColumns
     /// <summary>The most student rows one file may hold, so one commit stays a bounded transaction.</summary>
     public const int MaximumRows = 1000;
 
+    /// <summary>Optional: the admission number the student keeps. Blank means the system issues the next one.</summary>
+    public const string AdmissionNumber = "Admission #";
     public const string FirstName = "First name";
     public const string MiddleName = "Middle name";
     public const string LastName = "Last name";
@@ -32,7 +34,7 @@ public static class StudentImportColumns
     /// <summary>Every column, in template order.</summary>
     public static readonly IReadOnlyList<string> All =
     [
-        FirstName, MiddleName, LastName, Phone, DateOfBirth, Gender, FatherName, Nationality, Address, City, Class,
+        AdmissionNumber, FirstName, MiddleName, LastName, Phone, DateOfBirth, Gender, FatherName, Nationality, Address, City, Class,
         PreviousSchool, GuardianPhone, AdmissionDate, IdentityDocument, IdentityNumber,
     ];
 
