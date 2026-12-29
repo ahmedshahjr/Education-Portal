@@ -6,6 +6,11 @@ import { AttendanceRegisterApi } from './attendance-register.api';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { AttendanceCorrectionDto, AttendanceLockChangeDto } from '../../web-api-client';
 
+/** Columns the dialog leaves out: it shows one register, and its title already names the section and the day. */
+const NAMED_IN_TITLE: readonly string[] = ['campus', 'section', 'date'];
+
+const withoutNamed = <T>(columns: readonly DataTableColumn<T>[]) => columns.filter((column) => !NAMED_IN_TITLE.includes(column.key));
+
 /** What the audit dialog shows: one saved register, identified by its section and day. */
 export interface AttendanceAuditDialogData {
   readonly sectionId: string;
@@ -32,6 +37,9 @@ export class AttendanceAuditDialogComponent implements OnInit {
   private readonly api = inject(AttendanceRegisterApi);
   protected readonly data = inject<AttendanceAuditDialogData>(MAT_DIALOG_DATA);
   protected readonly dialogRef = inject<MatDialogRef<AttendanceAuditDialogComponent>>(MatDialogRef);
+
+  protected readonly correctionColumns = withoutNamed(this.data.correctionColumns);
+  protected readonly lockColumns = withoutNamed(this.data.lockColumns);
 
   protected readonly corrections = signal<readonly AttendanceCorrectionDto[] | null>(null);
   protected readonly locks = signal<readonly AttendanceLockChangeDto[] | null>(null);
