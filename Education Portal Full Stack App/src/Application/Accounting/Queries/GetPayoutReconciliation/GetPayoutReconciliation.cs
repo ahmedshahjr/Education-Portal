@@ -35,9 +35,6 @@ public sealed record PayoutReconciliationDto(
 
 public class GetPayoutReconciliationQueryHandler
 {
-    /// <summary>The bank and gateway clearing account the payouts leave.</summary>
-    public const string ClearingCode = "1102";
-
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
     private readonly ICurrentTenant _tenant;
@@ -55,35 +52,7 @@ public class GetPayoutReconciliationQueryHandler
         var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Accounting, AccessRight.View, cancellationToken);
         var campusId = await LedgerScope.ResolveCampusAsync(_context, schoolId, request.CampusId, cancellationToken);
 
-        var clearingId = await _context.LedgerAccounts
-            .AsNoTracking()
-            .Where(a => a.SchoolId == schoolId && a.Code == ClearingCode)
-            .Select(a => (int?)a.Id)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        var booked = 0m;
-        if (clearingId is { } account)
-        {
-            var entries = LedgerScope.PostedEntries(_context, schoolId, allowed, campusId)
-                .Where(e => e.Source == JournalSource.Manual && e.EntryDate <= request.AsAt);
-
-            booked = await (from l in _context.JournalLines.AsNoTracking()
-                            join e in entries on l.JournalEntryId equals e.Id
-                            where l.SchoolId == schoolId && l.LedgerAccountId == account
-                            select l.Credit)
-                .SumAsync(cancellationToken);
-        }
-
-        var payouts = _context.BankPayouts.AsNoTracking().Where(p => p.SchoolId == schoolId && p.PaidOn <= request.AsAt);
-        if (allowed != null)
-        {
-            payouts = payouts.Where(p => allowed.Contains(p.CampusId));
-        }
-        if (campusId is { } campus)
-        {
-            payouts = payouts.Where(p => p.CampusId == campus);
-        }
-        var recorded = await payouts.SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
+        var (booked, recorded) = await PayoutTotals.ReadAsync(_context, schoolId, allowed, campusId, request.AsAt, cancellationToken);
 
         var drift = booked - recorded;
         return new PayoutReconciliationDto(booked, recorded, drift, drift == 0m);

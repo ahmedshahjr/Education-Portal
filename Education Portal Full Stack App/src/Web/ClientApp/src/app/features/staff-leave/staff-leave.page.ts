@@ -33,6 +33,7 @@ import {
   UserDetailsDto,
 } from '../../web-api-client';
 import { leaveStatusLabel, leaveTypeLabel } from '../../shared/labels/hr-labels';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 export const LEAVE_TYPES: readonly LeaveType[] = [
   LeaveType.Annual,
@@ -83,6 +84,7 @@ export class StaffLeavePage {
   protected readonly maxLength = TEXT_MAX_LENGTH;
   protected readonly decidedByNoStaffRecord = $localize`:@@staffLeave.detail.noStaffRecord:Account without a staff record`;
   protected readonly campusList = signal<readonly CampusDto[]>([]);
+  private readonly linkedCampusId = requestedCampusId();
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly applications = signal<readonly LeaveApplicationDto[]>([]);
   protected readonly busy = signal(false);
@@ -135,7 +137,7 @@ export class StaffLeavePage {
       next: (list) => {
         this.campusList.set(list);
         if (list.length > 0 && !this.view.controls.campusId.value) {
-          this.view.controls.campusId.setValue(list[0].id);
+          this.view.controls.campusId.setValue((list.find((c) => c.id === this.linkedCampusId) ?? list[0]).id);
         }
       },
       error: (error: unknown) => this.toast.error(error),
@@ -207,6 +209,10 @@ export class StaffLeavePage {
           this.toast.error(error);
         },
       });
+  }
+
+  protected campusName(campusId: string): string {
+    return this.campusList().find((c) => c.id === campusId)?.name ?? '';
   }
 
   protected typeLabel(type: LeaveType): string {

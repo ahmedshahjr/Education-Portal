@@ -2,7 +2,7 @@ using System.Globalization;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
-using EducationPortal.Domain.Constants;
+using EducationPortal.Application.SchoolPublicPage.Common;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 
@@ -12,7 +12,7 @@ namespace EducationPortal.Application.SchoolPublicPage.Commands.SetFacility;
 /// Adds a facility to a school's public page, or changes its note when the school already lists that kind. A school lists
 /// each kind at most once. Needs the School module. Audited (SEC-LOG-03).
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
+[Authorize(Module = ModuleCode.School, Right = AccessRight.Edit)]
 public record SetFacilityCommand
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
@@ -38,11 +38,13 @@ public class SetFacilityCommandValidator : AbstractValidator<SetFacilityCommand>
 public class SetFacilityCommandHandler
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICampusAccess _campusAccess;
     private readonly ISecurityAuditLog _auditLog;
     private readonly ICurrentTenant _tenant;
 
-    public SetFacilityCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog, ICurrentTenant tenant)
+    public SetFacilityCommandHandler(IApplicationDbContext context, ISecurityAuditLog auditLog, ICurrentTenant tenant, ICampusAccess campusAccess)
     {
+        _campusAccess = campusAccess;
         _context = context;
         _auditLog = auditLog;
         _tenant = tenant;
@@ -51,6 +53,7 @@ public class SetFacilityCommandHandler
     public async Task Handle(SetFacilityCommand request, CancellationToken cancellationToken)
     {
         var schoolId = await SchoolScope.ResolveAsync(_context, _tenant, request.SchoolId, cancellationToken);
+        await SchoolWideAccess.EnsureAsync(_context, _campusAccess, schoolId, AccessRight.Edit, cancellationToken);
 
         var facility = await _context.SchoolFacilities.FirstOrDefaultAsync(f => f.SchoolId == schoolId && f.Kind == request.Kind, cancellationToken);
         if (facility is null)

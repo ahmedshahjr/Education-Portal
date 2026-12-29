@@ -2,6 +2,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffClearance;
 using EducationPortal.Application.HrPayroll.Commands.UpdateStaffClearanceStatus;
 using EducationPortal.Application.HrPayroll.Common;
+using EducationPortal.Application.HrPayroll.Queries.GetStaffClearanceHistory;
 using EducationPortal.Application.HrPayroll.Queries.GetStaffClearances;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
@@ -15,6 +16,7 @@ namespace EducationPortal.Web.Controllers;
 public class StaffClearancesController(
     IRequestRules rules,
     GetStaffClearancesQueryHandler getClearances,
+    GetStaffClearanceHistoryQueryHandler getHistory,
     RecordStaffClearanceCommandHandler recordClearance,
     UpdateStaffClearanceStatusCommandHandler updateStatus) : ApiControllerBase
 {
@@ -26,6 +28,16 @@ public class StaffClearancesController(
         var query = new GetStaffClearancesQuery { SchoolId = schoolId, CampusId = campusId, Type = type, Standing = standing };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getClearances.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("{id:guid}/history")]
+    [EndpointSummary("Get a clearance's verification history")]
+    [EndpointDescription("Returns each status the clearance has had, newest first, with who set it and when. Needs the HR and payroll module.")]
+    public async Task<ActionResult<IReadOnlyList<StaffClearanceHistoryDto>>> GetClearanceHistory(Guid id, Guid? schoolId, CancellationToken cancellationToken)
+    {
+        var query = new GetStaffClearanceHistoryQuery { SchoolId = schoolId, Id = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getHistory.Handle(query, cancellationToken));
     }
 
     [HttpPost]

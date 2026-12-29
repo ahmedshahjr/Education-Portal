@@ -120,7 +120,7 @@ describe('MySelfServiceComponent', () => {
     const { http, fixture, element } = render();
     await answer(fixture, http, [], [], 'You have no leave applications.', element);
 
-    fillRequest(element, '2027-01-12', '2027-01-10', 'Family matter.');
+    fillRequest(element, '1/12/2027', '1/10/2027', 'Family matter.');
     submitRequest(element);
     fixture.detectChanges();
 
@@ -132,7 +132,7 @@ describe('MySelfServiceComponent', () => {
     const { http, fixture, element } = render();
     await answer(fixture, http, [], [], 'You have no leave applications.', element);
 
-    fillRequest(element, '2027-01-10', '2027-01-11', 'Family matter.');
+    fillRequest(element, '1/10/2027', '1/11/2027', 'Family matter.');
     submitRequest(element);
     const sent = http.expectOne((r) => r.method === 'POST' && r.url === SUBMIT_URL);
     const payload = JSON.parse(sent.request.body as string);
@@ -159,6 +159,8 @@ function fillRequest(element: HTMLElement, start: string, end: string, reason: s
     if (!field) throw new Error(`missing ${id}`);
     field.value = value;
     field.dispatchEvent(new Event('input'));
+    // A date picker reports the typed date on change, as when the teacher leaves the field.
+    field.dispatchEvent(new Event('change'));
   };
   set('my-request-start', start);
   set('my-request-end', end);

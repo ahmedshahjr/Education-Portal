@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { problemMessages } from '../../core/http/problem-details';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
@@ -17,7 +19,7 @@ export type HomeworkFilter = 'all' | HomeworkStatus;
  */
 @Component({
   selector: 'app-my-homework-queue',
-  imports: [LocalDatePipe, LoadingStateComponent, MatCardModule],
+  imports: [LocalDatePipe, LoadingStateComponent, MatCardModule, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-homework-queue.component.html',
   styleUrl: './my-homework-queue.component.css',
@@ -66,7 +68,4 @@ export class MyHomeworkQueueComponent implements OnInit {
     }
   }
 
-  protected onFilterChange(event: Event): void {
-    this.filter.set((event.target as HTMLSelectElement).value as HomeworkFilter);
-  }
 }

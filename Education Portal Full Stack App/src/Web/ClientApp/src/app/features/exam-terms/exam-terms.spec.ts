@@ -1,7 +1,9 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
 import { AccessRight, API_BASE_URL } from '../../web-api-client';
@@ -409,9 +411,10 @@ describe('MarkSheetPage remarks, columns and absent or exempt', () => {
   it('disables the mark box of an absent student and saves the absent flag with no mark', async () => {
     const { fixture, element, http } = await renderEditable();
 
-    const select = element.querySelector<HTMLSelectElement>('select[aria-label="Sara Khan absent or exempt"]')!;
-    select.value = 'absent';
-    select.dispatchEvent(new Event('change'));
+    const select = await TestbedHarnessEnvironment.loader(fixture).getHarness(
+      MatSelectHarness.with({ selector: '[aria-label="Sara Khan absent or exempt"]' })
+    );
+    await select.clickOptions({ text: 'Absent' });
     fixture.detectChanges();
 
     expect(element.querySelector<HTMLInputElement>('input[aria-label="Sara Khan"]')!.disabled).toBe(true);
@@ -426,9 +429,10 @@ describe('MarkSheetPage remarks, columns and absent or exempt', () => {
   it('sends an exempt flag with no mark', async () => {
     const { fixture, element, http } = await renderEditable();
 
-    const select = element.querySelector<HTMLSelectElement>('select[aria-label="Sara Khan absent or exempt"]')!;
-    select.value = 'exempt';
-    select.dispatchEvent(new Event('change'));
+    const select = await TestbedHarnessEnvironment.loader(fixture).getHarness(
+      MatSelectHarness.with({ selector: '[aria-label="Sara Khan absent or exempt"]' })
+    );
+    await select.clickOptions({ text: 'Exempt' });
     fixture.detectChanges();
     saveButton(element).click();
 

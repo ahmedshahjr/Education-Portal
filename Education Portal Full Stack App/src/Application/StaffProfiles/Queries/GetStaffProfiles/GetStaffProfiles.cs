@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.StaffProfiles.Common;
 using EducationPortal.Application.StaffProfiles.Dtos;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -26,9 +27,11 @@ public class GetStaffProfilesQueryHandler
     private readonly ICampusAccess _campusAccess;
     private readonly IApplicationDbContext _context;
     private readonly ICurrentTenant _tenant;
+    private readonly TimeProvider _clock;
 
-    public GetStaffProfilesQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess)
+    public GetStaffProfilesQueryHandler(IApplicationDbContext context, ICurrentTenant tenant, ICampusAccess campusAccess, TimeProvider clock)
     {
+        _clock = clock;
         _campusAccess = campusAccess;
         _context = context;
         _tenant = tenant;
@@ -46,7 +49,7 @@ public class GetStaffProfilesQueryHandler
 
         var track = request.Track;
 
-        return await (
+        var rows = await (
             from staff in _context.StaffProfiles.AsNoTracking()
             where staff.SchoolId == schoolId
                 && (allowed == null || allowed.Contains(staff.CampusId))
@@ -55,19 +58,33 @@ public class GetStaffProfilesQueryHandler
             join person in _context.UserDetails.AsNoTracking() on staff.UserDetailsId equals person.Id
             join campus in _context.Campuses.AsNoTracking() on staff.CampusId equals campus.Id
             orderby person.LastName, person.FirstName
-            select new StaffProfileListItemDto
+            select new
             {
+                PersonKey = person.Id,
+                Row = new StaffProfileListItemDto
+                {
                 Id = staff.PublicId,
                 PersonId = person.PublicId,
                 EmployeeCode = staff.EmployeeCode,
                 FirstName = person.FirstName,
                 LastName = person.LastName,
                 Track = staff.Track,
+                CampusId = campus.PublicId,
                 CampusName = campus.Name,
+                Phone = person.Phone,
+                SubjectSpecialisations = staff.SubjectSpecialisations.ToList(),
                 ContractType = staff.ContractType,
                 Department = staff.Department,
                 MaxWeeklyPeriods = staff.MaxWeeklyPeriods,
                 JoiningDate = staff.JoiningDate,
+                },
             }).ToListAsync(cancellationToken);
+
+        var today = DateOnly.FromDateTime(_clock.GetUtcNow().UtcDateTime);
+        var standings = await StaffStandingReader.ReadAsync(_context, schoolId, rows.Select(r => r.PersonKey).ToList(), today, cancellationToken);
+
+        return rows
+            .Select(r => r.Row with { Status = standings[r.PersonKey].Status, Compliance = standings[r.PersonKey].Compliance })
+            .ToList();
     }
 }

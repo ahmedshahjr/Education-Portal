@@ -17,7 +17,13 @@ const teacher = {
   firstName: 'Hina',
   lastName: 'Khan',
   track: 'Teaching',
+  personId: 'person-1',
+  campusId: 'campus-north',
   campusName: 'North Campus',
+  phone: '+923001234567',
+  subjectSpecialisations: ['Physics'],
+  status: 'Active',
+  compliance: 'ExpiringSoon',
   contractType: 'Permanent',
   department: undefined,
   maxWeeklyPeriods: 24,
@@ -39,21 +45,27 @@ const setup = () => {
   return { fixture, http: TestBed.inject(HttpTestingController), element: fixture.nativeElement as HTMLElement };
 };
 
+/** Renders the directory with the server's list and waits until it shows the first person's code. */
+const renderList = async (list: readonly unknown[]) => {
+  const rendered = setup();
+  rendered.fixture.detectChanges();
+  rendered.http.expectOne((r) => r.url === '/api/StaffProfiles').flush(json(list));
+  await vi.waitFor(async () => {
+    await rendered.fixture.whenStable();
+    rendered.fixture.detectChanges();
+    expect(rendered.element.textContent).toContain('EMP-0002-0001');
+  });
+  return rendered;
+};
+
 describe('StaffDirectoryPage', () => {
   it('lists the staff with their code, track and campus', async () => {
-    const { fixture, http, element } = setup();
-    fixture.detectChanges();
-    http.expectOne((r) => r.url === '/api/StaffProfiles').flush(json([teacher]));
+    const { element } = await renderList([teacher]);
 
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
-      const text = element.textContent ?? '';
-      expect(text).toContain('EMP-0002-0001');
-      expect(text).toContain('Hina Khan');
-      expect(text).toContain('North Campus');
-      expect(text).toContain('24 periods a week');
-    });
+    const text = element.textContent ?? '';
+    expect(text).toContain('Hina Khan');
+    expect(text).toContain('North Campus');
+    expect(text).toContain('24 periods a week');
   });
 
   it('asks the server for one track when a track is chosen', () => {
@@ -89,5 +101,26 @@ describe('StaffDirectoryPage', () => {
     } finally {
       requestedCampus = null;
     }
+  });
+
+  it('shows subjects, compliance, status and the row actions', async () => {
+    const { element } = await renderList([teacher]);
+
+    const text = element.textContent ?? '';
+    for (const shown of ['Physics', 'Expiring soon', 'Active', 'View 360°']) {
+      expect(text).toContain(shown);
+    }
+  });
+
+  it('filters the list by status and compliance', async () => {
+    const leaver = { ...teacher, id: 'staff-2', firstName: 'Omar', status: 'Exited', compliance: 'NonCompliant' };
+    const { fixture, element } = await renderList([teacher, leaver]);
+
+    fixture.componentInstance['filterBy']({ status: 'Exited' as never, compliance: 'NonCompliant' as never });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('Omar Khan');
+    expect(element.textContent).not.toContain('Hina Khan');
   });
 });

@@ -6,6 +6,9 @@
 
   @if (store.site(); as site) {
     <section class="mm-public-hero">
+      @if (branding.logoUrl(); as logoUrl) {
+        <img class="mm-public-logo" [src]="logoUrl" alt="" />
+      }
       <h1 class="mm-public-name">{{ site.schoolName }}</h1>
       @if (site.tagline) {
         <p class="mm-public-tagline">{{ site.tagline }}</p>
@@ -48,6 +51,9 @@
                   <strong>{{ campus.name }}</strong>
                   @if (campus.address) {
                     <span>{{ campus.address }}</span>
+                  }
+                  @for (phone of campus.phones; track $index) {
+                    <a [href]="'tel:' + phone" dir="ltr">{{ phone }}</a>
                   }
                   @if (campus.website) {
                     <a [href]="campus.website" target="_blank" rel="noopener noreferrer">{{ campus.website }}</a>

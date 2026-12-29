@@ -39,17 +39,7 @@
           @if (!hasCampuses()) {
             <p class="mm-chart-card__empty" i18n="@@overview.chart.noCampuses">No campuses yet, so there is nothing to chart.</p>
           } @else {
-            <ul class="mm-bar-chart">
-              @for (bar of campusBars(); track $index) {
-                <li class="mm-bar-chart__row">
-                  <span class="mm-bar-chart__name">{{ bar.name }}</span>
-                  <span class="mm-bar-chart__track" aria-hidden="true">
-                    <span class="mm-bar-chart__fill" [style.inline-size.%]="bar.width"></span>
-                  </span>
-                  <strong class="mm-bar-chart__value">{{ bar.count }}</strong>
-                </li>
-              }
-            </ul>
+            <app-bar-chart [items]="campusBars()" />
           }
         </mat-card-content>
       </mat-card>

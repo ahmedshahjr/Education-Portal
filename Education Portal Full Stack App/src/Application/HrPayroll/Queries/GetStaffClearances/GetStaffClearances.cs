@@ -59,6 +59,11 @@ public class GetStaffClearancesQueryHandler
             .Where(u => staffIds.Contains(u.Id))
             .Select(u => new { u.Id, u.PublicId, u.FirstName, u.LastName })
             .ToDictionaryAsync(u => u.Id, cancellationToken);
+        var profiles = await _context.StaffProfiles
+            .AsNoTracking()
+            .Where(p => p.SchoolId == schoolId && staffIds.Contains(p.UserDetailsId))
+            .Select(p => new { p.UserDetailsId, p.EmployeeCode, p.Track, p.Department })
+            .ToDictionaryAsync(p => p.UserDetailsId, cancellationToken);
 
         var today = DateOnly.FromDateTime(_clock.GetUtcNow().UtcDateTime);
 
@@ -68,6 +73,7 @@ public class GetStaffClearancesQueryHandler
             .Select(x =>
             {
                 var person = staff.GetValueOrDefault(x.Clearance.UserDetailsId);
+                var profile = profiles.GetValueOrDefault(x.Clearance.UserDetailsId);
                 return new StaffClearanceDto(
                     x.Clearance.PublicId,
                     person?.PublicId ?? Guid.Empty,
@@ -76,7 +82,10 @@ public class GetStaffClearancesQueryHandler
                     x.Clearance.Type,
                     x.Clearance.Status,
                     x.Standing,
-                    x.Clearance.ExpiryDate);
+                    x.Clearance.ExpiryDate,
+                    profile?.EmployeeCode,
+                    profile?.Track,
+                    profile?.Department);
             })
             .OrderBy(d => d.StaffName, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(d => d.Type)
