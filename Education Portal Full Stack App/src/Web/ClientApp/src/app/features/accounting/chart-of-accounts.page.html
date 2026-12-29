@@ -74,12 +74,9 @@
               class="chart-page__fold"
               (click)="toggleFold(account)"
               [attr.aria-expanded]="!isFolded(account)"
+              [attr.aria-label]="isFolded(account) ? expandLabel : collapseLabel"
             >
-              @if (isFolded(account)) {
-              <span i18n="@@accounting.expand">Show child accounts</span>
-              } @else {
-              <span i18n="@@accounting.collapse">Hide child accounts</span>
-              }
+              <app-icon [name]="isFolded(account) ? 'chevron-right' : 'chevron-down'" [size]="18" />
             </button>
             }
             {{ account.name }} @if (account.isSystemControl) {
