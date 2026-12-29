@@ -269,4 +269,7 @@ public enum SecurityAuditEventType
 
     /// <summary>A change of a staff member's bank account was approved or rejected (EDP-52). Records the request's id, never the account.</summary>
     StaffIbanChangeDecided = 92,
+
+    /// <summary>A student's profile was edited; the details name the changed fields, never their values.</summary>
+    StudentProfileUpdated = 93,
 }

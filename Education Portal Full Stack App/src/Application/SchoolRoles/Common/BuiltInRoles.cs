@@ -31,7 +31,10 @@ public static class BuiltInRoles
             .ToList()),
         (AdmissionsOfficer, Editing(ModuleCode.Admissions, ModuleCode.Students).Concat(Viewing(ModuleCode.Campus)).ToList()),
         (AcademicCoordinator, Editing(ModuleCode.AcademicSetup, ModuleCode.Exams, ModuleCode.Timetable, ModuleCode.Students).Concat(Viewing(ModuleCode.Campus)).ToList()),
-        (Accountant, Editing(ModuleCode.Fees).Concat(Viewing(ModuleCode.Students, ModuleCode.Campus)).ToList()),
+        (Accountant, Editing(ModuleCode.Fees)
+            .Append(new RolePermissionDto(ModuleCode.Accounting, true, true, true, false, false, true))
+            .Concat(Viewing(ModuleCode.Students, ModuleCode.Campus))
+            .ToList()),
         (HrManager, Editing(ModuleCode.HrPayroll, ModuleCode.Staff).Concat(Viewing(ModuleCode.Campus)).ToList()),
         (NonTeachingStaff, Viewing(ModuleCode.Timetable)),
     ];

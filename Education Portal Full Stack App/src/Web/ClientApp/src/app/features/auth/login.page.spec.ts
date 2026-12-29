@@ -131,7 +131,11 @@ describe('LoginPage language after sign-in', () => {
         }
         backend
           .expectOne('/api/Localization')
-          .flush(new Blob([JSON.stringify({ language: saved, culture: saved, languages: [] })], { type: 'application/json' }));
+          .flush(
+            new Blob([JSON.stringify({ language: saved, culture: saved, languages: [{ code: 'en' }], timeZone: 'UTC' })], {
+              type: 'application/json',
+            })
+          );
       });
 
       if (reloads) {

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261229122938_StaffOnboardingFields")]
+    [Migration("20261229125442_StaffOnboardingFields")]
     partial class StaffOnboardingFields
     {
         /// <inheritdoc />
@@ -13390,6 +13390,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 92,
                             Name = "StaffIbanChangeDecided"
+                        },
+                        new
+                        {
+                            Id = 93,
+                            Name = "StudentProfileUpdated"
                         });
                 });
 
@@ -13701,6 +13706,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 4,
                             Name = "TransferredOut"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Graduated"
                         });
                 });
 

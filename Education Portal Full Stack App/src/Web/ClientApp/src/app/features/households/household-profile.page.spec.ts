@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
+import { RightsService } from '../../core/rights/rights.service';
 import { API_BASE_URL } from '../../web-api-client';
 import { HouseholdProfilePage } from './household-profile.page';
 
@@ -65,6 +66,42 @@ describe('HouseholdProfilePage', () => {
       await fixture.whenStable();
       fixture.detectChanges();
       expect(element.querySelector('[role="alert"]')?.textContent).toContain('It was not found');
+    });
+  });
+
+  it('offers to delete only an empty household to someone with the Delete right', async () => {
+    const rights = { can: () => true };
+    TestBed.configureTestingModule({
+      imports: [HouseholdProfilePage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: '' },
+        { provide: RightsService, useValue: rights },
+      ],
+    });
+    const fixture = TestBed.createComponent(HouseholdProfilePage);
+    fixture.componentRef.setInput('id', 'hh-1');
+    const element = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    const deleteButton = () => [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Delete household'));
+    fixture.detectChanges();
+    http.expectOne((r) => r.url === '/api/Households/hh-1').flush(json(profile));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(element.textContent).toContain('HH-A');
+    });
+    expect(deleteButton()).toBeUndefined();
+
+    fixture.componentInstance['load']();
+    http.expectOne((r) => r.url === '/api/Households/hh-1').flush(json({ ...profile, guardians: [], siblings: [] }));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(deleteButton()).toBeDefined();
     });
   });
 

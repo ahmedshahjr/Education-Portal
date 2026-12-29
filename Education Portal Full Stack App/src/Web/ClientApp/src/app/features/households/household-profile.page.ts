@@ -2,17 +2,23 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, si
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { problemMessages } from '../../core/http/problem-details';
+import { RightsService } from '../../core/rights/rights.service';
+import { MODULE_CODES } from '../../core/modules/modules.service';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { GuardianAuthorityFormComponent } from './guardian-authority-form.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { ToastService } from '../../shared/services/toast.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import {
+  AccessRight,
   HouseholdGuardianDto,
   HouseholdProfileDto,
   HouseholdSiblingDto,
@@ -42,6 +48,9 @@ export class HouseholdProfilePage implements OnInit {
   private readonly students = inject(StudentsClient);
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
+  private readonly rights = inject(RightsService);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
 
   /** Only an administrator sets guardian authority. */
   protected readonly isAdministrator = this.auth.isAdministrator;
@@ -55,6 +64,11 @@ export class HouseholdProfilePage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly actionErrors = signal<string[]>([]);
   protected readonly reasonMax = HOUSEHOLD_REASON_MAX_LENGTH;
+
+  /** Only an empty household can be deleted, by someone with the Students Delete right. */
+  protected readonly canDelete = computed(
+    () => this.profile()?.siblings?.length === 0 && this.rights.can(MODULE_CODES.students, AccessRight.Delete),
+  );
 
   /** Students of the school who are not in this household yet. */
   protected readonly candidates = computed(() => {
@@ -170,6 +184,39 @@ export class HouseholdProfilePage implements OnInit {
         } else {
           this.toast.error($localize`:@@households.severalSiblingHouseholds:More than one household matches. Link the student by hand.`);
         }
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.actionErrors.set(problemMessages(err));
+      },
+    });
+  }
+
+  /** Asks first, then deletes the empty household and returns to the list. The server refuses one with students. */
+  protected confirmDelete(): void {
+    const data: ConfirmDialogData = {
+      title: $localize`:@@households.deleteTitle:Delete this household?`,
+      message: $localize`:@@households.deleteMessage:The household has no students. It is removed for good.`,
+      confirmLabel: $localize`:@@households.delete:Delete`,
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { data, autoFocus: 'dialog' })
+      .afterClosed()
+      .subscribe((confirmed: boolean | undefined) => {
+        if (confirmed === true) {
+          this.deleteHousehold();
+        }
+      });
+  }
+
+  private deleteHousehold(): void {
+    this.busy.set(true);
+    this.actionErrors.set([]);
+    this.client.deleteHousehold(this.id()).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.toast.success($localize`:@@households.deleted:Household deleted.`);
+        void this.router.navigate(['/households']);
       },
       error: (err) => {
         this.busy.set(false);

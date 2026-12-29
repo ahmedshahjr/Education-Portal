@@ -13387,6 +13387,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 92,
                             Name = "StaffIbanChangeDecided"
+                        },
+                        new
+                        {
+                            Id = 93,
+                            Name = "StudentProfileUpdated"
                         });
                 });
 
@@ -13698,6 +13703,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 4,
                             Name = "TransferredOut"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Graduated"
                         });
                 });
 

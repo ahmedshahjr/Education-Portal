@@ -1306,4 +1306,7 @@
   <data name="StaffBiometricPinInUse" xml:space="preserve">
     <value>یہ بایومیٹرک پن کسی اور عملے کے رکن کا ہے۔</value>
   </data>
+  <data name="HouseholdHasStudents" xml:space="preserve">
+    <value>گھرانہ حذف کرنے سے پہلے تمام طلبہ کو اس سے نکالیں۔</value>
+  </data>
 </root>

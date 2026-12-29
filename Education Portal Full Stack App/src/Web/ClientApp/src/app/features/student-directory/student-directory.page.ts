@@ -20,6 +20,7 @@ import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-
 import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { StudentProfileEditComponent } from './student-profile-edit/student-profile-edit.component';
 import { StudentLeavingClearanceComponent } from './student-leaving-clearance/student-leaving-clearance.component';
 import { StudentTransferCertificatesComponent } from './student-transfer-certificates/student-transfer-certificates.component';
 import { StudentTransferComponent } from './student-transfer/student-transfer.component';
@@ -100,6 +101,7 @@ export const fullName = (first: string, middle: string | null | undefined, last:
     StudentTransferCertificatesComponent,
     StudentTransferComponent,
     StudentLoginComponent,
+    StudentProfileEditComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -134,6 +136,7 @@ export class StudentDirectoryPage {
     StudentStatus.Suspended,
     StudentStatus.Withdrawn,
     StudentStatus.TransferredOut,
+    StudentStatus.Graduated,
   ];
   protected readonly genderOptions: readonly Gender[] = [Gender.Female, Gender.Male, Gender.Other];
 
@@ -173,7 +176,7 @@ export class StudentDirectoryPage {
   /** True once a student has left the school: the record is kept, and no further change is allowed. */
   protected readonly hasLeft = computed(() => {
     const status = this.profile()?.status;
-    return status === StudentStatus.Withdrawn || status === StudentStatus.TransferredOut;
+    return status !== undefined && this.left(status);
   });
 
   protected readonly students = signal<readonly StudentDirectoryItemDto[]>([]);
@@ -320,6 +323,8 @@ export class StudentDirectoryPage {
         return 'success';
       case StudentStatus.Suspended:
         return 'warning';
+      case StudentStatus.Graduated:
+        return 'primary';
       default:
         return 'error';
     }
@@ -348,7 +353,7 @@ export class StudentDirectoryPage {
   }
 
   private left(status: StudentStatus): boolean {
-    return status === StudentStatus.Withdrawn || status === StudentStatus.TransferredOut;
+    return status === StudentStatus.Withdrawn || status === StudentStatus.TransferredOut || status === StudentStatus.Graduated;
   }
 
   protected open(row: StudentRow): void {
@@ -444,6 +449,8 @@ export class StudentDirectoryPage {
         return $localize`:@@students.statusWithdrawn:Withdrawn`;
       case StudentStatus.TransferredOut:
         return $localize`:@@students.statusTransferredOut:Transferred out`;
+      case StudentStatus.Graduated:
+        return $localize`:@@students.statusGraduated:Graduated`;
     }
   }
 

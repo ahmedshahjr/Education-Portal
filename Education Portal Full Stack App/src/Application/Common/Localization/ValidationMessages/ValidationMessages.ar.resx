@@ -1306,4 +1306,7 @@
   <data name="StaffBiometricPinInUse" xml:space="preserve">
     <value>رمز البصمة هذا مستخدم لموظف آخر.</value>
   </data>
+  <data name="HouseholdHasStudents" xml:space="preserve">
+    <value>أخرج جميع الطلاب من الأسرة قبل حذفها.</value>
+  </data>
 </root>

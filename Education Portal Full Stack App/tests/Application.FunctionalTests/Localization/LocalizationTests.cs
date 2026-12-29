@@ -53,6 +53,49 @@ public class LocalizationTests : TestBase
         urdu.IsRightToLeft.ShouldBeTrue();
     }
 
+    [TestCase("ur")]
+    [TestCase("ar")]
+    public async Task ShouldSwitchTheMasterPortalToAnyPortalLanguage(string language)
+    {
+        using var session = TestHttp.CreateDevelopmentSession(MasterDomain);
+
+        using var response = await session.PutAsync("/api/Localization/language", new { language });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var localization = await ReadAsync(session);
+        localization.Language.ShouldBe(language);
+        localization.IsRightToLeft.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task ShouldKeepASchoolWithoutADomainToItsCountrysLanguagesOnTheMasterPortal()
+    {
+        int pakistanId;
+        await using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<EducationPortal.Infrastructure.Data.ApplicationDbContext>();
+            pakistanId = (await context.Countries.SingleAsync(c => c.Code == "PK")).Id;
+        }
+
+        var school = await TestApp.AddSchoolAsync("Hosted Lahore School", null, pakistanId);
+        await TestApp.RunAsUserAsync(school.Id, "admin@hosted-lahore.local", TestApp.AdministratorPassword, []);
+
+        // The visitor chose Arabic on the portal's sign-in page before signing in.
+        using var session = TestHttp.CreateDevelopmentSession(MasterDomain);
+        using var chosen = await session.PutAsync("/api/Localization/language", new { language = "ar" });
+        chosen.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await session.SignInAsync("admin@hosted-lahore.local", TestApp.AdministratorPassword)).Dispose();
+
+        var localization = await ReadAsync(session);
+
+        localization.Languages.Select(l => l.Code).ShouldBe(["en", "ur"]);
+        localization.Language.ShouldBe("en");
+        localization.TimeZone.ShouldBe("Asia/Karachi");
+        localization.CurrencyCode.ShouldBe("PKR");
+        using var refused = await session.PutAsync("/api/Localization/language", new { language = "ar" });
+        refused.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     [Test]
     public async Task ShouldOfferOnlyEnglishWithoutACountry()
     {

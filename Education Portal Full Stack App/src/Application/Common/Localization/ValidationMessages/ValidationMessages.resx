@@ -1306,4 +1306,7 @@
   <data name="StaffBiometricPinInUse" xml:space="preserve">
     <value>Another staff member already has this biometric PIN.</value>
   </data>
+  <data name="HouseholdHasStudents" xml:space="preserve">
+    <value>Take every student out of the household before deleting it.</value>
+  </data>
 </root>
