@@ -8,6 +8,7 @@ using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.Households.Common;
 using EducationPortal.Application.StudentImport.Common;
+using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Common.Identity;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -54,6 +55,8 @@ public class CommitStudentImportCommandHandler
     private readonly TimeProvider _timeProvider;
     private readonly SiblingHouseholdFinder _siblings;
     private readonly GuardianLinker _guardians;
+    private readonly OpeningArrearsAccess _arrearsAccess;
+    private readonly OpeningArrearsIssuer _arrearsIssuer;
 
     public CommitStudentImportCommandHandler(
         IApplicationDbContext context,
@@ -64,7 +67,9 @@ public class CommitStudentImportCommandHandler
         ISecurityAuditLog auditLog,
         TimeProvider timeProvider,
         SiblingHouseholdFinder siblings,
-        GuardianLinker guardians)
+        GuardianLinker guardians,
+        OpeningArrearsAccess arrearsAccess,
+        OpeningArrearsIssuer arrearsIssuer)
     {
         _context = context;
         _tenant = tenant;
@@ -75,6 +80,8 @@ public class CommitStudentImportCommandHandler
         _timeProvider = timeProvider;
         _siblings = siblings;
         _guardians = guardians;
+        _arrearsAccess = arrearsAccess;
+        _arrearsIssuer = arrearsIssuer;
     }
 
     public async Task<StudentImportCommitDto> Handle(CommitStudentImportCommand request, CancellationToken cancellationToken)
@@ -85,7 +92,9 @@ public class CommitStudentImportCommandHandler
         await DataLockRules.EnsureOpenAsync(_context, _timeProvider, campusId, DataLockSection.StudentsJoining, DataLockRules.Today(_timeProvider), cancellationToken);
 
         var rows = _workbook.ReadRows(request.Content);
-        var plan = await StudentImportPlanner.PlanAsync(_context, schoolId, campusId, rows, _timeProvider, cancellationToken);
+        var (_, decimals) = await SchoolCurrency.FindAsync(_context, schoolId, cancellationToken);
+        var arrears = new ImportOpeningArrears(await _arrearsAccess.IsAllowedAsync(schoolId, campusId, cancellationToken), decimals);
+        var plan = await StudentImportPlanner.PlanAsync(_context, schoolId, campusId, rows, _timeProvider, arrears, cancellationToken);
         if (plan.Errors.Count > 0)
         {
             // Nothing student-related is saved. The refused attempt is kept in the history with its error report, so the
@@ -101,6 +110,11 @@ public class CommitStudentImportCommandHandler
         }
 
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        if (plan.Students.Any(s => s.OpeningArrears > 0m))
+        {
+            await DataLockRules.EnsureOpenAsync(_context, _timeProvider, campusId, DataLockSection.FeesBilling, today, cancellationToken);
+        }
+
         var admissionNumbers = await ImportAdmissionNumbers.ForAsync(_context, schoolId, campusId, plan.Students, cancellationToken);
         var people = new List<(PlannedStudent Planned, UserDetails Person, StudentProfile Profile)>();
         var householdsLinked = 0;
@@ -181,6 +195,13 @@ public class CommitStudentImportCommandHandler
 
                 await _context.SaveChangesAsync(token);
             }
+
+            await _arrearsIssuer.IssueAsync(
+                schoolId,
+                campusId,
+                people.Where(p => p.Planned.OpeningArrears > 0m).Select(p => new OpeningArrear(p.Person.Id, p.Planned.OpeningArrears)).ToList(),
+                today,
+                token);
 
             await _guardians.LinkAsync(
                 schoolId,

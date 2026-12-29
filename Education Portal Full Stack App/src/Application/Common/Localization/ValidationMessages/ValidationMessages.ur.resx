@@ -1321,4 +1321,10 @@
   <data name="StudentImportSectionNotFound" xml:space="preserve">
     <value>اس کیمپس میں اس جماعت کا اس نام کا کوئی سیکشن نہیں۔</value>
   </data>
+  <data name="StudentImportArrearsInvalid" xml:space="preserve">
+    <value>رقم کو عدد میں لکھیں، مثلاً 1500 یا 1500.50، اور کرنسی سے زیادہ اعشاریہ نہ ہوں۔</value>
+  </data>
+  <data name="StudentImportArrearsNotAllowed" xml:space="preserve">
+    <value>ابتدائی بقایاجات کے لیے فیس ماڈیول اور اس کیمپس پر فیس بنانے کا حق ضروری ہے۔</value>
+  </data>
 </root>

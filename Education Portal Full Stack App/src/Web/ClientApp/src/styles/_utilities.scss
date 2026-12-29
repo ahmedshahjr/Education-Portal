@@ -1,3 +1,4 @@
+@use './breakpoints' as *;
 // ============================================================================
 // MaterialM Global Base, Typography, Grid & Component Utilities
 // ============================================================================
@@ -87,7 +88,7 @@ button {
   }
 }
 
-@include respond-max($bp-lg) {
+@include below(xl) {
   @for $i from 1 through 12 {
     .mm-col-lg-#{$i} {
       grid-column: span #{$i} / span #{$i};
@@ -95,7 +96,7 @@ button {
   }
 }
 
-@include respond-max($bp-md) {
+@include below(lg) {
   .mm-col-4,
   .mm-col-5,
   .mm-col-6,
@@ -109,7 +110,7 @@ button {
   }
 }
 
-@include respond-max($bp-sm) {
+@include below(md) {
   .mm-grid {
     gap: var(--mm-space-4);
   }
@@ -633,6 +634,31 @@ html.mm-theme-switching *::after {
   overflow-x: auto;
 }
 
+// A card is often a grid or flex item of its page. Without this a wide table inside it widens the whole page (EDP-126).
+.mat-mdc-card,
+.mm-table-scroll {
+  min-inline-size: 0;
+}
+
+// A fieldset is by default as wide as its content, which pushes a phone page sideways.
+fieldset {
+  min-inline-size: 0;
+}
+
+// A card with no header or content element still keeps the card's padding. `:where` keeps the weight at zero, so a
+// page's own spacing wins.
+:where(.mat-mdc-card:not([class*='__']):not(:has(> .mat-mdc-card-content, > .mat-mdc-card-header))) {
+  padding: var(--mm-card-pad);
+}
+
+// On a phone, the fields of a form or filter bar take the whole row.
+@include below(md) {
+  form > .mat-mdc-form-field,
+  [class*='__filters'] > .mat-mdc-form-field {
+    inline-size: 100%;
+  }
+}
+
 table.mat-mdc-table.mm-mat-table {
   inline-size: 100%;
 
@@ -650,6 +676,11 @@ table.mat-mdc-table.mm-mat-table {
     padding-block: var(--mm-space-2);
     padding-inline: var(--mm-space-2);
     text-align: start;
+  }
+
+  // Row buttons stay on one line; the table scrolls instead of each row growing tall.
+  td.mat-column-actions {
+    white-space: nowrap;
   }
 
   // A row that only holds an expandable or optional detail takes no room while it has none.
