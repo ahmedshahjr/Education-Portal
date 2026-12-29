@@ -48,7 +48,8 @@ public sealed record AccountLedgerRowDto(
     string Narration,
     decimal Debit,
     decimal Credit,
-    decimal Balance);
+    decimal Balance,
+    Guid CampusId);
 
 /// <summary>An account's ledger for a period: the balance before the period, its lines, and the closing balance.</summary>
 public sealed record AccountLedgerDto(

@@ -3,7 +3,6 @@ using EducationPortal.Application.Accounting.Queries.GetFinancialStatement;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
-using EducationPortal.Application.Common.Localization;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
@@ -37,9 +36,7 @@ public class GetAccountLedgerQueryValidator : AbstractValidator<GetAccountLedger
 {
     public GetAccountLedgerQueryValidator()
     {
-        RuleFor(x => x.To)
-            .GreaterThanOrEqualTo(x => x.From)
-            .WithMessage(_ => ValidationMessages.StatementPeriodInvalid);
+        this.RequirePeriod(x => x.From, x => x.To);
     }
 }
 
@@ -86,14 +83,19 @@ public class GetAccountLedgerQueryHandler
                            join e in entries on l.JournalEntryId equals e.Id
                            where e.EntryDate >= request.From && e.EntryDate <= request.To
                            orderby e.EntryDate, e.Number, l.Position
-                           select new { e.PublicId, e.Number, e.EntryDate, e.Narration, l.Debit, l.Credit })
+                           select new { e.PublicId, e.Number, e.EntryDate, e.Narration, e.CampusId, l.Debit, l.Credit })
             .ToListAsync(cancellationToken);
+
+        var campusPublicIds = await _context.Campuses
+            .AsNoTracking()
+            .Where(c => c.SchoolId == schoolId)
+            .ToDictionaryAsync(c => c.Id, c => c.PublicId, cancellationToken);
 
         var running = openingBalance;
         var rows = lines.Select(x =>
         {
             running += GetFinancialStatementQueryHandler.Natural(account.Type, x.Debit, x.Credit);
-            return new AccountLedgerRowDto(x.PublicId, x.Number, x.EntryDate, x.Narration, x.Debit, x.Credit, running);
+            return new AccountLedgerRowDto(x.PublicId, x.Number, x.EntryDate, x.Narration, x.Debit, x.Credit, running, campusPublicIds.GetValueOrDefault(x.CampusId));
         }).ToList();
 
         return new AccountLedgerDto(account.PublicId, account.Code, account.Name, account.Type, request.From, request.To, openingBalance, rows, running);
