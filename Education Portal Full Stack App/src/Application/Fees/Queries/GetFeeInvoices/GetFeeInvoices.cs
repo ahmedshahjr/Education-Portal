@@ -97,6 +97,10 @@ public class GetFeeInvoicesQueryHandler
                 i.Status,
                 i.Tax,
                 i.PreviousArrears,
+                (from school in _context.Schools
+                 join country in _context.Countries on school.CountryId equals country.Id
+                 where school.Id == i.SchoolId
+                 select (int?)country.CurrencyDecimals).FirstOrDefault() ?? 2,
                 p.FirstName + " " + p.LastName,
                 StudentPlacements.From(_context)
                     .Where(s => s.StudentUserDetailsId == i.StudentUserDetailsId && s.AcademicYear == i.AcademicYear && s.CampusId == i.CampusId)

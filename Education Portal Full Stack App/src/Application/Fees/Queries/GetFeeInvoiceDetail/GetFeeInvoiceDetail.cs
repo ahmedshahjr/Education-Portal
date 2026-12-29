@@ -48,7 +48,8 @@ public sealed record FeeInvoiceDetailDto(
     int? CountryPackVersion,
     IReadOnlyList<FeeInvoiceDetailInstallment> Installments,
     string? LateFineWaivedReason,
-    IReadOnlyList<FeeInvoiceDetailLateFine> LateFineLog);
+    IReadOnlyList<FeeInvoiceDetailLateFine> LateFineLog,
+    int CurrencyDecimals);
 
 /// <summary>One change of the invoice's late fine.</summary>
 public sealed record FeeInvoiceDetailLateFine(DateTimeOffset ChangedAt, decimal From, decimal To);
@@ -141,6 +142,7 @@ public class GetFeeInvoiceDetailQueryHandler
             invoice.CountryPackVersion,
             installments,
             invoice.LateFineWaivedReason,
-            await LateFineLog.ReadAsync(_context, invoice.PublicId, cancellationToken));
+            await LateFineLog.ReadAsync(_context, invoice.PublicId, cancellationToken),
+            (await SchoolCurrency.FindAsync(_context, invoice.SchoolId, cancellationToken)).CurrencyDecimals);
     }
 }

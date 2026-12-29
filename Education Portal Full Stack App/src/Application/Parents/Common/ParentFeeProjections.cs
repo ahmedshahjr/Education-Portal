@@ -33,7 +33,13 @@ internal static class ParentFeeProjections
              i.Balance,
              i.Status,
              i.Tax,
-             i.PreviousArrears));
+             i.PreviousArrears,
+             (from school in context.Schools
+              join country in context.Countries on school.CountryId equals country.Id
+              where school.Id == i.SchoolId
+              select (int?)country.CurrencyDecimals).FirstOrDefault() ?? 2,
+             null,
+             null));
 
     /// <summary>
     /// Counter receipts of the given invoices, newest first. Reversed is true once an approver has reversed the receipt. A receipt

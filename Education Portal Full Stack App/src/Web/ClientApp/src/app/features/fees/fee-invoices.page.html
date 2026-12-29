@@ -79,15 +79,15 @@
       @if (detail(); as d) {
         <section class="fee-invoice-detail" aria-labelledby="fee-invoice-detail-title">
           <h3 id="fee-invoice-detail-title"><span i18n="@@fees.detail.title">Invoice</span> {{ d.number }}</h3>
-          <p>{{ d.studentName }} · {{ d.billingPeriod }} · <span i18n="@@fees.detail.balance">Balance</span>: {{ d.balance.toFixed(2) }}</p>
+          <p>{{ d.studentName }} · {{ d.billingPeriod }} · <span i18n="@@fees.detail.balance">Balance</span>: {{ money(d.balance) }}</p>
           <p>
-            <span i18n="@@fees.detail.taxRate">Tax rate</span>: {{ d.taxRate }}% · <span i18n="@@fees.column.tax">Tax</span>: {{ d.tax.toFixed(2) }}
+            <span i18n="@@fees.detail.taxRate">Tax rate</span>: {{ d.taxRate }}% · <span i18n="@@fees.column.tax">Tax</span>: {{ money(d.tax) }}
             @if (d.countryPackCode) {
               · <span i18n="@@fees.detail.countryPack">Country pack</span>: {{ d.countryPackCode }} {{ d.countryPackVersion }}
             }
           </p>
           @if (d.previousArrears > 0) {
-            <p><span i18n="@@fees.detail.arrears">Owed from earlier invoices</span>: {{ d.previousArrears.toFixed(2) }}</p>
+            <p><span i18n="@@fees.detail.arrears">Owed from earlier invoices</span>: {{ money(d.previousArrears) }}</p>
           }
           @if (d.lateFineWaivedReason) {
             <p><span i18n="@@fees.detail.waived">Late fine waived</span>: {{ d.lateFineWaivedReason }}</p>
