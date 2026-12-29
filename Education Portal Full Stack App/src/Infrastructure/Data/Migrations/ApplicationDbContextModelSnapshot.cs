@@ -11228,6 +11228,11 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         {
                             Id = 3,
                             Name = "Rejected"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Settled"
                         });
                 });
 

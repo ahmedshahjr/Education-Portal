@@ -70,6 +70,7 @@ import {
   LucideUserPlus,
   LucideUsers,
   LucideWallet,
+  LucidePiggyBank,
   LucideWrench,
   LucideX,
 
@@ -192,6 +193,7 @@ const ICON_REGISTRY: Record<AppIconName, LucideIcon> = {
   wrench: LucideWrench,
   'trending-up': LucideTrendingUp,
   wallet: LucideWallet,
+  'piggy-bank': LucidePiggyBank,
   banknote: LucideBanknote,
   flag: LucideFlag,
   clock: LucideClock,

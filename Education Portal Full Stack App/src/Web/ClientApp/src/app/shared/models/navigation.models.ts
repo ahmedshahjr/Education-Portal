@@ -37,6 +37,7 @@ export type AppIconName =
   | 'alert-triangle'
   | 'wrench'
   | 'trending-up'
+  | 'piggy-bank'
   | 'wallet'
   | 'banknote'
   | 'flag'

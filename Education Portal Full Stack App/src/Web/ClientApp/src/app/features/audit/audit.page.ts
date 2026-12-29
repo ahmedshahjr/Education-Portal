@@ -28,6 +28,8 @@ interface ValueChange {
 
 /** The entity types the change history can show (the server's audited types). */
 export const AUDITED_ENTITY_TYPES = [
+  'EmployeeLoan',
+  'EmployeeLoanInstallment',
   'StaffAttendance',
   'Campus',
   'UserDetails',

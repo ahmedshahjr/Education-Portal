@@ -46,6 +46,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       group('my-space', $localize`:@@nav.group.mySpace:My space`, 'sparkles', [
         { id: 'my-teaching-day', label: $localize`:@@nav.myTeachingDay:My teaching day`, icon: 'presentation', route: '/my-teaching-day', access: 'school-user', module: MODULE_CODES.timetable, right: AccessRight.View },
         { id: 'my-payslips', label: $localize`:@@nav.myPayslips:My payslips`, icon: 'file-text', route: '/my-payslips', access: 'school-user', module: MODULE_CODES.hrPayroll },
+        { id: 'my-loans', label: $localize`:@@nav.myLoans:My loans`, icon: 'piggy-bank', route: '/my-loans', access: 'school-user', module: MODULE_CODES.hrPayroll },
         { id: 'my-student-day', label: $localize`:@@nav.myStudentDay:My day`, icon: 'sunrise', route: '/my-student-day', access: 'student', module: MODULE_CODES.timetable, right: AccessRight.View },
         { id: 'my-timetable', label: $localize`:@@nav.myTimetable:My timetable`, icon: 'calendar-clock', route: '/my-timetable', access: 'student', module: MODULE_CODES.timetable, right: AccessRight.View },
         { id: 'my-homework', label: $localize`:@@nav.myHomework:My homework`, icon: 'pen-line', route: '/my-homework', access: 'student', module: MODULE_CODES.lms, right: AccessRight.View },
