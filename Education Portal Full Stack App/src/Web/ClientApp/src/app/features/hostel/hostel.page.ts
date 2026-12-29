@@ -13,6 +13,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { ToastService } from '../../shared/services/toast.service';
 import { CampusesClient, HostelBedAllocationDto, HostelBedEndReason, HostelBuildingDto, HostelClient, HostelRoomDto, HostelWardenDto, SchoolGenderPolicy, StudentsClient } from '../../web-api-client';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
+import { moneyText } from '../../shared/regional/money-text';
 import { HostelBedData, HostelBedDialog, HostelStudentOption } from './hostel-bed.dialog';
 import { HostelFormData, HostelFormDialog } from './hostel-form.dialog';
 import { HostelRollCallComponent } from './hostel-roll-call.component';
@@ -25,6 +26,8 @@ export interface HostelRoomRow {
   readonly roomNumber: string;
   readonly bedCapacity: number;
   readonly monthlyRate: number | null;
+  readonly currencyCode: string | undefined;
+  readonly currencyDecimals: number;
   readonly occupied: number;
 }
 
@@ -127,7 +130,7 @@ export class HostelPage implements OnInit {
     this.buildingColumns = [
       { key: 'name', header: $localize`:@@hostel.column.building:Building`, valueFn: (b) => b.name, sortable: true },
       { key: 'policy', header: $localize`:@@hostel.column.genderPolicy:Gender policy`, valueFn: (b) => genderPolicyText(b.genderPolicy) },
-      { key: 'mealRate', header: $localize`:@@hostel.column.mealRate:Monthly meal rate`, valueFn: (b) => (b.monthlyMessRate == null ? '' : b.monthlyMessRate.toFixed(2)), align: 'right' },
+      { key: 'mealRate', header: $localize`:@@hostel.column.mealRate:Monthly meal rate`, valueFn: (b) => (b.monthlyMessRate == null ? '' : moneyText(b.monthlyMessRate, b.currencyCode, b.currencyDecimals)), align: 'right' },
       { key: 'wardens', header: $localize`:@@hostel.column.wardens:Wardens`, valueFn: (b) => this.wardenNames()[b.id] ?? '' },
       { key: 'actions', header: '', cell: this.buildingActions() },
     ];
@@ -135,7 +138,7 @@ export class HostelPage implements OnInit {
       { key: 'room', header: $localize`:@@hostel.column.room:Room`, valueFn: (r) => r.roomNumber, sortable: true },
       { key: 'capacity', header: $localize`:@@hostel.column.capacity:Beds`, valueFn: (r) => r.bedCapacity, align: 'right' },
       { key: 'occupancy', header: $localize`:@@hostel.column.occupancy:Occupancy`, valueFn: (r) => `${r.occupied} / ${r.bedCapacity}` },
-      { key: 'rate', header: $localize`:@@hostel.column.monthlyRate:Monthly rate`, valueFn: (r) => (r.monthlyRate === null ? '' : r.monthlyRate.toFixed(2)), align: 'right' },
+      { key: 'rate', header: $localize`:@@hostel.column.monthlyRate:Monthly rate`, valueFn: (r) => (r.monthlyRate === null ? '' : moneyText(r.monthlyRate, r.currencyCode, r.currencyDecimals)), align: 'right' },
       { key: 'actions', header: '', cell: this.roomActions() },
     ];
     this.bedColumns = [
@@ -377,6 +380,8 @@ export class HostelPage implements OnInit {
             roomNumber: room.roomNumber,
             bedCapacity: room.bedCapacity,
             monthlyRate: room.monthlyRate ?? null,
+            currencyCode: room.currencyCode,
+            currencyDecimals: room.currencyDecimals,
             occupied: (allocationsByRoom[index] ?? []).filter((allocation) => !allocation.endedOn).length,
           }));
           this.rooms.set(rows);

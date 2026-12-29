@@ -82,6 +82,20 @@ afterEach(() => {
 });
 
 describe('TransportPage', () => {
+  it('shows the class, the fee with its currency, the driver and the stop count in the lists (EDP-71)', async () => {
+    const seat = {
+      id: SEAT, studentId: SEAT, studentName: 'Amna Nadeem', routeId: ROUTE, routeName: 'North loop', stopId: SEAT, stopName: 'Gate',
+      monthlyFee: 1800, startedOn: '2026-10-01', isActive: true, currencyCode: 'PKR', currencyDecimals: 2, level: 'Class5', sectionName: 'A',
+    };
+    const { element } = await render([{ ...vehicle, driverName: 'Bilal Khan', routeNames: 'North loop' }], [{ ...route, stopCount: 3 }], [seat]);
+
+    await vi.waitFor(() => expect(element.textContent).toContain('PKR 1800.00'));
+    expect(element.textContent).toContain('Class 5 / A');
+    expect(element.textContent).toContain('Bilal Khan');
+    const routeCells = [...element.querySelectorAll('table')[1].querySelectorAll('tbody td')].map((td) => td.textContent?.trim());
+    expect(routeCells).toEqual(['North loop', '3']);
+  });
+
   it('lists the vehicles of the campus with their seats and expiry dates', async () => {
     const { element } = await render();
 
@@ -132,7 +146,7 @@ describe('TransportPage', () => {
 
   it('lists the student seats with their route, stop, fee and status', async () => {
     const { fixture, element } = await render([vehicle], [route], [
-      { id: SEAT, studentName: 'Hira Malik', routeName: 'North loop', stopName: 'Gate', monthlyFee: 150, startedOn: '2027-01-10', isActive: true },
+      { id: SEAT, studentName: 'Hira Malik', routeName: 'North loop', stopName: 'Gate', monthlyFee: 150, currencyDecimals: 2, startedOn: '2027-01-10', isActive: true },
     ]);
 
     // The seat list body is read asynchronously, so wait until its row is drawn.

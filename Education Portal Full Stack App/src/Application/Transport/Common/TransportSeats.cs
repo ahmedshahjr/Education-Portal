@@ -7,6 +7,17 @@ namespace EducationPortal.Application.Transport.Common;
 public static class TransportSeats
 {
     /// <summary>
+    /// A student is on a campus when assigned to it or enrolled in one of its classes, the same students the directory lists for it.
+    /// </summary>
+    public static async Task<bool> IsOnCampusAsync(IApplicationDbContext context, int studentUserDetailsId, int campusId, CancellationToken cancellationToken) =>
+        await context.UserCampuses.AnyAsync(uc => uc.UserDetailsId == studentUserDetailsId && uc.CampusId == campusId, cancellationToken)
+        || await (
+            from e in context.Enrolments
+            join o in context.ClassOfferings on e.ClassOfferingId equals o.Id
+            where e.StudentUserDetailsId == studentUserDetailsId && o.CampusId == campusId
+            select e.Id).AnyAsync(cancellationToken);
+
+    /// <summary>
     /// Ends the open seat of a student who leaves the school (withdrawal or transfer out). The seat ends on the day the change takes
     /// effect, or on the day it was given when that is later. Does nothing when the student holds no seat. The caller saves the context.
     /// </summary>

@@ -85,7 +85,7 @@ public class AllocateStudentToStopCommandHandler
             throw TransportRules.Invalid("StudentId", ValidationMessages.TransportStudentNotActive);
         }
 
-        if (!await _context.UserCampuses.AnyAsync(uc => uc.UserDetailsId == student.UserDetailsId && uc.CampusId == route.CampusId, cancellationToken))
+        if (!await TransportSeats.IsOnCampusAsync(_context, student.UserDetailsId, route.CampusId, cancellationToken))
         {
             throw TransportRules.Invalid("StudentId", ValidationMessages.TransportStudentNotOnCampus);
         }
