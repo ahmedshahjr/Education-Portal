@@ -19,7 +19,7 @@ import { ShiftsPanelComponent } from './shifts-panel.component';
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './academic-calendar.page.html',
-  styleUrl: './academic-calendar.page.css',
+  styleUrl: './academic-calendar.page.scss',
 })
 export class AcademicCalendarPage {
   private readonly campusesClient = inject(CampusesClient);

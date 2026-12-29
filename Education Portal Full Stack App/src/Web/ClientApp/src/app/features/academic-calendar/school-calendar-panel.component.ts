@@ -177,7 +177,7 @@ function eventTimesValidator(group: AbstractControl): ValidationErrors | null {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './school-calendar-panel.component.html',
-  styleUrl: './academic-calendar.page.css',
+  styleUrl: './academic-calendar.page.scss',
 })
 export class SchoolCalendarPanelComponent {
   private readonly api = inject(SchoolCalendarApi);

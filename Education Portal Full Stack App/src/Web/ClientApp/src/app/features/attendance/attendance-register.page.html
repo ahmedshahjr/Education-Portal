@@ -43,7 +43,7 @@
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
       <h2 class="mm-ac__heading">
-        {{ current.sectionName }}
+        {{ sectionLabel(current.sectionId, current.sectionName) }}
         @if (current.saved) {
           <span i18n="@@attendance.statusSaved">(saved)</span>
         } @else {
@@ -196,6 +196,7 @@
       [data]="historyRows()"
       [columns]="historyColumns"
       [loading]="history() === null"
+      [dense]="true"
       searchPlaceholder="Search registers..."
       i18n-searchPlaceholder="@@attendance.search"
       emptyTitle="No saved registers yet"

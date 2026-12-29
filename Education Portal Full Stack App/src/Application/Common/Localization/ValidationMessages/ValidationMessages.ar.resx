@@ -1327,4 +1327,10 @@
   <data name="AttendanceOtherCampus" xml:space="preserve">
     <value>لدى هذا الموظف حضور مسجل في حرم آخر لهذا اليوم. صححه في ذلك الحرم.</value>
   </data>
+  <data name="StudentImportArrearsInvalid" xml:space="preserve">
+    <value>أدخل المبلغ رقماً، مثل 1500 أو 1500.50، دون منازل عشرية أكثر مما تقبله العملة.</value>
+  </data>
+  <data name="StudentImportArrearsNotAllowed" xml:space="preserve">
+    <value>تتطلب المتأخرات الافتتاحية وحدة الرسوم وصلاحية إنشاء الرسوم في هذا الفرع.</value>
+  </data>
 </root>

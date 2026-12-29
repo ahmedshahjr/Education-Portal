@@ -26,6 +26,7 @@ import { AttendanceMarkRequest, AttendanceRegisterApi } from './attendance-regis
 import { AttendanceAuditDialogComponent } from './attendance-audit-dialog.component';
 import { MyTeachingDayApi } from '../my-teaching-day/my-teaching-day.api';
 import { correctionColumns } from './correction-columns';
+import { sectionLabels } from './section-labels';
 
 /** A section choice in the register picker. */
 interface PickerSection {
@@ -118,10 +119,16 @@ export class AttendanceRegisterPage implements OnInit {
   /** The signed-in teacher's own sections, listed when the register is opened from My Teaching Day (EDP-63). */
   private readonly ownSections = signal<readonly PickerSection[]>([]);
   private mineOnly = false;
+  private readonly labels = computed(() => sectionLabels(this.sections()));
+
+  /** A section's class and section name; the plain name from the server until the sections are loaded. */
+  protected readonly sectionLabel = (sectionId: string, name: string): string => this.labels().get(sectionId) ?? name;
+
   /** The section choices in the picker: every section, or only the teacher's own when opened from My Teaching Day. */
-  protected readonly pickerSections = computed<readonly PickerSection[]>(() =>
-    this.mineOnly ? this.ownSections() : this.sections().map((section) => ({ sectionId: section.sectionId, name: section.name })),
-  );
+  protected readonly pickerSections = computed<readonly PickerSection[]>(() => {
+    const choices = this.mineOnly ? this.ownSections() : this.sections();
+    return choices.map((section) => ({ sectionId: section.sectionId, name: this.sectionLabel(section.sectionId, section.name) }));
+  });
 
   /** The register opened, or null before one is opened. */
   protected readonly register = signal<DailyRegisterDto | null>(null);
@@ -157,7 +164,7 @@ export class AttendanceRegisterPage implements OnInit {
       (!this.needsReason() || this.correctionReason().trim() !== '')
   );
 
-  protected readonly correctionColumns = correctionColumns();
+  protected readonly correctionColumns = correctionColumns((id, name) => this.sectionLabel(id, name));
 
   protected readonly lockColumns: DataTableColumn<AttendanceLockChangeDto>[] = [
     { key: 'changedAt', header: $localize`:@@attendance.colChangedAt:Changed at`, valueFn: (c) => new Date(c.changedAt).toLocaleString() },
@@ -194,13 +201,13 @@ export class AttendanceRegisterPage implements OnInit {
   protected readonly unmarked = signal<readonly UnmarkedSectionDto[] | null>(null);
 
   protected readonly unmarkedColumns: DataTableColumn<UnmarkedSectionDto>[] = [
-    { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (r) => r.sectionName },
+    { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (r) => this.sectionLabel(r.sectionId, r.sectionName) },
     { key: 'campus', header: $localize`:@@attendance.colCampus:Campus`, valueFn: (r) => r.campusName },
   ];
 
   protected readonly historyColumns: DataTableColumn<AttendanceRegisterSummaryDto>[] = [
     { key: 'date', header: $localize`:@@attendance.colDate:Date`, valueFn: (r) => dateKey(fromApiDate(r.date)) },
-    { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (r) => r.sectionName },
+    { key: 'section', header: $localize`:@@attendance.colSection:Section`, valueFn: (r) => this.sectionLabel(r.sectionId, r.sectionName) },
     { key: 'campus', header: $localize`:@@attendance.colCampus:Campus`, valueFn: (r) => r.campusName },
     { key: 'state', header: $localize`:@@attendance.colLockState:State`, valueFn: (r) => (r.locked ? $localize`:@@attendance.stateLocked:Locked` : $localize`:@@attendance.stateOpen:Open`) },
     { key: 'markedBy', header: $localize`:@@attendance.colMarkedBy:Marked by`, valueFn: (r) => r.markedBy ?? '' },
@@ -235,7 +242,7 @@ export class AttendanceRegisterPage implements OnInit {
   protected viewAudit(row: OpenableRow): void {
     const date = row.date ? dateKey(fromApiDate(row.date)) : (this.form.getRawValue().date || dateKey(new Date()));
     this.dialog.open(AttendanceAuditDialogComponent, {
-      data: { sectionId: row.sectionId, sectionName: row.sectionName ?? '', date, correctionColumns: this.correctionColumns, lockColumns: this.lockColumns },
+      data: { sectionId: row.sectionId, sectionName: this.sectionLabel(row.sectionId, row.sectionName ?? ''), date, correctionColumns: this.correctionColumns, lockColumns: this.lockColumns },
       width: 'min(960px, 96vw)',
       maxWidth: '96vw',
     });
