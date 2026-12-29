@@ -1,6 +1,7 @@
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Households.Commands.AutoLinkSiblings;
 using EducationPortal.Application.Households.Commands.CreateHousehold;
+using EducationPortal.Application.Households.Commands.DeleteHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
 using EducationPortal.Application.Households.Commands.UnlinkStudentFromHousehold;
 using EducationPortal.Application.Households.Dtos;
@@ -21,7 +22,8 @@ public class HouseholdsController(
     AutoLinkSiblingsCommandHandler autoLinkSiblings,
     GetHouseholdsQueryHandler getHouseholds,
     UnlinkStudentFromHouseholdCommandHandler unlinkStudentFromHousehold,
-    GetHouseholdProfileQueryHandler getHouseholdProfile) : ApiControllerBase
+    GetHouseholdProfileQueryHandler getHouseholdProfile,
+    DeleteHouseholdCommandHandler deleteHousehold) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the households")]
@@ -51,6 +53,19 @@ public class HouseholdsController(
     {
         await rules.CheckAsync(command, cancellationToken);
         return Ok(await createHousehold.Handle(command, cancellationToken));
+    }
+
+    [HttpDelete("{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Delete an empty household")]
+    [EndpointDescription("Deletes a household that has no students; one with students is refused. Needs the Students module and the Delete right.")]
+    public async Task<IActionResult> DeleteHousehold(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new DeleteHouseholdCommand(id);
+        await rules.CheckAsync(command, cancellationToken);
+        await deleteHousehold.Handle(command, cancellationToken);
+        return NoContent();
     }
 
     [HttpPut("{id:guid}/students/{studentId:guid}")]
