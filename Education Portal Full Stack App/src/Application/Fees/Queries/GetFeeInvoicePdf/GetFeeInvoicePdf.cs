@@ -22,10 +22,12 @@ public sealed record FeeInvoicePdfModel(
     decimal Paid,
     decimal Balance,
     FeeInvoiceStatus Status,
-    IReadOnlyList<FeeInvoicePdfLine> Lines);
+    IReadOnlyList<FeeInvoicePdfLine> Lines,
+    decimal Tax,
+    decimal PreviousArrears);
 
 /// <summary>One fee head line of the invoice.</summary>
-public sealed record FeeInvoicePdfLine(string FeeHeadName, decimal Amount, decimal Discount, decimal Net);
+public sealed record FeeInvoicePdfLine(string FeeHeadName, decimal Amount, decimal Discount, decimal Net, decimal Tax);
 
 /// <summary>
 /// The PDF of one fee invoice (EDP-41). It needs the Fees module with the View right, and the invoice's campus must be one the

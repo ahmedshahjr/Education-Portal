@@ -33,7 +33,8 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
         string billingPeriod,
         DateOnly dueDate,
         string number,
-        IReadOnlyList<FeeInvoiceLine> lines)
+        IReadOnlyList<FeeInvoiceLine> lines,
+        FeeBillingSnapshot? snapshot = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -64,7 +65,12 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
         invoice._lines.AddRange(lines);
         invoice.Gross = lines.Sum(l => l.Amount);
         invoice.Discount = lines.Sum(l => l.Discount);
-        invoice.Net = invoice.Gross - invoice.Discount;
+        invoice.Tax = lines.Sum(l => l.Tax);
+        invoice.Net = invoice.Gross - invoice.Discount + invoice.Tax;
+        invoice.TaxRateSnapshot = snapshot?.TaxRate ?? 0m;
+        invoice.CountryPackCode = snapshot?.CountryPackCode;
+        invoice.CountryPackVersion = snapshot?.CountryPackVersion;
+        invoice.PreviousArrears = snapshot?.PreviousArrears ?? 0m;
         invoice.Balance = invoice.Net;
         return invoice;
     }
@@ -90,7 +96,24 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
 
     public decimal Discount { get; private set; }
 
+    public decimal Tax { get; private set; }
+
+    /// <summary>Gross less discount plus tax: what this period costs.</summary>
     public decimal Net { get; private set; }
+
+    /// <summary>The country's standard fee tax rate in percent when the invoice was issued.</summary>
+    public decimal TaxRateSnapshot { get; private set; }
+
+    /// <summary>The country pack the school was bound to when the invoice was issued.</summary>
+    public string? CountryPackCode { get; private set; }
+
+    public int? CountryPackVersion { get; private set; }
+
+    /// <summary>
+    /// What the student still owed on earlier invoices when this one was issued. It is shown with the invoice and is not part
+    /// of <see cref="Balance"/>: each older invoice keeps its own debt, so nothing is owed twice.
+    /// </summary>
+    public decimal PreviousArrears { get; private set; }
 
     public decimal LateFine { get; private set; }
 

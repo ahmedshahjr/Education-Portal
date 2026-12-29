@@ -14,6 +14,7 @@ public class FeePostingConfiguration : IEntityTypeConfiguration<FeePosting>
         builder.HasOne(p => p.JournalEntry).WithMany().HasForeignKey(p => p.JournalEntryId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(p => p.Amount).HasPrecision(18, 4);
+        builder.Property(p => p.TaxAmount).HasPrecision(18, 4);
         builder.Property(p => p.LastError).HasMaxLength(FeePosting.ErrorMaxLength);
 
         // One posting per invoice: billing or the ledger job running twice never posts a fee twice (EDP-46).

@@ -105,6 +105,8 @@ public class GetFeeInvoicesQueryHandler
                 i.Paid,
                 i.Balance,
                 i.Status,
+                i.Tax,
+                i.PreviousArrears,
                 p.FirstName + " " + p.LastName,
                 (from e in _context.Enrolments.AsNoTracking()
                  join o in _context.ClassOfferings.AsNoTracking() on e.ClassOfferingId equals o.Id

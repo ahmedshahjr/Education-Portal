@@ -4228,6 +4228,14 @@
     "studentLogin.password": "ایک بار کا پاس ورڈ",
     "studentLogin.passwordError": "کم از کم 15 حروف استعمال کریں۔",
     "studentLogin.create": "لاگ ان بنائیں",
-    "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔"
+    "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔",
+    "countries.feeTaxRate": "اسکول فیس پر ٹیکس کی شرح (%)",
+    "countries.feeTaxRateHint": "معیاری شرح والی فیس مدوں پر لاگو ہوتی ہے۔ سرکاری شرح استعمال کریں۔",
+    "countries.feeTaxRateError": "0 سے 100 تک کی شرح درج کریں۔",
+    "fees.detail.taxRate": "ٹیکس کی شرح",
+    "fees.column.tax": "ٹیکس",
+    "fees.detail.countryPack": "ملکی پیک",
+    "fees.detail.arrears": "پچھلے انوائسز کا بقایا",
+    "fees.installment.number": "قسط"
   }
 }

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.Fees.Queries.GetFeeInvoiceDetail;
 
 /// <summary>One fee head line of an invoice, with its late fine.</summary>
-public sealed record FeeInvoiceDetailLine(string FeeHeadName, decimal Amount, decimal Discount, decimal Net, decimal LateFine);
+public sealed record FeeInvoiceDetailLine(string FeeHeadName, decimal Amount, decimal Discount, decimal Net, decimal LateFine, decimal TaxRate, decimal Tax);
 
 /// <summary>A payment received against an invoice.</summary>
 public sealed record FeeInvoiceDetailReceipt(
@@ -20,6 +20,9 @@ public sealed record FeeInvoiceDetailReceipt(
     DateOnly ReceivedOn,
     string? Reference,
     string CollectedBy);
+
+/// <summary>One installment of a split invoice (EDP-41).</summary>
+public sealed record FeeInvoiceDetailInstallment(int Sequence, decimal Amount, DateOnly DueDate);
 
 /// <summary>The invoice header, its lines and the receipts against it (EDP-41).</summary>
 public sealed record FeeInvoiceDetailDto(
@@ -37,7 +40,13 @@ public sealed record FeeInvoiceDetailDto(
     decimal Balance,
     FeeInvoiceStatus Status,
     IReadOnlyList<FeeInvoiceDetailLine> Lines,
-    IReadOnlyList<FeeInvoiceDetailReceipt> Receipts);
+    IReadOnlyList<FeeInvoiceDetailReceipt> Receipts,
+    decimal Tax,
+    decimal TaxRate,
+    decimal PreviousArrears,
+    string? CountryPackCode,
+    int? CountryPackVersion,
+    IReadOnlyList<FeeInvoiceDetailInstallment> Installments);
 
 /// <summary>
 /// The detail of one fee invoice (EDP-41). It needs the Fees module with the View right, and the invoice's campus must be one the
@@ -87,7 +96,7 @@ public class GetFeeInvoiceDetailQueryHandler
             join h in _context.FeeHeads.AsNoTracking() on l.FeeHeadId equals h.Id
             where l.InvoiceId == id
             orderby h.Name
-            select new FeeInvoiceDetailLine(h.Name, l.Amount, l.Discount, l.Net, l.LateFine))
+            select new FeeInvoiceDetailLine(h.Name, l.Amount, l.Discount, l.Net, l.LateFine, l.TaxRate, l.Tax))
             .ToListAsync(cancellationToken);
 
         var receipts = await _context.FeeReceipts.AsNoTracking()
@@ -97,6 +106,12 @@ public class GetFeeInvoiceDetailQueryHandler
             .ToListAsync(cancellationToken);
         var names = await AccountNames.ResolveAsync(_identity, receipts.Select(r => r.CollectedBy));
         receipts = receipts.Select(r => r with { CollectedBy = names[r.CollectedBy] }).ToList();
+
+        var installments = await _context.FeeInstallments.AsNoTracking()
+            .Where(i => i.InvoiceId == id)
+            .OrderBy(i => i.Sequence)
+            .Select(i => new FeeInvoiceDetailInstallment(i.Sequence, i.Amount, i.DueDate))
+            .ToListAsync(cancellationToken);
 
         return new FeeInvoiceDetailDto(
             invoice.PublicId,
@@ -113,6 +128,12 @@ public class GetFeeInvoiceDetailQueryHandler
             invoice.Balance,
             invoice.Status,
             lines,
-            receipts);
+            receipts,
+            invoice.Tax,
+            invoice.TaxRateSnapshot,
+            invoice.PreviousArrears,
+            invoice.CountryPackCode,
+            invoice.CountryPackVersion,
+            installments);
     }
 }

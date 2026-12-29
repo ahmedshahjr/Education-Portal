@@ -23,6 +23,7 @@ import {
   CampusesClient,
   CountryPacksClient,
   FeeInvoiceDetailDto,
+  FeeInvoiceDetailInstallment,
   FeeInvoiceDetailLine,
   FeeInvoiceDetailReceipt,
   FeeInvoiceDto,
@@ -103,6 +104,7 @@ export class FeeInvoicesPage {
     { key: 'section', header: $localize`:@@fees.column.section:Section`, valueFn: (i) => i.section ?? '', sortable: true },
     { key: 'gross', header: $localize`:@@fees.column.gross:Gross`, valueFn: (i) => i.gross.toFixed(2), sortable: true },
     { key: 'discount', header: $localize`:@@fees.column.discount:Discount`, valueFn: (i) => i.discount.toFixed(2), sortable: true },
+    { key: 'tax', header: $localize`:@@fees.column.tax:Tax`, valueFn: (i) => i.tax.toFixed(2), sortable: true },
     { key: 'net', header: $localize`:@@fees.column.net:Net`, valueFn: (i) => i.net.toFixed(2), sortable: true },
     { key: 'paid', header: $localize`:@@fees.column.paid:Paid`, valueFn: (i) => i.paid.toFixed(2), sortable: true },
     { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (i) => i.lateFine.toFixed(2) },
@@ -294,8 +296,15 @@ export class FeeInvoicesPage {
     { key: 'feeHead', header: $localize`:@@fees.detail.feeHead:Fee head`, valueFn: (l) => l.feeHeadName, sortable: true },
     { key: 'amount', header: $localize`:@@fees.column.gross:Gross`, valueFn: (l) => l.amount.toFixed(2), sortable: true },
     { key: 'discount', header: $localize`:@@fees.column.discount:Discount`, valueFn: (l) => l.discount.toFixed(2), sortable: true },
+    { key: 'tax', header: $localize`:@@fees.column.tax:Tax`, valueFn: (l) => l.tax.toFixed(2), sortable: true },
     { key: 'net', header: $localize`:@@fees.column.net:Net`, valueFn: (l) => l.net.toFixed(2), sortable: true },
     { key: 'lateFine', header: $localize`:@@fees.column.lateFine:Late fine`, valueFn: (l) => l.lateFine.toFixed(2) },
+  ];
+
+  protected readonly detailInstallmentColumns: DataTableColumn<FeeInvoiceDetailInstallment>[] = [
+    { key: 'sequence', header: $localize`:@@fees.installment.number:Installment`, valueFn: (i) => i.sequence },
+    { key: 'due', header: $localize`:@@fees.column.due:Due date`, valueFn: (i) => i.dueDate.toISOString().slice(0, 10) },
+    { key: 'amount', header: $localize`:@@fees.receipt.amount:Amount`, valueFn: (i) => i.amount.toFixed(2) },
   ];
 
   protected readonly detailReceiptColumns: DataTableColumn<FeeInvoiceDetailReceipt>[] = [

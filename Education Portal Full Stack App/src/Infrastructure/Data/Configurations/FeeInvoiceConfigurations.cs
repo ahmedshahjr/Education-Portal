@@ -27,6 +27,10 @@ public class FeeInvoiceConfiguration : IEntityTypeConfiguration<FeeInvoice>
         builder.Property(i => i.LateFine).HasPrecision(18, 4);
         builder.Property(i => i.Paid).HasPrecision(18, 4);
         builder.Property(i => i.Balance).HasPrecision(18, 4);
+        builder.Property(i => i.Tax).HasPrecision(18, 4);
+        builder.Property(i => i.TaxRateSnapshot).HasPrecision(5, 2);
+        builder.Property(i => i.CountryPackCode).HasMaxLength(CountryPack.CodeMaxLength);
+        builder.Property(i => i.PreviousArrears).HasPrecision(18, 4);
 
         builder.HasIndex(i => new { i.SchoolId, i.Number }).IsUnique();
 
@@ -51,6 +55,8 @@ public class FeeInvoiceLineConfiguration : IEntityTypeConfiguration<FeeInvoiceLi
         builder.Property(l => l.LateFeePerDay).HasPrecision(18, 4);
         builder.Property(l => l.LateFeeCap).HasPrecision(18, 4);
         builder.Property(l => l.LateFine).HasPrecision(18, 4);
+        builder.Property(l => l.TaxRate).HasPrecision(5, 2);
+        builder.Property(l => l.Tax).HasPrecision(18, 4);
     }
 }
 

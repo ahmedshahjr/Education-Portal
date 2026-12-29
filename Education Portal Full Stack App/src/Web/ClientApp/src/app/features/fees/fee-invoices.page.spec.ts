@@ -19,6 +19,8 @@ const invoice = {
   dueDate: '2026-09-30T00:00:00Z',
   gross: 1000,
   discount: 300,
+  tax: 0,
+  previousArrears: 0,
   net: 700,
   lateFine: 0,
   paid: 0,
@@ -294,7 +296,13 @@ describe('FeeInvoicesPage (integration)', () => {
         paid: 400,
         balance: 300,
         status: 'PartiallyPaid',
-        lines: [{ feeHeadName: 'Tuition', amount: 1000, discount: 300, net: 700, lateFine: 0 }],
+        tax: 35,
+        taxRate: 5,
+        previousArrears: 120,
+        countryPackCode: 'AE',
+        countryPackVersion: 1,
+        installments: [{ sequence: 1, amount: 367.5, dueDate: '2026-09-30T00:00:00Z' }],
+        lines: [{ feeHeadName: 'Tuition', amount: 1000, discount: 300, net: 735, lateFine: 0, taxRate: 5, tax: 35 }],
         receipts: [
           { id: 'r-1', number: 'RCP-0001', amount: 400, method: 'Cash', receivedOn: '2026-09-05', reference: null, collectedBy: 'Clerk' },
         ],
@@ -307,6 +315,9 @@ describe('FeeInvoicesPage (integration)', () => {
       expect(element.textContent).toContain('Tuition');
       expect(element.textContent).toContain('RCP-0001');
       expect(element.textContent).toContain('Ali Khan');
+      expect(element.textContent).toContain('35.00');
+      expect(element.textContent).toContain('120.00');
+      expect(element.textContent).toContain('367.50');
     });
   });
 
