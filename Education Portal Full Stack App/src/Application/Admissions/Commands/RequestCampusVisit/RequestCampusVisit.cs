@@ -54,6 +54,8 @@ public class RequestCampusVisitCommandHandler
         await _campusAccess.EnsureCampusAsync(campus.Id, ModuleCode.Admissions, AccessRight.Edit, cancellationToken);
         await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, cancellationToken);
 
+        EnquiryRules.EnsureOpen(enquiry, nameof(request.EnquiryId));
+
         var now = _timeProvider.GetUtcNow();
         if (request.ScheduledAt <= now)
         {

@@ -55,6 +55,8 @@ public class AddEnquiryFollowUpCommandHandler
         await EnquiryPeriod.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, cancellationToken);
         await DataLockRules.EnsureOpenAsync(_context, _timeProvider, enquiry.CampusId, DataLockSection.AdmissionsEnquiries, DataLockRules.Today(_timeProvider), cancellationToken);
 
+        EnquiryRules.EnsureOpen(enquiry, nameof(request.EnquiryId));
+
         var followUp = EnquiryFollowUp.Create(enquiry, request.Kind, request.Note, request.OccurredAt ?? _timeProvider.GetUtcNow(), request.ScheduledFor);
         _context.EnquiryFollowUps.Add(followUp);
         await _context.SaveChangesAsync(cancellationToken);

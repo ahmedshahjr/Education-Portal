@@ -24,6 +24,13 @@
         </mat-select>
       </mat-form-field>
       <mat-form-field>
+        <mat-label i18n="@@postingQueue.filter.source">Source module</mat-label>
+        <mat-select [value]="sourceFilter()" (valueChange)="sourceFilter.set($event); load()">
+          <mat-option [value]="null" i18n="@@postingQueue.filter.all">All</mat-option>
+          <mat-option [value]="feesSource" i18n="@@postingQueue.source.fees">Fees</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
         <mat-label i18n="@@postingQueue.filter.status">Status</mat-label>
         <mat-select [value]="statusFilter()" (valueChange)="statusFilter.set($event); load()">
           <mat-option [value]="null" i18n="@@postingQueue.filter.all">All</mat-option>
@@ -86,7 +93,13 @@
         </ng-container>
         <ng-container matColumnDef="voucher">
           <th mat-header-cell *matHeaderCellDef i18n="@@postingQueue.col.voucher">Voucher</th>
-          <td mat-cell *matCellDef="let posting">{{ posting.voucherNumber ?? '—' }}</td>
+          <td mat-cell *matCellDef="let posting">
+            @if (posting.voucherId) {
+              <a mat-button routerLink="/journal-vouchers" [queryParams]="{ voucher: posting.voucherId }">{{ posting.voucherNumber }}</a>
+            } @else {
+              —
+            }
+          </td>
         </ng-container>
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>
@@ -118,7 +131,13 @@
         <dt i18n="@@postingQueue.col.attempts">Retries</dt>
         <dd>{{ posting.attempts }}</dd>
         <dt i18n="@@postingQueue.col.voucher">Voucher</dt>
-        <dd>{{ posting.voucherNumber ?? '—' }}</dd>
+        <dd>
+          @if (posting.voucherId) {
+          <a routerLink="/journal-vouchers" [queryParams]="{ voucher: posting.voucherId }">{{ posting.voucherNumber }}</a>
+          } @else {
+          —
+          }
+        </dd>
         <dt i18n="@@postingQueue.lastError">Last error</dt>
         <dd>{{ posting.lastError ?? '—' }}</dd>
       </dl>

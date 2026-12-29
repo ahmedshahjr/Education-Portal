@@ -35,6 +35,7 @@ import {
 } from '../../web-api-client';
 import { leaveStatusLabel, leaveTypeLabel } from '../../shared/labels/hr-labels';
 import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { LeaveBalanceTableComponent } from './leave-balance-table.component';
 
 export const LEAVE_TYPES: readonly LeaveType[] = [
   LeaveType.Annual,
@@ -67,7 +68,7 @@ function endsOnOrAfterStart(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-staff-leave-page',
-  imports: [MatTableModule, CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [LeaveBalanceTableComponent, MatTableModule, CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-leave.page.html',
   styleUrl: './staff-leave.page.css',
