@@ -1,0 +1,28 @@
+<div class="mm-my-children__tab">
+  @if (error(); as message) {
+    <app-empty-state
+      icon="alert-triangle"
+      title="Hostel could not be loaded"
+      i18n-title="@@myChildren.hostelError"
+      [description]="message"
+    />
+  } @else if (records(); as stay) {
+    @if (stay.roomNumber) {
+      <p i18n="@@myChildren.hostelRoom">Room {{ stay.roomNumber }}, {{ stay.buildingName }}</p>
+    } @else {
+      <p class="mm-my-children__meta" i18n="@@myChildren.hostelNoBed">No hostel bed at the moment.</p>
+    }
+    @if (stay.outPasses.length > 0) {
+      <ul class="mm-my-children__list" aria-label="Out-passes" i18n-aria-label="@@myChildren.outPassesLabel">
+        @for (pass of stay.outPasses; track $index) {
+          <li class="mm-my-children__row">
+            <span>{{ outPassLabel(pass.status) }}</span>
+            <span class="mm-my-children__meta" i18n="@@myChildren.outPassTimes">Leaves {{ pass.outAt | localDate: 'dateTime' }}, due back {{ pass.expectedReturnAt | localDate: 'dateTime' }}</span>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <app-loading-state />
+  }
+</div>
