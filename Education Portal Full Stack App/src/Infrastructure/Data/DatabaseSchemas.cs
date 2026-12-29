@@ -75,6 +75,7 @@ public static class DatabaseSchemas
         [typeof(StaffClearance)] = Schools,
         [typeof(StaffSalaryChange)] = Schools,
         [typeof(StaffIbanChange)] = Schools,
+        [typeof(StaffPhoto)] = Schools,
         [typeof(LibraryBook)] = Schools,
         [typeof(LibraryBookCopy)] = Schools,
         [typeof(LibrarySettings)] = Schools,

@@ -19,8 +19,9 @@ import {
   StaffProfileListItemDto,
   StaffProfilesClient,
   StaffTrack,
+  API_BASE_URL,
 } from '../../web-api-client';
-import { complianceLabel, contractLabel, departmentLabel, employmentStatusLabel, subjectLabel, trackLabel } from './staff.logic';
+import { complianceLabel, contractLabel, departmentLabel, employmentStatusLabel, staffPhotoUrl, subjectLabel, trackLabel } from './staff.logic';
 import { filterStaff, initials, NO_STAFF_FILTERS, StaffFilters } from './staff-directory.logic';
 
 /** A row of the staff directory table. */
@@ -31,6 +32,7 @@ interface StaffRow {
   readonly code: string;
   readonly name: string;
   readonly initials: string;
+  readonly photoUrl: string | null;
   readonly phone: string;
   readonly track: string;
   readonly isTeaching: boolean;
@@ -70,6 +72,7 @@ const STATUS_TONES: Record<StaffEmploymentStatus, BadgeTone> = {
   styleUrl: './staff.css',
 })
 export class StaffDirectoryPage implements OnInit {
+  private readonly baseUrl = inject(API_BASE_URL, { optional: true }) ?? '';
   private readonly client = inject(StaffProfilesClient);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -103,6 +106,7 @@ export class StaffDirectoryPage implements OnInit {
       code: s.employeeCode,
       name: `${s.firstName} ${s.lastName}`,
       initials: initials(s.firstName, s.lastName),
+      photoUrl: staffPhotoUrl(this.baseUrl, s.id, s.photoVersion),
       phone: s.phone ?? '',
       track: trackLabel(s.track),
       isTeaching: s.track === StaffTrack.Teaching,

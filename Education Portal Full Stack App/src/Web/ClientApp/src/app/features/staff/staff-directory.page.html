@@ -82,7 +82,11 @@
 
 <ng-template #nameCell let-row>
   <span class="mm-staff__person">
-    <span class="mm-staff__avatar" aria-hidden="true">{{ row.initials }}</span>
+    @if (row.photoUrl) {
+      <img class="mm-staff__avatar" [src]="row.photoUrl" alt="" loading="lazy" />
+    } @else {
+      <span class="mm-staff__avatar" aria-hidden="true">{{ row.initials }}</span>
+    }
     <span>{{ row.name }}</span>
   </span>
 </ng-template>
