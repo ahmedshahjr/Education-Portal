@@ -1,12 +1,5 @@
-.mm-hw__table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
 .mm-hw__table th,
 .mm-hw__table td {
-  padding: 8px;
-  text-align: start;
   vertical-align: top;
 }
 

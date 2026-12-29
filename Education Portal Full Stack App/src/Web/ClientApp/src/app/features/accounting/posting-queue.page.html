@@ -54,40 +54,52 @@
     @if (postings().length === 0) {
     <p class="posting-queue-page__hint" i18n="@@postingQueue.empty">No postings match these filters.</p>
     } @else {
-    <table class="posting-queue-page__table">
-      <thead>
-        <tr>
-          <th scope="col" i18n="@@postingQueue.col.eventId">Event ID</th>
-          <th scope="col" i18n="@@postingQueue.col.campus">Campus</th>
-          <th scope="col" i18n="@@postingQueue.col.source">Source</th>
-          <th scope="col" i18n="@@postingQueue.col.eventType">Event type</th>
-          <th scope="col" i18n="@@postingQueue.col.queuedAt">Queued at</th>
-          <th scope="col" i18n="@@postingQueue.col.status">Status</th>
-          <th scope="col" i18n="@@postingQueue.col.attempts">Retries</th>
-          <th scope="col" i18n="@@postingQueue.col.voucher">Voucher</th>
-          <th scope="col">
+    <div class="mm-table-scroll">
+      <table mat-table [dataSource]="postings()" class="mm-mat-table posting-queue-page__table">
+        <ng-container matColumnDef="eventId">
+          <th mat-header-cell *matHeaderCellDef i18n="@@postingQueue.col.eventId">Event ID</th>
+          <td mat-cell *matCellDef="let posting">{{ posting.id.slice(0, 8) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="campus">
+          <th mat-header-cell *matHeaderCellDef i18n="@@postingQueue.col.campus">Campus</th>
+          <td mat-cell *matCellDef="let posting">{{ campusName(posting.campusId) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="source">
+          <th mat-header-cell *matHeaderCellDef i18n="@@postingQueue.col.source">Source</th>
+          <td mat-cell *matCellDef="let posting">{{ posting.source }}</td>
+        </ng-container>
+        <ng-container matColumnDef="eventType">
+          <th mat-header-cell *matHeaderCellDef i18n="@@postingQueue.col.eventType">Event type</th>
+          <td mat-cell *matCellDef="let posting">{{ posting.eventType }}</td>
+        </ng-container>
+        <ng-container matColumnDef="queuedAt">
+          <th mat-header-cell *matHeaderCellDef i18n="@@postingQueue.col.queuedAt">Queued at</th>
+          <td mat-cell *matCellDef="let posting">{{ posting.createdAt | localDate: 'dateTime' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef i18n="@@postingQueue.col.status">Status</th>
+          <td mat-cell *matCellDef="let posting">{{ posting.status }}</td>
+        </ng-container>
+        <ng-container matColumnDef="attempts">
+          <th mat-header-cell *matHeaderCellDef i18n="@@postingQueue.col.attempts">Retries</th>
+          <td mat-cell *matCellDef="let posting">{{ posting.attempts }}</td>
+        </ng-container>
+        <ng-container matColumnDef="voucher">
+          <th mat-header-cell *matHeaderCellDef i18n="@@postingQueue.col.voucher">Voucher</th>
+          <td mat-cell *matCellDef="let posting">{{ posting.voucherNumber ?? '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>
             <span class="visually-hidden" i18n="@@postingQueue.col.actions">Actions</span>
           </th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (posting of postings(); track posting.id) {
-        <tr>
-          <td>{{ posting.id.slice(0, 8) }}</td>
-          <td>{{ campusName(posting.campusId) }}</td>
-          <td>{{ posting.source }}</td>
-          <td>{{ posting.eventType }}</td>
-          <td>{{ posting.createdAt | localDate: 'dateTime' }}</td>
-          <td>{{ posting.status }}</td>
-          <td>{{ posting.attempts }}</td>
-          <td>{{ posting.voucherNumber ?? '—' }}</td>
-          <td>
+          <td mat-cell *matCellDef="let posting">
             <button mat-button type="button" (click)="open(posting)" i18n="@@postingQueue.details">Details</button>
           </td>
-        </tr>
-        }
-      </tbody>
-    </table>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="['eventId', 'campus', 'source', 'eventType', 'queuedAt', 'status', 'attempts', 'voucher', 'actions']"></tr>
+        <tr mat-row *matRowDef="let posting; columns: ['eventId', 'campus', 'source', 'eventType', 'queuedAt', 'status', 'attempts', 'voucher', 'actions']"></tr>
+      </table>
+    </div>
     }
 
     @if (selected(); as posting) {

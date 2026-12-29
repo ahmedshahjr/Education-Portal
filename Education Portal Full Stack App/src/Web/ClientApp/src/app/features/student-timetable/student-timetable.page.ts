@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
 import { forkJoin } from 'rxjs';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
@@ -28,7 +29,7 @@ export interface WeekGridRow {
  */
 @Component({
   selector: 'app-student-timetable-page',
-  imports: [LocalDatePipe, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent],
+  imports: [MatTableModule, LocalDatePipe, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-timetable.page.html',
   styleUrl: './student-timetable.page.css',
@@ -36,6 +37,9 @@ export interface WeekGridRow {
 export class StudentTimetablePage {
   private readonly studentPortal = inject(StudentPortalClient);
   private readonly timetable = inject(StudentTimetableApi);
+
+  /** The columns of the week grid: the start time, then the seven days. */
+  protected readonly gridColumns = ['time', 'day0', 'day1', 'day2', 'day3', 'day4', 'day5', 'day6'];
 
   protected readonly lessons = signal<readonly StudentLessonDto[] | null>(null);
   protected readonly loadError = signal<string | null>(null);

@@ -283,6 +283,19 @@ describe('AttendanceRegisterPage', () => {
     ctx.http.expectOne((r) => r.url === '/api/AttendanceRegisters' && r.method === 'GET').flush([]);
   });
 
+  it('keeps the same remarks field while the user types in it', async () => {
+    const ctx = await render();
+    await openRegister(ctx);
+    const field = () => ctx.element.querySelector<HTMLInputElement>('tr.mat-mdc-row input')!;
+    const before = field();
+
+    before.value = 'Unw';
+    before.dispatchEvent(new Event('input'));
+    await ctx.fixture.whenStable();
+
+    expect(field()).toBe(before);
+  });
+
   it('asks for a reason before a saved status is changed, and sends it with the change', async () => {
     const ctx = await render();
     await openRegister(ctx, dailyRegister({ saved: true, registerId: 'register-1' }));

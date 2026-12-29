@@ -69,37 +69,38 @@
           @if (grade.lines.length === 0) {
             <p i18n="@@fees.schedule.breakdownEmpty">No fee heads are set for this grade yet.</p>
           } @else {
-            <table class="fee-schedules__table">
-              <thead>
-                <tr>
-                  <th scope="col" i18n="@@fees.schedule.colHead">Fee head</th>
-                  <th scope="col" i18n="@@fees.schedule.breakdownTax">Tax class</th>
-                  <th scope="col" i18n="@@fees.schedule.colAmount">Amount</th>
-                  <th scope="col" i18n="@@fees.schedule.breakdownSibling">Sibling discount (2nd child on)</th>
-                  <th scope="col" i18n="@@fees.schedule.breakdownAfterSibling">Amount after sibling discount</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (line of grade.lines; track line.feeHeadCode) {
-                  <tr>
-                    <td>{{ line.feeHeadCode }}</td>
-                    <td>{{ line.taxClassification ? taxLabel(line.taxClassification) : '' }}</td>
-                    <td>{{ line.amount.toFixed(grade.decimals) }}</td>
-                    <td>{{ line.siblingDiscount.toFixed(grade.decimals) }}</td>
-                    <td>{{ line.afterSibling.toFixed(grade.decimals) }}</td>
-                  </tr>
-                }
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row" i18n="@@fees.schedule.breakdownTotal">Total</th>
-                  <td></td>
-                  <td>{{ grade.total.toFixed(grade.decimals) }}</td>
-                  <td>{{ grade.siblingDiscountTotal.toFixed(grade.decimals) }}</td>
-                  <td>{{ grade.totalAfterSibling.toFixed(grade.decimals) }}</td>
-                </tr>
-              </tfoot>
-            </table>
+            <div class="mm-table-scroll">
+              <table mat-table [dataSource]="grade.lines" class="mm-mat-table fee-schedules__table">
+                <ng-container matColumnDef="head">
+                  <th mat-header-cell *matHeaderCellDef i18n="@@fees.schedule.colHead">Fee head</th>
+                  <td mat-cell *matCellDef="let line">{{ line.feeHeadCode }}</td>
+                  <td mat-footer-cell *matFooterCellDef scope="row" i18n="@@fees.schedule.breakdownTotal">Total</td>
+                </ng-container>
+                <ng-container matColumnDef="breakdownTax">
+                  <th mat-header-cell *matHeaderCellDef i18n="@@fees.schedule.breakdownTax">Tax class</th>
+                  <td mat-cell *matCellDef="let line">{{ line.taxClassification ? taxLabel(line.taxClassification) : '' }}</td>
+                  <td mat-footer-cell *matFooterCellDef></td>
+                </ng-container>
+                <ng-container matColumnDef="amount">
+                  <th mat-header-cell *matHeaderCellDef i18n="@@fees.schedule.colAmount">Amount</th>
+                  <td mat-cell *matCellDef="let line">{{ line.amount.toFixed(grade.decimals) }}</td>
+                  <td mat-footer-cell *matFooterCellDef>{{ grade.total.toFixed(grade.decimals) }}</td>
+                </ng-container>
+                <ng-container matColumnDef="breakdownSibling">
+                  <th mat-header-cell *matHeaderCellDef i18n="@@fees.schedule.breakdownSibling">Sibling discount (2nd child on)</th>
+                  <td mat-cell *matCellDef="let line">{{ line.siblingDiscount.toFixed(grade.decimals) }}</td>
+                  <td mat-footer-cell *matFooterCellDef>{{ grade.siblingDiscountTotal.toFixed(grade.decimals) }}</td>
+                </ng-container>
+                <ng-container matColumnDef="breakdownAfterSibling">
+                  <th mat-header-cell *matHeaderCellDef i18n="@@fees.schedule.breakdownAfterSibling">Amount after sibling discount</th>
+                  <td mat-cell *matCellDef="let line">{{ line.afterSibling.toFixed(grade.decimals) }}</td>
+                  <td mat-footer-cell *matFooterCellDef>{{ grade.totalAfterSibling.toFixed(grade.decimals) }}</td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="['head', 'breakdownTax', 'amount', 'breakdownSibling', 'breakdownAfterSibling']"></tr>
+                <tr mat-row *matRowDef="let line; columns: ['head', 'breakdownTax', 'amount', 'breakdownSibling', 'breakdownAfterSibling']"></tr>
+                <tr mat-footer-row *matFooterRowDef="['head', 'breakdownTax', 'amount', 'breakdownSibling', 'breakdownAfterSibling']"></tr>
+              </table>
+            </div>
           }
           <p class="fee-schedules__note" i18n="@@fees.schedule.breakdownNote">The tax class is shown; the tax amount is not worked out here. Amounts are the stored fee for one year.</p>
         </section>

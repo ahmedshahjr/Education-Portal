@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
@@ -14,7 +15,7 @@ import { AchievementCategory, AvailableClubDto, MyAchievementDto, MyClubDto, Stu
  */
 @Component({
   selector: 'app-student-clubs-page',
-  imports: [MatButtonModule, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, CalendarDatePipe],
+  imports: [MatTableModule, MatButtonModule, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, CalendarDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-clubs.page.html',
   styleUrl: './student-clubs.page.css',

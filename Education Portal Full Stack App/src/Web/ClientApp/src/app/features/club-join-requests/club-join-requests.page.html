@@ -27,30 +27,32 @@
   } @else {
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
-        <table class="club-join__table">
-          <caption class="club-join__caption" i18n="@@clubJoin.tableCaption">Pending join requests</caption>
-          <thead>
-            <tr>
-              <th scope="col" i18n="@@clubJoin.student">Student</th>
-              <th scope="col" i18n="@@clubJoin.club">Club</th>
-              <th scope="col" i18n="@@clubJoin.requested">Requested</th>
-              <th scope="col" i18n="@@clubJoin.actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (request of items; track request.id) {
-              <tr>
-                <td>{{ request.studentName }}</td>
-                <td>{{ request.clubName }}</td>
-                <td>{{ request.requestedAt | localDate }}</td>
-                <td class="club-join__actions">
+        <div class="mm-table-scroll">
+          <table mat-table [dataSource]="items" class="mm-mat-table club-join__table">
+            <caption class="club-join__caption" i18n="@@clubJoin.tableCaption">Pending join requests</caption>
+            <ng-container matColumnDef="student">
+              <th mat-header-cell *matHeaderCellDef i18n="@@clubJoin.student">Student</th>
+              <td mat-cell *matCellDef="let request">{{ request.studentName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="club">
+              <th mat-header-cell *matHeaderCellDef i18n="@@clubJoin.club">Club</th>
+              <td mat-cell *matCellDef="let request">{{ request.clubName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="requested">
+              <th mat-header-cell *matHeaderCellDef i18n="@@clubJoin.requested">Requested</th>
+              <td mat-cell *matCellDef="let request">{{ request.requestedAt | localDate }}</td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef i18n="@@clubJoin.actions">Actions</th>
+              <td mat-cell *matCellDef="let request" class="club-join__actions">
                   <button mat-stroked-button type="button" [disabled]="busyId() === request.id" (click)="approve(request)" i18n="@@clubJoin.approve">Approve</button>
                   <button mat-stroked-button type="button" [disabled]="busyId() === request.id" (click)="reject(request)" i18n="@@clubJoin.reject">Reject</button>
                 </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['student', 'club', 'requested', 'actions']"></tr>
+            <tr mat-row *matRowDef="let request; columns: ['student', 'club', 'requested', 'actions']"></tr>
+          </table>
+        </div>
       </mat-card-content>
     </mat-card>
   }

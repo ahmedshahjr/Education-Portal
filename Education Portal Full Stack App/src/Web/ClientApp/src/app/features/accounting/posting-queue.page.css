@@ -20,18 +20,6 @@
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
 }
 
-.posting-queue-page__table {
-  border-collapse: collapse;
-  inline-size: 100%;
-}
-
-.posting-queue-page__table th,
-.posting-queue-page__table td {
-  border-block-end: 1px solid var(--mm-outline-variant);
-  padding: 0.5rem;
-  text-align: start;
-}
-
 .posting-queue-page__errors {
   border-inline-start: 4px solid var(--mm-error);
   padding: 0.75rem 1rem;

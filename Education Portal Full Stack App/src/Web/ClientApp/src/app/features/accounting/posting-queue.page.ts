@@ -11,6 +11,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
@@ -33,6 +34,7 @@ import { utcDateOrUndefined } from './posting-queue.logic';
 @Component({
   selector: 'app-posting-queue-page',
   imports: [
+    MatTableModule,
     LocalDatePipe,
     MatButtonModule,
     MatCardModule,
