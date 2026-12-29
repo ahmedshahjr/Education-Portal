@@ -1105,6 +1105,9 @@
   <data name="HomeworkFileLimit" xml:space="preserve">
     <value>ہوم ورک میں زیادہ سے زیادہ تین فائلیں ہو سکتی ہیں۔ دوسری فائل اپ لوڈ کرنے سے پہلے ایک فائل ہٹائیں۔</value>
   </data>
+  <data name="HomeworkPastDue" xml:space="preserve">
+    <value>آخری تاریخ گزر چکی ہے، اس لیے یہ ہوم ورک اب جمع نہیں کرایا جا سکتا۔</value>
+  </data>
   <data name="IdentityOverrideReasonRequired" xml:space="preserve">
     <value>تصدیق شدہ شناختی نمبر تبدیل کرنے کی وجہ لکھیں۔</value>
   </data>

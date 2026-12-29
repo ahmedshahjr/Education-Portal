@@ -20,7 +20,7 @@ describe('StudentHomeworkPage', () => {
           title: 'Fractions worksheet',
           instructions: 'Solve questions 1 to 10.',
           publishedAt: '2026-12-21T09:00:00Z',
-          dueAt: '2026-12-24T09:00:00Z',
+          dueAt: '2099-12-24T09:00:00Z',
           submissionMode: 'DigitalUpload',
           submittedAt: null,
           status: 'Pending',
@@ -55,6 +55,20 @@ describe('StudentHomeworkPage', () => {
     http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody({ title: 'Forbidden', status: 403 }), { status: 403, statusText: 'Forbidden' });
 
     await expectScreenToShow(fixture, 'Your homework could not be loaded');
+  });
+
+  it('offers no hand-in and takes no file once the due date has passed', async () => {
+    configureStudentPortalTesting();
+    const fixture = TestBed.createComponent(StudentHomeworkPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    const assignmentId = '0190f3a0-0000-7000-8000-000000000003';
+    http.expectOne('/api/StudentPortal/me/homework').flush(jsonBody([{ ...digitalHomework(assignmentId), dueAt: '2020-01-01T09:00:00Z', status: 'Overdue' }]));
+    await expectScreenToShow(fixture, 'Fractions worksheet');
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).not.toContain('Mark as handed in');
+    expect(element.querySelector<HTMLInputElement>('input[type="file"]')?.disabled).toBe(true);
   });
 
   it('sends the hand-in for the assignment when the student marks it', async () => {
@@ -321,7 +335,7 @@ function digitalHomework(id: string) {
     title: 'Fractions worksheet',
     instructions: null,
     publishedAt: '2026-12-21T09:00:00Z',
-    dueAt: '2026-12-24T09:00:00Z',
+    dueAt: '2099-12-24T09:00:00Z',
     submissionMode: 'DigitalUpload',
     submittedAt: null,
     status: 'Pending',

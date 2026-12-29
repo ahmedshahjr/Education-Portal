@@ -78,6 +78,9 @@ public class Assignment : BaseAuditableEntity, ITenantOwned
 
     public DateTimeOffset DueAt { get; private set; }
 
+    /// <summary>True once the due date has passed: a student can no longer hand work in (EDP-64).</summary>
+    public bool IsPastDue(DateTimeOffset now) => now > DueAt;
+
     public AssignmentSubmissionMode SubmissionMode { get; private set; }
 
     /// <summary>The most marks a student can get, or null when the assignment is not scored.</summary>
