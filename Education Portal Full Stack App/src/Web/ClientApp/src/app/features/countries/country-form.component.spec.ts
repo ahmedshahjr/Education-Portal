@@ -21,7 +21,7 @@ function create(country: CountryDto | null) {
 describe('CountryFormComponent', () => {
   it('sends a changed country with its fixed code', async () => {
     const { fixture, saved } = create(
-      new CountryDto({ id: '0190f3a0-0000-7000-8000-000000000004', code: 'AE', name: 'UAE', languages: ['en', 'ar'], defaultLanguage: 'ar', timeZoneId: 'Asia/Dubai', currencyCode: 'AED', currencyDecimals: 2, phonePattern: undefined, weekStartDay: DayOfWeek.Monday, weekendDays: [DayOfWeek.Saturday, DayOfWeek.Sunday] })
+      new CountryDto({ id: '0190f3a0-0000-7000-8000-000000000004', code: 'AE', name: 'UAE', languages: ['en', 'ar'], defaultLanguage: 'ar', timeZoneId: 'Asia/Dubai', currencyCode: 'AED', currencyDecimals: 2, phonePattern: undefined, weekStartDay: DayOfWeek.Monday, weekendDays: [DayOfWeek.Saturday, DayOfWeek.Sunday], feeTaxRate: 0 })
     );
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;

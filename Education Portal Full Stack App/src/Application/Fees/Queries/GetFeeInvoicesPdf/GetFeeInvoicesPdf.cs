@@ -3,6 +3,7 @@ using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Fees.Common;
 using EducationPortal.Application.Fees.Queries.GetFeeInvoicePdf;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,12 @@ public record GetFeeInvoicesPdfQuery
 
     /// <summary>The billing period, YYYY-MM.</summary>
     public string BillingPeriod { get; init; } = string.Empty;
+
+    /// <summary>Only the invoices of this grade. Left out prints every grade.</summary>
+    public ClassLevel? Level { get; init; }
+
+    /// <summary>Only the invoices of this section, such as "A". Blank prints every section.</summary>
+    public string? Section { get; init; }
 }
 
 public class GetFeeInvoicesPdfQueryValidator : AbstractValidator<GetFeeInvoicesPdfQuery>
@@ -27,6 +34,8 @@ public class GetFeeInvoicesPdfQueryValidator : AbstractValidator<GetFeeInvoicesP
     public GetFeeInvoicesPdfQueryValidator()
     {
         RuleFor(q => q.CampusId).NotEqual(Guid.Empty);
+        RuleFor(q => q.Level).IsInEnum();
+        RuleFor(q => q.Section).MaximumLength(Section.NameMaxLength);
         RuleFor(q => q.BillingPeriod).Matches(@"^\d{4}-(0[1-9]|1[0-2])$");
     }
 }
@@ -52,6 +61,7 @@ public class GetFeeInvoicesPdfQueryHandler
 
         var invoices = await _context.FeeInvoices.AsNoTracking()
             .Where(i => i.CampusId == campusId && i.BillingPeriod == request.BillingPeriod && i.Status != FeeInvoiceStatus.Voided)
+            .InClass(_context, request.Level, request.Section)
             .OrderBy(i => i.Number)
             .ToListAsync(cancellationToken);
         if (invoices.Count == 0)

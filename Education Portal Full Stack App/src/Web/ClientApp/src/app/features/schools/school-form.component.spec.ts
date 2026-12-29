@@ -4,7 +4,7 @@ import { CountryDto, DayOfWeek } from '../../web-api-client';
 import { NewSchool, SchoolFormComponent } from './school-form.component';
 
 const countries = [
-  new CountryDto({ id: '0190f3a0-0000-7000-8000-000000000001', code: 'PK', name: 'Pakistan', languages: ['en', 'ur'], defaultLanguage: 'en', timeZoneId: 'Asia/Karachi', currencyCode: 'PKR', currencyDecimals: 2, phonePattern: undefined, weekStartDay: DayOfWeek.Monday, weekendDays: [DayOfWeek.Saturday, DayOfWeek.Sunday] }),
+  new CountryDto({ id: '0190f3a0-0000-7000-8000-000000000001', code: 'PK', name: 'Pakistan', languages: ['en', 'ur'], defaultLanguage: 'en', timeZoneId: 'Asia/Karachi', currencyCode: 'PKR', currencyDecimals: 2, phonePattern: undefined, weekStartDay: DayOfWeek.Monday, weekendDays: [DayOfWeek.Saturday, DayOfWeek.Sunday], feeTaxRate: 0 }),
 ];
 
 function create() {

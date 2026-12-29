@@ -55,6 +55,8 @@ $bp-xs: 480px;
   --mm-primary: #00a1ff;
   --mm-primary-rgb: 0, 161, 255;
   --mm-primary-hover: #008ee0;
+  // Text on a solid primary fill; 4.5:1 or better (white would be 2.8:1 on this cyan). BrandingService sets it per school.
+  --mm-on-primary: #111c2d;
 
   --mm-secondary: #8965e5;
   --mm-secondary-rgb: 137, 101, 229;
@@ -179,8 +181,8 @@ $bp-xs: 480px;
   --mm-sidebar-text: var(--mm-text-primary);
   --mm-sidebar-muted: var(--mm-text-muted);
   --mm-sidebar-hover-bg: var(--mm-bg-hover);
-  --mm-sidebar-active-bg: var(--mm-light-primary);
-  --mm-sidebar-active-text: var(--mm-primary);
+  --mm-sidebar-active-bg: var(--mm-primary);
+  --mm-sidebar-active-text: var(--mm-on-primary);
   --mm-auth-aside-bg: #111c2d;
   --mm-auth-aside-text: #ffffff;
 }
@@ -205,30 +207,35 @@ html.theme-blue {
   --mm-primary: #0074ba;
   --mm-primary-rgb: 0, 116, 186;
   --mm-primary-hover: #00619c;
+  --mm-on-primary: #ffffff;
 }
 
 html.theme-purple {
   --mm-primary: #763ebd;
   --mm-primary-rgb: 118, 62, 189;
   --mm-primary-hover: #622fa3;
+  --mm-on-primary: #ffffff;
 }
 
 html.theme-ocean {
   --mm-primary: #0a7ea4;
   --mm-primary-rgb: 10, 126, 164;
   --mm-primary-hover: #076787;
+  --mm-on-primary: #ffffff;
 }
 
 html.theme-teal {
   --mm-primary: #00ceb6;
   --mm-primary-rgb: 0, 206, 182;
   --mm-primary-hover: #00b09c;
+  --mm-on-primary: #111c2d;
 }
 
 html.theme-coral {
   --mm-primary: #fa896b;
   --mm-primary-rgb: 250, 137, 107;
   --mm-primary-hover: #e47153;
+  --mm-on-primary: #111c2d;
 }
 
 // Dark Mode Tokens (matched to MaterialM Angular 22 Dark Mode)

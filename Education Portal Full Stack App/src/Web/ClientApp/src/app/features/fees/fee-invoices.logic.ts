@@ -57,3 +57,8 @@ export function canSplitInvoice(invoice: FeeInvoiceDto): boolean {
 export function canCollectInvoice(invoice: FeeInvoiceDto): boolean {
   return invoice.balance > 0 && invoice.status !== FeeInvoiceStatus.Voided;
 }
+
+/** A late fine can be waived while the invoice is not voided and still owes; the server refuses a fine that is already paid. */
+export function canWaiveLateFine(invoice: FeeInvoiceDto): boolean {
+  return invoice.status !== FeeInvoiceStatus.Voided && invoice.lateFine > 0 && invoice.balance > 0;
+}

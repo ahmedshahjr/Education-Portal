@@ -2,6 +2,7 @@ import { formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, LOCALE_ID, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  MAX_FEE_TAX_RATE,
   MAX_WEEKEND_DAYS,
   PHONE_PATTERN_MAX_LENGTH,
   phonePatternValidator,
@@ -60,6 +61,7 @@ export class CountryRegionalSettingsComponent {
 
   readonly form = this.formBuilder.nonNullable.group({
     currencyDecimals: [2, [Validators.required, Validators.min(0), Validators.max(4)]],
+    feeTaxRate: [0, [Validators.required, Validators.min(0), Validators.max(MAX_FEE_TAX_RATE)]],
     phonePattern: ['', [Validators.maxLength(PHONE_PATTERN_MAX_LENGTH), phonePatternValidator]],
     weekStartDay: [DayOfWeek.Monday, Validators.required],
     weekendDays: [[DayOfWeek.Saturday, DayOfWeek.Sunday] as DayOfWeek[], [weekendDaysValidator]],
@@ -71,6 +73,7 @@ export class CountryRegionalSettingsComponent {
       this.errors.set([]);
       this.form.reset({
         currencyDecimals: country.currencyDecimals,
+        feeTaxRate: country.feeTaxRate,
         phonePattern: country.phonePattern ?? '',
         weekStartDay: country.weekStartDay,
         weekendDays: [...country.weekendDays],
@@ -87,6 +90,7 @@ export class CountryRegionalSettingsComponent {
     const command = new UpdateCountryRegionalSettingsCommand({
       id: this.country().id,
       currencyDecimals: value.currencyDecimals,
+      feeTaxRate: value.feeTaxRate,
       phonePattern: value.phonePattern.trim() || undefined,
       weekStartDay: value.weekStartDay,
       weekendDays: value.weekendDays,

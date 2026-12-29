@@ -1,13 +1,12 @@
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
-using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.SchoolPublicPage.Queries.GetCurricula;
 
 /// <summary>Lists the curricula a school shows on its public page. Needs the School module.</summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
+[Authorize(Module = ModuleCode.School, Right = AccessRight.View)]
 public record GetCurriculaQuery
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

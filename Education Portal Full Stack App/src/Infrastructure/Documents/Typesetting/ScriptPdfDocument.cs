@@ -21,8 +21,12 @@ public static class ScriptPdfDocument
     public static byte[] BuildA4(string title, Action<ScriptPdfWriter> write) =>
         Build(A4Width, A4Height, DefaultMargin, title, write);
 
+    /// <summary>Writes an A4 PDF whose every line reads in one direction, whatever script it starts with, and returns its bytes.</summary>
+    public static byte[] BuildA4(string title, bool rightToLeft, Action<ScriptPdfWriter> write) =>
+        Build(A4Width, A4Height, DefaultMargin, title, write, rightToLeft);
+
     /// <summary>Writes a PDF of the given page size with <paramref name="write"/> and returns its bytes.</summary>
-    public static byte[] Build(float width, float height, float margin, string title, Action<ScriptPdfWriter> write)
+    public static byte[] Build(float width, float height, float margin, string title, Action<ScriptPdfWriter> write, bool? rightToLeft = null)
     {
         using var stream = new SKDynamicMemoryWStream();
         var metadata = new SKDocumentPdfMetadata
@@ -34,7 +38,7 @@ public static class ScriptPdfDocument
 
         using (var document = SKDocument.CreatePdf(stream, metadata))
         {
-            var writer = new ScriptPdfWriter(document, width, height, margin);
+            var writer = new ScriptPdfWriter(document, width, height, margin, rightToLeft);
             write(writer);
             writer.Finish();
             document.Close();

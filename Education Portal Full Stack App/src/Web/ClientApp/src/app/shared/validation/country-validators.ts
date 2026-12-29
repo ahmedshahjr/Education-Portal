@@ -53,3 +53,6 @@ export const defaultLanguageValidator: ValidatorFn = (control: AbstractControl):
   const offered = languages.some((language) => language.toLowerCase() === value.toLowerCase());
   return offered ? null : { notOffered: true };
 };
+
+/** The highest fee tax rate in percent, the same limit as the server (Country.MaxFeeTaxRate). */
+export const MAX_FEE_TAX_RATE = 100;

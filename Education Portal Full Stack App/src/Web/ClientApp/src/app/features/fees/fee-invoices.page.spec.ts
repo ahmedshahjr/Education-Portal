@@ -1,8 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormGroup } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FeeInvoiceStatus } from '../../web-api-client';
+import { ClassLevel, FeeInvoiceStatus } from '../../web-api-client';
+import { buttonByText } from './fee-test-helpers';
 import { canCollectInvoice } from './fee-invoices.logic';
 import { FeeInvoicesPage } from './fee-invoices.page';
 
@@ -19,6 +22,8 @@ const invoice = {
   dueDate: '2026-09-30T00:00:00Z',
   gross: 1000,
   discount: 300,
+  tax: 0,
+  previousArrears: 0,
   net: 700,
   lateFine: 0,
   paid: 0,
@@ -190,38 +195,111 @@ describe('FeeInvoicesPage (integration)', () => {
     http.expectNone((request) => request.url === '/api/FeeInvoices' || request.urlWithParams.includes('Section='));
   });
 
-  it('offers only invoices with no payment for voiding', async () => {
-    await openPage([invoice, { ...invoice, id: 'invoice-2', number: 'INV-CAMPUS-202609-0002', paid: 100, balance: 600 }]);
+  const dialog = () => TestBed.inject(MatDialog).openDialogs[0]?.componentInstance as { form: FormGroup; submit(): void };
 
-    await vi.waitFor(() => expect(fixture.componentInstance.rows()).not.toBeNull());
-    expect(fixture.componentInstance.voidable().map((i) => i.id)).toEqual(['invoice-1']);
+  /** Clicks the first row button with this text, which opens its dialog. */
+  async function clickRowAction(label: string): Promise<void> {
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(buttonByText(fixture.nativeElement as HTMLElement, label)).toBeDefined();
+    });
+    buttonByText(fixture.nativeElement as HTMLElement, label)!.click();
+    await vi.waitFor(() => expect(TestBed.inject(MatDialog).openDialogs.length).toBe(1));
+  }
+
+  it('offers void only for an invoice with no payment', async () => {
+    await openPage([{ ...invoice, paid: 100, balance: 600 }]);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(buttonByText(fixture.nativeElement as HTMLElement, 'Collect')).toBeDefined();
+    });
+    expect(buttonByText(fixture.nativeElement as HTMLElement, 'Void invoice')).toBeUndefined();
   });
 
   it('refuses a void without a reason before any request is sent', async () => {
     await openPage([invoice]);
+    await clickRowAction('Void invoice');
 
-    const page = fixture.componentInstance;
-    page.voidForm.controls.invoiceId.setValue('invoice-1');
-    page.voidForm.controls.reason.setValue('   ');
-    page.voidInvoice();
+    dialog().form.setValue({ reason: '   ' });
+    dialog().submit();
 
-    expect(page.voidForm.controls.reason.invalid).toBe(true);
+    expect(dialog().form.invalid).toBe(true);
     http.expectNone('/api/FeeInvoices/invoice-1/void');
   });
 
   it('sends the void with its reason, then reloads the list', async () => {
     await openPage([invoice]);
+    await clickRowAction('Void invoice');
 
-    const page = fixture.componentInstance;
-    page.voidForm.controls.invoiceId.setValue('invoice-1');
-    page.voidForm.controls.reason.setValue('Billed to the wrong class');
-    page.voidInvoice();
+    dialog().form.setValue({ reason: 'Billed to the wrong class' });
+    dialog().submit();
 
-    const request = http.expectOne('/api/FeeInvoices/invoice-1/void');
+    const request = await vi.waitFor(() => http.expectOne('/api/FeeInvoices/invoice-1/void'));
     expect(request.request.method).toBe('POST');
     expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ reason: 'Billed to the wrong class' }));
     request.flush(null);
     await vi.waitFor(() => http.expectOne(INVOICES_URL).flush(json([])));
+  });
+
+  it('waives the late fine of an overdue invoice with a reason', async () => {
+    await openPage([{ ...invoice, lateFine: 50, balance: 750, status: 'Overdue' }]);
+    await clickRowAction('Waive fine');
+
+    dialog().form.setValue({ reason: 'Bank was closed' });
+    dialog().submit();
+
+    const request = await vi.waitFor(() => http.expectOne('/api/FeeInvoices/invoice-1/late-fine-waiver'));
+    expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ reason: 'Bank was closed' }));
+    request.flush(null);
+    await vi.waitFor(() => http.expectOne(INVOICES_URL).flush(json([])));
+  });
+
+  it('offers split only for an issued invoice', async () => {
+    await openPage([{ ...invoice, status: 'Paid', balance: 0, paid: 700 }]);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(buttonByText(fixture.nativeElement as HTMLElement, 'Details')).toBeDefined();
+    });
+    expect(buttonByText(fixture.nativeElement as HTMLElement, 'Split invoice')).toBeUndefined();
+  });
+
+  it('refuses a split into 7 installments before any request is sent', async () => {
+    await openPage([invoice]);
+    await clickRowAction('Split invoice');
+
+    dialog().form.setValue({ count: 7 });
+    dialog().submit();
+
+    expect(dialog().form.invalid).toBe(true);
+    http.expectNone('/api/FeeInvoices/invoice-1/installments');
+  });
+
+  it('sends the split with its count, then reloads the list', async () => {
+    await openPage([invoice]);
+    await clickRowAction('Split invoice');
+
+    dialog().form.setValue({ count: 3 });
+    dialog().submit();
+
+    const request = await vi.waitFor(() => http.expectOne('/api/FeeInvoices/invoice-1/installments'));
+    expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ count: 3 }));
+    request.flush(null);
+    await vi.waitFor(() => http.expectOne(INVOICES_URL).flush(json([])));
+  });
+
+  it('bills only the chosen grade and section', async () => {
+    await openPage([]);
+
+    const page = fixture.componentInstance;
+    page.billForm.setValue({ academicYear: '2026-2027', billingPeriod: '2026-09', level: ClassLevel.Class1, section: ' A ' });
+    page.bill();
+
+    const request = http.expectOne('/api/FeeInvoices/bill');
+    expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ level: 'Class1', section: 'A' }));
+    request.flush(json({ created: 0, skipped: 0 }));
+    await vi.waitFor(() => http.expectOne((r) => r.url.startsWith('/api/FeeInvoices?')).flush(json([])));
   });
 
   it('shows the student name of each invoice', async () => {
@@ -232,40 +310,6 @@ describe('FeeInvoicesPage (integration)', () => {
       fixture.detectChanges();
       expect(element.textContent).toContain('Ali Khan');
     });
-  });
-
-  it('offers only issued invoices for splitting', async () => {
-    await openPage([invoice, { ...invoice, id: 'invoice-2', number: 'INV-CAMPUS-202609-0002', status: 'Paid' }]);
-
-    await vi.waitFor(() => expect(fixture.componentInstance.rows()).not.toBeNull());
-    expect(fixture.componentInstance.splittable().map((i) => i.id)).toEqual(['invoice-1']);
-  });
-
-  it('refuses a split into 7 installments before any request is sent', async () => {
-    await openPage([invoice]);
-
-    const page = fixture.componentInstance;
-    page.splitForm.controls.invoiceId.setValue('invoice-1');
-    page.splitForm.controls.count.setValue(7);
-    page.splitInvoice();
-
-    expect(page.splitForm.controls.count.invalid).toBe(true);
-    http.expectNone('/api/FeeInvoices/invoice-1/installments');
-  });
-
-  it('sends the split with its count, then reloads the list', async () => {
-    await openPage([invoice]);
-
-    const page = fixture.componentInstance;
-    page.splitForm.controls.invoiceId.setValue('invoice-1');
-    page.splitForm.controls.count.setValue(3);
-    page.splitInvoice();
-
-    const request = http.expectOne('/api/FeeInvoices/invoice-1/installments');
-    expect(request.request.method).toBe('POST');
-    expect(JSON.parse(request.request.body as string)).toEqual(expect.objectContaining({ count: 3 }));
-    request.flush(null);
-    await vi.waitFor(() => http.expectOne(INVOICES_URL).flush(json([])));
   });
 
   it('offers collection only while a balance is owed', async () => {
@@ -294,7 +338,13 @@ describe('FeeInvoicesPage (integration)', () => {
         paid: 400,
         balance: 300,
         status: 'PartiallyPaid',
-        lines: [{ feeHeadName: 'Tuition', amount: 1000, discount: 300, net: 700, lateFine: 0 }],
+        tax: 35,
+        taxRate: 5,
+        previousArrears: 120,
+        countryPackCode: 'AE',
+        countryPackVersion: 1,
+        installments: [{ sequence: 1, amount: 367.5, dueDate: '2026-09-30T00:00:00Z' }],
+        lines: [{ feeHeadName: 'Tuition', amount: 1000, discount: 300, net: 735, lateFine: 0, taxRate: 5, tax: 35 }],
         receipts: [
           { id: 'r-1', number: 'RCP-0001', amount: 400, method: 'Cash', receivedOn: '2026-09-05', reference: null, collectedBy: 'Clerk' },
         ],
@@ -308,6 +358,8 @@ describe('FeeInvoicesPage (integration)', () => {
       expect(element.textContent).toContain('RCP-0001');
       expect(element.textContent).toContain('Ali Khan');
     });
+    const shownTaxArrearsAndInstallment = ['35.00', '120.00', '367.50'].filter((amount) => element.textContent?.includes(amount));
+    expect(shownTaxArrearsAndInstallment).toEqual(['35.00', '120.00', '367.50']);
   });
 
   it('downloads the batch PDF for the chosen campus and billing period', async () => {

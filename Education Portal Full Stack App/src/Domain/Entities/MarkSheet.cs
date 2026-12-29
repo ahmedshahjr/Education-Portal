@@ -46,6 +46,7 @@ public class MarkSheet : BaseAuditableEntity, ITenantOwned
         SubmittedByAccountId = Trim(submitterAccountId);
         SubmittedAt = at;
         ReturnRemarks = null;
+        Record(MarkSheetAction.Submitted, SubmittedByAccountId, at);
     }
 
     /// <summary>Approves a submitted sheet. The approver must not be the submitter.</summary>
@@ -56,23 +57,24 @@ public class MarkSheet : BaseAuditableEntity, ITenantOwned
         Status = MarkSheetStatus.Approved;
         DecidedByAccountId = Trim(approverAccountId);
         DecidedAt = at;
+        Record(MarkSheetAction.Approved, DecidedByAccountId, at);
     }
 
     /// <summary>Returns a submitted sheet to the teacher with remarks. The remarks are required; the returner must not be the submitter.</summary>
     public void Return(string reviewerAccountId, string remarks, DateTimeOffset at)
     {
         RequireStatus(MarkSheetStatus.Submitted);
-        SendBack(reviewerAccountId, remarks, at);
+        SendBack(MarkSheetAction.Returned, reviewerAccountId, remarks, at);
     }
 
     /// <summary>Opens an approved sheet for correction again (EDP-36). The reason is required; the reviewer must not be the submitter.</summary>
     public void Reopen(string reviewerAccountId, string reason, DateTimeOffset at)
     {
         RequireStatus(MarkSheetStatus.Approved);
-        SendBack(reviewerAccountId, reason, at);
+        SendBack(MarkSheetAction.Reopened, reviewerAccountId, reason, at);
     }
 
-    private void SendBack(string reviewerAccountId, string remarks, DateTimeOffset at)
+    private void SendBack(MarkSheetAction action, string reviewerAccountId, string remarks, DateTimeOffset at)
     {
         RequireNotSubmitter(reviewerAccountId);
         var trimmed = (remarks ?? string.Empty).Trim();
@@ -83,7 +85,16 @@ public class MarkSheet : BaseAuditableEntity, ITenantOwned
         ReturnRemarks = trimmed;
         DecidedByAccountId = Trim(reviewerAccountId);
         DecidedAt = at;
+        Record(action, DecidedByAccountId, at, trimmed);
     }
+
+    private void Record(MarkSheetAction action, string accountId, DateTimeOffset at, string? remarks = null) =>
+        _events.Add(new MarkSheetEvent(SchoolId, action, accountId, at, remarks));
+
+    private readonly List<MarkSheetEvent> _events = [];
+
+    /// <summary>The steps the sheet went through, written as they happen. Not loaded unless a query asks for it.</summary>
+    public IReadOnlyCollection<MarkSheetEvent> Events => _events.AsReadOnly();
 
     public int SchoolId { get; private set; }
 

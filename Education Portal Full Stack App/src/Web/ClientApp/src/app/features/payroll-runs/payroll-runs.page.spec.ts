@@ -24,8 +24,8 @@ function run(overrides: Partial<Record<string, unknown>> = {}) {
     totalNet: 1400,
     canApprove: true,
     approvedAt: null,
-    preparedBy: 'user-preparer',
-    approvedBy: null,
+    preparedByName: 'Pia Preparer',
+    approvedByName: null,
     ...overrides,
   };
 }
@@ -86,13 +86,13 @@ describe('PayrollRunsPage (integration)', () => {
 
   it('shows who prepared and who approved a run, and says when it is not approved yet', async () => {
     const draft = await render(['View']);
-    expect(draft.element.textContent).toContain('user-preparer');
+    expect(draft.element.textContent).toContain('Pia Preparer');
     expect(draft.element.textContent).toContain('Not approved yet');
     draft.fixture.destroy();
 
     TestBed.resetTestingModule();
-    const approved = await render(['View'], [run({ status: 'Approved', canApprove: false, approvedBy: 'user-approver', approvedAt: '2027-02-20T09:00:00Z' })]);
-    expect(approved.element.textContent).toContain('user-approver');
+    const approved = await render(['View'], [run({ status: 'Approved', canApprove: false, approvedByName: 'Adil Approver', approvedAt: '2027-02-20T09:00:00Z' })]);
+    expect(approved.element.textContent).toContain('Adil Approver');
     expect(approved.element.textContent).not.toContain('Not approved yet');
   });
 
