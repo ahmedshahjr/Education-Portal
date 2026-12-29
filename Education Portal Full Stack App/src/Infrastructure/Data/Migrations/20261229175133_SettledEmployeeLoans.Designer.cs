@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EducationPortal.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261229173117_SettledEmployeeLoans")]
+    [Migration("20261229175133_SettledEmployeeLoans")]
     partial class SettledEmployeeLoans
     {
         /// <inheritdoc />
