@@ -3555,6 +3555,24 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to This staff member already has a mark on another campus for this day. Correct it on that campus..
+        /// </summary>
+        internal static string AttendanceOtherCampus {
+            get {
+                return ResourceManager.GetString("AttendanceOtherCampus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Write in the remarks why the recorded mark is changed..
+        /// </summary>
+        internal static string AttendanceCorrectionNeedsRemarks {
+            get {
+                return ResourceManager.GetString("AttendanceCorrectionNeedsRemarks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The check-out cannot be before the check-in.
         /// </summary>
         internal static string AttendanceCheckOutBeforeCheckIn {

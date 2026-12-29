@@ -1,4 +1,9 @@
 using System.Net;
+using EducationPortal.Application.Audit.Common;
+using EducationPortal.Application.Audit.Queries.GetChangeAudit;
+using EducationPortal.Application.HrPayroll.Commands.SaveStaffRegister;
+using EducationPortal.Application.HrPayroll.Queries.GetStaffRoster;
+using EducationPortal.Application.Users.Commands.DeleteUserDetails;
 using EducationPortal.Application.HrPayroll.Commands.RecordStaffTimes;
 using EducationPortal.Application.StaffProfiles.Commands.OnboardStaff;
 using EducationPortal.Application.Common.Exceptions;
@@ -243,7 +248,125 @@ public class StaffAttendanceTests : TestBase
         await GiveHrRightsAsync(school.Id, clerk, canCreate: true, canEdit: true, "Main campus");
 
         TestApp.UseTenant(school.Id);
-        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new RecordStaffTimesCommand { StaffId = teacher, CampusId = main, Date = Today, CheckInTime = new TimeOnly(8, 0) }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RecordStaffTimesCommand { StaffId = teacher, CampusId = main, Date = Today, CheckInTime = new TimeOnly(8, 0) }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = main, Date = Today, Status = StaffAttendanceStatus.Absent, Remarks = "Moved." }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseACorrectionWithoutRemarksAndRecordACorrectionInTheChangeAudit()
+    {
+        var school = await SetUpSchoolAsync("Attendance Audit", "attendance-audit.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Nadia", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        var mark = await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = campus, Date = Today, Status = StaffAttendanceStatus.Absent });
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = campus, Date = Today, Status = StaffAttendanceStatus.Present }));
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = campus, Date = Today, Status = StaffAttendanceStatus.Present, Remarks = "Was ill in the morning." });
+
+        var entries = await TestApp.SendAsync<IReadOnlyList<ChangeAuditDto>>(new GetChangeAuditQuery { EntityType = "StaffAttendance", EntityId = mark });
+        entries.Count.ShouldBe(2);
+        entries[0].Changes.ShouldContain("Status");
+        entries[0].Changes.ShouldNotContain("Was ill");
+    }
+
+    [Test]
+    public async Task ShouldKeepTheMarkOfADeletedStaffRecordWithoutANameOrId()
+    {
+        var school = await SetUpSchoolAsync("Attendance Left", "attendance-left.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var teacher = await AddStaffAsync(school.Id, "Nadia", "Teacher");
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = teacher, CampusId = campus, Date = Today, Status = StaffAttendanceStatus.Present });
+        await TestApp.SendAsync(new DeleteUserDetailsCommand { Id = teacher });
+
+        TestApp.UseTenant(school.Id);
+        var register = await TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = campus, From = Today, To = Today });
+        var row = register.ShouldHaveSingleItem();
+        row.StaffName.ShouldBeEmpty();
+        row.StaffId.ShouldBe(Guid.Empty);
+    }
+
+    [Test]
+    public async Task ShouldListTheUnmarkedStaffAndSaveTheirRegisterWithoutChangingRecordedMarks()
+    {
+        var school = await SetUpSchoolAsync("Attendance Roster", "attendance-roster.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        var marked = await AddStaffAsync(school.Id, "Nadia", "Teacher");
+        var unmarked = await AddStaffAsync(school.Id, "Omar", "Teacher");
+        await OnboardAsync(school.Id, marked, campus);
+        await OnboardAsync(school.Id, unmarked, campus);
+
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<Guid>(new RecordStaffAttendanceCommand { StaffId = marked, CampusId = campus, Date = Today, Status = StaffAttendanceStatus.Absent });
+        var roster = await TestApp.SendAsync<IReadOnlyList<StaffRosterEntryDto>>(new GetStaffRosterQuery { CampusId = campus, Date = Today });
+        roster.ShouldHaveSingleItem().StaffId.ShouldBe(unmarked);
+
+        await TestApp.SendAsync(new SaveStaffRegisterCommand
+        {
+            CampusId = campus,
+            Date = Today,
+            Entries = [new StaffRegisterEntry(marked, StaffAttendanceStatus.Present), new StaffRegisterEntry(unmarked, StaffAttendanceStatus.Present)],
+        });
+
+        var register = await TestApp.SendAsync<IReadOnlyList<StaffAttendanceDto>>(new GetStaffAttendanceQuery { CampusId = campus, From = Today, To = Today });
+        register.Single(r => r.StaffId == marked).Status.ShouldBe(StaffAttendanceStatus.Absent);
+        register.Single(r => r.StaffId == unmarked).Status.ShouldBe(StaffAttendanceStatus.Present);
+        (await TestApp.SendAsync<IReadOnlyList<StaffRosterEntryDto>>(new GetStaffRosterQuery { CampusId = campus, Date = Today })).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheRosterAndRegisterForAnotherSchoolACampusNotAssignedAFutureDateAndAClosedDay()
+    {
+        var one = await SetUpSchoolAsync("Roster Iso One", "roster-one.localhost");
+        var two = await SetUpSchoolAsync("Roster Iso Two", "roster-two.localhost", ModuleCode.DataLocks);
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        var staffOfTwo = await AddStaffAsync(two.Id, "Sara", "Other");
+        await OnboardAsync(two.Id, staffOfTwo, campusOfTwo);
+        var entries = new[] { new StaffRegisterEntry(staffOfTwo, StaffAttendanceStatus.Present) };
+
+        TestApp.UseTenant(one.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync<IReadOnlyList<StaffRosterEntryDto>>(new GetStaffRosterQuery { CampusId = campusOfTwo, Date = Today }));
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new SaveStaffRegisterCommand { CampusId = campusOfTwo, Date = Today, Entries = entries }));
+
+        TestApp.UseTenant(two.Id);
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new SaveStaffRegisterCommand { CampusId = campusOfTwo, Date = Today.AddDays(1), Entries = entries }));
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campusOfTwo, Section = DataLockSection.HrStaffAttendanceAndLeaves, CutoffDate = Today.AddDays(-3) });
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(new SaveStaffRegisterCommand { CampusId = campusOfTwo, Date = Today.AddDays(-3), Entries = entries }));
+
+        await TestApp.RunAsUserAsync(two.Id, "clerk@roster-two.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(two.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<StaffRosterEntryDto>>(new GetStaffRosterQuery { CampusId = campusOfTwo, Date = Today }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new SaveStaffRegisterCommand { CampusId = campusOfTwo, Date = Today, Entries = entries }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheRosterWhenTheHrPayrollModuleIsOff()
+    {
+        var school = await TestApp.AddSchoolAsync("Roster Module", "roster-module.localhost");
+        await TestApp.RunAsUserAsync(school.Id, "admin@roster-module.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        var campus = await MainCampusPublicIdAsync(school.Id);
+
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ModuleNotEnabledException>(() => TestApp.SendAsync<IReadOnlyList<StaffRosterEntryDto>>(new GetStaffRosterQuery { CampusId = campus, Date = Today }));
+    }
+
+    private static async Task OnboardAsync(int schoolId, Guid staffId, Guid campusId)
+    {
+        TestApp.UseTenant(schoolId);
+        await TestApp.SendAsync<Guid>(new OnboardStaffCommand
+        {
+            UserDetailsId = staffId,
+            CampusId = campusId,
+            Track = StaffTrack.NonTeaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = new DateOnly(1990, 5, 1),
+            JoiningDate = new DateOnly(2026, 8, 1),
+            Department = NonTeachingDepartment.Admin,
+            Designation = "Front Office",
+            ShiftRoster = ShiftRoster.Morning,
+        });
     }
 
     /// <summary>Gives the account the HR and payroll View right on every campus, with the Create and Edit rights as asked, makes it a person of the school and assigns the named campuses.</summary>

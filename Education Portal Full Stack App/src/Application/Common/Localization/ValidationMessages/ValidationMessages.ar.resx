@@ -1321,6 +1321,12 @@
   <data name="StudentImportSectionNotFound" xml:space="preserve">
     <value>لا توجد شعبة بهذا الاسم لهذا الصف في الفرع.</value>
   </data>
+  <data name="AttendanceCorrectionNeedsRemarks" xml:space="preserve">
+    <value>اكتب في الملاحظات سبب تغيير الحضور المسجل.</value>
+  </data>
+  <data name="AttendanceOtherCampus" xml:space="preserve">
+    <value>لدى هذا الموظف حضور مسجل في حرم آخر لهذا اليوم. صححه في ذلك الحرم.</value>
+  </data>
   <data name="StudentImportArrearsInvalid" xml:space="preserve">
     <value>أدخل المبلغ رقماً، مثل 1500 أو 1500.50، دون منازل عشرية أكثر مما تقبله العملة.</value>
   </data>
