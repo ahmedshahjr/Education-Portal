@@ -62,28 +62,32 @@ describe('LocaleService', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it('reports when the user\u2019s saved language differs from the page after sign-in', async () => {
+  const samePage = {
+    language: 'en',
+    culture: 'en',
+    isRightToLeft: false,
+    languages: [{ code: 'en' }, { code: 'ur' }],
+    timeZone: 'UTC',
+    currencyCode: null,
+  };
+
+  it.each([
+    ['the saved language is another', { language: 'ur', culture: 'ur-PK' }, true],
+    ['the school offers fewer languages', { languages: [{ code: 'en' }] }, true],
+    ['the school formats another culture', { culture: 'en-US' }, true],
+    ['the school is in another time zone', { timeZone: 'America/New_York' }, true],
+    ['the school has a currency', { currencyCode: 'USD' }, true],
+    ['the settings are the page\u2019s', {}, false],
+  ])('after sign-in, reports whether a reload is needed when %s', async (_case, change, expected) => {
     const service = TestBed.inject(LocaleService);
     const result = vi.fn();
 
-    service.languageChangedBySignIn().subscribe(result);
+    service.localeChangedBySignIn().subscribe(result);
     TestBed.inject(HttpTestingController)
       .expectOne('/api/Localization')
-      .flush(new Blob([JSON.stringify({ language: 'ur', culture: 'ur-PK', languages: [] })], { type: 'application/json' }));
+      .flush(new Blob([JSON.stringify({ ...samePage, ...change })], { type: 'application/json' }));
 
-    await vi.waitFor(() => expect(result).toHaveBeenCalledWith(true));
-  });
-
-  it('reports no change when the saved language is the page\u2019s', async () => {
-    const service = TestBed.inject(LocaleService);
-    const result = vi.fn();
-
-    service.languageChangedBySignIn().subscribe(result);
-    TestBed.inject(HttpTestingController)
-      .expectOne('/api/Localization')
-      .flush(new Blob([JSON.stringify({ language: 'en', culture: 'en', languages: [] })], { type: 'application/json' }));
-
-    await vi.waitFor(() => expect(result).toHaveBeenCalledWith(false));
+    await vi.waitFor(() => expect(result).toHaveBeenCalledWith(expected));
   });
 });
 
