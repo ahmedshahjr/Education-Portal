@@ -1,0 +1,107 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading">
+      {{ heading() }}
+      @if (register().saved) {
+        <span i18n="@@attendance.statusSaved">(saved)</span>
+      } @else {
+        <span i18n="@@attendance.statusNotSaved">(not saved yet)</span>
+      }
+    </h2>
+
+    @if (locked()) {
+      <p class="mm-ac__error" role="status" i18n="@@attendance.locked">This day is closed for attendance. Ask the principal to unlock it before changing the register.</p>
+    }
+
+    @if (register().holidayTitle) {
+      <p class="mm-ac__muted" role="status">
+        <span i18n="@@attendance.holidayNotice">This day is a holiday: {{ register().holidayTitle }}.</span>
+      </p>
+    }
+
+    @if (registerLocked()) {
+      <p class="mm-ac__error" role="status" i18n="@@attendance.registerLockedNotice">This register is locked by the principal. Ask them to unlock it.</p>
+    }
+
+    <p class="mm-ac__muted" aria-live="polite">
+      <span i18n="@@attendance.summary">Present {{ counts().present }}, absent {{ counts().absent }}, late {{ counts().late }}, excused {{ counts().excused }}, half day {{ counts().halfDay }}</span>
+      @if (counts().percentage !== null) {
+        <span i18n="@@attendance.percentage"> · Attendance {{ counts().percentage }}%</span>
+      }
+    </p>
+
+    @if (errors().length > 0) {
+      @for (message of errors(); track message) {
+        <p class="mm-ac__error" role="alert">{{ message }}</p>
+      }
+    }
+
+    <div class="mm-table-scroll">
+      <table mat-table [dataSource]="rows()" [trackBy]="trackByStudent" class="mm-mat-table mm-ac__table">
+        <ng-container matColumnDef="roll">
+          <th mat-header-cell *matHeaderCellDef i18n="@@attendance.colRoll">Roll no.</th>
+          <td mat-cell *matCellDef="let row">{{ row.rollNumber ?? '' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="student">
+          <th mat-header-cell *matHeaderCellDef i18n="@@attendance.colStudent">Student</th>
+          <td mat-cell *matCellDef="let row">
+              {{ row.name }}
+              @if (row.onApprovedLeave) {
+                <span class="mm-ac__muted" i18n="@@attendance.onApprovedLeave">(on approved leave)</span>
+              }
+            </td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef i18n="@@attendance.colStatus">Status</th>
+          <td mat-cell *matCellDef="let row">
+              <mat-form-field appearance="outline">
+                <mat-label i18n="@@attendance.colStatus">Status</mat-label>
+                <mat-select [value]="row.status" (valueChange)="setStatus(row.studentId, $event)" [disabled]="locked() || registerLocked()">
+                  @for (status of statuses; track status) {
+                    <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </td>
+        </ng-container>
+        <ng-container matColumnDef="remarks">
+          <th mat-header-cell *matHeaderCellDef i18n="@@attendance.colRemarks">Remarks</th>
+          <td mat-cell *matCellDef="let row">
+              <mat-form-field appearance="outline">
+                <mat-label i18n="@@attendance.colRemarks">Remarks</mat-label>
+                <input matInput [value]="row.remarks" [attr.maxlength]="remarksMax" [disabled]="locked() || registerLocked()" (input)="setRemarks(row.studentId, $any($event.target).value)" />
+              </mat-form-field>
+            </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="['roll', 'student', 'status', 'remarks']"></tr>
+        <tr mat-row *matRowDef="let row; columns: ['roll', 'student', 'status', 'remarks']"></tr>
+      </table>
+    </div>
+
+    @if (needsReason()) {
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.reasonLabel">Reason for the change</mat-label>
+        <input matInput [value]="correctionReason()" [attr.maxlength]="correctionMax" (input)="correctionReason.set($any($event.target).value)" />
+        <mat-hint i18n="@@attendance.reasonHint">Required when a saved status changes. It is kept in the correction log.</mat-hint>
+      </mat-form-field>
+    }
+
+    <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()" i18n="@@attendance.save">Save register</button>
+    @if (register().saved && register().registerId && canLock()) {
+      @if (registerLocked()) {
+        <mat-form-field appearance="outline">
+          <mat-label i18n="@@attendance.unlockReasonLabel">Reason for the unlock</mat-label>
+          <input matInput [value]="unlockReason()" [attr.maxlength]="correctionMax" (input)="unlockReason.set($any($event.target).value)" />
+          <mat-hint i18n="@@attendance.unlockReasonHint">Required. It is kept in the register's lock history.</mat-hint>
+        </mat-form-field>
+      }
+      <button mat-stroked-button type="button" [disabled]="busy() || (registerLocked() && unlockReason().trim() === '')" (click)="toggleLock()">
+        @if (registerLocked()) {
+          <span i18n="@@attendance.unlock">Unlock register</span>
+        } @else {
+          <span i18n="@@attendance.lock">Lock register</span>
+        }
+      </button>
+    }
+  </mat-card-content>
+</mat-card>

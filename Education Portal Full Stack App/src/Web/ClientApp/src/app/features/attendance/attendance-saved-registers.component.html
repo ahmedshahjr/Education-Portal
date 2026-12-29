@@ -1,0 +1,52 @@
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    <h2 class="mm-ac__heading" i18n="@@attendance.historyHeading">Saved registers</h2>
+    <div class="mm-ac__filters">
+      <app-campus-filter [campuses]="campuses()" [value]="campusId()" (selected)="campusId.set($event)" />
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.colLockState">State</mat-label>
+        <mat-select [value]="locked() === null ? 'all' : locked() ? 'locked' : 'open'" (selectionChange)="lockedSelected($event.value)">
+          <mat-option value="all" i18n="@@attendance.filterAllRegisters">All registers</mat-option>
+          <mat-option value="locked" i18n="@@attendance.stateLocked">Locked</mat-option>
+          <mat-option value="open" i18n="@@attendance.stateOpen">Open</mat-option>
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterFrom">From</mat-label>
+        <input matInput [matDatepicker]="historyFromPicker" [value]="toPickerDate(from())" (dateChange)="fromChange.emit(fromPickerDate($event.value) || null)" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="historyFromPicker" />
+        <mat-datepicker #historyFromPicker />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label i18n="@@attendance.filterTo">To</mat-label>
+        <input matInput [matDatepicker]="historyToPicker" [value]="toPickerDate(to())" (dateChange)="toChange.emit(fromPickerDate($event.value) || null)" dir="ltr" />
+        <mat-datepicker-toggle matIconSuffix [for]="historyToPicker" />
+        <mat-datepicker #historyToPicker />
+      </mat-form-field>
+    </div>
+    <app-data-table
+      [data]="rows()"
+      [columns]="columns"
+      [loading]="loading()"
+      [dense]="true"
+      searchPlaceholder="Search registers..."
+      i18n-searchPlaceholder="@@attendance.search"
+      emptyTitle="No saved registers yet"
+      i18n-emptyTitle="@@attendance.empty"
+      emptyDescription="Save a register to see it here."
+      i18n-emptyDescription="@@attendance.emptyDescription"
+    ></app-data-table>
+  </mat-card-content>
+</mat-card>
+
+<ng-template #savedActions let-row>
+  <button mat-stroked-button type="button" (click)="$event.stopPropagation(); opened.emit(row)" i18n="@@attendance.openRow">Open</button>
+  <button mat-button type="button" (click)="$event.stopPropagation(); viewAudit(row)" i18n="@@attendance.viewAudit">View audit</button>
+  @if (!row.locked && canLock()) {
+    <button mat-button type="button" (click)="$event.stopPropagation(); lockRequested.emit(row)" i18n="@@attendance.lockRow">Lock</button>
+  }
+</ng-template>
+
+<ng-template #reasonCell let-row>
+  <span class="mm-ac__wrap">{{ row.reason }}</span>
+</ng-template>
