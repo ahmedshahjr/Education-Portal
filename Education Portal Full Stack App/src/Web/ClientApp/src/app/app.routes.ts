@@ -455,6 +455,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage),
       },
       {
+        path: 'inventory/:id',
+        canActivate: [moduleGuard(MODULE_CODES.inventory), rightsGuard(MODULE_CODES.inventory, AccessRight.View)],
+        loadComponent: () => import('./features/inventory/asset-profile.page').then((m) => m.AssetProfilePage),
+      },
+      {
         path: 'library',
         canActivate: [moduleGuard(MODULE_CODES.library), rightsGuard(MODULE_CODES.library, AccessRight.View)],
         loadComponent: () => import('./features/library/library.page').then((m) => m.LibraryPage),

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { InventoryPage } from './inventory.page';
@@ -51,13 +52,23 @@ describe('InventoryPage (integration)', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [InventoryPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(InventoryPage);
   });
 
   afterEach(() => http.verify());
+
+  it('links each asset to its own page', async () => {
+    await openRegister(fixture, http, [laptop]);
+
+    const element = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('a[href="/inventory/unit-1"]')).not.toBeNull();
+    });
+  });
 
   it('loads the only campus, then shows its assets with the status in words', async () => {
     await openRegister(fixture, http, [laptop]);
@@ -111,32 +122,6 @@ describe('InventoryPage (integration)', () => {
     expect(fixture.componentInstance.retirable()).toEqual([]);
   });
 
-
-  it('shows the custody history of the chosen asset, with the holder and the return', async () => {
-    fixture.detectChanges();
-    http.match((request) => request.url.startsWith('/api/UserDetails')).forEach((people) => people.flush(json([])));
-    http.expectOne('/api/Campuses').flush(json([{ id: 'campus-1', name: 'North' }]));
-    await vi.waitFor(() => expect(fixture.componentInstance.campusId()).toBe('campus-1'));
-    http.expectOne(UNITS_URL).flush(json([laptop]));
-    http.expectOne(CUSTODY_URL).flush(json([]));
-
-    const page = fixture.componentInstance;
-    page.showHistory('unit-1');
-    http.expectOne('/api/Inventory/units/unit-1/custody').flush(
-      json([
-        { holderId: 'person-2', holderName: 'Ali Khan', issuedOn: '2026-12-10', issueCondition: 'Lens cap missing', returnedOn: undefined, returnCondition: undefined },
-        { holderId: 'person-1', holderName: 'Sara Ahmed', issuedOn: '2026-12-01', issueCondition: 'Good', returnedOn: '2026-12-05', returnCondition: 'Returned as handed over' },
-      ]),
-    );
-
-    const element = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(page.history()?.map((row) => row.holderName)).toEqual(['Ali Khan', 'Sara Ahmed']);
-      expect(element.textContent).toContain('Still with the holder');
-      expect(element.textContent).toContain('Returned as handed over');
-    });
-  });
 
   it('shows the HR exit impact of each held asset as a badge, marked when it blocks the exit', async () => {
     await openCampus(fixture, http);
@@ -341,37 +326,6 @@ describe('InventoryPage (integration)', () => {
       expect(element.textContent).toContain('13');
       expect(element.textContent).toContain('Blocks HR exit');
       expect(element.textContent).toContain('No open HR exit');
-    });
-  });
-
-  it('shows the asset profile with cost and warranty, and does not show a missing cost as zero', async () => {
-    await openCampus(fixture, http);
-    http.expectOne(UNITS_URL).flush(
-      json([
-        { ...laptop, purchaseCost: 1200.5, purchasedOn: '2026-12-01', warrantyExpiresOn: '2027-12-01' },
-        { ...laptop, id: 'unit-2', serialNumber: 'CAM-2', purchaseCost: null, purchasedOn: null, warrantyExpiresOn: null },
-      ]),
-    );
-    http.expectOne(CUSTODY_URL).flush(json([]));
-
-    const page = fixture.componentInstance;
-    const element = fixture.nativeElement as HTMLElement;
-
-    page.showHistory('unit-1');
-    http.expectOne('/api/Inventory/units/unit-1/custody').flush(json([]));
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('Asset profile');
-      expect(element.textContent).toMatch(/1.?200\.50/);
-    });
-
-    // An asset with no recorded cost or dates shows "Not recorded", never a zero cost.
-    page.showHistory('unit-2');
-    http.expectOne('/api/Inventory/units/unit-2/custody').flush(json([]));
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.textContent).toContain('Not recorded');
-      expect(element.textContent).not.toContain('0.00');
     });
   });
 

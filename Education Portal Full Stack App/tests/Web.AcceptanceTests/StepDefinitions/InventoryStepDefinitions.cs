@@ -10,6 +10,7 @@ public sealed class InventoryStepDefinitions(InventoryPage inventoryPage)
         // and login pages, so they are registered here too.
         var context = await PlaywrightSetup.Browser.NewContextAsync();
         var page = await context.NewPageAsync();
+        container.RegisterInstanceAs<IPage>(page);
         container.RegisterInstanceAs(context);
         container.RegisterInstanceAs(new RegisterSchoolPage(page));
         container.RegisterInstanceAs(new LoginPage(page));
@@ -33,6 +34,14 @@ public sealed class InventoryStepDefinitions(InventoryPage inventoryPage)
     [Then("the asset register shows the serial number {string}")]
     public Task ThenTheAssetRegisterShowsTheSerialNumber(string serialNumber)
         => inventoryPage.AssertSerialNumberListed(serialNumber);
+
+    [When("the school administrator opens the asset with the serial number {string}")]
+    public Task WhenTheSchoolAdministratorOpensTheAsset(string serialNumber)
+        => inventoryPage.OpenAsset(serialNumber);
+
+    [Then("the asset has its own page named {string}")]
+    public Task ThenTheAssetHasItsOwnPage(string name)
+        => inventoryPage.AssertAssetPageShown(name);
 
     [Then("the inventory page shows the error {string}")]
     public Task ThenTheInventoryPageShowsTheError(string message)

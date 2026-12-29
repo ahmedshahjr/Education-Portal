@@ -104,3 +104,8 @@ export function filterAssets<T extends { status: InventoryStatus; category: stri
 
 /** The server's limit for the reason of a disposal (InventoryUnit.RetirementReasonMaxLength). */
 export const RETIRE_REASON_MAX_LENGTH = 200;
+
+/** The cost as text in the culture, or null when none is recorded. */
+export function formatCost(cost: number | null | undefined, culture: string): string | null {
+  return cost === undefined || cost === null ? null : new Intl.NumberFormat(culture, { minimumFractionDigits: 2 }).format(cost);
+}

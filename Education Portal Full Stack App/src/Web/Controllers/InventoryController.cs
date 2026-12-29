@@ -1,4 +1,4 @@
-﻿using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.Inventory.Commands.FinishAssetMaintenance;
 using EducationPortal.Application.Inventory.Commands.IssueAssetCustody;
 using EducationPortal.Application.Inventory.Commands.RegisterInventoryUnit;
@@ -7,6 +7,8 @@ using EducationPortal.Application.Inventory.Commands.ReturnAssetCustody;
 using EducationPortal.Application.Inventory.Commands.WriteOffIssuedInventoryUnit;
 using EducationPortal.Application.Inventory.Queries.GetActiveAssetCustody;
 using EducationPortal.Application.Inventory.Queries.GetAssetCustodyHistory;
+using EducationPortal.Application.Inventory.Common;
+using EducationPortal.Application.Inventory.Queries.GetInventoryUnit;
 using EducationPortal.Application.Inventory.Queries.GetInventoryUnits;
 using EducationPortal.Domain.Enums;
 using EducationPortal.Web.Filters;
@@ -27,7 +29,8 @@ public class InventoryController(
     ReturnAssetCustodyCommandHandler returnAsset,
     FinishAssetMaintenanceCommandHandler finishMaintenance,
     RetireInventoryUnitCommandHandler retire,
-    WriteOffIssuedInventoryUnitCommandHandler writeOffIssued) : ApiControllerBase
+    WriteOffIssuedInventoryUnitCommandHandler writeOffIssued,
+    GetInventoryUnitQueryHandler getUnit) : ApiControllerBase
 {
     [HttpGet("units")]
     [EndpointSummary("List the serialized assets")]
@@ -37,6 +40,16 @@ public class InventoryController(
         var query = new GetInventoryUnitsQuery { CampusId = campusId, Status = status };
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getUnits.Handle(query, cancellationToken));
+    }
+
+    [HttpGet("units/{id:guid}")]
+    [EndpointSummary("Get a serialized asset")]
+    [EndpointDescription("Returns one asset with its current holder. Needs the Inventory module and the View right on the asset's campus.")]
+    public async Task<ActionResult<InventoryUnitDto>> GetUnit(Guid id, CancellationToken cancellationToken)
+    {
+        var query = new GetInventoryUnitQuery { UnitId = id };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getUnit.Handle(query, cancellationToken));
     }
 
     [HttpGet("custody")]

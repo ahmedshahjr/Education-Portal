@@ -1,0 +1,42 @@
+<app-page-header [title]="unit()?.name ?? pageTitle">
+  <a mat-stroked-button routerLink="/inventory" i18n="@@inventory.backToList">Back to assets</a>
+</app-page-header>
+
+@if (loadError(); as message) {
+  <p role="alert">{{ message }}</p>
+}
+
+@if (unit(); as asset) {
+  <mat-card class="mm-card mm-elevated">
+    <mat-card-content>
+      <h2 class="asset__heading" i18n="@@inventory.profile.heading">Asset profile</h2>
+      <dl class="asset__facts">
+        <dt i18n="@@inventory.column.serial">Serial number</dt>
+        <dd>{{ asset.serialNumber }}</dd>
+        <dt i18n="@@inventory.column.name">Item</dt>
+        <dd>{{ asset.name }}</dd>
+        <dt i18n="@@inventory.column.category">Category</dt>
+        <dd>{{ asset.category }}</dd>
+        <dt i18n="@@inventory.column.status">Status</dt>
+        <dd>{{ statusText(asset.status) }}</dd>
+        <dt i18n="@@inventory.column.cost">Cost</dt>
+        <dd>{{ costText(asset.purchaseCost) }}</dd>
+        <dt i18n="@@inventory.column.purchasedOn">Purchased</dt>
+        <dd>{{ dateText(asset.purchasedOn) }}</dd>
+        <dt i18n="@@inventory.column.warranty">Warranty until</dt>
+        <dd>{{ dateText(asset.warrantyExpiresOn) }}</dd>
+        @if (asset.retirementReason) {
+          <dt i18n="@@inventory.retireReason">Reason for disposal</dt>
+          <dd>{{ asset.retirementReason }}</dd>
+        }
+        <dt i18n="@@inventory.profile.holder">Held by now</dt>
+        <dd>{{ asset.holderName ?? notHeld }}</dd>
+      </dl>
+
+      <h2 class="asset__heading" i18n="@@inventory.custody.timeline">Custody timeline</h2>
+      <app-asset-custody-timeline [unitId]="asset.id" />
+    </mat-card-content>
+  </mat-card>
+} @else if (!loadError()) {
+  <app-loading-state />
+}
