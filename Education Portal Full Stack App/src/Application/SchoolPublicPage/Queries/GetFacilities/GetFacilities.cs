@@ -2,13 +2,12 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.SchoolPublicPage.Common;
-using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.SchoolPublicPage.Queries.GetFacilities;
 
 /// <summary>Lists the facilities a school shows on its public page. Needs the School module.</summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
+[Authorize(Module = ModuleCode.School, Right = AccessRight.View)]
 public record GetFacilitiesQuery
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>

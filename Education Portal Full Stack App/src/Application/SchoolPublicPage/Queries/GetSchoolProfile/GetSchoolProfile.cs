@@ -2,13 +2,12 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.SchoolPublicPage.Common;
-using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.SchoolPublicPage.Queries.GetSchoolProfile;
 
 /// <summary>Reads a school's public page text. Needs the School module (AGENTS.md section 2).</summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
+[Authorize(Module = ModuleCode.School, Right = AccessRight.View)]
 public record GetSchoolProfileQuery
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
