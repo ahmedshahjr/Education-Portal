@@ -1319,6 +1319,15 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("HouseholdCodeTaken", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Take every student out of the household before deleting it.
+        /// </summary>
+        internal static string HouseholdHasStudents {
+            get {
+                return ResourceManager.GetString("HouseholdHasStudents", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to This person already has a staff profile.

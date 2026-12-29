@@ -17,6 +17,8 @@ import { AccessRight, EnquiryDocumentsClient, EnquiryDocumentStatusDto, RecordEn
 })
 export class EnquiryDocumentsComponent implements OnInit {
   readonly enquiryId = input.required<string>();
+  /** True for a closed or rejected enquiry, which takes no more documents. */
+  readonly closed = input(false);
 
   private readonly client = inject(EnquiryDocumentsClient);
   private readonly toast = inject(ToastService);
@@ -26,7 +28,7 @@ export class EnquiryDocumentsComponent implements OnInit {
   protected readonly errors = signal<readonly string[]>([]);
   protected readonly busy = signal(false);
   /** Marking a document received needs the Edit right; the server checks it again. */
-  protected readonly canRecord = computed(() => this.rights.can(MODULE_CODES.admissions, AccessRight.Edit));
+  protected readonly canRecord = computed(() => !this.closed() && this.rights.can(MODULE_CODES.admissions, AccessRight.Edit));
 
   ngOnInit(): void {
     this.load();

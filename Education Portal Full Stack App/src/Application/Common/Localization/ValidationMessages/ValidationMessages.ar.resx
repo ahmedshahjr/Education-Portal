@@ -1300,4 +1300,7 @@
   <data name="PromotionSectionNotInClass" xml:space="preserve">
     <value>اختر شعبة من الصف المستهدف.</value>
   </data>
+  <data name="HouseholdHasStudents" xml:space="preserve">
+    <value>أخرج جميع الطلاب من الأسرة قبل حذفها.</value>
+  </data>
 </root>

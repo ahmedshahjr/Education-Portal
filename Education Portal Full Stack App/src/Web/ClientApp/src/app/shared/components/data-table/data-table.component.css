@@ -49,6 +49,11 @@
   padding-bottom: 14px;
 }
 
+.mm-data-table--dense th.mat-mdc-header-cell,
+.mm-data-table--dense td.mat-mdc-cell {
+  padding-inline: 8px;
+}
+
 .mm-data-table .text-right {
   text-align: end;
 }

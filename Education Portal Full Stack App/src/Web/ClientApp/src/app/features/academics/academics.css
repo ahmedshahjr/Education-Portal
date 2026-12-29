@@ -127,6 +127,7 @@
 
 .mm-ac__wrap {
   display: inline-block;
+  min-width: min(12rem, 40vw);
   max-width: 24rem;
   overflow-wrap: anywhere;
 }

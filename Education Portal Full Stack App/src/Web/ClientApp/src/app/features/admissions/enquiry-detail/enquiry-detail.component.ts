@@ -34,7 +34,7 @@ export const FOLLOW_UP_NOTE_MAX_LENGTH = 1000;
 export const ASSESSMENT_REMARKS_MAX_LENGTH = 1000;
 
 /** The open steps in the order the server allows (EnquiryStatus): an enquiry only moves forward. */
-const STEPS: readonly EnquiryStatus[] = [EnquiryStatus.New, EnquiryStatus.Contacted, EnquiryStatus.VisitScheduled, EnquiryStatus.Applied];
+const STEPS: readonly EnquiryStatus[] = [EnquiryStatus.New, EnquiryStatus.Contacted, EnquiryStatus.VisitScheduled, EnquiryStatus.Applied, EnquiryStatus.TestScheduled];
 
 /**
  * The detail of one admission enquiry (EDP-28): the follow-up timeline, the campus visits and the entrance assessments,
@@ -64,6 +64,13 @@ export class EnquiryDetailComponent implements OnInit {
     const at = STEPS.indexOf(this.enquiry().status);
     return at < 0 ? [] : STEPS.slice(at + 1);
   });
+
+  /** An enrolled, rejected or closed enquiry takes no more follow-ups, visits or assessments (EnquiryRules on the server). */
+  protected readonly finished = computed(() =>
+    [EnquiryStatus.Enrolled, EnquiryStatus.Rejected, EnquiryStatus.Closed].includes(this.enquiry().status),
+  );
+  /** A closed or rejected enquiry takes no documents either; an enrolled child's missing documents still arrive. */
+  protected readonly withdrawn = computed(() => [EnquiryStatus.Rejected, EnquiryStatus.Closed].includes(this.enquiry().status));
 
   protected readonly followUps = signal<readonly EnquiryFollowUpDto[]>([]);
   protected readonly visits = signal<readonly CampusVisitDto[]>([]);
@@ -139,6 +146,8 @@ export class EnquiryDetailComponent implements OnInit {
         return $localize`:@@enquiryDetail.markContacted:Mark as contacted`;
       case EnquiryStatus.VisitScheduled:
         return $localize`:@@enquiryDetail.markVisitScheduled:Mark visit as scheduled`;
+      case EnquiryStatus.TestScheduled:
+        return $localize`:@@enquiryDetail.markTestScheduled:Mark test as scheduled`;
       default:
         return $localize`:@@enquiryDetail.markApplied:Mark as applied`;
     }
