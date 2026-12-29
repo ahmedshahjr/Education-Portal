@@ -177,6 +177,7 @@ public static class DatabaseSchemas
         [typeof(ExamTerm)] = Exams,
         [typeof(ExamPaper)] = Exams,
         [typeof(MarkSheet)] = Exams,
+        [typeof(MarkSheetEvent)] = Exams,
         [typeof(AttendanceMark)] = Attendance,
         [typeof(AttendanceAbsenceAlert)] = Attendance,
         [typeof(AttendanceCorrectionAudit)] = Attendance,

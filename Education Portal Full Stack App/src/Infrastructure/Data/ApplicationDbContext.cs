@@ -282,6 +282,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<MarkSheet> MarkSheets => Set<MarkSheet>();
 
+    public DbSet<MarkSheetEvent> MarkSheetEvents => Set<MarkSheetEvent>();
+
     public DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts => Set<AttendanceAbsenceAlert>();
 
     public DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits => Set<AttendanceCorrectionAudit>();

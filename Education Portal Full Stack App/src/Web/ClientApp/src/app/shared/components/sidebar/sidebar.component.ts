@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
@@ -40,6 +40,16 @@ export class SidebarComponent {
    * leaves a sticky :hover on touch screens) does not keep the rail open. The overlay in AppLayout uses the same rule.
    */
   protected readonly pointerInside = signal(false);
+  private readonly keyboardInside = signal(false);
+
+  /** A tooltip names an item only while its label stays hidden; an expanded rail already shows the label. */
+  protected readonly showTooltips = computed(
+    () => this.layout.isMiniSidebar() && !this.pointerInside() && !this.keyboardInside()
+  );
+
+  protected onFocus(target: EventTarget | null): void {
+    this.keyboardInside.set(target instanceof Element && target.matches(':focus-visible'));
+  }
 
   protected onPointer(event: PointerEvent, inside: boolean): void {
     if (event.pointerType === 'touch') {

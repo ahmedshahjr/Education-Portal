@@ -279,6 +279,8 @@ public interface IApplicationDbContext
 
     DbSet<MarkSheet> MarkSheets { get; }
 
+    DbSet<MarkSheetEvent> MarkSheetEvents { get; }
+
     DbSet<AttendanceAbsenceAlert> AttendanceAbsenceAlerts { get; }
 
     DbSet<AttendanceCorrectionAudit> AttendanceCorrectionAudits { get; }

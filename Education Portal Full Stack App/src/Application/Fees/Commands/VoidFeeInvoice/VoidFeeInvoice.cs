@@ -78,7 +78,7 @@ public class VoidFeeInvoiceCommandHandler
         {
             if (posting.Status == FeePostingStatus.Posted && posting.Amount != 0m)
             {
-                await PostReversalAsync(invoice, posting.Amount, cancellationToken);
+                await PostReversalAsync(invoice, posting.Amount, posting.TaxAmount, cancellationToken);
             }
 
             // Closed so the posting job never books a voided invoice. A posted one keeps its entry and the reversal above.
@@ -94,17 +94,23 @@ public class VoidFeeInvoiceCommandHandler
             targetId: invoice.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    private async Task PostReversalAsync(FeeInvoice invoice, decimal amount, CancellationToken cancellationToken)
+    private async Task PostReversalAsync(FeeInvoice invoice, decimal amount, decimal tax, CancellationToken cancellationToken)
     {
         var accounts = await _context.LedgerAccounts
             .Where(a => a.SchoolId == invoice.SchoolId
-                && (a.Code == PostFeePostingsCommandHandler.ReceivableCode || a.Code == PostFeePostingsCommandHandler.IncomeCode))
+                && (a.Code == PostFeePostingsCommandHandler.ReceivableCode || a.Code == PostFeePostingsCommandHandler.IncomeCode || a.Code == PostFeePostingsCommandHandler.TaxPayableCode))
             .Select(a => new { a.Code, a.Id })
             .ToListAsync(cancellationToken);
         var receivableId = accounts.SingleOrDefault(a => a.Code == PostFeePostingsCommandHandler.ReceivableCode)?.Id
             ?? throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(VoidFeeInvoiceCommand.InvoiceId), ValidationMessages.FeeInvoiceAccountsMissing)]);
         var incomeId = accounts.SingleOrDefault(a => a.Code == PostFeePostingsCommandHandler.IncomeCode)?.Id
             ?? throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(VoidFeeInvoiceCommand.InvoiceId), ValidationMessages.FeeInvoiceAccountsMissing)]);
+
+        var taxPayableId = accounts.SingleOrDefault(a => a.Code == PostFeePostingsCommandHandler.TaxPayableCode)?.Id;
+        if (tax != 0m && taxPayableId is null)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(VoidFeeInvoiceCommand.InvoiceId), ValidationMessages.FeeInvoiceAccountsMissing)]);
+        }
 
         var today = DataLockRules.Today(_clock);
         var number = await JournalRules.NextNumberAsync(_context, invoice.SchoolId, VoucherType.Journal, today.Year, cancellationToken);
@@ -116,7 +122,7 @@ public class VoidFeeInvoiceCommandHandler
             today,
             $"Void of fee invoice {invoice.Number}",
             JournalSource.Fees,
-            [(incomeId, amount, 0m), (receivableId, 0m, amount)]);
+            FeeReceivableLines.Reverse(FeeReceivableLines.Issue(receivableId, incomeId, taxPayableId, amount, tax)));
 
         _context.JournalEntries.Add(entry);
     }

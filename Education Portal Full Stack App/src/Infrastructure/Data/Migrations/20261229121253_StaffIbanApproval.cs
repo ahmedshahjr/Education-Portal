@@ -114,7 +114,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 columns: new[] { "Id", "Name" },
-                values: new object[] { 91, "StaffIbanChangeDecided" });
+                values: new object[] { 92, "StaffIbanChangeDecided" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_StaffProfiles_SchoolId_RegionalStaffIdBlindIndex",
@@ -193,7 +193,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                 schema: "lookups",
                 table: "SecurityAuditEventTypes",
                 keyColumn: "Id",
-                keyValue: 91);
+                keyValue: 92);
 
             migrationBuilder.DropColumn(
                 name: "RegionalStaffIdBlindIndex",

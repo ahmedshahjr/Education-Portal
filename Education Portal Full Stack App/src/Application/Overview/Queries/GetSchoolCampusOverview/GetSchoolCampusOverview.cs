@@ -10,7 +10,7 @@ public sealed record CampusOverviewDto(Guid Id, string Name, string Code, Campus
 
 /// <summary>
 /// One school in the master's overview, with its campuses in order (main campus first). <c>SubscriptionStatus</c> is the status of
-/// the school's one subscription that is not cancelled, or null when it has none.
+/// the school's one subscription that is not cancelled, <c>Cancelled</c> when it only has cancelled ones, or null when it never had one.
 /// </summary>
 public sealed record SchoolCampusOverviewDto(
     Guid Id,
@@ -53,8 +53,11 @@ public class GetSchoolCampusOverviewQueryHandler
                 s.Domain,
                 s.IsActive,
                 CountryName = _context.Countries.Where(c => c.Id == s.CountryId).Select(c => c.Name).FirstOrDefault(),
+                // The subscription that is not cancelled wins; a school with only cancelled ones is Cancelled, not "none".
                 SubscriptionStatus = _context.Subscriptions
-                    .Where(sub => sub.SchoolId == s.Id && sub.Status != SubscriptionStatus.Cancelled)
+                    .Where(sub => sub.SchoolId == s.Id)
+                    .OrderBy(sub => sub.Status == SubscriptionStatus.Cancelled)
+                    .ThenByDescending(sub => sub.Id)
                     .Select(sub => (SubscriptionStatus?)sub.Status)
                     .FirstOrDefault(),
             })

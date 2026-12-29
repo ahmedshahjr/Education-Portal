@@ -27,15 +27,14 @@
 }
 
 .reconcile-page__figures {
-  display: grid;
-  grid-template-columns: max-content auto;
-  gap: var(--mm-space-2, 8px) var(--mm-space-4, 16px);
-  margin: 0;
-  text-align: start;
+  inline-size: 100%;
+  border-collapse: collapse;
 }
 
-.reconcile-page__figures dd {
-  margin: 0;
+.reconcile-page__figures th,
+.reconcile-page__figures td {
+  padding: var(--mm-space-2, 8px);
+  text-align: start;
   font-variant-numeric: tabular-nums;
 }
 

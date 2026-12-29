@@ -1149,6 +1149,12 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to This invoice has already been voided.
         /// </summary>
+        internal static string FeeInvoiceNoLateFine {
+            get {
+                return ResourceManager.GetString("FeeInvoiceNoLateFine", resourceCulture);
+            }
+        }
+        
         internal static string FeeInvoiceAlreadyVoided {
             get {
                 return ResourceManager.GetString("FeeInvoiceAlreadyVoided", resourceCulture);
@@ -1545,6 +1551,15 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string PromotionStudentNotActive {
             get {
                 return ResourceManager.GetString("PromotionStudentNotActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a section of the target class.
+        /// </summary>
+        internal static string PromotionSectionNotInClass {
+            get {
+                return ResourceManager.GetString("PromotionSectionNotInClass", resourceCulture);
             }
         }
         
@@ -3366,6 +3381,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to You cannot approve or reject your own leave..
+        /// </summary>
+        internal static string LeaveSelfDecision {
+            get {
+                return ResourceManager.GetString("LeaveSelfDecision", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Only a pending leave request can be approved or rejected.
         /// </summary>
         internal static string LeaveDecisionNotPending {
@@ -3479,6 +3503,24 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string AttendanceCheckOutBeforeCheckIn {
             get {
                 return ResourceManager.GetString("AttendanceCheckOutBeforeCheckIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This student is already in a class for this academic year. Transfer them instead.
+        /// </summary>
+        internal static string StudentAlreadyInYear {
+            get {
+                return ResourceManager.GetString("StudentAlreadyInYear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a class of the same academic year.
+        /// </summary>
+        internal static string TransferSameYearOnly {
+            get {
+                return ResourceManager.GetString("TransferSameYearOnly", resourceCulture);
             }
         }
         

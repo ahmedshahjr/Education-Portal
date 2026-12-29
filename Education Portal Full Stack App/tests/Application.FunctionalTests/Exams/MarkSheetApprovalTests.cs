@@ -1,3 +1,4 @@
+using EducationPortal.Application.Exams.Queries.GetMarkSheetHistory;
 using EducationPortal.Application.Users.Commands.SetPersonCampuses;
 using EducationPortal.Application.Users.Commands.CreateUserDetails;
 using EducationPortal.Application.Parents.Commands.SetGuardianAuthority;
@@ -384,9 +385,53 @@ public class MarkSheetApprovalTests : TestBase
         sheet.Status.ShouldBe(MarkSheetStatus.ReturnedForCorrection);
         sheet.Editable.ShouldBeTrue();
         sheet.ReturnRemarks.ShouldBe("Wrong total");
-        (await AuditDetailsAsync(SecurityAuditEventType.MarkSheetReopened)).ShouldHaveSingleItem()!.ShouldContain("Wrong total");
+        // The audit log is append only, so records of other tests are still there: pick this reopening by its reason.
+        (await AuditDetailsAsync(SecurityAuditEventType.MarkSheetReopened)).Where(d => d!.Contains("Wrong total")).ShouldHaveSingleItem();
         await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new ReopenMarkSheetCommand { ExamPaperId = paperId, Reason = "Again" }));
     }
+
+    [Test]
+    public async Task ShouldKeepEveryStepOfAMarkSheetInItsHistory()
+    {
+        var setUp = await SetUpAsync("Exam History", "exam-history.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        (await HistoryAsync(paperId)).ShouldBeEmpty();
+        await RecordAsync((await DetailAsync(paperId)).AssessmentId, setUp.Ali, 80m);
+
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ReturnMarkSheetCommand { ExamPaperId = paperId, Remarks = "Check the total" });
+        AsSubmitter(setUp);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new ReopenMarkSheetCommand { ExamPaperId = paperId, Reason = "Wrong mark" });
+
+        var history = await HistoryAsync(paperId);
+
+        history.Select(e => e.Action).ShouldBe(
+            [MarkSheetAction.Submitted, MarkSheetAction.Returned, MarkSheetAction.Submitted, MarkSheetAction.Approved, MarkSheetAction.Reopened]);
+        history.Select(e => e.Remarks).ShouldBe([null, "Check the total", null, null, "Wrong mark"]);
+    }
+
+    [Test]
+    public async Task ShouldNotShowTheHistoryOfAnotherSchoolOrAnotherCampus()
+    {
+        var mine = await SetUpAsync("Exam History Mine", "exam-history-mine.localhost");
+        var theirs = await SetUpAsync("Exam History Theirs", "exam-history-theirs.localhost");
+        var theirPaper = await CreatePaperAsync(theirs, await CreateTermAsync(theirs), 100m, 40m, 20m);
+
+        AsSubmitter(mine);
+        await Should.ThrowAsync<NotFoundException>(() => HistoryAsync(theirPaper));
+
+        AsSubmitter(theirs);
+        await SignInWithExamsRightAsync(theirs, canExport: false, assignCampus: false);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => HistoryAsync(theirPaper));
+    }
+
+    private static Task<IReadOnlyList<MarkSheetEventDto>> HistoryAsync(Guid paperId) =>
+        TestApp.SendAsync<IReadOnlyList<MarkSheetEventDto>>(new GetMarkSheetHistoryQuery { ExamPaperId = paperId });
 
     [Test]
     public async Task ShouldTakePublishedResultsBackSoThatAMarkCanBeCorrectedAndPublishedAgain()
@@ -727,6 +772,41 @@ public class MarkSheetApprovalTests : TestBase
         lines.ShouldContain(l => l.EndsWith(",Ali Khan,80,80,100,80,A,4,,Passed"));
         lines.ShouldContain(l => l.EndsWith(",Sara Khan,35,35,100,35,F,0,,Not passed"));
         lines.ShouldContain(l => l.EndsWith(",Zain Khan,Pending,0,100,,,,,Pending"));
+    }
+
+    [Test]
+    public async Task ShouldNarrowTheBatchExportsToOneClassAndSection()
+    {
+        var setUp = await SetUpAsync("Exam Batch Section", "exam-batch-section.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        var level = (await TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId }))[0].ClassLevel;
+        var otherLevel = Enum.GetValues<ClassLevel>().First(l => l != level);
+
+        (await BroadsheetRowsAsync(termId, level, null)).ShouldBe(3);
+        (await BroadsheetRowsAsync(termId, level, "Nobody")).ShouldBe(0);
+        (await BroadsheetRowsAsync(termId, otherLevel, null)).ShouldBe(0);
+
+        var (content, _) = await TestApp.SendAsync<(byte[] Content, string FileName)>(
+            new GetExamTermReportCardsQuery { ExamTermId = termId, ClassLevel = otherLevel });
+        using var archive = new ZipArchive(new MemoryStream(content), ZipArchiveMode.Read);
+        archive.Entries.ShouldBeEmpty();
+
+        await Should.ThrowAsync<ValidationException>(() => BroadsheetRowsAsync(termId, level, new string('x', Section.NameMaxLength + 1)));
+        await Should.ThrowAsync<ValidationException>(() => BroadsheetRowsAsync(termId, (ClassLevel)999, null));
+    }
+
+    private static async Task<int> BroadsheetRowsAsync(Guid termId, ClassLevel level, string? section)
+    {
+        var (content, _) = await TestApp.SendAsync<(byte[] Content, string FileName)>(
+            new GetExamTermBroadsheetQuery { ExamTermId = termId, ClassLevel = level, SectionName = section });
+        return Encoding.UTF8.GetString(content).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Length - 1;
     }
 
     [Test]

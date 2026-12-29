@@ -1,6 +1,7 @@
 ﻿using EducationPortal.Application.Academics.Commands.AssignTeacherToSection;
 using EducationPortal.Application.Academics.Commands.CreateSection;
 using EducationPortal.Application.Academics.Commands.SetSectionRoster;
+using EducationPortal.Application.Academics.Queries.GetClassSections;
 using EducationPortal.Application.Academics.Queries.GetSectionRoster;
 using EducationPortal.Application.Academics.Queries.GetSections;
 using EducationPortal.Application.Common.Security;
@@ -18,8 +19,19 @@ public class SectionsController(
     AssignTeacherToSectionCommandHandler assignTeacher,
     SetSectionRosterCommandHandler setRoster,
     GetSectionRosterQueryHandler getRoster,
-    GetSectionsQueryHandler getSections) : ApiControllerBase
+    GetSectionsQueryHandler getSections,
+    GetClassSectionsQueryHandler getClassSections) : ApiControllerBase
 {
+    [HttpGet("by-class/{classOfferingId:guid}")]
+    [EndpointSummary("List the sections of a class")]
+    [EndpointDescription("Returns the sections of the class with the ids of their students. Needs the Academic setup module and the View right on the class's campus.")]
+    public async Task<ActionResult<IReadOnlyList<ClassSectionDto>>> GetClassSections(Guid classOfferingId, CancellationToken cancellationToken)
+    {
+        var query = new GetClassSectionsQuery { ClassOfferingId = classOfferingId };
+        await rules.CheckAsync(query, cancellationToken);
+        return Ok(await getClassSections.Handle(query, cancellationToken));
+    }
+
     [HttpGet]
     [EndpointSummary("List the sections for the registers")]
     [EndpointDescription("Lists the sections the signed-in user may take a register for, by campus then name. A teacher sees only their assigned sections. Needs the Attendance module and the View right.")]

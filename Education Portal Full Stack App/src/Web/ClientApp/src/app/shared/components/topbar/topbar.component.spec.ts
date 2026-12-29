@@ -41,6 +41,15 @@ describe('TopbarComponent with the real sign-in, modules and rights (integration
     expect(links).not.toContain(routeOf('people'));
   });
 
+  it('names a group that repeats its area only once, in a panel wide enough for the grid', async () => {
+    const { button, openMenu } = await renderTopbar({ administrator: false, master: false, modules: ['Timetable'], rights: [{ module: 'Timetable', rights: [{ right: 'View' }] }] });
+    await openMenu(button('Quick shortcuts')!);
+
+    const contexts = [...document.querySelectorAll('.mm-shortcuts-menu .mm-apps-tile__sub')].map((sub) => sub.textContent?.trim());
+    expect(contexts).toContain('My space');
+    expect(contexts).not.toContain('My space · My space');
+  });
+
   it('hides the shortcuts button when the user has one screen or fewer to open', async () => {
     const { button } = await renderTopbar({ administrator: false, master: false, modules: [] });
     expect(button('Quick shortcuts')).toBeNull();

@@ -66,6 +66,9 @@ describe('BankReconciliationPage', () => {
       const text = fixture.nativeElement.textContent as string;
       expect(text).toContain('100.00');
       expect(text).toContain('Not reconciled');
+      expect(text).toContain('Discrepancy');
+      expect(text).toContain('All campuses');
+      expect(text).toContain('1102');
     });
   });
 
@@ -114,5 +117,16 @@ describe('BankReconciliationPage', () => {
     http.expectNone((r) => r.url.startsWith('/api/Accounting/payouts'));
     expect(page['payoutForm'].controls.reference.invalid).toBe(true);
     expect(page['payoutForm'].controls.amount.invalid).toBe(true);
+  });
+
+  it('asks for the day instead of failing silently', async () => {
+    fixture.componentInstance['check']();
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const error = fixture.nativeElement.querySelector('mat-error') as HTMLElement | null;
+      expect(error?.textContent).toContain('Choose a date.');
+    });
+    http.expectNone((r) => r.url.startsWith('/api/Accounting/reconciliation'));
   });
 });

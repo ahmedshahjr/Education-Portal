@@ -2,13 +2,12 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.SchoolPublicPage.Common;
-using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.SchoolPublicPage.Queries.GetSchoolProfile;
 
 /// <summary>Reads a school's public page text. Needs the School module (AGENTS.md section 2).</summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
+[Authorize(Module = ModuleCode.School, Right = AccessRight.View)]
 public record GetSchoolProfileQuery
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
@@ -41,10 +40,11 @@ public class GetSchoolProfileQueryHandler
                 p.VisitingHours,
                 p.VirtualTourUrl,
                 p.IsPublished,
-                p.PublishedAt))
+                p.PublishedAt,
+                p.ShowFeeOnPublicPage))
             .SingleOrDefaultAsync(cancellationToken);
 
         // A school that has never saved its page reads as an empty, unpublished draft.
-        return profile ?? new SchoolProfileDto(string.Empty, string.Empty, null, SchoolGenderPolicy.CoEducation, null, null, false, null);
+        return profile ?? new SchoolProfileDto(string.Empty, string.Empty, null, SchoolGenderPolicy.CoEducation, null, null, false, null, true);
     }
 }

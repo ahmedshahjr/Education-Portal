@@ -29,4 +29,5 @@ public record LeaveApplicationDetailDto(
     string? DecidedByName,
     DateTimeOffset? DecidedAt,
     string? CancelledByName,
-    DateTimeOffset? CancelledAt);
+    DateTimeOffset? CancelledAt,
+    int? RemainingDays);

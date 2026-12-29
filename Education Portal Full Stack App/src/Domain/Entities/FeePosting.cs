@@ -28,6 +28,7 @@ public class FeePosting : BaseAuditableEntity, ITenantOwned
             CampusId = invoice.CampusId,
             Invoice = invoice,
             Amount = invoice.Net,
+            TaxAmount = invoice.Tax,
             Status = FeePostingStatus.Pending,
         };
     }
@@ -41,6 +42,9 @@ public class FeePosting : BaseAuditableEntity, ITenantOwned
     public FeeInvoice Invoice { get; private set; } = null!;
 
     public decimal Amount { get; private set; }
+
+    /// <summary>The part of <see cref="Amount"/> that is tax, owed to the tax authority and not income.</summary>
+    public decimal TaxAmount { get; private set; }
 
     public FeePostingStatus Status { get; private set; }
 

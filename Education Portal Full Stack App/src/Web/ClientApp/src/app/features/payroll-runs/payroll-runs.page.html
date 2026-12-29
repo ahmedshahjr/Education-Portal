@@ -204,10 +204,10 @@
                     <td class="mm-payroll__amount">{{ run.totalGross | number: '1.2-2' }}</td>
                     <td class="mm-payroll__amount">{{ run.totalDeductions | number: '1.2-2' }}</td>
                     <td class="mm-payroll__amount">{{ run.totalNet | number: '1.2-2' }}</td>
-                    <td>{{ run.preparedBy }}</td>
+                    <td>{{ run.preparedByName ?? noStaffRecord }}</td>
                     <td>
-                      @if (run.approvedBy; as approver) {
-                        {{ approver }}
+                      @if (run.approvedAt) {
+                        {{ run.approvedByName ?? noStaffRecord }}
                       } @else {
                         <span class="mm-payroll__hint" i18n="@@payrollRuns.notApproved">Not approved yet</span>
                       }

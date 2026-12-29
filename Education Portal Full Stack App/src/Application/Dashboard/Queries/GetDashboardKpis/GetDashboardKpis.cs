@@ -3,8 +3,7 @@ using EducationPortal.Application.Campuses.Common;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
-using EducationPortal.Application.DataLocks.Common;
-using EducationPortal.Application.Fees.Common;
+using EducationPortal.Application.Dashboard.Cards;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -72,7 +71,7 @@ public class GetDashboardKpisQueryHandler
     public const string TeachingStaffKey = "teaching-staff";
     public const string NonTeachingStaffKey = "non-teaching-staff";
     public const string OpenEnquiriesKey = "open-enquiries";
-    public const string DefaultersKey = "fees-overdue";
+    public const string DefaultersKey = FeeAgingCards.Days61PlusKey;
     public const string FeesBilledKey = "fees-billed";
     public const string AttendanceRateKey = "attendance-rate";
     public const string StaffAttendanceRateKey = "staff-attendance-rate";
@@ -93,6 +92,11 @@ public class GetDashboardKpisQueryHandler
     private readonly IIdentityService _identityService;
     private readonly IUser _user;
     private readonly TimeProvider _time;
+    private readonly ClearanceExpiryCard _clearanceCard;
+    private readonly FeeAgingCards _agingCards;
+    private readonly FeeCollectionCards _collectionCards;
+    private readonly FeeCollectionRateCard _collectionRateCard;
+    private readonly PayoutDriftCard _payoutCard;
 
     public GetDashboardKpisQueryHandler(
         IApplicationDbContext context,
@@ -102,8 +106,18 @@ public class GetDashboardKpisQueryHandler
         ITenantLocaleSettings locale,
         IIdentityService identityService,
         IUser user,
-        TimeProvider time)
+        TimeProvider time,
+        ClearanceExpiryCard clearanceCard,
+        FeeAgingCards agingCards,
+        FeeCollectionCards collectionCards,
+        FeeCollectionRateCard collectionRateCard,
+        PayoutDriftCard payoutCard)
     {
+        _clearanceCard = clearanceCard;
+        _agingCards = agingCards;
+        _collectionCards = collectionCards;
+        _collectionRateCard = collectionRateCard;
+        _payoutCard = payoutCard;
         _time = time;
         _context = context;
         _tenant = tenant;
@@ -202,6 +216,18 @@ public class GetDashboardKpisQueryHandler
             cards.Add(staffAttendanceRate);
         }
 
+        var clearances = await _clearanceCard.BuildAsync(schoolId, campusId, cancellationToken);
+        if (clearances is not null)
+        {
+            cards.Add(clearances);
+        }
+
+        var collectionRate = await _collectionRateCard.BuildAsync(schoolId, campusId, cancellationToken);
+        if (collectionRate is not null)
+        {
+            cards.Add(collectionRate);
+        }
+
         var moneyCards = new List<KpiMoneyCardDto>();
         var fees = await FeesCollectedCardAsync(schoolId, campusId, request.FromDate, request.ToDate, cancellationToken);
         if (fees is not null)
@@ -209,11 +235,8 @@ public class GetDashboardKpisQueryHandler
             moneyCards.Add(fees);
         }
 
-        var defaulters = await DefaultersCardAsync(schoolId, campusId, cancellationToken);
-        if (defaulters is not null)
-        {
-            moneyCards.Add(defaulters);
-        }
+        moneyCards.AddRange(await _agingCards.BuildAsync(schoolId, campusId, cancellationToken));
+        moneyCards.AddRange(await _collectionCards.BuildAsync(schoolId, campusId, cancellationToken));
 
         var billed = await FeesBilledCardAsync(schoolId, campusId, cancellationToken);
         if (billed is not null)
@@ -231,6 +254,12 @@ public class GetDashboardKpisQueryHandler
         if (profitAndLoss is not null)
         {
             moneyCards.Add(profitAndLoss);
+        }
+
+        var payoutDrift = await _payoutCard.BuildAsync(schoolId, campusId, request.ToDate, cancellationToken);
+        if (payoutDrift is not null)
+        {
+            moneyCards.Add(payoutDrift);
         }
 
         return new DashboardKpisDto(
@@ -256,15 +285,21 @@ public class GetDashboardKpisQueryHandler
     }
 
     /// <summary>
-    /// Whether a card belongs to a view. The principal's view has students and staff; the accountant's has fees; the HR manager's
-    /// has staff and the leave applications waiting for a decision.
+    /// Whether a card belongs to a view. The principal's view has students, staff, attendance, the approvals queue, the admissions
+    /// funnel and the month's collection against its target; the accountant's has collections, aging, cash and payouts; the HR
+    /// manager's has staff, leave and expiring clearances.
     /// </summary>
     public static bool InView(DashboardView view, string key) => view switch
     {
-        DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey or AttendanceRateKey or PendingMarkSheetsKey or PendingConcessionsKey,
-        DashboardView.Accountant => key is FeesCollectedKey or DefaultersKey or FeesBilledKey or CashBankKey or ProfitAndLossKey,
-        DashboardView.HrManager => key is ActiveStaffKey or TeachingStaffKey or NonTeachingStaffKey or PendingLeavesKey or StaffAttendanceRateKey,
-        DashboardView.AcademicCoordinator => key is ActiveEnrolmentsKey or TodaysAbsencesKey,
+        DashboardView.Principal => key is ActiveStudentsKey or ActiveStaffKey or AttendanceRateKey or OpenEnquiriesKey
+            or PendingMarkSheetsKey or PendingConcessionsKey or PendingLeavesKey
+            or FeeCollectionCards.MonthCollectedKey or FeeCollectionCards.MonthTargetKey,
+        DashboardView.Accountant => key is FeesCollectedKey or FeesBilledKey or CashBankKey or ProfitAndLossKey or PayoutDriftCard.Key
+            or FeeCollectionCards.TodayCounterKey or FeeCollectionCards.TodayOnlineKey
+            or FeeAgingCards.CurrentKey or FeeAgingCards.Days1To30Key or FeeAgingCards.Days31To60Key or FeeAgingCards.Days61PlusKey,
+        DashboardView.HrManager => key is ActiveStaffKey or TeachingStaffKey or NonTeachingStaffKey or PendingLeavesKey
+            or StaffAttendanceRateKey or ClearanceExpiryCard.Key,
+        DashboardView.AcademicCoordinator => key is ActiveEnrolmentsKey or TodaysAbsencesKey or AttendanceRateKey,
         DashboardView.Admissions => key == OpenEnquiriesKey,
         _ => true,
     };
@@ -503,45 +538,6 @@ public class GetDashboardKpisQueryHandler
     }
 
     /// <summary>
-    /// Fees collected in the period: counter receipts less their reversals, in the school's currency (one total per currency).
-    /// Null when the Fees module is off, the user has no View right, or the school has no country and so no currency.
-    /// </summary>
-    /// <summary>
-    /// Outstanding fees more than 60 days past due, in the school currency, from the defaulter aging report (EDP-42). Null when
-    /// the Fees module is off, the user has no View right in the campuses, or the school has no currency.
-    /// </summary>
-    private async Task<KpiMoneyCardDto?> DefaultersCardAsync(int schoolId, int? campusId, CancellationToken cancellationToken)
-    {
-        if (!await _moduleAccess.HasModuleAsync(schoolId, ModuleCode.Fees, campusId, cancellationToken))
-        {
-            return null;
-        }
-
-        var allowed = (await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Fees, AccessRight.View, cancellationToken))?.ToList();
-        if (allowed is { Count: 0 })
-        {
-            return null;
-        }
-
-        var currency = (await _locale.GetAsync(cancellationToken)).CurrencyCode;
-        if (currency is null)
-        {
-            return null;
-        }
-
-        var report = await FeeAgingReportBuilder.BuildAsync(
-            _context,
-            allowed,
-            campusId,
-            new FeeAgingFilter(null, null, null, null, null),
-            DataLockRules.Today(_time),
-            cancellationToken);
-        var sixtyOnePlus = report.Buckets.Single(b => b.Bucket == "61+").Amount;
-
-        return new KpiMoneyCardDto(DefaultersKey, ModuleCode.Fees, [new KpiCurrencyTotalDto(currency, sixtyOnePlus)]);
-    }
-
-    /// <summary>
     /// Net fees billed on every invoice that is not voided (net of discounts, plus late fines), in the school currency, in the
     /// campuses the user may view. Not limited to a period, so it is not compared to the collected card's period on screen.
     /// </summary>
@@ -762,8 +758,7 @@ public class GetDashboardKpisQueryHandler
             .Where(p => allowed == null || allowed.Contains(p.CampusId))
             .Where(p => campusId == null || p.CampusId == campusId);
 
-        var total = await staff.CountAsync(cancellationToken);
-
+        // The total is the sum of the breakdown, so staff left on a removed campus are in neither.
         var byCampus = await (from p in staff
                               join c in _context.Campuses.AsNoTracking() on p.CampusId equals c.Id
                               group c by new { c.PublicId, c.Name } into g
@@ -771,6 +766,6 @@ public class GetDashboardKpisQueryHandler
                               select new KpiCampusValueDto(g.Key.PublicId, g.Key.Name, g.Count()))
             .ToListAsync(cancellationToken);
 
-        return new KpiCardDto(ActiveStaffKey, ModuleCode.Staff, total, byCampus);
+        return new KpiCardDto(ActiveStaffKey, ModuleCode.Staff, byCampus.Sum(v => v.Value), byCampus);
     }
 }

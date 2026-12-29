@@ -18,5 +18,7 @@ public record FeeInvoiceDto(
     decimal Paid,
     decimal Balance,
     FeeInvoiceStatus Status,
+    decimal Tax,
+    decimal PreviousArrears,
     string? StudentName = null,
     string? Section = null);

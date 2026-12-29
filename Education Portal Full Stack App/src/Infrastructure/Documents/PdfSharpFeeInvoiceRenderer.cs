@@ -63,10 +63,12 @@ public sealed class PdfSharpFeeInvoiceRenderer : IFeeInvoicePdfRenderer
                  {
                      ("Gross", invoice.Gross),
                      ("Discount", invoice.Discount),
+                     ("Tax", invoice.Tax),
                      ("Net", invoice.Net),
                      ("Late fine", invoice.LateFine),
                      ("Paid", invoice.Paid),
                      ("Balance", invoice.Balance),
+                     ("Earlier arrears", invoice.PreviousArrears),
                  })
         {
             gfx.DrawString(label, Bold, XBrushes.Black, new XRect(Left + 300, y, 140, 16), XStringFormats.TopLeft);

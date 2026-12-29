@@ -23,7 +23,7 @@
     />
 
     <form class="mm-adm__filters" [formGroup]="filterForm" (ngSubmit)="loadEnquiries()" aria-label="Filter enquiries" i18n-aria-label="@@admissions.filtersLabel">
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterGrade">Grade</mat-label>
         <mat-select formControlName="level" (selectionChange)="loadEnquiries()">
           <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
@@ -32,7 +32,7 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterStatus">Status</mat-label>
         <mat-select formControlName="status" (selectionChange)="loadEnquiries()">
           <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
@@ -41,7 +41,7 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterChannel">Channel</mat-label>
         <mat-select formControlName="channel" (selectionChange)="loadEnquiries()">
           <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
@@ -50,7 +50,7 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterOfficer">Officer</mat-label>
         <mat-select formControlName="officer" (selectionChange)="loadEnquiries()">
           <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
@@ -59,17 +59,21 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterFrom">Submitted from</mat-label>
-        <input matInput type="date" formControlName="from" (change)="loadEnquiries()" />
+        <input matInput [matDatepicker]="fromPicker" [value]="toPickerDate(filterForm.controls.from.value)" (dateChange)="chooseDate(filterForm.controls.from, $event.value)" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+        <mat-datepicker #fromPicker />
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterTo">Submitted to</mat-label>
-        <input matInput type="date" formControlName="to" (change)="loadEnquiries()" />
-        @if (rangeInvalid()) {
-          <mat-error i18n="@@admissions.rangeInvalid">The end date must be on or after the start date.</mat-error>
-        }
+        <input matInput [matDatepicker]="toPicker" [value]="toPickerDate(filterForm.controls.to.value)" (dateChange)="chooseDate(filterForm.controls.to, $event.value)" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+        <mat-datepicker #toPicker />
       </mat-form-field>
+      @if (rangeInvalid()) {
+        <mat-error role="alert" i18n="@@admissions.rangeInvalid">The end date must be on or after the start date.</mat-error>
+      }
       <button mat-stroked-button type="button" (click)="clearFilters()" i18n="@@admissions.clearFilters">Clear filters</button>
     </form>
 
