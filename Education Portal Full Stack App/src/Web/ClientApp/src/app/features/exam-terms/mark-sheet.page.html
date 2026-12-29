@@ -70,6 +70,7 @@
                 <th scope="col" i18n="@@examTerms.colStudent">Student</th>
                 <th scope="col" i18n="@@examTerms.colAdmission">Admission #</th>
                 <th scope="col" i18n="@@examTerms.colObtained">Marks obtained</th>
+                <th scope="col" i18n="@@examTerms.colMaxMarks">Max marks</th>
                 <th scope="col" i18n="@@examTerms.colFlag">Absent or exempt</th>
                 <th scope="col" i18n="@@examTerms.colGrade">Grade</th>
                 <th scope="col" i18n="@@examTerms.colRemarks">Remarks</th>
@@ -101,6 +102,7 @@
                       <span class="mm-ac__error" role="alert" i18n="@@examTerms.markToClearFlag">Enter a mark to remove the absent or exempt flag.</span>
                     }
                   </td>
+                  <td>{{ current.maximumMarks }}</td>
                   <td>
                     <select [attr.aria-label]="row.studentName + ' absent or exempt'" [value]="flagOf(row)" (change)="setFlag(row, $any($event.target).value)">
                       <option value="none" i18n="@@examTerms.flagNone">Marked</option>
@@ -130,6 +132,8 @@
       } @else {
         <app-data-table [data]="current.rows" [columns]="columns" [searchable]="false" [paginated]="false" />
       }
+
+      <app-mark-sheet-history [sheet]="current" />
     </mat-card-content>
   </mat-card>
 }

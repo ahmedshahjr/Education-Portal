@@ -4228,6 +4228,17 @@
     "studentLogin.password": "ایک بار کا پاس ورڈ",
     "studentLogin.passwordError": "کم از کم 15 حروف استعمال کریں۔",
     "studentLogin.create": "لاگ ان بنائیں",
-    "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔"
+    "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔",
+    "examTerms.history": "سرگزشت",
+    "examTerms.noHistory": "اس مارک شیٹ کے لیے جائزے کا کوئی مرحلہ درج نہیں ہوا۔",
+    "examTerms.colStep": "مرحلہ",
+    "examTerms.colBy": "از",
+    "examTerms.colWhen": "وقت",
+    "examTerms.stepSubmitted": "جائزے کے لیے بھیجا گیا",
+    "examTerms.stepReturned": "واپس بھیجا گیا",
+    "examTerms.stepReopened": "دوبارہ کھولا گیا",
+    "examTerms.colMaxMarks": "زیادہ سے زیادہ نمبر",
+    "markSheets.history": "سرگزشت",
+    "markSheets.openHistory": "{$INTERPOLATION} کی مارک شیٹ کی سرگزشت دیکھیں"
   }
 }

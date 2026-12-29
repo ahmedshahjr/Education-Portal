@@ -1,0 +1,36 @@
+<h2 class="mm-ac__heading" i18n="@@examTerms.history">History</h2>
+
+@if (loadError(); as message) {
+  <p class="mm-ac__error" role="alert">{{ message }}</p>
+} @else if (events(); as rows) {
+  @if (rows.length === 0) {
+    <p class="mm-ac__muted" i18n="@@examTerms.noHistory">No review steps have been recorded for this mark sheet.</p>
+  } @else {
+    <table class="mm-ac__table">
+      <thead>
+        <tr>
+          <th scope="col" i18n="@@examTerms.colStep">Step</th>
+          <th scope="col" i18n="@@examTerms.colBy">By</th>
+          <th scope="col" i18n="@@examTerms.colWhen">When</th>
+          <th scope="col" i18n="@@examTerms.colRemarks">Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (event of rows; track $index) {
+          <tr>
+            <td>{{ actionLabel(event.action) }}</td>
+            <td>
+              @if (event.byName) {
+                {{ event.byName }}
+              } @else {
+                <ng-container i18n="@@markSheets.administrator">Administrator</ng-container>
+              }
+            </td>
+            <td>{{ event.at | localDate: 'dateTime' }}</td>
+            <td><span class="mm-ac__wrap">{{ event.remarks ?? '' }}</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}

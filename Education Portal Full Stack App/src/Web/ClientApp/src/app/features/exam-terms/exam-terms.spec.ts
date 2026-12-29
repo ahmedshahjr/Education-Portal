@@ -511,3 +511,18 @@ describe('ExamResultsPage', () => {
     expect(element.textContent).toContain('Download report cards (ZIP)');
   });
 });
+
+describe('MarkSheetPage history', () => {
+  it('shows who took each review step, with the reason given', async () => {
+    const { fixture, element, http } = await renderSheet([{ studentId: CAMPUS, studentName: 'Sara Khan' }], 'Sara Khan');
+
+    http.expectOne(`/api/MarkSheets/${PAPER}/history`).flush(
+      blob([{ action: 'Returned', byName: 'Amna Ali', at: '2026-12-11T09:00:00Z', remarks: 'Check question 4' }])
+    );
+
+    await until(fixture, element, 'Check question 4');
+    expect(element.textContent).toContain('Sent back');
+    expect(element.textContent).toContain('Amna Ali');
+    expect(element.textContent).toContain('Max marks');
+  });
+});
