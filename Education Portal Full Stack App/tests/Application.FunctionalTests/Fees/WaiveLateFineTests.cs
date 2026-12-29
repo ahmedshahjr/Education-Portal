@@ -1,3 +1,4 @@
+using EducationPortal.Application.Fees.Queries.GetFeeInvoiceDetail;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Fees.Commands.AccrueLateFines;
 using EducationPortal.Application.Fees.Commands.WaiveLateFine;
@@ -27,6 +28,23 @@ public class WaiveLateFineTests : TestBase
         after.LateFine.ShouldBe(0m);
         after.Balance.ShouldBe(after.Net);
         after.Status.ShouldBe(FeeInvoiceStatus.Overdue);
+    }
+
+    [Test]
+    public async Task ShouldLogEachChangeOfTheLateFineOnTheInvoice()
+    {
+        var (_, campus) = await CollectFeePaymentTests.SetUpSchoolAsync("Fine Log", "fine-log.localhost");
+        await CollectFeePaymentTests.AdmitAsync("Sara", "Noor", "+15555550944", "Class 1", campus);
+        var invoice = await CollectFeePaymentTests.BillOneInvoiceAsync(campus, "2026-04");
+        var sweep = new AccrueLateFinesCommand { Now = new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero) };
+        await TestApp.SendAsync<int>(sweep);
+        await TestApp.SendAsync<int>(sweep);
+        var fine = (await CollectFeePaymentTests.InvoiceAsync(invoice.Id)).LateFine;
+
+        await TestApp.SendAsync(Waive(invoice.Id, "Bank was closed"));
+
+        var detail = await TestApp.SendAsync<FeeInvoiceDetailDto>(new GetFeeInvoiceDetailQuery { InvoiceId = invoice.Id });
+        detail.LateFineLog.Select(entry => (entry.From, entry.To)).ShouldBe([(0m, fine), (fine, 0m)]);
     }
 
     [Test]

@@ -47,7 +47,11 @@ public sealed record FeeInvoiceDetailDto(
     string? CountryPackCode,
     int? CountryPackVersion,
     IReadOnlyList<FeeInvoiceDetailInstallment> Installments,
-    string? LateFineWaivedReason);
+    string? LateFineWaivedReason,
+    IReadOnlyList<FeeInvoiceDetailLateFine> LateFineLog);
+
+/// <summary>One change of the invoice's late fine.</summary>
+public sealed record FeeInvoiceDetailLateFine(DateTimeOffset ChangedAt, decimal From, decimal To);
 
 /// <summary>
 /// The detail of one fee invoice (EDP-41). It needs the Fees module with the View right, and the invoice's campus must be one the
@@ -136,6 +140,7 @@ public class GetFeeInvoiceDetailQueryHandler
             invoice.CountryPackCode,
             invoice.CountryPackVersion,
             installments,
-            invoice.LateFineWaivedReason);
+            invoice.LateFineWaivedReason,
+            await LateFineLog.ReadAsync(_context, invoice.PublicId, cancellationToken));
     }
 }
