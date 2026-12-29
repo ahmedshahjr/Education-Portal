@@ -596,6 +596,16 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'clubs/:id',
+        canActivate: [
+          rightsGuard(MODULE_CODES.academicSetup, AccessRight.View),
+          moduleGuard(MODULE_CODES.academicSetup),
+          moduleGuard(MODULE_CODES.clubs),
+        ],
+        loadComponent: () =>
+          import('./features/clubs/club-profile.page').then((m) => m.ClubProfilePage),
+      },
+      {
         path: 'homerooms',
         canActivate: [
           rightsGuard(MODULE_CODES.academicSetup, AccessRight.Edit),

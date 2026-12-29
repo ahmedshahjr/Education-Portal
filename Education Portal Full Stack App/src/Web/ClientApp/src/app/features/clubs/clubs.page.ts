@@ -1,45 +1,32 @@
-﻿import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { provideNativeDateAdapter } from '@angular/material/core';
-import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
+import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
-import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ToastService } from '../../shared/services/toast.service';
 import {
-  AchievementCategory,
-  AddClubMemberCommand,
   CampusDto,
   CampusesClient,
   ClubCategory,
-  ClubDetailDto,
   ClubsClient,
   CreateClubCommand,
   IClubDto,
-  RecordStudentAchievementCommand,
   SetClubStatusCommand,
   StaffProfileListItemDto,
   StaffProfilesClient,
-  StudentAchievementsClient,
-  StudentDirectoryItemDto,
-  StudentsClient,
   UpdateClubCommand,
 } from '../../web-api-client';
 import {
-  ACHIEVEMENT_CATEGORIES,
-  ACHIEVEMENT_REMARKS_MAX_LENGTH,
-  ACHIEVEMENT_TITLE_MAX_LENGTH,
-  achievementCategoryLabel,
   CLUB_CATEGORIES,
   CLUB_DESCRIPTION_MAX_LENGTH,
   CLUB_NAME_MAX_LENGTH,
@@ -59,19 +46,18 @@ type StatusFilter = 'all' | 'active' | 'inactive';
 
 /**
  * The clubs of the school (Academic setup module, EDP-62): the list with campus, category and status filters, a form to add or
- * edit a club, activation and deactivation, and for the selected club its roster and the achievements logged against it. The
+ * edit a club, and activation and deactivation. A club's roster, join requests and achievements are on its own page. The
  * server decides what the user may see and change; the form mirrors the server's limits so a wrong value is shown before anything
  * is sent.
  */
 @Component({
   selector: 'app-clubs-page',
   imports: [
+    RouterLink,
     MatTableModule,
-    CalendarDatePipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
-    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -80,7 +66,6 @@ type StatusFilter = 'all' | 'active' | 'inactive';
     CampusFilterComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [provideNativeDateAdapter()],
   templateUrl: './clubs.page.html',
   styleUrl: './clubs.page.css',
 })
@@ -88,12 +73,9 @@ export class ClubsPage {
   private readonly clubsClient = inject(ClubsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly staffClient = inject(StaffProfilesClient);
-  private readonly studentsClient = inject(StudentsClient);
-  private readonly achievementsClient = inject(StudentAchievementsClient);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
 
-  protected readonly achievementCategories = ACHIEVEMENT_CATEGORIES;
-  protected readonly achievementLabel = achievementCategoryLabel;
   protected readonly clubCategories = CLUB_CATEGORIES;
   protected readonly categoryLabel = clubCategoryLabel;
   protected readonly limits = {
@@ -102,24 +84,17 @@ export class ClubsPage {
     schedule: CLUB_SCHEDULE_MAX_LENGTH,
     seatCapacityMin: CLUB_SEAT_CAPACITY_MIN,
     seatCapacityMax: CLUB_SEAT_CAPACITY_MAX,
-    title: ACHIEVEMENT_TITLE_MAX_LENGTH,
-    remarks: ACHIEVEMENT_REMARKS_MAX_LENGTH,
   };
 
   protected readonly clubs = signal<readonly ClubRow[] | null>(null);
   protected readonly campuses = signal<readonly CampusDto[]>([]);
   protected readonly staff = signal<readonly StaffProfileListItemDto[]>([]);
-  protected readonly students = signal<readonly StudentDirectoryItemDto[]>([]);
   protected readonly loadError = signal<string | null>(null);
 
   /** The filters of the list: campus (null for all), category (null for all) and status. */
   protected readonly selectedCampusId = signal<string | null>(null);
   protected readonly selectedCategory = signal<ClubCategory | null>(null);
   protected readonly selectedStatus = signal<StatusFilter>('all');
-
-  /** The club whose roster is open, and its detail. */
-  protected readonly selectedId = signal<string | null>(null);
-  protected readonly detail = signal<ClubDetailDto | null>(null);
 
   /** The form is open for a new club (editingId null) or for the club being edited. */
   protected readonly adding = signal(false);
@@ -151,18 +126,6 @@ export class ClubsPage {
     schedule: ['', Validators.maxLength(CLUB_SCHEDULE_MAX_LENGTH)],
     facultyAdvisorId: [null as string | null],
     seatCapacity: [30 as number | null, [Validators.required, Validators.min(CLUB_SEAT_CAPACITY_MIN), Validators.max(CLUB_SEAT_CAPACITY_MAX)]],
-  });
-
-  protected readonly memberForm = inject(FormBuilder).group({
-    studentId: [null as string | null, Validators.required],
-  });
-
-  protected readonly achievementForm = inject(FormBuilder).group({
-    studentId: [null as string | null, Validators.required],
-    category: [AchievementCategory.Academic as AchievementCategory, Validators.required],
-    title: ['', [Validators.required, Validators.maxLength(ACHIEVEMENT_TITLE_MAX_LENGTH)]],
-    achievedOn: [null as Date | null, Validators.required],
-    remarks: ['', Validators.maxLength(ACHIEVEMENT_REMARKS_MAX_LENGTH)],
   });
 
   constructor() {
@@ -202,15 +165,9 @@ export class ClubsPage {
     });
   }
 
-  /** Opens a club's roster and achievements, and loads the students of its campus to pick from. */
-  protected select(club: IClubDto): void {
-    this.selectedId.set(club.id);
-    this.detail.set(null);
-    this.clubsClient.getClub(undefined, club.id).subscribe({
-      next: (detail) => this.detail.set(detail),
-      error: (error: unknown) => this.toast.error(problemMessages(error)[0]),
-    });
-    this.studentsClient.getDirectory(undefined, club.campusId, undefined, undefined, undefined, undefined, undefined).subscribe((students) => this.students.set(students));
+  /** Opens the club's own page. */
+  protected open(club: IClubDto): void {
+    void this.router.navigate(['/clubs', club.id]);
   }
 
   protected startAdd(): void {
@@ -311,64 +268,5 @@ export class ClubsPage {
       },
       error: (error: unknown) => this.toast.error(problemMessages(error)[0]),
     });
-  }
-
-  protected addMember(): void {
-    const club = this.detail();
-    if (club === null || this.memberForm.invalid) {
-      this.memberForm.markAllAsTouched();
-      return;
-    }
-    const command = new AddClubMemberCommand({ studentId: this.memberForm.controls.studentId.value! });
-    this.clubsClient.addMember(undefined, club.club.id, command).subscribe({
-      next: () => {
-        this.memberForm.reset({ studentId: null });
-        this.refreshDetail();
-      },
-      error: (error: unknown) => this.toast.error(problemMessages(error)[0]),
-    });
-  }
-
-  protected removeMember(studentId: string): void {
-    const club = this.detail();
-    if (club === null) {
-      return;
-    }
-    this.clubsClient.removeMember(undefined, club.club.id, studentId).subscribe({
-      next: () => this.refreshDetail(),
-      error: (error: unknown) => this.toast.error(problemMessages(error)[0]),
-    });
-  }
-
-  protected logAchievement(): void {
-    const club = this.detail();
-    if (club === null || this.achievementForm.invalid) {
-      this.achievementForm.markAllAsTouched();
-      return;
-    }
-    const value = this.achievementForm.getRawValue();
-    const command = new RecordStudentAchievementCommand({
-      studentId: value.studentId!,
-      campusId: club.club.campusId,
-      clubId: club.club.id,
-      category: value.category,
-      title: value.title.trim(),
-      achievedOn: value.achievedOn!,
-      remarks: value.remarks.trim() || undefined,
-    });
-    this.achievementsClient.recordAchievement(undefined, command).subscribe({
-      next: () => {
-        this.achievementForm.reset({ studentId: null, category: AchievementCategory.Academic, title: '', achievedOn: null, remarks: '' });
-        this.refreshDetail();
-      },
-      error: (error: unknown) => this.toast.error(problemMessages(error)[0]),
-    });
-  }
-
-  private refreshDetail(): void {
-    const id = this.selectedId();
-    if (id !== null) {
-      this.clubsClient.getClub(undefined, id).subscribe((detail) => this.detail.set(detail));
-    }
   }
 }
