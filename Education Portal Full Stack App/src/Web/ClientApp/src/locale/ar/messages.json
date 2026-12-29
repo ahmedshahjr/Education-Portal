@@ -4295,6 +4295,10 @@
     "studentLogin.passwordError": "استخدم 15 حرفًا على الأقل.",
     "studentLogin.create": "إنشاء حساب دخول",
     "studentLogin.created": "تم إنشاء حساب الدخول. أعط الطالب البريد الإلكتروني وكلمة المرور لمرة واحدة.",
+    "examResults.preview": "معاينة",
+    "examResults.previewOf": "معاينة بطاقة تقرير {$INTERPOLATION}",
+    "examReports.showAllStudents": "عرض كل الطلاب"
+    "studentLogin.created": "تم إنشاء حساب الدخول. أعط الطالب البريد الإلكتروني وكلمة المرور لمرة واحدة.",
     "yearEnd.fromSection": "الشعبة التي يغادرها الطلاب",
     "yearEnd.allSections": "الصف كاملاً",
     "yearEnd.toSection": "شعبة العام القادم",

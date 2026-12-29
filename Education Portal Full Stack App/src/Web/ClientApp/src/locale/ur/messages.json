@@ -4295,6 +4295,10 @@
     "studentLogin.passwordError": "کم از کم 15 حروف استعمال کریں۔",
     "studentLogin.create": "لاگ ان بنائیں",
     "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔",
+    "examResults.preview": "پیش منظر",
+    "examResults.previewOf": "{$INTERPOLATION} کے رپورٹ کارڈ کا پیش منظر",
+    "examReports.showAllStudents": "تمام طلبہ دکھائیں"
+    "studentLogin.created": "لاگ ان بن گیا۔ طالب علم کو ای میل اور ایک بار کا پاس ورڈ دیں۔",
     "yearEnd.fromSection": "طلبہ جس سیکشن سے جا رہے ہیں",
     "yearEnd.allSections": "پوری جماعت",
     "yearEnd.toSection": "اگلے سال کا سیکشن",
