@@ -21,7 +21,7 @@ public sealed record PublicSiteDto(
     IReadOnlyList<PublicPhotoDto> Photos);
 
 /// <summary>A campus on the public page. <see cref="Id"/> is the campus's public id, which the enquiry form sends back.</summary>
-public sealed record PublicCampusDto(Guid Id, string Name, string? Address, string? Website);
+public sealed record PublicCampusDto(Guid Id, string Name, string? Address, string? Website, IReadOnlyList<string> Phones);
 
 /// <summary>
 /// A gallery photo on the public page, without its bytes. The visitor fetches the image from the public photo route with

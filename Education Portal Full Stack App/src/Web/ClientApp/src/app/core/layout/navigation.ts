@@ -1,9 +1,9 @@
 import { AppIconName, NavItem, NavSection } from '../../shared/models/navigation.models';
 import { MODULE_CODES } from '../modules/modules.service';
 import { AccessRight, type ModuleCode } from '../../web-api-client';
+import { isInAudience, type NavAccess } from './audience';
 
-/** Who sees a menu item. The server enforces the same rule on every request; the menu only hides what would be refused. */
-export type NavAccess = 'everyone' | 'administrator' | 'school-administrator' | 'school-user' | 'master-administrator' | 'parent' | 'student';
+export type { NavAccess } from './audience';
 
 export interface AppNavItem extends NavItem {
   readonly access: NavAccess;
@@ -129,7 +129,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       ]),
   ]),
   section('campus', $localize`:@@nav.area.campusCommunication:Campus & Communication`, [
-      { id: 'calendar', label: $localize`:@@nav.calendar:School calendar`, icon: 'calendar', route: '/calendar', access: 'everyone', module: MODULE_CODES.school },
+      { id: 'calendar', label: $localize`:@@nav.calendar:School calendar`, icon: 'calendar', route: '/calendar', access: 'school-member', module: MODULE_CODES.school },
       { id: 'events', label: $localize`:@@nav.events:Events`, icon: 'star', route: '/events', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.Create },
       { id: 'communication', label: $localize`:@@nav.communication:Communication`, icon: 'message-square', route: '/communication', access: 'school-user', module: MODULE_CODES.parentCommunication, right: AccessRight.View },
       { id: 'library', label: $localize`:@@nav.library:Library`, icon: 'library-big', route: '/library', access: 'school-user', module: MODULE_CODES.library, right: AccessRight.View },
@@ -147,14 +147,14 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       ]),
       group('school-settings', $localize`:@@nav.group.schoolSettings:School settings`, 'settings-2', [
         { id: 'school-details', label: $localize`:@@nav.schoolDetails:School details`, icon: 'building-2', route: '/settings/school-details', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
-        { id: 'branding', label: $localize`:@@nav.branding:Branding`, icon: 'palette', route: '/settings/branding', access: 'administrator' },
+        { id: 'branding', label: $localize`:@@nav.branding:Branding`, icon: 'palette', route: '/settings/branding', access: 'school-administrator' },
         { id: 'school-page', label: $localize`:@@nav.schoolPage:School page`, icon: 'panel-top', route: '/school-page', access: 'school-user', module: MODULE_CODES.school, right: AccessRight.View },
         { id: 'campuses', label: $localize`:@@nav.campuses:Campuses`, icon: 'map-pinned', route: '/campuses', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
         { id: 'campus-codes', label: $localize`:@@nav.campusCodes:Campus codes`, icon: 'qr-code', route: '/settings/campus-codes', access: 'school-user', module: MODULE_CODES.campus, right: AccessRight.View },
       ]),
       group('governance', $localize`:@@nav.group.governance:Governance and system`, 'shield', [
         { id: 'data-locks', label: $localize`:@@nav.dataLocks:Period data locks`, icon: 'lock', route: '/data-locks', access: 'school-user', module: MODULE_CODES.dataLocks, right: AccessRight.View },
-        { id: 'audit', label: $localize`:@@nav.audit:Change history`, icon: 'clipboard-list', route: '/audit', access: 'everyone', right: AccessRight.ViewHistory },
+        { id: 'audit', label: $localize`:@@nav.audit:Change history`, icon: 'clipboard-list', route: '/audit', access: 'school-member', right: AccessRight.ViewHistory },
         { id: 'sync-conflicts', label: $localize`:@@nav.syncConflicts:Sync status & conflicts`, icon: 'refresh-cw', route: '/sync-conflicts', access: 'school-user', module: MODULE_CODES.offlineSync, right: AccessRight.View },
         { id: 'subscription', label: $localize`:@@nav.subscription:My subscription`, icon: 'layers', route: '/subscription', access: 'school-administrator' },
       ]),
@@ -173,7 +173,7 @@ export const APP_NAV_SECTIONS: readonly AppNavSection[] = [
       { id: 'pricing', label: $localize`:@@nav.pricing:Plans and prices`, icon: 'tag', route: '/pricing', access: 'master-administrator' },
       { id: 'invoices', label: $localize`:@@nav.invoices:Invoices`, icon: 'file-clock', route: '/invoices', access: 'master-administrator' },
   ]),
-  section('master-tools', $localize`:@@nav.area.masterTools:Settings & Tools`, [{ id: 'development-data', label: $localize`:@@nav.developmentData:Development data`, icon: 'wrench', route: '/development-data', access: 'master-administrator' }]),
+  section('master-tools', $localize`:@@nav.area.masterTools:Settings & Tools`, [{ id: 'portal-branding', label: $localize`:@@nav.branding:Branding`, icon: 'image', route: '/settings/branding', access: 'master-administrator' }, { id: 'development-data', label: $localize`:@@nav.developmentData:Development data`, icon: 'wrench', route: '/development-data', access: 'master-administrator' }]),
 ];
 
 /** The route of a menu item by its id, found at any depth (inside a group too). Used by the tests. */
@@ -210,35 +210,14 @@ export function visibleNavSections(
   isParent = false,
   isStudent = false
 ): readonly AppNavSection[] {
-  // A parent or student holds View rights for their own portal only, so those rights open no staff screen.
-  const isFamily = (isParent || isStudent) && !isAdministrator;
-
-  const accessAllowed = (item: AppNavItem): boolean => {
-    switch (item.access) {
-      case 'everyone':
-        return true;
-      case 'parent':
-        return isParent;
-      case 'student':
-        return isStudent;
-      case 'administrator':
-        return isAdministrator;
-      case 'school-administrator':
-        return isAdministrator && !isMaster;
-      case 'school-user':
-        // Any signed-in school user; the item's module and right decide the rest (the server checks each request).
-        return !isMaster && !isFamily;
-      case 'master-administrator':
-        return isAdministrator && isMaster;
-    }
-  };
+  const audience = { isAdministrator, isMaster, isParent, isStudent };
 
   const allowed = (item: AppNavItem): boolean =>
     (item.module === undefined || enabledModules.has(item.module)) &&
     (item.alsoRequires ?? []).every((module) => enabledModules.has(module)) &&
     // An item that needs a right is hidden unless the caller can answer the question (fail closed).
     (item.right === undefined || (can !== undefined && can(item.module as ModuleCode | undefined, item.right))) &&
-    accessAllowed(item);
+    isInAudience(item.access, audience);
 
   const visibleItem = (item: AppNavItem): AppNavItem | null => {
     if (!allowed(item)) {

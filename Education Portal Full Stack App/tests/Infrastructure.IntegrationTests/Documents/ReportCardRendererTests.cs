@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text;
 using EducationPortal.Application.Branding.Queries.GetBrandingImage;
+using EducationPortal.Application.Common.Localization;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Parents.Queries.GetMyChildResultPdf;
 using EducationPortal.Application.StudentPortal.Queries.GetMyPublishedResults;
@@ -110,6 +112,50 @@ public class ReportCardRendererTests
         var bytes = new ReportCardPdfRenderer().Render(Model(name: "Ali", logo: null, subjectCount: 120));
 
         Encoding.ASCII.GetString(bytes).ShouldContain("/Count 4");
+    }
+
+    [TestCase("en-US", "Report card", "Class 5", false)]
+    [TestCase("ar-SA", "بطاقة التقرير", "الصف 5", true)]
+    [TestCase("ur-PK", "رپورٹ کارڈ", "کلاس 5", true)]
+    public void ShouldPrintTheLabelsInTheRequestsLanguage(string culture, string title, string level, bool rightToLeft)
+    {
+        using var scope = new UiCulture(culture);
+
+        ReportCardMessages.Title.ShouldBe(title);
+        ReportCardMessages.Level(ClassLevel.Class5).ShouldBe(level);
+        CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft.ShouldBe(rightToLeft);
+        Encoding.ASCII.GetString(new ReportCardPdfRenderer().Render(Model(name: "Ali", logo: null)), 0, 5).ShouldBe("%PDF-");
+    }
+
+    [TestCase("en-US")]
+    [TestCase("ar-SA")]
+    [TestCase("ur-PK")]
+    public void ShouldHaveANameForEveryClassLevelInEveryLanguage(string culture)
+    {
+        using var scope = new UiCulture(culture);
+
+        foreach (var level in Enum.GetValues<ClassLevel>())
+        {
+            ReportCardMessages.Level(level).ShouldNotBeNullOrWhiteSpace();
+        }
+    }
+
+    [Test]
+    public void ShouldPlaceAnEnglishSubjectFromTheRightOnAnArabicCard()
+    {
+        // The line starts with a Latin name, but the card is Arabic, so the marks are read after it, towards the left.
+        var runs = BidiRuns.VisualRuns("Science: 40 من 50", lineIsRightToLeft: true);
+
+        runs[^1].Text.ShouldStartWith("Science");
+    }
+
+    private sealed class UiCulture : IDisposable
+    {
+        private readonly CultureInfo _previous = CultureInfo.CurrentUICulture;
+
+        public UiCulture(string name) => CultureInfo.CurrentUICulture = new CultureInfo(name);
+
+        public void Dispose() => CultureInfo.CurrentUICulture = _previous;
     }
 
     private static PublishedResultPdfModel Model(string name, BrandingImageDto? logo, int subjectCount = 3)

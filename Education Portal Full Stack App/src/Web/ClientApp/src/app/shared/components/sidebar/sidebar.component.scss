@@ -169,7 +169,7 @@
   &:hover:not(.is-active),
   &.is-open:not(.is-active) {
     background-color: var(--mm-sidebar-hover-bg);
-    color: var(--mm-sidebar-active-text);
+    color: var(--mm-sidebar-text);
   }
 
   &.is-open:not(.is-active) {
@@ -180,6 +180,11 @@
     background-color: var(--mm-sidebar-active-bg);
     color: var(--mm-sidebar-active-text);
     font-weight: 500;
+
+    .mm-nav-badge {
+      border-color: currentColor;
+      color: currentColor;
+    }
   }
 
   &--child {

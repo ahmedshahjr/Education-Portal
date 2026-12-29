@@ -36,5 +36,5 @@
 .student-dashboard__badge {
   border-radius: 999px;
   padding-inline: var(--mm-space-2, 8px);
-  background: var(--mm-surface-variant, #eee);
+  background: var(--mm-surface-variant);
 }

@@ -1,6 +1,8 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from '../../web-api-client';
 import { MyHomeworkQueueComponent } from './my-homework-queue.component';
@@ -22,6 +24,11 @@ function render() {
   const http = TestBed.inject(HttpTestingController);
   fixture.detectChanges();
   return { fixture, http, element: fixture.nativeElement as HTMLElement };
+}
+
+async function choose(fixture: ComponentFixture<MyHomeworkQueueComponent>, option: string) {
+  const select = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness);
+  await select.clickOptions({ text: option });
 }
 
 function rowTitles(element: HTMLElement): string[] {
@@ -53,7 +60,7 @@ describe('MyHomeworkQueueComponent', () => {
     expect(rows[2].textContent).toContain('Open');
   });
 
-  it('narrows the list to the chosen status and gives the filter a native select', async () => {
+  it('narrows the list to the chosen status and offers a Material filter', async () => {
     const { http, fixture, element } = render();
 
     http.expectOne('/api/Assignments/my-queue').flush(body(ROWS));
@@ -62,9 +69,7 @@ describe('MyHomeworkQueueComponent', () => {
       expect(rowTitles(element)).toHaveLength(3);
     });
 
-    const select = element.querySelector('select') as HTMLSelectElement;
-    select.value = 'needsGrading';
-    select.dispatchEvent(new Event('change'));
+    await choose(fixture, 'Needs grading');
     fixture.detectChanges();
 
     expect(rowTitles(element)).toEqual(['Fractions worksheet']);
@@ -79,9 +84,7 @@ describe('MyHomeworkQueueComponent', () => {
       expect(rowTitles(element)).toHaveLength(1);
     });
 
-    const select = element.querySelector('select') as HTMLSelectElement;
-    select.value = 'graded';
-    select.dispatchEvent(new Event('change'));
+    await choose(fixture, 'Graded');
     fixture.detectChanges();
 
     expect(element.textContent).toContain('No homework matches this filter.');

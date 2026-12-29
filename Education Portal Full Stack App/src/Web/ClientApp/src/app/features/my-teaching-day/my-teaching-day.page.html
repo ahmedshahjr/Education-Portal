@@ -8,21 +8,23 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     <div class="day-filters">
-      <label class="day-filters__day">
-        <span i18n="@@myDay.filter.day">Day</span>
-        <input type="date" [value]="day()" (change)="day.set($any($event.target).value)" />
-      </label>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@myDay.filter.day">Day</mat-label>
+        <input matInput [matDatepicker]="dayPicker" [value]="toPickerDate(day())" (dateChange)="chooseDay($event.value)" />
+        <mat-datepicker-toggle matIconSuffix [for]="dayPicker" />
+        <mat-datepicker #dayPicker />
+      </mat-form-field>
       <app-campus-filter [campuses]="campusOptions()" (selected)="campusId.set($event)" />
       @if (examTermOptions().length) {
-        <label class="day-filters__day">
-          <span i18n="@@myDay.filter.examTerm">Exam term</span>
-          <select (change)="chooseExamTerm($any($event.target).value)">
-            <option value="" [selected]="!examTermId()" i18n="@@myDay.filter.allTerms">All terms</option>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@myDay.filter.examTerm">Exam term</mat-label>
+          <mat-select [value]="examTermId() ?? ''" (selectionChange)="chooseExamTerm($event.value)">
+            <mat-option value="" i18n="@@myDay.filter.allTerms">All terms</mat-option>
             @for (term of examTermOptions(); track term.id) {
-              <option [value]="term.id" [selected]="term.id === examTermId()">{{ term.name }}</option>
+              <mat-option [value]="term.id">{{ term.name }}</mat-option>
             }
-          </select>
-        </label>
+          </mat-select>
+        </mat-form-field>
       }
     </div>
     <app-day-lessons [source]="loadLessons" [reloadKey]="lessonsKey()" [day]="day()" [attendanceOn]="attendanceOn" [homeworkOn]="lmsOn" />

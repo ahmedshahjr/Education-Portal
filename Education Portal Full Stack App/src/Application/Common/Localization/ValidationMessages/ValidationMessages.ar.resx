@@ -1234,6 +1234,9 @@
   <data name="LeaveNoCampus" xml:space="preserve">
     <value>لم يتم تعيينك في أي فرع، لذا لا يمكنك التقدم بطلب إجازة.</value>
   </data>
+  <data name="LeaveSelfDecision" xml:space="preserve">
+    <value>لا يمكنك الموافقة على إجازتك أو رفضها.</value>
+  </data>
   <data name="LeaveDecisionNotPending" xml:space="preserve">
     <value>لا يمكن الموافقة على طلب الإجازة أو رفضه إلا إذا كان قيد الانتظار.</value>
   </data>

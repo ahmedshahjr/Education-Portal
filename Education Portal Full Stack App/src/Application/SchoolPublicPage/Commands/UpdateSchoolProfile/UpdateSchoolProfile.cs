@@ -30,6 +30,9 @@ public record UpdateSchoolProfileCommand
     public string? VisitingHours { get; init; }
 
     public string? VirtualTourUrl { get; init; }
+
+    /// <summary>Whether class fees appear on the public page. Left out, they keep appearing.</summary>
+    public bool ShowFeeOnPublicPage { get; init; } = true;
 }
 
 public class UpdateSchoolProfileCommandValidator : AbstractValidator<UpdateSchoolProfileCommand>
@@ -98,6 +101,7 @@ public class UpdateSchoolProfileCommandHandler
             request.VisitingHours,
             request.VirtualTourUrl,
             today);
+        profile.SetFeeVisibility(request.ShowFeeOnPublicPage);
 
         await _context.SaveChangesAsync(cancellationToken);
 

@@ -1,9 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { LeaveApplicationDto, LeaveClient, LeaveStatus, LeaveType, MyStaffAttendanceDayDto, StaffAttendanceClient, StaffAttendanceStatus, SubmitMyLeaveCommand } from '../../web-api-client';
 import { leaveStatusLabel, leaveTypeLabel, staffAttendanceLabel } from '../../shared/labels/hr-labels';
@@ -23,7 +29,8 @@ const REQUEST_TYPES: readonly LeaveType[] = [LeaveType.Annual, LeaveType.Sick, L
  */
 @Component({
   selector: 'app-my-self-service',
-  imports: [CalendarDatePipe, LoadingStateComponent, MatButtonModule, MatCardModule, RouterLink],
+  imports: [CalendarDatePipe, LoadingStateComponent, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink],
+  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-self-service.component.html',
   styleUrl: './my-self-service.component.css',
@@ -38,6 +45,8 @@ export class MySelfServiceComponent implements OnInit {
   protected readonly leaveError = signal<string | null>(null);
 
   protected readonly requestTypes = REQUEST_TYPES;
+  protected readonly toPickerDate = toPickerDate;
+  protected readonly fromPickerDate = fromPickerDate;
   protected readonly requestType = signal<LeaveType>(LeaveType.Annual);
   protected readonly requestStart = signal('');
   protected readonly requestEnd = signal('');

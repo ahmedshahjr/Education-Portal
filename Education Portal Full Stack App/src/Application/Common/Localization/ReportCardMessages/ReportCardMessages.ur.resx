@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>رپورٹ کارڈ</value></data>
+  <data name="TitleContinued" xml:space="preserve"><value>رپورٹ کارڈ (جاری)</value></data>
+  <data name="SubjectMarks" xml:space="preserve"><value>مضامین کے نمبر</value></data>
+  <data name="Exempt" xml:space="preserve"><value>مستثنیٰ</value></data>
+  <data name="Pending" xml:space="preserve"><value>زیر التوا</value></data>
+  <data name="Absent" xml:space="preserve"><value>غیر حاضر</value></data>
+  <data name="Passed" xml:space="preserve"><value>پاس</value></data>
+  <data name="NotPassed" xml:space="preserve"><value>ناکام</value></data>
+  <data name="MarksOf" xml:space="preserve"><value>{1} میں سے {0}</value></data>
+  <data name="GradeSuffix" xml:space="preserve"><value>گریڈ {0}</value></data>
+  <data name="Total" xml:space="preserve"><value>کل: {1} میں سے {0}</value></data>
+  <data name="Grade" xml:space="preserve"><value>گریڈ: {0}</value></data>
+  <data name="GradeWithPoints" xml:space="preserve"><value>گریڈ: {0} (گریڈ پوائنٹس {1})</value></data>
+  <data name="ResultLine" xml:space="preserve"><value>نتیجہ: {0}</value></data>
+  <data name="Attendance" xml:space="preserve"><value>حاضری: {0}%</value></data>
+  <data name="Section" xml:space="preserve"><value>{0}، سیکشن {1}</value></data>
+  <data name="RollNumber" xml:space="preserve"><value>رول نمبر {0}</value></data>
+  <data name="AdmissionNumber" xml:space="preserve"><value>داخلہ نمبر {0}</value></data>
+  <data name="TeacherRemarks" xml:space="preserve"><value>کلاس ٹیچر کے ریمارکس: {0}</value></data>
+  <data name="PrincipalRemarks" xml:space="preserve"><value>پرنسپل کے ریمارکس: {0}</value></data>
+  <data name="LevelPlaygroup" xml:space="preserve"><value>پلے گروپ</value></data>
+  <data name="LevelNursery" xml:space="preserve"><value>نرسری</value></data>
+  <data name="LevelPrep" xml:space="preserve"><value>پریپ</value></data>
+  <data name="LevelClass1" xml:space="preserve"><value>کلاس 1</value></data>
+  <data name="LevelClass2" xml:space="preserve"><value>کلاس 2</value></data>
+  <data name="LevelClass3" xml:space="preserve"><value>کلاس 3</value></data>
+  <data name="LevelClass4" xml:space="preserve"><value>کلاس 4</value></data>
+  <data name="LevelClass5" xml:space="preserve"><value>کلاس 5</value></data>
+  <data name="LevelClass6" xml:space="preserve"><value>کلاس 6</value></data>
+  <data name="LevelClass7" xml:space="preserve"><value>کلاس 7</value></data>
+  <data name="LevelClass8" xml:space="preserve"><value>کلاس 8</value></data>
+  <data name="LevelClass9" xml:space="preserve"><value>کلاس 9</value></data>
+  <data name="LevelClass10" xml:space="preserve"><value>کلاس 10</value></data>
+  <data name="LevelFirstYear" xml:space="preserve"><value>پہلا سال</value></data>
+  <data name="LevelSecondYear" xml:space="preserve"><value>دوسرا سال</value></data>
+  <data name="LevelOLevel" xml:space="preserve"><value>او لیول</value></data>
+  <data name="LevelALevel" xml:space="preserve"><value>اے لیول</value></data>
+</root>

@@ -3330,6 +3330,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to You cannot approve or reject your own leave..
+        /// </summary>
+        internal static string LeaveSelfDecision {
+            get {
+                return ResourceManager.GetString("LeaveSelfDecision", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Only a pending leave request can be approved or rejected.
         /// </summary>
         internal static string LeaveDecisionNotPending {
