@@ -224,7 +224,7 @@ export class DashboardKpisComponent {
       case 'pending-leaves':
         return '/staff-leave';
       case 'pending-mark-sheets':
-        return '/exams';
+        return '/exam-terms';
       case 'pending-concessions':
         return '/fees/concessions';
       case 'active-enrolments':
