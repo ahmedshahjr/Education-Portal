@@ -124,6 +124,24 @@ describe('FinancialReportsPage', () => {
     expect(text).not.toContain('Not balanced');
   });
 
+  it('shows a parent account as a group with last year and no ledger button', async () => {
+    const page = fixture.componentInstance;
+    page['form'].patchValue({ from: new Date(2026, 11, 1), to: new Date(2026, 11, 31) });
+    page['run']();
+    const group = { ...TRIAL.rows[0], accountId: 'a-5000', code: '5000', name: 'Expenses', tier: 1, isGroup: true, comparativeBalance: 420 };
+    (await statementRequests(http)).forEach((r) => r.flush(json({ ...TRIAL, rows: [group, TRIAL.rows[0]] })));
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Expenses');
+    });
+    const rows = fixture.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLTableRowElement>;
+    expect(rows[0].classList).toContain('reports-page__group');
+    expect(rows[0].textContent).toContain('420.00');
+    expect(rows[0].querySelector('button')).toBeNull();
+    expect(rows[1].querySelector('button')).not.toBeNull();
+  });
+
   it('refuses a period that ends before it starts without sending it', async () => {
     const page = fixture.componentInstance;
     page['form'].patchValue({

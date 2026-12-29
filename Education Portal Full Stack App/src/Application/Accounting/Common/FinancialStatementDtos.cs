@@ -13,6 +13,8 @@ public enum FinancialStatementKind
 /// <summary>
 /// One account's row in a statement. Debit and Credit are the totals of posted lines in the period; Balance is the
 /// account's natural balance (debit minus credit for assets and expenses, credit minus debit for the others).
+/// ComparativeBalance is the same balance for the same dates one year earlier. A group row is a parent account adding up
+/// the accounts under it; totals leave it out.
 /// </summary>
 public sealed record FinancialStatementRowDto(
     Guid AccountId,
@@ -22,10 +24,12 @@ public sealed record FinancialStatementRowDto(
     int Tier,
     decimal Debit,
     decimal Credit,
-    decimal Balance);
+    decimal Balance,
+    decimal ComparativeBalance,
+    bool IsGroup);
 
 /// <summary>
-/// A statement. TotalDebit and TotalCredit add up the rows. Balanced is set for the trial balance (debits equal credits)
+/// A statement. TotalDebit and TotalCredit add up the account rows. Balanced is set for the trial balance (debits equal credits)
 /// and for the balance sheet (assets equal liabilities plus equity and profit); it is null for the profit and loss.
 /// </summary>
 public sealed record FinancialStatementDto(

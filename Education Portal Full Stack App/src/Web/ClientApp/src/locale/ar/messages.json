@@ -1990,6 +1990,7 @@
     "reports.col.code": "الرقم",
     "reports.col.credit": "دائن",
     "reports.col.debit": "مدين",
+    "reports.col.lastYear": "الفترة نفسها من العام الماضي",
     "reports.col.name": "الاسم",
     "reports.from": "من",
     "reports.kind": "الكشف",
