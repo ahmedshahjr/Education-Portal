@@ -13,6 +13,8 @@ import { CampusFilterComponent, CampusOption } from '../../../shared/components/
 import { loadCampusOptions } from '../../../shared/components/campus-filter/load-campus-options';
 import { AcademicYearDto, AcademicYearsClient, CampusesClient, DashboardKpisDto, KpiCardDto, KpiMoneyCardDto } from '../../../web-api-client';
 import { DashboardKpisApi, DashboardViewName } from './dashboard-kpis.api';
+import { FEE_KPI_ROUTES, feeKpiLabels } from './fee-kpi-cards';
+import { SCHOOL_KPI_ROUTES, schoolKpiLabels } from './school-kpi-cards';
 import { kpiCardsToCsv, kpiRows } from './kpi-csv';
 import { kpiRowsToPdf } from './kpi-pdf';
 import { dateKey, fromApiDate } from '../../academic-calendar/academic-calendar.logic';
@@ -119,64 +121,7 @@ export class DashboardKpisComponent {
 
   /** The label of a KPI card, by its key. Unknown keys are not shown. */
   protected label(card: { key: string }): string {
-    switch (card.key) {
-      case 'active-students':
-        return $localize`:@@dashboard.kpi.activeStudents:Active students`;
-      case 'active-staff':
-        return $localize`:@@dashboard.kpi.activeStaff:Active staff`;
-      case 'fees-collected':
-        return $localize`:@@dashboard.kpi.feesCollected:Fees collected`;
-      case 'fees-overdue':
-        return $localize`:@@dashboard.kpi.defaulters61Plus:Fees over 60 days overdue`;
-      case 'fees-billed':
-        return $localize`:@@dashboard.kpi.feesBilled:Fees billed`;
-      case 'cash-bank-position':
-        return $localize`:@@dashboard.kpi.cashBankPosition:Cash and bank position`;
-      case 'profit-and-loss':
-        return $localize`:@@dashboard.kpi.profitAndLoss:Profit for the period`;
-      case 'open-enquiries':
-        return $localize`:@@dashboard.kpi.openEnquiries:Open enquiries`;
-      case 'teaching-staff':
-        return $localize`:@@dashboard.kpi.teachingStaff:Teaching staff`;
-      case 'non-teaching-staff':
-        return $localize`:@@dashboard.kpi.nonTeachingStaff:Non-teaching staff`;
-      case 'pending-leaves':
-        return $localize`:@@dashboard.kpi.pendingLeaves:Leave requests waiting`;
-      case 'pending-mark-sheets':
-        return $localize`:@@dashboard.kpi.pendingMarkSheets:Mark sheets to approve`;
-      case 'pending-concessions':
-        return $localize`:@@dashboard.kpi.pendingConcessions:Fee concessions to decide`;
-      case 'active-enrolments':
-        return $localize`:@@dashboard.kpi.activeEnrolments:Active enrolments`;
-      case 'todays-absences':
-        return $localize`:@@dashboard.kpi.todaysAbsences:Absences today`;
-      case 'attendance-rate':
-        return $localize`:@@dashboard.kpi.attendanceRate:Attendance today (%)`;
-      case 'staff-attendance-rate':
-        return $localize`:@@dashboard.kpi.staffAttendanceRate:Staff attendance today (%)`;
-      case 'expiring-clearances':
-        return $localize`:@@dashboard.kpi.expiringClearances:Expiring clearances and licences`;
-      case 'fee-collection-rate':
-        return $localize`:@@dashboard.kpi.collectionRate:Fees collected of billed (%)`;
-      case 'fees-not-due':
-        return $localize`:@@dashboard.kpi.feesNotDue:Fees not yet due`;
-      case 'fees-overdue-1-30':
-        return $localize`:@@dashboard.kpi.overdue1To30:Fees 1 to 30 days overdue`;
-      case 'fees-overdue-31-60':
-        return $localize`:@@dashboard.kpi.overdue31To60:Fees 31 to 60 days overdue`;
-      case 'todays-counter-collection':
-        return $localize`:@@dashboard.kpi.todayCounter:Counter collection today`;
-      case 'todays-online-collection':
-        return $localize`:@@dashboard.kpi.todayOnline:Online collection today`;
-      case 'month-fees-collected':
-        return $localize`:@@dashboard.kpi.monthCollected:Collected this month`;
-      case 'month-fees-billed':
-        return $localize`:@@dashboard.kpi.monthBilled:Billed this month (target)`;
-      case 'unreconciled-payouts':
-        return $localize`:@@dashboard.kpi.unreconciledPayouts:Unreconciled gateway payouts`;
-      default:
-        return '';
-    }
+    return { ...schoolKpiLabels(), ...feeKpiLabels() }[card.key] ?? '';
   }
 
   /** The name of a card set, shown in the view picker. */
@@ -204,61 +149,7 @@ export class DashboardKpisComponent {
 
   /** The screen a card drills into, or null when the card has none. */
   protected drillDown(card: { key: string }): string | null {
-    switch (card.key) {
-      case 'active-students':
-        return '/students';
-      case 'active-staff':
-      case 'teaching-staff':
-      case 'non-teaching-staff':
-        return '/staff';
-      case 'fees-collected':
-        return '/fees/receipts';
-      case 'fees-overdue':
-        return '/fees/aging';
-      case 'fees-billed':
-        return '/fees/invoices';
-      case 'cash-bank-position':
-        return '/bank-reconciliation';
-      case 'profit-and-loss':
-        return '/financial-reports';
-      case 'pending-leaves':
-        return '/staff-leave';
-      case 'pending-mark-sheets':
-        return '/exam-terms';
-      case 'pending-concessions':
-        return '/fees/concessions';
-      case 'active-enrolments':
-        return '/class-offerings';
-      case 'todays-absences':
-      case 'attendance-rate':
-        return '/attendance';
-      case 'staff-attendance-rate':
-        return '/staff-attendance';
-      case 'open-enquiries':
-        return '/admissions';
-      case 'expiring-clearances':
-        return '/staff-clearances';
-      case 'fee-collection-rate':
-        return '/fees/invoices';
-      case 'fees-not-due':
-        return '/fees/aging';
-      case 'fees-overdue-1-30':
-        return '/fees/aging';
-      case 'fees-overdue-31-60':
-        return '/fees/aging';
-      case 'todays-counter-collection':
-        return '/fees/receipts';
-      case 'todays-online-collection':
-        return '/fees/receipts';
-      case 'month-fees-collected':
-        return '/fees/receipts';
-      case 'month-fees-billed':
-        return '/fees/invoices';
-      case 'unreconciled-payouts':
-        return '/bank-reconciliation';
-      default:
-        return null;
-    }
+    return SCHOOL_KPI_ROUTES[card.key] ?? FEE_KPI_ROUTES[card.key] ?? null;
   }
 
   /** Exports the cards on screen as CSV, so the file shows the same numbers as the page. */
