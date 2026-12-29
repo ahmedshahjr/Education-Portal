@@ -17,7 +17,8 @@ public sealed record PlannedStudent(
     int ClassOfferingId,
     (IdentityDocumentType Type, string Number)? Identity,
     string? AdmissionNumber,
-    int? SectionId);
+    int? SectionId,
+    decimal OpeningArrears);
 
 /// <summary>The checked rows: the students that can be created, and every problem found. Nothing is saved by planning.</summary>
 public sealed record StudentImportPlan(int TotalRows, IReadOnlyList<PlannedStudent> Students, IReadOnlyList<StudentImportRowError> Errors);
@@ -37,6 +38,7 @@ public static class StudentImportPlanner
         int campusId,
         IReadOnlyList<StudentImportRow> rows,
         TimeProvider timeProvider,
+        ImportOpeningArrears openingArrears,
         CancellationToken cancellationToken)
     {
         if (rows.Count == 0)
@@ -186,13 +188,19 @@ public static class StudentImportPlanner
                 }
             }
 
+            var (arrears, arrearsRefusal) = openingArrears.Read(row.Cell(StudentImportColumns.OpeningArrears));
+            if (arrearsRefusal is not null && !reported.Contains(StudentImportColumns.OpeningArrears))
+            {
+                Report(StudentImportColumns.OpeningArrears, arrearsRefusal);
+            }
+
             if (rowErrors.Count > 0)
             {
                 errors.AddRange(rowErrors);
             }
             else
             {
-                students.Add(new PlannedStudent(row.RowNumber, admission, classOfferingId, identity, admissionNumber, sectionId));
+                students.Add(new PlannedStudent(row.RowNumber, admission, classOfferingId, identity, admissionNumber, sectionId, arrears));
             }
         }
 

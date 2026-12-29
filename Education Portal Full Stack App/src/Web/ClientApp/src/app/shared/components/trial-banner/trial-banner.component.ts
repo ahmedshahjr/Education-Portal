@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { SubscriptionsClient } from '../../../web-api-client';
 
 /**
@@ -16,6 +17,7 @@ import { SubscriptionsClient } from '../../../web-api-client';
 })
 export class TrialBannerComponent implements OnInit {
   private readonly subscriptions = inject(SubscriptionsClient);
+  private readonly auth = inject(AuthService);
 
   /** The days from the public trial notice (`null`: no trial). Left out, the banner loads the signed-in school's subscription. */
   readonly daysRemaining = input<number | null | undefined>(undefined);
@@ -26,7 +28,8 @@ export class TrialBannerComponent implements OnInit {
   protected readonly daysLeft = computed(() => this.daysRemaining() ?? this.loaded());
 
   ngOnInit(): void {
-    if (this.daysRemaining() !== undefined) {
+    // Only a school administrator may read the subscription, so nobody else asks for it.
+    if (this.daysRemaining() !== undefined || !this.auth.isAdministrator()) {
       return;
     }
 

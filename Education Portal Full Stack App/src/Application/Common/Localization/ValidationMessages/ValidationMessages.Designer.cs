@@ -3590,5 +3590,23 @@ namespace EducationPortal.Application.Common.Localization {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to Enter the amount as a number, for example 1500 or 1500.50, with no more decimals than the currency has.
+        /// </summary>
+        internal static string StudentImportArrearsInvalid {
+            get {
+                return ResourceManager.GetString("StudentImportArrearsInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Opening arrears need the Fees module and the right to create fees on this campus.
+        /// </summary>
+        internal static string StudentImportArrearsNotAllowed {
+            get {
+                return ResourceManager.GetString("StudentImportArrearsNotAllowed", resourceCulture);
+            }
+        }
+        
     }
 }

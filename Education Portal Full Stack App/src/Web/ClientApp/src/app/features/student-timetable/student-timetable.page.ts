@@ -32,7 +32,7 @@ export interface WeekGridRow {
   imports: [MatTableModule, LocalDatePipe, MatCardModule, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './student-timetable.page.html',
-  styleUrl: './student-timetable.page.css',
+  styleUrl: './student-timetable.page.scss',
 })
 export class StudentTimetablePage {
   private readonly studentPortal = inject(StudentPortalClient);

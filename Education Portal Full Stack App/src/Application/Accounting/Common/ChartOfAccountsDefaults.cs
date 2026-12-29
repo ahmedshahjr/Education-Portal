@@ -26,6 +26,8 @@ public static class ChartOfAccountsDefaults
         new("2120", "Statutory deductions payable", AccountType.Liability, "2100", true),
         new("2150", "Advance fee credit", AccountType.Liability, "2100", true),
         new("3000", "Equity", AccountType.Equity, null, false),
+        // Not under 3000: a school may already post to 3000, and a child would turn it into a heading that takes no entries.
+        new("3101", "Opening balance equity", AccountType.Equity, null, true),
         new("4000", "Income", AccountType.Income, null, false),
         new("4100", "Operating income", AccountType.Income, "4000", false),
         new("4101", "Tuition fee income", AccountType.Income, "4100", true),

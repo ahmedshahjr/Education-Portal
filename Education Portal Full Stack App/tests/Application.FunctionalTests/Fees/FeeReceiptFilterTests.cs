@@ -54,7 +54,7 @@ public class FeeReceiptFilterTests : TestBase
         var invoice = (await TestApp.SendAsync<IReadOnlyList<FeeInvoiceDto>>(new GetFeeInvoicesQuery { CampusId = campus })).Single();
         await TestApp.SendAsync(CollectFeePaymentTests.Payment(invoice.Id, 100m));
 
-        (await TestApp.SendAsync<IReadOnlyList<FeeReceiptDto>>(new GetFeeReceiptsQuery { CampusId = campus, Section = "A" })).ShouldHaveSingleItem();
+        (await TestApp.SendAsync<IReadOnlyList<FeeReceiptDto>>(new GetFeeReceiptsQuery { CampusId = campus, Section = "A" })).ShouldHaveSingleItem().Section.ShouldBe("A");
         (await TestApp.SendAsync<IReadOnlyList<FeeReceiptDto>>(new GetFeeReceiptsQuery { CampusId = campus, Section = "B" })).ShouldBeEmpty();
     }
 

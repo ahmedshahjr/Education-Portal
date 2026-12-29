@@ -76,6 +76,7 @@ public static class FeeAgingReportBuilder
                 StudentId = p.PublicId,
                 StudentInternalId = i.StudentUserDetailsId,
                 StudentNumber = p.AdmissionNumber,
+                StudentName = p.FirstName + " " + p.LastName,
                 // The student's first active section in the invoice's year and campus, by name (no class or teacher detail).
                 Section = (from e in context.Enrolments.AsNoTracking()
                            join o in context.ClassOfferings.AsNoTracking() on e.ClassOfferingId equals o.Id
@@ -119,12 +120,13 @@ public static class FeeAgingReportBuilder
                 var d31 = Sum(Bucket31To60);
                 var d61 = Sum(Bucket61Plus);
                 var last = lastMethods.TryGetValue(first.StudentInternalId, out var method) ? method.ToString() : null;
-                return new FeeAgingStudentRowDto(g.Key, first.StudentNumber, first.Section, current, d1, d31, d61, current + d1 + d31 + d61, last);
+                return new FeeAgingStudentRowDto(g.Key, first.StudentNumber, first.Section, current, d1, d31, d61, current + d1 + d31 + d61, last, first.StudentName);
             })
             .OrderBy(r => r.StudentNumber, StringComparer.Ordinal)
             .ToList();
 
-        return new FeeAgingReportDto(buckets, rows);
+        // The screen's handler adds the school's currency; the CSV export and the dashboard cards need only the numbers.
+        return new FeeAgingReportDto(buckets, rows, CurrencyCode: null, CurrencyDecimals: 2);
     }
 
     /// <summary>The payment mode of each student's latest receipt (by received day, then id). Students with no receipt are absent.</summary>

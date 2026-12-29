@@ -37,12 +37,14 @@ public class GetFeeAgingReportQueryHandler
 {
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
+    private readonly ICurrentTenant _tenant;
     private readonly TimeProvider _clock;
 
-    public GetFeeAgingReportQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider clock)
+    public GetFeeAgingReportQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess, ICurrentTenant tenant, TimeProvider clock)
     {
         _context = context;
         _campusAccess = campusAccess;
+        _tenant = tenant;
         _clock = clock;
     }
 
@@ -53,12 +55,15 @@ public class GetFeeAgingReportQueryHandler
             ? await _context.Campuses.ResolveIdAsync(publicId, cancellationToken)
             : null;
 
-        return await FeeAgingReportBuilder.BuildAsync(
+        var report = await FeeAgingReportBuilder.BuildAsync(
             _context,
             allowed,
             campusId,
             new FeeAgingFilter(request.Section, request.Bucket, request.DueFrom, request.DueTo, request.Method),
             DataLockRules.Today(_clock),
             cancellationToken);
+
+        var (currencyCode, currencyDecimals) = await SchoolCurrency.FindAsync(_context, _tenant.SchoolId, cancellationToken);
+        return report with { CurrencyCode = currencyCode, CurrencyDecimals = currencyDecimals };
     }
 }
