@@ -1735,6 +1735,7 @@
     "nav.admissions": "القبول",
     "nav.admissionDocuments": "مستندات القبول",
     "nav.attendance": "الحضور",
+    "nav.attendanceCorrections": "سجل تدقيق التصحيحات",
     "nav.audit": "سجل التغييرات",
     "nav.branding": "الهوية البصرية",
     "nav.calendar": "التقويم المدرسي",
@@ -3171,6 +3172,8 @@
     "attendance.emptyLockHistory": "لا توجد تغييرات للقفل بعد",
     "attendance.emptyLockHistoryDescription": "يظهر هنا كل سجل تم قفله أو فتحه مع سبب الفتح.",
     "attendance.auditClose": "إغلاق",
+    "attendance.correctionLogTitle": "سجل تدقيق التصحيحات",
+    "attendance.correctionLogSubtitle": "كل تغيير في علامة حضور محفوظة، مع سببه.",
     "attendance.colLockState": "الحالة",
     "attendance.stateLocked": "مقفل",
     "attendance.stateUnlocked": "مفتوح",
@@ -4372,6 +4375,8 @@
     "households.deleteTitle": "هل تريد حذف هذه الأسرة؟",
     "households.deleteMessage": "لا يوجد طلاب في هذه الأسرة. ستُحذف نهائيًا.",
     "households.delete": "حذف",
-    "households.deleted": "تم حذف الأسرة."
+    "households.deleted": "تم حذف الأسرة.",
+    "import.err.admissionNumber": "استخدم الصيغة ADM-CCCC-YYYY-NNNN مع رمز هذا الفرع.",
+    "import.err.admissionNumberRepeated": "رقم القبول هذا مكرر في الملف."
   }
 }

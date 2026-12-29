@@ -101,13 +101,19 @@ public class CommitStudentImportCommandHandler
         }
 
         var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var admissionNumbers = await ImportAdmissionNumbers.ForAsync(_context, schoolId, campusId, plan.Students, cancellationToken);
         var people = new List<(PlannedStudent Planned, UserDetails Person, StudentProfile Profile)>();
         var householdsLinked = 0;
         var unmatched = new List<(string GuardianPhone, StudentProfile Profile)>();
-        foreach (var planned in plan.Students)
+        foreach (var (planned, admissionNumber) in plan.Students.Zip(admissionNumbers))
         {
             var a = planned.Admission;
             var person = UserDetails.Create(schoolId, a.FirstName, a.MiddleName, a.LastName, UserType.Student, a.Phone);
+            if (admissionNumber is not null)
+            {
+                person.AssignAdmissionNumber(admissionNumber);
+            }
+
             var profile = StudentProfile.Create(
                 person,
                 new StudentAdmissionDetails(a.DateOfBirth, a.Gender, a.FatherName, a.Nationality, a.Address, a.City, a.ClassApplied, a.PreviousSchool, a.GuardianPhone, a.AdmissionDate),
