@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
+import { BarChartComponent, BarChartItem } from '../../../shared/components/bar-chart/bar-chart.component';
 import { SchoolCampusOverviewDto } from '../../../web-api-client';
 
 /** One slice of a donut: how many schools are in one state. */
@@ -12,15 +13,8 @@ export interface RingSlice<K extends string> {
   readonly offset: number;
 }
 
-/** One bar of the campuses chart: a school and how many campuses it has. */
-export interface CampusBar {
-  readonly name: string;
-  readonly count: number;
-  readonly width: number;
-}
-
 export type ActiveKey = 'active' | 'inactive';
-export type SubscriptionKey = 'trial' | 'active' | 'pastDue' | 'suspended' | 'none';
+export type SubscriptionKey = 'trial' | 'active' | 'pastDue' | 'suspended' | 'cancelled' | 'none';
 
 /** Radius and circumference of the donut ring, in SVG units. */
 const RADIUS = 40;
@@ -52,7 +46,7 @@ function ringSlices<K extends string>(items: readonly { key: K; label: string; c
  */
 @Component({
   selector: 'app-overview-charts',
-  imports: [MatCardModule, NgTemplateOutlet],
+  imports: [MatCardModule, NgTemplateOutlet, BarChartComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './overview-charts.component.html',
   styleUrl: './overview-charts.component.css',
@@ -84,13 +78,14 @@ export class OverviewChartsComponent {
    * the value is read as the string it is at runtime.
    */
   protected readonly subscriptionSlices = computed(() => {
-    const counts: Record<SubscriptionKey, number> = { trial: 0, active: 0, pastDue: 0, suspended: 0, none: 0 };
+    const counts: Record<SubscriptionKey, number> = { trial: 0, active: 0, pastDue: 0, suspended: 0, cancelled: 0, none: 0 };
     for (const school of this.schools()) {
       const status = school.subscriptionStatus as unknown as string | undefined;
       if (status === 'Trial') counts.trial++;
       else if (status === 'Active') counts.active++;
       else if (status === 'PastDue') counts.pastDue++;
       else if (status === 'Suspended') counts.suspended++;
+      else if (status === 'Cancelled') counts.cancelled++;
       else counts.none++;
     }
     return ringSlices<SubscriptionKey>([
@@ -98,25 +93,24 @@ export class OverviewChartsComponent {
       { key: 'active', label: $localize`:@@overview.chart.subActive:Active plan`, count: counts.active },
       { key: 'pastDue', label: $localize`:@@overview.chart.pastDue:Past due`, count: counts.pastDue },
       { key: 'suspended', label: $localize`:@@overview.chart.suspended:Suspended`, count: counts.suspended },
+      { key: 'cancelled', label: $localize`:@@overview.chart.cancelled:Cancelled`, count: counts.cancelled },
       { key: 'none', label: $localize`:@@overview.chart.noSubscription:No subscription`, count: counts.none },
     ]);
   });
 
   protected readonly subscriptionSummary = computed(() => {
-    const [trial, active, pastDue, suspended, none] = this.subscriptionSlices();
-    return $localize`:@@overview.chart.subSummary:${trial.count}:trial: on trial, ${active.count}:active: on an active plan, ${pastDue.count}:pastDue: past due, ${suspended.count}:suspended: suspended and ${none.count}:none: with no subscription`;
+    const [trial, active, pastDue, suspended, cancelled, none] = this.subscriptionSlices();
+    return $localize`:@@overview.chart.subscriptionSummary:${trial.count}:trial: on trial, ${active.count}:active: on an active plan, ${pastDue.count}:pastDue: past due, ${suspended.count}:suspended: suspended, ${cancelled.count}:cancelled: cancelled and ${none.count}:none: with no subscription`;
   });
 
-  protected readonly campusBars = computed<CampusBar[]>(() => {
+  protected readonly campusBars = computed<BarChartItem[]>(() => {
     const sorted = this.schools()
-      .map((s) => ({ name: s.name, count: s.campuses.length }))
-      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+      .map((s) => ({ name: s.name, value: s.campuses.length }))
+      .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
     const shown = sorted.slice(0, MAX_BARS);
-    const rest = sorted.slice(MAX_BARS).reduce((sum, s) => sum + s.count, 0);
-    const bars = rest > 0 ? [...shown, { name: $localize`:@@overview.chart.otherSchools:Other schools`, count: rest }] : shown;
-    const max = Math.max(1, ...bars.map((b) => b.count));
-    return bars.map((b) => ({ ...b, width: (b.count / max) * 100 }));
+    const rest = sorted.slice(MAX_BARS).reduce((sum, s) => sum + s.value, 0);
+    return rest > 0 ? [...shown, { name: $localize`:@@overview.chart.otherSchools:Other schools`, value: rest }] : shown;
   });
 
-  protected readonly hasCampuses = computed(() => this.campusBars().some((b) => b.count > 0));
+  protected readonly hasCampuses = computed(() => this.campusBars().some((b) => (b.value ?? 0) > 0));
 }

@@ -39,6 +39,9 @@
         <input matInput [matDatepicker]="fromPicker" formControlName="from" />
         <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
         <mat-datepicker #fromPicker />
+        @if (form.controls.from.hasError('required')) {
+        <mat-error i18n="@@accounting.dateRequired">Choose a date.</mat-error>
+        }
       </mat-form-field>
 
       <mat-form-field>
@@ -46,6 +49,9 @@
         <input matInput [matDatepicker]="toPicker" formControlName="to" />
         <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
         <mat-datepicker #toPicker />
+        @if (form.controls.to.hasError('required')) {
+        <mat-error i18n="@@accounting.dateRequired">Choose a date.</mat-error>
+        }
       </mat-form-field>
 
       <div class="reports-page__actions">
@@ -134,12 +140,12 @@
       </tfoot>
     </table>
 
-    @if (report.netProfit !== undefined) {
+    @if (report.netProfit != null) {
     <p class="reports-page__summary">
       <span i18n="@@reports.netProfit">Net profit</span>: {{ report.netProfit |
       number: '1.2-2' }}
     </p>
-    } @if (report.balanced !== undefined) {
+    } @if (report.balanced != null) {
     <p
       class="reports-page__summary"
       [class.reports-page__summary--bad]="!report.balanced"
@@ -176,6 +182,7 @@
         <tr>
           <th scope="col" i18n="@@reports.ledger.date">Date</th>
           <th scope="col" i18n="@@reports.ledger.voucher">Voucher</th>
+          <th scope="col" i18n="@@reports.campus">Campus</th>
           <th scope="col" i18n="@@reports.ledger.narration">Narration</th>
           <th scope="col" i18n="@@reports.col.debit">Debit</th>
           <th scope="col" i18n="@@reports.col.credit">Credit</th>
@@ -194,6 +201,7 @@
               >{{ line.voucherNumber }}</a
             >
           </td>
+          <td>{{ campusName(line.campusId) }}</td>
           <td>{{ line.narration }}</td>
           <td>{{ line.debit | number: '1.2-2' }}</td>
           <td>{{ line.credit | number: '1.2-2' }}</td>

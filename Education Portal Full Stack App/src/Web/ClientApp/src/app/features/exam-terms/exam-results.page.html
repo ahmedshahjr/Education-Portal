@@ -53,5 +53,8 @@
 </ng-template>
 
 <ng-template #actionsCell let-row>
-  <button mat-stroked-button type="button" (click)="downloadCard(row)" i18n="@@examReports.downloadPdf">Download PDF</button>
+  <a mat-button routerLink="/exam-reports" [queryParams]="{ term: termId, student: row.studentId }" [attr.aria-label]="previewLabel(row)" i18n="@@examResults.preview">Preview</a>
+  @if (canExport()) {
+    <button mat-stroked-button type="button" (click)="downloadCard(row)" i18n="@@examReports.downloadPdf">Download PDF</button>
+  }
 </ng-template>

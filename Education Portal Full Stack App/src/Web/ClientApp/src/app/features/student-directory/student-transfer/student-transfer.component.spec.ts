@@ -23,9 +23,12 @@ const active = {
 };
 
 const offerings = [
-  { id: 'co-1', campusId: 'campus-1', level: ClassLevel.Class1, academicYear: '2026-27' },
-  { id: 'co-2', campusId: 'campus-1', level: ClassLevel.Class2, academicYear: '2026-27' },
-  { id: 'co-3', campusId: 'campus-2', level: ClassLevel.Class3, academicYear: '2026-27' },
+  { id: 'co-1', campusId: 'campus-1', level: ClassLevel.Class1, academicYear: '2026-27', seatsAvailable: 5 },
+  { id: 'co-2', campusId: 'campus-1', level: ClassLevel.Class2, academicYear: '2026-27', seatsAvailable: 5 },
+  { id: 'co-3', campusId: 'campus-2', level: ClassLevel.Class3, academicYear: '2026-27', seatsAvailable: 5 },
+  // Never offered: a full class, and a class of another year.
+  { id: 'co-4', campusId: 'campus-1', level: ClassLevel.Class4, academicYear: '2026-27', seatsAvailable: 0 },
+  { id: 'co-5', campusId: 'campus-1', level: ClassLevel.Class5, academicYear: '2027-28', seatsAvailable: 5 },
 ];
 
 const campuses = [

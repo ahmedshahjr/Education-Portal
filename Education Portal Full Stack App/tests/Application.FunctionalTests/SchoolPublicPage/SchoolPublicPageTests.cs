@@ -5,6 +5,9 @@ using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
 using EducationPortal.Domain.Enums;
+using EducationPortal.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace EducationPortal.Application.FunctionalTests.SchoolPublicPage;
@@ -12,7 +15,8 @@ namespace EducationPortal.Application.FunctionalTests.SchoolPublicPage;
 /// <summary>
 /// A school's public page is edited by its administrator (School module) on its own domain; the master tenant edits any
 /// school by its public id. One school never reads or changes another school's page, curricula, facilities, photos or
-/// class offerings, and a user without the administrator role or with the module off is refused (AGENTS.md section 2).
+/// class offerings, and a user without the School right or with the module off is refused (AGENTS.md section 2). A role that gives the School
+/// right opens the page too; changing it needs the right on every campus, because the page speaks for the whole school.
 /// </summary>
 public class SchoolPublicPageTests : TestBase
 {
@@ -268,6 +272,49 @@ public class SchoolPublicPageTests : TestBase
         (await ReadJsonAsync(adminOne, "/api/ClassOfferings")).GetArrayLength().ShouldBe(0);
     }
 
+    [Test]
+    public async Task ShouldLetASchoolRightReadOrChangeThePageAsFarAsItGoes()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        using var viewer = await SignInWithSchoolRightAsync(school.Id, "viewer@school1.local", canChange: false, allCampuses: true);
+        using var editor = await SignInWithSchoolRightAsync(school.Id, "editor@school1.local", canChange: true, allCampuses: true);
+
+        foreach (var path in ReadPaths)
+        {
+            (await viewer.GetAsync(path)).StatusCode.ShouldBe(HttpStatusCode.OK, path);
+        }
+
+        (await viewer.PutAsync("/api/SchoolProfile", ValidProfile)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await viewer.PutAsync("/api/SchoolCurricula", new { kinds = new[] { "Cambridge" } })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await viewer.PutAsync("/api/SchoolFacilities/Transport", new { description = "Buses" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        (await editor.PutAsync("/api/SchoolProfile", ValidProfile)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await editor.PostAsync("/api/SchoolProfile/publish")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await editor.PutAsync("/api/SchoolFacilities/Transport", new { description = "Buses" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await editor.DeleteAsync("/api/SchoolFacilities/Transport")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var photo = await UploadAsync(editor, TestImages.Png, "Front gate");
+        (await DeletePhotoAsync(viewer, photo)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await DeletePhotoAsync(editor, photo)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAPageChangeByARightLimitedToOneCampus()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("School One", SchoolDomain);
+        using var admin = await SignInToSchoolAsync(school.Id, SchoolDomain, AdminEmail);
+        await TestApp.AddAsync(Campus.Create(school.Id, "North", "0002"));
+        using var limited = await SignInWithSchoolRightAsync(school.Id, "limited@school1.local", canChange: true, allCampuses: false);
+        var photo = await UploadAsync(admin, TestImages.Png, "Front gate");
+
+        (await limited.GetAsync("/api/SchoolProfile")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await limited.PutAsync("/api/SchoolProfile", ValidProfile)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await limited.PostAsync("/api/SchoolProfile/publish")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await DeletePhotoAsync(limited, photo)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
     // The read paths of the five endpoint groups, each taking the school as a query parameter.
     private static readonly string[] ReadPaths =
     [
@@ -339,6 +386,39 @@ public class SchoolPublicPageTests : TestBase
         using var response = await session.GetAsync(path);
         response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
         return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
+    }
+
+    /// <summary>A staff account whose person is on the main campus and whose one role gives rights in the School module.</summary>
+    private static async Task<HttpSession> SignInWithSchoolRightAsync(int schoolId, string email, bool canChange, bool allCampuses)
+    {
+        var userId = await TestApp.RunAsUserAsync(schoolId, email, TestApp.AdministratorPassword, []);
+        var mainCampusId = await TestApp.MainCampusIdAsync(schoolId);
+        using (var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope())
+        {
+            TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+            var person = UserDetails.Create(schoolId, "Staff", null, "Member", UserType.Staff, null);
+            context.UserDetails.Add(person);
+            await context.SaveChangesAsync();
+            context.UserCampuses.Add(UserCampus.Create(schoolId, person.Id, mainCampusId));
+            var account = await context.Users.SingleAsync(u => u.Id == userId);
+            account.UserDetailsId = person.Id;
+
+            var role = SchoolRole.Create(schoolId, email);
+            context.SchoolRoles.Add(role);
+            await context.SaveChangesAsync();
+            var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.School);
+            var campus = await context.Campuses.SingleAsync(c => c.Id == mainCampusId);
+            context.RolePermissions.Add(RolePermission.Create(role, module, campus, allCampuses, true, canChange, canChange, canChange, false, false, false));
+            context.AccountRoles.Add(AccountRole.Create(schoolId, userId, role.Id));
+            await context.SaveChangesAsync();
+        }
+
+        var session = TestHttp.CreateDevelopmentSession(SchoolDomain);
+        using var response = await session.SignInAsync(email, TestApp.AdministratorPassword);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return session;
     }
 
     private static async Task<HttpSession> SignInToSchoolAsync(int schoolId, string domain, string email)

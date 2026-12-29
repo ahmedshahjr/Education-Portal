@@ -11,4 +11,13 @@ public record StaffClearanceDto(
     ClearanceType Type,
     ClearanceStatus Status,
     ClearanceStanding Standing,
-    DateOnly? ExpiryDate);
+    DateOnly? ExpiryDate,
+    string? EmployeeCode,
+    StaffTrack? Track,
+    NonTeachingDepartment? Department);
+
+/// <summary>
+/// One recorded step of a clearance (EDP-53): when it was recorded or changed, by whom, and the status and expiry date it
+/// had after the step. <see cref="ActorName"/> is null for the system or an account that is gone.
+/// </summary>
+public record StaffClearanceHistoryDto(DateTimeOffset OccurredAt, string? ActorName, ClearanceStatus Status, DateOnly? ExpiryDate);

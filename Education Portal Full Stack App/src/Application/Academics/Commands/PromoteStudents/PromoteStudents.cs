@@ -28,6 +28,12 @@ public record PromoteStudentsCommand
     /// <summary>The next-year class for repeated students, or <c>null</c> when nobody repeats.</summary>
     public Guid? RepeatInClassOfferingId { get; init; }
 
+    /// <summary>The section of the next-year class that promoted students join, or <c>null</c> to leave them without one.</summary>
+    public Guid? PromoteToSectionId { get; init; }
+
+    /// <summary>The section of the repeat class that repeated students join, or <c>null</c> to leave them without one.</summary>
+    public Guid? RepeatInSectionId { get; init; }
+
     public IReadOnlyList<PromotionDecisionItem> Decisions { get; init; } = [];
 
     /// <summary>Closes the source academic year when the promotion is saved, so it becomes read only. Off by default (EDP-38).</summary>
@@ -73,12 +79,14 @@ public class PromoteStudentsCommandHandler
     private readonly IApplicationDbContext _context;
     private readonly ICampusAccess _campusAccess;
     private readonly TimeProvider _clock;
+    private readonly PromotionSectionPlacement _sections;
 
-    public PromoteStudentsCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider clock)
+    public PromoteStudentsCommandHandler(IApplicationDbContext context, ICampusAccess campusAccess, TimeProvider clock, PromotionSectionPlacement sections)
     {
         _context = context;
         _campusAccess = campusAccess;
         _clock = clock;
+        _sections = sections;
     }
 
     public async Task<PromotionResultDto> Handle(PromoteStudentsCommand request, CancellationToken cancellationToken)
@@ -108,6 +116,9 @@ public class PromoteStudentsCommandHandler
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.RepeatInClassOfferingId), ValidationMessages.PromotionRepeatClassRequired)]);
         }
+
+        var promoteSection = await _sections.FindAsync(request.PromoteToSectionId, promoteToId, nameof(request.PromoteToSectionId), cancellationToken);
+        var repeatSection = await _sections.FindAsync(request.RepeatInSectionId, repeatInId, nameof(request.RepeatInSectionId), cancellationToken);
 
         // A student listed twice is decided once, by the first decision.
         var decisions = request.Decisions.DistinctBy(d => d.StudentId).ToList();
@@ -175,6 +186,7 @@ public class PromoteStudentsCommandHandler
             var next = move.Enrolment.ContinueInto(move.TargetId);
             target.ReserveSeat();
             _context.Enrolments.Add(next);
+            _sections.Place(move.TargetId == promoteToId ? promoteSection : repeatSection, next.StudentUserDetailsId);
             result = move.Decision == PromotionDecision.Repeat
                 ? result with { Repeated = result.Repeated + 1 }
                 : result with { Promoted = result.Promoted + 1 };

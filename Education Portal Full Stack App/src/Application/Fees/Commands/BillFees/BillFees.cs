@@ -30,6 +30,12 @@ public record BillFeesCommand
 
     /// <summary>The billing period as <c>yyyy-MM</c>, for example <c>2026-04</c>.</summary>
     public string BillingPeriod { get; init; } = string.Empty;
+
+    /// <summary>Bills only the students of this grade. Left out bills every grade.</summary>
+    public ClassLevel? Level { get; init; }
+
+    /// <summary>Bills only the students enrolled in this section for the year, such as "A". Blank bills every section.</summary>
+    public string? Section { get; init; }
 }
 
 public record BillFeesResult(int Created, int Skipped);
@@ -41,6 +47,8 @@ public class BillFeesCommandValidator : AbstractValidator<BillFeesCommand>
         RuleFor(c => c.CampusId).NotEqual(Guid.Empty);
         RuleFor(c => c.AcademicYear).NotEmpty().MaximumLength(FeeInvoice.AcademicYearMaxLength);
         RuleFor(c => c.BillingPeriod).Must(FeeInvoice.BillingPeriodPattern.IsValid);
+        RuleFor(c => c.Level).IsInEnum();
+        RuleFor(c => c.Section).MaximumLength(Section.NameMaxLength);
     }
 }
 
@@ -95,6 +103,11 @@ public class BillFeesCommandHandler
                 && (charged.Contains(p.UserDetailsId) || _context.UserCampuses.Any(uc => uc.UserDetailsId == p.UserDetailsId && uc.CampusId == campusId))
             select new { p.UserDetailsId, p.HouseholdId, p.ClassApplied })
             .ToListAsync(cancellationToken);
+        var inClass = await BillingClass.StudentsAsync(_context, campusId, year, request.Level, request.Section, cancellationToken);
+        if (inClass is not null)
+        {
+            students = students.Where(s => inClass.Contains(s.UserDetailsId)).ToList();
+        }
 
         var already = await _context.FeeInvoices.AsNoTracking()
             .Where(i => i.CampusId == campusId && i.AcademicYear == year && i.BillingPeriod == period)
@@ -127,6 +140,11 @@ public class BillFeesCommandHandler
         var mealFeeHeadId = mealCharges.Count > 0 ? await HostelMealCharges.EnsureFeeHeadAsync(_context, schoolId, cancellationToken) : 0;
         var dueDate = new DateOnly(periodStart.Year, periodStart.Month, dueDay);
         var decimals = currency.CurrencyDecimals;
+        var taxRates = await FeeTaxRates.LoadAsync(_context, currency.FeeTaxRate, cancellationToken);
+        var pack = await _context.Schools.AsNoTracking().Where(s => s.Id == schoolId)
+            .Select(s => new { s.CountryPackCode, s.CountryPackVersion })
+            .SingleAsync(cancellationToken);
+        var arrears = await FeeArrears.BeforeAsync(_context, period, students.Select(s => s.UserDetailsId), cancellationToken);
 
         foreach (var student in students)
         {
@@ -166,29 +184,30 @@ public class BillFeesCommandHandler
                     fixedRemaining[fixedConcession.Id] -= fixedHere;
                 }
 
-                lines.Add(FeeInvoiceLine.Create(schoolId, 0, s.FeeHeadId, s.Amount, discount, s.LateFeePerDay, s.LateFeeCap));
+                lines.Add(FeeInvoiceLine.Create(schoolId, 0, s.FeeHeadId, s.Amount, discount, s.LateFeePerDay, s.LateFeeCap, taxRates.For(s.FeeHeadId), decimals));
             }
 
             // The student's transport seat, billed at its stop's monthly fee (EDP-71).
             if (seatFee > 0m)
             {
-                lines.Add(FeeInvoiceLine.Create(schoolId, 0, transportFeeHeadId, seatFee, 0m, 0m, 0m));
+                lines.Add(FeeInvoiceLine.Create(schoolId, 0, transportFeeHeadId, seatFee, 0m, 0m, 0m, taxRates.For(transportFeeHeadId), decimals));
             }
 
             // The student's hostel bed, billed at its room's monthly rate (EDP-72).
             if (boardingFee > 0m)
             {
-                lines.Add(FeeInvoiceLine.Create(schoolId, 0, hostelFeeHeadId, boardingFee, 0m, 0m, 0m));
+                lines.Add(FeeInvoiceLine.Create(schoolId, 0, hostelFeeHeadId, boardingFee, 0m, 0m, 0m, taxRates.For(hostelFeeHeadId), decimals));
             }
 
             // The student's meals at the hostel, at their building's monthly mess rate (EDP-72).
             if (mealFee > 0m)
             {
-                lines.Add(FeeInvoiceLine.Create(schoolId, 0, mealFeeHeadId, mealFee, 0m, 0m, 0m));
+                lines.Add(FeeInvoiceLine.Create(schoolId, 0, mealFeeHeadId, mealFee, 0m, 0m, 0m, taxRates.For(mealFeeHeadId), decimals));
             }
 
             var number = $"INV-{Guid.NewGuid():N}"[..FeeInvoice.NumberMaxLength].ToUpperInvariant();
-            var invoice = FeeInvoice.Issue(schoolId, campusId, student.UserDetailsId, year, period, dueDate, number, lines);
+            var invoice = FeeInvoice.Issue(schoolId, campusId, student.UserDetailsId, year, period, dueDate, number, lines,
+                new FeeBillingSnapshot(currency.FeeTaxRate, pack.CountryPackCode, pack.CountryPackVersion, arrears.GetValueOrDefault(student.UserDetailsId)));
             _context.FeeInvoices.Add(invoice);
             _context.FeePostings.Add(FeePosting.Queue(invoice));
             issued.Add(invoice);

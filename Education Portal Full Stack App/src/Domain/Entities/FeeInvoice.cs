@@ -33,7 +33,8 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
         string billingPeriod,
         DateOnly dueDate,
         string number,
-        IReadOnlyList<FeeInvoiceLine> lines)
+        IReadOnlyList<FeeInvoiceLine> lines,
+        FeeBillingSnapshot? snapshot = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(schoolId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campusId);
@@ -64,7 +65,12 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
         invoice._lines.AddRange(lines);
         invoice.Gross = lines.Sum(l => l.Amount);
         invoice.Discount = lines.Sum(l => l.Discount);
-        invoice.Net = invoice.Gross - invoice.Discount;
+        invoice.Tax = lines.Sum(l => l.Tax);
+        invoice.Net = invoice.Gross - invoice.Discount + invoice.Tax;
+        invoice.TaxRateSnapshot = snapshot?.TaxRate ?? 0m;
+        invoice.CountryPackCode = snapshot?.CountryPackCode;
+        invoice.CountryPackVersion = snapshot?.CountryPackVersion;
+        invoice.PreviousArrears = snapshot?.PreviousArrears ?? 0m;
         invoice.Balance = invoice.Net;
         return invoice;
     }
@@ -90,7 +96,24 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
 
     public decimal Discount { get; private set; }
 
+    public decimal Tax { get; private set; }
+
+    /// <summary>Gross less discount plus tax: what this period costs.</summary>
     public decimal Net { get; private set; }
+
+    /// <summary>The country's standard fee tax rate in percent when the invoice was issued.</summary>
+    public decimal TaxRateSnapshot { get; private set; }
+
+    /// <summary>The country pack the school was bound to when the invoice was issued.</summary>
+    public string? CountryPackCode { get; private set; }
+
+    public int? CountryPackVersion { get; private set; }
+
+    /// <summary>
+    /// What the student still owed on earlier invoices when this one was issued. It is shown with the invoice and is not part
+    /// of <see cref="Balance"/>: each older invoice keeps its own debt, so nothing is owed twice.
+    /// </summary>
+    public decimal PreviousArrears { get; private set; }
 
     public decimal LateFine { get; private set; }
 
@@ -102,6 +125,9 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
 
     /// <summary>Why the invoice was voided (EDP-41). Null until it is voided. Never holds personal data.</summary>
     public string? VoidReason { get; private set; }
+
+    /// <summary>Why the late fine was waived (EDP-41). Null unless it was. A waived invoice takes no further fine.</summary>
+    public string? LateFineWaivedReason { get; private set; }
 
     public IReadOnlyList<FeeInvoiceLine> Lines => _lines.AsReadOnly();
 
@@ -181,6 +207,46 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
     }
 
     /// <summary>
+    /// Waives the late fine that is not paid yet (EDP-41). What was already paid of it stays. No later sweep adds a new fine.
+    /// The caller passes the lines, which the invoice needs to be loaded with.
+    /// </summary>
+    public void WaiveLateFine(string reason)
+    {
+        if (Status == FeeInvoiceStatus.Voided)
+        {
+            throw new InvalidOperationException("A voided invoice has no late fine.");
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (reason.Length > VoidReasonMaxLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason), "The waiver reason is too long.");
+        }
+
+        var paidOfFine = Math.Max(0m, Paid - Net);
+        if (LateFine <= paidOfFine)
+        {
+            throw new InvalidOperationException("There is no unpaid late fine to waive.");
+        }
+
+        var left = paidOfFine;
+        foreach (var line in _lines)
+        {
+            var kept = Math.Min(line.LateFine, left);
+            line.SetLateFine(kept);
+            left -= kept;
+        }
+
+        LateFine = paidOfFine;
+        Balance = Net + LateFine - Paid;
+        LateFineWaivedReason = reason;
+        if (Balance == 0m)
+        {
+            Status = FeeInvoiceStatus.Paid;
+        }
+    }
+
+    /// <summary>
     /// Accrues the late fines of an unpaid invoice that is past its due date: each line adds its own capped fine for the days
     /// overdue. Idempotent for the same day: the fine is recomputed, never added twice.
     /// </summary>
@@ -195,7 +261,11 @@ public class FeeInvoice : BaseAuditableEntity, ITenantOwned
         var fine = 0m;
         foreach (var line in _lines)
         {
-            line.SetLateFine(line.LateFineFor(daysOverdue));
+            if (LateFineWaivedReason is null)
+            {
+                line.SetLateFine(line.LateFineFor(daysOverdue));
+            }
+
             fine += line.LateFine;
         }
 

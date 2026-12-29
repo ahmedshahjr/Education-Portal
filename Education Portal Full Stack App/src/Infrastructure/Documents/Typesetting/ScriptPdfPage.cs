@@ -5,7 +5,7 @@ namespace EducationPortal.Infrastructure.Documents.Typesetting;
 /// <summary>
 /// Draws text and images on one page of a PDF, so every PDF that carries Arabic or Urdu text lays it out the same way. Each line
 /// is split into bidirectional runs (<see cref="BidiRuns"/>), each run is shaped with HarfBuzz (<see cref="ShapedText"/>), and the
-/// line is aligned by its direction: a right-to-left line starts at the right margin, a left-to-right line at the left margin.
+/// line is aligned by its direction (the document's when it has one): a right-to-left line starts at the right margin, a left-to-right line at the left margin.
 /// The text is drawn as glyphs, so it looks right in the PDF but is not searchable as text.
 /// </summary>
 internal sealed class ScriptPdfPage
@@ -16,9 +16,11 @@ internal sealed class ScriptPdfPage
     private static readonly SKColor Ink = new(0x1F, 0x1F, 0x1F);
 
     private readonly SKCanvas _canvas;
+    private readonly bool? _rightToLeft;
 
-    internal ScriptPdfPage(SKCanvas canvas, float width, float height, float margin)
+    internal ScriptPdfPage(SKCanvas canvas, float width, float height, float margin, bool? rightToLeft = null)
     {
+        _rightToLeft = rightToLeft;
         _canvas = canvas;
         Width = width;
         Height = height;
@@ -46,8 +48,8 @@ internal sealed class ScriptPdfPage
             return top + lineHeight;
         }
 
-        var rightToLeft = BidiRuns.IsRightToLeft(text);
-        var shaped = BidiRuns.VisualRuns(text)
+        var rightToLeft = _rightToLeft ?? BidiRuns.IsRightToLeft(text);
+        var shaped = BidiRuns.VisualRuns(text, rightToLeft)
             .Select(run => (Shaped: ShapedText.Shape(run.Text, ScriptFont.For(run.RightToLeft, bold), size, run.RightToLeft), run.RightToLeft))
             .ToList();
 

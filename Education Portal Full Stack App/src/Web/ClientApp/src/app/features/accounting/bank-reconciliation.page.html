@@ -29,6 +29,9 @@
         <input matInput [matDatepicker]="asAtPicker" formControlName="asAt" />
         <mat-datepicker-toggle matIconSuffix [for]="asAtPicker" />
         <mat-datepicker #asAtPicker />
+        @if (checkForm.controls.asAt.hasError('required')) {
+        <mat-error i18n="@@accounting.dateRequired">Choose a date.</mat-error>
+        }
       </mat-form-field>
 
       <div class="reconcile-page__actions">
@@ -39,14 +42,42 @@
     </form>
 
     @if (result(); as r) {
-    <dl class="reconcile-page__figures">
-      <dt i18n="@@reconcile.booked">Booked out of clearing</dt>
-      <dd>{{ r.bookedPayouts | number: '1.2-2' }}</dd>
-      <dt i18n="@@reconcile.recorded">Recorded from statements</dt>
-      <dd>{{ r.recordedPayouts | number: '1.2-2' }}</dd>
-      <dt i18n="@@reconcile.drift">Drift</dt>
-      <dd>{{ r.drift | number: '1.2-2' }}</dd>
-    </dl>
+    <table class="reconcile-page__figures">
+      <thead>
+        <tr>
+          <th scope="col" i18n="@@reconcile.asAt">As at</th>
+          <th scope="col" i18n="@@reconcile.campus">Campus</th>
+          <th scope="col" i18n="@@reconcile.account">Clearing account</th>
+          <th scope="col" i18n="@@reconcile.booked">Booked out of clearing</th>
+          <th scope="col" i18n="@@reconcile.recorded">Recorded from statements</th>
+          <th scope="col" i18n="@@reconcile.drift">Drift</th>
+          <th scope="col" i18n="@@reconcile.status">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>{{ checked()?.asAt | calendarDate }}</td>
+          <td>
+            @if (checked()?.campusName; as name) {
+            {{ name }}
+            } @else {
+            <span i18n="@@reconcile.allCampuses">All campuses</span>
+            }
+          </td>
+          <td>{{ clearingAccount }}</td>
+          <td>{{ r.bookedPayouts | number: '1.2-2' }}</td>
+          <td>{{ r.recordedPayouts | number: '1.2-2' }}</td>
+          <td>{{ r.drift | number: '1.2-2' }}</td>
+          <td [class]="r.reconciled ? 'reconcile-page__ok' : 'reconcile-page__warning'">
+            @if (r.reconciled) {
+            <span i18n="@@reconcile.statusOk">Reconciled</span>
+            } @else {
+            <span i18n="@@reconcile.statusBad">Discrepancy</span>
+            }
+          </td>
+        </tr>
+      </tbody>
+    </table>
     @if (r.reconciled) {
     <p class="reconcile-page__ok" i18n="@@reconcile.reconciled">Reconciled: the drift is zero.</p>
     } @else {
@@ -86,6 +117,9 @@
         <input matInput [matDatepicker]="paidOnPicker" formControlName="paidOn" />
         <mat-datepicker-toggle matIconSuffix [for]="paidOnPicker" />
         <mat-datepicker #paidOnPicker />
+        @if (payoutForm.controls.paidOn.hasError('required')) {
+        <mat-error i18n="@@accounting.dateRequired">Choose a date.</mat-error>
+        }
       </mat-form-field>
 
       <mat-form-field>

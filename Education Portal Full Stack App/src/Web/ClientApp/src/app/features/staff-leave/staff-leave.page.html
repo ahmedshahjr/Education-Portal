@@ -159,6 +159,7 @@
     <thead>
       <tr>
         <th i18n="@@staffLeave.col.staff">Staff member</th>
+        <th i18n="@@staffLeave.col.campus">Campus</th>
         <th i18n="@@staffLeave.col.track">Track</th>
         <th i18n="@@staffLeave.col.type">Type</th>
         <th i18n="@@staffLeave.col.dates">Dates</th>
@@ -176,6 +177,7 @@
       @for (row of applications(); track row.id) {
         <tr>
           <td>{{ row.staffName }}</td>
+          <td>{{ campusName(row.campusId) }}</td>
           <td>{{ trackLabel(row.track) }}</td>
           <td>{{ typeLabel(row.type) }}</td>
           <td>{{ row.startDate | calendarDate }} – {{ row.endDate | calendarDate }}</td>
@@ -217,6 +219,8 @@
       <dd>{{ d.leave.billableDays }}</dd>
       <dt i18n="@@staffLeave.detail.unpaid">Unpaid days</dt>
       <dd>{{ d.leave.unpaidDays }}</dd>
+      <dt i18n="@@staffLeave.detail.remaining">Paid days left this year</dt>
+      <dd>{{ d.remainingDays ?? '—' }}</dd>
       <dt i18n="@@staffLeave.detail.decision">Decision remarks</dt>
       <dd>{{ d.leave.decisionRemarks ?? '' }}</dd>
       <dt i18n="@@staffLeave.detail.decidedBy">Decided by</dt>
@@ -242,7 +246,7 @@
           <mat-error i18n="@@staffLeave.cancel.required">A reason is needed to cancel the leave.</mat-error>
         }
       </mat-form-field>
-      <button mat-flat-button type="button" [disabled]="busy()" (click)="cancel(d.leave)" i18n="@@staffLeave.cancel.submit">Cancel leave</button>
+      <button mat-flat-button class="staff-leave__cancel" type="button" [disabled]="busy()" (click)="cancel(d.leave)" i18n="@@staffLeave.cancel.submit">Cancel leave</button>
     }
     <button mat-button type="button" (click)="closeDetail()" i18n="@@staffLeave.detail.close">Close</button>
   </mat-card>
