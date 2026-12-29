@@ -1,6 +1,6 @@
-using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Security;
+using EducationPortal.Application.Parents.Common;
 using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +13,7 @@ public record GetMyNoticesQuery;
 /// <summary>One school notice. The body is the text the school sent, with its footer.</summary>
 public record MyNoticeDto(Guid Id, string Title, string? Body, DateTimeOffset SentAt);
 
-public class GetMyNoticesQueryHandler(IApplicationDbContext context, IUser user)
+public class GetMyNoticesQueryHandler(IApplicationDbContext context, IIdentityService identityService, IUser user)
 {
     private const string BroadcastSourcePrefix = "broadcast:";
     private const int MaxNotices = 100;
@@ -24,7 +24,8 @@ public class GetMyNoticesQueryHandler(IApplicationDbContext context, IUser user)
     /// </summary>
     public async Task<IReadOnlyList<MyNoticeDto>> Handle(GetMyNoticesQuery request, CancellationToken cancellationToken)
     {
-        var accountId = user.Id ?? throw new ForbiddenAccessException();
+        await ParentPersona.RequireAsync(context, identityService, user, cancellationToken);
+        var accountId = user.Id!;
 
         return await context.OutboxMessages
             .AsNoTracking()

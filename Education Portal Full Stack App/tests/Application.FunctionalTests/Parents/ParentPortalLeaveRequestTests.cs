@@ -17,7 +17,7 @@ namespace EducationPortal.Application.FunctionalTests.Parents;
 /// A linked parent sends a leave request for a child (EDP-65). The request is recorded on the child's campus and starts pending,
 /// a child the parent is not linked to is refused, and the Parent communication module must be on.
 /// </summary>
-public class ParentChildLeaveRequestTests : TestBase
+public class ParentPortalLeaveRequestTests : TestBase
 {
     private static Task<Guid> ApplyAsync(Guid studentId, DateOnly startDate, DateOnly endDate, string reason = "Family wedding") =>
         TestApp.SendAsync<Guid>(new ApplyStudentLeaveCommand { StudentId = studentId, StartDate = startDate, EndDate = endDate, Reason = reason });
