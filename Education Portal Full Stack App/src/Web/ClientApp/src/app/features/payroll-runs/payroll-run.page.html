@@ -1,0 +1,92 @@
+<app-page-header [title]="pageTitle">
+  <a mat-stroked-button routerLink="/payroll-runs" i18n="@@payrollRuns.backToList">Back to payroll runs</a>
+</app-page-header>
+
+@if (loadError(); as message) {
+  <p role="alert">{{ message }}</p>
+}
+
+@if (run(); as run) {
+  <mat-card class="mm-card mm-elevated mm-payroll__detail">
+    <mat-card-content>
+      <div class="mm-payroll__summary">
+        <div>
+          <strong>{{ monthOf(run) | calendarDate: 'monthYear' }}</strong>
+          <span class="mm-payroll__meta"> · {{ campusName(run.campusId) }} · </span>
+          <span class="mm-payroll__status" [class.mm-payroll__status--disbursed]="run.status === disbursed">{{ statusLabel(run.status) }}</span>
+        </div>
+      </div>
+
+      <div class="mm-table-scroll">
+        <table mat-table [dataSource]="run.lines" class="mm-mat-table mm-payroll__table">
+          <ng-container matColumnDef="staff">
+            <th mat-header-cell *matHeaderCellDef i18n="@@payrollRuns.detail.staff">Staff member</th>
+            <td mat-cell *matCellDef="let line">{{ line.staffName }}</td>
+            <td mat-footer-cell *matFooterCellDef scope="row" i18n="@@payrollRuns.detail.total">Total</td>
+          </ng-container>
+          <ng-container matColumnDef="basic">
+            <th mat-header-cell *matHeaderCellDef class="mm-payroll__amount" i18n="@@payrollRuns.detail.basic">Basic pay</th>
+            <td mat-cell *matCellDef="let line" class="mm-payroll__amount">{{ line.basic | number: '1.2-2' }}</td>
+            <td mat-footer-cell *matFooterCellDef class="mm-payroll__amount">{{ run.totalGross | number: '1.2-2' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="allowances">
+            <th mat-header-cell *matHeaderCellDef class="mm-payroll__amount" i18n="@@payrollRuns.detail.allowances">Allowances</th>
+            <td mat-cell *matCellDef="let line" class="mm-payroll__amount">{{ line.allowances | number: '1.2-2' }}</td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+          <ng-container matColumnDef="unpaidLeave">
+            <th mat-header-cell *matHeaderCellDef class="mm-payroll__amount" i18n="@@payrollRuns.detail.unpaidLeave">Unpaid leave</th>
+            <td mat-cell *matCellDef="let line" class="mm-payroll__amount">{{ line.unpaidLeave | number: '1.2-2' }}</td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+          <ng-container matColumnDef="loans">
+            <th mat-header-cell *matHeaderCellDef class="mm-payroll__amount" i18n="@@payrollRuns.detail.loans">Loan deductions</th>
+            <td mat-cell *matCellDef="let line" class="mm-payroll__amount">{{ line.loanDeductions | number: '1.2-2' }}</td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+          <ng-container matColumnDef="statutory">
+            <th mat-header-cell *matHeaderCellDef class="mm-payroll__amount" i18n="@@payrollRuns.detail.statutory">Statutory deductions</th>
+            <td mat-cell *matCellDef="let line" class="mm-payroll__amount">{{ line.statutoryDeductions | number: '1.2-2' }}</td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+          <ng-container matColumnDef="net">
+            <th mat-header-cell *matHeaderCellDef class="mm-payroll__amount" i18n="@@payrollRuns.detail.net">Net pay</th>
+            <td mat-cell *matCellDef="let line" class="mm-payroll__amount">{{ line.netPay | number: '1.2-2' }}</td>
+            <td mat-footer-cell *matFooterCellDef class="mm-payroll__amount">{{ run.totalNet | number: '1.2-2' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="payslip">
+            <th mat-header-cell *matHeaderCellDef i18n="@@payrollRuns.detail.payslip">Payslip</th>
+            <td mat-cell *matCellDef="let line">
+                @if (canViewPayslips(run)) {
+                  <button mat-stroked-button type="button" [disabled]="busy()" (click)="downloadPayslip(run, line)" i18n="@@payrollRuns.detail.payslip">Payslip</button>
+                }
+              </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="['staff', 'basic', 'allowances', 'unpaidLeave', 'loans', 'statutory', 'net', 'payslip']"></tr>
+          <tr mat-row *matRowDef="let line; columns: ['staff', 'basic', 'allowances', 'unpaidLeave', 'loans', 'statutory', 'net', 'payslip']"></tr>
+          <tr mat-footer-row *matFooterRowDef="['staff', 'basic', 'allowances', 'unpaidLeave', 'loans', 'statutory', 'net', 'payslip']"></tr>
+        </table>
+      </div>
+      <p class="mm-payroll__meta" i18n="@@payrollRuns.totalDeductions">Total deductions: {{ run.totalDeductions | number: '1.2-2' }}</p>
+
+      <div class="mm-payroll__posting">
+        <span i18n="@@payrollRuns.posting.label">Ledger posting</span>
+        @if (run.glVoucherId) {
+          <a mat-stroked-button routerLink="/journal-vouchers" [queryParams]="{ voucher: run.glVoucherId }" i18n="@@payrollRuns.posting.voucher">GL posting voucher</a>
+        } @else {
+          <span class="mm-payroll__hint" i18n="@@payrollRuns.posting.notPosted">Not posted yet</span>
+        }
+      </div>
+
+      <div class="mm-payroll__actions">
+        <app-payroll-run-actions [run]="run" (changed)="load(run.id)" />
+        @if (run.status === draft && !run.canApprove) {
+          <span class="mm-payroll__hint" i18n="@@payrollRuns.preparerHint">You prepared this run, so a second person must approve it.</span>
+        }
+      </div>
+    </mat-card-content>
+  </mat-card>
+} @else if (!loadError()) {
+  <app-loading-state />
+}

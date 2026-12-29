@@ -118,6 +118,13 @@ describe('PayrollRunsPage (integration)', () => {
     await settle(fixture);
   });
 
+  it('links each run to its own page', async () => {
+    const { element } = await render(['View']);
+
+    const link = Array.from(element.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'View');
+    expect(link?.getAttribute('href')).toBe(`/payroll-runs/${RUN}`);
+  });
+
   it('offers approval of a run prepared by someone else when the user has the Approve right', async () => {
     const { element } = await render(['View', 'Approve']);
 
@@ -165,48 +172,6 @@ describe('PayrollRunsPage (integration)', () => {
     request.flush(new Blob(['zip'], { type: 'application/zip' }));
   });
 
-  it('shows the payroll lines of an opened run and a payslip button for each person once it is approved', async () => {
-    const approved = run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' });
-    const { fixture, element, http } = await render(['View'], [approved]);
-
-    buttonWithText(element, 'View')!.click();
-    http.expectOne(`/api/PayrollRuns/${RUN}`).flush(
-      json({
-        ...approved,
-        lines: [{ staffId: 'person-1', staffName: 'Hina Staff', basic: 1000, loanDeductions: 100, netPay: 900 }],
-      }),
-    );
-    await settle(fixture);
-
-    expect(element.textContent).toContain('Hina Staff');
-    expect(element.textContent).toContain('900.00');
-    expect(buttonWithText(element, 'Payslip')).toBeDefined();
-  });
-
-  it('shows the allowances, unpaid leave and loan deductions of each line, and the total deductions of the run', async () => {
-    const draft = run({ totalDeductions: 171.43, totalNet: 1328.57 });
-    const { fixture, element, http } = await render(['View'], [draft]);
-
-    buttonWithText(element, 'View')!.click();
-    http.expectOne(`/api/PayrollRuns/${RUN}`).flush(
-      json({
-        ...draft,
-        lines: [
-          { staffId: 'person-1', staffName: 'Hina Staff', basic: 1000, allowances: 0, unpaidLeave: 71.43, loanDeductions: 100, statutoryDeductions: 50, netPay: 778.57 },
-        ],
-      }),
-    );
-    await settle(fixture);
-
-    expect(element.textContent).toContain('Allowances');
-    expect(element.textContent).toContain('Unpaid leave');
-    expect(element.textContent).toContain('71.43');
-    expect(element.textContent).toContain('Statutory deductions');
-    expect(element.textContent).toContain('50.00');
-    expect(element.textContent).toContain('778.57');
-    expect(element.textContent).toContain('Total deductions: 171.43');
-  });
-
   it('offers Mark as disbursed for an approved run only, with the Export right', async () => {
     const approved = await render(['View', 'Export'], [run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' })]);
     expect(buttonWithText(approved.element, 'Mark as disbursed')).toBeDefined();
@@ -251,31 +216,6 @@ describe('PayrollRunsPage (integration)', () => {
     const { element } = await render(['View', 'Create']);
 
     expect(element.querySelector('form.mm-payroll__form')).not.toBeNull();
-  });
-
-  it('links an opened run to its GL posting voucher once the ledger has posted it', async () => {
-    const approved = run({ status: 'Approved', canApprove: false, approvedAt: '2027-02-20T09:00:00Z' });
-    const { fixture, element, http } = await render(['View'], [approved]);
-
-    buttonWithText(element, 'View')!.click();
-    http.expectOne(`/api/PayrollRuns/${RUN}`).flush(json({ ...approved, postingStatus: 'Posted', glVoucherId: 'voucher-1', lines: [] }));
-    await settle(fixture);
-
-    const link = Array.from(element.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'GL posting voucher');
-    expect(link).toBeDefined();
-    expect(link!.getAttribute('href')).toBe('/journal-vouchers?voucher=voucher-1');
-    expect(element.textContent).not.toContain('Not posted yet');
-  });
-
-  it('says that a run is not posted yet when it has no GL voucher', async () => {
-    const { fixture, element, http } = await render(['View']);
-
-    buttonWithText(element, 'View')!.click();
-    http.expectOne(`/api/PayrollRuns/${RUN}`).flush(json({ ...run(), postingStatus: null, glVoucherId: null, lines: [] }));
-    await settle(fixture);
-
-    expect(element.textContent).toContain('Not posted yet');
-    expect(Array.from(element.querySelectorAll('a')).some((a) => a.textContent?.trim() === 'GL posting voucher')).toBe(false);
   });
 
   it('does not show the month as missing after a run is prepared', async () => {
