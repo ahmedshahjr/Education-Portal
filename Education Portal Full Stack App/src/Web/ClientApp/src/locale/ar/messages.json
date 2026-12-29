@@ -4354,6 +4354,9 @@
     "staff.onboardedPartly": "تمت إضافة الموظف، لكن لم يُحفظ رقم الموظف أو الحساب المصرفي أو الراتب: {$reason}",
     "staff.biometricPinLabel": "رمز البصمة",
     "staff.certificationsLabel": "الشهادات",
-    "staff.homeroom": "شعب الفصل المشرف عليها"
+    "staff.homeroom": "شعب الفصل المشرف عليها",
+    "staff.photoRejected": "اختر صورة PNG أو JPEG أو WebP لا يتجاوز حجمها 2 ميغابايت.",
+    "staff.photoUpload": "رفع صورة",
+    "staff.photoRemove": "إزالة الصورة"
   }
 }

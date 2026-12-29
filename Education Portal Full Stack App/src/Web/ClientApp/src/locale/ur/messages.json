@@ -4354,6 +4354,9 @@
     "staff.onboardedPartly": "عملے کا رکن شامل ہو گیا، لیکن اسٹاف آئی ڈی، بینک اکاؤنٹ یا تنخواہ محفوظ نہیں ہوئی: {$reason}",
     "staff.biometricPinLabel": "بایومیٹرک پن",
     "staff.certificationsLabel": "سرٹیفیکیشنز",
-    "staff.homeroom": "ہوم روم سیکشنز"
+    "staff.homeroom": "ہوم روم سیکشنز",
+    "staff.photoRejected": "زیادہ سے زیادہ 2 MB کی PNG، JPEG یا WebP تصویر منتخب کریں۔",
+    "staff.photoUpload": "تصویر اپ لوڈ کریں",
+    "staff.photoRemove": "تصویر ہٹائیں"
   }
 }
