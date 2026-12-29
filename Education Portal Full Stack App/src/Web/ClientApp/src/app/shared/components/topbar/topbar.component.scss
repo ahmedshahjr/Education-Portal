@@ -83,6 +83,31 @@
   margin-inline-end: 8px;
 }
 
+// Narrow screens: the campus switcher takes its own row, so the actions never overflow the bar.
+@media (max-width: 768px) {
+  .mm-topbar {
+    height: auto !important;
+    align-items: flex-start;
+    padding-block: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mm-topbar__right {
+    flex: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+
+  .mm-topbar__campus {
+    order: 1;
+    width: 100%;
+    margin-inline-end: 0;
+    margin-block-end: 8px;
+  }
+}
+
 .mm-shortcuts {
   width: min(360px, 90vw);
   padding: 8px;

@@ -58,7 +58,8 @@ public class GetJournalVouchersQueryHandler
                 r.Number,
                 r.Type,
                 r.EntryDate,
-                campusIds[r.CampusId],
+                // A deleted campus keeps its vouchers in the books; it has no campus to name.
+                campusIds.GetValueOrDefault(r.CampusId),
                 r.Narration,
                 r.Amount,
                 r.Source,

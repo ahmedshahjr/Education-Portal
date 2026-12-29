@@ -2031,6 +2031,20 @@
       <FileName>Common\PayrollDeductionsExceedBasicException.cs</FileName>
     </TypeIdentifier>
   </Class>
+  <Enum Name="EducationPortal.Domain.Enums.StaffComplianceStatus" Collapsed="true">
+    <Position X="0.5" Y="209.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\StaffComplianceStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
+  <Enum Name="EducationPortal.Domain.Enums.StaffEmploymentStatus" Collapsed="true">
+    <Position X="2.75" Y="209.25" Width="1.75" />
+    <TypeIdentifier>
+      <HashCode>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</HashCode>
+      <FileName>Enums\StaffEmploymentStatus.cs</FileName>
+    </TypeIdentifier>
+  </Enum>
   <Class Name="EducationPortal.Domain.Entities.MarkSheetEvent" Collapsed="true">
     <Position X="0.5" Y="209.25" Width="1.75" />
     <TypeIdentifier>

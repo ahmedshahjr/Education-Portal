@@ -1,6 +1,7 @@
 using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
 using EducationPortal.Application.Accounting.Commands.PostFeePostings;
 using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.Fees.Commands.BillFees;
 using EducationPortal.Application.Fees.Commands.CreateFeeHead;
 using EducationPortal.Application.Fees.Commands.CreateFeeSchedule;
@@ -67,6 +68,48 @@ public class FeePostingTests : TestBase
         postings.Single().Attempts.ShouldBe(1);
         postings.Single().LastError.ShouldNotBeNullOrWhiteSpace();
         postings.Single().JournalEntryId.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task ShouldKeepThePostingsOfALockedCampusQueued()
+    {
+        var (school, campus) = await FeePostingFixtures.SetUpSchoolAsync("Post Locked", "post-locked.localhost");
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await FeePostingFixtures.AdmitAsync("Ali", "Khan", "+15555550504", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+        await TestApp.SendAsync(new SetPeriodCutoffCommand
+        {
+            CampusId = campus,
+            Section = DataLockSection.AccountingVouchers,
+            CutoffDate = DateOnly.FromDateTime(FeePostingFixtures.Now.UtcDateTime),
+        });
+
+        var locked = await TestApp.SendAsync<PostFeePostingsResult>(new PostFeePostingsCommand { Now = FeePostingFixtures.Now });
+        var nextDay = await TestApp.SendAsync<PostFeePostingsResult>(new PostFeePostingsCommand { Now = FeePostingFixtures.Now.AddDays(1) });
+
+        locked.ShouldBe(new PostFeePostingsResult(0, 0));
+        nextDay.ShouldBe(new PostFeePostingsResult(1, 0));
+        (await ReadFeeEntriesAsync(school.Id)).Count.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task ShouldRefuseASecondWriterOfAPostingAlreadyPosted()
+    {
+        var (school, campus) = await FeePostingFixtures.SetUpSchoolAsync("Post Race", "post-race.localhost");
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        await FeePostingFixtures.AdmitAsync("Ali", "Khan", "+15555550507", "Class 1", campus);
+        await TestApp.SendAsync<BillFeesResult>(new BillFeesCommand { CampusId = campus, AcademicYear = "2026-27", BillingPeriod = "2026-04" });
+
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var stale = await context.FeePostings.SingleAsync(p => p.SchoolId == school.Id);
+
+        await TestApp.SendAsync<PostFeePostingsResult>(new PostFeePostingsCommand { Now = FeePostingFixtures.Now });
+        stale.MarkPosted(null);
+
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync());
+        (await FeePostingFixtures.ReadPostingsAsync(school.Id)).Single().JournalEntryId.ShouldNotBeNull();
     }
 
     private static async Task<List<JournalEntry>> ReadFeeEntriesAsync(int schoolId)

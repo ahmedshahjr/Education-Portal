@@ -3490,6 +3490,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<int>("TenantId")
@@ -3649,6 +3650,7 @@ namespace EducationPortal.Infrastructure.Data.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<int>("TenantId")
@@ -7415,6 +7417,9 @@ namespace EducationPortal.Infrastructure.Data.Migrations
 
                     b.Property<int>("SchoolId")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("ShowFeeOnPublicPage")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Tagline")
                         .IsRequired()

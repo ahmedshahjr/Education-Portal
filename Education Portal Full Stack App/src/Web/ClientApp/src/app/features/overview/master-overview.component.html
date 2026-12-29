@@ -74,7 +74,11 @@
   </section>
 
   @if (schools(); as list) {
-    <app-overview-charts [schools]="list" />
+    @defer (on viewport) {
+      <app-overview-charts [schools]="list" />
+    } @placeholder {
+      <p i18n="@@overview.chart.loading">Loading the charts…</p>
+    }
   }
 
   <mat-card class="mm-card mm-elevated">

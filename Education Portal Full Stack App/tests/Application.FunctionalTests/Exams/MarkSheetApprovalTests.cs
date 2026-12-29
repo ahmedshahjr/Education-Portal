@@ -775,6 +775,41 @@ public class MarkSheetApprovalTests : TestBase
     }
 
     [Test]
+    public async Task ShouldNarrowTheBatchExportsToOneClassAndSection()
+    {
+        var setUp = await SetUpAsync("Exam Batch Section", "exam-batch-section.localhost");
+        var termId = await CreateTermAsync(setUp);
+        var paperId = await CreatePaperAsync(setUp, termId, 100m, 40m, 20m);
+        var assessmentId = (await DetailAsync(paperId)).AssessmentId;
+        await RecordAsync(assessmentId, setUp.Ali, 80m);
+        await TestApp.SendAsync(new SubmitMarkSheetCommand { ExamPaperId = paperId });
+        AsPrincipal(setUp);
+        await TestApp.SendAsync(new ApproveMarkSheetCommand { ExamPaperId = paperId });
+        await TestApp.SendAsync(new PublishExamTermCommand { ExamTermId = termId });
+        var level = (await TestApp.SendAsync<IReadOnlyList<ExamResultRowDto>>(new GetExamResultsQuery { ExamTermId = termId }))[0].ClassLevel;
+        var otherLevel = Enum.GetValues<ClassLevel>().First(l => l != level);
+
+        (await BroadsheetRowsAsync(termId, level, null)).ShouldBe(3);
+        (await BroadsheetRowsAsync(termId, level, "Nobody")).ShouldBe(0);
+        (await BroadsheetRowsAsync(termId, otherLevel, null)).ShouldBe(0);
+
+        var (content, _) = await TestApp.SendAsync<(byte[] Content, string FileName)>(
+            new GetExamTermReportCardsQuery { ExamTermId = termId, ClassLevel = otherLevel });
+        using var archive = new ZipArchive(new MemoryStream(content), ZipArchiveMode.Read);
+        archive.Entries.ShouldBeEmpty();
+
+        await Should.ThrowAsync<ValidationException>(() => BroadsheetRowsAsync(termId, level, new string('x', Section.NameMaxLength + 1)));
+        await Should.ThrowAsync<ValidationException>(() => BroadsheetRowsAsync(termId, (ClassLevel)999, null));
+    }
+
+    private static async Task<int> BroadsheetRowsAsync(Guid termId, ClassLevel level, string? section)
+    {
+        var (content, _) = await TestApp.SendAsync<(byte[] Content, string FileName)>(
+            new GetExamTermBroadsheetQuery { ExamTermId = termId, ClassLevel = level, SectionName = section });
+        return Encoding.UTF8.GetString(content).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Length - 1;
+    }
+
+    [Test]
     public async Task ShouldStopAFormulaInAStudentsNameFromRunningInTheBroadsheet()
     {
         var setUp = await SetUpAsync("Exam Csv Formula", "exam-csv-formula.localhost");

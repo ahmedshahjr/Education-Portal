@@ -6,6 +6,7 @@ using EducationPortal.Application.Accounting.Common;
 using EducationPortal.Application.Accounting.Queries.GetJournalVoucher;
 using EducationPortal.Application.Accounting.Queries.GetJournalVouchers;
 using EducationPortal.Application.Accounting.Queries.GetLedgerAccounts;
+using EducationPortal.Application.Campuses.Commands.DeleteCampus;
 using EducationPortal.Application.Modules.Commands.UpdateModule;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
@@ -356,6 +357,34 @@ public class JournalVoucherTests : TestBase
         }
 
         numbers.Distinct().Count().ShouldBe(2);
+    }
+
+    [Test]
+    public async Task ShouldStillListAndShowTheVouchersOfADeletedCampus()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var school = await TestApp.AddSchoolAsync("Journal Closed Campus", "journal-closed.localhost");
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Accounting]);
+        TestApp.UseTenant(school.Id);
+        await TestApp.SendAsync<int>(new EnsureDefaultChartOfAccountsCommand());
+        var added = Campus.Create(school.Id, "North", "0002");
+        await TestApp.AddAsync(added);
+        var accounts = await AccountsByCodeAsync();
+        var voucher = await TestApp.SendAsync<Guid>(new PostJournalVoucherCommand
+        {
+            CampusId = added.PublicId,
+            Type = VoucherType.Journal,
+            EntryDate = VoucherDate,
+            Narration = "Closing bill",
+            Lines = [Line(accounts["5101"], debit: 100), Line(accounts["1101"], credit: 100)],
+        });
+        await TestApp.SendAsync(new DeleteCampusCommand { CampusId = added.PublicId });
+
+        var list = await TestApp.SendAsync<IReadOnlyList<JournalVoucherDto>>(new GetJournalVouchersQuery());
+        var detail = await TestApp.SendAsync<JournalVoucherDetailDto>(new GetJournalVoucherQuery { VoucherId = voucher });
+
+        list.Single().CampusId.ShouldBe(Guid.Empty);
+        detail.Voucher.CampusId.ShouldBe(Guid.Empty);
     }
 
     private static JournalLineInput Line(Guid account, decimal debit = 0, decimal credit = 0) => new(account, debit, credit);

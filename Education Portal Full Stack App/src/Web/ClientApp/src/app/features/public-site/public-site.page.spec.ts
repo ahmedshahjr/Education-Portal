@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
+import { BrandingService } from '../../core/branding/branding.service';
 import { PublicSitePage } from './public-site.page';
 import { PublicSiteStore } from './public-site.store';
 
@@ -14,7 +15,7 @@ const SITE = {
   genderPolicy: 'CoEducation',
   visitingHours: 'Monday to Friday',
   virtualTourUrl: null,
-  campuses: [{ id: '0190a000-0000-7000-8000-000000000001', name: 'Main campus', address: '12 Main Road', website: null }],
+  campuses: [{ id: '0190a000-0000-7000-8000-000000000001', name: 'Main campus', address: '12 Main Road', website: null, phones: ['+92 21 1234567'] }],
   curricula: ['Cambridge'],
   facilities: [{ kind: 'Transport', description: 'Buses cover 12 routes' }],
   classOfferings: [],
@@ -40,6 +41,28 @@ describe('PublicSitePage', () => {
     expect(element.textContent).toContain('Main campus');
     expect(element.textContent).toContain('Buses cover 12 routes');
     expect(element.querySelector('#apply')).not.toBeNull();
+  });
+
+  it('shows each campus phone number as a call link', () => {
+    const { element } = setup(SITE);
+
+    expect(element.querySelector('a[href="tel:+92 21 1234567"]')?.textContent).toContain('+92 21 1234567');
+  });
+
+  it("shows the school's logo once one is uploaded", () => {
+    const { fixture, element } = setup(SITE);
+    expect(element.querySelector('.mm-public-logo')).toBeNull();
+
+    const branding = TestBed.inject(BrandingService);
+    branding.load().subscribe();
+    TestBed.inject(HttpTestingController)
+      .expectOne((r) => r.url.startsWith('/api/Branding'))
+      .flush(new Blob([JSON.stringify({ schoolName: 'Greenfield School', isMaster: false, logoVersion: 'v1' })], { type: 'application/json' }));
+
+    return vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.mm-public-logo')?.getAttribute('src')).toContain('v=v1');
+    });
   });
 
   it('shows the gallery photos, each with its caption as the text alternative', () => {

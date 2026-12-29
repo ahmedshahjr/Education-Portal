@@ -46,6 +46,7 @@ import {
   concessionStatusLabel,
 } from './fee-concessions.logic';
 import { sendFeeChange } from './fee-change';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /**
  * Fee concessions of a campus (EDP-40): the concessions proposed for its students, and a form that proposes one. A proposed
@@ -209,7 +210,7 @@ export class FeeConcessionsPage {
   protected readonly maxPercent = CONCESSION_MAX_PERCENT;
 
   constructor() {
-    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id), requestedCampusId());
     this.feeHeadsClient.getFeeHeads().subscribe({
       next: (list) => this.feeHeads.set(list),
       error: () => this.feeHeads.set([]),

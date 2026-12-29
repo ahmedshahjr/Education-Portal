@@ -49,9 +49,14 @@ export class VisibleNavigationService {
 function destinationsOf(items: readonly AppNavItem[], context: string): NavDestination[] {
   return items.flatMap((item) => {
     const own: NavDestination[] = item.route ? [toDestination(item, context)] : [];
-    const children = item.children ? destinationsOf(item.children, `${context} · ${item.label}`) : [];
+    const children = item.children ? destinationsOf(item.children, contextWithin(context, item.label)) : [];
     return [...own, ...children];
   });
+}
+
+/** A group named like the area it sits in adds nothing, so it is not written twice. */
+function contextWithin(context: string, group: string): string {
+  return context === group ? context : `${context} · ${group}`;
 }
 
 function toDestination(item: NavItem, context: string): NavDestination {

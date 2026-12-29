@@ -7,7 +7,7 @@ namespace EducationPortal.Application.StudentDirectory.Common;
 /// <summary>Writes the student directory as CSV. Cells that a spreadsheet would read as a formula are prefixed so they stay text (CSV injection).</summary>
 public static class StudentDirectoryCsv
 {
-    private const string Header = "Student id,First name,Middle name,Last name,Class applied,Admission date,Guardian phone";
+    private const string Header = "Student id,Admission number,First name,Middle name,Last name,Campus,Academic year,Roll number,Class applied,Admission date,Gender,Status,Guardian phone";
 
     public static string Build(IReadOnlyList<StudentDirectoryItemDto> rows)
     {
@@ -18,11 +18,17 @@ public static class StudentDirectoryCsv
             var cells = new[]
             {
                 row.Id.ToString("D", CultureInfo.InvariantCulture),
+                row.AdmissionNumber,
                 row.FirstName,
                 row.MiddleName,
                 row.LastName,
+                row.CampusName,
+                row.AcademicYear,
+                row.RollNumber,
                 row.ClassApplied,
                 row.AdmissionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                row.Gender.ToString(),
+                row.Status.ToString(),
                 row.GuardianPhone,
             };
             builder.Append(string.Join(',', cells.Select(Cell))).Append("\r\n");

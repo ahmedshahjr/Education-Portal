@@ -42,9 +42,13 @@ public class PostFeeReceiptPostingsCommandHandler
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.Limit);
 
+        var entryDate = DateOnly.FromDateTime(request.Now.UtcDateTime);
+        // A campus whose voucher period is closed keeps its postings queued until it opens again.
+        var closed = await VoucherPeriodLocks.ClosedCampusIdsAsync(_context, entryDate, request.Now, cancellationToken);
+
         var due = await _context.FeeReceiptPostings
             .Include(p => p.Receipt)
-            .Where(p => p.Status != FeePostingStatus.Posted)
+            .Where(p => p.Status != FeePostingStatus.Posted && !closed.Contains(p.CampusId))
             .Where(p => request.PostingIds == null
                 ? p.Attempts < PostingRetryPolicy.MaxAutomaticAttempts
                 : request.PostingIds.Contains(p.Id))
@@ -63,7 +67,6 @@ public class PostFeeReceiptPostingsCommandHandler
             .ToListAsync(cancellationToken);
         var byKey = accounts.ToDictionary(a => (a.SchoolId, a.Code), a => a.Id);
 
-        var entryDate = DateOnly.FromDateTime(request.Now.UtcDateTime);
         var posted = 0;
         var failed = 0;
 

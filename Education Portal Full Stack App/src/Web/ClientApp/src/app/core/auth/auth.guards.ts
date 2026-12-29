@@ -1,7 +1,8 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { BrandingService } from '../branding/branding.service';
 import { ModulesService } from '../modules/modules.service';
+import { isRouteForAudience } from '../layout/route-audience';
 import { RightsService } from '../rights/rights.service';
 import { AuthService } from './auth.service';
 import type { AccessRight, ModuleCode } from '../../web-api-client';
@@ -23,6 +24,21 @@ export const signedInGuard: CanActivateFn = (_route, state) => {
   return inject(AuthService).isAuthenticated()
     ? true
     : inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+};
+
+/**
+ * Keeps each user to the screens meant for them: the master portal never opens a school screen, and a parent or student
+ * never opens a staff screen, even by typing the address (EDP-7). Module and right are checked by the route's own guards.
+ */
+export const audienceGuard: CanActivateChildFn = (route) => {
+  const rights = inject(RightsService);
+  const audience = {
+    isAdministrator: inject(AuthService).isAdministrator(),
+    isMaster: inject(BrandingService).isMaster(),
+    isParent: rights.isParent(),
+    isStudent: rights.isStudent(),
+  };
+  return isRouteForAudience(route.routeConfig?.path ?? '', audience) ? true : inject(Router).createUrlTree(['/access-denied']);
 };
 
 /** School administrators only. The server checks the role again on every request. */

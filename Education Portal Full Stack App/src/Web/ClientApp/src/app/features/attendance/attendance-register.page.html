@@ -151,7 +151,7 @@
   <mat-card-content>
     <h2 class="mm-ac__heading" i18n="@@attendance.correctionsHeading">Correction log</h2>
     <div class="mm-ac__filters">
-      <app-campus-filter [campuses]="campusOptions()" (selected)="setCorrectionCampus($event)" />
+      <app-campus-filter [campuses]="campusOptions()" [value]="correctionCampusId()" (selected)="setCorrectionCampus($event)" />
       <mat-form-field appearance="outline">
         <mat-label i18n="@@attendance.colSection">Section</mat-label>
         <mat-select [value]="correctionSectionId()" (selectionChange)="setCorrectionSection($event.value)">
@@ -245,7 +245,7 @@
       </mat-form-field>
     </div>
     <app-data-table
-      [data]="history() ?? []"
+      [data]="historyRows()"
       [columns]="historyColumns"
       [loading]="history() === null"
       searchPlaceholder="Search registers..."
@@ -262,7 +262,7 @@
   <mat-card-content>
     <h2 class="mm-ac__heading" i18n="@@attendance.notYetMarkedHeading">Not yet marked</h2>
     <app-data-table
-      [data]="unmarked() ?? []"
+      [data]="unmarkedRows()"
       [columns]="unmarkedColumns"
       [loading]="unmarked() === null"
       emptyTitle="Every section is marked"

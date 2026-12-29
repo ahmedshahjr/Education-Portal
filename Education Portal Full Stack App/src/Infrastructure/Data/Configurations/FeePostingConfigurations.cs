@@ -15,6 +15,8 @@ public class FeePostingConfiguration : IEntityTypeConfiguration<FeePosting>
 
         builder.Property(p => p.Amount).HasPrecision(18, 4);
         builder.Property(p => p.LastError).HasMaxLength(FeePosting.ErrorMaxLength);
+        // Two runs posting the same row at once (the job and a retry by hand): the second save changes nothing and rolls back.
+        builder.Property(p => p.Status).IsConcurrencyToken();
 
         // One posting per invoice: billing or the ledger job running twice never posts a fee twice (EDP-46).
         builder.HasIndex(p => new { p.SchoolId, p.FeeInvoiceId }).IsUnique();

@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../../web-api-client';
 import { ProfilePanelComponent } from './profile-panel.component';
 
 const blob = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
-const emptyProfile = { tagline: '', about: '', genderPolicy: 'CoEducation', isPublished: false };
+const emptyProfile = { tagline: '', about: '', genderPolicy: 'CoEducation', isPublished: false, showFeeOnPublicPage: true };
 
 async function render(profile: unknown = emptyProfile) {
   TestBed.configureTestingModule({
@@ -59,6 +59,20 @@ describe('ProfilePanelComponent', () => {
     const request = http.expectOne((r) => r.url.startsWith('/api/SchoolProfile') && r.method === 'PUT');
 
     expect(JSON.parse(request.request.body as string)).toMatchObject({ tagline: 'Learning together', about: 'A school for everyone.' });
+    request.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('sends the fee switch as the school set it', async () => {
+    const { fixture, http, element } = await render({ ...emptyProfile, tagline: 'Hello', about: 'About', showFeeOnPublicPage: false });
+    const checkbox = element.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    expect(checkbox.checked).toBe(false);
+
+    checkbox.click();
+    fixture.detectChanges();
+    element.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    const request = http.expectOne((r) => r.url.startsWith('/api/SchoolProfile') && r.method === 'PUT');
+
+    expect(JSON.parse(request.request.body as string)).toMatchObject({ showFeeOnPublicPage: true });
     request.flush(null, { status: 204, statusText: 'No Content' });
   });
 

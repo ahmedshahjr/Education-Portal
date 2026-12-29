@@ -17,13 +17,59 @@
         </mat-select>
       </mat-form-field>
 
+      <mat-form-field>
+        <mat-label i18n="@@staff.filterCampus">Campus</mat-label>
+        <mat-select [value]="filters().campusId" (valueChange)="filterBy({ campusId: $event })">
+          <mat-option [value]="null" i18n="@@staff.allCampuses">All campuses</mat-option>
+          @for (option of campuses(); track option[0]) {
+            <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@staff.filterDepartment">Department</mat-label>
+        <mat-select [value]="filters().department" (valueChange)="filterBy({ department: $event })">
+          <mat-option [value]="null" i18n="@@staff.allDepartments">All departments</mat-option>
+          @for (option of departments; track option) {
+            <mat-option [value]="option">{{ departmentLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@staff.filterContract">Contract type</mat-label>
+        <mat-select [value]="filters().contract" (valueChange)="filterBy({ contract: $event })">
+          <mat-option [value]="null" i18n="@@staff.allContracts">All contract types</mat-option>
+          @for (option of contracts; track option) {
+            <mat-option [value]="option">{{ contractLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@staff.filterStatus">Status</mat-label>
+        <mat-select [value]="filters().status" (valueChange)="filterBy({ status: $event })">
+          <mat-option [value]="null" i18n="@@staff.allStatuses">All statuses</mat-option>
+          @for (option of statuses; track option) {
+            <mat-option [value]="option">{{ statusLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label i18n="@@staff.filterCompliance">Compliance</mat-label>
+        <mat-select [value]="filters().compliance" (valueChange)="filterBy({ compliance: $event })">
+          <mat-option [value]="null" i18n="@@staff.allCompliance">All compliance</mat-option>
+          @for (option of compliances; track option) {
+            <mat-option [value]="option">{{ complianceLabel(option) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
       <button mat-flat-button type="button" (click)="onboard()" i18n="@@staff.onboardAction">Onboard staff</button>
     </div>
 
     <app-data-table
       [data]="rows()"
-      [columns]="columns"
-      searchPlaceholder="Search by code or name..."
+      [columns]="columns()"
+      searchPlaceholder="Search by code, name or phone..."
       i18n-searchPlaceholder="@@staff.search"
       emptyTitle="No staff yet"
       i18n-emptyTitle="@@staff.empty"
@@ -33,3 +79,29 @@
     />
   </mat-card-content>
 </mat-card>
+
+<ng-template #nameCell let-row>
+  <span class="mm-staff__person">
+    <span class="mm-staff__avatar" aria-hidden="true">{{ row.initials }}</span>
+    <span>{{ row.name }}</span>
+  </span>
+</ng-template>
+
+<ng-template #trackCell let-row>
+  <app-status-badge [tone]="row.isTeaching ? 'primary' : 'warning'">{{ row.track }}</app-status-badge>
+</ng-template>
+
+<ng-template #complianceCell let-row>
+  <app-status-badge [tone]="row.complianceTone">{{ row.compliance }}</app-status-badge>
+</ng-template>
+
+<ng-template #statusCell let-row>
+  <app-status-badge [tone]="row.statusTone">{{ row.status }}</app-status-badge>
+</ng-template>
+
+<ng-template #actionsCell let-row>
+  <button mat-button type="button" (click)="view($event, row)" i18n="@@staff.actionView">View 360°</button>
+  @if (canStartExit() && !row.exited) {
+    <button mat-button type="button" (click)="startExit($event, row)" i18n="@@staff.actionExit">Initiate exit</button>
+  }
+</ng-template>

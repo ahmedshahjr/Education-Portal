@@ -1234,6 +1234,9 @@
   <data name="LeaveNoCampus" xml:space="preserve">
     <value>آپ کسی کیمپس پر تعینات نہیں، اس لیے رخصت کی درخواست نہیں دے سکتے۔</value>
   </data>
+  <data name="LeaveSelfDecision" xml:space="preserve">
+    <value>آپ اپنی چھٹی خود منظور یا مسترد نہیں کر سکتے۔</value>
+  </data>
   <data name="LeaveDecisionNotPending" xml:space="preserve">
     <value>صرف زیرِ التوا رخصت کی درخواست منظور یا مسترد کی جا سکتی ہے۔</value>
   </data>
@@ -1272,5 +1275,11 @@
   </data>
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>چھٹی کا وقت آمد کے وقت سے پہلے نہیں ہو سکتا۔</value>
+  </data>
+  <data name="StudentAlreadyInYear" xml:space="preserve">
+    <value>یہ طالب علم اس تعلیمی سال میں پہلے ہی ایک کلاس میں ہے۔ اس کے بجائے اسے منتقل کریں۔</value>
+  </data>
+  <data name="TransferSameYearOnly" xml:space="preserve">
+    <value>اسی تعلیمی سال کی کلاس منتخب کریں۔</value>
   </data>
 </root>
