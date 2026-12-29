@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -45,6 +46,9 @@ export interface BroadsheetRow {
 })
 export class ExamReportsPage implements OnInit {
   private readonly termsClient = inject(ExamTermsClient);
+  private readonly route = inject(ActivatedRoute);
+  /** The one report card asked for by the results list's Preview action; empty shows every student. */
+  protected readonly previewStudentId = signal('');
   protected readonly branding = inject(BrandingService);
   protected readonly rights = inject(RightsService);
 
@@ -101,6 +105,7 @@ export class ExamReportsPage implements OnInit {
   /** The students shown: the results narrowed by the class and section, and by the pass or fail choice. */
   protected readonly shownRows = computed<readonly ExamResultRowDto[]>(() =>
     filterByResult(filterByClassSection(this.results() ?? [], this.classSection()), this.resultFilter())
+      .filter((row) => this.previewStudentId() === '' || row.studentId === this.previewStudentId())
   );
 
   /** The subjects in the order they first appear, so the broadsheet columns follow the results. */
@@ -134,13 +139,27 @@ export class ExamReportsPage implements OnInit {
       next: (terms) => {
         this.terms.set(publishedTerms(terms));
         this.campuses.set(uniqueCampuses(this.terms()));
+        this.openPreview();
       },
       error: (error: unknown) => this.loadError.set(problemMessages(error)[0]),
     });
   }
 
+  /** Shows the report card named by the address: `?term=…&student=…`. */
+  private openPreview(): void {
+    const query = this.route.snapshot.queryParamMap;
+    const termId = query.get('term');
+    if (termId === null || !this.terms().some((term) => term.id === termId)) {
+      return;
+    }
+    this.previewStudentId.set(query.get('student') ?? '');
+    this.form.patchValue({ termId });
+    this.show();
+  }
+
   /** Narrows the terms to one campus; the server checks the user may see it. An empty choice lists every campus. */
   protected onCampusChange(): void {
+    this.previewStudentId.set('');
     const campusId = this.form.getRawValue().campusId;
     this.form.patchValue({ termId: '' });
     this.results.set(null);
@@ -152,6 +171,7 @@ export class ExamReportsPage implements OnInit {
 
   /** Narrows the term list to one academic year; a term of another year is no longer chosen. */
   protected onYearChange(year: string): void {
+    this.previewStudentId.set('');
     this.academicYear.set(year);
     this.form.patchValue({ termId: '' });
     this.results.set(null);

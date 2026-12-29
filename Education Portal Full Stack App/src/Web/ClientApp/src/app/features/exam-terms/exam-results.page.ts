@@ -79,9 +79,7 @@ export class ExamResultsPage implements OnInit {
       header: $localize`:@@examReports.attendance:Attendance`,
       valueFn: (r) => (r.attendancePercentage == null ? '' : `${r.attendancePercentage}%`),
     },
-    ...(this.canExport()
-      ? [{ key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, cell: this.actionsCell() }]
-      : []),
+    { key: 'actions', header: $localize`:@@common.actions:Actions`, sortable: false, cell: this.actionsCell() },
   ]);
 
   ngOnInit(): void {
@@ -96,6 +94,10 @@ export class ExamResultsPage implements OnInit {
       return 'warning';
     }
     return row.passed ? 'success' : 'error';
+  }
+
+  protected previewLabel(row: ExamResultRowDto): string {
+    return $localize`:@@examResults.previewOf:Preview the report card of ${row.studentName}:INTERPOLATION:`;
   }
 
   protected downloadCard(row: ExamResultRowDto): void {
