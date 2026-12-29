@@ -861,6 +861,9 @@
   <data name="FeeConcessionNotApproved" xml:space="preserve">
     <value>صرف منظور شدہ رعایت ہی منسوخ کی جا سکتی ہے۔</value>
   </data>
+  <data name="FeeConcessionNotStarted" xml:space="preserve">
+    <value>جو رعایت ابھی شروع نہیں ہوئی اسے مسترد کیا جاتا ہے، منسوخ نہیں۔ اس کے پہلے مؤثر دن کے بعد کی تاریخ منتخب کریں۔</value>
+  </data>
   <data name="SubstituteWrongWeekday" xml:space="preserve">
     <value>یہ پیریڈ اس دن کا نہیں ہے۔</value>
   </data>
