@@ -83,7 +83,7 @@
                           class="mm-nav-item mm-nav-item--child"
                           (click)="onNavigate()"
                         >
-                          <span class="mm-nav-dot"></span>
+                          <app-icon [name]="child.icon" [size]="17" iconClass="mm-nav-item__icon" />
                           <span class="mm-nav-item__label">{{ child.label }}</span>
                         </a>
                       </li>

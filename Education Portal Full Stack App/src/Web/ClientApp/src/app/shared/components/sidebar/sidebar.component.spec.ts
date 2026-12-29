@@ -307,4 +307,19 @@ describe('SidebarComponent submenus (EDP-98)', () => {
     expect(fees?.getAttribute('aria-expanded')).toBe('true');
     expect(element.querySelector('a[href="/fees/invoices"]')).not.toBeNull();
   });
+
+  it('draws each submenu item with its own icon, not a dot', async () => {
+    const { element } = await renderSidebar({
+      administrator: false,
+      master: false,
+      modules: [MODULE_CODES.fees],
+      rights: [{ module: MODULE_CODES.fees, rights: [{ right: AccessRight.View }] }],
+    });
+    const icon = (id: string) => element.querySelector(`.mm-nav-sublist a[href="${routeOf(id)}"] svg`);
+
+    expect(icon('fee-invoices')).not.toBeNull();
+    expect(icon('fee-schedules')).not.toBeNull();
+    expect(icon('fee-invoices')!.innerHTML).not.toBe(icon('fee-schedules')!.innerHTML);
+    expect(element.querySelector('.mm-nav-dot')).toBeNull();
+  });
 });
