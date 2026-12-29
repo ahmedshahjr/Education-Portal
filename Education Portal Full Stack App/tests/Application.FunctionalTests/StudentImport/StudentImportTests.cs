@@ -6,6 +6,10 @@ using EducationPortal.Application.Households.Commands.CreateHousehold;
 using EducationPortal.Application.Households.Commands.LinkStudentToHousehold;
 using EducationPortal.Application.Households.Common;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile;
+using EducationPortal.Application.Academics.Commands.CreateSection;
+using EducationPortal.Application.Academics.Queries.GetClassSections;
+using EducationPortal.Application.SchoolPublicPage.Common;
+using EducationPortal.Application.SchoolPublicPage.Queries.GetClassOfferings;
 using EducationPortal.Application.SchoolPublicPage.Commands.CreateClassOffering;
 using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
@@ -486,6 +490,39 @@ public class StudentImportTests : TestBase
         var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campusOfTwo, Content = TestWorkbook.Create(row) });
 
         preview.Errors.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task ShouldPutTheStudentInTheNamedSectionOfTheClass()
+    {
+        var school = await SetUpSchoolAsync("Import Section", "import-section.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var offering = (await TestApp.SendAsync<IReadOnlyList<ClassOfferingDto>>(new GetClassOfferingsQuery())).Single();
+        await TestApp.SendAsync<Guid>(new CreateSectionCommand { ClassOfferingId = offering.Id, Name = "Blue" });
+        var row = TestWorkbook.ValidRow("Ali", "Khan");
+        row[StudentImportColumns.Section] = "blue";
+
+        await TestApp.SendAsync<StudentImportCommitDto>(new CommitStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(row) });
+
+        var sections = await TestApp.SendAsync<IReadOnlyList<ClassSectionDto>>(new GetClassSectionsQuery { ClassOfferingId = offering.Id });
+        sections.Single().StudentIds.ShouldBe([await PublicIdOfAsync("Ali")]);
+    }
+
+    [Test]
+    public async Task ShouldRefuseASectionTheClassDoesNotHave()
+    {
+        var school = await SetUpSchoolAsync("Import No Section", "import-no-section.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        await ClassOfferingAsync(campus, ClassLevel.Class1);
+        TestApp.UseTenant(school.Id);
+        var row = TestWorkbook.ValidRow("Ali", "Khan");
+        row[StudentImportColumns.Section] = "Green";
+
+        var preview = await TestApp.SendAsync<StudentImportPreviewDto>(new PreviewStudentImportCommand { CampusId = campus, Content = TestWorkbook.Create(row) });
+
+        preview.Errors.ShouldHaveSingleItem().Column.ShouldBe(StudentImportColumns.Section);
     }
 
     private static async Task<string> AdmissionPrefixAsync(int schoolId, Guid campus)

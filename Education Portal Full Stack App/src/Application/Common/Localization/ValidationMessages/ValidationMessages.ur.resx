@@ -1312,4 +1312,7 @@
   <data name="StudentImportAdmissionNumberTaken" xml:space="preserve">
     <value>یہ داخلہ نمبر پہلے ہی کسی طالب علم کے پاس ہے۔</value>
   </data>
+  <data name="StudentImportSectionNotFound" xml:space="preserve">
+    <value>اس کیمپس میں اس جماعت کا اس نام کا کوئی سیکشن نہیں۔</value>
+  </data>
 </root>
