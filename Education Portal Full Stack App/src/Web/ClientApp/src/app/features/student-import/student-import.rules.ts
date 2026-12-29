@@ -24,6 +24,9 @@ export const MINIMUM_AGE_YEARS = 3;
 export const MAXIMUM_AGE_YEARS = 30;
 export const MAXIMUM_ADMISSION_DAYS_AHEAD = 366;
 
+/** The most one student's opening arrears may be (StudentImportColumns.MaximumOpeningArrears on the server). */
+export const MAXIMUM_OPENING_ARREARS = 1_000_000_000;
+
 /** The longest identity number any document is accepted with (IdentityDocumentRules.NumberMaxLength on the server). */
 const IDENTITY_MAX_LENGTH = 32;
 
@@ -174,6 +177,13 @@ export function checkImportRow(row: ImportRow, rules: ImportRules): ImportRowErr
     }
   }
 
+  // Opening arrears are optional: a plain number with at most two decimals. Whether the school may bring them in is
+  // decided by the server (the Fees module and the right to create fees).
+  const arrears = cell(IMPORT_COLUMNS.openingArrears);
+  if (arrears && !(/^\d+(\.\d{1,2}0*)?$|^\d*\.\d{1,2}0*$/.test(arrears) && Number(arrears) <= MAXIMUM_OPENING_ARREARS)) {
+    report(IMPORT_COLUMNS.openingArrears, arrearsMessage());
+  }
+
   return errors;
 }
 
@@ -283,6 +293,7 @@ const ageMessage = () => $localize`:@@import.err.age:The student must be ${MINIM
 const identityPairMessage = () => $localize`:@@import.err.identityPair:Give the identity document and its number together.`;
 const documentNotInCountryMessage = () => $localize`:@@import.err.documentNotInCountry:This document is not used in the school's country.`;
 const identityNotConfirmedMessage = () => $localize`:@@import.err.identityNotConfirmed:The format of this document is not confirmed yet.`;
+const arrearsMessage = () => $localize`:@@import.err.openingArrears:Enter the amount as a number, for example 1500 or 1500.50.`;
 const identityNumberMessage = () => $localize`:@@import.err.identityNumber:The number is not in the format of this document.`;
 const classNotOfferedMessage = () => $localize`:@@import.err.classNotOffered:This class is not offered on the campus.`;
 const classAmbiguousMessage = () => $localize`:@@import.err.classAmbiguous:More than one class offering matches this class.`;
