@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untr
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
+import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { problemMessages } from '../../core/http/problem-details';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
@@ -36,6 +37,7 @@ import { billingMonthOf, isLockedRun, payrollStatusLabel } from './payroll-runs.
     MatButtonModule,
     MatCardModule,
     MatTableModule,
+    MatTabsModule,
     CalendarDatePipe,
     PageHeaderComponent,
     LoadingStateComponent,

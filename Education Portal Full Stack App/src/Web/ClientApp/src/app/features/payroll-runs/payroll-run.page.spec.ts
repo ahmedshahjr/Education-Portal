@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RightsService } from '../../core/rights/rights.service';
-import { buttonWithText, json, moduleRights, mountProfile, settle } from '../../shared/testing/http-test-helpers';
+import { buttonWithText, json, moduleRights, mountProfile, openTab, settle } from '../../shared/testing/http-test-helpers';
 import { PayrollRunPage } from './payroll-run.page';
 
 const CAMPUS = 'campus-1';
@@ -52,7 +52,7 @@ describe('PayrollRunPage (integration)', () => {
 
     buttonWithText(element, 'Payslip')!.click();
 
-    http.expectOne(`/api/PayrollRuns/${RUN}/payslips/person-1`);
+    expect(http.expectOne(`/api/PayrollRuns/${RUN}/payslips/person-1`).request.method).toBe('GET');
   });
 
   it('reads the run again once it is approved', async () => {
@@ -69,7 +69,8 @@ describe('PayrollRunPage (integration)', () => {
   });
 
   it('links to the GL posting voucher once the ledger has posted it', async () => {
-    const { element } = await render(['View'], { ...approved, postingStatus: 'Posted', glVoucherId: 'voucher-1' });
+    const { element, fixture } = await render(['View'], { ...approved, postingStatus: 'Posted', glVoucherId: 'voucher-1' });
+    await openTab(fixture, 'Ledger posting');
 
     const link = Array.from(element.querySelectorAll('a')).find((a) => a.textContent?.trim() === 'GL posting voucher');
     expect(link?.getAttribute('href')).toBe('/journal-vouchers?voucher=voucher-1');
@@ -77,7 +78,8 @@ describe('PayrollRunPage (integration)', () => {
   });
 
   it('says that a run is not posted yet when it has no GL voucher', async () => {
-    const { element } = await render(['View']);
+    const { element, fixture } = await render(['View']);
+    await openTab(fixture, 'Ledger posting');
 
     expect(element.textContent).toContain('Not posted yet');
     expect(Array.from(element.querySelectorAll('a')).some((a) => a.textContent?.trim() === 'GL posting voucher')).toBe(false);

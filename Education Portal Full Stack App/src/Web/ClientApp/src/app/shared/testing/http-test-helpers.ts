@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@a
 import { HttpRequest, provideHttpClient } from '@angular/common/http';
 import { Type } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
 
 /** A JSON response body, as the generated client reads it. */
 export const json = (body: unknown) => new Blob([JSON.stringify(body)], { type: 'application/json' });
@@ -104,4 +104,12 @@ export async function until(fixture: ComponentFixture<unknown>, check: () => voi
     fixture.detectChanges();
     check();
   });
+}
+
+/** Opens the tab with this label and draws it: a tab's content is created only when it is first shown. */
+export async function openTab(fixture: ComponentFixture<unknown>, label: string): Promise<void> {
+  const element = fixture.nativeElement as HTMLElement;
+  const tab = Array.from(element.querySelectorAll<HTMLElement>('[role="tab"]')).find((item) => item.textContent?.trim() === label)!;
+  tab.click();
+  await until(fixture, () => expect(element.querySelector(`#${tab.getAttribute('aria-controls')}`)?.children[0]?.children.length).toBeGreaterThan(0));
 }

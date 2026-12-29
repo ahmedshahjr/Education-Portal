@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { json, mountProfile, until } from '../../shared/testing/http-test-helpers';
+import { json, mountProfile, openTab, until } from '../../shared/testing/http-test-helpers';
 import { AssetProfilePage } from './asset-profile.page';
 
 const laptop = {
@@ -36,6 +36,8 @@ describe('AssetProfilePage', () => {
   it('shows the custody timeline, with the holder and the return', async () => {
     const { fixture, http, element } = mountProfile(AssetProfilePage, 'unit-1');
     http.expectOne('/api/Inventory/units/unit-1').flush(json(laptop));
+    await until(fixture, () => expect(element.querySelector('[role="tab"]')).not.toBeNull());
+    await openTab(fixture, 'Custody timeline');
 
     await vi.waitFor(() => {
       fixture.detectChanges();
