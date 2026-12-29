@@ -31,6 +31,13 @@ public static class DependencyInjection
         builder.Services.AddScoped<EducationPortal.Application.Attendance.Common.AttendanceSectionScope>();
 
 
+        builder.Services.AddScoped<EducationPortal.Application.Dashboard.Cards.DashboardCardScope>();
+        builder.Services.AddScoped<EducationPortal.Application.Dashboard.Cards.ClearanceExpiryCard>();
+        builder.Services.AddScoped<EducationPortal.Application.Dashboard.Cards.FeeAgingCards>();
+        builder.Services.AddScoped<EducationPortal.Application.Dashboard.Cards.FeeCollectionCards>();
+        builder.Services.AddScoped<EducationPortal.Application.Dashboard.Cards.FeeCollectionRateCard>();
+        builder.Services.AddScoped<EducationPortal.Application.Dashboard.Cards.PayoutDriftCard>();
+
         // Every use case is a plain service named ...Handler (ADR-025). Each is registered here so a controller can inject it.
         foreach (var type in Assembly.GetExecutingAssembly().GetTypes()
             .Where(t => t is { IsClass: true, IsAbstract: false } && t.Name.EndsWith("Handler", StringComparison.Ordinal)))
