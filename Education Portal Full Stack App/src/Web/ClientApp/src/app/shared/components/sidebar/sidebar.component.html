@@ -4,6 +4,8 @@
   [class.is-collapsed]="layout.isMiniSidebar() && !pointerInside()"
   (pointerenter)="onPointer($event, true)"
   (pointerleave)="onPointer($event, false)"
+  (focusin)="onFocus($event.target)"
+  (focusout)="onFocus(null)"
 >
   <div class="mm-sidebar__brand">
     <a routerLink="/" class="mm-brand-link" (click)="onNavigate()">
@@ -53,7 +55,7 @@
                   type="button"
                   class="mm-nav-item mm-nav-item--parent"
                   [class.is-open]="isExpanded(item.id)"
-                  [matTooltip]="layout.isMiniSidebar() ? item.label : ''"
+                  [matTooltip]="showTooltips() ? item.label : ''"
                   matTooltipPosition="after"
                   [attr.aria-expanded]="isExpanded(item.id)"
                   [attr.aria-controls]="'nav-group-' + item.id"
@@ -97,7 +99,7 @@
                   routerLinkActive="is-active"
                   [routerLinkActiveOptions]="{ exact: true }"
                   class="mm-nav-item"
-                  [matTooltip]="layout.isMiniSidebar() ? item.label : ''"
+                  [matTooltip]="showTooltips() ? item.label : ''"
                   matTooltipPosition="after"
                   (click)="onNavigate()"
                 >
