@@ -71,6 +71,9 @@
         </mat-form-field>
 
         <div class="mm-ac__actions">
+          @if (previewStudentId()) {
+            <button mat-stroked-button type="button" (click)="previewStudentId.set('')" i18n="@@examReports.showAllStudents">Show all students</button>
+          }
           <button mat-flat-button type="submit" [disabled]="busy() || form.invalid" i18n="@@examReports.show">Show</button>
           @if (results() !== null && results()!.length > 0) {
             <button mat-stroked-button type="button" (click)="print()" i18n="@@examReports.print">Print</button>
@@ -102,38 +105,46 @@
         <p>{{ selectedTerm()?.campusName }}</p>
         <p>{{ selectedTerm()?.name }}, {{ selectedTerm()?.academicYear }}</p>
       </header>
-      <table class="report-table">
-        <thead>
-          <tr>
-            <th i18n="@@examTerms.colRoll">Roll #</th>
-            <th i18n="@@examTerms.colAdmission">Admission #</th>
-            <th i18n="@@examReports.colStudent">Student</th>
-            @for (subject of subjects(); track subject) {
-              <th>{{ subject }}</th>
-            }
-            <th i18n="@@examReports.colTotal">Total</th>
-            <th i18n="@@examReports.colPercentage">Percentage</th>
-            <th i18n="@@examReports.colGrade">Grade (points)</th>
-            <th i18n="@@examReports.colResult">Result</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of broadsheet(); track $index) {
-            <tr>
-              <td>{{ row.rollNumber }}</td>
-              <td>{{ row.admissionNumber }}</td>
-              <td>{{ row.studentName }}</td>
-              @for (subject of subjects(); track subject) {
-                <td>{{ row.marks.get(subject) ?? '' }}</td>
-              }
-              <td>{{ row.total }}</td>
-              <td>{{ row.percentage }}</td>
-              <td>{{ row.grade }}</td>
-              <td>{{ row.result }}</td>
-            </tr>
+      <div class="mm-table-scroll">
+        <table mat-table [dataSource]="broadsheet()" class="mm-mat-table report-table">
+          <ng-container matColumnDef="roll">
+            <th mat-header-cell *matHeaderCellDef i18n="@@examTerms.colRoll">Roll #</th>
+            <td mat-cell *matCellDef="let row">{{ row.rollNumber }}</td>
+          </ng-container>
+          <ng-container matColumnDef="admission">
+            <th mat-header-cell *matHeaderCellDef i18n="@@examTerms.colAdmission">Admission #</th>
+            <td mat-cell *matCellDef="let row">{{ row.admissionNumber }}</td>
+          </ng-container>
+          <ng-container matColumnDef="student">
+            <th mat-header-cell *matHeaderCellDef i18n="@@examReports.colStudent">Student</th>
+            <td mat-cell *matCellDef="let row">{{ row.studentName }}</td>
+          </ng-container>
+          @for (subject of subjects(); track subject) {
+            <ng-container [matColumnDef]="'subject-' + subject">
+              <th mat-header-cell *matHeaderCellDef>{{ subject }}</th>
+              <td mat-cell *matCellDef="let row">{{ row.marks.get(subject) ?? '' }}</td>
+            </ng-container>
           }
-        </tbody>
-      </table>
+          <ng-container matColumnDef="total">
+            <th mat-header-cell *matHeaderCellDef i18n="@@examReports.colTotal">Total</th>
+            <td mat-cell *matCellDef="let row">{{ row.total }}</td>
+          </ng-container>
+          <ng-container matColumnDef="percentage">
+            <th mat-header-cell *matHeaderCellDef i18n="@@examReports.colPercentage">Percentage</th>
+            <td mat-cell *matCellDef="let row">{{ row.percentage }}</td>
+          </ng-container>
+          <ng-container matColumnDef="grade">
+            <th mat-header-cell *matHeaderCellDef i18n="@@examReports.colGrade">Grade (points)</th>
+            <td mat-cell *matCellDef="let row">{{ row.grade }}</td>
+          </ng-container>
+          <ng-container matColumnDef="result">
+            <th mat-header-cell *matHeaderCellDef i18n="@@examReports.colResult">Result</th>
+            <td mat-cell *matCellDef="let row">{{ row.result }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="broadsheetColumns()"></tr>
+          <tr mat-row *matRowDef="let row; columns: broadsheetColumns()"></tr>
+        </table>
+      </div>
     </section>
   } @else {
     @for (row of shownRows(); track row.studentId) {
@@ -157,49 +168,63 @@
             <button class="no-print" mat-stroked-button type="button" (click)="downloadCard(row)">{{ downloadLabel }}</button>
           }
         </header>
-        <table class="report-table">
-          <thead>
-            <tr>
-              <th i18n="@@examReports.colSubject">Subject</th>
-              <th i18n="@@examReports.colMarks">Marks</th>
-              <th i18n="@@examTerms.colGrade">Grade</th>
-              <th i18n="@@examTerms.colRemarks">Remarks</th>
-              <th i18n="@@examReports.colResult">Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (subject of row.subjects; track subject.subject) {
-              <tr>
-                <td>{{ subject.subject }}</td>
-                <td>{{ subjectMarks(subject) }}</td>
-                <td>{{ subject.grade ?? '' }}</td>
-                <td>{{ subject.remarks ?? '' }}</td>
-                <td>{{ subjectResult(subject) }}</td>
-              </tr>
-            }
-          </tbody>
-          <tfoot>
-            <tr>
-              <th i18n="@@examReports.colTotal">Total</th>
-              <td>{{ row.total }}/{{ row.maximum }}</td>
-              <td colspan="3">{{ percentageText(row) }}</td>
-            </tr>
-            @if (gradeText(row); as grade) {
-              <tr>
-                <th i18n="@@examReports.colGrade">Grade (points)</th>
-                <td colspan="4">{{ grade }}</td>
-              </tr>
-            }
-            <tr>
-              <th i18n="@@examReports.colPassFail">Pass or fail</th>
-              <td colspan="4">{{ overallResult(row) }}</td>
-            </tr>
-            <tr>
-              <th i18n="@@examReports.attendance">Attendance</th>
-              <td colspan="4">{{ row.attendancePercentage == null ? dashLabel : row.attendancePercentage + '%' }}</td>
-            </tr>
-          </tfoot>
-        </table>
+        <div class="mm-table-scroll">
+          <table mat-table [dataSource]="row.subjects" class="mm-mat-table report-table">
+            <ng-container matColumnDef="subject">
+              <th mat-header-cell *matHeaderCellDef i18n="@@examReports.colSubject">Subject</th>
+              <td mat-cell *matCellDef="let subject">{{ subject.subject }}</td>
+            </ng-container>
+            <ng-container matColumnDef="marks">
+              <th mat-header-cell *matHeaderCellDef i18n="@@examReports.colMarks">Marks</th>
+              <td mat-cell *matCellDef="let subject">{{ subjectMarks(subject) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="grade">
+              <th mat-header-cell *matHeaderCellDef i18n="@@examTerms.colGrade">Grade</th>
+              <td mat-cell *matCellDef="let subject">{{ subject.grade ?? '' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="remarks">
+              <th mat-header-cell *matHeaderCellDef i18n="@@examTerms.colRemarks">Remarks</th>
+              <td mat-cell *matCellDef="let subject">{{ subject.remarks ?? '' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="result">
+              <th mat-header-cell *matHeaderCellDef i18n="@@examReports.colResult">Result</th>
+              <td mat-cell *matCellDef="let subject">{{ subjectResult(subject) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="totalLabel">
+              <th mat-footer-cell *matFooterCellDef i18n="@@examReports.colTotal">Total</th>
+            </ng-container>
+            <ng-container matColumnDef="totalMarks">
+              <td mat-footer-cell *matFooterCellDef>{{ row.total }}/{{ row.maximum }}</td>
+            </ng-container>
+            <ng-container matColumnDef="totalPercentage">
+              <td mat-footer-cell *matFooterCellDef [attr.colspan]="3">{{ percentageText(row) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="gradeLabel">
+              <th mat-footer-cell *matFooterCellDef i18n="@@examReports.colGrade">Grade (points)</th>
+            </ng-container>
+            <ng-container matColumnDef="gradeValue">
+              <td mat-footer-cell *matFooterCellDef [attr.colspan]="4">{{ gradeText(row) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="passLabel">
+              <th mat-footer-cell *matFooterCellDef i18n="@@examReports.colPassFail">Pass or fail</th>
+            </ng-container>
+            <ng-container matColumnDef="passValue">
+              <td mat-footer-cell *matFooterCellDef [attr.colspan]="4">{{ overallResult(row) }}</td>
+            </ng-container>
+            <ng-container matColumnDef="attendanceLabel">
+              <th mat-footer-cell *matFooterCellDef i18n="@@examReports.attendance">Attendance</th>
+            </ng-container>
+            <ng-container matColumnDef="attendanceValue">
+              <td mat-footer-cell *matFooterCellDef [attr.colspan]="4">{{ row.attendancePercentage == null ? dashLabel : row.attendancePercentage + '%' }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['subject', 'marks', 'grade', 'remarks', 'result']"></tr>
+            <tr mat-row *matRowDef="let subject; columns: ['subject', 'marks', 'grade', 'remarks', 'result']"></tr>
+            <tr mat-footer-row *matFooterRowDef="['totalLabel', 'totalMarks', 'totalPercentage']"></tr>
+            <tr mat-footer-row *matFooterRowDef="['gradeLabel', 'gradeValue']" [class.mm-detail-row--closed]="!gradeText(row)"></tr>
+            <tr mat-footer-row *matFooterRowDef="['passLabel', 'passValue']"></tr>
+            <tr mat-footer-row *matFooterRowDef="['attendanceLabel', 'attendanceValue']"></tr>
+          </table>
+        </div>
         <!-- Written by hand on the printed card. -->
         <p class="remarks-line" i18n="@@examReports.teacherRemarks">Class teacher's remarks:</p>
         <p class="remarks-line" i18n="@@examReports.principalRemarks">Principal's remarks:</p>

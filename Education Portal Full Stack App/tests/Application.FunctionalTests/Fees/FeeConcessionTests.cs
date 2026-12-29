@@ -1,4 +1,6 @@
 ﻿using EducationPortal.Application.Common.Exceptions;
+using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
+using EducationPortal.Application.DataLocks.Common;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
 using EducationPortal.Application.Fees.Commands.CreateFeeHead;
 using EducationPortal.Application.Fees.Commands.DecideFeeConcession;
@@ -196,6 +198,77 @@ public class FeeConcessionTests : TestBase
     }
 
     [Test]
+    public async Task ShouldExplainARefusedEarlyRevocationInWords()
+    {
+        var (school, campus, student) = await SetUpSchoolWithStudentAsync("Concession Message", "concession-message.localhost");
+        var concession = await ProposeAsync(campus, student);
+        await TestApp.RunAsUserAsync(school.Id, "principal@concession-message.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = concession, Decision = FeeConcessionDecision.Approve, Reason = "Merit list" });
+
+        var refused = await Should.ThrowAsync<EducationPortal.Application.Common.Exceptions.ValidationException>(() => TestApp.SendAsync(
+            new RevokeFeeConcessionCommand { ConcessionId = concession, EffectiveDate = new DateOnly(2026, 4, 1), Reason = "Too early" }));
+
+        refused.Errors[nameof(RevokeFeeConcessionCommand.EffectiveDate)].ShouldHaveSingleItem().ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Test]
+    public async Task ShouldBlockProposeDecideAndRevokeWhenTheFeesConcessionsPeriodIsLocked()
+    {
+        var (school, campus, student) = await SetUpSchoolWithStudentAsync("Concession Locked", "concession-locked.localhost", ModuleCode.DataLocks);
+        var pending = await ProposeAsync(campus, student);
+        var approved = await ProposeAsync(campus, student);
+        await TestApp.RunAsUserAsync(school.Id, "principal@concession-locked.localhost", TestApp.AdministratorPassword, [Roles.Administrator]);
+        await TestApp.SendAsync(new DecideFeeConcessionCommand { ConcessionId = approved, Decision = FeeConcessionDecision.Approve, Reason = "Merit list" });
+
+        // Today in the earliest time zone, so the cutoff is never in the campus's future.
+        var cutoff = DateOnly.FromDateTime(DateTime.UtcNow);
+        await TestApp.SendAsync(new SetPeriodCutoffCommand { CampusId = campus, Section = DataLockSection.FeesConcessions, CutoffDate = cutoff });
+
+        await Should.ThrowAsync<DataLockViolationException>(() => ProposeAsync(campus, student));
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(
+            new DecideFeeConcessionCommand { ConcessionId = pending, Decision = FeeConcessionDecision.Reject, Reason = "Locked" }));
+        await Should.ThrowAsync<DataLockViolationException>(() => TestApp.SendAsync(
+            new RevokeFeeConcessionCommand { ConcessionId = approved, EffectiveDate = new DateOnly(2027, 1, 1), Reason = "Locked" }));
+    }
+
+    [Test]
+    public void ShouldRequireAReasonToRevoke()
+    {
+        var validator = new RevokeFeeConcessionCommandValidator();
+
+        validator.Validate(new RevokeFeeConcessionCommand { ConcessionId = Guid.NewGuid(), EffectiveDate = new DateOnly(2027, 1, 1), Reason = " " }).IsValid.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task ShouldRefuseTheSiblingRankOfAStudentOutsideTheUsersCampuses()
+    {
+        var (school, _, student) = await SetUpSchoolWithStudentAsync("Sibling Campus", "sibling-campus.localhost");
+        await TestApp.RunAsUserAsync(school.Id, "clerk@sibling-campus.localhost", TestApp.AdministratorPassword, []);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<SiblingRankDto>(new GetSiblingRankQuery { StudentId = student }));
+    }
+
+    [Test]
+    public async Task ShouldHideAnotherSchoolsConcessionsFromTheDatabaseItself()
+    {
+        var (mine, _, _) = await SetUpSchoolWithStudentAsync("Concession Rls Mine", "concession-rls-mine.localhost");
+        var (other, otherCampus, otherStudent) = await SetUpSchoolWithStudentAsync("Concession Rls Other", "concession-rls-other.localhost");
+        await ProposeAsync(otherCampus, otherStudent);
+
+        (await CountConcessionsAsTenantAsync(other)).ShouldBe(1);
+        (await CountConcessionsAsTenantAsync(mine)).ShouldBe(0);
+    }
+
+    /// <summary>Counts the rows in SQL, which no query filter touches, as the application's restricted database role: only row-level security hides them.</summary>
+    private static async Task<int> CountConcessionsAsTenantAsync(EntityIds school)
+    {
+        using var scope = FunctionalTestSetup.ScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(school.Id, isMaster: false));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await context.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM fees.\"FeeConcessions\"").SingleAsync();
+    }
+
+    [Test]
     public void ShouldRefuseAMissingOrLongAcademicYearInTheValidator()
     {
         var proposal = new ProposeFeeConcessionCommandValidator();
@@ -282,10 +355,10 @@ public class FeeConcessionTests : TestBase
         });
 
     /// <summary>A school with the Students and Fees modules, an administrator and one admitted student.</summary>
-    private static async Task<(EntityIds School, Guid Campus, Guid Student)> SetUpSchoolWithStudentAsync(string name, string domain)
+    private static async Task<(EntityIds School, Guid Campus, Guid Student)> SetUpSchoolWithStudentAsync(string name, string domain, params ModuleCode[] extraModules)
     {
         var school = await TestApp.AddSchoolAsync(name, domain);
-        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees]);
+        await TestApp.SubscribeAsync(school.Id, [ModuleCode.Students, ModuleCode.Fees, .. extraModules]);
         await TestApp.RunAsUserAsync(school.Id, $"admin@{domain}", TestApp.AdministratorPassword, [Roles.Administrator]);
         var student = await AdmitAsync("Ali", "Khan", "+15555550301");
         return (school, await CampusOfAsync(school.Id), student);

@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
@@ -8,7 +14,8 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
-import { AccessRight, ClassLevel, ExamTermDto, ExamTermsClient, HomeroomsClient, LeaveBalanceDto, LeaveClient, LeaveType, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto, TeacherPortalClient } from '../../web-api-client';
+import { AccessRight, ClassLevel, ExamTermDto, ExamTermsClient, HomeroomsClient, LeaveBalanceDto, LeaveClient, MarkSheetSummaryDto, MarkSheetStatus, MyHomeroomSectionDto, TeacherPortalClient } from '../../web-api-client';
+import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { RightsService } from '../../core/rights/rights.service';
 import { CampusFilterComponent, CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { DayLessonsComponent } from './day-lessons.component';
@@ -18,7 +25,7 @@ import { MySelfServiceComponent } from './my-self-service.component';
 import { MyHomeworkQueueComponent } from './my-homework-queue.component';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
 import { MyDailyRegisterRow, MyTeachingDayApi } from './my-teaching-day.api';
-import { leaveTypeLabel } from '../../shared/labels/hr-labels';
+import { LeaveBalanceTableComponent } from '../staff-leave/leave-balance-table.component';
 
 /**
  * The teacher's own day (EDP-18): today's lessons, in time order. The server limits the list to the signed-in teacher's
@@ -26,7 +33,8 @@ import { leaveTypeLabel } from '../../shared/labels/hr-labels';
  */
 @Component({
   selector: 'app-my-teaching-day-page',
-  imports: [MatButtonModule, MatCardModule, RouterLink, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent, MyHomeworkQueueComponent, CampusFilterComponent, HomeroomLeaveComponent],
+  imports: [LeaveBalanceTableComponent, MatTableModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, PageHeaderComponent, LoadingStateComponent, EmptyStateComponent, DayLessonsComponent, MySelfServiceComponent, MyHomeworkQueueComponent, CampusFilterComponent, HomeroomLeaveComponent],
+  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-teaching-day.page.html',
   styleUrl: './my-teaching-day.page.css',
@@ -37,6 +45,15 @@ export class MyTeachingDayPage {
   /** The lessons of today, shown by the lessons list. */
   /** The day shown by the lessons list (EDP-18 filter). Starts on today's local date. */
   protected readonly day = signal(dateKey(new Date()));
+  protected readonly toPickerDate = toPickerDate;
+
+  /** Shows another day. A cleared or unreadable date keeps the day already shown. */
+  protected chooseDay(date: Date | null): void {
+    if (date) {
+      this.day.set(fromPickerDate(date));
+    }
+  }
+
   /** The campus the lessons are filtered to, or null for every campus. */
   protected readonly campusId = signal<string | null>(null);
   /** The teacher's own campuses, for the campus filter (shown only when there is more than one). */
@@ -118,10 +135,6 @@ export class MyTeachingDayPage {
   }
 
   /** The leave type's name, with the same translations as the HR leave page. */
-  protected typeLabel(type: LeaveType): string {
-    return leaveTypeLabel(type);
-  }
-
   protected loadHomerooms(): void {
     this.homeroomsError.set(null);
     this.homerooms.set(null);

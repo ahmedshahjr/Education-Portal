@@ -1,0 +1,20 @@
+<app-page-header i18n-title="@@staff.editTitle" title="Edit staff profile"></app-page-header>
+
+<mat-card class="mm-card mm-elevated">
+  <mat-card-content>
+    @for (message of errors(); track message) {
+      <p class="mm-staff__error" role="alert">{{ message }}</p>
+    }
+
+    @if (profile(); as p) {
+      <p>{{ p.firstName }} {{ p.lastName }} · {{ p.employeeCode }} · {{ p.campusName }}</p>
+
+      <form (ngSubmit)="save()" [formGroup]="employment" novalidate>
+        <app-staff-employment-fields [form]="employment" [track]="employment.controls.track.value" />
+        <div class="mm-staff__actions">
+          <button mat-flat-button type="submit" [disabled]="busy()" i18n="@@staff.editSave">Save changes</button>
+        </div>
+      </form>
+    }
+  </mat-card-content>
+</mat-card>

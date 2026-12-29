@@ -33,23 +33,59 @@
       </mat-select>
     </mat-form-field>
 
+    @if (sourceSections().length > 0) {
+      <mat-form-field>
+        <mat-label i18n="@@yearEnd.fromSection">Section the students leave</mat-label>
+        <mat-select [value]="sourceSectionId()" (valueChange)="sourceSectionId.set($event)">
+          <mat-option [value]="null" i18n="@@yearEnd.allSections">Whole class</mat-option>
+          @for (section of sourceSections(); track section.id) {
+            <mat-option [value]="section.id">{{ section.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
     <mat-form-field>
       <mat-label i18n="@@yearEnd.toClass">Next-year class</mat-label>
-      <mat-select [value]="promoteToId()" (valueChange)="promoteToId.set($event)">
+      <mat-select [value]="promoteToId()" (valueChange)="choosePromoteTo($event)">
         @for (c of classes(); track c.id) {
           <mat-option [value]="c.id">{{ classLabel(c) }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
 
+    @if (promoteToSections().length > 0) {
+      <mat-form-field>
+        <mat-label i18n="@@yearEnd.toSection">Next-year section</mat-label>
+        <mat-select [value]="promoteToSectionId()" (valueChange)="promoteToSectionId.set($event)">
+          <mat-option [value]="null" i18n="@@yearEnd.noSection">No section yet</mat-option>
+          @for (section of promoteToSections(); track section.id) {
+            <mat-option [value]="section.id">{{ section.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
     <mat-form-field>
       <mat-label i18n="@@yearEnd.repeatClass">Class for students who repeat</mat-label>
-      <mat-select [value]="repeatInId()" (valueChange)="repeatInId.set($event)">
+      <mat-select [value]="repeatInId()" (valueChange)="chooseRepeatIn($event)">
         @for (c of classes(); track c.id) {
           <mat-option [value]="c.id">{{ classLabel(c) }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
+
+    @if (repeatInSections().length > 0) {
+      <mat-form-field>
+        <mat-label i18n="@@yearEnd.repeatSection">Section for students who repeat</mat-label>
+        <mat-select [value]="repeatInSectionId()" (valueChange)="repeatInSectionId.set($event)">
+          <mat-option [value]="null" i18n="@@yearEnd.noSection">No section yet</mat-option>
+          @for (section of repeatInSections(); track section.id) {
+            <mat-option [value]="section.id">{{ section.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
   </div>
 
   @if (targetError() === 'campus') {
@@ -69,26 +105,27 @@
     @if (pendingCount() > 0) {
       <p class="summary" role="status" i18n="@@yearEnd.pendingHint">Results still pending: {{ pendingCount() }}. These students start as Promote.</p>
     }
-    <table class="students">
-      <thead>
-        <tr>
-          <th i18n="@@yearEnd.roll">Roll #</th>
-          <th i18n="@@yearEnd.student">Student</th>
-          <th i18n="@@yearEnd.currentClass">Current class</th>
-          <th i18n="@@yearEnd.finalResult">Final result</th>
-          <th i18n="@@yearEnd.choice">Decision</th>
-          <th i18n="@@yearEnd.targetClass">Target class</th>
-          <th i18n="@@yearEnd.status">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of rows(); track row.studentId) {
-          <tr>
-            <td>{{ row.rollNumber }}</td>
-            <td>{{ row.firstName }} {{ row.lastName }}</td>
-            <td>{{ source() ? classLabel(source()!) : '' }}</td>
-            <td>{{ resultLabel(row.finalResult) }}</td>
-            <td>
+    <div class="mm-table-scroll">
+      <table mat-table [dataSource]="rows()" [trackBy]="trackByStudent" class="mm-mat-table students">
+        <ng-container matColumnDef="roll">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.roll">Roll #</th>
+          <td mat-cell *matCellDef="let row">{{ row.rollNumber }}</td>
+        </ng-container>
+        <ng-container matColumnDef="student">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.student">Student</th>
+          <td mat-cell *matCellDef="let row">{{ row.firstName }} {{ row.lastName }}</td>
+        </ng-container>
+        <ng-container matColumnDef="currentClass">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.currentClass">Current class</th>
+          <td mat-cell *matCellDef="let row">{{ currentLabel(row.studentId) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="finalResult">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.finalResult">Final result</th>
+          <td mat-cell *matCellDef="let row">{{ resultLabel(row.finalResult) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="choice">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.choice">Decision</th>
+          <td mat-cell *matCellDef="let row">
               <mat-form-field>
                 <mat-select [value]="row.choice" (valueChange)="setChoice(row.studentId, $event)" [attr.aria-label]="row.firstName">
                   @for (choice of choices; track choice) {
@@ -97,12 +134,19 @@
                 </mat-select>
               </mat-form-field>
             </td>
-            <td>{{ targetLabel(row.choice) }}</td>
-            <td>{{ statusLabel(row.status) }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+        </ng-container>
+        <ng-container matColumnDef="targetClass">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.targetClass">Target class</th>
+          <td mat-cell *matCellDef="let row">{{ targetLabel(row.choice) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef i18n="@@yearEnd.status">Status</th>
+          <td mat-cell *matCellDef="let row">{{ statusLabel(row.status) }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="['roll', 'student', 'currentClass', 'finalResult', 'choice', 'targetClass', 'status']"></tr>
+        <tr mat-row *matRowDef="let row; columns: ['roll', 'student', 'currentClass', 'finalResult', 'choice', 'targetClass', 'status']"></tr>
+      </table>
+    </div>
 
     @if (seatUse(); as seats) {
       <p class="summary" i18n="@@yearEnd.seats">Seats in the next-year class: {{ seats.taken }} of {{ seats.total }} taken</p>

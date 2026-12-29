@@ -1,3 +1,7 @@
+using EducationPortal.Application.StaffProfiles.Commands.UpdateStaffProfile;
+using EducationPortal.Application.HrPayroll.Commands.RecordStaffClearance;
+using EducationPortal.Application.HrPayroll.Commands.DecideLeave;
+using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -216,6 +220,105 @@ public class OnboardStaffTests : TestBase
 
         var all = await TestApp.SendAsync<IReadOnlyList<StaffProfileListItemDto>>(new GetStaffProfilesQuery());
         all.Count.ShouldBe(2);
+    }
+
+    [Test]
+    public async Task ShouldShowEachStaffMembersStatusAndComplianceInTheDirectory()
+    {
+        var school = await SetUpSchoolAsync("Directory Standing", "directory-standing.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var onLeave = await AddPersonAsync("Hina", "Khan", UserType.Teacher);
+        var pending = await AddPersonAsync("Sara", "Malik", UserType.Teacher);
+        await TestApp.SendAsync<Guid>(TeachingCommand(onLeave, campusId));
+        await TestApp.SendAsync<Guid>(TeachingCommand(pending, campusId));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var leave = await TestApp.SendAsync<Guid>(new ApplyLeaveCommand { StaffId = onLeave, CampusId = campusId, Type = LeaveType.Casual, StartDate = today, EndDate = today.AddDays(1), Reason = "Family matter." });
+        await TestApp.SendAsync(new DecideLeaveCommand { LeaveId = leave, Approve = true });
+        await TestApp.SendAsync<Guid>(new RecordStaffClearanceCommand { StaffId = pending, CampusId = campusId, Type = ClearanceType.TeachingPermit });
+
+        var listed = await TestApp.SendAsync<IReadOnlyList<StaffProfileListItemDto>>(new GetStaffProfilesQuery());
+
+        var away = listed.Single(s => s.PersonId == onLeave);
+        away.Status.ShouldBe(StaffEmploymentStatus.OnLeave);
+        away.Compliance.ShouldBe(StaffComplianceStatus.NotRecorded);
+        away.CampusId.ShouldBe(campusId);
+        var present = listed.Single(s => s.PersonId == pending);
+        present.Status.ShouldBe(StaffEmploymentStatus.Active);
+        present.Compliance.ShouldBe(StaffComplianceStatus.Pending);
+    }
+
+    [Test]
+    public async Task ShouldEditAProfileAndRefuseTheOtherTrackAndAYoungBirthDate()
+    {
+        var school = await SetUpSchoolAsync("Edit Profile", "edit-profile.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var teacher = await AddPersonAsync("Hina", "Khan", UserType.Teacher);
+        var id = await TestApp.SendAsync<Guid>(TeachingCommand(teacher, campusId));
+        var edit = new UpdateStaffProfileCommand
+        {
+            Id = id,
+            Track = StaffTrack.Teaching,
+            ContractType = StaffContractType.Contractual,
+            DateOfBirth = Dob,
+            JoiningDate = Joining,
+            HighestQualification = "PhD Physics",
+            MaxWeeklyPeriods = 45,
+            SubstituteEligible = false,
+            SubjectSpecialisations = [TeachingSubject.Physics],
+        };
+
+        await TestApp.SendAsync(edit);
+
+        var profile = await TestApp.SendAsync<StaffProfileDto>(new GetStaffProfileQuery { Id = id });
+        profile.ContractType.ShouldBe(StaffContractType.Contractual);
+        profile.HighestQualification.ShouldBe("PhD Physics");
+        profile.MaxWeeklyPeriods.ShouldBe(45);
+        profile.SubjectSpecialisations.ShouldBe([TeachingSubject.Physics]);
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(edit with { MaxWeeklyPeriods = 46 }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(edit with { DateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-17) }));
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(edit with
+        {
+            Track = StaffTrack.NonTeaching,
+            HighestQualification = null,
+            MaxWeeklyPeriods = null,
+            SubstituteEligible = null,
+            SubjectSpecialisations = null,
+            Department = NonTeachingDepartment.It,
+            Designation = "Technician",
+            ShiftRoster = ShiftRoster.Night,
+        }));
+    }
+
+    [Test]
+    public async Task ShouldRefuseEditingAProfileWithoutTheRightOrFromAnotherSchool()
+    {
+        var school = await SetUpSchoolAsync("Edit Denied", "edit-denied.localhost");
+        var other = await SetUpSchoolAsync("Edit Other", "edit-other.localhost");
+        TestApp.UseTenant(school.Id);
+        var (campusId, _) = await MainCampusAsync(school.Id);
+        var teacher = await AddPersonAsync("Sara", "Malik", UserType.Teacher);
+        var id = await TestApp.SendAsync<Guid>(TeachingCommand(teacher, campusId));
+        var edit = new UpdateStaffProfileCommand
+        {
+            Id = id,
+            Track = StaffTrack.Teaching,
+            ContractType = StaffContractType.Permanent,
+            DateOfBirth = Dob,
+            JoiningDate = Joining,
+            HighestQualification = "MA",
+            MaxWeeklyPeriods = 10,
+            SubstituteEligible = true,
+        };
+
+        TestApp.UseTenant(other.Id);
+        await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(edit));
+
+        await TestApp.RunAsUserAsync(school.Id, "nobody@edit-denied.localhost", TestApp.AdministratorPassword, []);
+        TestApp.UseTenant(school.Id);
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(edit));
     }
 
     private static OnboardStaffCommand TeachingCommand(Guid person, Guid campusId) => new()

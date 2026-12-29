@@ -1,4 +1,5 @@
-﻿using EducationPortal.Application.StudentDirectory.Dtos;
+﻿using EducationPortal.Application.StudentDirectory.Commands.UpdateStudentProfile;
+using EducationPortal.Application.StudentDirectory.Dtos;
 using EducationPortal.Application.StudentDirectory.Queries.GetStudentDirectory;
 using EducationPortal.Application.StudentStatusChanges.Commands.ChangeStudentStatus;
 using EducationPortal.Application.StudentDirectory.Queries.ExportStudentDirectory;
@@ -19,7 +20,8 @@ public class StudentsController(
     GetStudentDirectoryQueryHandler getDirectory,
     GetStudentProfileQueryHandler getProfile,
     ExportStudentDirectoryQueryHandler exportDirectory,
-    ChangeStudentStatusCommandHandler changeStatus) : ApiControllerBase
+    ChangeStudentStatusCommandHandler changeStatus,
+    UpdateStudentProfileCommandHandler updateProfile) : ApiControllerBase
 {
     [HttpGet]
     [EndpointSummary("List the students")]
@@ -42,7 +44,7 @@ public class StudentsController(
     [HttpGet("export")]
     [Produces("text/csv")]
     [EndpointSummary("Export the student directory as CSV")]
-    [EndpointDescription("Downloads the directory with the same search, campus and teacher limits as the list. Every export is audited with its row count. Needs the Students module and the View right.")]
+    [EndpointDescription("Downloads the directory with the same search, campus and teacher limits as the list. Every export is audited with its row count. Needs the Students module and the Export right.")]
     public async Task<IActionResult> ExportDirectory(
         [FromQuery] string? search,
         [FromQuery] Guid? campusId,
@@ -67,6 +69,20 @@ public class StudentsController(
         var query = new GetStudentProfileQuery(id);
         await rules.CheckAsync(query, cancellationToken);
         return Ok(await getProfile.Handle(query, cancellationToken));
+    }
+
+    [HttpPut("{id:guid}")]
+    [ValidateAntiforgeryToken] // SEC-WEB-03: unsafe requests need the token
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [EndpointSummary("Edit a student's profile")]
+    [EndpointDescription("Corrects the name and admission form. Needs the Students module and the Edit right on each campus of the student; a new date of birth also needs the Approve right.")]
+    public async Task<IActionResult> UpdateProfile(Guid id, UpdateStudentProfileCommand command, CancellationToken cancellationToken)
+    {
+        // The route names the student; an id in the body is ignored.
+        var request = command with { StudentId = id };
+        await rules.CheckAsync(request, cancellationToken);
+        await updateProfile.Handle(request, cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("{id:guid}/status")]

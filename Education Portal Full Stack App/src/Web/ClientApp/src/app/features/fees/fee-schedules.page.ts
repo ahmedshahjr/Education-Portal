@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { loadCampusOptions } from '../../shared/components/campus-filter/load-campus-options';
@@ -57,7 +58,7 @@ function scheduleAmounts(value: {
  */
 @Component({
   selector: 'app-fee-schedules-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, EmptyStateComponent],
+  imports: [MatTableModule, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, EmptyStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fee-schedules.page.html',
   styleUrl: './fee-schedules.page.css',

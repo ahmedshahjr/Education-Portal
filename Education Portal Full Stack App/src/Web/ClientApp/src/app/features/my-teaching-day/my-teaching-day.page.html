@@ -8,21 +8,23 @@
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
     <div class="day-filters">
-      <label class="day-filters__day">
-        <span i18n="@@myDay.filter.day">Day</span>
-        <input type="date" [value]="day()" (change)="day.set($any($event.target).value)" />
-      </label>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label i18n="@@myDay.filter.day">Day</mat-label>
+        <input matInput [matDatepicker]="dayPicker" [value]="toPickerDate(day())" (dateChange)="chooseDay($event.value)" />
+        <mat-datepicker-toggle matIconSuffix [for]="dayPicker" />
+        <mat-datepicker #dayPicker />
+      </mat-form-field>
       <app-campus-filter [campuses]="campusOptions()" (selected)="campusId.set($event)" />
       @if (examTermOptions().length) {
-        <label class="day-filters__day">
-          <span i18n="@@myDay.filter.examTerm">Exam term</span>
-          <select (change)="chooseExamTerm($any($event.target).value)">
-            <option value="" [selected]="!examTermId()" i18n="@@myDay.filter.allTerms">All terms</option>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label i18n="@@myDay.filter.examTerm">Exam term</mat-label>
+          <mat-select [value]="examTermId() ?? ''" (selectionChange)="chooseExamTerm($event.value)">
+            <mat-option value="" i18n="@@myDay.filter.allTerms">All terms</mat-option>
             @for (term of examTermOptions(); track term.id) {
-              <option [value]="term.id" [selected]="term.id === examTermId()">{{ term.name }}</option>
+              <mat-option [value]="term.id">{{ term.name }}</mat-option>
             }
-          </select>
-        </label>
+          </mat-select>
+        </mat-form-field>
       }
     </div>
     <app-day-lessons [source]="loadLessons" [reloadKey]="lessonsKey()" [day]="day()" [attendanceOn]="attendanceOn" [homeworkOn]="lmsOn" />
@@ -163,27 +165,7 @@
       @if (balanceError(); as message) {
         <p class="mm-my-day__error" role="alert">{{ message }}</p>
       } @else if (balance(); as rows) {
-        <table class="mm-my-day__balance" aria-describedby="my-balance-caption">
-          <caption id="my-balance-caption" class="mm-my-day__caption" i18n="@@staffLeave.balance.caption">Allowance, days used and days left by leave type</caption>
-          <thead>
-            <tr>
-              <th scope="col" i18n="@@staffLeave.balance.col.type">Leave type</th>
-              <th scope="col" i18n="@@staffLeave.balance.col.allowance">Allowance</th>
-              <th scope="col" i18n="@@staffLeave.balance.col.used">Used</th>
-              <th scope="col" i18n="@@staffLeave.balance.col.remaining">Left</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (b of rows; track b.type) {
-              <tr>
-                <td>{{ typeLabel(b.type) }}</td>
-                <td>{{ b.allowance ?? '—' }}</td>
-                <td>{{ b.used }}</td>
-                <td>{{ b.remaining ?? '—' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <app-leave-balance-table [balances]="rows" captionId="my-balance-caption" />
       } @else {
         <app-loading-state />
       }

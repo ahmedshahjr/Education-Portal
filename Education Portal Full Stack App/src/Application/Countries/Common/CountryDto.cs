@@ -11,4 +11,5 @@ public sealed record CountryDto(
     int CurrencyDecimals,
     string? PhonePattern,
     DayOfWeek WeekStartDay,
-    IReadOnlyList<DayOfWeek> WeekendDays);
+    IReadOnlyList<DayOfWeek> WeekendDays,
+    decimal FeeTaxRate);

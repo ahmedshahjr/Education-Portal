@@ -5,9 +5,10 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
+import { RightsService } from '../../core/rights/rights.service';
 import { ToastService } from '../../shared/services/toast.service';
-import { API_BASE_URL, StudentStatus } from '../../web-api-client';
-import { StudentDirectoryPage } from './student-directory.page';
+import { API_BASE_URL, AccessRight, StudentStatus } from '../../web-api-client';
+import { PROFILE_TABS, StudentDirectoryPage } from './student-directory.page';
 
 /** The campus a dashboard drill-down names in the URL; null when none. Set by a test before the page is created. */
 let requestedCampus: string | null = null;
@@ -23,6 +24,7 @@ const student = {
   classApplied: 'Class 1',
   admissionDate: '2026-12-17',
   guardianPhone: '+923001234567',
+  level: 'Class1',
 };
 
 const profile = {
@@ -60,13 +62,14 @@ const answerSections = (http: HttpTestingController) => {
   http.match((r) => r.url === '/api/Sections').forEach((r) => r.flush(json([])));
 };
 
-const setup = (campusId = 'campus-1') => {
+const setup = (campusId = 'campus-1', canExport = false) => {
   TestBed.configureTestingModule({
     imports: [StudentDirectoryPage],
     providers: [
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: API_BASE_URL, useValue: '' },
+      { provide: RightsService, useValue: { can: (_module: unknown, right: AccessRight) => canExport && right === AccessRight.Export } },
       { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
       { provide: CampusScopeService, useValue: { selectedId: signal(campusId), select } },
       { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(requestedCampus ? { campusId: requestedCampus } : {}); } } } },
@@ -107,7 +110,8 @@ describe('StudentDirectoryPage', () => {
       ],
     };
 
-    fixture.componentInstance['open']({ id: 'stu-1', admissionNumber: '', name: 'Ali Khan', campusName: '', classApplied: 'Class 1', rollNumber: '', admissionDate: '2026-12-17', guardianPhone: '+923001234567', status: StudentStatus.Active });
+    fixture.componentInstance['open']({ id: 'stu-1', admissionNumber: '', name: 'Ali Khan', campusName: '', classApplied: 'Class 1', rollNumber: '', admissionDate: '2026-12-17', guardianPhone: '+923001234567', status: StudentStatus.Active, gradeSection: '', guardianName: '' });
+    fixture.componentInstance['tab'].set(PROFILE_TABS.enrolments);
     http.expectOne('/api/Students/stu-1').flush(json(promoted));
 
     await vi.waitFor(async () => {
@@ -136,7 +140,8 @@ describe('StudentDirectoryPage', () => {
       ],
     };
 
-    fixture.componentInstance['open']({ id: 'stu-1', admissionNumber: '', name: 'Ali Khan', campusName: '', classApplied: 'Class 1', rollNumber: '', admissionDate: '2026-12-17', guardianPhone: '+923001234567', status: StudentStatus.Active });
+    fixture.componentInstance['open']({ id: 'stu-1', admissionNumber: '', name: 'Ali Khan', campusName: '', classApplied: 'Class 1', rollNumber: '', admissionDate: '2026-12-17', guardianPhone: '+923001234567', status: StudentStatus.Active, gradeSection: '', guardianName: '' });
+    fixture.componentInstance['tab'].set(PROFILE_TABS.documents);
     http.expectOne('/api/Students/stu-1').flush(json(withDocuments));
 
     await vi.waitFor(async () => {
@@ -172,7 +177,7 @@ describe('StudentDirectoryPage', () => {
       admissionNumber: '',
       campusName: '',
       rollNumber: '',
-      status: StudentStatus.Active,
+      status: StudentStatus.Active, gradeSection: '', guardianName: '',
     });
     http.expectOne('/api/Students/stu-1').flush(json(profile));
 
@@ -180,10 +185,16 @@ describe('StudentDirectoryPage', () => {
       await fixture.whenStable();
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Imran Khan');
-      expect(fixture.nativeElement.textContent).toContain('2026-27');
     });
     // The panel is below the table, so opening a student brings it into view (EDP-38).
     expect(scrolledTo.map((e) => e.textContent).join()).toContain('Imran Khan');
+
+    fixture.componentInstance['tab'].set(PROFILE_TABS.enrolments);
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('2026-27');
+    });
     answerLeaving(http);
     http.verify();
   });
@@ -202,12 +213,18 @@ describe('StudentDirectoryPage', () => {
         admissionNumber: '',
         campusName: '',
         rollNumber: '',
-        status: StudentStatus.Active,
+        status: StudentStatus.Active, gradeSection: '', guardianName: '',
       });
       http.expectOne('/api/Students/stu-1').flush(json({ ...profile, status: 'Active' }));
       await vi.waitFor(async () => {
         await fixture.whenStable();
         expect(fixture.componentInstance['profile']()).not.toBeNull();
+      });
+      fixture.componentInstance['tab'].set(PROFILE_TABS.status);
+      await vi.waitFor(async () => {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(fixture.nativeElement.textContent).toContain('New status');
       });
       return { fixture, http, page: fixture.componentInstance as unknown as Record<string, any> };
     };
@@ -300,7 +317,7 @@ describe('StudentDirectoryPage', () => {
       rollNumber: '',
       admissionDate: '2026-12-17',
       guardianPhone: '+923001234567',
-      status: StudentStatus.Active,
+      status: StudentStatus.Active, gradeSection: '', guardianName: '',
     });
     http.expectOne('/api/Students/stu-1').flush(
       json({
@@ -329,9 +346,19 @@ describe('StudentDirectoryPage', () => {
       fixture.detectChanges();
       const text: string = fixture.nativeElement.textContent;
       expect(text).toContain('HH-360');
-      expect(text).toContain('Hina Khan');
-      expect(text).toContain('Fee dispute');
     });
+
+    for (const [tab, expected] of [
+      [PROFILE_TABS.guardians, 'Hina Khan'],
+      [PROFILE_TABS.status, 'Fee dispute'],
+    ] as const) {
+      fixture.componentInstance['tab'].set(tab);
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain(expected);
+      });
+    }
     answerLeaving(http);
     http.verify();
   });
@@ -373,6 +400,37 @@ describe('StudentDirectoryPage', () => {
     );
     answerLeaving(http);
     http.verify();
+  });
+
+  it('shows the export button only to a user with the Export right', () => {
+    const exportButton = (canExport: boolean) => {
+      const { fixture } = setup('campus-1', canExport);
+      fixture.detectChanges();
+      const found = fixture.nativeElement.querySelector('.mm-students__export');
+      TestBed.resetTestingModule();
+      return found;
+    };
+
+    expect(exportButton(false)).toBeNull();
+    expect(exportButton(true)).not.toBeNull();
+  });
+
+  it('shows the grade, section and primary guardian, and offers the actions the user has rights for', async () => {
+    const { fixture, http } = setup('campus-1', true);
+    fixture.detectChanges();
+    http
+      .expectOne((r) => r.url === '/api/Students?campusId=campus-1')
+      .flush(json([{ ...student, status: 'Active', level: 'Class1', sectionName: 'A', primaryGuardianName: 'Imran Khan' }]));
+
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Imran Khan');
+    });
+    expect(fixture.nativeElement.textContent).toContain('Class 1 · A');
+    // The stubbed rights give neither Edit right, so only View is offered.
+    const actions = [...fixture.nativeElement.querySelectorAll('td button')].map((b) => (b as HTMLElement).textContent?.trim());
+    expect(actions).toEqual(['View']);
   });
 
   it('downloads the campus directory as CSV with the filters applied', async () => {

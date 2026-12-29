@@ -45,13 +45,13 @@ const answer = async (http: HttpTestingController, match: (r: HttpRequest<unknow
   request.flush(body instanceof Blob ? body : json(body));
 };
 
-const setup = async () => {
+const setup = async (status: EnquiryStatus = EnquiryStatus.Contacted) => {
   TestBed.configureTestingModule({
     imports: [EnquiryDetailComponent],
     providers: [provideHttpClient(), provideHttpClientTesting(), { provide: API_BASE_URL, useValue: '' }],
   });
   const fixture: ComponentFixture<EnquiryDetailComponent> = TestBed.createComponent(EnquiryDetailComponent);
-  fixture.componentRef.setInput('enquiry', enquiry);
+  fixture.componentRef.setInput('enquiry', { ...enquiry, status });
   const http = TestBed.inject(HttpTestingController);
   fixture.detectChanges();
 
@@ -145,5 +145,26 @@ describe('EnquiryDetailComponent', () => {
 
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${ENQUIRY}/status`);
     expect(JSON.parse(put.request.body as string)).toMatchObject({ enquiryId: 'e-1', status: EnquiryStatus.Applied });
+  });
+
+  it.each([EnquiryStatus.Closed, EnquiryStatus.Rejected, EnquiryStatus.Enrolled])(
+    'offers no form to add to a %s enquiry',
+    async (status) => {
+      const { element } = await setup(status);
+
+      expect(element.textContent).toContain('nothing more can be added');
+      expect(element.textContent).not.toContain('Add follow-up');
+      expect(element.querySelector('form')).toBeNull();
+    },
+  );
+
+  it('offers the test step after applied', async () => {
+    const { fixture, element } = await setup(EnquiryStatus.Applied);
+    Array.from<HTMLElement>(element.querySelectorAll('[role="tab"]')).find((t) => t.textContent?.includes('Overview'))?.click();
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Mark test as scheduled');
+    });
   });
 });

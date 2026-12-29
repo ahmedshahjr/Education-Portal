@@ -4,7 +4,9 @@ import {
   ClearanceType,
   Department,
   NonTeachingDepartment,
-  SalaryChangeStatus,
+  IbanChangeStatus, SalaryChangeStatus,
+  StaffComplianceStatus,
+  StaffEmploymentStatus,
   ShiftRoster,
   ShiftRoster2,
   StaffContractType,
@@ -112,6 +114,17 @@ export function salaryStatusLabel(status: SalaryChangeStatus | undefined): strin
       return $localize`:@@staff.salaryRejected:Rejected`;
     default:
       return $localize`:@@staff.salaryPending:Pending`;
+  }
+}
+
+export function ibanStatusLabel(status: IbanChangeStatus | undefined): string {
+  switch (status) {
+    case IbanChangeStatus.Approved:
+      return $localize`:@@staff.ibanApproved:Approved`;
+    case IbanChangeStatus.Rejected:
+      return $localize`:@@staff.ibanRejected:Rejected`;
+    default:
+      return $localize`:@@staff.ibanPending:Waiting for approval`;
   }
 }
 
@@ -284,5 +297,33 @@ export function subjectLabel(subject: TeachingSubject): string {
       return $localize`:@@staff.subjectPhysicalEducation:Physical education`;
     default:
       return '';
+  }
+}
+
+/** Where a staff member stands today. */
+export function employmentStatusLabel(status: StaffEmploymentStatus): string {
+  switch (status) {
+    case StaffEmploymentStatus.Active:
+      return $localize`:@@staff.statusActive:Active`;
+    case StaffEmploymentStatus.OnLeave:
+      return $localize`:@@staff.statusOnLeave:On leave`;
+    case StaffEmploymentStatus.Exited:
+      return $localize`:@@staff.statusExited:Exited`;
+  }
+}
+
+/** The worst standing of a staff member's recorded clearances. */
+export function complianceLabel(compliance: StaffComplianceStatus): string {
+  switch (compliance) {
+    case StaffComplianceStatus.NotRecorded:
+      return $localize`:@@staff.complianceNone:Not recorded`;
+    case StaffComplianceStatus.Compliant:
+      return $localize`:@@staff.complianceOk:Compliant`;
+    case StaffComplianceStatus.ExpiringSoon:
+      return $localize`:@@staff.complianceExpiring:Expiring soon`;
+    case StaffComplianceStatus.Pending:
+      return $localize`:@@staff.compliancePending:Pending`;
+    case StaffComplianceStatus.NonCompliant:
+      return $localize`:@@staff.complianceBad:Failed or expired`;
   }
 }

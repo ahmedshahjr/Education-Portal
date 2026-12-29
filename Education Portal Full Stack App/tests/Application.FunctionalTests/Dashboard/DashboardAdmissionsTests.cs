@@ -36,7 +36,8 @@ public class DashboardAdmissionsTests : TestBase
         admissions.Cards.Single().Value.ShouldBe(2);
 
         var principal = await TestApp.SendAsync<DashboardKpisDto>(new GetDashboardKpisQuery { View = DashboardView.Principal });
-        principal.Cards.Select(c => c.Key).ShouldNotContain(GetDashboardKpisQueryHandler.OpenEnquiriesKey);
+        // The principal sees the admissions funnel as well (EDP-50).
+        principal.Cards.Select(c => c.Key).ShouldContain(GetDashboardKpisQueryHandler.OpenEnquiriesKey);
     }
 
     [Test]

@@ -15,6 +15,8 @@ public class FeeReceiptPostingConfiguration : IEntityTypeConfiguration<FeeReceip
 
         builder.Property(p => p.Amount).HasPrecision(18, 2);
         builder.Property(p => p.LastError).HasMaxLength(FeeReceiptPosting.ErrorMaxLength);
+        // Two runs posting the same row at once (the job and a retry by hand): the second save changes nothing and rolls back.
+        builder.Property(p => p.Status).IsConcurrencyToken();
 
         // One posting per receipt: taking the payment or the ledger job running twice never posts a receipt twice.
         builder.HasIndex(p => new { p.SchoolId, p.FeeReceiptId }).IsUnique();

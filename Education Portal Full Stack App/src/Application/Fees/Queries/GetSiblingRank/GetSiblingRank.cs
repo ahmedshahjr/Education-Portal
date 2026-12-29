@@ -33,9 +33,12 @@ public class GetSiblingRankQueryHandler
 {
     private readonly IApplicationDbContext _context;
 
-    public GetSiblingRankQueryHandler(IApplicationDbContext context)
+    private readonly ICampusAccess _campusAccess;
+
+    public GetSiblingRankQueryHandler(IApplicationDbContext context, ICampusAccess campusAccess)
     {
         _context = context;
+        _campusAccess = campusAccess;
     }
 
     public async Task<SiblingRankDto> Handle(GetSiblingRankQuery request, CancellationToken cancellationToken)
@@ -44,6 +47,7 @@ public class GetSiblingRankQueryHandler
         var profile = await _context.StudentProfiles.AsNoTracking()
             .SingleOrDefaultAsync(s => s.UserDetailsId == studentId, cancellationToken)
             ?? throw new NotFoundException(request.StudentId.ToString(), nameof(StudentProfile));
+        await EnsureStudentOnAllowedCampusAsync(studentId, cancellationToken);
 
         if (profile.HouseholdId is not { } householdId)
         {
@@ -62,5 +66,24 @@ public class GetSiblingRankQueryHandler
         var rank = index < 0 ? members.Count + 1 : index + 1;
         var size = index < 0 ? members.Count + 1 : members.Count;
         return new SiblingRankDto(request.StudentId, rank, size);
+    }
+
+    /// <summary>A user limited to some campuses sees only students assigned to, or enrolled on, one of them.</summary>
+    private async Task EnsureStudentOnAllowedCampusAsync(int studentId, CancellationToken cancellationToken)
+    {
+        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Fees, AccessRight.View, cancellationToken);
+        if (allowed is null)
+        {
+            return;
+        }
+
+        var onCampus = await _context.UserCampuses.AnyAsync(c => c.UserDetailsId == studentId && allowed.Contains(c.CampusId), cancellationToken)
+            || await _context.Enrolments
+                .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { e.StudentUserDetailsId, o.CampusId })
+                .AnyAsync(x => x.StudentUserDetailsId == studentId && allowed.Contains(x.CampusId), cancellationToken);
+        if (!onCampus)
+        {
+            throw new ForbiddenAccessException();
+        }
     }
 }

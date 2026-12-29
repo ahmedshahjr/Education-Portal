@@ -7,6 +7,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { fromPickerDate, pickerControl, pickerErrorState, toPickerDate } from '../../shared/date/picker-date';
@@ -33,6 +34,8 @@ import {
   UserDetailsDto,
 } from '../../web-api-client';
 import { leaveStatusLabel, leaveTypeLabel } from '../../shared/labels/hr-labels';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { LeaveBalanceTableComponent } from './leave-balance-table.component';
 
 export const LEAVE_TYPES: readonly LeaveType[] = [
   LeaveType.Annual,
@@ -65,7 +68,7 @@ function endsOnOrAfterStart(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-staff-leave-page',
-  imports: [CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [LeaveBalanceTableComponent, MatTableModule, CalendarDatePipe, LocalDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-leave.page.html',
   styleUrl: './staff-leave.page.css',
@@ -83,6 +86,7 @@ export class StaffLeavePage {
   protected readonly maxLength = TEXT_MAX_LENGTH;
   protected readonly decidedByNoStaffRecord = $localize`:@@staffLeave.detail.noStaffRecord:Account without a staff record`;
   protected readonly campusList = signal<readonly CampusDto[]>([]);
+  private readonly linkedCampusId = requestedCampusId();
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly applications = signal<readonly LeaveApplicationDto[]>([]);
   protected readonly busy = signal(false);
@@ -135,7 +139,7 @@ export class StaffLeavePage {
       next: (list) => {
         this.campusList.set(list);
         if (list.length > 0 && !this.view.controls.campusId.value) {
-          this.view.controls.campusId.setValue(list[0].id);
+          this.view.controls.campusId.setValue((list.find((c) => c.id === this.linkedCampusId) ?? list[0]).id);
         }
       },
       error: (error: unknown) => this.toast.error(error),
@@ -207,6 +211,10 @@ export class StaffLeavePage {
           this.toast.error(error);
         },
       });
+  }
+
+  protected campusName(campusId: string): string {
+    return this.campusList().find((c) => c.id === campusId)?.name ?? '';
   }
 
   protected typeLabel(type: LeaveType): string {

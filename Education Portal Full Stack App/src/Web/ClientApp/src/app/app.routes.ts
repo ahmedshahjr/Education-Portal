@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import {
   administratorGuard,
   anyRightGuard,
+  audienceGuard,
   authGuard,
   masterAdministratorGuard,
   moduleGuard,
@@ -73,10 +74,12 @@ export const routes: Routes = [
         (m) => m.AppLayoutComponent,
       ),
     canActivate: [authGuard],
+    canActivateChild: [audienceGuard],
     children: [
       {
         path: '',
         pathMatch: 'full',
+        title: $localize`:@@nav.dashboard:Dashboard`,
         loadComponent: () =>
           import('./features/home/home.page').then((m) => m.HomePage),
       },
@@ -521,6 +524,11 @@ export const routes: Routes = [
         path: 'staff/onboard',
         canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.Create)],
         loadComponent: () => import('./features/staff/staff-onboarding.page').then((m) => m.StaffOnboardingPage),
+      },
+      {
+        path: 'staff/:id/edit',
+        canActivate: [moduleGuard(MODULE_CODES.hrPayroll), rightsGuard(MODULE_CODES.hrPayroll, AccessRight.Edit)],
+        loadComponent: () => import('./features/staff/staff-edit.page').then((m) => m.StaffEditPage),
       },
       {
         path: 'staff/:id',

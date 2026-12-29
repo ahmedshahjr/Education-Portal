@@ -11,6 +11,8 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
+import { RouterLink } from '@angular/router';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
@@ -19,6 +21,7 @@ import {
   CampusDto,
   CampusesClient,
   FeePostingStatus,
+  JournalSource,
   PostingQueueClient,
   PostingQueueItemDto,
   RetryFailedPostingsResult,
@@ -33,6 +36,7 @@ import { utcDateOrUndefined } from './posting-queue.logic';
 @Component({
   selector: 'app-posting-queue-page',
   imports: [
+    MatTableModule,
     LocalDatePipe,
     MatButtonModule,
     MatCardModule,
@@ -40,6 +44,7 @@ import { utcDateOrUndefined } from './posting-queue.logic';
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    RouterLink,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,6 +64,8 @@ export class PostingQueuePage {
   protected readonly selected = signal<PostingQueueItemDto | null>(null);
 
   protected readonly statuses = Object.values(FeePostingStatus);
+  protected readonly feesSource = JournalSource.Fees;
+  protected readonly sourceFilter = signal<JournalSource | null>(null);
   protected readonly statusFilter = signal<FeePostingStatus | null>(null);
   protected readonly campusFilter = signal<string | null>(null);
   protected readonly fromDate = signal('');
@@ -88,6 +95,7 @@ export class PostingQueuePage {
         this.statusFilter() ?? undefined,
         utcDateOrUndefined(this.fromDate()),
         utcDateOrUndefined(this.toDate()),
+        this.sourceFilter() ?? undefined,
       )
       .subscribe({
         next: (postings) => this.postings.set(postings),

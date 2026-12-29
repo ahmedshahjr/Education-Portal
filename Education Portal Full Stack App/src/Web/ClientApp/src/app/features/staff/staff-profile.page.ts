@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked, WritableSignal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { RouterLink, ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Observable } from 'rxjs';
 import { problemMessages } from '../../core/http/problem-details';
@@ -29,7 +30,6 @@ import {
   NonTeachingDepartment,
   RequestSalaryChangeCommand,
   SetStaffAllowanceCommand,
-  SetStaffSecureDetailsCommand,
   SalaryChangeDto,
   SalaryChangeStatus,
   ShiftRoster,
@@ -42,10 +42,8 @@ import {
 import {
   contractLabel,
   departmentLabel,
-  ibanValidator,
   clearanceStandingLabel,
   clearanceTypeLabel,
-  regionalStaffIdValidator,
   salaryStatusLabel,
   shiftLabel,
   subjectLabel,
@@ -53,6 +51,7 @@ import {
   allowanceValidator,
   trackLabel,
 } from './staff.logic';
+import { StaffBankAccountComponent } from './staff-bank-account.component';
 
 /**
  * One staff member's profile (HR & Payroll module, EDP-52): the contract, and the fields of their track only. Another school's
@@ -60,7 +59,7 @@ import {
  */
 @Component({
   selector: 'app-staff-profile-page',
-  imports: [
+  imports: [MatTableModule, RouterLink, 
     CalendarDatePipe,
     DecimalPipe,
     MatButtonModule,
@@ -70,6 +69,7 @@ import {
     MatTabsModule,
     PageHeaderComponent,
     ReactiveFormsModule,
+    StaffBankAccountComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './staff-profile.page.html',
@@ -120,9 +120,6 @@ export class StaffProfilePage implements OnInit {
   }
   protected readonly teachingTabLabel = $localize`:@@staff.tabTeaching:Teaching profile`;
   protected readonly nonTeachingTabLabel = $localize`:@@staff.tabNonTeaching:Non-teaching profile`;
-  protected readonly regionalStaffIdControl = new FormControl<string>('', { nonNullable: true, validators: [regionalStaffIdValidator()] });
-  protected readonly ibanControl = new FormControl<string>('', { nonNullable: true, validators: [ibanValidator()] });
-  protected readonly secureError = signal<string | null>(null);
   /** Once the profile is in, loads this person's clearances and exits. It runs after the profile response, not inside it. */
   private readonly loadPersonRecords = effect(() => {
     const profile = this.profile();
@@ -185,40 +182,6 @@ export class StaffProfilePage implements OnInit {
       next: (list) => rows.set(list.filter((row) => row.staffId === personId)),
       error: (err: unknown) => failure.set(problemMessages(err)[0] ?? ''),
     });
-  }
-
-  /** Saves the regional staff id and/or the IBAN. An empty field leaves the saved value unchanged; the server encrypts both. */
-  protected saveSecureDetails(): void {
-    const regionalStaffId = this.regionalStaffIdControl.value.trim();
-    const iban = this.ibanControl.value.trim();
-    if (this.regionalStaffIdControl.invalid || this.ibanControl.invalid) {
-      this.regionalStaffIdControl.markAsTouched();
-      this.ibanControl.markAsTouched();
-      return;
-    }
-    if (regionalStaffId === '' && iban === '') {
-      return;
-    }
-    const id = this.route.snapshot.paramMap.get('id') ?? '';
-    this.client
-      .setSecureDetails(
-        id,
-        new SetStaffSecureDetailsCommand({
-          id,
-          regionalStaffId: regionalStaffId === '' ? undefined : regionalStaffId,
-          iban: iban === '' ? undefined : iban,
-        }),
-      )
-      .subscribe({
-        next: () => {
-          this.regionalStaffIdControl.reset('');
-          this.ibanControl.reset('');
-          this.secureError.set(null);
-          this.toast.success($localize`:@@staff.secureSaved:Staff ID and bank account saved.`);
-          this.loadProfile();
-        },
-        error: (err: unknown) => this.secureError.set(problemMessages(err)[0] ?? ''),
-      });
   }
 
   /** Sets the monthly allowance (zero removes it). The server checks the limits again and audits the change. */

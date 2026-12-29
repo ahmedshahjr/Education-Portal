@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
 import { loadCampusesInto, loadStaffInto } from '../hr-shared/hr-lookups';
@@ -35,7 +36,7 @@ const REASON_MAX_LENGTH = 500;
  */
 @Component({
   selector: 'app-employee-loans-page',
-  imports: [CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [MatTableModule, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   templateUrl: './employee-loans.page.html',
   styleUrl: './employee-loans.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

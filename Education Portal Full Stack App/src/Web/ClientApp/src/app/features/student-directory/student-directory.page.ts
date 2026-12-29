@@ -1,5 +1,5 @@
 ﻿import { achievementCategoryLabel } from '../clubs/clubs.logic';
-import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, computed, effect, ElementRef, inject, Injector, signal, untracked, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, computed, effect, ElementRef, inject, Injector, signal, TemplateRef, untracked, viewChild } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
@@ -11,19 +11,23 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTabsModule } from '@angular/material/tabs';
 import { ToastService } from '../../shared/services/toast.service';
 import { problemMessages } from '../../core/http/problem-details';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { ActivatedRoute } from '@angular/router';
-import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { DataTableCellContext, DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
+import { StudentProfileEditComponent } from './student-profile-edit/student-profile-edit.component';
 import { StudentLeavingClearanceComponent } from './student-leaving-clearance/student-leaving-clearance.component';
 import { StudentTransferCertificatesComponent } from './student-transfer-certificates/student-transfer-certificates.component';
 import { StudentTransferComponent } from './student-transfer/student-transfer.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { saveDownload } from '../../shared/files/save-file';
 import {
+  AccessRight,
   ChangeStudentStatusCommand,
   ClassLevel,
   EnrolmentStatus,
@@ -41,6 +45,8 @@ import {
   StudentStatus,
 } from '../../web-api-client';
 import { CLASS_LEVELS, classLevelLabel } from '../school-page/school-page.labels';
+import { RightsService } from '../../core/rights/rights.service';
+import { MODULE_CODES } from '../../core/modules/modules.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { StudentLoginComponent } from './student-login/student-login.component';
 
@@ -58,7 +64,15 @@ interface StudentRow {
   readonly admissionDate: string;
   readonly guardianPhone: string;
   readonly status: StudentStatus;
+  readonly gradeSection: string;
+  readonly guardianName: string;
 }
+
+/** The profile tabs, in the order of the template. */
+export const PROFILE_TABS = { overview: 0, guardians: 1, enrolments: 2, documents: 3, status: 4, achievements: 5 } as const;
+
+/** What a row action opens. */
+type RowAction = 'view' | 'transfer' | 'withdraw';
 
 /** Joins a student's name parts, leaving out a missing middle name. */
 export const fullName = (first: string, middle: string | null | undefined, last: string): string =>
@@ -78,13 +92,16 @@ export const fullName = (first: string, middle: string | null | undefined, last:
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    MatTabsModule,
     DataTableComponent,
+    StatusBadgeComponent,
     PageHeaderComponent,
     CalendarDatePipe,
     StudentLeavingClearanceComponent,
     StudentTransferCertificatesComponent,
     StudentTransferComponent,
     StudentLoginComponent,
+    StudentProfileEditComponent,
   ],
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -119,6 +136,7 @@ export class StudentDirectoryPage {
     StudentStatus.Suspended,
     StudentStatus.Withdrawn,
     StudentStatus.TransferredOut,
+    StudentStatus.Graduated,
   ];
   protected readonly genderOptions: readonly Gender[] = [Gender.Female, Gender.Male, Gender.Other];
 
@@ -158,7 +176,7 @@ export class StudentDirectoryPage {
   /** True once a student has left the school: the record is kept, and no further change is allowed. */
   protected readonly hasLeft = computed(() => {
     const status = this.profile()?.status;
-    return status === StudentStatus.Withdrawn || status === StudentStatus.TransferredOut;
+    return status !== undefined && this.left(status);
   });
 
   protected readonly students = signal<readonly StudentDirectoryItemDto[]>([]);
@@ -180,6 +198,8 @@ export class StudentDirectoryPage {
       admissionDate: dateKey(fromApiDate(s.admissionDate)),
       guardianPhone: s.guardianPhone,
       status: s.status,
+      gradeSection: [s.level ? classLevelLabel(s.level as unknown as ClassLevel) : '', s.sectionName ?? ''].filter((part) => part !== '').join(' · '),
+      guardianName: s.primaryGuardianName ?? '',
     })),
   );
 
@@ -193,16 +213,23 @@ export class StudentDirectoryPage {
     return p ? fullName(p.firstName, p.middleName, p.lastName) : '';
   });
 
-  protected readonly columns: DataTableColumn<StudentRow>[] = [
+  private readonly statusCell = viewChild<TemplateRef<DataTableCellContext<StudentRow>>>('statusCell');
+  private readonly actionsCell = viewChild<TemplateRef<DataTableCellContext<StudentRow>>>('actionsCell');
+  /** The open profile tab. */
+  protected readonly tab = signal<number>(PROFILE_TABS.overview);
+
+  protected readonly columns = computed<DataTableColumn<StudentRow>[]>(() => [
     { key: 'admissionNumber', header: $localize`:@@students.colAdmissionNumber:Admission #`, valueFn: (r) => r.admissionNumber },
     { key: 'name', header: $localize`:@@students.colName:Name`, valueFn: (r) => r.name },
     { key: 'campusName', header: $localize`:@@students.colCampus:Campus`, valueFn: (r) => r.campusName },
-    { key: 'classApplied', header: $localize`:@@students.colClass:Class applied`, valueFn: (r) => r.classApplied },
+    { key: 'gradeSection', header: $localize`:@@students.colGradeSection:Grade / Section`, valueFn: (r) => r.gradeSection },
     { key: 'rollNumber', header: $localize`:@@students.colRoll:Roll #`, valueFn: (r) => r.rollNumber },
     { key: 'admissionDate', header: $localize`:@@students.colAdmitted:Admitted`, sortable: false, valueFn: (r) => r.admissionDate },
+    { key: 'guardianName', header: $localize`:@@students.colPrimaryGuardian:Primary guardian`, valueFn: (r) => r.guardianName },
     { key: 'guardianPhone', header: $localize`:@@students.colGuardianPhone:Guardian phone`, valueFn: (r) => r.guardianPhone },
-    { key: 'status', header: $localize`:@@students.colStatus:Status`, valueFn: (r) => this.statusLabel(r.status) },
-  ];
+    { key: 'status', header: $localize`:@@students.colStatus:Status`, valueFn: (r) => this.statusLabel(r.status), cell: this.statusCell() },
+    { key: 'actions', header: $localize`:@@students.colActions:Actions`, sortable: false, valueFn: () => '', cell: this.actionsCell() },
+  ]);
 
   protected readonly enrolmentColumns: DataTableColumn<StudentEnrolmentDto>[] = [
     { key: 'academicYear', header: $localize`:@@students.colYear:Academic year`, valueFn: (e) => e.academicYear },
@@ -290,7 +317,47 @@ export class StudentDirectoryPage {
     }
   }
 
+  protected statusTone(status: StudentStatus): BadgeTone {
+    switch (status) {
+      case StudentStatus.Active:
+        return 'success';
+      case StudentStatus.Suspended:
+        return 'warning';
+      case StudentStatus.Graduated:
+        return 'primary';
+      default:
+        return 'error';
+    }
+  }
+
+  /** Transfer shows for a student still at the school, to a user with the Academic setup Edit right. */
+  protected canMove(row: StudentRow): boolean {
+    return !this.left(row.status) && this.rights.can(MODULE_CODES.academicSetup, AccessRight.Edit);
+  }
+
+  /** Withdraw shows for a student still at the school, to a user with the Students Edit right. */
+  protected canWithdraw(row: StudentRow): boolean {
+    return !this.left(row.status) && this.rights.can(MODULE_CODES.students, AccessRight.Edit);
+  }
+
+  /** Opens the student on the tab the action works in. The button click must not count as a row click too. */
+  protected act(event: Event, row: StudentRow, action: RowAction): void {
+    event.stopPropagation();
+    this.open(row);
+    if (action === 'transfer') {
+      this.tab.set(PROFILE_TABS.enrolments);
+    } else if (action === 'withdraw') {
+      this.tab.set(PROFILE_TABS.status);
+      this.statusForm.controls.status.setValue(StudentStatus.Withdrawn);
+    }
+  }
+
+  private left(status: StudentStatus): boolean {
+    return status === StudentStatus.Withdrawn || status === StudentStatus.TransferredOut || status === StudentStatus.Graduated;
+  }
+
   protected open(row: StudentRow): void {
+    this.tab.set(PROFILE_TABS.overview);
     this.profileError.set(null);
     this.statusErrors.set([]);
     this.statusForm.reset({ status: StudentStatus.Suspended, reason: '', effectiveDate: null });
@@ -313,6 +380,10 @@ export class StudentDirectoryPage {
   private showProfile(): void {
     afterNextRender(() => this.profilePanel()?.nativeElement.scrollIntoView?.({ block: 'start' }), { injector: this.injector });
   }
+
+  private readonly rights = inject(RightsService);
+  /** The export button needs the Students Export right on the selected campus; the server checks it again. */
+  protected readonly canExport = computed(() => this.rights.can(MODULE_CODES.students, AccessRight.Export, this.campusScope.selectedId() || undefined));
 
   /** Downloads the directory of the selected campus as CSV, with the filters applied. The server checks the Export right. */
   protected exportCsv(): void {
@@ -378,6 +449,8 @@ export class StudentDirectoryPage {
         return $localize`:@@students.statusWithdrawn:Withdrawn`;
       case StudentStatus.TransferredOut:
         return $localize`:@@students.statusTransferredOut:Transferred out`;
+      case StudentStatus.Graduated:
+        return $localize`:@@students.statusGraduated:Graduated`;
     }
   }
 

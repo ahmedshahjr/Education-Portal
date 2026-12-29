@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
 import { GradingScaleDto, GradingScalesClient, ReportCardDto, ReportCardsClient } from '../../web-api-client';
 import { AcademicsLookups } from '../academics/academics-lookups.service';
@@ -12,7 +13,7 @@ import { offeringLabel, personName } from '../academics/academics.logic';
 /** A student's report card for one class offering: each course's percent, letter and points, and the grade point average. */
 @Component({
   selector: 'app-report-card-panel',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule],
+  imports: [MatTableModule, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './report-card-panel.component.html',
   styleUrl: '../academics/academics.css',

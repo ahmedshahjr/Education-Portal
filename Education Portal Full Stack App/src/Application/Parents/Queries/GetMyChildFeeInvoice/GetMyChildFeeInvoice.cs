@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EducationPortal.Application.Parents.Queries.GetMyChildFeeInvoice;
 
 /// <summary>One line of a fee invoice: the fee head and its amounts as billed (EDP-66).</summary>
-public sealed record FeeInvoiceLineDto(string Code, string Name, decimal Amount, decimal Discount, decimal Net);
+public sealed record FeeInvoiceLineDto(string Code, string Name, decimal Amount, decimal Discount, decimal Net, decimal Tax);
 
 /// <summary>An invoice with its lines and the payments (allocations) made against it (EDP-66).</summary>
 public sealed record MyChildFeeInvoiceDto(
@@ -64,7 +64,7 @@ public class GetMyChildFeeInvoiceQueryHandler
             join h in _context.FeeHeads.AsNoTracking() on l.FeeHeadId equals h.Id
             where l.InvoiceId == invoiceId
             orderby h.Code
-            select new FeeInvoiceLineDto(h.Code, h.Name, l.Amount, l.Discount, l.Net))
+            select new FeeInvoiceLineDto(h.Code, h.Name, l.Amount, l.Discount, l.Net, l.Tax))
             .ToListAsync(cancellationToken);
 
         var payments = await ParentFeeProjections.Receipts(invoices, _context).ToListAsync(cancellationToken);

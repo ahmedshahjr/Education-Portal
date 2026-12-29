@@ -16,6 +16,7 @@ import { CampusesClient, FeeAgingBucketDto, FeeAgingReportClient, FeeAgingReport
 import { paymentMethodLabel } from './fee-counter.logic';
 import { utcDayStart } from './fee-receipts.logic';
 import { AGING_BUCKETS, AGING_SECTION_MAX_LENGTH, agingBucketLabel, agingExportUrl, lastModeLabel } from './fee-aging.logic';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /**
  * Defaulter aging (EDP-42): overdue fee balances of a campus in four buckets by days past due, with the invoices behind them.
@@ -51,7 +52,7 @@ export class FeeAgingPage {
   ];
 
   constructor() {
-    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id));
+    loadCampusOptions(this.campusesClient, this.campuses, (id) => this.selectCampus(id), requestedCampusId());
   }
 
   selectCampus(id: string): void {

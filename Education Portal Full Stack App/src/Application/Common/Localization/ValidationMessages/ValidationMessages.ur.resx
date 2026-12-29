@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -840,6 +840,9 @@
   <data name="FeeInvoiceAlreadyVoided" xml:space="preserve">
     <value>یہ انوائس پہلے ہی منسوخ ہو چکی ہے۔</value>
   </data>
+  <data name="FeeInvoiceNoLateFine" xml:space="preserve">
+    <value>معاف کرنے کے لیے کوئی غیر ادا شدہ تاخیری جرمانہ نہیں۔</value>
+  </data>
   <data name="FeeInvoiceHasPayments" xml:space="preserve">
     <value>اس انوائس پر ادائیگیاں ہیں۔ منسوخ کرنے سے پہلے انہیں واپس کریں۔</value>
   </data>
@@ -860,6 +863,9 @@
   </data>
   <data name="FeeConcessionNotApproved" xml:space="preserve">
     <value>صرف منظور شدہ رعایت ہی منسوخ کی جا سکتی ہے۔</value>
+  </data>
+  <data name="FeeConcessionNotStarted" xml:space="preserve">
+    <value>جو رعایت ابھی شروع نہیں ہوئی اسے مسترد کیا جاتا ہے، منسوخ نہیں۔ اس کے پہلے مؤثر دن کے بعد کی تاریخ منتخب کریں۔</value>
   </data>
   <data name="SubstituteWrongWeekday" xml:space="preserve">
     <value>یہ پیریڈ اس دن کا نہیں ہے۔</value>
@@ -1231,6 +1237,9 @@
   <data name="LeaveNoCampus" xml:space="preserve">
     <value>آپ کسی کیمپس پر تعینات نہیں، اس لیے رخصت کی درخواست نہیں دے سکتے۔</value>
   </data>
+  <data name="LeaveSelfDecision" xml:space="preserve">
+    <value>آپ اپنی چھٹی خود منظور یا مسترد نہیں کر سکتے۔</value>
+  </data>
   <data name="LeaveDecisionNotPending" xml:space="preserve">
     <value>صرف زیرِ التوا رخصت کی درخواست منظور یا مسترد کی جا سکتی ہے۔</value>
   </data>
@@ -1269,5 +1278,29 @@
   </data>
   <data name="AttendanceCheckOutBeforeCheckIn" xml:space="preserve">
     <value>چھٹی کا وقت آمد کے وقت سے پہلے نہیں ہو سکتا۔</value>
+  </data>
+  <data name="StaffRegionalStaffIdInUse" xml:space="preserve">
+    <value>یہ علاقائی شناختی نمبر کسی دوسرے ملازم کے پاس پہلے سے درج ہے۔</value>
+  </data>
+  <data name="StaffIbanChangePending" xml:space="preserve">
+    <value>بینک اکاؤنٹ کی ایک تبدیلی پہلے سے منظوری کی منتظر ہے۔</value>
+  </data>
+  <data name="StaffIbanChangeNotPending" xml:space="preserve">
+    <value>اس بینک اکاؤنٹ کی تبدیلی کا فیصلہ پہلے ہی ہو چکا ہے۔</value>
+  </data>
+  <data name="StaffIbanOwnRequest" xml:space="preserve">
+    <value>بینک اکاؤنٹ کی تبدیلی کی درخواست کرنے والا شخص اسے منظور یا مسترد نہیں کر سکتا۔</value>
+  </data>
+  <data name="StudentAlreadyInYear" xml:space="preserve">
+    <value>یہ طالب علم اس تعلیمی سال میں پہلے ہی ایک کلاس میں ہے۔ اس کے بجائے اسے منتقل کریں۔</value>
+  </data>
+  <data name="TransferSameYearOnly" xml:space="preserve">
+    <value>اسی تعلیمی سال کی کلاس منتخب کریں۔</value>
+  </data>
+  <data name="PromotionSectionNotInClass" xml:space="preserve">
+    <value>ہدف جماعت کا کوئی سیکشن منتخب کریں۔</value>
+  </data>
+  <data name="HouseholdHasStudents" xml:space="preserve">
+    <value>گھرانہ حذف کرنے سے پہلے تمام طلبہ کو اس سے نکالیں۔</value>
   </data>
 </root>

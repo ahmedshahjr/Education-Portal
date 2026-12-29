@@ -40,6 +40,11 @@ public record GetStudentDirectoryQuery
 
     /// <summary>Only students on the roster of this section (EDP-30). Optional; must be a section of the school.</summary>
     public Guid? SectionId { get; init; }
+
+    /// <summary>
+    /// The right the user must hold on a campus for its students to be listed. Set by the export, never by a request.
+    /// </summary>
+    public AccessRight CampusRight { get; init; } = AccessRight.View;
 }
 
 public class GetStudentDirectoryQueryValidator : AbstractValidator<GetStudentDirectoryQuery>
@@ -85,13 +90,13 @@ public class GetStudentDirectoryQueryHandler
         var academicYear = string.IsNullOrWhiteSpace(request.AcademicYear) ? null : request.AcademicYear.Trim();
 
         // null means every campus: the school's administrators and the master tenant.
-        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Students, AccessRight.View, cancellationToken);
+        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Students, request.CampusRight, cancellationToken);
 
         int? requestedCampusId = null;
         if (request.CampusId is { } campusPublicId)
         {
             var campusId = await _context.Campuses.ResolveIdAsync(campusPublicId, cancellationToken);
-            await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Students, AccessRight.View, cancellationToken);
+            await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Students, request.CampusRight, cancellationToken);
             requestedCampusId = campusId;
         }
 
@@ -129,6 +134,17 @@ public class GetStudentDirectoryQueryHandler
                 .Where(e => e.RollNumber != null && e.RollNumber.ToLower().Contains(search))
                 .Select(e => e.StudentUserDetailsId);
 
+        // A name search matches every word somewhere in the full name, so "First Last" finds the student.
+        var nameMatches = _context.UserDetails.AsQueryable();
+        foreach (var word in search?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [])
+        {
+            nameMatches = nameMatches.Where(u => u.FirstName.ToLower().Contains(word)
+                || (u.MiddleName != null && u.MiddleName.ToLower().Contains(word))
+                || u.LastName.ToLower().Contains(word));
+        }
+
+        var nameMatchIds = nameMatches.Select(u => u.Id);
+
         var students = await _context.StudentProfiles
             .AsNoTracking()
             .Where(s => s.SchoolId == schoolId && enrolledStudentIds.Contains(s.UserDetailsId))
@@ -136,9 +152,7 @@ public class GetStudentDirectoryQueryHandler
             .Where(s => request.Gender == null || s.Gender == request.Gender)
             .Where(s => sectionStudentIds == null || sectionStudentIds.Contains(s.UserDetailsId))
             .Where(s => search == null
-                || s.UserDetails.FirstName.ToLower().Contains(search)
-                || (s.UserDetails.MiddleName != null && s.UserDetails.MiddleName.ToLower().Contains(search))
-                || s.UserDetails.LastName.ToLower().Contains(search)
+                || nameMatchIds.Contains(s.UserDetailsId)
                 || (s.UserDetails.AdmissionNumber != null && s.UserDetails.AdmissionNumber.ToLower().Contains(search))
                 || s.GuardianPhone.ToLower().Contains(search)
                 || rollNumberStudentIds!.Contains(s.UserDetailsId))
@@ -163,14 +177,30 @@ public class GetStudentDirectoryQueryHandler
         var ids = students.Select(s => s.UserDetailsId).ToList();
         var latest = await _context.Enrolments
             .Join(_context.ClassOfferings, e => e.ClassOfferingId, o => o.Id, (e, o) => new { e, o })
-            .Join(_context.Campuses, x => x.o.CampusId, c => c.Id, (x, c) => new { x.e, x.o.AcademicYear, CampusName = c.Name, x.o.CampusId })
+            .Join(_context.Campuses, x => x.o.CampusId, c => c.Id, (x, c) => new { x.e, x.o.AcademicYear, x.o.Level, CampusName = c.Name, x.o.CampusId })
             .Where(x => ids.Contains(x.e.StudentUserDetailsId))
             .Where(x => allowed == null || allowed.Contains(x.CampusId))
             .Where(x => requestedCampusId == null || x.CampusId == requestedCampusId)
             .OrderByDescending(x => x.e.Id)
-            .Select(x => new { x.e.StudentUserDetailsId, x.e.RollNumber, x.CampusName, x.AcademicYear })
+            .Select(x => new { x.e.StudentUserDetailsId, x.e.RollNumber, x.e.ClassOfferingId, x.CampusName, x.AcademicYear, x.Level })
             .ToListAsync(cancellationToken);
         var latestByStudent = latest.GroupBy(x => x.StudentUserDetailsId).ToDictionary(g => g.Key, g => g.First());
+
+        // The section of each student in each class: a student sits on one roster per class.
+        var sections = (await _context.SectionStudents
+                .Where(m => ids.Contains(m.StudentUserDetailsId))
+                .Join(_context.Sections, m => m.SectionId, x => x.Id, (m, x) => new { m.StudentUserDetailsId, x.ClassOfferingId, x.Name })
+                .ToListAsync(cancellationToken))
+            .GroupBy(x => (x.StudentUserDetailsId, x.ClassOfferingId))
+            .ToDictionary(g => g.Key, g => g.First().Name);
+
+        // The primary guardian: the first with legal custody, otherwise the first linked.
+        var guardians = (await _context.ParentStudents
+                .Where(link => ids.Contains(link.StudentUserDetailsId))
+                .Join(_context.UserDetails, link => link.ParentUserDetailsId, u => u.Id, (link, u) => new { link.Id, link.StudentUserDetailsId, link.HasLegalCustody, u.FirstName, u.LastName })
+                .ToListAsync(cancellationToken))
+            .GroupBy(x => x.StudentUserDetailsId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.HasLegalCustody).ThenBy(x => x.Id).Select(x => $"{x.FirstName} {x.LastName}").First());
 
         return students.Select(s =>
         {
@@ -188,7 +218,10 @@ public class GetStudentDirectoryQueryHandler
                 last?.CampusName,
                 last?.AcademicYear,
                 s.Gender,
-                s.Status);
+                s.Status,
+                last?.Level,
+                last is null ? null : sections.GetValueOrDefault((s.UserDetailsId, last.ClassOfferingId)),
+                guardians.GetValueOrDefault(s.UserDetailsId));
         }).ToList();
     }
 }

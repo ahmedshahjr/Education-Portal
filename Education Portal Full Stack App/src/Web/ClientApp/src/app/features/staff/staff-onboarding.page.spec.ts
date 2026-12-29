@@ -39,23 +39,23 @@ describe('StaffOnboardingPage', () => {
 
   it('switches to the non-teaching fields and clears the teaching ones', () => {
     const { fixture, element } = setup();
-    fixture.componentInstance.form.controls.highestQualification.setValue('MSc');
+    fixture.componentInstance.employment.controls.highestQualification.setValue('MSc');
 
-    fixture.componentInstance.form.controls.track.setValue('NonTeaching' as never);
+    fixture.componentInstance.employment.controls.track.setValue('NonTeaching' as never);
     fixture.detectChanges();
 
     expect(element.textContent).toContain('Designation');
     expect(element.textContent).not.toContain('Highest qualification');
-    expect(fixture.componentInstance.form.controls.highestQualification.value).toBe('');
+    expect(fixture.componentInstance.employment.controls.highestQualification.value).toBe('');
   });
 
   it('refuses a staff member under 18 before any request is sent', () => {
     const { fixture, http } = setup();
     const seventeen = new Date();
     seventeen.setFullYear(seventeen.getFullYear() - 17);
-    fixture.componentInstance.form.controls.dateOfBirth.setValue(seventeen);
+    fixture.componentInstance.employment.controls.dateOfBirth.setValue(seventeen);
 
-    expect(fixture.componentInstance.form.controls.dateOfBirth.hasError('tooYoung')).toBe(true);
+    expect(fixture.componentInstance.employment.controls.dateOfBirth.hasError('tooYoung')).toBe(true);
     fixture.componentInstance.save();
     http.expectNone((r) => r.url === '/api/StaffProfiles');
   });
@@ -66,6 +66,8 @@ describe('StaffOnboardingPage', () => {
     fixture.componentInstance.form.patchValue({
       person: 'p-1',
       campus: 'c-1',
+    });
+    fixture.componentInstance.employment.patchValue({
       dateOfBirth: dob,
       highestQualification: 'MSc Mathematics',
       maxWeeklyPeriods: 24,
@@ -93,6 +95,8 @@ describe('StaffOnboardingPage', () => {
     fixture.componentInstance.form.patchValue({
       person: 'p-1',
       campus: 'c-1',
+    });
+    fixture.componentInstance.employment.patchValue({
       dateOfBirth: new Date(1990, 4, 1),
       highestQualification: 'MSc Mathematics',
       maxWeeklyPeriods: 24,

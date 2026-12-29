@@ -1,7 +1,7 @@
-using EducationPortal.Application.Clubs.Commands.DecideClubJoinRequest;
+﻿using EducationPortal.Application.Clubs.Commands.DecideClubJoinRequest;
 using ValidationException = EducationPortal.Application.Common.Exceptions.ValidationException;
-using EducationPortal.Application.Clubs.Commands.RequestClubJoin;
-using EducationPortal.Application.Clubs.Queries.GetAvailableClubs;
+using EducationPortal.Application.StudentPortal.Commands.RequestClubJoin;
+using EducationPortal.Application.StudentPortal.Queries.GetAvailableClubs;
 using EducationPortal.Application.Clubs.Queries.GetClubJoinRequests;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -93,6 +93,7 @@ public class ClubJoinRequestTests : TestBase
         AsStudent(setUp);
         await TestApp.SendAsync(new RequestClubJoinCommand { ClubId = setUp.ClubId });
 
+        AsAdministrator(setUp);
         await AddMembershipAsync(setUp.SchoolId, setUp.ClubRowId, await AddOtherStudentAsync(setUp));
 
         AsAdministrator(setUp);
@@ -109,7 +110,7 @@ public class ClubJoinRequestTests : TestBase
         var setUp = await SetUpAsync("Join Campus", "join-campus.localhost", seatCapacity: 30, assignCampus: false);
         AsStudent(setUp);
 
-        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync(new RequestClubJoinCommand { ClubId = setUp.ClubId }));
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync(new RequestClubJoinCommand { ClubId = setUp.ClubId }));
     }
 
     [Test]
@@ -120,6 +121,15 @@ public class ClubJoinRequestTests : TestBase
 
         AsStudent(mine);
         await Should.ThrowAsync<NotFoundException>(() => TestApp.SendAsync(new RequestClubJoinCommand { ClubId = theirs.ClubId }));
+    }
+
+    [Test]
+    public async Task ShouldStillRefuseAStudentTheStaffClubUseCases()
+    {
+        var setUp = await SetUpAsync("Join Staff Only", "join-staff-only.localhost", seatCapacity: 30);
+        AsStudent(setUp);
+
+        await Should.ThrowAsync<ForbiddenAccessException>(() => TestApp.SendAsync<IReadOnlyList<ClubJoinRequestDto>>(new GetClubJoinRequestsQuery()));
     }
 
     [Test]
@@ -155,12 +165,30 @@ public class ClubJoinRequestTests : TestBase
         }
 
         var studentAccount = await StudentPortalFixtures.CreateStudentAccountAsync(school.Id, domain, "ali", studentPublicId);
+        await GrantClubsViewAsync(school.Id, studentAccount, campusId);
 
         return new Setup(school.Id, campusId, offering.PublicId, club.PublicId, club.Id, adminAccount, studentAccount, studentPublicId);
     }
 
-    /// <summary>Signs in as the student. Administrator rights give the student the Clubs view; the campus assignment is what is tested.</summary>
-    private static void AsStudent(Setup setUp) => TestApp.RunAsExistingUser(setUp.SchoolId, setUp.StudentAccount, [Roles.Administrator]);
+    /// <summary>Signs in as the student, with no role but the school role that gives the Clubs view, as a real student account has.</summary>
+    private static void AsStudent(Setup setUp) => TestApp.RunAsExistingUser(setUp.SchoolId, setUp.StudentAccount, []);
+
+    /// <summary>Gives the account a school role with the Clubs view on the main campus, as the built-in Student role does.</summary>
+    private static async Task GrantClubsViewAsync(int schoolId, string accountId, int campusId)
+    {
+        using var scope = FunctionalTestSetup.SetupScopeFactory.CreateScope();
+        TestApp.SetTenant(scope.ServiceProvider, TestApp.Resolve(TestApp.MasterSchoolId, isMaster: true));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var role = SchoolRole.Create(schoolId, "Club member");
+        context.SchoolRoles.Add(role);
+        await context.SaveChangesAsync();
+        var campus = await context.Campuses.SingleAsync(c => c.Id == campusId);
+        var module = await context.Modules.SingleAsync(m => m.Code == ModuleCode.Clubs);
+        context.RolePermissions.Add(RolePermission.Create(role, module, campus, true, true, false, false, false, false, false, false));
+        context.AccountRoles.Add(AccountRole.Create(schoolId, accountId, role.Id));
+        await context.SaveChangesAsync();
+    }
 
     private static void AsAdministrator(Setup setUp) => TestApp.RunAsExistingUser(setUp.SchoolId, setUp.AdminAccount, [Roles.Administrator]);
 

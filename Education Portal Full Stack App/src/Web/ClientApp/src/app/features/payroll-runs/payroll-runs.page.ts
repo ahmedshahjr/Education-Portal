@@ -10,6 +10,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
@@ -43,6 +44,7 @@ import {
 @Component({
   selector: 'app-payroll-runs-page',
   imports: [
+    MatTableModule,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
@@ -71,6 +73,7 @@ export class PayrollRunsPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly document = inject(DOCUMENT);
 
+  protected readonly noStaffRecord = $localize`:@@payrollRuns.noStaffRecord:Account without a staff record`;
   protected readonly campuses = signal<readonly CampusDto[]>([]);
   /** The campus whose runs are listed. Set to the first campus the user may view once the campuses are loaded. */
   protected readonly selectedCampusId = signal<string | null>(null);

@@ -3,6 +3,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
@@ -19,7 +20,7 @@ import { RoleFormBase } from './role-form.base';
  */
 @Component({
   selector: 'app-role-page',
-  imports: [ReactiveFormsModule, RouterLink, ModuleTextPipe, MatButtonModule, MatFormFieldModule, MatInputModule, PageHeaderComponent],
+  imports: [MatTableModule, ReactiveFormsModule, RouterLink, ModuleTextPipe, MatButtonModule, MatFormFieldModule, MatInputModule, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './role-page.component.html',
   styleUrl: './role-dialog.component.css',
@@ -39,6 +40,11 @@ export class RolePageComponent extends RoleFormBase {
 
   /** The role id from the URL, or null when adding. */
   private readonly roleId = this.route.snapshot.paramMap.get('id');
+
+  /** The columns of the rights grid: the module, one per right, and the campus limits when the school has several campuses. */
+  protected get matrixColumns(): string[] {
+    return ['module', ...this.rights.map((right) => right.key), ...(this.multiCampus ? ['campuses'] : [])];
+  }
 
   constructor() {
     super({

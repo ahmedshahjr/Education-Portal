@@ -1,0 +1,38 @@
+<h2 class="mm-ac__heading" i18n="@@examTerms.history">History</h2>
+
+@if (loadError(); as message) {
+  <p class="mm-ac__error" role="alert">{{ message }}</p>
+} @else if (events(); as rows) {
+  @if (rows.length === 0) {
+    <p class="mm-ac__muted" i18n="@@examTerms.noHistory">No review steps have been recorded for this mark sheet.</p>
+  } @else {
+    <div class="mm-table-scroll">
+      <table mat-table [dataSource]="rows" class="mm-mat-table mm-ac__table">
+        <ng-container matColumnDef="step">
+          <th mat-header-cell *matHeaderCellDef i18n="@@examTerms.colStep">Step</th>
+          <td mat-cell *matCellDef="let event">{{ actionLabel(event.action) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="by">
+          <th mat-header-cell *matHeaderCellDef i18n="@@examTerms.colBy">By</th>
+          <td mat-cell *matCellDef="let event">
+              @if (event.byName) {
+                {{ event.byName }}
+              } @else {
+                <ng-container i18n="@@markSheets.administrator">Administrator</ng-container>
+              }
+            </td>
+        </ng-container>
+        <ng-container matColumnDef="when">
+          <th mat-header-cell *matHeaderCellDef i18n="@@examTerms.colWhen">When</th>
+          <td mat-cell *matCellDef="let event">{{ event.at | localDate: 'dateTime' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="remarks">
+          <th mat-header-cell *matHeaderCellDef i18n="@@examTerms.colRemarks">Remarks</th>
+          <td mat-cell *matCellDef="let event"><span class="mm-ac__wrap">{{ event.remarks ?? '' }}</span></td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="['step', 'by', 'when', 'remarks']"></tr>
+        <tr mat-row *matRowDef="let event; columns: ['step', 'by', 'when', 'remarks']"></tr>
+      </table>
+    </div>
+  }
+}

@@ -22,6 +22,7 @@ public partial class Country : BaseSoftDeletableEntity
     public const int MaxCurrencyDecimals = 4;
     public const int PhonePatternMaxLength = 200;
     public const int MaxWeekendDays = 3;
+    public const decimal MaxFeeTaxRate = 100m;
 
     /// <summary>How long a phone pattern may take to test one number, so a badly written pattern cannot stall a request.</summary>
     public static readonly TimeSpan PhonePatternTimeout = TimeSpan.FromMilliseconds(100);
@@ -91,6 +92,12 @@ public partial class Country : BaseSoftDeletableEntity
     public int CurrencyDecimals { get; private set; } = 2;
 
     /// <summary>
+    /// The standard tax rate on school fees in percent, 0 to 100 (EDP-41). Zero until the master tenant sets it from the
+    /// country's official source: a rate is never invented in code.
+    /// </summary>
+    public decimal FeeTaxRate { get; private set; }
+
+    /// <summary>
     /// A regular expression a local phone number must match, for example <c>^03\d{9}$</c>, or <c>null</c> when numbers are
     /// only checked for their length (<see cref="ValueObjects.ContactRules"/>).
     /// </summary>
@@ -138,6 +145,14 @@ public partial class Country : BaseSoftDeletableEntity
         WeekStartDay = weekStartDay;
         _weekendDays.Clear();
         _weekendDays.AddRange(days.OrderBy(day => ((int)day - (int)weekStartDay + 7) % 7));
+    }
+
+    /// <summary>Sets the standard tax rate on school fees (EDP-41). Invoices already issued keep the rate they were billed with.</summary>
+    public void SetFeeTaxRate(decimal rate)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(rate);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(rate, MaxFeeTaxRate);
+        FeeTaxRate = rate;
     }
 
     /// <summary>True for a regular expression of at most <see cref="PhonePatternMaxLength"/> characters that .NET can compile.</summary>

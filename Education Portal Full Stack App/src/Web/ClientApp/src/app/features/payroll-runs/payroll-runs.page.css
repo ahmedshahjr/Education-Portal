@@ -49,15 +49,7 @@
 }
 
 .mm-payroll__table {
-  width: 100%;
   margin-block: var(--mm-space-3, 12px);
-  border-collapse: collapse;
-}
-
-.mm-payroll__table th,
-.mm-payroll__table td {
-  padding-block: var(--mm-space-2, 8px);
-  text-align: start;
 }
 
 .mm-payroll__amount {

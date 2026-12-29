@@ -1,4 +1,4 @@
-﻿<app-page-header i18n-title="@@students.title" title="Students"></app-page-header>
+<app-page-header i18n-title="@@students.title" title="Students"></app-page-header>
 
 <mat-card class="mm-card mm-elevated">
   <mat-card-content>
@@ -62,12 +62,14 @@
         </mat-select>
       </mat-form-field>
 
-      <button mat-stroked-button type="button" class="mm-students__export" [disabled]="!campusScope.selectedId()" (click)="exportCsv()" i18n="@@students.exportCsv">Export CSV</button>
+      @if (canExport()) {
+        <button mat-stroked-button type="button" class="mm-students__export" [disabled]="!campusScope.selectedId()" (click)="exportCsv()" i18n="@@students.exportCsv">Export CSV</button>
+      }
     </form>
 
     <app-data-table
       [data]="rows()"
-      [columns]="columns"
+      [columns]="columns()"
       [searchable]="false"
       emptyTitle="No students yet"
       i18n-emptyTitle="@@students.empty"
@@ -75,6 +77,20 @@
       i18n-emptyDescription="@@students.emptyDescription"
       (rowClick)="open($event)"
     />
+
+    <ng-template #statusCell let-row>
+      <app-status-badge [tone]="statusTone(row.status)">{{ statusLabel(row.status) }}</app-status-badge>
+    </ng-template>
+
+    <ng-template #actionsCell let-row>
+      <button mat-button type="button" (click)="act($event, row, 'view')" i18n="@@students.actionView">View</button>
+      @if (canMove(row)) {
+        <button mat-button type="button" (click)="act($event, row, 'transfer')" i18n="@@students.actionTransfer">Transfer</button>
+      }
+      @if (canWithdraw(row)) {
+        <button mat-button type="button" (click)="act($event, row, 'withdraw')" i18n="@@students.actionWithdraw">Withdraw</button>
+      }
+    </ng-template>
   </mat-card-content>
 </mat-card>
 
@@ -87,199 +103,206 @@
     <mat-card-content>
       <h2 class="mm-students__heading">{{ fullProfileName() }}</h2>
 
-      <dl class="mm-students__facts">
-        <dt i18n="@@students.factClass">Class applied</dt>
-        <dd>{{ p.classApplied }}</dd>
+      <mat-tab-group [selectedIndex]="tab()" (selectedIndexChange)="tab.set($event)">
+        <mat-tab i18n-label="@@students.tabOverview" label="Overview">
+          <ng-template matTabContent>
 
-        <dt i18n="@@students.factAdmitted">Admitted</dt>
-        <dd>{{ day(p.admissionDate) | calendarDate }}</dd>
+          <dl class="mm-students__facts">
+            <dt i18n="@@students.factClass">Class applied</dt>
+            <dd>{{ p.classApplied }}</dd>
 
-        <dt i18n="@@students.factDob">Date of birth</dt>
-        <dd>{{ day(p.dateOfBirth) | calendarDate }}</dd>
+            <dt i18n="@@students.factAdmitted">Admitted</dt>
+            <dd>{{ day(p.admissionDate) | calendarDate }}</dd>
 
-        <dt i18n="@@students.factFather">Father's name</dt>
-        <dd>{{ p.fatherName }}</dd>
+            <dt i18n="@@students.factDob">Date of birth</dt>
+            <dd>{{ day(p.dateOfBirth) | calendarDate }}</dd>
 
-        @if (p.householdCode) {
-          <dt i18n="@@students.factHousehold">Household</dt>
-          <dd>{{ p.householdCode }}</dd>
-        }
+            <dt i18n="@@students.factFather">Father's name</dt>
+            <dd>{{ p.fatherName }}</dd>
 
-        <dt i18n="@@students.factGuardianPhone">Guardian phone</dt>
-        <dd>{{ p.guardianPhone }}</dd>
-
-        <dt i18n="@@students.factAddress">Address</dt>
-        <dd>{{ p.address }}, {{ p.city }}</dd>
-
-        @if (p.previousSchool) {
-          <dt i18n="@@students.factPrevious">Previous school</dt>
-          <dd>{{ p.previousSchool }}</dd>
-        }
-      </dl>
-
-      <h3 class="mm-students__subheading" i18n="@@students.enrolmentsHeading">Enrolments</h3>
-      <app-data-table
-        [data]="p.enrolments"
-        [columns]="enrolmentColumns"
-        [searchable]="false"
-        emptyTitle="Not enrolled yet"
-        i18n-emptyTitle="@@students.noEnrolments"
-        emptyDescription="This student is not in a class on a campus you can see."
-        i18n-emptyDescription="@@students.noEnrolmentsDescription"
-      />
-
-      <app-student-transfer [studentEnrolments]="p.enrolments" (transferred)="reloadProfile()" />
-
-      <h3 class="mm-students__subheading" i18n="@@students.timelineHeading">Enrolment history</h3>
-      @if (timeline().length) {
-        <ol class="mm-students__timeline">
-          @for (e of timeline(); track e.classOfferingId) {
-            <li>
-              <strong>{{ e.academicYear }}</strong>
-              <span>{{ e.level }}</span>
-              <span>{{ enrolmentStatusLabel(e.status) }}</span>
-              @if (e.previousLevel && e.previousAcademicYear) {
-                <span i18n="@@students.timelineContinued">Continued from {{ e.previousLevel }} ({{ e.previousAcademicYear }})</span>
-              }
-            </li>
-          }
-        </ol>
-      } @else {
-        <p i18n="@@students.noTimeline">No enrolment history yet.</p>
-      }
-
-      <h3 class="mm-students__subheading" i18n="@@students.documentsHeading">Documents</h3>
-      <app-data-table
-        [data]="p.documents"
-        [columns]="documentColumns"
-        [searchable]="false"
-        emptyTitle="No admission documents"
-        i18n-emptyTitle="@@students.noDocuments"
-        emptyDescription="This student was not admitted through an enquiry, so no checklist is on record."
-        i18n-emptyDescription="@@students.noDocumentsDescription"
-      />
-
-      <h3 class="mm-students__subheading" i18n="@@students.householdHeading">Household and guardians</h3>
-      <app-data-table
-        [data]="p.guardians"
-        [columns]="guardianColumns"
-        [searchable]="false"
-        emptyTitle="No guardians linked"
-        i18n-emptyTitle="@@students.noGuardians"
-        emptyDescription="Link a parent or guardian to this student."
-        i18n-emptyDescription="@@students.noGuardiansDescription"
-      />
-
-      <h3 class="mm-students__subheading" i18n="@@students.statusHistoryHeading">Status history</h3>
-      @if (p.statusHistory.length) {
-        <ol>
-          @for (change of p.statusHistory; track $index) {
-            <li>
-              <strong>{{ day(change.effectiveDate) | calendarDate }}</strong>
-              @if (change.from !== change.to) {
-                <span>{{ statusLabel(change.from) }}</span>
-              }
-              <span>{{ statusLabel(change.to) }}</span>
-              <span>{{ change.reason }}</span>
-            </li>
-          }
-        </ol>
-      } @else {
-        <p i18n="@@students.noStatusHistory">No status changes yet.</p>
-      }
-
-      <h3 class="mm-students__subheading" i18n="@@students.achievementsHeading">Achievements</h3>
-      @if (p.achievements.length) {
-        <ul>
-          @for (item of p.achievements; track item.id) {
-            <li class="mm-students__achievement">
-              <strong>{{ item.title }}</strong>
-              <span>{{ achievementLabel(item.category) }}</span>
-              <span>{{ item.achievedOn | calendarDate }}</span>
-              @if (item.clubId) {
-                <span i18n="@@students.achievementFromClub">From a club</span>
-              }
-            </li>
-          }
-        </ul>
-      } @else {
-        <p i18n="@@students.noAchievements">No achievements recorded yet.</p>
-      }
-    </mat-card-content>
-  </mat-card>
-}
-
-@if (profile(); as p) {
-  @if (isAdministrator()) {
-    <mat-card class="mm-card mm-elevated">
-      <mat-card-content>
-        <app-student-login [studentId]="p.id" />
-      </mat-card-content>
-    </mat-card>
-  }
-}
-
-@if (profile(); as p) {
-  <mat-card class="mm-card mm-elevated">
-    <mat-card-content>
-      <h3 class="mm-students__subheading" i18n="@@students.statusHeading">Change status</h3>
-
-      @if (!hasLeft()) {
-        <app-student-leaving-clearance [clearance]="clearance()" [loadError]="clearanceError()" />
-      }
-
-      @if (hasLeft()) {
-        <p class="mm-students__hint" i18n="@@students.leftNote">This student has left the school. The record is kept.</p>
-      } @else if (allowedTargets().length) {
-        <form class="mm-students__form" [formGroup]="statusForm" (ngSubmit)="changeStatus()" novalidate>
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@students.statusField">New status</mat-label>
-            <mat-select formControlName="status">
-              @for (target of allowedTargets(); track target) {
-                <mat-option [value]="target">{{ statusLabel(target) }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@students.effectiveDate">Takes effect on</mat-label>
-            <input matInput [matDatepicker]="effectivePicker" formControlName="effectiveDate" autocomplete="off" />
-            <mat-datepicker-toggle matIconSuffix [for]="effectivePicker" />
-            <mat-datepicker #effectivePicker />
-            @if (statusForm.controls.effectiveDate.hasError('required')) {
-              <mat-error i18n="@@students.dateRequired">Choose the day the change takes effect.</mat-error>
+            @if (p.householdCode) {
+              <dt i18n="@@students.factHousehold">Household</dt>
+              <dd>{{ p.householdCode }}</dd>
             }
-          </mat-form-field>
 
-          <mat-form-field appearance="outline">
-            <mat-label i18n="@@students.reason">Reason</mat-label>
-            <textarea matInput formControlName="reason" rows="3" [maxlength]="reasonMax"></textarea>
-            @if (statusForm.controls.reason.hasError('required') || statusForm.controls.reason.hasError('pattern')) {
-              <mat-error i18n="@@students.reasonRequired">Give a reason for the change.</mat-error>
+            <dt i18n="@@students.factGuardianPhone">Guardian phone</dt>
+            <dd>{{ p.guardianPhone }}</dd>
+
+            <dt i18n="@@students.factAddress">Address</dt>
+            <dd>{{ p.address }}, {{ p.city }}</dd>
+
+            @if (p.previousSchool) {
+              <dt i18n="@@students.factPrevious">Previous school</dt>
+              <dd>{{ p.previousSchool }}</dd>
             }
-          </mat-form-field>
+          </dl>
 
-          @if (statusErrors().length) {
-            <div class="mm-students__error" role="alert">
-              @for (message of statusErrors(); track message) {
-                <p>{{ message }}</p>
+          <app-student-profile-edit [profile]="p" (saved)="reloadProfile()" />
+      @if (isAdministrator()) {
+        <mat-card class="mm-card mm-elevated">
+          <mat-card-content>
+            <app-student-login [studentId]="p.id" />
+          </mat-card-content>
+        </mat-card>
+      }
+          </ng-template>
+        </mat-tab>
+        <mat-tab i18n-label="@@students.tabGuardians" label="Guardians and household">
+          <ng-template matTabContent>
+          <h3 class="mm-students__subheading" i18n="@@students.householdHeading">Household and guardians</h3>
+          <app-data-table
+            [data]="p.guardians"
+            [columns]="guardianColumns"
+            [searchable]="false"
+            emptyTitle="No guardians linked"
+            i18n-emptyTitle="@@students.noGuardians"
+            emptyDescription="Link a parent or guardian to this student."
+            i18n-emptyDescription="@@students.noGuardiansDescription"
+          />
+          </ng-template>
+        </mat-tab>
+        <mat-tab i18n-label="@@students.tabEnrolments" label="Enrolment history">
+          <ng-template matTabContent>
+          <h3 class="mm-students__subheading" i18n="@@students.enrolmentsHeading">Enrolments</h3>
+          <app-data-table
+            [data]="p.enrolments"
+            [columns]="enrolmentColumns"
+            [searchable]="false"
+            emptyTitle="Not enrolled yet"
+            i18n-emptyTitle="@@students.noEnrolments"
+            emptyDescription="This student is not in a class on a campus you can see."
+            i18n-emptyDescription="@@students.noEnrolmentsDescription"
+          />
+
+          <app-student-transfer [studentEnrolments]="p.enrolments" (transferred)="reloadProfile()" />
+
+          <h3 class="mm-students__subheading" i18n="@@students.timelineHeading">Enrolment history</h3>
+          @if (timeline().length) {
+            <ol class="mm-students__timeline">
+              @for (e of timeline(); track e.classOfferingId) {
+                <li>
+                  <strong>{{ e.academicYear }}</strong>
+                  <span>{{ e.level }}</span>
+                  <span>{{ enrolmentStatusLabel(e.status) }}</span>
+                  @if (e.previousLevel && e.previousAcademicYear) {
+                    <span i18n="@@students.timelineContinued">Continued from {{ e.previousLevel }} ({{ e.previousAcademicYear }})</span>
+                  }
+                </li>
               }
-            </div>
+            </ol>
+          } @else {
+            <p i18n="@@students.noTimeline">No enrolment history yet.</p>
+          }
+          </ng-template>
+        </mat-tab>
+        <mat-tab i18n-label="@@students.tabDocuments" label="Documents">
+          <ng-template matTabContent>
+          <h3 class="mm-students__subheading" i18n="@@students.documentsHeading">Documents</h3>
+          <app-data-table
+            [data]="p.documents"
+            [columns]="documentColumns"
+            [searchable]="false"
+            emptyTitle="No admission documents"
+            i18n-emptyTitle="@@students.noDocuments"
+            emptyDescription="This student was not admitted through an enquiry, so no checklist is on record."
+            i18n-emptyDescription="@@students.noDocumentsDescription"
+          />
+          </ng-template>
+        </mat-tab>
+        <mat-tab i18n-label="@@students.tabStatus" label="Status history">
+          <ng-template matTabContent>
+          <h3 class="mm-students__subheading" i18n="@@students.statusHistoryHeading">Status history</h3>
+          @if (p.statusHistory.length) {
+            <ol class="mm-students__timeline">
+              @for (change of p.statusHistory; track $index) {
+                <li>
+                  <strong>{{ day(change.effectiveDate) | calendarDate }}</strong>
+                  @if (change.from !== change.to) {
+                    <span>{{ statusLabel(change.from) }}</span>
+                  }
+                  <span>{{ statusLabel(change.to) }}</span>
+                  <span>{{ change.reason }}</span>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p i18n="@@students.noStatusHistory">No status changes yet.</p>
+          }
+          <h3 class="mm-students__subheading" i18n="@@students.statusHeading">Change status</h3>
+
+          @if (!hasLeft()) {
+            <app-student-leaving-clearance [clearance]="clearance()" [loadError]="clearanceError()" />
           }
 
-          <div class="mm-students__actions">
-            <button mat-flat-button type="submit" [disabled]="statusBusy() || blockedFromLeaving()" i18n="@@students.changeStatus">Change status</button>
-          </div>
-        </form>
-      }
-    </mat-card-content>
-  </mat-card>
-}
+          @if (hasLeft()) {
+            <p class="mm-students__hint" i18n="@@students.leftNote">This student has left the school. The record is kept.</p>
+          } @else if (allowedTargets().length) {
+            <form class="mm-students__form" [formGroup]="statusForm" (ngSubmit)="changeStatus()" novalidate>
+              <mat-form-field appearance="outline">
+                <mat-label i18n="@@students.statusField">New status</mat-label>
+                <mat-select formControlName="status">
+                  @for (target of allowedTargets(); track target) {
+                    <mat-option [value]="target">{{ statusLabel(target) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
 
-@if (profile(); as p) {
-  <mat-card class="mm-card mm-elevated">
-    <mat-card-content>
-      <app-student-transfer-certificates [studentId]="p.id" />
+              <mat-form-field appearance="outline">
+                <mat-label i18n="@@students.effectiveDate">Takes effect on</mat-label>
+                <input matInput [matDatepicker]="effectivePicker" formControlName="effectiveDate" autocomplete="off" />
+                <mat-datepicker-toggle matIconSuffix [for]="effectivePicker" />
+                <mat-datepicker #effectivePicker />
+                @if (statusForm.controls.effectiveDate.hasError('required')) {
+                  <mat-error i18n="@@students.dateRequired">Choose the day the change takes effect.</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label i18n="@@students.reason">Reason</mat-label>
+                <textarea matInput formControlName="reason" rows="3" [maxlength]="reasonMax"></textarea>
+                @if (statusForm.controls.reason.hasError('required') || statusForm.controls.reason.hasError('pattern')) {
+                  <mat-error i18n="@@students.reasonRequired">Give a reason for the change.</mat-error>
+                }
+              </mat-form-field>
+
+              @if (statusErrors().length) {
+                <div class="mm-students__error" role="alert">
+                  @for (message of statusErrors(); track message) {
+                    <p>{{ message }}</p>
+                  }
+                </div>
+              }
+
+              <div class="mm-students__actions">
+                <button mat-flat-button type="submit" [disabled]="statusBusy() || blockedFromLeaving()" i18n="@@students.changeStatus">Change status</button>
+              </div>
+            </form>
+          }
+          <app-student-transfer-certificates [studentId]="p.id" />
+          </ng-template>
+        </mat-tab>
+        <mat-tab i18n-label="@@students.tabAchievements" label="Achievements">
+          <ng-template matTabContent>
+          <h3 class="mm-students__subheading" i18n="@@students.achievementsHeading">Achievements</h3>
+          @if (p.achievements.length) {
+            <ul>
+              @for (item of p.achievements; track item.id) {
+                <li class="mm-students__achievement">
+                  <strong>{{ item.title }}</strong>
+                  <span>{{ achievementLabel(item.category) }}</span>
+                  <span>{{ item.achievedOn | calendarDate }}</span>
+                  @if (item.clubId) {
+                    <span i18n="@@students.achievementFromClub">From a club</span>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p i18n="@@students.noAchievements">No achievements recorded yet.</p>
+          }
+          </ng-template>
+        </mat-tab>
+      </mat-tab-group>
     </mat-card-content>
   </mat-card>
 }

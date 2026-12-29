@@ -40,9 +40,25 @@ export function concessionKindLabel(value: FeeConcessionKind): string {
   }
 }
 
+/** What the list shows as status: the stored one, or Expired for an approved concession whose last day has passed. */
+export const CONCESSION_EXPIRED = 'Expired';
+export type ConcessionDisplayStatus = FeeConcessionStatus | typeof CONCESSION_EXPIRED;
+
+/**
+ * The status to show for a concession (EDP-40). Expiry is read from the dates, not stored: `today` is a yyyy-mm-dd day and
+ * `validTo` arrives as UTC midnight of the last valid day.
+ */
+export function concessionDisplayStatus(concession: { status: FeeConcessionStatus; validTo: Date }, today: string): ConcessionDisplayStatus {
+  return concession.status === FeeConcessionStatus.Approved && concession.validTo.toISOString().slice(0, 10) < today
+    ? CONCESSION_EXPIRED
+    : concession.status;
+}
+
 /** The status of a concession as text for the table. */
-export function concessionStatusLabel(value: FeeConcessionStatus): string {
+export function concessionStatusLabel(value: ConcessionDisplayStatus): string {
   switch (value) {
+    case CONCESSION_EXPIRED:
+      return $localize`:@@fees.concession.status.expired:Expired`;
     case FeeConcessionStatus.Pending:
       return $localize`:@@fees.concession.status.pending:Pending`;
     case FeeConcessionStatus.Approved:

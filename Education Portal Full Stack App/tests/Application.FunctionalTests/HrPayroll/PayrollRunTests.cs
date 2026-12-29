@@ -1,7 +1,11 @@
+using EducationPortal.Application.StaffProfiles.Dtos;
+using EducationPortal.Application.StaffProfiles.Commands.DecideIbanChange;
+using EducationPortal.Application.StaffProfiles.Queries.GetIbanChanges;
 using EducationPortal.Application.Accounting.Commands.EnsureDefaultChartOfAccounts;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.DataLocks.Commands.SetPeriodCutoff;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
+using EducationPortal.Application.FunctionalTests.Users;
 using EducationPortal.Application.HrPayroll.Commands.ApplyLeave;
 using EducationPortal.Application.HrPayroll.Commands.ApprovePayrollRun;
 using EducationPortal.Application.HrPayroll.Commands.DecideLeave;
@@ -316,8 +320,13 @@ public class PayrollRunTests : TestBase
         listed.TotalDeductions.ShouldBe(100m);
         listed.TotalNet.ShouldBe(1400m);
         listed.Status.ShouldBe(PayrollRunStatus.Approved);
-        listed.PreparedBy.ShouldBe(school.AdminId);
-        listed.ApprovedBy.ShouldBe(school.ApproverId);
+        listed.PreparedByName.ShouldBeNull();
+        listed.ApprovedByName.ShouldBeNull();
+
+        await PersonAccountFixtures.LinkAccountAsync("admin@payroll-list.localhost", await PersonAccountFixtures.AddPersonAsync(school.Id, "Pia", "+923001230301"));
+        TestApp.UseTenant(school.Id);
+        var named = (await TestApp.SendAsync<IReadOnlyList<PayrollRunSummaryDto>>(new GetPayrollRunsQuery { CampusId = campus })).ShouldHaveSingleItem();
+        named.PreparedByName.ShouldBe("Pia Khan");
         listed.ApprovedAt.ShouldNotBeNull();
     }
 
@@ -780,6 +789,10 @@ public class PayrollRunTests : TestBase
         AsAdmin(school);
         var profile = await StaffProfileIdAsync(school.Id, person);
         await TestApp.SendAsync(new SetStaffSecureDetailsCommand { Id = profile, Iban = iban });
+        var change = (await TestApp.SendAsync<IReadOnlyList<IbanChangeDto>>(new GetIbanChangesQuery { StaffId = profile })).First();
+        AsApprover(school);
+        await TestApp.SendAsync(new DecideIbanChangeCommand { ChangeId = change.Id, Approve = true });
+        AsAdmin(school);
     }
 
     /// <summary>Creates the login account of a staff member, as staff do, with an email, and returns its id.</summary>

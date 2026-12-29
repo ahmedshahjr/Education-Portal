@@ -49,7 +49,34 @@ public class FinancialStatementTests : TestBase
 
         pnl.NetProfit.ShouldBe(500m);
         pnl.Balanced.ShouldBeNull();
-        pnl.Rows.Select(r => r.Code).OrderBy(c => c).ToArray().ShouldBe(["4101", "5101"]);
+        pnl.Rows.Where(r => !r.IsGroup).Select(r => r.Code).OrderBy(c => c).ToArray().ShouldBe(["4101", "5101"]);
+    }
+
+    [Test]
+    public async Task ShouldGroupTheAccountsUnderTheirParentsWithoutCountingThemTwice()
+    {
+        await SetupSchoolWithVouchersAsync("Statements Tree");
+
+        var trial = await Statement(FinancialStatementKind.TrialBalance, PeriodFrom, PeriodTo);
+
+        var assets = trial.Rows.Single(r => r.Code == "1000");
+        assets.IsGroup.ShouldBeTrue();
+        assets.Balance.ShouldBe(500m);
+        trial.Rows[0].Code.ShouldBe("1000");
+        trial.Rows.Where(r => !r.IsGroup).Sum(r => r.Debit).ShouldBe(trial.TotalDebit);
+    }
+
+    [Test]
+    public async Task ShouldCompareWithTheSameDatesOfTheYearBefore()
+    {
+        await SetupSchoolWithVouchersAsync("Statements Compare");
+
+        var nextDecember = await Statement(FinancialStatementKind.ProfitAndLoss, PeriodFrom.AddYears(1), PeriodTo.AddYears(1));
+
+        var expense = nextDecember.Rows.Single(r => r.Code == "5101");
+        expense.Balance.ShouldBe(0m);
+        expense.ComparativeBalance.ShouldBe(500m);
+        nextDecember.NetProfit.ShouldBe(0m);
     }
 
     [Test]
@@ -85,6 +112,18 @@ public class FinancialStatementTests : TestBase
         ledger.Rows[1].Debit.ShouldBe(1000m);
         ledger.Rows[1].Balance.ShouldBe(300m);
         ledger.ClosingBalance.ShouldBe(300m);
+        ledger.Rows.ShouldAllBe(r => r.CampusId != Guid.Empty);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAStatementWithoutItsDates()
+    {
+        await SetupSchoolWithVouchersAsync("Statements Dates");
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<FinancialStatementDto>(new GetFinancialStatementQuery
+        {
+            Kind = FinancialStatementKind.BalanceSheet,
+        }));
     }
 
     [Test]

@@ -37,18 +37,6 @@
   justify-content: flex-end;
 }
 
-.vouchers-page__table {
-  border-collapse: collapse;
-  inline-size: 100%;
-}
-
-.vouchers-page__table th,
-.vouchers-page__table td {
-  border-block-end: 1px solid var(--mm-outline-variant);
-  padding: 0.5rem;
-  text-align: start;
-}
-
 .vouchers-page__reverse {
   align-items: center;
   display: flex;

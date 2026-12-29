@@ -23,7 +23,7 @@
     />
 
     <form class="mm-adm__filters" [formGroup]="filterForm" (ngSubmit)="loadEnquiries()" aria-label="Filter enquiries" i18n-aria-label="@@admissions.filtersLabel">
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterGrade">Grade</mat-label>
         <mat-select formControlName="level" (selectionChange)="loadEnquiries()">
           <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
@@ -32,7 +32,7 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterStatus">Status</mat-label>
         <mat-select formControlName="status" (selectionChange)="loadEnquiries()">
           <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
@@ -41,7 +41,7 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterChannel">Channel</mat-label>
         <mat-select formControlName="channel" (selectionChange)="loadEnquiries()">
           <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
@@ -50,7 +50,7 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterOfficer">Officer</mat-label>
         <mat-select formControlName="officer" (selectionChange)="loadEnquiries()">
           <mat-option value="" i18n="@@admissions.filterAll">All</mat-option>
@@ -59,21 +59,26 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterFrom">Submitted from</mat-label>
-        <input matInput type="date" formControlName="from" (change)="loadEnquiries()" />
+        <input matInput [matDatepicker]="fromPicker" [value]="toPickerDate(filterForm.controls.from.value)" (dateChange)="chooseDate(filterForm.controls.from, $event.value)" />
+        <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+        <mat-datepicker #fromPicker />
       </mat-form-field>
-      <mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label i18n="@@admissions.filterTo">Submitted to</mat-label>
-        <input matInput type="date" formControlName="to" (change)="loadEnquiries()" />
-        @if (rangeInvalid()) {
-          <mat-error i18n="@@admissions.rangeInvalid">The end date must be on or after the start date.</mat-error>
-        }
+        <input matInput [matDatepicker]="toPicker" [value]="toPickerDate(filterForm.controls.to.value)" (dateChange)="chooseDate(filterForm.controls.to, $event.value)" />
+        <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+        <mat-datepicker #toPicker />
       </mat-form-field>
+      @if (rangeInvalid()) {
+        <mat-error role="alert" i18n="@@admissions.rangeInvalid">The end date must be on or after the start date.</mat-error>
+      }
       <button mat-stroked-button type="button" (click)="clearFilters()" i18n="@@admissions.clearFilters">Clear filters</button>
     </form>
 
     <app-data-table
+      [dense]="true"
       [data]="rows()"
       [columns]="columns()"
       searchPlaceholder="Search enquiries..."
@@ -89,10 +94,15 @@
         }
         @if (!adding() && !enrolling() && !rejecting() && openEnquiries().length) {
           <button mat-stroked-button type="button" (click)="startEnrol()" i18n="@@admissions.enrol">Approve and enrol</button>
-          <button mat-stroked-button type="button" (click)="startReject()" i18n="@@admissions.reject">Close enquiry</button>
+          <button mat-stroked-button type="button" (click)="startReject()" i18n="@@admissions.reject">Close or reject</button>
         }
       </div>
     </app-data-table>
+
+    <ng-template #parentCell let-row>
+      <div>{{ row.parent }}</div>
+      <div dir="ltr" class="mm-adm__phone">{{ row.phone }}</div>
+    </ng-template>
 
     <ng-template #nextCell let-row>
       @if (row.nextFollowUpAt) {
@@ -203,7 +213,7 @@
   <mat-card class="mm-card mm-elevated">
     <mat-card-content>
       @if (rejecting()) {
-        <h2 class="mm-adm__heading" i18n="@@admissions.rejectHeading">Close an enquiry</h2>
+        <h2 class="mm-adm__heading" i18n="@@admissions.rejectHeading">Close or reject an enquiry</h2>
       } @else {
         <h2 class="mm-adm__heading" i18n="@@admissions.enrolHeading">Approve and enrol</h2>
       }
@@ -228,16 +238,27 @@
           </mat-form-field>
 
           <mat-form-field appearance="outline">
+            <mat-label i18n="@@admissions.outcome">Outcome</mat-label>
+            <mat-select formControlName="outcome">
+              <mat-option [value]="outcomes.closed" i18n="@@admissions.outcomeClosed">Closed: the family withdrew</mat-option>
+              <mat-option [value]="outcomes.rejected" i18n="@@admissions.outcomeRejected">Rejected: the school declines</mat-option>
+            </mat-select>
+            @if (rejectForm.controls.outcome.hasError('required')) {
+              <mat-error i18n="@@admissions.outcomeRequired">Choose an outcome.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
             <mat-label i18n="@@admissions.rejectReason">Reason</mat-label>
             <textarea matInput formControlName="reason" [maxlength]="rejectMax" rows="3"></textarea>
             @if (rejectForm.controls.reason.hasError('required')) {
-              <mat-error i18n="@@admissions.rejectReasonRequired">Give a reason for closing the enquiry.</mat-error>
+              <mat-error i18n="@@admissions.rejectReasonRequired">Give a reason.</mat-error>
             }
           </mat-form-field>
 
           <div class="mm-adm__actions">
             <button mat-button type="button" (click)="cancelPanel()" i18n="@@admissions.cancel">Cancel</button>
-            <button mat-flat-button type="submit" [disabled]="rejectBusy()" i18n="@@admissions.rejectSubmit">Close enquiry</button>
+            <button mat-flat-button type="submit" [disabled]="rejectBusy()" i18n="@@admissions.rejectSubmit">Save</button>
           </div>
         </form>
       } @else {

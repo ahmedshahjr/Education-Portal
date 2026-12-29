@@ -5,7 +5,7 @@ public class LoginPage(IPage page) : BasePage(page)
     public override string PagePath => $"{BaseUrl}/login";
 
     public Task SetEmail(string email)
-        => Page.FillAsync("#email", email);
+        => Page.FillAsync("#identifier", email);
 
     public Task SetPassword(string password)
         => Page.FillAsync("#password", password);

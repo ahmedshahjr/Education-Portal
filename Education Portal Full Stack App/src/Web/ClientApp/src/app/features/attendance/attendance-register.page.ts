@@ -9,6 +9,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
 import { MODULE_CODES } from '../../core/modules/modules.service';
 import { RightsService } from '../../core/rights/rights.service';
@@ -39,6 +40,8 @@ import {
   REMARKS_MAX_LENGTH,
   todayKey,
 } from './attendance-register.logic';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
+import { trackByStudent } from '../../shared/models/track-by-student';
 
 /** A student's row in the roll: the saved or default status, and the remarks typed so far. */
 interface RollRow {
@@ -65,6 +68,7 @@ type OpenableRow = { readonly sectionId: string; readonly sectionName?: string; 
 @Component({
   selector: 'app-attendance-register-page',
   imports: [
+    MatTableModule,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
@@ -82,6 +86,7 @@ type OpenableRow = { readonly sectionId: string; readonly sectionName?: string; 
   styleUrl: '../academics/academics.css',
 })
 export class AttendanceRegisterPage implements OnInit {
+  protected readonly trackByStudent = trackByStudent;
   private readonly api = inject(AttendanceRegisterApi);
   private readonly dialog = inject(MatDialog);
   private readonly campusesClient = inject(CampusesClient);
@@ -247,7 +252,7 @@ export class AttendanceRegisterPage implements OnInit {
     const date = row.date ? dateKey(fromApiDate(row.date)) : (this.form.getRawValue().date || dateKey(new Date()));
     this.dialog.open(AttendanceAuditDialogComponent, {
       data: { sectionId: row.sectionId, sectionName: row.sectionName ?? '', date, correctionColumns: this.correctionColumns, lockColumns: this.lockColumns },
-      width: '720px',
+      width: 'min(960px, 96vw)',
       maxWidth: '96vw',
     });
   }
@@ -335,8 +340,17 @@ export class AttendanceRegisterPage implements OnInit {
   /** The campuses for the correction log filter (EDP-34). */
   protected readonly campusOptions = signal<readonly CampusOption[]>([]);
 
-  /** The campus the correction log is filtered to, or null for all campuses (EDP-34). */
-  protected readonly correctionCampusId = signal<string | null>(null);
+  /** The campus the lists and the correction log are filtered to, or null for all campuses (EDP-34, EDP-50). */
+  protected readonly correctionCampusId = signal<string | null>(requestedCampusId());
+
+  /** The unmarked sections and saved registers, narrowed to the chosen campus. */
+  protected readonly unmarkedRows = computed(() => this.ofChosenCampus(this.unmarked() ?? []));
+  protected readonly historyRows = computed(() => this.ofChosenCampus(this.history() ?? []));
+
+  private ofChosenCampus<T extends { readonly campusId: string }>(rows: readonly T[]): T[] {
+    const campusId = this.correctionCampusId();
+    return rows.filter((row) => campusId === null || row.campusId === campusId);
+  }
 
   /** Filters the correction log to one campus and reloads it (EDP-34). */
   protected setCorrectionCampus(campusId: string | null): void {

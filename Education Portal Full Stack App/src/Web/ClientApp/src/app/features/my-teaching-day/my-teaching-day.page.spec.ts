@@ -1,6 +1,8 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { MODULE_CODES, ModulesService } from '../../core/modules/modules.service';
@@ -66,13 +68,10 @@ function answerCampuses(http: HttpTestingController, campuses: { id: string; nam
 }
 
 /** Waits until the exam term filter is on the page, and returns its select. */
-async function termSelect(fixture: ComponentFixture<MyTeachingDayPage>): Promise<HTMLSelectElement> {
-  return vi.waitFor(() => {
-    fixture.detectChanges();
-    const select = fixture.nativeElement.querySelector('select');
-    if (!select) throw new Error('the exam term filter is not shown yet');
-    return select as HTMLSelectElement;
-  });
+async function termSelect(fixture: ComponentFixture<MyTeachingDayPage>): Promise<MatSelectHarness> {
+  return vi.waitFor(() =>
+    TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness)
+  );
 }
 
 /** Answers the mark sheets request for one exam term, or for every term when none is given (null). */
@@ -82,10 +81,9 @@ function expectMarkSheets(http: HttpTestingController, termId: string | null) {
     .flush(json([]));
 }
 
-/** Picks an exam term in the filter, as the teacher does, and fires its change event (an empty value is All terms). */
-function pickExamTerm(select: HTMLSelectElement, value: string) {
-  select.value = value;
-  select.dispatchEvent(new Event('change'));
+/** Picks an exam term in the filter, as the teacher does. */
+async function pickExamTerm(select: MatSelectHarness, term: string) {
+  await select.clickOptions({ text: term });
 }
 
 /** Answers the exam terms the page asks for when the Exams module is on (EDP-63). */
@@ -113,9 +111,9 @@ describe('MyTeachingDayPage', () => {
     answerExamTerms(http, [{ id: 'term-1', name: 'Midterm' }]);
     expectMarkSheets(http, null);
     const select = await termSelect(fixture);
-    pickExamTerm(select, 'term-1');
+    await pickExamTerm(select, 'Midterm');
     expectMarkSheets(http, 'term-1');
-    pickExamTerm(select, '');
+    await pickExamTerm(select, 'All terms');
     expectMarkSheets(http, null);
   });
 
@@ -128,6 +126,20 @@ describe('MyTeachingDayPage', () => {
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     expect(request.request.params.get('date')).toBe(today);
     request.flush(json([]));
+  });
+
+  it('loads the lessons of a day the teacher types in the date picker', () => {
+    const { http, fixture, element } = render();
+    answerLessons(http, []);
+    const input = element.querySelector<HTMLInputElement>('input[matInput], input.mat-mdc-input-element')!;
+
+    input.value = '1/10/2027';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const request = http.expectOne((r) => r.url.startsWith('/api/TeacherPortal/my-day'));
+    expect(request.request.params.get('date')).toBe('2027-01-10');
   });
 
   it('lists the lessons in the order the server gives them, with their times and rooms', async () => {

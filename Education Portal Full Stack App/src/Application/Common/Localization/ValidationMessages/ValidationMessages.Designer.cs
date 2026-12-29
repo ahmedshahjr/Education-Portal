@@ -1149,6 +1149,12 @@ namespace EducationPortal.Application.Common.Localization {
         /// <summary>
         ///   Looks up a localized string similar to This invoice has already been voided.
         /// </summary>
+        internal static string FeeInvoiceNoLateFine {
+            get {
+                return ResourceManager.GetString("FeeInvoiceNoLateFine", resourceCulture);
+            }
+        }
+        
         internal static string FeeInvoiceAlreadyVoided {
             get {
                 return ResourceManager.GetString("FeeInvoiceAlreadyVoided", resourceCulture);
@@ -1313,6 +1319,15 @@ namespace EducationPortal.Application.Common.Localization {
                 return ResourceManager.GetString("HouseholdCodeTaken", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Take every student out of the household before deleting it.
+        /// </summary>
+        internal static string HouseholdHasStudents {
+            get {
+                return ResourceManager.GetString("HouseholdHasStudents", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to This person already has a staff profile.
@@ -1374,6 +1389,42 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string StaffIbanInvalid {
             get {
                 return ResourceManager.GetString("StaffIbanInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another staff member already has this regional staff ID.
+        /// </summary>
+        internal static string StaffRegionalStaffIdInUse {
+            get {
+                return ResourceManager.GetString("StaffRegionalStaffIdInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A bank account change is already waiting for approval.
+        /// </summary>
+        internal static string StaffIbanChangePending {
+            get {
+                return ResourceManager.GetString("StaffIbanChangePending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This bank account change has already been decided.
+        /// </summary>
+        internal static string StaffIbanChangeNotPending {
+            get {
+                return ResourceManager.GetString("StaffIbanChangeNotPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The person who requested a bank account change cannot approve or reject it.
+        /// </summary>
+        internal static string StaffIbanOwnRequest {
+            get {
+                return ResourceManager.GetString("StaffIbanOwnRequest", resourceCulture);
             }
         }
         
@@ -1509,6 +1560,15 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string PromotionStudentNotActive {
             get {
                 return ResourceManager.GetString("PromotionStudentNotActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a section of the target class.
+        /// </summary>
+        internal static string PromotionSectionNotInClass {
+            get {
+                return ResourceManager.GetString("PromotionSectionNotInClass", resourceCulture);
             }
         }
         
@@ -3330,6 +3390,15 @@ namespace EducationPortal.Application.Common.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to You cannot approve or reject your own leave..
+        /// </summary>
+        internal static string LeaveSelfDecision {
+            get {
+                return ResourceManager.GetString("LeaveSelfDecision", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Only a pending leave request can be approved or rejected.
         /// </summary>
         internal static string LeaveDecisionNotPending {
@@ -3443,6 +3512,24 @@ namespace EducationPortal.Application.Common.Localization {
         internal static string AttendanceCheckOutBeforeCheckIn {
             get {
                 return ResourceManager.GetString("AttendanceCheckOutBeforeCheckIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This student is already in a class for this academic year. Transfer them instead.
+        /// </summary>
+        internal static string StudentAlreadyInYear {
+            get {
+                return ResourceManager.GetString("StudentAlreadyInYear", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a class of the same academic year.
+        /// </summary>
+        internal static string TransferSameYearOnly {
+            get {
+                return ResourceManager.GetString("TransferSameYearOnly", resourceCulture);
             }
         }
         

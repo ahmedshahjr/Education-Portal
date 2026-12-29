@@ -26,6 +26,7 @@ public class ReportQueryBindingTests : TestBase
             $"/api/FinancialStatements?kind=TrialBalance&from={Day}&to={Day}",
             $"/api/FinancialStatements/export?kind=BalanceSheet&from={Day}&to={Day}",
             $"/api/PostingQueue?from={Day}&to={Day}",
+            "/api/JournalVouchers",
             $"/api/Accounting/reconciliation?asAt={Day}",
         })
         {

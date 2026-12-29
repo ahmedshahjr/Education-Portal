@@ -267,8 +267,14 @@ html.card-bordered .mat-mdc-card.mm-elevated {
 }
 
 // 40px outlined fields: centre the floating <mat-label> on the field height so it never clips or drifts.
-.mat-mdc-form-field-appearance-outline .mdc-floating-label {
+// The selector must outweigh Material's own `top` rule for the resting label.
+// The resting label lies over the control, so it lets the click through: a click on it opens a select.
+.mat-form-field-appearance-outline
+  .mat-mdc-text-field-wrapper
+  .mat-mdc-form-field-flex
+  .mat-mdc-floating-label:not(.mdc-floating-label--float-above) {
   top: calc(var(--mat-form-field-container-height) / 2.15);
+  pointer-events: none;
 }
 
 // Datepicker toggle inside a 40px outlined field: a 32px icon button keeps the field height with no vertical overflow.
@@ -310,4 +316,9 @@ html.card-bordered .mat-mdc-card.mm-elevated {
 
 .mat-calendar-body-cell.mm-calendar-day--holiday .mat-calendar-body-cell-content:not(.mat-calendar-body-selected) {
   color: var(--mm-error);
+}
+
+// A sortable header is a flex box inside MatSortHeader, so text-align does not move it: push it to the column's end.
+.mm-data-table th.text-right .mat-sort-header-container {
+  justify-content: flex-end;
 }

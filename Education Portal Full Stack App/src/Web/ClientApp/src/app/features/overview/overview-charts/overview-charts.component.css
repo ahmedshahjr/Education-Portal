@@ -70,6 +70,10 @@
   stroke: var(--mm-error);
 }
 
+.mm-donut__segment--sub-cancelled {
+  stroke: var(--mm-secondary);
+}
+
 .mm-donut__segment--sub-none {
   stroke: var(--mm-text-secondary);
 }
@@ -128,6 +132,10 @@
   background: var(--mm-error);
 }
 
+.mm-chart-legend__swatch--sub-cancelled {
+  background: var(--mm-secondary);
+}
+
 .mm-chart-legend__swatch--sub-none {
   background: var(--mm-text-secondary);
 }
@@ -138,49 +146,4 @@
 
 .mm-chart-legend__value {
   color: var(--mm-text-primary);
-}
-
-.mm-bar-chart {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mm-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.mm-bar-chart__row {
-  display: grid;
-  grid-template-columns: minmax(96px, 30%) 1fr auto;
-  align-items: center;
-  gap: var(--mm-space-3);
-}
-
-.mm-bar-chart__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--mm-text-secondary);
-  text-align: start;
-}
-
-.mm-bar-chart__track {
-  display: block;
-  block-size: 10px;
-  border-radius: 999px;
-  background: var(--mm-border-color);
-  overflow: hidden;
-}
-
-.mm-bar-chart__fill {
-  display: block;
-  block-size: 100%;
-  border-radius: 999px;
-  background: var(--mm-primary);
-}
-
-.mm-bar-chart__value {
-  color: var(--mm-text-primary);
-  min-inline-size: 2ch;
-  text-align: end;
 }

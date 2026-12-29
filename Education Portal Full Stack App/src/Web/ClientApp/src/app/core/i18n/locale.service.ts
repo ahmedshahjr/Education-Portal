@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { finalize, map, tap } from 'rxjs/operators';
-import { ChangeLanguageCommand, LocalizationClient } from '../../web-api-client';
+import { ChangeLanguageCommand, LocalizationClient, LocalizationDto } from '../../web-api-client';
 import { APP_LOCALE } from './app-locale';
 
 /** Reloads the page. A token, so tests can check the reload without leaving the page. */
@@ -36,11 +36,12 @@ export class LocaleService {
   readonly changing = signal(false);
 
   /**
-   * After sign-in the user's saved language (from any device) applies. When it differs from the page's language, the
-   * page must be reloaded to load its translations; returns whether that is needed.
+   * After sign-in the account's own settings apply: the user's saved language (from any device) and, for a school
+   * without its own domain, that school's languages, culture, time zone and currency instead of the portal's. They are
+   * loaded once, before the app starts, so returns whether the page must be reloaded to pick them up.
    */
-  languageChangedBySignIn(): Observable<boolean> {
-    return this.client.getLocalization().pipe(map((current) => current.language !== this.language));
+  localeChangedBySignIn(): Observable<boolean> {
+    return this.client.getLocalization().pipe(map((current) => this.differsFromPage(current)));
   }
 
   /** Reloads the page, so a new language's translations load. */
@@ -53,6 +54,18 @@ export class LocaleService {
     return this.client.changeLanguage(new ChangeLanguageCommand({ language: code })).pipe(
       tap(() => this.reload()),
       finalize(() => this.changing.set(false))
+    );
+  }
+
+  /** Whether the server's settings differ from those this page was started with. */
+  private differsFromPage(current: LocalizationDto): boolean {
+    const codes = (languages: readonly { code: string }[]) => languages.map((l) => l.code).join();
+    return (
+      current.language !== this.language ||
+      current.culture !== this.culture ||
+      current.timeZone !== this.timeZone ||
+      (current.currencyCode ?? null) !== this.currencyCode ||
+      codes(current.languages) !== codes(this.languages)
     );
   }
 }

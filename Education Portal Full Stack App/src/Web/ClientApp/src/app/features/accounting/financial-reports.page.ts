@@ -15,6 +15,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { problemMessages } from '../../core/http/problem-details';
 import { saveFile } from '../../shared/files/save-file';
@@ -27,6 +28,7 @@ import {
   FinancialStatementRowDto,
   FinancialStatementsClient,
 } from '../../web-api-client';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /**
  * Financial reports (EDP-47): the trial balance, profit and loss or balance sheet for a period, for one campus or every
@@ -35,6 +37,7 @@ import {
 @Component({
   selector: 'app-financial-reports-page',
   imports: [
+    MatTableModule,
     DecimalPipe,
     CalendarDatePipe,
     ReactiveFormsModule,
@@ -72,7 +75,7 @@ export class FinancialReportsPage {
       FinancialStatementKind.TrialBalance as FinancialStatementKind,
       Validators.required,
     ],
-    campusId: [''],
+    campusId: [requestedCampusId() ?? ''],
     from: [null as Date | null, Validators.required],
     to: [null as Date | null, Validators.required],
   });
@@ -213,6 +216,11 @@ export class FinancialReportsPage {
         $localize`:@@accounting.noPostingsForAccount:This account has no posted vouchers in this period.`,
       ]);
     }
+  }
+
+  /** The campus of a ledger line; blank when the campus has since been deleted. */
+  protected campusName(campusId: string | undefined): string {
+    return this.campuses().find((campus) => campus.id === campusId)?.name ?? '';
   }
 
   protected closeLedger(): void {

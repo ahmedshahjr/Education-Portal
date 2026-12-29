@@ -42,85 +42,90 @@
     </mat-form-field>
     <mat-card class="mm-card mm-elevated">
       <mat-card-content>
-        <table class="student-homework__table">
-          <caption class="student-homework__caption" i18n="@@studentHomework.tableCaption">Homework by course</caption>
-          <thead>
-            <tr>
-              <th scope="col" i18n="@@studentHomework.assignment">Assignment</th>
-              <th scope="col" i18n="@@studentHomework.course">Course</th>
-              <th scope="col" i18n="@@studentHomework.due">Due</th>
-              <th scope="col" i18n="@@studentHomework.howToSubmit">How to submit</th>
-              <th scope="col" i18n="@@studentHomework.status">Status</th>
-              <th scope="col" i18n="@@studentHomework.grade">Grade</th>
+        <div class="mm-table-scroll">
+          <table mat-table [dataSource]="visibleAssignments()" class="mm-mat-table student-homework__table">
+            <caption class="student-homework__caption" i18n="@@studentHomework.tableCaption">Homework by course</caption>
+            <ng-container matColumnDef="assignment">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentHomework.assignment">Assignment</th>
+              <td mat-cell *matCellDef="let item">
+                <span class="student-homework__title">{{ item.title }}</span>
+                @if (item.instructions) {
+                  <span class="student-homework__instructions">{{ item.instructions }}</span>
+                }
+                <button mat-button type="button" class="student-homework__details" (click)="openDetail(item)" i18n="@@studentHomework.viewDetails">View details</button>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="course">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentHomework.course">Course</th>
+              <td mat-cell *matCellDef="let item">{{ item.courseName }}</td>
+            </ng-container>
+            <ng-container matColumnDef="due">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentHomework.due">Due</th>
+              <td mat-cell *matCellDef="let item">{{ item.dueAt | localDate }}</td>
+            </ng-container>
+            <ng-container matColumnDef="howToSubmit">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentHomework.howToSubmit">How to submit</th>
+              <td mat-cell *matCellDef="let item">
+                @if (item.submissionMode === submissionMode.DigitalUpload) {
+                  <span i18n="@@studentHomework.modeDigital">Upload online</span>
+                  <div class="student-homework__file">
+                    <input
+                      type="file"
+                      class="student-homework__file-input"
+                      [accept]="fileAccept"
+                      [disabled]="uploadingId() === item.id || filesOf(item.id).length >= maxFiles"
+                      (change)="chooseFile(item, $event)"
+                      i18n-aria-label="@@studentHomework.chooseFileLabel"
+                      aria-label="Choose a file to upload for this homework"
+                    />
+                    @if (uploadingId() === item.id) {
+                      <span class="student-homework__uploading" i18n="@@studentHomework.uploading">Uploading…</span>
+                    }
+                    @for (file of filesOf(item.id); track file.id) {
+                      <button mat-stroked-button type="button" [disabled]="downloadingId() === item.id" (click)="downloadFile(item, file)">{{ file.fileName }}</button>
+                    } @empty {
+                      <span class="student-homework__uploading" i18n="@@studentHomework.noFileYet">No file uploaded yet.</span>
+                    }
+                  </div>
+                } @else {
+                  <span i18n="@@studentHomework.modePhysical">Written in notebook</span>
+                }
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentHomework.status">Status</th>
+              <td mat-cell *matCellDef="let item">
+                <span [class]="statusClass(item.status)">{{ statusLabel(item.status) }}</span>
+                @if (item.submittedAt; as handedIn) {
+                  <span i18n="@@studentHomework.handedIn">Handed in on {{ handedIn | localDate }}</span>
+                } @else {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="handingIn() === item.id"
+                    (click)="handIn(item)"
+                    i18n="@@studentHomework.markHandedIn"
+                  >Mark as handed in</button>
+                }
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="grade">
+              <th mat-header-cell *matHeaderCellDef i18n="@@studentHomework.grade">Grade</th>
+              <td mat-cell *matCellDef="let item">
+                @if (hasGrade(item)) {
+                  <span>{{ item.score | number }}@if (item.maxMarks !== null && item.maxMarks !== undefined) { / {{ item.maxMarks | number }}}</span>
+                } @else {
+                  <span class="student-homework__muted" i18n="@@studentHomework.notMarkedYet">Not marked yet</span>
+                }
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="['assignment', 'course', 'due', 'howToSubmit', 'status', 'grade']"></tr>
+            <tr mat-row *matRowDef="let item; columns: ['assignment', 'course', 'due', 'howToSubmit', 'status', 'grade']"></tr>
+            <tr class="mat-mdc-row" *matNoDataRow>
+              <td class="mat-mdc-cell student-homework__muted" colspan="6" i18n="@@studentHomework.noSubjectHomework">No homework in this subject.</td>
             </tr>
-          </thead>
-          <tbody>
-            @for (item of visibleAssignments(); track item.id) {
-              <tr>
-                <td>
-                  <span class="student-homework__title">{{ item.title }}</span>
-                  @if (item.instructions) {
-                    <span class="student-homework__instructions">{{ item.instructions }}</span>
-                  }
-                  <button mat-button type="button" class="student-homework__details" (click)="openDetail(item)" i18n="@@studentHomework.viewDetails">View details</button>
-                </td>
-                <td>{{ item.courseName }}</td>
-                <td>{{ item.dueAt | localDate }}</td>
-                <td>
-                  @if (item.submissionMode === submissionMode.DigitalUpload) {
-                    <span i18n="@@studentHomework.modeDigital">Upload online</span>
-                    <div class="student-homework__file">
-                      <input
-                        type="file"
-                        class="student-homework__file-input"
-                        [accept]="fileAccept"
-                        [disabled]="uploadingId() === item.id || filesOf(item.id).length >= maxFiles"
-                        (change)="chooseFile(item, $event)"
-                        i18n-aria-label="@@studentHomework.chooseFileLabel"
-                        aria-label="Choose a file to upload for this homework"
-                      />
-                      @if (uploadingId() === item.id) {
-                        <span class="student-homework__uploading" i18n="@@studentHomework.uploading">Uploading…</span>
-                      }
-                      @for (file of filesOf(item.id); track file.id) {
-                        <button mat-stroked-button type="button" [disabled]="downloadingId() === item.id" (click)="downloadFile(item, file)">{{ file.fileName }}</button>
-                      } @empty {
-                        <span class="student-homework__uploading" i18n="@@studentHomework.noFileYet">No file uploaded yet.</span>
-                      }
-                    </div>
-                  } @else {
-                    <span i18n="@@studentHomework.modePhysical">Written in notebook</span>
-                  }
-                </td>
-                <td>
-                  <span [class]="statusClass(item.status)">{{ statusLabel(item.status) }}</span>
-                  @if (item.submittedAt; as handedIn) {
-                    <span i18n="@@studentHomework.handedIn">Handed in on {{ handedIn | localDate }}</span>
-                  } @else {
-                    <button
-                      mat-stroked-button
-                      type="button"
-                      [disabled]="handingIn() === item.id"
-                      (click)="handIn(item)"
-                      i18n="@@studentHomework.markHandedIn"
-                    >Mark as handed in</button>
-                  }
-                </td>
-                <td>
-                  @if (hasGrade(item)) {
-                    <span>{{ item.score | number }}@if (item.maxMarks !== null && item.maxMarks !== undefined) { / {{ item.maxMarks | number }}}</span>
-                  } @else {
-                    <span class="student-homework__muted" i18n="@@studentHomework.notMarkedYet">Not marked yet</span>
-                  }
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="6" class="student-homework__muted" i18n="@@studentHomework.noSubjectHomework">No homework in this subject.</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+          </table>
+        </div>
       </mat-card-content>
     </mat-card>
 

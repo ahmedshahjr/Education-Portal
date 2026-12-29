@@ -70,76 +70,93 @@
 }
 
 <mat-card>
-  <table class="employee-loans__table">
-    <thead>
-      <tr>
-        <th i18n="@@employeeLoans.col.number">Loan #</th>
-        <th i18n="@@employeeLoans.col.employee">Employee</th>
-        <th i18n="@@employeeLoans.col.campus">Campus</th>
-        <th i18n="@@employeeLoans.col.principal">Principal</th>
-        <th i18n="@@employeeLoans.col.instalments">Instalments</th>
-        <th i18n="@@employeeLoans.col.recovered">Recovered</th>
-        <th i18n="@@employeeLoans.col.balance">Remaining balance</th>
-        <th i18n="@@employeeLoans.col.status">Status</th>
-        <th i18n="@@employeeLoans.col.actions">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (row of visibleRows(); track row.id) {
-        <tr>
-          <td>{{ row.loanNumber }}</td>
-          <td>{{ row.staffName }}</td>
-          <td>{{ campusName() }}</td>
-          <td>{{ row.principal }}</td>
-          <td>{{ row.installmentCount }}</td>
-          <td>{{ recoveredCount(row) }} / {{ row.installmentCount }}</td>
-          <td>{{ row.remainingBalance }}</td>
-          <td>{{ statusLabel(row.status) }}</td>
-          <td>
-            <button mat-button type="button" (click)="toggleSchedule(row)" i18n="@@employeeLoans.action.schedule">
-              Schedule
-            </button>
-            @if (canDecide() && row.status === 'Pending') {
-              <button mat-button type="button" [disabled]="busy()" (click)="decide(row, true)" i18n="@@employeeLoans.action.approve">Approve</button>
-              <button mat-button type="button" [disabled]="busy()" (click)="decide(row, false)" i18n="@@employeeLoans.action.reject">Reject</button>
-            }
-          </td>
-        </tr>
-        @if (openSchedule() === row.id) {
-          <tr>
-            <td colspan="7">
-              <table class="employee-loans__table">
-                <thead>
-                  <tr>
-                    <th i18n="@@employeeLoans.schedule.number">No.</th>
-                    <th i18n="@@employeeLoans.schedule.month">Due month</th>
-                    <th i18n="@@employeeLoans.schedule.amount">Amount</th>
-                    <th i18n="@@employeeLoans.schedule.state">State</th>
-                    <th i18n="@@employeeLoans.schedule.payroll">Payroll month</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (i of row.installments; track i.number) {
-                    <tr>
-                      <td>{{ i.number }}</td>
-                      <td>{{ i.dueMonth | calendarDate }}</td>
-                      <td>{{ i.amount }}</td>
-                      <td>
-                        @if (i.isRecovered) {
-                          <span i18n="@@employeeLoans.schedule.recovered">Recovered</span>
-                        } @else {
-                          <span i18n="@@employeeLoans.schedule.pending">Pending</span>
-                        }
-                      </td>
-                      <td>{{ i.payrollMonth ? (i.payrollMonth | calendarDate) : '' }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </td>
-          </tr>
-        }
-      }
-    </tbody>
-  </table>
+  <div class="mm-table-scroll">
+    <table mat-table [dataSource]="visibleRows()" class="mm-mat-table employee-loans__table" multiTemplateDataRows>
+      <ng-container matColumnDef="number">
+        <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.col.number">Loan #</th>
+        <td mat-cell *matCellDef="let row">{{ row.loanNumber }}</td>
+      </ng-container>
+      <ng-container matColumnDef="employee">
+        <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.col.employee">Employee</th>
+        <td mat-cell *matCellDef="let row">{{ row.staffName }}</td>
+      </ng-container>
+      <ng-container matColumnDef="campus">
+        <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.col.campus">Campus</th>
+        <td mat-cell *matCellDef="let row">{{ campusName() }}</td>
+      </ng-container>
+      <ng-container matColumnDef="principal">
+        <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.col.principal">Principal</th>
+        <td mat-cell *matCellDef="let row">{{ row.principal }}</td>
+      </ng-container>
+      <ng-container matColumnDef="instalments">
+        <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.col.instalments">Instalments</th>
+        <td mat-cell *matCellDef="let row">{{ row.installmentCount }}</td>
+      </ng-container>
+      <ng-container matColumnDef="recovered">
+        <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.col.recovered">Recovered</th>
+        <td mat-cell *matCellDef="let row">{{ recoveredCount(row) }} / {{ row.installmentCount }}</td>
+      </ng-container>
+      <ng-container matColumnDef="balance">
+        <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.col.balance">Remaining balance</th>
+        <td mat-cell *matCellDef="let row">{{ row.remainingBalance }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.col.status">Status</th>
+        <td mat-cell *matCellDef="let row">{{ statusLabel(row.status) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.col.actions">Actions</th>
+        <td mat-cell *matCellDef="let row">
+          <button mat-button type="button" (click)="toggleSchedule(row)" i18n="@@employeeLoans.action.schedule">
+            Schedule
+          </button>
+          @if (canDecide() && row.status === 'Pending') {
+            <button mat-button type="button" [disabled]="busy()" (click)="decide(row, true)" i18n="@@employeeLoans.action.approve">Approve</button>
+            <button mat-button type="button" [disabled]="busy()" (click)="decide(row, false)" i18n="@@employeeLoans.action.reject">Reject</button>
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="schedule">
+        <td mat-cell *matCellDef="let row" colspan="9">
+          @if (openSchedule() === row.id) {
+            <div class="mm-table-scroll">
+                      <table mat-table [dataSource]="row.installments" class="mm-mat-table employee-loans__table">
+                        <ng-container matColumnDef="number">
+                          <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.number">No.</th>
+                          <td mat-cell *matCellDef="let i">{{ i.number }}</td>
+                        </ng-container>
+                        <ng-container matColumnDef="month">
+                          <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.month">Due month</th>
+                          <td mat-cell *matCellDef="let i">{{ i.dueMonth | calendarDate }}</td>
+                        </ng-container>
+                        <ng-container matColumnDef="amount">
+                          <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.amount">Amount</th>
+                          <td mat-cell *matCellDef="let i">{{ i.amount }}</td>
+                        </ng-container>
+                        <ng-container matColumnDef="state">
+                          <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.state">State</th>
+                          <td mat-cell *matCellDef="let i">
+                              @if (i.isRecovered) {
+                                <span i18n="@@employeeLoans.schedule.recovered">Recovered</span>
+                              } @else {
+                                <span i18n="@@employeeLoans.schedule.pending">Pending</span>
+                              }
+                            </td>
+                        </ng-container>
+                        <ng-container matColumnDef="payroll">
+                          <th mat-header-cell *matHeaderCellDef i18n="@@employeeLoans.schedule.payroll">Payroll month</th>
+                          <td mat-cell *matCellDef="let i">{{ i.payrollMonth ? (i.payrollMonth | calendarDate) : '' }}</td>
+                        </ng-container>
+                        <tr mat-header-row *matHeaderRowDef="['number', 'month', 'amount', 'state', 'payroll']"></tr>
+                        <tr mat-row *matRowDef="let i; columns: ['number', 'month', 'amount', 'state', 'payroll']"></tr>
+                      </table>
+                    </div>
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="['number', 'employee', 'campus', 'principal', 'instalments', 'recovered', 'balance', 'status', 'actions']"></tr>
+      <tr mat-row *matRowDef="let row; columns: ['number', 'employee', 'campus', 'principal', 'instalments', 'recovered', 'balance', 'status', 'actions']"></tr>
+      <tr mat-row *matRowDef="let row; columns: ['schedule']" class="mm-detail-row" [class.mm-detail-row--closed]="openSchedule() !== row.id"></tr>
+    </table>
+  </div>
 </mat-card>

@@ -10,14 +10,7 @@
   margin-bottom: 8px;
 }
 
-.staff-leave__table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.staff-leave__table th,
-.staff-leave__table td {
-  padding: 8px;
-  text-align: start;
-  border-bottom: 1px solid var(--mm-outline);
+/* The detail card is a column flex box; without this the button stretches to the card's width. */
+.staff-leave__cancel {
+  align-self: flex-start;
 }

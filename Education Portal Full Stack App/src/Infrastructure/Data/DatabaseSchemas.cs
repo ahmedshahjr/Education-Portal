@@ -1,4 +1,4 @@
-﻿using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Entities;
 using EducationPortal.Infrastructure.Data.Lookups;
 using EducationPortal.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -74,6 +74,7 @@ public static class DatabaseSchemas
         [typeof(Household)] = Schools,
         [typeof(StaffClearance)] = Schools,
         [typeof(StaffSalaryChange)] = Schools,
+        [typeof(StaffIbanChange)] = Schools,
         [typeof(LibraryBook)] = Schools,
         [typeof(LibraryBookCopy)] = Schools,
         [typeof(LibrarySettings)] = Schools,
@@ -176,6 +177,7 @@ public static class DatabaseSchemas
         [typeof(ExamTerm)] = Exams,
         [typeof(ExamPaper)] = Exams,
         [typeof(MarkSheet)] = Exams,
+        [typeof(MarkSheetEvent)] = Exams,
         [typeof(AttendanceMark)] = Attendance,
         [typeof(AttendanceAbsenceAlert)] = Attendance,
         [typeof(AttendanceCorrectionAudit)] = Attendance,

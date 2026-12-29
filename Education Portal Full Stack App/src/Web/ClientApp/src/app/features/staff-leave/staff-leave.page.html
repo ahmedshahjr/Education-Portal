@@ -25,27 +25,7 @@
   <mat-card>
     <h2 i18n="@@staffLeave.balance.title">Leave balance</h2>
     <p class="staff-leave__year">{{ balanceYear }}</p>
-    <table class="staff-leave__balance" aria-describedby="balance-caption">
-      <caption id="balance-caption" class="staff-leave__caption" i18n="@@staffLeave.balance.caption">Allowance, days used and days left by leave type</caption>
-      <thead>
-        <tr>
-          <th scope="col" i18n="@@staffLeave.balance.col.type">Leave type</th>
-          <th scope="col" i18n="@@staffLeave.balance.col.allowance">Allowance</th>
-          <th scope="col" i18n="@@staffLeave.balance.col.used">Used</th>
-          <th scope="col" i18n="@@staffLeave.balance.col.remaining">Left</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (b of balance(); track b.type) {
-          <tr>
-            <td>{{ typeLabel(b.type) }}</td>
-            <td>{{ b.allowance ?? '—' }}</td>
-            <td>{{ b.used }}</td>
-            <td>{{ b.remaining ?? '—' }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+    <app-leave-balance-table [balances]="balance()" captionId="balance-caption" />
 
     @if (canSetAllowance()) {
       <form class="staff-leave__form" [formGroup]="allowanceForm" (ngSubmit)="setAllowance()">
@@ -155,49 +135,63 @@
     </mat-form-field>
   </form>
 
-  <table class="staff-leave__table">
-    <thead>
-      <tr>
-        <th i18n="@@staffLeave.col.staff">Staff member</th>
-        <th i18n="@@staffLeave.col.track">Track</th>
-        <th i18n="@@staffLeave.col.type">Type</th>
-        <th i18n="@@staffLeave.col.dates">Dates</th>
-        <th i18n="@@staffLeave.col.days">Billable days</th>
-        <th i18n="@@staffLeave.col.unpaid">Unpaid days</th>
-        <th i18n="@@staffLeave.col.reason">Reason</th>
-        <th i18n="@@staffLeave.col.status">Status</th>
-        @if (canDecide()) {
-          <th i18n="@@staffLeave.col.decide">Decision</th>
-        }
-        <th i18n="@@staffLeave.col.details">Details</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (row of applications(); track row.id) {
-        <tr>
-          <td>{{ row.staffName }}</td>
-          <td>{{ trackLabel(row.track) }}</td>
-          <td>{{ typeLabel(row.type) }}</td>
-          <td>{{ row.startDate | calendarDate }} – {{ row.endDate | calendarDate }}</td>
-          <td>{{ row.billableDays }}</td>
-          <td>{{ row.unpaidDays }}</td>
-          <td>{{ row.reason }}</td>
-          <td>{{ statusLabel(row.status) }}</td>
-          @if (canDecide()) {
-            <td>
-              @if (row.status === 'Pending') {
-                <button mat-button type="button" [disabled]="busy()" (click)="decide(row, true)" i18n="@@staffLeave.decide.approve">Approve</button>
-                <button mat-button type="button" [disabled]="busy()" (click)="decide(row, false)" i18n="@@staffLeave.decide.reject">Reject</button>
-              }
-            </td>
+  <div class="mm-table-scroll">
+    <table mat-table [dataSource]="applications()" class="mm-mat-table staff-leave__table">
+      <ng-container matColumnDef="staff">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffLeave.col.staff">Staff member</th>
+        <td mat-cell *matCellDef="let row">{{ row.staffName }}</td>
+      </ng-container>
+      <ng-container matColumnDef="campus">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffLeave.col.campus">Campus</th>
+        <td mat-cell *matCellDef="let row">{{ campusName(row.campusId) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="track">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffLeave.col.track">Track</th>
+        <td mat-cell *matCellDef="let row">{{ trackLabel(row.track) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffLeave.col.type">Type</th>
+        <td mat-cell *matCellDef="let row">{{ typeLabel(row.type) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="dates">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffLeave.col.dates">Dates</th>
+        <td mat-cell *matCellDef="let row">{{ row.startDate | calendarDate }} – {{ row.endDate | calendarDate }}</td>
+      </ng-container>
+      <ng-container matColumnDef="days">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffLeave.col.days">Billable days</th>
+        <td mat-cell *matCellDef="let row">{{ row.billableDays }}</td>
+      </ng-container>
+      <ng-container matColumnDef="unpaid">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffLeave.col.unpaid">Unpaid days</th>
+        <td mat-cell *matCellDef="let row">{{ row.unpaidDays }}</td>
+      </ng-container>
+      <ng-container matColumnDef="reason">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffLeave.col.reason">Reason</th>
+        <td mat-cell *matCellDef="let row">{{ row.reason }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffLeave.col.status">Status</th>
+        <td mat-cell *matCellDef="let row">{{ statusLabel(row.status) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="decide">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffLeave.col.decide">Decision</th>
+        <td mat-cell *matCellDef="let row">
+          @if (row.status === 'Pending') {
+            <button mat-button type="button" [disabled]="busy()" (click)="decide(row, true)" i18n="@@staffLeave.decide.approve">Approve</button>
+            <button mat-button type="button" [disabled]="busy()" (click)="decide(row, false)" i18n="@@staffLeave.decide.reject">Reject</button>
           }
-          <td>
-            <button mat-button type="button" (click)="openDetail(row)" i18n="@@staffLeave.action.details">Details</button>
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="details">
+        <th mat-header-cell *matHeaderCellDef i18n="@@staffLeave.col.details">Details</th>
+        <td mat-cell *matCellDef="let row">
+          <button mat-button type="button" (click)="openDetail(row)" i18n="@@staffLeave.action.details">Details</button>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="canDecide() ? ['staff', 'campus', 'track', 'type', 'dates', 'days', 'unpaid', 'reason', 'status', 'decide', 'details'] : ['staff', 'campus', 'track', 'type', 'dates', 'days', 'unpaid', 'reason', 'status', 'details']"></tr>
+      <tr mat-row *matRowDef="let row; columns: canDecide() ? ['staff', 'campus', 'track', 'type', 'dates', 'days', 'unpaid', 'reason', 'status', 'decide', 'details'] : ['staff', 'campus', 'track', 'type', 'dates', 'days', 'unpaid', 'reason', 'status', 'details']"></tr>
+    </table>
+  </div>
 </mat-card>
 
 @if (detail(); as d) {
@@ -217,6 +211,8 @@
       <dd>{{ d.leave.billableDays }}</dd>
       <dt i18n="@@staffLeave.detail.unpaid">Unpaid days</dt>
       <dd>{{ d.leave.unpaidDays }}</dd>
+      <dt i18n="@@staffLeave.detail.remaining">Paid days left this year</dt>
+      <dd>{{ d.remainingDays ?? '—' }}</dd>
       <dt i18n="@@staffLeave.detail.decision">Decision remarks</dt>
       <dd>{{ d.leave.decisionRemarks ?? '' }}</dd>
       <dt i18n="@@staffLeave.detail.decidedBy">Decided by</dt>
@@ -242,7 +238,7 @@
           <mat-error i18n="@@staffLeave.cancel.required">A reason is needed to cancel the leave.</mat-error>
         }
       </mat-form-field>
-      <button mat-flat-button type="button" [disabled]="busy()" (click)="cancel(d.leave)" i18n="@@staffLeave.cancel.submit">Cancel leave</button>
+      <button mat-flat-button class="staff-leave__cancel" type="button" [disabled]="busy()" (click)="cancel(d.leave)" i18n="@@staffLeave.cancel.submit">Cancel leave</button>
     }
     <button mat-button type="button" (click)="closeDetail()" i18n="@@staffLeave.detail.close">Close</button>
   </mat-card>

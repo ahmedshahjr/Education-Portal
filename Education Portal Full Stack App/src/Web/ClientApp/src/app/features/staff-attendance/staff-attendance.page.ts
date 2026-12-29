@@ -7,6 +7,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { CalendarDatePipe } from '../../core/i18n/calendar-date.pipe';
 import { RightsService } from '../../core/rights/rights.service';
 import { staffTrackLabel } from '../hr-shared/hr-labels';
@@ -31,6 +32,7 @@ import {
   UserDetailsDto,
 } from '../../web-api-client';
 import { staffAttendanceLabel } from '../../shared/labels/hr-labels';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /** The longest register the server returns, in days (GetStaffAttendanceQueryHandler.MaxRangeDays). */
 export const MAX_REGISTER_RANGE_DAYS = 62;
@@ -74,7 +76,7 @@ function asText(value: unknown): string | null {
  */
 @Component({
   selector: 'app-staff-attendance-page',
-  imports: [CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [MatTableModule, CalendarDatePipe, ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   providers: [provideNativeDateAdapter()],
   templateUrl: './staff-attendance.page.html',
   styleUrl: './staff-attendance.page.css',
@@ -90,6 +92,7 @@ export class StaffAttendancePage {
 
   protected readonly statuses = ATTENDANCE_STATUSES;
   protected readonly campusList = signal<readonly CampusDto[]>([]);
+  private readonly linkedCampusId = requestedCampusId();
   protected readonly staffList = signal<readonly UserDetailsDto[]>([]);
   protected readonly register = signal<readonly StaffAttendanceDto[]>([]);
   protected readonly busy = signal(false);
@@ -188,7 +191,7 @@ export class StaffAttendancePage {
         this.campusList.set(list);
         this.campusesLoaded = true;
         if (list.length > 0 && !this.view.controls.campusId.value) {
-          this.view.controls.campusId.setValue(list[0].id);
+          this.view.controls.campusId.setValue((list.find((c) => c.id === this.linkedCampusId) ?? list[0]).id);
         } else {
           this.load();
         }

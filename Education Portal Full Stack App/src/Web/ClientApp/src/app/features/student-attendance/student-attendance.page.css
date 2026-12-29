@@ -22,20 +22,10 @@
   margin: 0;
 }
 
-.student-attendance__table,
-.student-attendance__calendar {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: start;
-}
-
 .student-attendance__table th,
 .student-attendance__table td,
 .student-attendance__calendar th,
 .student-attendance__calendar td {
-  padding-block: var(--mm-space-2, 8px);
-  padding-inline: var(--mm-space-2, 8px);
-  border-block-end: 1px solid var(--mm-border);
   vertical-align: top;
 }
 

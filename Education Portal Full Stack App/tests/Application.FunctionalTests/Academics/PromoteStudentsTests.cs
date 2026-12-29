@@ -7,7 +7,9 @@ using EducationPortal.Application.Exams.Commands.ReviewMarkSheet;
 using EducationPortal.Application.Exams.Commands.SubmitMarkSheet;
 using EducationPortal.Application.Exams.Common;
 using EducationPortal.Application.Exams.Queries.GetMarkSheet;
+using EducationPortal.Application.Academics.Commands.CreateSection;
 using EducationPortal.Application.Academics.Commands.PromoteStudents;
+using EducationPortal.Application.Academics.Queries.GetClassSections;
 using EducationPortal.Application.Academics.Queries.GetClassEnrolments;
 using EducationPortal.Application.Common.Exceptions;
 using EducationPortal.Application.FunctionalTests.Infrastructure;
@@ -85,6 +87,10 @@ public class PromoteStudentsTests : TestBase
 
         second.ShouldSatisfyAllConditions(r => r.Graduated.ShouldBe(0), r => r.Skipped.ShouldBe(1));
         (await ReadEnrolmentsAsync(school.Id)).Single().Status.ShouldBe(EnrolmentStatus.Graduated);
+        var profile = await TestApp.SendAsync<EducationPortal.Application.StudentDirectory.Dtos.StudentProfileDto>(
+            new EducationPortal.Application.StudentDirectory.Queries.GetStudentProfile.GetStudentProfileQuery(omar));
+        profile.Status.ShouldBe(StudentStatus.Graduated);
+        profile.StatusHistory.ShouldHaveSingleItem().To.ShouldBe(StudentStatus.Graduated);
     }
 
     [Test]
@@ -289,6 +295,52 @@ public class PromoteStudentsTests : TestBase
         });
         (await ReadAcademicYearStatusAsync(school.Id, "2026-27")).ShouldBe(AcademicYearStatus.Closed);
     }
+
+    [Test]
+    public async Task ShouldPutPromotedStudentsInTheChosenSectionAndRefuseASectionOfAnotherClass()
+    {
+        var school = await SetUpSchoolAsync("Promote Sections", "promote-sections.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var ali = await AdmitAsync("Ali", "Khan");
+        var thisYear = await ClassOfferingAsync(campus, ClassLevel.Class1, "2026-27", seats: 30);
+        var nextYear = await ClassOfferingAsync(campus, ClassLevel.Class2, "2027-28", seats: 30);
+        await EnrolAsync(ali, thisYear);
+        var oldSection = await SectionAsync(thisYear, "A");
+        var newSection = await SectionAsync(nextYear, "B");
+        var command = new PromoteStudentsCommand
+        {
+            SourceClassOfferingId = thisYear,
+            PromoteToClassOfferingId = nextYear,
+            PromoteToSectionId = oldSection,
+            Decisions = [new PromotionDecisionItem { StudentId = ali, Decision = PromotionDecision.Promote }],
+        };
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<PromotionResultDto>(command));
+        await TestApp.SendAsync<PromotionResultDto>(command with { PromoteToSectionId = newSection });
+
+        var sections = await TestApp.SendAsync<IReadOnlyList<ClassSectionDto>>(new GetClassSectionsQuery { ClassOfferingId = nextYear });
+        sections.ShouldHaveSingleItem().StudentIds.ShouldBe([ali]);
+    }
+
+    [Test]
+    public async Task ShouldNotListTheSectionsOfAnotherSchoolsClass()
+    {
+        var two = await SetUpSchoolAsync("Sections Two", "sections-two.localhost");
+        var campusOfTwo = await MainCampusPublicIdAsync(two.Id);
+        TestApp.UseTenant(two.Id);
+        var classOfTwo = await ClassOfferingAsync(campusOfTwo, ClassLevel.Class1, "2026-27", seats: 30);
+        await SectionAsync(classOfTwo, "A");
+
+        var one = await SetUpSchoolAsync("Sections One", "sections-one.localhost");
+        TestApp.UseTenant(one.Id);
+
+        await Should.ThrowAsync<NotFoundException>(() =>
+            TestApp.SendAsync<IReadOnlyList<ClassSectionDto>>(new GetClassSectionsQuery { ClassOfferingId = classOfTwo }));
+    }
+
+    private static Task<Guid> SectionAsync(Guid classOffering, string name) =>
+        TestApp.SendAsync<Guid>(new CreateSectionCommand { ClassOfferingId = classOffering, Name = name });
 
     private static async Task<AcademicYearStatus> ReadAcademicYearStatusAsync(int schoolId, string name)
     {

@@ -10,7 +10,7 @@ using EducationPortal.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 
-namespace EducationPortal.Application.Clubs.Commands.RequestClubJoin;
+namespace EducationPortal.Application.StudentPortal.Commands.RequestClubJoin;
 
 /// <summary>The signed-in student asks to join a club (EDP-17). Needs the Clubs module and the View right.</summary>
 [Authorize(Module = ModuleCode.Clubs, Right = AccessRight.View)]

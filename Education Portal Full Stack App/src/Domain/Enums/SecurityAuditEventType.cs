@@ -263,4 +263,13 @@ public enum SecurityAuditEventType
 
     /// <summary>The results of a published exam term were taken back (EDP-37). Records the term's id and the reason.</summary>
     ExamTermUnpublished = 90,
+
+    /// <summary>A fee invoice's late fine was waived (EDP-41). Records the invoice's id, never the reason or the student.</summary>
+    FeeLateFineWaived = 91,
+
+    /// <summary>A change of a staff member's bank account was approved or rejected (EDP-52). Records the request's id, never the account.</summary>
+    StaffIbanChangeDecided = 92,
+
+    /// <summary>A student's profile was edited; the details name the changed fields, never their values.</summary>
+    StudentProfileUpdated = 93,
 }

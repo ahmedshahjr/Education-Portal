@@ -328,6 +328,11 @@ button {
   cursor: pointer;
 }
 
+// Material caps a menu panel at 280px, which cuts off the second column of the shortcuts grid.
+.mat-mdc-menu-panel.mm-shortcuts-menu {
+  max-width: none;
+}
+
 .mm-apps-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -620,4 +625,39 @@ html.mm-theme-switching *,
 html.mm-theme-switching *::before,
 html.mm-theme-switching *::after {
   transition: none !important;
+}
+
+// Page tables built with mat-table: a wide table scrolls inside its own box, so the page never scrolls sideways.
+.mm-table-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+table.mat-mdc-table.mm-mat-table {
+  inline-size: 100%;
+
+  caption {
+    caption-side: top;
+    text-align: start;
+    padding-block-end: var(--mm-space-2);
+  }
+
+  th.mat-mdc-header-cell,
+  th.mat-mdc-cell,
+  td.mat-mdc-cell,
+  td.mat-mdc-footer-cell,
+  th.mat-mdc-footer-cell {
+    padding-block: var(--mm-space-2);
+    padding-inline: var(--mm-space-2);
+    text-align: start;
+  }
+
+  // A row that only holds an expandable or optional detail takes no room while it has none.
+  tr.mm-detail-row {
+    block-size: auto;
+  }
+
+  tr.mm-detail-row--closed {
+    display: none;
+  }
 }

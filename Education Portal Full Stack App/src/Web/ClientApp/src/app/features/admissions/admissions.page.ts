@@ -1,8 +1,10 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, TemplateRef, viewChild } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -10,6 +12,7 @@ import { problemMessages } from '../../core/http/problem-details';
 import { LocalDatePipe } from '../../core/i18n/local-date.pipe';
 import { EnquiryDetailComponent } from './enquiry-detail/enquiry-detail.component';
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
+import { fromPickerDate, toPickerDate } from '../../shared/date/picker-date';
 import { CampusScopeService } from '../../core/campus/campus-scope.service';
 import { DataTableColumn, DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -47,6 +50,7 @@ import {
 } from '../../web-api-client';
 import { classLevelLabel } from '../school-page/school-page.labels';
 import { childAgeValidator } from './enquiry-age';
+import { requestedCampusId } from '../../shared/components/campus-filter/requested-campus';
 
 /** The limits the server checks (AdmissionEnquiry), repeated here so the form says what is wrong before it is sent. */
 export const ENQUIRY_NAME_MAX_LENGTH = 100;
@@ -83,7 +87,8 @@ const localDate = (key: string): Date => {
 
 @Component({
   selector: 'app-admissions-page',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, EnquiryDetailComponent, LocalDatePipe],
+  providers: [provideNativeDateAdapter()],
+  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatSelectModule, DataTableComponent, PageHeaderComponent, EnquiryDetailComponent, LocalDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './admissions.page.html',
   styleUrl: './admissions.css',
@@ -164,8 +169,12 @@ export class AdmissionsPage implements OnInit {
   protected readonly waitlist = signal<readonly ClassWaitlistEntryDto[]>([]);
   protected readonly rejectMax = ENQUIRY_CLOSING_REASON_MAX_LENGTH;
 
+  /** The two ways a school ends an enquiry: the family withdrew (Closed) or the school declines (Rejected). */
+  protected readonly outcomes = { closed: EnquiryStatus.Closed, rejected: EnquiryStatus.Rejected };
+
   protected readonly rejectForm = inject(FormBuilder).nonNullable.group({
     enquiryId: ['', Validators.required],
+    outcome: ['' as EnquiryStatus | '', Validators.required],
     reason: ['', [Validators.required, Validators.maxLength(ENQUIRY_CLOSING_REASON_MAX_LENGTH)]],
   });
 
@@ -227,6 +236,7 @@ export class AdmissionsPage implements OnInit {
   protected readonly channels = Object.values(EnquiryChannel);
 
   /** The next follow-up date and the row's buttons, defined in the page's template (EDP-28, EDP-29). */
+  private readonly parentCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('parentCell');
   private readonly nextCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('nextCell');
   private readonly actionsCell = viewChild.required<TemplateRef<{ $implicit: EnquiryRow }>>('actionsCell');
   private readonly document = inject(DOCUMENT);
@@ -236,8 +246,7 @@ export class AdmissionsPage implements OnInit {
     { key: 'child', header: $localize`:@@admissions.colChild:Child`, valueFn: (r) => r.child },
     { key: 'level', header: $localize`:@@admissions.colGrade:Grade`, valueFn: (r) => this.levelLabel(r.enquiry.level) },
     { key: 'campus', header: $localize`:@@admissions.colCampus:Campus`, valueFn: (r) => r.enquiry.campusName },
-    { key: 'parent', header: $localize`:@@admissions.colParent:Parent`, valueFn: (r) => r.parent },
-    { key: 'phone', header: $localize`:@@admissions.colPhone:Phone`, valueFn: (r) => r.phone },
+    { key: 'parent', header: $localize`:@@admissions.colParentPhone:Parent and phone`, valueFn: (r) => `${r.parent} ${r.phone}`, cell: this.parentCell() },
     { key: 'channel', header: $localize`:@@admissions.colChannel:Channel`, valueFn: (r) => r.channel },
     { key: 'status', header: $localize`:@@admissions.colStatus:Status`, valueFn: (r) => r.status },
     { key: 'officer', header: $localize`:@@admissions.colOfficer:Officer`, valueFn: (r) => r.enquiry.assignedOfficerName ?? '' },
@@ -260,7 +269,12 @@ export class AdmissionsPage implements OnInit {
     );
   }
 
+  private readonly linkedCampusId = requestedCampusId();
+
   ngOnInit(): void {
+    if (this.linkedCampusId) {
+      this.campusScope.select(this.linkedCampusId);
+    }
     this.loadOfficers();
     this.load();
   }
@@ -303,6 +317,13 @@ export class AdmissionsPage implements OnInit {
       next: (list) => this.officers.set(list),
       error: () => this.officers.set([]),
     });
+  }
+
+  protected readonly toPickerDate = toPickerDate;
+
+  protected chooseDate(control: FormControl<string>, date: Date | null): void {
+    control.setValue(fromPickerDate(date));
+    this.loadEnquiries();
   }
 
   /** Loads the enquiries the filters choose. An empty filter is not sent. */
@@ -545,7 +566,7 @@ export class AdmissionsPage implements OnInit {
   protected startReject(): void {
     this.errors.set([]);
     this.rejectErrors.set([]);
-    this.rejectForm.reset({ enquiryId: '', reason: '' });
+    this.rejectForm.reset({ enquiryId: '', outcome: '', reason: '' });
     this.adding.set(false);
     this.enrolling.set(false);
     this.rejecting.set(true);
@@ -554,7 +575,8 @@ export class AdmissionsPage implements OnInit {
   /** Closes the enquiry with the reason the school gave. The server requires the reason, and so does this form. */
   protected reject(): void {
     const value = this.rejectForm.getRawValue();
-    if (this.rejectForm.invalid || !value.reason.trim()) {
+    const outcome = value.outcome;
+    if (this.rejectForm.invalid || !outcome || !value.reason.trim()) {
       this.rejectForm.markAllAsTouched();
       return;
     }
@@ -566,7 +588,7 @@ export class AdmissionsPage implements OnInit {
         value.enquiryId,
         new ChangeEnquiryStatusCommand({
           enquiryId: value.enquiryId,
-          status: EnquiryStatus.Rejected,
+          status: outcome,
           closingReason: value.reason.trim(),
         }),
       )
@@ -574,7 +596,11 @@ export class AdmissionsPage implements OnInit {
         next: () => {
           this.rejectBusy.set(false);
           this.rejecting.set(false);
-          this.toast.success($localize`:@@admissions.rejectedDone:Enquiry rejected.`);
+          this.toast.success(
+            outcome === EnquiryStatus.Closed
+              ? $localize`:@@admissions.closedDone:Enquiry closed.`
+              : $localize`:@@admissions.rejectedDone:Enquiry rejected.`,
+          );
           this.load();
         },
         error: (err) => {

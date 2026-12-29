@@ -57,14 +57,15 @@ describe('OverviewChartsComponent (integration)', () => {
       school('Gamma', true, 1, 'PastDue'),
       school('Delta', false, 1, 'Suspended'),
       school('Epsilon', true, 1),
+      school('Zeta', true, 1, 'Cancelled'),
     ]);
 
     const [, subDonut] = el.querySelectorAll('.mm-donut');
     const svg = subDonut.querySelector('svg.mm-donut__svg');
-    expect(svg?.getAttribute('aria-label')).toContain('1 on trial, 1 on an active plan, 1 past due, 1 suspended and 1 with no subscription');
+    expect(svg?.getAttribute('aria-label')).toContain('1 on trial, 1 on an active plan, 1 past due, 1 suspended, 1 cancelled and 1 with no subscription');
     const legend = [...subDonut.querySelectorAll('.mm-chart-legend__value')].map((node) => node.textContent?.trim());
-    expect(legend).toEqual(['1', '1', '1', '1', '1']);
-    expect(subDonut.querySelectorAll('.mm-donut__segment').length).toBe(5);
+    expect(legend).toEqual(['1', '1', '1', '1', '1', '1']);
+    expect(subDonut.querySelectorAll('.mm-donut__segment').length).toBe(6);
   });
 
   it('lists campuses per school as bars sorted by count, with the widest bar at 100%', () => {

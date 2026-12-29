@@ -53,6 +53,14 @@ describe('navigation visibility', () => {
     expect(routesOf(viewOnly)).not.toContain('/events');
   });
 
+  it('shows the school page to a school user with the School View right, not only an administrator', () => {
+    const allowed = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.school]), () => true);
+    const noRight = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.school]), () => false);
+
+    expect(routesOf(allowed)).toContain('/school-page');
+    expect(routesOf(noRight)).not.toContain('/school-page');
+  });
+
   it('shows student admissions to a school user with the Students module and Create right only', () => {
     const withCreate = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.students]), () => true);
     const viewOnly = visibleNavSections(APP_NAV_SECTIONS, false, false, new Set([MODULE_CODES.students]), (_m: unknown, right: AccessRight) => right !== AccessRight.Create);

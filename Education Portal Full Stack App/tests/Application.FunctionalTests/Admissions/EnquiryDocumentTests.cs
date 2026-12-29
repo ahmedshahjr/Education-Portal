@@ -1,3 +1,4 @@
+using EducationPortal.Application.Admissions.Commands.ChangeEnquiryStatus;
 using EducationPortal.Application.Admissions.Commands.CreateAdmissionEnquiry;
 using EducationPortal.Application.Admissions.Commands.CreateSchoolDocument;
 using EducationPortal.Application.Admissions.Commands.RecordEnquiryDocument;
@@ -95,6 +96,21 @@ public class EnquiryDocumentTests : TestBase
 
         await Should.ThrowAsync<ModuleNotEnabledException>(() =>
             TestApp.SendAsync<List<EnquiryDocumentStatusDto>>(new GetEnquiryDocumentsQuery { EnquiryId = Guid.NewGuid() }));
+    }
+
+    [TestCase(EnquiryStatus.Closed)]
+    [TestCase(EnquiryStatus.Rejected)]
+    public async Task ShouldRefuseADocumentForAClosedOrRejectedEnquiry(EnquiryStatus finished)
+    {
+        var school = await SetUpSchoolAsync("Finished Documents", "finished-documents.localhost");
+        var campus = await MainCampusPublicIdAsync(school.Id);
+        TestApp.UseTenant(school.Id);
+        var document = await TestApp.SendAsync<Guid>(new CreateSchoolDocumentCommand { Name = "Birth certificate", IsCritical = true });
+        var enquiry = await TestApp.SendAsync<Guid>(PhoneEnquiry(campus, "+15555550409", "Sami Ali"));
+        await TestApp.SendAsync(new ChangeEnquiryStatusCommand { EnquiryId = enquiry, Status = finished, ClosingReason = "Done" });
+
+        await Should.ThrowAsync<ValidationException>(() =>
+            TestApp.SendAsync<Guid>(new RecordEnquiryDocumentCommand { EnquiryId = enquiry, DocumentId = document }));
     }
 
     private static async Task<EntityIds> SetUpSchoolAsync(string name, string domain)

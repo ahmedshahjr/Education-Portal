@@ -1,18 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, WritableSignal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
 import { problemMessages } from '../../core/http/problem-details';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { CampusOption } from '../../shared/components/campus-filter/campus-filter.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { trackByStudent } from '../../shared/models/track-by-student';
 import { classLevelLabel } from '../school-page/school-page.labels';
 import {
   CampusesClient,
   ClassOfferingDto,
   ClassOfferingsClient,
+  ClassSectionDto,
   EnrolmentsClient,
   EnrolmentStatus,
   FinalExamResult,
@@ -20,6 +23,7 @@ import {
   PromotionDecision,
   PromotionDecisionItem,
   PromotionResultDto,
+  SectionsClient,
 } from '../../web-api-client';
 import {
   choiceCounts,
@@ -48,16 +52,18 @@ interface PromotionRow {
  */
 @Component({
   selector: 'app-year-end-promotions-page',
-  imports: [PageHeaderComponent, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatButtonModule],
+  imports: [MatTableModule, PageHeaderComponent, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatButtonModule],
   templateUrl: './year-end-promotions.page.html',
   styleUrl: './year-end-promotions.page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class YearEndPromotionsPage {
+  protected readonly trackByStudent = trackByStudent;
   private readonly offerings = inject(ClassOfferingsClient);
   private readonly campusesClient = inject(CampusesClient);
   private readonly enrolments = inject(EnrolmentsClient);
   private readonly toast = inject(ToastService);
+  private readonly sectionsClient = inject(SectionsClient);
 
   protected readonly pageTitle = $localize`:@@yearEnd.title:Year-end promotion`;
   protected readonly choices = PROMOTION_CHOICES;
@@ -79,7 +85,20 @@ export class YearEndPromotionsPage {
   protected readonly sourceId = signal<string | null>(null);
   protected readonly promoteToId = signal<string | null>(null);
   protected readonly repeatInId = signal<string | null>(null);
-  protected readonly rows = signal<readonly PromotionRow[]>([]);
+  /** The active students of the class the students leave. */
+  private readonly classRows = signal<readonly PromotionRow[]>([]);
+  protected readonly sourceSections = signal<readonly ClassSectionDto[]>([]);
+  protected readonly promoteToSections = signal<readonly ClassSectionDto[]>([]);
+  protected readonly repeatInSections = signal<readonly ClassSectionDto[]>([]);
+  /** Narrows the students to one section of the source class; <c>null</c> lists the whole class. */
+  protected readonly sourceSectionId = signal<string | null>(null);
+  protected readonly promoteToSectionId = signal<string | null>(null);
+  protected readonly repeatInSectionId = signal<string | null>(null);
+  /** The students shown, and the only ones the promotion decides. */
+  protected readonly rows = computed(() => {
+    const section = this.sourceSections().find((s) => s.id === this.sourceSectionId());
+    return section ? this.classRows().filter((r) => section.studentIds.includes(r.studentId)) : this.classRows();
+  });
   /** Whether the source academic year becomes read only when the promotion is saved (EDP-38). */
   protected readonly closeSourceYear = signal(false);
   protected readonly result = signal<PromotionResultDto | null>(null);
@@ -121,18 +140,43 @@ export class YearEndPromotionsPage {
 
   protected chooseSource(id: string | null): void {
     this.sourceId.set(id);
+    this.sourceSectionId.set(null);
     this.result.set(null);
+    this.loadSections(id, this.sourceSections);
     this.loadStudents(id);
   }
 
+  protected choosePromoteTo(id: string | null): void {
+    this.promoteToId.set(id);
+    this.promoteToSectionId.set(null);
+    this.loadSections(id, this.promoteToSections);
+  }
+
+  protected chooseRepeatIn(id: string | null): void {
+    this.repeatInId.set(id);
+    this.repeatInSectionId.set(null);
+    this.loadSections(id, this.repeatInSections);
+  }
+
+  private loadSections(classId: string | null, into: WritableSignal<readonly ClassSectionDto[]>): void {
+    into.set([]);
+    if (classId === null) {
+      return;
+    }
+    this.sectionsClient.getClassSections(classId).subscribe({
+      next: (sections) => into.set(sections),
+      error: (error: unknown) => this.toast.error(error),
+    });
+  }
+
   private loadStudents(id: string | null): void {
-    this.rows.set([]);
+    this.classRows.set([]);
     if (id === null) {
       return;
     }
     this.enrolments.getClassEnrolments(id).subscribe({
       next: (list) =>
-        this.rows.set(
+        this.classRows.set(
           list
             .filter((e) => e.status === EnrolmentStatus.Active)
             .map((e) => ({
@@ -150,7 +194,7 @@ export class YearEndPromotionsPage {
   }
 
   protected setChoice(studentId: string, choice: PromotionChoice): void {
-    this.rows.update((rows) => rows.map((r) => (r.studentId === studentId ? { ...r, choice } : r)));
+    this.classRows.update((rows) => rows.map((r) => (r.studentId === studentId ? { ...r, choice } : r)));
   }
 
   protected submit(): void {
@@ -164,6 +208,8 @@ export class YearEndPromotionsPage {
       sourceClassOfferingId: this.sourceId()!,
       promoteToClassOfferingId: this.promoteToId()!,
       repeatInClassOfferingId: this.repeatInId() ?? undefined,
+      promoteToSectionId: this.promoteToSectionId() ?? undefined,
+      repeatInSectionId: this.repeatInSectionId() ?? undefined,
       decisions,
       closeSourceYear: this.closeSourceYear(),
     });
@@ -171,6 +217,7 @@ export class YearEndPromotionsPage {
       next: (summary) => {
         this.result.set(summary);
         this.toast.success($localize`:@@yearEnd.done:Promotion done.`);
+        this.loadSections(this.sourceId(), this.sourceSections);
         this.loadStudents(this.sourceId());
       },
       error: (error: unknown) => this.toast.error(error),
@@ -206,12 +253,24 @@ export class YearEndPromotionsPage {
   /** The class a student lands in with this decision: the next-year class, the repeat class, or none when they graduate. */
   protected targetLabel(choice: PromotionChoice): string {
     if (choice === 'Promote') {
-      return this.promoteTo() ? this.classLabel(this.promoteTo()!) : '';
+      return this.placeLabel(this.promoteTo(), this.promoteToSections().find((s) => s.id === this.promoteToSectionId()));
     }
     if (choice === 'Repeat') {
-      return this.repeatIn() ? this.classLabel(this.repeatIn()!) : '';
+      return this.placeLabel(this.repeatIn(), this.repeatInSections().find((s) => s.id === this.repeatInSectionId()));
     }
     return '';
+  }
+
+  /** The class and section a student is in now. */
+  protected currentLabel(studentId: string): string {
+    return this.placeLabel(this.source(), this.sourceSections().find((s) => s.studentIds.includes(studentId)));
+  }
+
+  private placeLabel(offering: ClassOfferingDto | undefined, section: ClassSectionDto | undefined): string {
+    if (!offering) {
+      return '';
+    }
+    return section ? `${this.classLabel(offering)} · ${section.name}` : this.classLabel(offering);
   }
 
   protected classLabel(offering: ClassOfferingDto): string {

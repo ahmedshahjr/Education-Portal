@@ -127,6 +127,23 @@
 
 .mm-ac__wrap {
   display: inline-block;
+  min-width: min(12rem, 40vw);
   max-width: 24rem;
   overflow-wrap: anywhere;
+}
+
+.mm-ac__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mm-ac__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mm-space-2) var(--mm-space-4);
+  padding-block: var(--mm-space-2);
+  border-block-end: 1px solid var(--mm-border-color);
 }

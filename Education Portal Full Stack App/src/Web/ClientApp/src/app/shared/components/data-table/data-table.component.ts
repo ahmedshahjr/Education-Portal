@@ -52,6 +52,8 @@ export class DataTableComponent<T extends object> {
   readonly columns = input.required<readonly DataTableColumn<T>[]>();
   readonly searchable = input<boolean>(true);
   readonly searchPlaceholder = input<string>($localize`:@@dataTable.search:Search records...`);
+  /** Narrower cells, for a list with many columns. */
+  readonly dense = input<boolean>(false);
   readonly paginated = input<boolean>(true);
   readonly pageSize = input<number>(10);
   readonly loading = input<boolean>(false);

@@ -2,8 +2,8 @@ using EducationPortal.Application.Common.Interfaces;
 using EducationPortal.Application.Common.Models;
 using EducationPortal.Application.Common.Security;
 using EducationPortal.Application.SchoolPublicPage.Common;
-using EducationPortal.Domain.Constants;
 using EducationPortal.Domain.Entities;
+using EducationPortal.Domain.Enums;
 
 namespace EducationPortal.Application.SchoolPublicPage.Queries.GetSchoolPhotoContent;
 
@@ -11,7 +11,7 @@ namespace EducationPortal.Application.SchoolPublicPage.Queries.GetSchoolPhotoCon
 /// Reads one gallery photo's image. Returns <c>null</c> when the photo is not this school's (or was deleted), so the caller
 /// answers 404. Needs the School module.
 /// </summary>
-[Authorize(Roles = Roles.Administrator, Module = ModuleCode.School)]
+[Authorize(Module = ModuleCode.School, Right = AccessRight.View)]
 public record GetSchoolPhotoContentQuery
 {
     /// <summary>The school's public id. The master tenant must send it; a school user may leave it out.</summary>
