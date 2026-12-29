@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import {
   administratorGuard,
   anyRightGuard,
+  audienceGuard,
   authGuard,
   masterAdministratorGuard,
   moduleGuard,
@@ -73,10 +74,12 @@ export const routes: Routes = [
         (m) => m.AppLayoutComponent,
       ),
     canActivate: [authGuard],
+    canActivateChild: [audienceGuard],
     children: [
       {
         path: '',
         pathMatch: 'full',
+        title: $localize`:@@nav.dashboard:Dashboard`,
         loadComponent: () =>
           import('./features/home/home.page').then((m) => m.HomePage),
       },
