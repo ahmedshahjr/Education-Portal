@@ -101,6 +101,9 @@
 
 <ng-template #actionsCell let-row>
   <button mat-button type="button" (click)="view($event, row)" i18n="@@staff.actionView">View 360°</button>
+  @if (canEdit()) {
+    <button mat-button type="button" (click)="edit($event, row)" i18n="@@staff.actionEdit">Edit</button>
+  }
   @if (canStartExit() && !row.exited) {
     <button mat-button type="button" (click)="startExit($event, row)" i18n="@@staff.actionExit">Initiate exit</button>
   }

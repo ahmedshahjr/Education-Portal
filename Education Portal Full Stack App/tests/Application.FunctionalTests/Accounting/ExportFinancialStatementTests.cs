@@ -33,10 +33,10 @@ public class ExportFinancialStatementTests : TestBase
         var csv = await TestApp.SendAsync<string>(new ExportFinancialStatementCsvQuery { Kind = FinancialStatementKind.TrialBalance, From = From, To = To });
 
         var lines = csv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        lines[0].ShouldBe("\"Code\",\"Name\",\"Type\",\"Tier\",\"Debit\",\"Credit\",\"Balance\"");
-        lines.ShouldContain(line => line.StartsWith("\"5101\",") && line.EndsWith(",500.00,0.00,500.00"));
-        lines.ShouldContain(line => line.StartsWith("\"1101\",") && line.EndsWith(",0.00,500.00,-500.00"));
-        lines[^1].ShouldBe("\"Total\",\"\",\"\",\"\",500.00,500.00,\"\"");
+        lines[0].ShouldBe("\"Code\",\"Name\",\"Type\",\"Tier\",\"Debit\",\"Credit\",\"Balance\",\"Same period last year\"");
+        lines.ShouldContain(line => line.StartsWith("\"5101\",") && line.EndsWith(",500.00,0.00,500.00,0.00"));
+        lines.ShouldContain(line => line.StartsWith("\"1101\",") && line.EndsWith(",0.00,500.00,-500.00,0.00"));
+        lines[^1].ShouldBe("\"Total\",\"\",\"\",\"\",500.00,500.00,\"\",\"\"");
     }
 
     [Test]
