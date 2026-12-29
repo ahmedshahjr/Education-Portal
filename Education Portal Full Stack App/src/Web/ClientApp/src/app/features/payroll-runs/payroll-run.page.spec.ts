@@ -52,7 +52,7 @@ describe('PayrollRunPage (integration)', () => {
 
     buttonWithText(element, 'Payslip')!.click();
 
-    http.expectOne(`/api/PayrollRuns/${RUN}/payslips/person-1`);
+    expect(http.expectOne(`/api/PayrollRuns/${RUN}/payslips/person-1`).request.method).toBe('GET');
   });
 
   it('reads the run again once it is approved', async () => {
