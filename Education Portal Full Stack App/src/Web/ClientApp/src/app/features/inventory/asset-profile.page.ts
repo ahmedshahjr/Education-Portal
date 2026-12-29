@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { formatCalendarDate } from '../../core/i18n/calendar-date.pipe';
 import { LocaleService } from '../../core/i18n/locale.service';
@@ -17,7 +18,7 @@ import { formatCost, statusLabel } from './inventory.logic';
  */
 @Component({
   selector: 'app-asset-profile-page',
-  imports: [RouterLink, MatButtonModule, MatCardModule, PageHeaderComponent, LoadingStateComponent, AssetCustodyTimelineComponent],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatTabsModule, PageHeaderComponent, LoadingStateComponent, AssetCustodyTimelineComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './asset-profile.page.html',
   styleUrl: './asset-profile.page.css',

@@ -2784,6 +2784,7 @@
     "payrollRuns.approved": "The payroll run is approved and is now final.",
     "payrollRuns.disbursed": "The payroll run is marked as disbursed.",
     "payrollRuns.backToList": "Back to payroll runs",
+    "payrollRuns.detail.tabBreakdown": "Pay breakdown",
     "payrollRuns.detail.staff": "Staff member",
     "payrollRuns.detail.total": "Total",
     "payrollRuns.detail.basic": "Basic pay",
