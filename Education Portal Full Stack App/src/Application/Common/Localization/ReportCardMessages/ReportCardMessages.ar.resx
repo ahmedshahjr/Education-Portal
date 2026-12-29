@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>بطاقة التقرير</value></data>
+  <data name="TitleContinued" xml:space="preserve"><value>بطاقة التقرير (تابع)</value></data>
+  <data name="SubjectMarks" xml:space="preserve"><value>درجات المواد</value></data>
+  <data name="Exempt" xml:space="preserve"><value>معفى</value></data>
+  <data name="Pending" xml:space="preserve"><value>قيد الانتظار</value></data>
+  <data name="Absent" xml:space="preserve"><value>غائب</value></data>
+  <data name="Passed" xml:space="preserve"><value>ناجح</value></data>
+  <data name="NotPassed" xml:space="preserve"><value>غير ناجح</value></data>
+  <data name="MarksOf" xml:space="preserve"><value>{0} من {1}</value></data>
+  <data name="GradeSuffix" xml:space="preserve"><value>التقدير {0}</value></data>
+  <data name="Total" xml:space="preserve"><value>المجموع: {0} من {1}</value></data>
+  <data name="Grade" xml:space="preserve"><value>التقدير: {0}</value></data>
+  <data name="GradeWithPoints" xml:space="preserve"><value>التقدير: {0} (نقاط التقدير {1})</value></data>
+  <data name="ResultLine" xml:space="preserve"><value>النتيجة: {0}</value></data>
+  <data name="Attendance" xml:space="preserve"><value>الحضور: {0}%</value></data>
+  <data name="Section" xml:space="preserve"><value>{0}، الشعبة {1}</value></data>
+  <data name="RollNumber" xml:space="preserve"><value>رقم الدرج {0}</value></data>
+  <data name="AdmissionNumber" xml:space="preserve"><value>رقم القبول {0}</value></data>
+  <data name="TeacherRemarks" xml:space="preserve"><value>ملاحظات معلم الصف: {0}</value></data>
+  <data name="PrincipalRemarks" xml:space="preserve"><value>ملاحظات المدير: {0}</value></data>
+  <data name="LevelPlaygroup" xml:space="preserve"><value>مجموعة اللعب</value></data>
+  <data name="LevelNursery" xml:space="preserve"><value>الحضانة</value></data>
+  <data name="LevelPrep" xml:space="preserve"><value>التمهيدي</value></data>
+  <data name="LevelClass1" xml:space="preserve"><value>الصف 1</value></data>
+  <data name="LevelClass2" xml:space="preserve"><value>الصف 2</value></data>
+  <data name="LevelClass3" xml:space="preserve"><value>الصف 3</value></data>
+  <data name="LevelClass4" xml:space="preserve"><value>الصف 4</value></data>
+  <data name="LevelClass5" xml:space="preserve"><value>الصف 5</value></data>
+  <data name="LevelClass6" xml:space="preserve"><value>الصف 6</value></data>
+  <data name="LevelClass7" xml:space="preserve"><value>الصف 7</value></data>
+  <data name="LevelClass8" xml:space="preserve"><value>الصف 8</value></data>
+  <data name="LevelClass9" xml:space="preserve"><value>الصف 9</value></data>
+  <data name="LevelClass10" xml:space="preserve"><value>الصف 10</value></data>
+  <data name="LevelFirstYear" xml:space="preserve"><value>السنة الأولى</value></data>
+  <data name="LevelSecondYear" xml:space="preserve"><value>السنة الثانية</value></data>
+  <data name="LevelOLevel" xml:space="preserve"><value>المستوى العادي (O)</value></data>
+  <data name="LevelALevel" xml:space="preserve"><value>المستوى المتقدم (A)</value></data>
+</root>

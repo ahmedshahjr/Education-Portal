@@ -13,7 +13,7 @@ import { BadgeTone, StatusBadgeComponent } from '../../shared/components/status-
 import { gradeText, overallResult, percentageText, subjectMarks } from '../../shared/exams/exam-result-labels';
 import { saveDownload } from '../../shared/files/save-file';
 import { AccessRight, ExamResultRowDto, ExamTermsClient } from '../../web-api-client';
-import { classSectionsOf, filterByClassSection, filterByResult, ResultFilter } from '../exam-reports/exam-reports.logic';
+import { classSectionOf, classSectionsOf, filterByClassSection, filterByResult, ResultFilter } from '../exam-reports/exam-reports.logic';
 import { classSectionLabel } from '../school-page/school-page.labels';
 
 /**
@@ -103,11 +103,13 @@ export class ExamResultsPage implements OnInit {
   }
 
   protected downloadReportCards(): void {
-    this.save(this.client.getExamTermReportCards(this.termId), `report-cards-${this.termId}.zip`);
+    const chosen = classSectionOf(this.results() ?? [], this.classSection());
+    this.save(this.client.getExamTermReportCards(this.termId, chosen?.classLevel, chosen?.sectionName ?? undefined), `report-cards-${this.termId}.zip`);
   }
 
   protected downloadBroadsheet(): void {
-    this.save(this.client.getExamTermBroadsheet(this.termId), `broadsheet-${this.termId}.csv`);
+    const chosen = classSectionOf(this.results() ?? [], this.classSection());
+    this.save(this.client.getExamTermBroadsheet(this.termId, chosen?.classLevel, chosen?.sectionName ?? undefined), `broadsheet-${this.termId}.csv`);
   }
 
   private save(download: Parameters<typeof saveDownload>[1], fileName: string): void {

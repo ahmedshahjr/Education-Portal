@@ -10,9 +10,10 @@ namespace EducationPortal.Application.StudentDirectory.Queries.ExportStudentDire
 
 /// <summary>
 /// Exports the student directory as CSV (EDP-30): the same rows, filters and teacher limits as the list. Every export is written
-/// to the security audit log with the number of rows, never the names. Needs the Students module with the View right.
+/// to the security audit log with the number of rows, never the names. Needs the Students module with the Export right, on every
+/// campus whose students are written.
 /// </summary>
-[Authorize(Module = ModuleCode.Students, Right = AccessRight.View)]
+[Authorize(Module = ModuleCode.Students, Right = AccessRight.Export)]
 public record ExportStudentDirectoryQuery
 {
     /// <summary>Matches part of the first, middle or last name. Optional.</summary>
@@ -74,6 +75,7 @@ public class ExportStudentDirectoryQueryHandler
                 AcademicYear = request.AcademicYear,
                 Grade = request.Grade,
                 SectionId = request.SectionId,
+                CampusRight = AccessRight.Export,
             },
             cancellationToken);
 

@@ -85,6 +85,18 @@ public class FinancialStatementTests : TestBase
         ledger.Rows[1].Debit.ShouldBe(1000m);
         ledger.Rows[1].Balance.ShouldBe(300m);
         ledger.ClosingBalance.ShouldBe(300m);
+        ledger.Rows.ShouldAllBe(r => r.CampusId != Guid.Empty);
+    }
+
+    [Test]
+    public async Task ShouldRefuseAStatementWithoutItsDates()
+    {
+        await SetupSchoolWithVouchersAsync("Statements Dates");
+
+        await Should.ThrowAsync<ValidationException>(() => TestApp.SendAsync<FinancialStatementDto>(new GetFinancialStatementQuery
+        {
+            Kind = FinancialStatementKind.BalanceSheet,
+        }));
     }
 
     [Test]

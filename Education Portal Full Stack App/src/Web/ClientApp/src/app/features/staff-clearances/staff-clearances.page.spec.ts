@@ -21,6 +21,9 @@ const clearance = {
   status: 'Verified',
   standing: 'ExpiringSoon',
   expiryDate: '2027-01-15',
+  employeeCode: 'EMP-0001-0007',
+  track: 'NonTeaching',
+  department: 'Transport',
 };
 
 function rights(...grants: string[]) {
@@ -64,7 +67,8 @@ describe('StaffClearancesPage (integration)', () => {
     const { fixture, http } = await render(['View']);
 
     expect(fixture.nativeElement.querySelectorAll('form').length).toBe(1);
-    expect(fixture.nativeElement.querySelectorAll('table button').length).toBe(0);
+    const actions = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('table button'));
+    expect(actions.map((b) => b.textContent?.trim())).toEqual(['History']);
     http.verify();
   });
 
@@ -127,6 +131,57 @@ describe('StaffClearancesPage (integration)', () => {
     expect(JSON.parse(create.request.body as string)).toMatchObject({ staffId: STAFF, campusId: CAMPUS, type: 'PoliceClearance' });
     create.flush(json(CLEARANCE));
     (await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'))).flush(json([clearance]));
+    http.verify();
+  });
+
+  it('shows the employee code, campus and track with department', async () => {
+    const { fixture, http } = await render(['View']);
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('EMP-0001-0007');
+    expect(text).toContain('Main campus');
+    expect(text).toContain('Non-teaching / Transport');
+    http.verify();
+  });
+
+  it('asks the server for one standing when the status filter is chosen', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance['view'].controls.standing.setValue('ExpiringSoon' as never);
+
+    const request = await expectRequestEventually(http, (r) => r.url.startsWith('/api/StaffClearances'));
+    expect(request.request.url).toContain('standing=ExpiringSoon');
+    request.flush(json([clearance]));
+    http.verify();
+  });
+
+  it('offers Verify only with the Approve right, and preselects the verified status', async () => {
+    const { fixture, http } = await render(['View', 'Edit']);
+    expect(fixture.nativeElement.textContent).not.toContain('Verify');
+    http.verify();
+    TestBed.resetTestingModule();
+
+    const approver = await render(['View', 'Edit', 'Approve']);
+    const verify = Array.from<HTMLButtonElement>(approver.fixture.nativeElement.querySelectorAll('table button'))
+      .find((b) => b.textContent?.trim() === 'Verify');
+    verify?.click();
+
+    expect(approver.fixture.componentInstance['update'].controls.status.value).toBe('Verified');
+    approver.http.verify();
+  });
+
+  it('shows who set each status of a clearance', async () => {
+    const { fixture, http } = await render(['View']);
+
+    fixture.componentInstance['showHistory'](fixture.componentInstance['clearances']()[0]);
+    (await expectRequestEventually(http, (r) => r.url === `/api/StaffClearances/${CLEARANCE}/history`)).flush(
+      json([{ occurredAt: '2026-12-01T10:00:00Z', actorName: 'hr@school.test', status: 'Verified', expiryDate: '2027-01-15' }]),
+    );
+    await settle(fixture);
+
+    const history = fixture.nativeElement.querySelector('.staff-clearances__history') as HTMLElement;
+    expect(history.textContent).toContain('hr@school.test');
+    expect(history.textContent).toContain('Verified');
     http.verify();
   });
 });

@@ -24,6 +24,7 @@ import { StudentTransferComponent } from './student-transfer/student-transfer.co
 import { dateKey, fromApiDate } from '../academic-calendar/academic-calendar.logic';
 import { saveDownload } from '../../shared/files/save-file';
 import {
+  AccessRight,
   ChangeStudentStatusCommand,
   ClassLevel,
   EnrolmentStatus,
@@ -41,6 +42,8 @@ import {
   StudentStatus,
 } from '../../web-api-client';
 import { CLASS_LEVELS, classLevelLabel } from '../school-page/school-page.labels';
+import { RightsService } from '../../core/rights/rights.service';
+import { MODULE_CODES } from '../../core/modules/modules.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { StudentLoginComponent } from './student-login/student-login.component';
 
@@ -313,6 +316,10 @@ export class StudentDirectoryPage {
   private showProfile(): void {
     afterNextRender(() => this.profilePanel()?.nativeElement.scrollIntoView?.({ block: 'start' }), { injector: this.injector });
   }
+
+  private readonly rights = inject(RightsService);
+  /** The export button needs the Students Export right on the selected campus; the server checks it again. */
+  protected readonly canExport = computed(() => this.rights.can(MODULE_CODES.students, AccessRight.Export, this.campusScope.selectedId() || undefined));
 
   /** Downloads the directory of the selected campus as CSV, with the filters applied. The server checks the Export right. */
   protected exportCsv(): void {

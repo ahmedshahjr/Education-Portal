@@ -80,6 +80,11 @@ public class TransferStudentCommandHandler
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.ClassOfferingId), ValidationMessages.StudentAlreadyEnrolled)]);
         }
 
+        if (target.AcademicYear != source.AcademicYear)
+        {
+            throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.ClassOfferingId), ValidationMessages.TransferSameYearOnly)]);
+        }
+
         if (target.SeatsAvailable <= 0)
         {
             throw new EducationPortal.Application.Common.Exceptions.ValidationException([new ValidationFailure(nameof(request.ClassOfferingId), ValidationMessages.PromotionNotEnoughSeats)]);

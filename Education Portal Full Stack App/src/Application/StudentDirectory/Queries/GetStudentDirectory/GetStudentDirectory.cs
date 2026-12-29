@@ -40,6 +40,11 @@ public record GetStudentDirectoryQuery
 
     /// <summary>Only students on the roster of this section (EDP-30). Optional; must be a section of the school.</summary>
     public Guid? SectionId { get; init; }
+
+    /// <summary>
+    /// The right the user must hold on a campus for its students to be listed. Set by the export, never by a request.
+    /// </summary>
+    public AccessRight CampusRight { get; init; } = AccessRight.View;
 }
 
 public class GetStudentDirectoryQueryValidator : AbstractValidator<GetStudentDirectoryQuery>
@@ -85,13 +90,13 @@ public class GetStudentDirectoryQueryHandler
         var academicYear = string.IsNullOrWhiteSpace(request.AcademicYear) ? null : request.AcademicYear.Trim();
 
         // null means every campus: the school's administrators and the master tenant.
-        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Students, AccessRight.View, cancellationToken);
+        var allowed = await _campusAccess.GetAllowedCampusIdsAsync(ModuleCode.Students, request.CampusRight, cancellationToken);
 
         int? requestedCampusId = null;
         if (request.CampusId is { } campusPublicId)
         {
             var campusId = await _context.Campuses.ResolveIdAsync(campusPublicId, cancellationToken);
-            await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Students, AccessRight.View, cancellationToken);
+            await _campusAccess.EnsureCampusAsync(campusId, ModuleCode.Students, request.CampusRight, cancellationToken);
             requestedCampusId = campusId;
         }
 
@@ -129,6 +134,17 @@ public class GetStudentDirectoryQueryHandler
                 .Where(e => e.RollNumber != null && e.RollNumber.ToLower().Contains(search))
                 .Select(e => e.StudentUserDetailsId);
 
+        // A name search matches every word somewhere in the full name, so "First Last" finds the student.
+        var nameMatches = _context.UserDetails.AsQueryable();
+        foreach (var word in search?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [])
+        {
+            nameMatches = nameMatches.Where(u => u.FirstName.ToLower().Contains(word)
+                || (u.MiddleName != null && u.MiddleName.ToLower().Contains(word))
+                || u.LastName.ToLower().Contains(word));
+        }
+
+        var nameMatchIds = nameMatches.Select(u => u.Id);
+
         var students = await _context.StudentProfiles
             .AsNoTracking()
             .Where(s => s.SchoolId == schoolId && enrolledStudentIds.Contains(s.UserDetailsId))
@@ -136,9 +152,7 @@ public class GetStudentDirectoryQueryHandler
             .Where(s => request.Gender == null || s.Gender == request.Gender)
             .Where(s => sectionStudentIds == null || sectionStudentIds.Contains(s.UserDetailsId))
             .Where(s => search == null
-                || s.UserDetails.FirstName.ToLower().Contains(search)
-                || (s.UserDetails.MiddleName != null && s.UserDetails.MiddleName.ToLower().Contains(search))
-                || s.UserDetails.LastName.ToLower().Contains(search)
+                || nameMatchIds.Contains(s.UserDetailsId)
                 || (s.UserDetails.AdmissionNumber != null && s.UserDetails.AdmissionNumber.ToLower().Contains(search))
                 || s.GuardianPhone.ToLower().Contains(search)
                 || rollNumberStudentIds!.Contains(s.UserDetailsId))
