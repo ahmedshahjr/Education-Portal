@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TermInvoice" xml:space="preserve">
+    <value>ٹرم انوائس</value>
+  </data>
+  <data name="TaxInvoice" xml:space="preserve">
+    <value>ٹیکس انوائس</value>
+  </data>
+  <data name="SimplifiedTaxInvoice" xml:space="preserve">
+    <value>سادہ ٹیکس انوائس</value>
+  </data>
+  <data name="FeeChallan" xml:space="preserve">
+    <value>فیس چالان</value>
+  </data>
+  <data name="BankCopy" xml:space="preserve">
+    <value>بینک کاپی</value>
+  </data>
+  <data name="SchoolCopy" xml:space="preserve">
+    <value>اسکول کاپی</value>
+  </data>
+  <data name="StudentCopy" xml:space="preserve">
+    <value>طالب علم کاپی</value>
+  </data>
+  <data name="InvoiceNumber" xml:space="preserve">
+    <value>انوائس نمبر</value>
+  </data>
+  <data name="IssueDate" xml:space="preserve">
+    <value>اجرا کی تاریخ</value>
+  </data>
+  <data name="DueDate" xml:space="preserve">
+    <value>آخری تاریخ</value>
+  </data>
+  <data name="TaxNumber" xml:space="preserve">
+    <value>ٹیکس رجسٹریشن نمبر</value>
+  </data>
+  <data name="Student" xml:space="preserve">
+    <value>طالب علم</value>
+  </data>
+  <data name="AcademicYear" xml:space="preserve">
+    <value>تعلیمی سال</value>
+  </data>
+  <data name="BillingPeriod" xml:space="preserve">
+    <value>بلنگ کی مدت</value>
+  </data>
+  <data name="Status" xml:space="preserve">
+    <value>حیثیت</value>
+  </data>
+  <data name="Currency" xml:space="preserve">
+    <value>کرنسی</value>
+  </data>
+  <data name="FeeHead" xml:space="preserve">
+    <value>فیس</value>
+  </data>
+  <data name="Amount" xml:space="preserve">
+    <value>رقم</value>
+  </data>
+  <data name="Discount" xml:space="preserve">
+    <value>رعایت</value>
+  </data>
+  <data name="Tax" xml:space="preserve">
+    <value>ٹیکس</value>
+  </data>
+  <data name="Net" xml:space="preserve">
+    <value>خالص رقم</value>
+  </data>
+  <data name="Gross" xml:space="preserve">
+    <value>کل رقم</value>
+  </data>
+  <data name="LateFine" xml:space="preserve">
+    <value>تاخیر کا جرمانہ</value>
+  </data>
+  <data name="Paid" xml:space="preserve">
+    <value>ادا شدہ</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>واجب الادا</value>
+  </data>
+  <data name="Arrears" xml:space="preserve">
+    <value>سابقہ بقایا جات</value>
+  </data>
+  <data name="OtherFees" xml:space="preserve">
+    <value>دیگر فیسیں</value>
+  </data>
+  <data name="Signature" xml:space="preserve">
+    <value>دستخط اور مہر</value>
+  </data>
+  <data name="Status_Issued" xml:space="preserve">
+    <value>جاری شدہ</value>
+  </data>
+  <data name="Status_PartiallyPaid" xml:space="preserve">
+    <value>جزوی ادائیگی</value>
+  </data>
+  <data name="Status_Paid" xml:space="preserve">
+    <value>ادا شدہ</value>
+  </data>
+  <data name="Status_Overdue" xml:space="preserve">
+    <value>مقررہ تاریخ گزر چکی</value>
+  </data>
+  <data name="Status_Voided" xml:space="preserve">
+    <value>منسوخ</value>
+  </data>
+</root>
